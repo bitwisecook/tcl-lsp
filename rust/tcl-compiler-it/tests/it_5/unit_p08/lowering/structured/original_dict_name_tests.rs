@@ -16,23 +16,23 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/structured/original_dict_name_tests.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/structured/original_dict_name_tests.rs` (item 264a, package P08).
 
-use tcl_compiler::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
-fn module(source: &str) -> tcl_compiler::ir::Module {
+fn module(source: &str) -> tcl_binding::command_binding::ir::Module {
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
         config,
     );
-    tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(context.commands(), config)
+    tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(context.commands().facts(), config)
             .with_resolved_analysis_input(input),
         source,
     )
@@ -81,13 +81,16 @@ fn dictionary_prefix_and_expansion_keep_original_slot_ownership() {
         let input = module.source_metadata_input.as_ref().unwrap();
         let registry = input.borrowed_context_registry().commands();
         let context =
-            tcl_compiler::registry_invocation::InvocationMetadataContext::for_analysis_input(
-                registry, input,
+            tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
+                registry.facts(),
+                input,
             )
             .unwrap();
         assert!(
-            tcl_compiler::registry_invocation::original_structured_invocation_with_metadata_context(
-                registry, context, tokens
+            tcl_binding::registry_invocation::original_structured_invocation_with_metadata_context(
+                registry.facts(),
+                context,
+                tokens
             )
             .is_none(),
             "shifted original operands cannot borrow direct source structure: {source}"

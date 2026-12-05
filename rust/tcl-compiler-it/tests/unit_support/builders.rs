@@ -18,11 +18,11 @@
 
 //! Public-API builders for a source string under a dialect name.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
+use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// The command registry of `dialect`'s static context.
 pub fn registry(dialect: &str) -> &'static CommandRegistry {
@@ -37,7 +37,7 @@ pub fn analyse(src: &str, dialect: &str) -> AnalysisResult {
 /// The compilation unit for `src` under `dialect`'s analyser profile.
 pub fn unit(src: &str, dialect: &str) -> CompilationUnit {
     let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
-    CompilationUnit::build_for_profile(src, registry(dialect), false, profile)
+    CompilationUnit::build_for_profile(src, registry(dialect).facts(), false, profile)
 }
 
 /// Every diagnostic code the `tcl diag` path reports for `src`: the analyser
@@ -51,7 +51,7 @@ pub fn diagnostic_codes(src: &str, dialect: &str) -> Vec<String> {
     let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
     let cu = unit(src, dialect);
     let dialect_opt = (!dialect.is_empty()).then_some(profile);
-    for d in run_all_checks(&cu, registry(dialect), dialect_opt) {
+    for d in run_all_checks(&cu, registry(dialect).facts(), dialect_opt) {
         if !d.code.is_optimisation() {
             out.push(d.code.to_string());
         }
@@ -85,23 +85,23 @@ pub fn logical_completion_unit(
     let context = environment.default_context_registry();
     let registry = context.commands();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
         config,
     );
     assert!(input.has_logical_source_name_context());
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(source, None, dialect);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let declared = tcl_binding::stubs::document_declared_surface(source, None, dialect);
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         logical_source_input: Some(input.clone()),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         ..Default::default()
     };
     let unit = CompilationUnit::build_with_source_entry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),

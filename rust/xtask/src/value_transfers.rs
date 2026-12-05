@@ -83,35 +83,35 @@ const LEDGER_PATH: &str = "docs/design/compiler/value-transfers-migration.md";
 /// or gone. A review that rewrites a file adds it here, and a file never
 /// leaves the list.
 const CLEAN_FILES: &[&str] = &[
-    "rust/tcl-compiler/src/analyser/bounds_checks.rs",
-    "rust/tcl-compiler/src/analyser/commands.rs",
-    "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
-    "rust/tcl-compiler/src/analyser/diagnostics/helpers.rs",
-    "rust/tcl-compiler/src/analyser/diagnostics/usage.rs",
-    "rust/tcl-compiler/src/analyser/diagnostics/var_command.rs",
-    "rust/tcl-compiler/src/analyser/param_traits.rs",
-    "rust/tcl-compiler/src/auto_path_eval.rs",
-    "rust/tcl-compiler/src/cfg_builder/mod.rs",
-    "rust/tcl-compiler/src/command_binding.rs",
-    "rust/tcl-compiler/src/compilation_unit.rs",
-    "rust/tcl-compiler/src/dataflow_graph.rs",
-    "rust/tcl-compiler/src/interprocedural.rs",
-    "rust/tcl-compiler/src/interprocedural/transfer.rs",
-    "rust/tcl-compiler/src/intervals.rs",
-    "rust/tcl-compiler/src/ir_helpers.rs",
-    "rust/tcl-compiler/src/lib.rs",
-    "rust/tcl-compiler/src/optimiser/chain_fold.rs",
-    "rust/tcl-compiler/src/optimiser/propagation.rs",
-    "rust/tcl-compiler/src/sccp.rs",
-    "rust/tcl-compiler/src/shimmer/commit.rs",
-    "rust/tcl-compiler/src/shimmer/mod.rs",
-    "rust/tcl-compiler/src/specialise_factories.rs",
-    "rust/tcl-compiler/src/static_loops.rs",
-    "rust/tcl-compiler/src/uri_split.rs",
-    "rust/tcl-compiler/src/value_transfer.rs",
-    "rust/tcl-compiler/src/var_escape/slot_resolution.rs",
-    "rust/tcl-compiler/src/word_subst.rs",
-    "rust/tcl-lsp-core/src/document_links.rs",
+    "rust/tcl-diagnostics/src/analyser/bounds_checks.rs",
+    "rust/tcl-diagnostics/src/analyser/commands.rs",
+    "rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs",
+    "rust/tcl-diagnostics/src/analyser/diagnostics/helpers.rs",
+    "rust/tcl-diagnostics/src/analyser/diagnostics/usage.rs",
+    "rust/tcl-diagnostics/src/analyser/diagnostics/var_command.rs",
+    "rust/tcl-diagnostics/src/analyser/param_traits.rs",
+    "rust/tcl-diagnostics/src/auto_path_eval.rs",
+    "rust/tcl-lowering/src/cfg_builder/mod.rs",
+    "rust/tcl-binding/src/command_binding.rs",
+    "rust/tcl-unit/src/compilation_unit.rs",
+    "rust/tcl-analysis/src/dataflow_graph.rs",
+    "rust/tcl-unit/src/interprocedural.rs",
+    "rust/tcl-unit/src/interprocedural/transfer.rs",
+    "rust/tcl-analysis/src/intervals.rs",
+    "rust/tcl-binding/src/ir_helpers.rs",
+    "rust/tcl-unit/src/lib.rs",
+    "rust/tcl-optimiser/src/chain_fold.rs",
+    "rust/tcl-optimiser/src/propagation.rs",
+    "rust/tcl-analysis/src/sccp.rs",
+    "rust/tcl-unit/src/shimmer/commit.rs",
+    "rust/tcl-unit/src/shimmer/mod.rs",
+    "rust/tcl-lowering/src/specialise_factories.rs",
+    "rust/tcl-analysis/src/static_loops.rs",
+    "rust/tcl-unit/src/uri_split.rs",
+    "rust/tcl-analysis/src/value_transfer.rs",
+    "rust/tcl-unit/src/var_escape/slot_resolution.rs",
+    "rust/tcl-binding/src/word_subst.rs",
+    "rust/tcl-ide-nav/src/document_links.rs",
 ];
 
 /// The ratchet over every other scanned file: the pinned count of unwaived
@@ -123,16 +123,19 @@ const CLEAN_FILES: &[&str] = &[
 /// new file is reviewed there. A listed file answers for its child modules
 /// too (`listed_module_owner`), so splitting it into modules moves no pin.
 const RATCHET: &[(&str, usize)] = &[
-    ("rust/tcl-compiler/src/analyser/irules_event_checks.rs", 2),
+    (
+        "rust/tcl-diagnostics/src/analyser/irules_event_checks.rs",
+        2,
+    ),
     ("rust/tcl-codegen/src/codegen/cmd_subst.rs", 3),
     ("rust/tcl-codegen/src/codegen/emitter/bytecoded.rs", 4),
-    ("rust/tcl-compiler/src/inline_uplevel.rs", 1),
-    ("rust/tcl-compiler/src/lowering/structured.rs", 2),
-    ("rust/tcl-compiler/src/shimmer/thunking.rs", 1),
-    ("rust/tcl-compiler/src/ssa.rs", 1),
-    ("rust/tcl-compiler/src/taint.rs", 2),
-    ("rust/tcl-compiler/src/var_escape/handlers.rs", 1),
-    ("rust/tcl-compiler/src/var_scoping.rs", 1),
+    ("rust/tcl-unit/src/inline_uplevel.rs", 1),
+    ("rust/tcl-lowering/src/lowering/structured.rs", 2),
+    ("rust/tcl-unit/src/shimmer/thunking.rs", 1),
+    ("rust/tcl-lowering/src/ssa.rs", 1),
+    ("rust/tcl-unit/src/taint.rs", 2),
+    ("rust/tcl-unit/src/var_escape/handlers.rs", 1),
+    ("rust/tcl-binding/src/var_scoping.rs", 1),
     ("rust/tcl-irules/src/lib.rs", 1),
     ("rust/tcl-mcp/src/irule_gen.rs", 1),
     ("rust/tcl-mcp/src/irule_test.rs", 1),
@@ -176,10 +179,14 @@ const HEAD_BINDINGS: &[&str] = &[
     "subcommand",
 ];
 
-/// The registry's portable list and dictionary fold callbacks are kernel
-/// re-exports. SCCP is held to registry dispatch by the source lint below.
+/// The Tcl surface's portable list and dictionary fold callbacks are the
+/// kernel's own functions: each is named as `tcl_cmd_core::literal_value::<fold>`
+/// in `tcl-dialect-tcl`, and neither that crate nor the registry core defines a
+/// function of the same name. SCCP is held to registry dispatch by the source
+/// lint below.
 fn container_fold_owner_problems(root: &Path) -> Result<Vec<String>> {
-    const SOURCE: &str = "rust/tcl-registry/src/literal_folds.rs";
+    const SURFACE: &str = "rust/tcl-dialect-tcl/src";
+    const SHADOWED: &[&str] = &["rust/tcl-dialect-tcl/src", "rust/tcl-registry/src"];
     const OWNED: &[&str] = &[
         "fold_dict_create",
         "fold_dict_exists",
@@ -196,18 +203,45 @@ fn container_fold_owner_problems(root: &Path) -> Result<Vec<String>> {
         "fold_lreverse",
         "fold_lsort",
     ];
-    let source =
-        fs::read_to_string(root.join(SOURCE)).with_context(|| format!("reading {SOURCE}"))?;
-    let exports = source
-        .split_once("use tcl_cmd_core::literal_value::{")
-        .and_then(|(_, rest)| rest.split_once("};"))
-        .map_or("", |(exports, _)| exports);
-    let exported: BTreeSet<_> = exports.split(',').map(str::trim).collect();
-    Ok(OWNED
-        .iter()
-        .filter(|name| !exported.contains(*name))
-        .map(|name| format!("{SOURCE} must re-export {name} from tcl_cmd_core::literal_value"))
-        .collect())
+    let read = |dir: &str| -> Result<Vec<(PathBuf, String)>> {
+        let mut files = Vec::new();
+        collect_rs_files(&root.join(dir), &mut files);
+        files
+            .into_iter()
+            .map(|path| {
+                let text = fs::read_to_string(&path)
+                    .with_context(|| format!("reading {}", path.display()))?;
+                Ok((path, text))
+            })
+            .collect()
+    };
+    let surface = read(SURFACE)?;
+    let mut shadowing = Vec::new();
+    for dir in SHADOWED {
+        shadowing.extend(read(dir)?);
+    }
+    let mut problems = Vec::new();
+    for name in OWNED {
+        let kernel = format!("tcl_cmd_core::literal_value::{name}");
+        let named = surface.iter().any(|(_, text)| {
+            text.match_indices(&kernel).any(|(at, _)| {
+                !text[at + kernel.len()..].starts_with(|c: char| c == '_' || c.is_alphanumeric())
+            })
+        });
+        if !named {
+            problems.push(format!("{SURFACE} must name {kernel} as its fold callback"));
+        }
+        let definition = format!("fn {name}(");
+        for (path, text) in &shadowing {
+            if text.contains(&definition) {
+                let relative = path.strip_prefix(root).unwrap_or(path).display();
+                problems.push(format!(
+                    "{relative} defines {name}; the fold belongs to tcl_cmd_core::literal_value"
+                ));
+            }
+        }
+    }
+    Ok(problems)
 }
 
 /// Run the gate: the lint, then the enumeration, written or verified.

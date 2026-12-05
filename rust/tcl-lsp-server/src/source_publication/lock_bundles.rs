@@ -22,7 +22,7 @@ use super::super::Backend;
 use super::super::tracked_locks::SnapshotDrainGuard;
 use super::dependency_waits::LivePublicationWait;
 use super::{
-    ClosePublicationLocks, LiveSourceLocks, OpenPublicationLocks, PublicationLocks,
+    ClosePublicationLocks, DiskPublicationLocks, LiveSourceLocks, OpenPublicationLocks,
     ReopenPublicationLocks,
 };
 
@@ -35,53 +35,73 @@ impl Backend {
     /// map.
     pub(super) fn try_publication_locks(
         &self,
-    ) -> Result<PublicationLocks<'_>, LivePublicationWait> {
+    ) -> Result<DiskPublicationLocks<'_>, LivePublicationWait> {
         let db = self
+            .session
+            .database
             .db
             .try_lock()
             .map_err(|_| LivePublicationWait::Database)?;
         let files = self
+            .session
+            .database
             .db_files
             .try_lock()
             .map_err(|_| LivePublicationWait::Files)?;
         let tombstones = self
+            .session
+            .database
             .db_tombstones
             .try_lock()
             .map_err(|_| LivePublicationWait::Tombstones)?;
         let project_members = self
+            .session
+            .database
             .db_project_members
             .try_lock()
             .map_err(|_| LivePublicationWait::ProjectMembers)?;
         let project = self
+            .session
+            .database
             .db_project
             .try_lock()
             .map_err(|_| LivePublicationWait::Project)?;
         let index = self
+            .session
+            .workspace
             .workspace_index
             .try_write()
             .map_err(|_| LivePublicationWait::WorkspaceIndex)?;
         let seeds = self
+            .session
+            .workspace
             .rehomed_source_seeds
             .try_lock()
             .map_err(|_| LivePublicationWait::RehomedSourceSeeds)?;
         let global_config = self
+            .session
+            .database
             .db_config
             .try_lock()
             .map_err(|_| LivePublicationWait::GlobalConfig)?;
         let folder_configs = self
+            .session
+            .database
             .folder_db_configs
             .try_lock()
             .map_err(|_| LivePublicationWait::FolderConfigs)?;
-        Ok(PublicationLocks {
-            db,
-            files,
-            tombstones,
-            project_members,
-            project,
+        Ok(DiskPublicationLocks {
+            source: tcl_lsp_session::source_publication::SourcePublicationLocks::new(
+                db,
+                files,
+                tombstones,
+                project_members,
+                project,
+                global_config,
+                folder_configs,
+            ),
             index,
             seeds,
-            global_config,
-            folder_configs,
         })
     }
 
@@ -94,6 +114,8 @@ impl Backend {
         &self,
     ) -> Result<LiveSourceLocks<'_>, LivePublicationWait> {
         let db = self
+            .session
+            .database
             .db
             .try_lock()
             .map_err(|_| LivePublicationWait::Database)?;
@@ -102,42 +124,56 @@ impl Backend {
         // tracked snapshot must acquire `db` before cloning it. Refuse the
         // bundle here so every live setter drops `db` and retries
         // asynchronously instead of retaining the remaining source stores.
-        if self.db.snapshot_report().outstanding != 0 {
+        if self.session.database.db.snapshot_report().outstanding != 0 {
             return Err(LivePublicationWait::SalsaSnapshots);
         }
         let files = self
+            .session
+            .database
             .db_files
             .try_lock()
             .map_err(|_| LivePublicationWait::Files)?;
         let tombstones = self
+            .session
+            .database
             .db_tombstones
             .try_lock()
             .map_err(|_| LivePublicationWait::Tombstones)?;
         let project_members = self
+            .session
+            .database
             .db_project_members
             .try_lock()
             .map_err(|_| LivePublicationWait::ProjectMembers)?;
         let project = self
+            .session
+            .database
             .db_project
             .try_lock()
             .map_err(|_| LivePublicationWait::Project)?;
         let global_config = self
+            .session
+            .database
             .db_config
             .try_lock()
             .map_err(|_| LivePublicationWait::GlobalConfig)?;
         let folder_configs = self
+            .session
+            .database
             .folder_db_configs
             .try_lock()
             .map_err(|_| LivePublicationWait::FolderConfigs)?;
-        Ok(LiveSourceLocks {
-            db,
-            files,
-            tombstones,
-            project_members,
-            project,
-            global_config,
-            folder_configs,
-        })
+        Ok(LiveSourceLocks::new(
+            tcl_lsp_session::source_publication::SourcePublicationLocks::new(
+                db,
+                files,
+                tombstones,
+                project_members,
+                project,
+                global_config,
+                folder_configs,
+            ),
+        ))
     }
 
     pub(super) fn try_open_publication_locks(
@@ -145,6 +181,8 @@ impl Backend {
     ) -> Result<OpenPublicationLocks<'_>, LivePublicationWait> {
         let source = self.try_live_source_locks()?;
         let index = self
+            .session
+            .workspace
             .workspace_index
             .try_write()
             .map_err(|_| LivePublicationWait::WorkspaceIndex)?;
@@ -156,10 +194,14 @@ impl Backend {
     ) -> Result<ReopenPublicationLocks<'_>, LivePublicationWait> {
         let source = self.try_live_source_locks()?;
         let last_semantic_tokens = self
+            .session
+            .tokens
             .last_semantic_tokens
             .try_lock()
             .map_err(|_| LivePublicationWait::SemanticTokens)?;
         let semantic_tokens_refresh_asked = self
+            .session
+            .tokens
             .semantic_tokens_refresh_asked
             .try_lock()
             .map_err(|_| LivePublicationWait::SemanticRefreshRequests)?;
@@ -188,7 +230,7 @@ impl Backend {
     ) {
         match wait {
             LivePublicationWait::SalsaSnapshots => {
-                drain.get_or_insert_with(|| self.db.begin_snapshot_drain());
+                drain.get_or_insert_with(|| self.session.database.db.begin_snapshot_drain());
             }
             LivePublicationWait::Database if drain.is_some() => {}
             _ => drop(drain.take()),
@@ -199,6 +241,8 @@ impl Backend {
         &self,
     ) -> Result<ClosePublicationLocks<'_>, LivePublicationWait> {
         let index = self
+            .session
+            .workspace
             .workspace_index
             .try_write()
             .map_err(|_| LivePublicationWait::WorkspaceIndex)?;
@@ -207,10 +251,14 @@ impl Backend {
             .try_lock()
             .map_err(|_| LivePublicationWait::DiagnosticsSlots)?;
         let last_semantic_tokens = self
+            .session
+            .tokens
             .last_semantic_tokens
             .try_lock()
             .map_err(|_| LivePublicationWait::SemanticTokens)?;
         let semantic_tokens_refresh_asked = self
+            .session
+            .tokens
             .semantic_tokens_refresh_asked
             .try_lock()
             .map_err(|_| LivePublicationWait::SemanticRefreshRequests)?;

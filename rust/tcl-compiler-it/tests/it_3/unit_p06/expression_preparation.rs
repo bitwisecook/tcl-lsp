@@ -16,8 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::sync::Arc;
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::*;
 use tcl_names::origin::ExecutedScriptSource;
 
 #[test]
@@ -44,13 +45,13 @@ fn complete_original_arguments_keep_foreign_formals_and_withdraw_partial_arithme
         )
         .remove(0);
         let image = tcl_lexer::SourceImage::document(&source);
-        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &image.source_map(),
             tcl_lexer::LexerConfig::default(),
             &segment,
         );
         bindings.stamp_original_tokens(&mut tokens);
-        let binding = tokens.source_binding.as_ref().unwrap();
+        let binding = tokens.source_binding().unwrap();
         assert_eq!(
             binding.original_arguments_complete_normally(&tokens),
             complete,
@@ -59,6 +60,7 @@ fn complete_original_arguments_keep_foreign_formals_and_withdraw_partial_arithme
         if complete {
             assert!(
                 tokens
+                    .facts
                     .variable_accesses
                     .iter()
                     .any(|read| read.original_spelling == "$a")
@@ -67,7 +69,7 @@ fn complete_original_arguments_keep_foreign_formals_and_withdraw_partial_arithme
             changed.word_exprs.clear();
             assert!(!binding.original_arguments_complete_normally(&changed));
             assert!(
-                !tcl_compiler::command_binding::SourceInvocationBinding::default()
+                !tcl_binding::command_binding::SourceInvocationBinding::default()
                     .original_arguments_complete_normally(&tokens)
             );
         }
@@ -85,7 +87,9 @@ fn whole_expression_result_replaces_operand_result() {
         u32::try_from(source.find("set observed").unwrap()).unwrap(),
     );
     assert_eq!(
-        after.variable_context.literal_value("result", &registry),
+        after
+            .variable_context
+            .literal_value("result", registry.facts()),
         Some("3")
     );
 
@@ -119,7 +123,7 @@ fn a_control_expression_retains_its_actual_original_operand_mapping() {
         &source[usize::try_from(base).unwrap()..][..proof.source.text.len()],
         proof.source.text.try_text().unwrap()
     );
-    let tcl_compiler::expr_ast::ExprNode::Binary { left, .. } = proof.witness.tree() else {
+    let tcl_expr::ast::ExprNode::Binary { left, .. } = proof.witness.tree() else {
         panic!("comparison preparation");
     };
     let (variable_origin, variable_site) = proof.original_variable_source(left).unwrap();
@@ -148,8 +152,8 @@ fn runtime_variable_coercion_follows_the_original_expression_read() {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        registry,
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        registry.facts(),
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
                 mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
@@ -166,13 +170,13 @@ fn runtime_variable_coercion_follows_the_original_expression_read() {
         .find(|read| read.original_spelling == "$hay")
         .unwrap();
     for context in read.context_alternatives() {
-        let place = tcl_compiler::var_resolve::resolve_substitution_access(
+        let place = tcl_binding::var_resolve::resolve_substitution_access(
             &read.original_spelling,
             context,
-            registry,
+            registry.facts(),
             tcl_registry::TraceOperation::Read,
         );
-        assert!(context.read_produces_value(&place, registry));
+        assert!(context.read_produces_value(&place, registry.facts()));
         assert_eq!(
             context.contents_representation_at(&place),
             tcl_syntax::value::ValueRepresentation::Dict
@@ -182,15 +186,17 @@ fn runtime_variable_coercion_follows_the_original_expression_read() {
         "set",
         u32::try_from(source.find("set after").unwrap()).unwrap(),
     );
-    let place = tcl_compiler::var_resolve::resolve_literal_access(
+    let place = tcl_binding::var_resolve::resolve_literal_access(
         "hay",
         &after.variable_context,
         false,
-        registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Read,
     );
     assert_eq!(
-        after.variable_context.literal_contents_at(&place, registry),
+        after
+            .variable_context
+            .literal_contents_at(&place, registry.facts()),
         Some("a b")
     );
     assert_eq!(
@@ -203,7 +209,7 @@ fn analyse(source: &str) -> (SourceCommandBindings, ExecutedScriptSource) {
     let bindings = SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::default(),
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
     );
     let script =
         ExecutedScriptSource::contiguous(Arc::clone(bindings.source_origin().unwrap()), source, 0)
@@ -220,8 +226,8 @@ fn c84_script_preparation_retains_exact_compiler_visits() {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        &registry,
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        registry.facts(),
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
                 mode: tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject,
@@ -318,7 +324,7 @@ fn original_expression_read_capture_restores_nested_owner_and_rejects_foreign_fr
 }
 
 fn assert_replaced_expression_target(
-    binding: &tcl_compiler::command_binding::SourceInvocationBinding,
+    binding: &tcl_binding::command_binding::SourceInvocationBinding,
     source: &str,
 ) {
     let target = binding
@@ -336,7 +342,7 @@ fn assert_replaced_expression_target(
     );
     assert_eq!(
         binding.runtime_reachability(),
-        tcl_compiler::command_binding::SourceRuntimeReachability::Reached
+        tcl_binding::command_binding::SourceRuntimeReachability::Reached
     );
     assert_eq!(target.command, "::expr");
     assert_eq!(target.kind, tcl_names::command::BindingKind::Proc);
@@ -374,13 +380,13 @@ fn scoped_nested_normalisation_keeps_original_world_frame_and_source() {
             let bindings = SourceCommandBindings::analyse_with_options(
                 &source,
                 config,
-                registry,
-                tcl_compiler::command_binding::SourceAnalysisOptions {
+                registry.facts(),
+                tcl_binding::command_binding::SourceAnalysisOptions {
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         profile,
                     )),
                     native_compilation:
-                        tcl_compiler::environment_ingress::authoring_native_compilation(),
+                        tcl_model::environment_ingress::authoring_native_compilation(),
                     ..Default::default()
                 },
             );
@@ -388,13 +394,13 @@ fn scoped_nested_normalisation_keeps_original_world_frame_and_source() {
                 expression, offset, config,
             )
             .remove(0);
-            let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+            let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
                 &tcl_lexer::SourceImage::document(&source).source_map(),
                 config,
                 &command,
             );
             bindings.stamp_original_tokens(&mut tokens);
-            let binding = tokens.source_binding.as_ref().unwrap();
+            let binding = tokens.source_binding().unwrap();
             if allowed {
                 assert_eq!(
                     binding
@@ -404,7 +410,7 @@ fn scoped_nested_normalisation_keeps_original_world_frame_and_source() {
                 );
                 assert_eq!(
                     binding.runtime_reachability(),
-                    tcl_compiler::command_binding::SourceRuntimeReachability::Reached
+                    tcl_binding::command_binding::SourceRuntimeReachability::Reached
                 );
             } else if suffix == "; rename expr saved; proc expr args {return changed}" {
                 assert_replaced_expression_target(binding, &source);
@@ -442,13 +448,13 @@ fn selected_nested_normalisation_projects_actual_operand_and_command_source() {
             let bindings = SourceCommandBindings::analyse_with_options(
                 &source,
                 config,
-                registry,
-                tcl_compiler::command_binding::SourceAnalysisOptions {
+                registry.facts(),
+                tcl_binding::command_binding::SourceAnalysisOptions {
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         profile,
                     )),
                     native_compilation:
-                        tcl_compiler::environment_ingress::authoring_native_compilation(),
+                        tcl_model::environment_ingress::authoring_native_compilation(),
                     ..Default::default()
                 },
             );
@@ -456,13 +462,13 @@ fn selected_nested_normalisation_projects_actual_operand_and_command_source() {
                 expression, offset, config,
             )
             .remove(0);
-            let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+            let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
                 &tcl_lexer::SourceImage::document(&source).source_map(),
                 config,
                 &command,
             );
             bindings.stamp_original_tokens(&mut tokens);
-            let binding = tokens.source_binding.as_ref().unwrap();
+            let binding = tokens.source_binding().unwrap();
             if allowed {
                 assert_eq!(
                     binding
@@ -472,7 +478,7 @@ fn selected_nested_normalisation_projects_actual_operand_and_command_source() {
                 );
                 assert_eq!(
                     binding.runtime_reachability(),
-                    tcl_compiler::command_binding::SourceRuntimeReachability::Reached
+                    tcl_binding::command_binding::SourceRuntimeReachability::Reached
                 );
             } else if suffix == "; rename expr saved; proc expr args {return changed}" {
                 assert_replaced_expression_target(binding, &source);
@@ -489,11 +495,11 @@ fn conditional_expression_categories_require_closed_lookup_but_keep_may_tree() {
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
     let source = "expr {3.5}";
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
-        registry,
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        registry.facts(),
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             ..Default::default()
         },
@@ -503,10 +509,13 @@ fn conditional_expression_categories_require_closed_lookup_but_keep_may_tree() {
         tcl_source::segment::segment_commands_image_with_offset_and_config(&image, 0, config)
             .unwrap()
             .remove(0);
-    let mut tokens =
-        tcl_compiler::ir::CommandTokens::from_segmented(&image.source_map(), config, &segment);
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
+        &image.source_map(),
+        config,
+        &segment,
+    );
     bindings.stamp_original_tokens(&mut tokens);
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert!(binding.original_normal_result(&tokens).is_none());
 }
 
@@ -517,11 +526,11 @@ fn evaluated_expression_source_cannot_replace_original_advisory_owner() {
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
     let source = "expr 3.5";
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
-        registry,
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        registry.facts(),
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             ..Default::default()
         },
@@ -531,9 +540,12 @@ fn evaluated_expression_source_cannot_replace_original_advisory_owner() {
         tcl_source::segment::segment_commands_image_with_offset_and_config(&image, 0, config)
             .unwrap()
             .remove(0);
-    let mut tokens =
-        tcl_compiler::ir::CommandTokens::from_segmented(&image.source_map(), config, &segment);
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
+        &image.source_map(),
+        config,
+        &segment,
+    );
     bindings.stamp_original_tokens(&mut tokens);
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert!(binding.original_normal_result(&tokens).is_none());
 }

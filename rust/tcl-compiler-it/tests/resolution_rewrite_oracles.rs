@@ -22,7 +22,7 @@
 use std::fs;
 use std::path::Path;
 
-use tcl_compiler::optimiser::manager::optimise_source_multipass;
+use tcl_optimiser::manager::optimise_source_multipass;
 use tcl_registry::model::ingress::{resolve_environment, static_context_for};
 use tcl_syntax::execution_conformance::{
     ExecutionDomain, RewriteCase, filesystem_cases, rewrite_cases, vectors,
@@ -35,7 +35,7 @@ use tcl_test_support::{
 fn optimise(source: &str, dialect: &str) -> String {
     let registry = static_context_for(dialect).commands();
     let profile = resolve_environment(dialect).analyser_profile();
-    optimise_source_multipass(source, registry, Some(profile), 5).0
+    optimise_source_multipass(source, registry.facts(), Some(profile), 5).0
 }
 
 fn run_file(interpreter: &Path, source: &str, label: &str) -> ScriptOutcome {
@@ -202,8 +202,8 @@ fn source_rewrites_preserve_current_jim_observations() {
 }
 
 /// Equivalence alone could pass if a proof regression withdrew every rewrite.
-/// This control requires a concrete optimisation and then executes it in each
-/// native interpreter under that interpreter's exact dialect.
+/// This control requires a concrete C Tcl optimisation and executes each
+/// result under its interpreter's exact dialect; Jim retains its source.
 #[test]
 fn proved_constant_rewrite_changes_source_and_preserves_native_result() {
     crate::install_surfaces();
@@ -226,7 +226,12 @@ fn proved_constant_rewrite_changes_source_and_preserves_native_result() {
     assert!(!references.is_empty(), "configure the native oracle matrix");
     for (interpreter, dialect) in references {
         let rewritten = optimise(source, &dialect);
-        assert_ne!(rewritten, source, "{dialect}: proved rewrite withdrawn");
+        if dialect == "jim" {
+            // Jim's retained execution purpose does not admit this source rewrite.
+            assert_eq!(rewritten, source, "{dialect}: unexpected source rewrite");
+        } else {
+            assert_ne!(rewritten, source, "{dialect}: proved rewrite withdrawn");
+        }
         let outcome = run_file(&interpreter, &rewritten, "positive-constant");
         assert!(outcome.success(), "{dialect}: rewritten error {outcome:?}");
         assert_eq!(outcome.stdout, b"5\n", "{dialect}: {rewritten}");

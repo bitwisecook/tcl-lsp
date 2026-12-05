@@ -16,7 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::sync::Arc;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 //
 //
 //
@@ -25,7 +26,10 @@ use tcl_compiler::command_binding::SourceCommandBindings;
 fn inventory(
     source: &str,
     command: &str,
-) -> (SourceCommandBindings, tcl_compiler::ir::CommandTokens) {
+) -> (
+    SourceCommandBindings,
+    tcl_binding::command_binding::ir::CommandTokens,
+) {
     inventory_in_world(source, command, false)
 }
 
@@ -33,7 +37,10 @@ fn inventory_in_world(
     source: &str,
     command: &str,
     unknown_entry: bool,
-) -> (SourceCommandBindings, tcl_compiler::ir::CommandTokens) {
+) -> (
+    SourceCommandBindings,
+    tcl_binding::command_binding::ir::CommandTokens,
+) {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let dialect = tcl_native_model::InvocationDialect::of_point(
         tcl_dialect::model::DialectPoint::of_dialect_name(Some("tcl8.6")).unwrap(),
@@ -42,11 +49,11 @@ fn inventory_in_world(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         config,
-        registry,
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        registry.facts(),
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             unknown_entry,
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..Default::default()
         },
     );
@@ -54,7 +61,7 @@ fn inventory_in_world(
     let segment =
         tcl_source::segment::segment_commands_with_offset_and_config(command, offset, config)
             .remove(0);
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &segment,
@@ -78,7 +85,7 @@ fn original_registry_advice_uses_uncalled_body_layout_without_normal_receipt() {
         ("proc p {} \"puts hi\"", "puts hi", "puts"),
     ] {
         let (_, tokens) = inventory(source, command);
-        let binding = tokens.source_binding.as_ref().unwrap();
+        let binding = tokens.source_binding().unwrap();
         assert!(
             binding.original_normal_result(&tokens).is_none(),
             "{source}"
@@ -87,11 +94,16 @@ fn original_registry_advice_uses_uncalled_body_layout_without_normal_receipt() {
             !binding.original_invocation_completes_normally(&tokens),
             "{source}"
         );
-        let transfer_available =
-            tcl_compiler::registry_invocation::normal_transfer_invocation(registry, None, &tokens)
-                .is_some();
-        let advice = tcl_compiler::registry_invocation::original_registry_invocation_assistance(
-            registry, None, &tokens,
+        let transfer_available = tcl_binding::registry_invocation::normal_transfer_invocation(
+            registry.facts(),
+            None,
+            &tokens,
+        )
+        .is_some();
+        let advice = tcl_binding::registry_invocation::original_registry_invocation_assistance(
+            registry.facts(),
+            None,
+            &tokens,
         )
         .expect("the original body layout supplies conditional metadata");
         assert_eq!(
@@ -99,8 +111,12 @@ fn original_registry_advice_uses_uncalled_body_layout_without_normal_receipt() {
             expected
         );
         assert_eq!(
-            tcl_compiler::registry_invocation::normal_transfer_invocation(registry, None, &tokens,)
-                .is_some(),
+            tcl_binding::registry_invocation::normal_transfer_invocation(
+                registry.facts(),
+                None,
+                &tokens,
+            )
+            .is_some(),
             transfer_available,
             "{source}"
         );
@@ -113,10 +129,12 @@ fn original_registry_advice_uses_uncalled_body_layout_without_normal_receipt() {
             "{source}"
         );
         let mut synthetic = tokens.clone();
-        synthetic.source_binding = None;
+        synthetic.facts.source_binding = None;
         assert!(
-            tcl_compiler::registry_invocation::original_registry_invocation_assistance(
-                registry, None, &synthetic,
+            tcl_binding::registry_invocation::original_registry_invocation_assistance(
+                registry.facts(),
+                None,
+                &synthetic,
             )
             .is_none()
         );
@@ -134,15 +152,19 @@ fn original_registry_advice_retains_body_shadowing_and_original_word_currency() 
         "set value",
     );
     assert!(
-        tcl_compiler::registry_invocation::original_registry_invocation_assistance(
-            registry, None, &tokens,
+        tcl_binding::registry_invocation::original_registry_invocation_assistance(
+            registry.facts(),
+            None,
+            &tokens,
         )
         .is_none_or(|advice| advice.unanimous_command_words().is_none())
     );
     let (_, mut changed) = inventory("proc p {} {puts hi}", "puts hi");
     changed.argv_texts[0] = "reporting-counterfactual".to_owned();
-    let readonly = tcl_compiler::registry_invocation::original_registry_invocation_assistance(
-        registry, None, &changed,
+    let readonly = tcl_binding::registry_invocation::original_registry_invocation_assistance(
+        registry.facts(),
+        None,
+        &changed,
     )
     .unwrap();
     assert_eq!(
@@ -154,8 +176,10 @@ fn original_registry_advice_retains_body_shadowing_and_original_word_currency() 
     };
     *text = "set".to_owned();
     assert!(
-        tcl_compiler::registry_invocation::original_registry_invocation_assistance(
-            registry, None, &changed,
+        tcl_binding::registry_invocation::original_registry_invocation_assistance(
+            registry.facts(),
+            None,
+            &changed,
         )
         .is_none_or(|advice| advice.unanimous_command_words().is_none())
     );
@@ -168,7 +192,7 @@ fn public_declaration_consumer_retains_original_authored_body_namespace() {
     let registry = tcl_registry::CommandRegistry::build_default();
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let realm = tcl_compiler::realm::document_realm_bindings(source, profile, &registry);
+    let realm = tcl_binding::realm::document_realm_bindings(source, profile, registry.facts());
     let offset = u32::try_from(source.find("upvar").unwrap()).unwrap();
     let segment = tcl_source::segment::segment_commands_with_offset_and_config(
         "upvar 1 other local",
@@ -176,23 +200,23 @@ fn public_declaration_consumer_retains_original_authored_body_namespace() {
         config,
     )
     .remove(0);
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &segment,
     );
     realm.stamp_original_tokens(&mut tokens);
     let assistance = realm
-        .original_declaration_assistance(&tokens, &registry)
+        .original_declaration_assistance(&tokens, registry.facts())
         .expect("same original authored namespace and lexical declaration owner");
     assert_eq!(
         assistance.declarations,
-        vec![tcl_compiler::registry_invocation::DeclarationArgument {
+        vec![tcl_binding::registry_invocation::DeclarationArgument {
             argument: 2,
             name: "local".to_owned(),
         },]
     );
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert!(binding.proved_execution_target().is_none());
     let (_, original_words, original_offset) = binding
         .original_compiler_source(&tokens)
@@ -211,22 +235,18 @@ fn complete_logical_declaration_tokens(
     context: &Arc<tcl_registry::model::ContextRegistry>,
 ) -> (
     SourceCommandBindings,
-    tcl_compiler::ir::CommandTokens,
-    tcl_compiler::analyser::ResolvedAnalysisInput,
+    tcl_binding::command_binding::ir::CommandTokens,
+    tcl_model::input::ResolvedAnalysisInput,
 ) {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
-        profile,
-        profile,
-        Arc::clone(context),
-        config,
-    );
+    let input =
+        tcl_model::input::ResolvedAnalysisInput::new(profile, profile, Arc::clone(context), config);
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         config,
-        context.commands(),
-        tcl_compiler::command_binding::SourceAnalysisOptions::for_logical_source(&input).unwrap(),
+        context.commands().facts(),
+        tcl_binding::command_binding::SourceAnalysisOptions::for_logical_source(&input).unwrap(),
     );
     let offset = u32::try_from(source.find(command).unwrap()).unwrap();
     let image = tcl_lexer::SourceImage::document(source);
@@ -237,8 +257,11 @@ fn complete_logical_declaration_tokens(
     let [segment] = segments.as_slice() else {
         panic!("one original source vector");
     };
-    let mut tokens =
-        tcl_compiler::ir::CommandTokens::from_segmented(&image.source_map(), config, segment);
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
+        &image.source_map(),
+        config,
+        segment,
+    );
     bindings.stamp_original_tokens(&mut tokens);
     (bindings, tokens, input)
 }
@@ -255,19 +278,25 @@ fn original_declaration_metadata_keeps_unentered_logical_successor_source() {
     let source = "proc f {} {set p literal.txt; open $p}";
     for command in ["set p literal.txt", "open $p"] {
         let (_, tokens, input) = complete_logical_declaration_tokens(source, command, &context);
-        let binding = tokens.source_binding.as_ref().unwrap();
+        let binding = tokens.source_binding().unwrap();
         assert!(binding.logical_source_name_advice_input().is_none());
         assert!(binding.proved_handler_target().is_none());
         let metadata = binding
-            .original_invocation_metadata_for_input(&tokens, &input, context.commands())
+            .original_invocation_metadata_for_input(&tokens, &input, context.commands().facts())
             .expect("same original Logical declaration source owner");
         assert_eq!(metadata.source_analysis_input(), Some(&input));
-        assert!(tcl_compiler::registry_invocation::original_logical_operation_invocation_with_metadata_context(
-                context.commands(), metadata, &tokens,
-            ).is_some(), "{command}");
+        assert!(
+            tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
+                context.commands().facts(),
+                metadata,
+                &tokens,
+            )
+            .is_some(),
+            "{command}"
+        );
         let mut raw = tokens.clone();
-        raw.source_binding = None;
-        assert!(raw.source_binding.is_none());
+        raw.facts.source_binding = None;
+        assert!(raw.facts.source_binding.is_none());
     }
 }
 
@@ -280,25 +309,32 @@ fn assert_shadowed_declaration_cannot_supply_logical_operation(
         "metadata_store p VALUE",
         context,
     );
-    let shadow_binding = shadowed.source_binding.as_ref().unwrap();
-    if let Some(metadata) =
-        shadow_binding.original_invocation_metadata_for_input(&shadowed, &shadow_input, registry)
-    {
-        assert!(tcl_compiler::registry_invocation::original_logical_operation_invocation_with_metadata_context(
-                registry, metadata, &shadowed,
-            ).is_none());
+    let shadow_binding = shadowed.source_binding().unwrap();
+    if let Some(metadata) = shadow_binding.original_invocation_metadata_for_input(
+        &shadowed,
+        &shadow_input,
+        registry.facts(),
+    ) {
+        assert!(
+            tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
+                registry.facts(),
+                metadata,
+                &shadowed,
+            )
+            .is_none()
+        );
     }
 }
 
 fn assert_original_declaration_metadata_refused(
-    binding: &tcl_compiler::command_binding::SourceInvocationBinding,
-    tokens: &tcl_compiler::ir::CommandTokens,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    binding: &tcl_binding::command_binding::SourceInvocationBinding,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     registry: &tcl_registry::CommandRegistry,
 ) {
     assert!(
         binding
-            .original_invocation_metadata_for_input(tokens, input, registry)
+            .original_invocation_metadata_for_input(tokens, input, registry.facts())
             .is_none()
     );
 }
@@ -326,26 +362,35 @@ fn original_declaration_metadata_refuses_missing_foreign_and_changed_source_owne
     let source = "proc f {} {metadata_store p VALUE; open $p}";
     let (_, tokens, input) =
         complete_logical_declaration_tokens(source, "metadata_store p VALUE", &context);
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     let metadata = binding
-        .original_invocation_metadata_for_input(&tokens, &input, &registry)
+        .original_invocation_metadata_for_input(&tokens, &input, registry.facts())
         .unwrap();
     assert!(
-        tcl_compiler::registry_invocation::original_logical_operation_invocation_with_metadata_context(
-            &registry, metadata, &tokens,
+        tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
+            registry.facts(),
+            metadata,
+            &tokens,
         )
         .is_some()
     );
     let (_, older_tokens, older_input) =
         complete_logical_declaration_tokens(source, "metadata_store p VALUE", &older);
-    let older_binding = older_tokens.source_binding.as_ref().unwrap();
+    let older_binding = older_tokens.source_binding().unwrap();
     assert_original_declaration_metadata_refused(binding, &tokens, &older_input, &registry);
-    if let Some(older_metadata) =
-        older_binding.original_invocation_metadata_for_input(&older_tokens, &older_input, &registry)
-    {
-        assert!(tcl_compiler::registry_invocation::original_logical_operation_invocation_with_metadata_context(
-                &registry, older_metadata, &older_tokens,
-            ).is_none());
+    if let Some(older_metadata) = older_binding.original_invocation_metadata_for_input(
+        &older_tokens,
+        &older_input,
+        registry.facts(),
+    ) {
+        assert!(
+            tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
+                registry.facts(),
+                older_metadata,
+                &older_tokens,
+            )
+            .is_none()
+        );
     }
     let mut foreign_registry = tcl_registry::CommandRegistry::build_default();
     foreign_registry.insert(tcl_registry::CommandSpec {
@@ -356,7 +401,7 @@ fn original_declaration_metadata_refuses_missing_foreign_and_changed_source_owne
         tcl_registry::model::ingress::static_context_for("tcl8.6")
             .with_command_store(foreign_registry.snapshot().shared_registry()),
     );
-    let changed_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let changed_input = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         Arc::clone(&context),
@@ -365,31 +410,31 @@ fn original_declaration_metadata_refuses_missing_foreign_and_changed_source_owne
             ..input.lexer_config()
         },
     );
-    let foreign_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let foreign_input = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         foreign,
         input.lexer_config(),
     );
     for _owner in [
-        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Unavailable,
-        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Supplied(Arc::clone(
+        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Unavailable,
+        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Supplied(Arc::clone(
             &context,
         )),
-        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
+        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
             &changed_input,
         )),
-        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
+        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
             &foreign_input,
         )),
     ] {
         let changed = tokens.clone();
-        let binding = changed.source_binding.as_ref().unwrap();
+        let binding = changed.source_binding().unwrap();
         assert_original_declaration_metadata_refused(binding, &changed, &input, &registry);
     }
     let missing = tokens.clone();
     assert_original_declaration_metadata_refused(
-        missing.source_binding.as_ref().unwrap(),
+        missing.source_binding().unwrap(),
         &missing,
         &input,
         &registry,
@@ -413,8 +458,7 @@ fn conditional_declaration_geometry_survives_unknown_table_without_installation(
     );
     assert!(
         tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .unwrap()
             .proved_execution_target()
             .is_none()
@@ -436,7 +480,7 @@ fn nested_declared_layout_keeps_original_scope_without_entered_authority() {
     let source =
         "rename $old decl\nproc wrap {condition} {if {$condition} {info exists condition}}";
     let (_bindings, tokens) = inventory(source, "info exists condition");
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert!(binding.unknown);
     assert!(binding.proved_execution_target().is_none());
 }
@@ -452,7 +496,7 @@ fn nested_declared_layout_declines_lookup_after_unknown_variable_observers() {
     // source layout; its unknown read observers cannot donate child lookup.
     let source = "if {$condition} {info exists condition}";
     let (_bindings, condition) = inventory_in_world(source, source, true);
-    let binding = condition.source_binding.as_ref().unwrap();
+    let binding = condition.source_binding().unwrap();
     assert!(binding.proved_execution_target().is_none());
     let (_, _nested) = inventory_in_world(source, "info exists condition", true);
 }
@@ -462,7 +506,7 @@ fn uninstalled_body_layout_retains_original_candidate_without_runtime_authority(
     crate::install_surfaces();
     let source = "rename $old decl\nproc wrap {arg} {upvar 1 other local; return $local}";
     let (_bindings, tokens) = inventory_in_world(source, "upvar 1 other local", true);
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert!(binding.unknown);
     assert!(binding.proved_execution_target().is_none());
     let (_, original_words, original_offset) = binding
@@ -486,7 +530,7 @@ fn abrupt_prefix_retains_declaration_body_geometry_without_installation() {
     crate::install_surfaces();
     let source = "rename $old decl\nproc wrap {arg} {upvar 1 other local; return $local}";
     let (_bindings, tokens) = inventory(source, "upvar 1 other local");
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert!(binding.unknown);
     assert!(binding.proved_execution_target().is_none());
 }

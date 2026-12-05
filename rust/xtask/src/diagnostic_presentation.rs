@@ -69,7 +69,7 @@ const TS_METHODS: &[&str] = &[
 ];
 
 /// Test-only source trees that a `#[cfg(test)] mod` pulls in by path.
-const TEST_ONLY_DIRS: &[&str] = &["rust/tcl-compiler/src/analyser/diagnostics/fp/"];
+const TEST_ONLY_DIRS: &[&str] = &["rust/tcl-diagnostics/src/analyser/diagnostics/fp/"];
 
 pub fn run(_check: bool) -> ExitCode {
     let root = crate::util::repo_root();

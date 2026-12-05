@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/registry_invocation/source_structure/original_body_syntax.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/registry_invocation/source_structure/original_body_syntax.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p07-parent-use
 // p07-parent-use
 use std::sync::Arc;
-use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use // p07-parent-use
+use tcl_diagnostics::analyser::types::AnalysisResult; // p07-parent-use // p07-parent-use
 // p07-parent-use
-use tcl_compiler::analyser::ResolvedAnalysisInput;
-use tcl_compiler::registry_invocation::source_structure::*;
+use tcl_binding::registry_invocation::source_structure::*;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn minifier_analysis(source: &str) -> AnalysisResult {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
@@ -38,7 +38,7 @@ fn minifier_analysis(source: &str) -> AnalysisResult {
         context,
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
     );
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name);
     assert!(!analysis.allows_lexical_declaration_advice());

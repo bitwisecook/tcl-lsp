@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `tcl_compiler::lowering::tests`'s moved tests (item 264a, package P08).
+//! `tcl_lowering::lowering::tests`'s moved tests (item 264a, package P08).
 
 mod body_units;
 mod class_members;
@@ -33,22 +33,23 @@ mod structured_hooks;
 mod trace_facts;
 
 use crate::body_identity::{fixture_id, fixture_id_if_present};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 fn fixture_method<'a>(
-    methods: &'a tcl_compiler::ir::MethodInventory,
+    methods: &'a tcl_binding::command_binding::ir::MethodInventory,
     label: &str,
-) -> Option<&'a tcl_compiler::ir::MethodDef> {
+) -> Option<&'a tcl_binding::command_binding::ir::MethodDef> {
     methods.unique_display(label).map(|(_, method)| method)
 }
 
 /// An opaque invocation retains its original evaluated argv without licensing
 /// native instructions, a known normal store, or an invented entered body.
 pub(super) fn assert_runtime_opaque_call(
-    statement: &tcl_compiler::ir::Statement,
+    statement: &tcl_binding::command_binding::ir::Statement,
     registry: &tcl_registry::CommandRegistry,
     expected_head: &str,
 ) {
-    let tcl_compiler::ir::Statement::Call {
+    let tcl_binding::command_binding::ir::Statement::Call {
         command,
         args,
         tokens: Some(tokens),
@@ -59,8 +60,11 @@ pub(super) fn assert_runtime_opaque_call(
     };
     assert_eq!(command, expected_head);
     assert_eq!(tokens.words().len(), args.len() + 1);
-    assert!(tokens.source_binding.is_some(), "missing dispatch receipt");
-    assert!(tcl_compiler::registry_invocation::proved_native_inline_operation(tokens).is_none());
+    assert!(
+        tokens.facts.source_binding.is_some(),
+        "missing dispatch receipt"
+    );
+    assert!(tcl_binding::registry_invocation::proved_native_inline_operation(tokens).is_none());
     if let Some(region) = tokens.evaluated_body() {
         assert!(
             region.possible_bodies.is_some(),
@@ -68,23 +72,25 @@ pub(super) fn assert_runtime_opaque_call(
         );
         assert_eq!(
             region.selection,
-            tcl_compiler::execution_region::RegionSelection::MaySkip
+            tcl_binding::execution_region::RegionSelection::MaySkip
         );
         assert_eq!(
             region.residual_effects,
-            tcl_compiler::execution_region::WrapperEffectProjection::OpaqueResidual
+            tcl_binding::execution_region::WrapperEffectProjection::OpaqueResidual
         );
     }
-    let context = &tokens.source_binding.as_ref().unwrap().variable_context;
+    let context = &tokens.source_binding().unwrap().variable_context;
     let mutations =
-        tcl_compiler::place_bridge::statement_mutation_places(statement, context, registry);
+        tcl_binding::place_bridge::statement_mutation_places(statement, context, registry.facts());
     assert!(
         mutations
             .iter()
             .any(|place| place.kind == tcl_names::place::PlaceKind::Unknown)
             || tokens.evaluated_body().is_some()
-            || tcl_compiler::registry_invocation::normal_transfer_invocation(
-                registry, None, tokens
+            || tcl_binding::registry_invocation::normal_transfer_invocation(
+                registry.facts(),
+                None,
+                tokens
             )
             .is_none(),
         "a runtime body cannot grant bounded normal stores: {mutations:?}"
@@ -108,7 +114,7 @@ fn body_has_dynamic_barrier(
     registry: &CommandRegistry,
     config: tcl_lexer::LexerConfig,
 ) -> bool {
-    let module = lower_to_ir_with_config(&format!("eval {{{body}}}"), registry, config);
+    let module = lower_to_ir_with_config(&format!("eval {{{body}}}"), registry.facts(), config);
     !matches!(
         module.top_level.statements.as_slice(),
         [Statement::Block { .. }]

@@ -75,7 +75,7 @@ fn dead_store_findings(
     dialect: &str,
     name: &str,
 ) -> (bool, bool) {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     let named = format!("'{name}'");
     let reported = Analyser::new()
         .with_pack_overlay(key)
@@ -84,7 +84,7 @@ fn dead_store_findings(
         .into_iter()
         .any(|d| d.code == DiagCode::W220 && d.message.contains(&named));
     let profile = resolve_environment(dialect).analyser_profile();
-    let removed = optimise_with_dialect(source, registry, Some(profile))
+    let removed = optimise_with_dialect(source, registry.facts(), Some(profile))
         .iter()
         .any(|rewrite| matches!(rewrite.code, DiagCode::O109 | DiagCode::O126));
     (reported, removed)
@@ -139,7 +139,7 @@ fn a_store_a_declared_outcome_may_preserve_is_live() {
     // The no-match path's `preserve` keeps the prior value: `x` holds `old`
     // after the call, and the store stays.
     let source = "proc p {} {\n    set x old\n    kv::split3 nocolons x y z\n    return $x\n}\n";
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, dialect);
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, dialect);
     assert_eq!(value_at(&unit, "::p", "x", 2), Some(text("old")));
     assert_eq!(answers_for(&unit, "::p", "kv::split3"), ["evaluated"]);
     assert_eq!(
@@ -158,7 +158,7 @@ fn a_store_a_declared_outcome_may_preserve_is_live() {
 /// ignored` is `8080` under tclsh 8.4 to 9.1 before and after `tcl opt`.
 #[test]
 fn a_materialised_child_carries_its_factory_call_span() {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     crate::install_surfaces();
     let source = "proc Configure {name default description} {\n    \
                   proc $name {x} [subst -nocommands {return $default}]\n}\n\
@@ -279,7 +279,7 @@ fn the_partial_scan_witness() {
 /// read of an `n` the call binds.
 #[test]
 fn the_percent_n_count_witness() {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     crate::install_surfaces();
     let kept = "proc p {} {\n    set n 5\n    scan \"\" %n%d n a\n    puts $n\n}\np\n";
     let bound = "proc q {} {\n    scan \"\" %n%d n a\n    puts $n\n}\nq\n";
@@ -300,7 +300,7 @@ fn the_percent_n_count_witness() {
                 .diagnostics
                 .into_iter()
                 .filter(|d| d.code == DiagCode::W210 && d.message.contains("'n'"))
-                .map(|d| d.message)
+                .map(|d| d.diagnostic.message)
                 .collect();
             assert!(reported.is_empty(), "{dialect}: {source}{reported:?}");
         }

@@ -20,10 +20,11 @@
 
 use std::ops::ControlFlow;
 
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::hover::Hover as CoreHover;
-use tcl_lsp_core::original_indexed_location::OriginalIndexedSourceLocation;
-use tcl_lsp_core::{hover as core_hover, workspace_index as core_workspace_index};
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_ide_assist::hover as core_hover;
+use tcl_ide_assist::hover::Hover as CoreHover;
+use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::documents::{DocumentPathAdmission, DocumentSourceResult};
@@ -42,10 +43,10 @@ impl Backend {
         analysis: &AnalysisResult,
         position: Position,
     ) -> DocumentSourceResult<
-        std::ops::ControlFlow<Option<tcl_lsp_core::method_symbol::OriginalMethodCandidate>>,
+        std::ops::ControlFlow<Option<tcl_ide_names::method_symbol::OriginalMethodCandidate>>,
     > {
         use std::ops::ControlFlow;
-        let query = match tcl_lsp_core::method_symbol::select(
+        let query = match tcl_ide_names::method_symbol::select(
             source,
             analysis,
             position.line,
@@ -56,9 +57,9 @@ impl Backend {
             ControlFlow::Break(Some(query)) => query,
         };
         let _rehoming = self.rehomed_index_guard().await?;
-        let index = self.workspace_index.read().await;
-        Ok(tcl_lsp_core::method_symbol::candidate(
-            &index,
+        let index = self.session.workspace.workspace_index.read().await;
+        Ok(tcl_ide_names::method_symbol::candidate(
+            &*index,
             uri.as_str(),
             &query,
         ))
@@ -74,7 +75,7 @@ impl Backend {
         let Some(input) = analysis.resolved_input.as_ref() else {
             return Ok(ControlFlow::Break(None));
         };
-        let query = match tcl_lsp_core::method_symbol::select(
+        let query = match tcl_ide_names::method_symbol::select(
             &caller.1.text,
             analysis,
             position.line,
@@ -86,11 +87,11 @@ impl Backend {
         };
         let candidate = {
             let _rehoming = self.rehomed_index_guard().await?;
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             if index.source_analysis_input(caller.0.as_str()) != Some(input) {
                 return Ok(ControlFlow::Break(None));
             }
-            match tcl_lsp_core::method_symbol::candidate(&index, caller.0.as_str(), &query) {
+            match tcl_ide_names::method_symbol::candidate(&*index, caller.0.as_str(), &query) {
                 ControlFlow::Continue(()) => return Ok(ControlFlow::Continue(())),
                 ControlFlow::Break(None) => return Ok(ControlFlow::Break(None)),
                 ControlFlow::Break(Some(candidate)) => candidate,
@@ -112,14 +113,12 @@ impl Backend {
         if current.resolved_input.as_ref() != Some(input) {
             return Ok(ControlFlow::Break(None));
         }
-        let Some(identity) =
-            tcl_lsp_core::original_declaration::OriginalDeclarationIdentity::for_member_candidate(
-                uri.as_str(),
-                &document.text,
-                &current,
-                &candidate,
-            )
-        else {
+        let Some(identity) = tcl_ide_names::declarations::member_candidate_identity(
+            uri.as_str(),
+            &document.text,
+            &current,
+            &candidate,
+        ) else {
             return Ok(ControlFlow::Break(None));
         };
         let Some(context) =
@@ -179,7 +178,7 @@ impl Backend {
         // stays terminal. Only the local selector's own abstention can ask
         // the independently sealed Registry operand provider.
         if !matches!(
-            tcl_lsp_core::method_symbol::select(
+            tcl_ide_names::method_symbol::select(
                 &caller.1.text,
                 analysis,
                 position.line,
@@ -199,9 +198,13 @@ impl Backend {
         let Some(saved) = self.readonly_saved_sources(&[&source]).await? else {
             return Ok(None);
         };
-        let _inputs = self.analyser_inputs_gate.read().await;
-        let _rehoming = self.rehoming_gate.lock().await;
-        let documents = self.documents.lock("original_pattern_hover_publish").await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
+        let _rehoming = self.session.workspace.rehoming_gate.lock().await;
+        let documents = self
+            .session
+            .documents
+            .lock("original_pattern_hover_publish")
+            .await;
         if self.diag_inputs_epoch() != epoch
             || !source.matches_open_documents(&documents)
             || self.live_publication_uri_generation(&source.uri) != source.uri_generation
@@ -211,8 +214,8 @@ impl Backend {
         let Some(admission) = source.document.path_admission.as_ref() else {
             return Ok(None);
         };
-        admission.check_for(&source.uri, self.store.as_ref())?;
-        let Ok(index) = self.workspace_index.try_read() else {
+        admission.check_for(&source.uri, self.session.store.as_ref())?;
+        let Ok(index) = self.session.workspace.workspace_index.try_read() else {
             return Ok(None);
         };
         if index.source_analysis_input(source.uri.as_str()) != Some(input) {
@@ -222,16 +225,21 @@ impl Backend {
             .iter()
             .map(|saved| (saved.admission.as_ref(), saved.bytes.as_slice()))
             .collect::<Vec<_>>();
-        DocumentPathAdmission::with_current_saved_sources(&selected, self.store.as_ref(), || {
-            core_hover::registry_pattern_format_hover_in_workspace(
-                &source.document.text,
-                position.line,
-                position.character,
-                analysis,
-                context.commands(),
-                &index,
-            )
-        })
+        DocumentPathAdmission::with_current_saved_sources(
+            &selected,
+            self.session.store.as_ref(),
+            || {
+                core_hover::registry_pattern_format_hover_in_workspace(
+                    &source.document.text,
+                    position.line,
+                    position.character,
+                    analysis,
+                    context.commands().facts(),
+                    &index,
+                )
+            },
+        )
+        .map_err(Into::into)
     }
 
     pub(in super::super) async fn original_method_hover_for_snapshot(

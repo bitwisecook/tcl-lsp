@@ -33,9 +33,9 @@ use std::io::Write;
 use std::rc::Rc;
 
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::cfg_builder::build_cfg_codegen;
-use tcl_compiler::lowering::lower_to_ir;
+use tcl_compile::compile_service::BytecodeCompileService;
+use tcl_lowering::cfg_builder::build_cfg_codegen;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 
 #[derive(Clone)]
@@ -54,9 +54,9 @@ impl Write for Capture {
 /// Compile and run `src`; return `(ok, result-string)`.
 fn run(src: &str) -> (bool, String) {
     let registry = CommandRegistry::build_default();
-    let ir = lower_to_ir(src, &registry);
+    let ir = lower_to_ir(src, registry.facts());
     let cfg = build_cfg_codegen(&ir, false);
-    let asm = codegen_module(&cfg, &ir, &registry).expect("original source namespace");
+    let asm = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
 
     let buf = Rc::new(RefCell::new(Vec::new()));
     let mut vm = tcl_vm::test_support::native_vm_with_output(Box::new(Capture(Rc::clone(&buf))));

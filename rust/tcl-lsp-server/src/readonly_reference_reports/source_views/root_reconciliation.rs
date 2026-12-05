@@ -26,7 +26,7 @@ use super::{
     SOURCE_VIEW_CONTENTION_ATTEMPTS, SOURCE_VIEW_CONTENTION_BACKOFF,
 };
 use std::collections::{HashMap, HashSet};
-use tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceFrontier as SourceFrontier;
+use tcl_binding::registry_invocation::source_structure::OriginalProjectSourceFrontier as SourceFrontier;
 use tower_lsp_server::ls_types::Uri;
 
 impl OriginalSourceRootScope {
@@ -452,7 +452,7 @@ impl Backend {
                         else {
                             return false;
                         };
-                        cut.matches_parent_analysis(&owner.draft.producer.seed.analysis)
+                        cut.matches_parent_analysis(owner.draft.producer.seed.analysis.as_ref())
                             && association.edge.original_project_source_load.as_deref()
                                 == Some(cut.source_load())
                             && views.iter().any(|child| {
@@ -466,7 +466,7 @@ impl Backend {
                                                 .same_live_producer(&owner.draft)
                                             && inherited.point.as_ref() == cut.point()
                                             && cut.point().matches_child_analysis(
-                                                &child.draft.producer.seed.analysis,
+                                                child.draft.producer.seed.analysis.as_ref(),
                                             )
                                     })
                             })
@@ -488,11 +488,11 @@ impl Backend {
     /// retracts their compatibility rows under the publication transaction; it
     /// never reacquires a retired producer from URI, text or equal metadata.
     async fn prune_retired_original_source_view_presentations(&self) -> bool {
-        let _publication = self.rehoming_gate.lock().await;
+        let _publication = self.session.workspace.rehoming_gate.lock().await;
         let Ok(mut table) = self.original_source_views.try_lock() else {
             return false;
         };
-        let Ok(mut index) = self.workspace_index.try_write() else {
+        let Ok(mut index) = self.session.workspace.workspace_index.try_write() else {
             return false;
         };
         // A legacy index replacement has already revoked membership: saved
@@ -508,9 +508,7 @@ impl Backend {
         let live = table
             .by_id
             .values()
-            .map(|view| {
-                tcl_lsp_core::original_declaration::OriginalSourceViewPublication::retain(view.id)
-            })
+            .map(|view| tcl_ide_model::publication::OriginalSourceViewPublication::retain(view.id))
             .collect::<Vec<_>>();
         index
             .retain_original_source_view_publications(&live)
@@ -519,17 +517,35 @@ impl Backend {
 
     /// Root discovery never treats flattened edge rows as live compiler
     /// authority. Existing interpreted membership has no fresh-root fallback.
+    ///
+    /// Indexed rows only decide which documents are worth a fresh capture: a
+    /// document with no source row that can name a child, and not reached by
+    /// a captured edge, would be a root of itself alone, which the ordinary
+    /// route already answers. Each capture is a complete analysis, retained
+    /// in its published view.
     pub(super) async fn original_source_root_work(
         &self,
     ) -> DocumentSourceResult<Option<OriginalSourceRootWork>> {
-        let uris = self.workspace_index.read().await.document_uris();
+        let (uris, sourcing) = {
+            let index = self.session.workspace.workspace_index.read().await;
+            // `source_draft_target` reaches a child only through a row's
+            // path expression; a row without one roots nothing.
+            let sourcing = index
+                .sources()
+                .filter(|row| row.original_path_expression.is_some())
+                .map(|row| row.uri.clone())
+                .collect::<HashSet<_>>();
+            (index.document_uris(), sourcing)
+        };
         let mut work = OriginalSourceRootWork {
             candidates: Vec::new(),
             pending: HashSet::new(),
             associated: HashSet::new(),
             incoming: HashMap::new(),
         };
+        let mut deferred = HashSet::new();
         for uri in uris {
+            let sources_another = sourcing.contains(&uri);
             let Ok(uri) = uri.parse::<Uri>() else {
                 return Ok(None);
             };
@@ -540,54 +556,38 @@ impl Backend {
                 });
                 continue;
             }
-            let interpreted = {
-                let Ok(table) = self.original_source_views.try_lock() else {
-                    return Ok(None);
-                };
-                table.by_uri.get(&uri).into_iter().flatten().any(|id| {
-                    table
-                        .by_id
-                        .get(id)
-                        .is_some_and(|view| view.draft.is_interpreted_member())
-                })
-            };
-            if interpreted {
+            if !sources_another {
+                deferred.insert(uri);
                 continue;
             }
-            let snapshot = self.rehoming_document_snapshot(&uri).await?;
-            let super::super::super::RehomingDocumentSnapshot::Ready(document) = snapshot else {
-                work.pending.insert(uri);
-                continue;
-            };
-            match Self::original_declaration_document_participates(&uri, &document) {
-                Some(false) => continue,
-                Some(true) => {}
-                None => {
-                    work.pending.insert(uri);
-                    continue;
-                }
-            }
-            let Some(draft) = self
-                .capture_initial_original_source_root(&uri, *document)
+            if self
+                .add_original_source_root_candidate(uri, &mut work)
                 .await?
-            else {
-                work.pending.insert(uri);
-                continue;
-            };
-            work.candidates.push(OriginalSourceRootCandidate {
-                draft,
-                published: None,
-            });
+                .is_none()
+            {
+                return Ok(None);
+            }
         }
         // Classification is tentative until every candidate's exact physical,
         // config, input and producer lease has rejoined after its worker.
-        for candidate in &work.candidates {
-            let Some(edges) = self.original_source_candidate_edges(candidate).await? else {
+        let mut next = 0;
+        while let Some(candidate) = work.candidates.get(next) {
+            next += 1;
+            let candidate = candidate.clone();
+            let Some(edges) = self.original_source_candidate_edges(&candidate).await? else {
                 work.pending.insert(candidate.draft.physical.uri.clone());
                 continue;
             };
             for edge in edges {
                 if let Some(target) = Self::source_draft_target(&candidate.draft, &edge) {
+                    if deferred.remove(&target)
+                        && self
+                            .add_original_source_root_candidate(target.clone(), &mut work)
+                            .await?
+                            .is_none()
+                    {
+                        return Ok(None);
+                    }
                     work.incoming
                         .entry(target.clone())
                         .or_default()
@@ -599,13 +599,62 @@ impl Backend {
         Ok(Some(work))
     }
 
+    /// Capture one fresh root candidate; `None` when the view table is busy
+    /// and the whole discovery must be retried.
+    async fn add_original_source_root_candidate(
+        &self,
+        uri: Uri,
+        work: &mut OriginalSourceRootWork,
+    ) -> DocumentSourceResult<Option<()>> {
+        let interpreted = {
+            let Ok(table) = self.original_source_views.try_lock() else {
+                return Ok(None);
+            };
+            table.by_uri.get(&uri).into_iter().flatten().any(|id| {
+                table
+                    .by_id
+                    .get(id)
+                    .is_some_and(|view| view.draft.is_interpreted_member())
+            })
+        };
+        if interpreted {
+            return Ok(Some(()));
+        }
+        let snapshot = self.rehoming_document_snapshot(&uri).await?;
+        let super::super::super::RehomingDocumentSnapshot::Ready(document) = snapshot else {
+            work.pending.insert(uri);
+            return Ok(Some(()));
+        };
+        match Self::original_declaration_document_participates(&uri, &document) {
+            Some(false) => return Ok(Some(())),
+            Some(true) => {}
+            None => {
+                work.pending.insert(uri);
+                return Ok(Some(()));
+            }
+        }
+        let Some(draft) = self
+            .capture_initial_original_source_root(&uri, *document)
+            .await?
+        else {
+            work.pending.insert(uri);
+            return Ok(Some(()));
+        };
+        work.candidates.push(OriginalSourceRootCandidate {
+            draft,
+            published: None,
+        });
+        Ok(Some(()))
+    }
+
     async fn original_source_candidate_edges(
         &self,
         candidate: &OriginalSourceRootCandidate,
-    ) -> DocumentSourceResult<Option<Vec<tcl_lsp_core::workspace_index::WorkspaceSource>>> {
+    ) -> DocumentSourceResult<Option<Vec<tcl_ide_workspace::workspace_index::WorkspaceSource>>>
+    {
         let draft = candidate.draft.clone();
         let edges = super::super::super::rt::spawn_blocking(move || {
-            tcl_lsp_core::workspace_index::WorkspaceOriginalSourceView::source_edges_for_analysis(
+            tcl_ide_workspace::workspace_index::WorkspaceOriginalSourceView::source_edges_for_analysis(
                 draft.physical.uri.as_str(),
                 &draft.physical.source,
                 &draft.producer.seed.analysis,
@@ -654,9 +703,9 @@ impl Backend {
                     .then_some(())
             },
             |_, ()| {
-                let _publication = self.rehoming_gate.try_lock().ok()?;
+                let _publication = self.session.workspace.rehoming_gate.try_lock().ok()?;
                 let table = self.original_source_views.try_lock().ok()?;
-                let index = self.workspace_index.try_read().ok()?;
+                let index = self.session.workspace.workspace_index.try_read().ok()?;
                 if let Some(view) = &candidate.published {
                     (table.contains_actual(view)
                         && view.is_indexed(&index)

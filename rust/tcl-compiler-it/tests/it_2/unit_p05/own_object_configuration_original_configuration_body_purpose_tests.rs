@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/own_object_configuration.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/own_object_configuration.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
 #[test]
 fn original_own_object_configuration_keeps_body_bom_and_parent_policy_separate() {
@@ -53,8 +53,8 @@ fn original_own_object_configuration_keeps_body_bom_and_parent_policy_separate()
             let bindings = SourceCommandBindings::analyse_with_options(
                 source,
                 config,
-                registry,
-                tcl_compiler::command_binding::SourceAnalysisOptions {
+                registry.facts(),
+                tcl_binding::command_binding::SourceAnalysisOptions {
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         profile,
                     )),

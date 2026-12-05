@@ -18,8 +18,9 @@ the same site before removing their rows.
 
 [Analysis memos](memos.tsv) tracks independent caches until the memo is
 deleted or its query moves into the database. [Release tables](release-tables.tsv) tracks potential
-hand-written release facts outside `tcl-dialect` and the registry. The dependency
-check reads the protected crate layers from the wrapper lists in `deny.toml`. [cargo-deny wrapper configuration](https://embarkstudios.github.io/cargo-deny/checks/bans/cfg.html#wrappers)
+hand-written release facts outside `tcl-dialect` and the registry. The
+[crate ranks](crate-layers.tsv) and [exceptions](crate-layer-exceptions.tsv)
+drive the dependency check and the generated Cargo deny rules.
 
 [Module layers](module-layers.tsv) maps each `tcl-compiler` module to its
 target crate and rank for the crate split
@@ -34,7 +35,8 @@ regenerates the back-edge ledger and adds new modules as `unassigned`, which
 fails until a target is chosen. The same gate fails in both modes on
 [upward dev-dependencies](dev-edges.tsv) and on
 [test bodies behind `test-support`](test-support-bodies.tsv) beyond their
-known lists, which may only shrink.
+known lists, which may only shrink. The [crate rank ledger](crate-layers.tsv)
+records the IDE feature boundaries after item 289.
 
 [Native model](native-model.tsv) assigns each registry `native_*` module, and
 the runtime-protocol items split out of other core modules, to its destination
@@ -99,18 +101,19 @@ the ledger as the owning split rewrites its tests.
 Add each behavioural claim with a link to its test declaration or vector row.
 
 - **Claim** A source walker or resolver added outside its owner is detected by the walker gate. [Evidence](../../../../rust/xtask/src/semantic_ownership/source.rs#finds_new_parallel_walkers_and_resolvers)
-- **Claim** A dependency alias cannot evade the crate-layer check. [Evidence](../../../../rust/xtask/src/semantic_ownership/layering.rs#an_upward_edge_is_rejected_even_through_a_dependency_alias)
+- **Claim** A dependency alias cannot evade the crate-layer check. [Evidence](../../../../rust/xtask/src/semantic_ownership/layering/ranks.rs#the_rank_gate_checks_aliases_equal_ranks_dev_edges_and_coverage)
 - **Claim** A new nested analysis memo is detected outside the database. [Evidence](../../../../rust/xtask/src/semantic_ownership/source.rs#finds_new_memos_outside_the_database)
 - **Claim** A hand-written release-keyed operator table is detected. [Evidence](../../../../rust/xtask/src/semantic_ownership/source.rs#finds_hand_written_operator_tables)
 - **Claim** The grammar check recognises multiline method calls and ignores comments and quoted Rust examples. [Evidence](../../../../rust/xtask/src/semantic_ownership/source.rs#finds_tcl_host_primitives_across_lines_and_ignores_literals)
 - **Claim** A baseline entry cannot cover an additional site with the same declaration and operation. [Evidence](../../../../rust/xtask/src/semantic_ownership.rs#ratchet_rejects_a_second_site_and_requires_a_removed_site_to_be_deleted)
 - **Claim** A module naming a module of an equal or higher rank is a back-edge, also through a `pub use` re-export, and fails only in enforcing mode. [Evidence](../../../../rust/xtask/src/semantic_ownership/module_layers.rs#a_lower_module_naming_a_higher_one_is_a_back_edge_through_a_re_export)
-- **Claim** A new upward dev-dependency fails the module-layers gate. [Evidence](../../../../rust/xtask/src/semantic_ownership/module_layers.rs#a_new_upward_dev_dependency_fails)
+- **Claim** An upward dev-dependency fails the crate-layer gate. [Evidence](../../../../rust/xtask/src/semantic_ownership/layering/ranks.rs#the_rank_gate_checks_aliases_equal_ranks_dev_edges_and_coverage)
+- **Claim** A dependency cycle through a dev edge fails the module-layers gate. [Evidence](../../../../rust/xtask/src/semantic_ownership/module_layers.rs#a_new_dependency_cycle_through_a_dev_edge_fails)
 - **Claim** A new test body behind `test-support` fails the module-layers gate. [Evidence](../../../../rust/xtask/src/semantic_ownership/module_layers.rs#a_new_test_body_behind_test_support_fails)
 - **Claim** A contract claim with no linked test or vector fails validation. [Evidence](../../../../rust/xtask/src/semantic_ownership/evidence.rs#an_unlinked_claim_fails_even_if_the_other_claims_have_evidence)
 - **Claim** A waiver applies only to its own tag in an attached comment. [Evidence](../../../../rust/xtask/src/util/waivers.rs#site_tags_are_exact_and_comment_scoped)
 - **Claim** Literal SslicTcl words with unmatched braces keep the enclosing script balanced. [Evidence](../../../../rust/tcl-sslictcl/src/emit.rs#words_keep_the_enclosing_document_balanced)
-- **Claim** The version 2.0 autoload writer preserves literal names and filenames. [Evidence](../../../../rust/tcl-lsp-core-it/tests/core_units/package_resolver/package_resolution.rs#tcl_index_writer_preserves_literal_names_and_paths)
+- **Claim** The version 2.0 autoload writer preserves literal names and filenames. [Evidence](../../../../rust/tcl-lsp-it/tests/core_units/package_resolver/package_resolution.rs#tcl_index_writer_preserves_literal_names_and_paths)
 - **Claim** Only the first byte of an open filename selects the pipeline grammar. [Evidence](../../../../rust/tcl-syntax/src/pipeline.rs#only_the_first_byte_selects_the_open_pipeline_grammar)
 - **Claim** External `TCLLIBPATH` discovery reads braced directories as single list elements. [Evidence](../../../../rust/tcl-pkg/src/venv.rs#inherited_tcllibpath_uses_tcl_list_boundaries_for_external_builds)
 

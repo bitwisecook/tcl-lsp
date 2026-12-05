@@ -30,14 +30,16 @@ authors.workspace = true
 [dependencies]
 
 [dev-dependencies]
+tcl-model = { path = "../tcl-model" }
 f5-xc = { path = "../f5-xc" }
 # Installs the shipped command surfaces before the first registry read.
 tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-core-types = { path = "../tcl-core-types" }
 serde_json = "1"
-tcl-lsp-core = { path = "../tcl-lsp-core" }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
+tcl-unit = { path = "../tcl-unit" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-dialect = { path = "../tcl-dialect" }
 

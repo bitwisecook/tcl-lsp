@@ -44,7 +44,7 @@ fn jim_scripted_ensemble_metadata_requires_exact_words_and_separate_helper_bindi
     let context = tcl_registry::model::ingress::static_context_for("jim");
     let current = context
         .context()
-        .resolve_spec(context.commands(), "namespace")
+        .resolve_spec(context.commands().facts(), "namespace")
         .expect("Jim namespace source card");
     assert!(
         context

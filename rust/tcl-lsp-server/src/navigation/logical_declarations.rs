@@ -18,14 +18,14 @@
 
 //! Conditional cross-document declaration advice from the indexed source headers.
 
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
-use tcl_lsp_core::{definition as core_definition, workspace_index as core_workspace_index};
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_ide_assist::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::documents::DocumentSourceResult;
-use crate::protocol::{lift_lsp_range, line_col_to_byte_offset_indexed};
 use crate::{Backend, DocumentState};
+use tcl_lsp_session::positions::{lift_lsp_range, line_col_to_byte_offset_indexed};
 
 use super::{
     LogicalIndexedDefinitionTargets, LogicalMemberSourceCaller, LogicalNamespaceLocationsPurpose,
@@ -90,13 +90,13 @@ impl Backend {
             .capture_logical_declaration_targets(&call, targets)
             .await?;
         self.with_current_declaration_sources(caller, selected, epoch, |uri, document, _, span| {
-            let resolver = self.package_resolver.try_read().ok()?;
+            let resolver = self.session.workspace.package_resolver.try_read().ok()?;
             if resolver_revision.is_some_and(|revision| resolver.revision() != revision) {
                 return None;
             }
             Some(Location {
                 uri: uri.clone(),
-                range: lift_lsp_range(core_definition::span_to_range(
+                range: lift_lsp_range(tcl_ide_model::positions::span_to_range(
                     &document.text,
                     &document.line_index,
                     span,
@@ -109,7 +109,7 @@ impl Backend {
     pub(super) async fn capture_logical_declaration_targets(
         &self,
         call: &core_workspace_index::WorkspaceLogicalCommandCall,
-        targets: Vec<tcl_lsp_core::original_indexed_location::LogicalIndexedDeclarationLocation>,
+        targets: Vec<tcl_ide_names::original_indexed_location::LogicalIndexedDeclarationLocation>,
     ) -> DocumentSourceResult<Vec<ReadonlyDeclarationTarget>> {
         let mut selected = Vec::new();
         for location in targets {
@@ -145,7 +145,7 @@ impl Backend {
         epoch: u64,
         purpose: LogicalVariableLocationsPurpose,
     ) -> DocumentSourceResult<Vec<Location>> {
-        let std::ops::ControlFlow::Break(Some(occurrence)) = tcl_lsp_core::variable_symbol::select(
+        let std::ops::ControlFlow::Break(Some(occurrence)) = tcl_ide_names::variable_symbol::select(
             &caller.1.text,
             analysis,
             position.line,
@@ -155,7 +155,7 @@ impl Backend {
         };
         let selected = {
             let _rehoming = self.rehomed_index_guard().await?;
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let Some(request) = index.logical_variable_location_for_occurrence(
                 caller.0.as_str(),
                 &caller.1.text,
@@ -235,7 +235,7 @@ impl Backend {
         };
         let (request, locations, parents) = {
             let _rehoming = self.rehomed_index_guard().await?;
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let Some(request) = index.logical_namespace_location_at(
                 caller.0.as_str(),
                 &caller.1.text,
@@ -276,8 +276,8 @@ impl Backend {
     async fn resolve_logical_namespace_sources(
         &self,
         caller: (Uri, DocumentState, u64),
-        request: &tcl_lsp_core::original_indexed_location::LogicalIndexedNamespaceLocation,
-        locations: Vec<tcl_lsp_core::original_indexed_location::LogicalIndexedNamespaceLocation>,
+        request: &tcl_ide_names::original_indexed_location::LogicalIndexedNamespaceLocation,
+        locations: Vec<tcl_ide_names::original_indexed_location::LogicalIndexedNamespaceLocation>,
         epoch: u64,
     ) -> DocumentSourceResult<Vec<Location>> {
         let mut targets = Vec::new();
@@ -331,7 +331,7 @@ impl Backend {
         }
         let selected = {
             let _rehoming = self.rehomed_index_guard().await?;
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             if let Some(selected) = index.logical_class_member_targets_at(
                 caller.0.as_str(),
                 &caller.1.text,
@@ -446,12 +446,11 @@ impl Backend {
                 };
                 let member = location.source_member();
                 let span = member.original_name_word()?.span();
-                let label =
-                    if member.side() == tcl_compiler::analyser::types::MemberSide::ClassObject {
-                        "classmethod"
-                    } else {
-                        "method"
-                    };
+                let label = if member.side() == tcl_model::class_members::MemberSide::ClassObject {
+                    "classmethod"
+                } else {
+                    "method"
+                };
                 Some((
                     target.uri.clone(),
                     span,
@@ -488,7 +487,7 @@ impl Backend {
         offset: u32,
     ) -> DocumentSourceResult<Option<LogicalIndexedDefinitionTargets>> {
         let _rehoming = self.rehomed_index_guard().await?;
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         let Some(call) = index.logical_command_call_at(uri.as_str(), source, analysis, offset)
         else {
             return Ok(None);

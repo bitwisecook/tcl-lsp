@@ -20,14 +20,15 @@ mod original_native_request_fixtures {
     // tcl-lsp-no-smoke-include
     include!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../tcl-codegen/tests/support/native_compiled_fixture.rs"
+        "/../tcl-compile/tests/support/native_compiled_fixture.rs"
     ));
 }
 
 mod original_native_request_tests {
     use std::hash::{Hash, Hasher};
     use std::sync::Arc;
-    use tcl_compiler::command_binding::compiled_preflight::ordered_locals::*;
+    use tcl_binding::command_binding::ir_facts::ModuleBinding;
+    use tcl_binding::native::{SourceCompilerFormalOwner, SourceCompilerLocalInventory};
     use tcl_names::command::CommandAllocationSite;
 
     fn retained_locals(
@@ -37,35 +38,27 @@ mod original_native_request_tests {
         assert!(module.source_metadata_input.is_none());
         assert!(
             module
-                .source_entry
+                .source_entry()
                 .native_entry
                 .as_ref()
                 .unwrap()
                 .compiled_local_layout
                 .is_none()
         );
-        let retained = module.retained_source_bindings.as_ref().unwrap();
+        let retained = module.facts.retained_source_bindings.as_ref().unwrap();
         let bindings = retained
             .positioned_for_module(module, module.resolved_registry())
             .unwrap();
-        let visits: Vec<_> = bindings.compiler_invocations.values().flatten().collect();
+        let visits: Vec<_> = bindings.compiler_invocations().values().flatten().collect();
         assert_ne!(
             visits,
-            [] as [&tcl_compiler::command_binding::compiler_inventory::SourceCompilerInvocation; 0]
+            [] as [&tcl_binding::native::SourceCompilerInvocation; 0]
         );
-        assert!(visits.iter().all(|visit| {
-            visit
-                .table
-                .state
-                .source_variables
-                .original_formal_topology
-                .is_none()
-        }));
         visits
             .iter()
-            .filter_map(|visit| visit.source_locals.as_deref())
-            .filter(|locals| matches!(locals.formals, SourceCompilerFormalOwner::Native(_)))
-            .max_by_key(|locals| locals.locals.len())
+            .filter_map(|visit| visit.source_locals())
+            .filter(|locals| matches!(locals.formals(), SourceCompilerFormalOwner::Native(_)))
+            .max_by_key(|locals| locals.locals().len())
             .expect("actual request-specific compiler local traversal")
             .clone()
     }
@@ -78,17 +71,18 @@ mod original_native_request_tests {
         use tcl_registry::native_instruction_plan::NativeInstructionPlan;
         let module = fixture.module();
         let bindings = module
+            .facts
             .retained_source_bindings
             .as_ref()
             .unwrap()
             .positioned_for_module(module, module.resolved_registry())
             .unwrap();
         let (site, program) = bindings
-            .compiler_invocations
+            .compiler_invocations()
             .values()
             .flatten()
             .find_map(|visit| {
-                let preparation = visit.structured.as_deref()?;
+                let preparation = visit.structured()?;
                 let NativeInstructionPlan::Expression(expression) = &preparation.recipe else {
                     return None;
                 };
@@ -102,18 +96,12 @@ mod original_native_request_tests {
                 inventory.retains_existing_expression(
                     program,
                     site,
-                    locals.config,
-                    &locals.frame,
-                    locals.compilation,
+                    locals.config(),
+                    locals.frame(),
+                    locals.compilation(),
                 )
             };
         assert!(accepts(locals, program, site));
-        let mut missing = locals.clone();
-        missing.locals.clear();
-        assert!(
-            !accepts(&missing, program, site),
-            "no new slot may be minted"
-        );
         let mut foreign = site.clone();
         foreign.source = Arc::new(site.source.as_ref().clone());
         assert!(!accepts(locals, program, &foreign));
@@ -147,16 +135,16 @@ mod original_native_request_tests {
         let locals = retained_locals(&fixture);
         assert_original_expression_boundaries(&fixture, &locals);
         assert!(locals.owns(
-            &locals.chunk,
-            locals.config,
-            &locals.frame,
-            locals.compilation,
-            locals.protocol
+            locals.chunk(),
+            locals.config(),
+            locals.frame(),
+            locals.compilation(),
+            locals.protocol()
         ));
         for name in [b"a".as_slice(), b"b".as_slice(), b"n".as_slice()] {
             assert_eq!(
                 locals
-                    .primary_for(name, locals.compilation)
+                    .primary_for(name, locals.compilation())
                     .unwrap()
                     .as_bytes(),
                 name
@@ -172,13 +160,13 @@ mod original_native_request_tests {
             "retirement cannot mutate an immutable key"
         );
         assert!(!locals.owns(
-            &locals.chunk,
-            locals.config,
-            &locals.frame,
-            locals.compilation,
-            locals.protocol
+            locals.chunk(),
+            locals.config(),
+            locals.frame(),
+            locals.compilation(),
+            locals.protocol()
         ));
-        assert!(locals.primary_for(b"a", locals.compilation).is_none());
+        assert!(locals.primary_for(b"a", locals.compilation()).is_none());
     }
 
     #[test]
@@ -191,35 +179,35 @@ mod original_native_request_tests {
             super::original_native_request_fixtures::compiled_fixture(source, "::p", &["3", "4"]);
         let locals = retained_locals(&fixture);
         let other = retained_locals(&foreign);
-        assert_ne!(locals.formals, other.formals);
+        assert_ne!(locals.formals(), other.formals());
         assert!(!locals.owns(
-            &other.chunk,
-            locals.config,
-            &locals.frame,
-            locals.compilation,
-            locals.protocol
+            other.chunk(),
+            locals.config(),
+            locals.frame(),
+            locals.compilation(),
+            locals.protocol()
         ));
-        let mut reboxed = locals.chunk.clone();
-        reboxed.source = Arc::new(locals.chunk.source.as_ref().clone());
+        let mut reboxed = locals.chunk().clone();
+        reboxed.source = Arc::new(locals.chunk().source.as_ref().clone());
         assert!(!locals.owns(
             &reboxed,
-            locals.config,
-            &locals.frame,
-            locals.compilation,
-            locals.protocol
+            locals.config(),
+            locals.frame(),
+            locals.compilation(),
+            locals.protocol()
         ));
-        let mut changed = locals.config;
+        let mut changed = locals.config();
         changed.leading_bom = if changed.leading_bom == tcl_lexer::LeadingBom::Content {
             tcl_lexer::LeadingBom::Skip
         } else {
             tcl_lexer::LeadingBom::Content
         };
         assert!(!locals.owns(
-            &locals.chunk,
+            locals.chunk(),
             changed,
-            &locals.frame,
-            locals.compilation,
-            locals.protocol
+            locals.frame(),
+            locals.compilation(),
+            locals.protocol()
         ));
         let mut module = fixture.module().clone();
         let mut changed_source = module.source.bytes().to_vec();

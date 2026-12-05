@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::registry_invocation::source_structure::source_registry_words;
+use tcl_binding::registry_invocation::source_structure::source_registry_words;
 
 fn child(
     source: &str,
@@ -39,7 +39,7 @@ fn original_expression_catalogue_keeps_aliases_and_rejects_inert_or_replaced_com
         "expr {{[set inert $unread]} eq \"${active}\" && [set value $nested]}",
         "interp alias {} expression {} expr; expression {[set value $nested]}",
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let config = analysis.body_lexer_config.unwrap();
         let selected = child(source, "set value $nested", config);
         assert!(source_registry_words(source, &analysis, &selected).is_some());
@@ -47,7 +47,7 @@ fn original_expression_catalogue_keeps_aliases_and_rejects_inert_or_replaced_com
             let inert = child(source, "set inert $unread", config);
             assert!(source_registry_words(source, &analysis, &inert).is_none());
         }
-        let foreign = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl9.0");
+        let foreign = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl9.0");
         let mut changed = analysis.clone();
         changed.resolved_input = foreign.resolved_input;
         assert!(source_registry_words(source, &changed, &selected).is_none());
@@ -56,7 +56,7 @@ fn original_expression_catalogue_keeps_aliases_and_rejects_inert_or_replaced_com
         "proc expr {args} {}; expr {[set value $nested]}",
         "proc set {args} {}; expr {[set value $nested]}",
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let selected = child(
             source,
             "set value $nested",

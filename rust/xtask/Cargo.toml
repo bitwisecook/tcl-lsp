@@ -32,6 +32,8 @@ name = "xtask"
 path = "src/main.rs"
 
 [dependencies]
+tcl-source-store = { path = "../tcl-source-store" }
+tcl-model = { path = "../tcl-model" }
 tcl-source = { path = "../tcl-source" }
 tcl-bigip-schema = { path = "../tcl-bigip-schema" }
 tcl-dialect = { path = "../tcl-dialect" }
@@ -52,9 +54,13 @@ tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
 tcl-spec-studio = { path = "../tcl-spec-studio" }
 tcl-syntax = { path = "../tcl-syntax" }
 tcl-lexer = { path = "../tcl-lexer" }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-binding = { path = "../tcl-binding" }
+tcl-unit = { path = "../tcl-unit" }
+tcl-optimiser = { path = "../tcl-optimiser" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-cli-support = { path = "../tcl-cli-support" }
-tcl-lsp-core = { path = "../tcl-lsp-core" }
+tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
+tcl-ide-tokens = { path = "../tcl-ide-tokens" }
 tcl-bigip = { path = "../tcl-bigip" }
 tcl-bigip-query = { path = "../tcl-bigip-query" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }

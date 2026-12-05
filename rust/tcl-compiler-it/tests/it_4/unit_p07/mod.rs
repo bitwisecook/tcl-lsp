@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Work package P07 of item 264a: `tcl-compiler`'s registry-reading unit tests
+//! Work package P07 of item 264a: `tcl-unit`'s registry-reading unit tests
 //! from these `src` modules, moved here or rewritten against the public API
 //! (`docs/work/name-handling/ownership/registry-test-moves-compiler.tsv`).
 //! One file per source module; shared builders are in `crate::unit_support`.

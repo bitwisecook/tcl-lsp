@@ -17,16 +17,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::support::*;
 use std::collections::HashMap as Map;
-use tcl_compiler::Statement;
-use tcl_compiler::cfg::Block;
-use tcl_compiler::cfg::Function;
-use tcl_compiler::cfg::Terminator;
-use tcl_compiler::compiler_checks::DiagCode;
-use tcl_compiler::gvn::*;
-use tcl_compiler::ssa::SsaFunction;
-use tcl_compiler::ssa::SsaStatement;
+use tcl_binding::command_binding::cfg::Block;
+use tcl_binding::command_binding::cfg::Function;
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_lexer::Span;
+use tcl_lowering::ssa::SsaFunction;
+use tcl_lowering::ssa::SsaStatement;
 use tcl_registry::CommandRegistry;
+use tcl_unit::gvn::*;
 
 // Loop-invariant detection.
 
@@ -43,7 +43,7 @@ fn find_loop_invariants_detects_hoistable_llength() {
     cfg.blocks.insert(body, Block::new("body"));
     cfg.blocks.insert(exit, Block::new("exit"));
     cfg.blocks.get_mut(&header).unwrap().terminator = Some(Terminator::Branch {
-        condition: tcl_compiler::expr_ast::ExprNode::Literal {
+        condition: tcl_expr::ast::ExprNode::Literal {
             text: "1".into(),
             start: 0,
             end: 1,
@@ -90,7 +90,7 @@ fn find_loop_invariants_detects_hoistable_llength() {
     ssa.blocks.insert(body, b);
     ssa.blocks.insert(exit, empty_ssa_block("exit"));
 
-    let results = find_loop_invariants(&registry, &cfg, &ssa, &all_blocks(&cfg), None);
+    let results = find_loop_invariants(registry.facts(), &cfg, &ssa, &all_blocks(&cfg), None);
     assert_eq!(results.len(), 1);
     // Canonical: loop-invariant code motion is O106 (not O107,
     // which is unreachable dead code).
@@ -117,7 +117,7 @@ fn find_loop_invariants_skips_branch_that_does_not_dominate_latch() {
     let latch = id_of(&cfg, "latch");
     let exit = id_of(&cfg, "exit");
     cfg.blocks.get_mut(&header).unwrap().terminator = Some(Terminator::Branch {
-        condition: tcl_compiler::expr_ast::ExprNode::Literal {
+        condition: tcl_expr::ast::ExprNode::Literal {
             text: "1".into(),
             start: 0,
             end: 1,
@@ -128,7 +128,7 @@ fn find_loop_invariants_skips_branch_that_does_not_dominate_latch() {
         condition_base: None,
     });
     cfg.blocks.get_mut(&cond).unwrap().terminator = Some(Terminator::Branch {
-        condition: tcl_compiler::expr_ast::ExprNode::Literal {
+        condition: tcl_expr::ast::ExprNode::Literal {
             text: "1".into(),
             start: 0,
             end: 1,
@@ -185,7 +185,7 @@ fn find_loop_invariants_skips_branch_that_does_not_dominate_latch() {
     ssa.blocks.insert(latch, empty_ssa_block("latch"));
     ssa.blocks.insert(exit, empty_ssa_block("exit"));
 
-    let results = find_loop_invariants(&registry, &cfg, &ssa, &all_blocks(&cfg), None);
+    let results = find_loop_invariants(registry.facts(), &cfg, &ssa, &all_blocks(&cfg), None);
     assert_eq!(
         results.len(),
         0,
@@ -206,7 +206,7 @@ fn find_loop_invariants_skips_loop_defined_var() {
     cfg.blocks.insert(body, Block::new("body"));
     cfg.blocks.insert(exit, Block::new("exit"));
     cfg.blocks.get_mut(&header).unwrap().terminator = Some(Terminator::Branch {
-        condition: tcl_compiler::expr_ast::ExprNode::Literal {
+        condition: tcl_expr::ast::ExprNode::Literal {
             text: "1".into(),
             start: 0,
             end: 1,
@@ -288,8 +288,8 @@ fn find_loop_invariants_skips_loop_defined_var() {
     ssa.blocks.insert(body, b);
     ssa.blocks.insert(exit, empty_ssa_block("exit"));
 
-    let results = find_loop_invariants(&registry, &cfg, &ssa, &all_blocks(&cfg), None);
-    assert_eq!(results, [] as [tcl_compiler::gvn::RedundantComputation; 0]);
+    let results = find_loop_invariants(registry.facts(), &cfg, &ssa, &all_blocks(&cfg), None);
+    assert_eq!(results, [] as [tcl_unit::gvn::RedundantComputation; 0]);
 }
 
 #[test]
@@ -310,7 +310,7 @@ fn find_loop_invariants_no_loops_empty() {
     ssa.idom.insert(cfg.entry, None);
     ssa.blocks.insert(cfg.entry, empty_ssa_block("entry"));
     assert_eq!(
-        find_loop_invariants(&registry, &cfg, &ssa, &all_blocks(&cfg), None),
-        [] as [tcl_compiler::gvn::RedundantComputation; 0]
+        find_loop_invariants(registry.facts(), &cfg, &ssa, &all_blocks(&cfg), None),
+        [] as [tcl_unit::gvn::RedundantComputation; 0]
     );
 }

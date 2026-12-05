@@ -611,7 +611,7 @@ fn original_rule_operand_uses_actual_traits_options_and_cardinality() {
     let context = tcl_registry::model::ingress::static_context_for("f5-irules");
     let select = |head, arguments: &[InvocationWord<'_>]| {
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             tcl_registry::InvocationWords::structured(InvocationWord::Literal(head), arguments),
             tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -693,7 +693,7 @@ fn selected_getter_normal_contract_does_not_leak_to_mutator_or_channel_forms() {
 fn project(args: &[InvocationWord<'_>]) -> Option<AuthoredSourceConfigurationReference> {
     let context = tcl_registry::model::ingress::static_context_for("f5-irules");
     tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-        context.commands(),
+        context.commands().facts(),
         Some(context.context()),
         tcl_registry::InvocationWords::structured(InvocationWord::Literal("class"), args),
         tcl_dialect::model::InvocationRealm::RuleLoader,

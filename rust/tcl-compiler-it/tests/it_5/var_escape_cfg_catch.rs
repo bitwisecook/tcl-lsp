@@ -69,14 +69,14 @@
 //! sometimes unnecessary). The `Frame` verdict is the compiler's encoding of
 //! "this write may be observable in a surrounding/other frame".
 
-use tcl_compiler::cfg_builder::build_cfg_function;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::lowering::lower_to_ir;
-use tcl_compiler::ssa::build_ssa;
-use tcl_compiler::var_escape::cfg_propagation::state::CfgEscapeResult;
-use tcl_compiler::var_escape::{EscapeTag, analyse_cfg_function};
+use tcl_lowering::cfg_builder::build_cfg_function;
+use tcl_lowering::lowering::lower_to_ir;
+use tcl_lowering::ssa::build_ssa;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::var_escape::cfg_propagation::state::CfgEscapeResult;
+use tcl_unit::var_escape::{EscapeTag, analyse_cfg_function};
 
 fn registry() -> &'static CommandRegistry {
     static_context_for("tcl8.6").commands()
@@ -85,7 +85,7 @@ fn registry() -> &'static CommandRegistry {
 /// Drive the low-level [`analyse_cfg_function`] entry point directly on a single
 /// top-level script and return the raw [`CfgEscapeResult`].
 fn cfg_result(src: &str) -> CfgEscapeResult {
-    let cu = CompilationUnit::build_for(src, registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     analyse_cfg_function(
         &cu.top_level.cfg,
         &cu.top_level.ssa,
@@ -97,7 +97,8 @@ fn cfg_result(src: &str) -> CfgEscapeResult {
 /// `variable` link only means something in a procedure frame, since at `#0`
 /// the frame is the global one and a top-level variable is Local.
 fn proc_cfg_result(src: &str) -> CfgEscapeResult {
-    let cu = CompilationUnit::build_for(&format!("proc p {{}} {{{src}}}"), registry(), false);
+    let cu =
+        CompilationUnit::build_for(&format!("proc p {{}} {{{src}}}"), registry().facts(), false);
     let function = &cu.procedures[&crate::body_identity::fixture_id(&cu.procedures, "::p")];
     analyse_cfg_function(&function.cfg, &function.ssa, std::iter::empty::<String>())
 }
@@ -106,9 +107,9 @@ fn proc_cfg_result(src: &str) -> CfgEscapeResult {
 /// literal top-level `catch` as an opaque call: the only route to the
 /// opaque-call handler, since a unit flattens that body.
 fn opaque_catch_result(src: &str) -> CfgEscapeResult {
-    let m = lower_to_ir(src, registry());
-    let cfg = build_cfg_function("::top", &m.top_level, true, registry(), false);
-    let ssa = build_ssa(&cfg, registry());
+    let m = lower_to_ir(src, registry().facts());
+    let cfg = build_cfg_function("::top", &m.top_level, true, registry().facts(), false);
+    let ssa = build_ssa(&cfg, registry().facts());
     analyse_cfg_function(&cfg, &ssa, std::iter::empty::<String>())
 }
 

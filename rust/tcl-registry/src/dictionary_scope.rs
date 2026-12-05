@@ -334,6 +334,17 @@ impl DictionaryScopePlan {
     }
 }
 
+impl DictionaryScopePlan {
+    /// Authored scripted implementation, separate from proof it remains installed.
+    #[must_use]
+    pub const fn scripted_wrapper(&self) -> Option<&'static ScriptedDictionaryWrapper> {
+        match self.implementation {
+            DictionaryScopeImplementation::ScriptedWrapper => Some(&JIM_DICT_UPDATE),
+            DictionaryScopeImplementation::NativePrimitive => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -387,16 +398,5 @@ mod tests {
             with.writeback_routes(InvocationCompletionRoute::Tcl(CompletionCode::Ok))
                 .captured
         );
-    }
-}
-
-impl DictionaryScopePlan {
-    /// Authored scripted implementation, separate from proof it remains installed.
-    #[must_use]
-    pub const fn scripted_wrapper(&self) -> Option<&'static ScriptedDictionaryWrapper> {
-        match self.implementation {
-            DictionaryScopeImplementation::ScriptedWrapper => Some(&JIM_DICT_UPDATE),
-            DictionaryScopeImplementation::NativePrimitive => None,
-        }
     }
 }

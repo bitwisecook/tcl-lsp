@@ -29,7 +29,7 @@
 //! for a future ELF/loader — codegen ignores it.
 
 use crate::source::OriginalBpfSource;
-use tcl_compiler::{Script, Statement};
+use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 
@@ -129,7 +129,7 @@ fn find_attach(
 
 fn parse_attach(
     args: &[String],
-    tokens: Option<&tcl_compiler::ir::CommandTokens>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     source: &OriginalBpfSource,
     span: Span,
 ) -> Result<AttachSpec, BpfError> {

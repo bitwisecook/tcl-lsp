@@ -20,8 +20,6 @@
 
 use super::*;
 
-#[path = "configuration/feature_toggles.rs"]
-mod feature_toggles;
 #[path = "configuration/folder_settings.rs"]
 mod folder_settings;
 #[path = "configuration/formatter_settings.rs"]

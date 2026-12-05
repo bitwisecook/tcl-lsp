@@ -18,42 +18,22 @@
 
 //! The configuration pull and the coalesced reload a `didChangeConfiguration` burst runs.
 
-use tcl_lsp_core::{config_ini, tcl_install as core_tcl_install};
-use tower_lsp_server::ls_types::{ConfigurationItem, MessageType, Uri};
+use tcl_session::config_ini;
+use tower_lsp_server::ls_types::{ConfigurationItem, Uri};
 
-use super::folder_settings::parse_folder_config;
-use super::folder_settings::signature_help_disabled_commands;
-use super::setting_parsers::{collapse_inlay_alias, normalize_config_payload, read_ini_layer};
-use super::{FolderConfig, PolicyLayers};
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
+use tcl_lsp_session::folder_settings::parse_folder_config;
+use tcl_lsp_session::folder_settings::signature_help_disabled_commands;
+
+use super::FolderConfig;
 use crate::Backend;
-use crate::documents::DocumentSourceResult;
-use crate::protocol::{CLIENT_REQUEST_TIMEOUT, FoldingRangeRefreshRequest, bounded_client_request};
+use crate::documents::{DocumentSourceResult, DocumentSourceUnavailable};
 use crate::spec_packs::ReloadTrigger;
-use crate::uri_norm::DocumentPath as _;
-
-/// How long a `workspace/didChangeConfiguration` leader waits before running
-/// the reload, so the rest of a burst folds into the same generation.
-///
-/// Long enough to swallow a settings-editor keystroke burst (`VS Code` emits one
-/// notification per changed key) and short enough that a single deliberate
-/// toggle still feels immediate.
-pub(in super::super) const CONFIG_RELOAD_DEBOUNCE: std::time::Duration =
-    std::time::Duration::from_millis(150);
-
-/// Coalescing state for the configuration reload (see
-/// [`Backend::coalesced_config_reload`]).
-///
-/// The same leader-and-dirty-flag shape as [`DiagSlot`], and for the same
-/// reason: the flag records only *that* another notification arrived, so the
-/// run always reads the freshest state rather than a snapshot captured when it
-/// was scheduled.
-#[derive(Default)]
-pub(in super::super) struct ConfigReloadSlot {
-    /// A notification arrived that the running reload has not yet covered.
-    pub(in super::super) dirty: bool,
-    /// A handler is currently acting as the reload leader.
-    pub(in super::super) running: bool,
-}
+use tcl_lsp_session::client_sink::{Refresh, bounded_client_request};
+use tcl_lsp_session::document_path::DocumentPath as _;
+use tcl_lsp_session::setting_parsers::{
+    collapse_inlay_alias, normalize_config_payload, read_ini_layer,
+};
 
 impl Backend {
     /// Pull the `tclLsp` configuration section from the client and apply it.
@@ -69,7 +49,7 @@ impl Backend {
         // Whatever the client answered, the setting that decides whether a
         // notice may be shown is applied as far as it will be, so a notice
         // waiting on the first pull can decide.
-        self.environment_notice.mark_config_settled();
+        self.session.environment_notice.mark_config_settled();
         // Both applies can move a document's dialect: `apply_global_config`
         // rewrites the session `default_dialect`, and `apply_folder_configs`
         // replaces the per-folder `tclLsp.dialect` map.  Every already-open
@@ -92,37 +72,6 @@ impl Backend {
         Ok(())
     }
 
-    /// `workspace/configuration`, bounded by [`CLIENT_REQUEST_TIMEOUT`].
-    ///
-    /// The timeout bounds this request's lifetime and lets later pulls retry.
-    /// The transport independently guarantees that a parked handler cannot
-    /// stop stdin from routing its eventual reply; see
-    /// [`crate::transport_liveness`].
-    ///
-    /// A timeout is reported as `Err(())`, the same shape as a client that
-    /// declines, so every caller's existing early-return path handles it: the
-    /// server keeps the config it already had rather than acting on a partial
-    /// pull.
-    async fn request_configuration(
-        &self,
-        items: Vec<ConfigurationItem>,
-    ) -> Result<Vec<serde_json::Value>, ()> {
-        match crate::rt::timeout(CLIENT_REQUEST_TIMEOUT, self.client.configuration(items)).await {
-            Ok(Ok(values)) => Ok(values),
-            Ok(Err(_)) => Err(()),
-            Err(_elapsed) => {
-                let message = format!(
-                    "tcl-lsp: the editor did not answer workspace/configuration within {}s; \
-                     keeping the previous settings so a later pull can retry.",
-                    CLIENT_REQUEST_TIMEOUT.as_secs()
-                );
-                eprintln!("{message}");
-                self.client.log_message(MessageType::WARNING, message).await;
-                Err(())
-            }
-        }
-    }
-
     /// The pull-and-apply body of [`Self::pull_and_apply_config`], without the
     /// trailing dialect re-resolve. Returns early when the client declines the
     /// `workspace/configuration` request, or does not answer it in time.
@@ -137,7 +86,7 @@ impl Backend {
             scope_uri: None,
             section: Some("tclLsp".to_owned()),
         }];
-        let Ok(values) = self.request_configuration(items).await else {
+        let Ok(values) = self.session.request_configuration(items).await else {
             return Ok(());
         };
         let Some(cfg) = values.into_iter().next() else {
@@ -151,8 +100,8 @@ impl Backend {
         // and the project `.tcl-lsp.ini` `[project]` (highest), applying the
         // documented precedence and merge rules.
         let global_ini = read_ini_layer(
-            self.store.as_ref(),
-            core_tcl_install::user_config_path(),
+            self.session.store.as_ref(),
+            config_ini::user_config_path(),
             config_ini::Layer::Global,
         );
         let folders = self.workspace_folder_urls().await;
@@ -160,11 +109,11 @@ impl Backend {
         // story for a single-root workspace; per-folder applies below refine
         // the analyser knobs for multi-root).
         let primary_project = read_ini_layer(
-            self.store.as_ref(),
+            self.session.store.as_ref(),
             folders
                 .first()
                 .and_then(|f| f.document_path().map(std::borrow::Cow::into_owned))
-                .map(|root| core_tcl_install::project_config_path(&root)),
+                .map(|root| config_ini::project_config_path(&root)),
             config_ini::Layer::Project,
         );
         // Collapse the legacy `features.inlayHints` alias to `inlayTypeHints`
@@ -199,23 +148,21 @@ impl Backend {
                     section: Some("tclLsp".to_owned()),
                 })
                 .collect();
-            if let Ok(values) = self.request_configuration(items).await {
+            if let Ok(values) = self.session.request_configuration(items).await {
                 let parsed: Vec<(Uri, FolderConfig)> = folders
                     .into_iter()
                     .zip(values)
                     .filter_map(|(folder, editor_cfg)| {
                         let project = read_ini_layer(
-                            self.store.as_ref(),
+                            self.session.store.as_ref(),
                             folder
                                 .document_path()
                                 .map(std::borrow::Cow::into_owned)
-                                .map(|root| core_tcl_install::project_config_path(&root)),
+                                .map(|root| config_ini::project_config_path(&root)),
                             config_ini::Layer::Project,
                         );
-                        let merged = config_ini::merge_settings(
-                            &config_ini::merge_settings(&global_ini, &editor_cfg),
-                            &project,
-                        );
+                        let (_, merged) =
+                            config_ini::merge_settings_stack(&global_ini, &editor_cfg, &project);
                         parse_folder_config(&merged).map(|mut fc| {
                             let layers = PolicyLayers {
                                 global: global_ini.clone(),
@@ -258,8 +205,8 @@ impl Backend {
         &self,
         layers: &PolicyLayers,
     ) -> DocumentSourceResult<()> {
-        let global_editor = config_ini::merge_settings(&layers.global, &layers.editor);
-        let merged = config_ini::merge_settings(&global_editor, &layers.project);
+        let (global_editor, merged) =
+            config_ini::merge_settings_stack(&layers.global, &layers.editor, &layers.project);
         *self.policy_layers.lock().await = layers.clone();
         self.apply_global_config_with_signature_fallback(&merged, &global_editor)
             .await?;
@@ -285,7 +232,7 @@ impl Backend {
         primary_folder: Option<&Uri>,
         primary_project: &serde_json::Value,
     ) {
-        let mut parsed = self.folder_configs.lock().await.clone();
+        let mut parsed = self.session.folder_configs.lock().await.clone();
         if let Some(primary_folder) = primary_folder {
             let project_override = signature_help_disabled_commands(primary_project);
             if let Some((_, config)) = parsed
@@ -328,35 +275,22 @@ impl Backend {
     /// directly — they are one-shot events, not bursts, and start-up must not
     /// pay the window.
     pub(in super::super) async fn coalesced_config_reload(&self) -> DocumentSourceResult<()> {
-        let lead = {
-            let mut slot = self.config_reload.lock().await;
-            slot.dirty = true;
-            if slot.running {
-                false
-            } else {
-                slot.running = true;
-                true
-            }
-        };
-        if !lead {
-            return Ok(());
-        }
-        loop {
-            crate::rt::sleep(CONFIG_RELOAD_DEBOUNCE).await;
-            {
-                let mut slot = self.config_reload.lock().await;
-                if !slot.dirty {
-                    slot.running = false;
-                    return Ok(());
-                }
-                // Cleared *before* the run, so a notification that arrives
-                // while it is in flight is seen as a new generation and gets
-                // its own pass — never folded into a run that started before
-                // its settings landed.
-                slot.dirty = false;
-            }
-            self.run_config_reload().await?;
-        }
+        use tcl_lsp_session::configuration::ReloadFailure;
+
+        let backend = self.clone();
+        self.session
+            .configuration_reload
+            .run(move || {
+                let backend = backend.clone();
+                async move { backend.run_config_reload().await }
+            })
+            .await
+            .map_err(|error| match error {
+                ReloadFailure::Apply(error) => error,
+                ReloadFailure::Worker(error) => DocumentSourceUnavailable::ConfigurationWorker {
+                    cause: error.to_string(),
+                },
+            })
     }
 
     /// One generation of the configuration reload: pull, apply, re-resolve
@@ -389,11 +323,9 @@ impl Backend {
         // `features.folding` off) would otherwise leave stale folding ranges /
         // code lenses on screen.  Ask the client to refresh them.  Best-effort:
         // a client without refresh support rejects the request, which is
-        // harmless.  `foldingRange/refresh` (LSP 3.18) is not in ls-types, so it
-        // is sent through a locally-defined request type.
-        let _ = bounded_client_request(self.client.send_request::<FoldingRangeRefreshRequest>(()))
-            .await;
-        let _ = bounded_client_request(self.client.code_lens_refresh()).await;
+        // harmless.
+        let _ = bounded_client_request(self.session.client.refresh(Refresh::FoldingRanges)).await;
+        let _ = bounded_client_request(self.session.client.refresh(Refresh::CodeLens)).await;
 
         Ok(())
     }

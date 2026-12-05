@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/fp/obj.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/fp/obj.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 //! OBJ family — object dispatch (W307/W308) + snit / `TclOO` modelling.
@@ -1235,7 +1235,7 @@ fn fp_obj_19_external_class_create_name_no_w123() {
     // itself still does — that is a separate, correct diagnostic).
     // #2427: with no autoload index in view, the undefined `C` runs nothing,
     // so `c1` is never created and is reported beside `C`.
-    let bare = tcl_compiler::analyser::Analyser::new()
+    let bare = tcl_diagnostics::analyser::Analyser::new()
         .analyse("C create c1 1 out 0\nc1 configure -c 2\n", D);
     for name in ["C", "c1"] {
         assert!(
@@ -1247,7 +1247,7 @@ fn fp_obj_19_external_class_create_name_no_w123() {
     // An autoload index entry for `C` may define the class whose `create`
     // binds `c1`, so `c1` is not an unresolved command.
     let src = "set ::auto_index(C) {source c.tcl}\nC create c1 1 out 0\nc1 configure -c 2\n";
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(src, D);
     assert!(
         !r.unresolved_command_sites.iter().any(|(_, n)| n == "c1"),
@@ -1261,7 +1261,7 @@ fn fp_obj_19_known_class_create_name_no_w123() {
     crate::install_surfaces();
     // FP: for a known TclOO class, `C create c1` then `c1 method` must be clean.
     let src = "oo::class create C { method configure args {} }\nC create c1\nc1 configure -c 2\n";
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(src, D);
     assert!(
         !r.unresolved_command_sites.iter().any(|(_, n)| n == "c1"),
@@ -1330,7 +1330,7 @@ fn fp_obj_19_uncreated_name_still_w123() {
     // TP control: registering `c1` must not silence a *different* undefined
     // command `d1` — it is still an unknown command.
     let src = format!("{OO19_CLASS_DECLARATIONS}C create c1 1 out 0\nd1 configure\n");
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(&src, D);
     assert!(
         r.unresolved_command_sites.iter().any(|(_, n)| n == "d1"),
@@ -1348,7 +1348,7 @@ fn undeclared_external_constructor_words_do_not_publish_command_slots() {
         "set ::auto_index(C) {source c.tcl}\nC create c1 1 out 0 -c 1e-9\nL create l1 1 out 0 -l 10e-6\nC create c2 2 n002 0 -c 1e-9\nforeach elem [list c1 l1 c2] {$elem actOnParam -set 1}\n",
         "set ::auto_index(C) {source c.tcl}\nC create c1 1 out 0\nd1 configure\n",
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, D);
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, D);
         let unresolved = result
             .unresolved_command_sites
             .iter()
@@ -1357,7 +1357,7 @@ fn undeclared_external_constructor_words_do_not_publish_command_slots() {
         assert_eq!(unresolved, ["C"], "{source}: {unresolved:?}");
     }
     let source = "set ::auto_index(L) {source l.tcl}\nL create l1 1 out 0\nl1 configure\n";
-    let result = tcl_compiler::analyser::Analyser::new().analyse(source, D);
+    let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, D);
     assert_eq!(
         result
             .unresolved_command_sites
@@ -1375,7 +1375,7 @@ fn fp_obj_19_dict_create_key_is_not_a_command() {
     // command names.  `dict` is a known builtin, so the `create NAME` idiom must
     // not register `foo`; dispatching `foo` still fires W123.
     let src = "dict create foo bar\nfoo x\n";
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(src, D);
     assert!(
         r.unresolved_command_sites.iter().any(|(_, n)| n == "foo"),

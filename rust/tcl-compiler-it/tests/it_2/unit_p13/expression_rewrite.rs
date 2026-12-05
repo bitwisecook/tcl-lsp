@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/expression_rewrite.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/expression_rewrite.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::expression_rewrite::*;
-use tcl_compiler::math_function_binding::ExpressionMathBindings;
-use tcl_compiler::tcl_expr_eval::TclValue;
-use tcl_compiler::tcl_expr_eval::{Env, FoldPolicy};
+use tcl_analysis::expression_rewrite::*;
+use tcl_binding::math_function_binding::ExpressionMathBindings;
+use tcl_values::expr::TclValue;
+use tcl_values::expr::{Env, FoldPolicy};
 
 fn witness(
     version: &str,
@@ -31,9 +31,9 @@ fn witness(
     let source = format!("set a 1\nset result [expr {{{expression}}}]");
     let owner = tcl_registry::model::ingress::static_context_for(version);
     let registry = owner.commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         &source,
-        registry,
+        registry.facts(),
         false,
         registry.profile().unwrap(),
     );
@@ -43,7 +43,9 @@ fn witness(
         .statements
         .iter()
         .find_map(|statement| match statement {
-            tcl_compiler::ir::Statement::AssignExpr { name, span, .. } if name == "result" => {
+            tcl_binding::command_binding::ir::Statement::AssignExpr { name, span, .. }
+                if name == "result" =>
+            {
                 Some(*span)
             }
             _ => None,
@@ -53,7 +55,7 @@ fn witness(
         .unwrap_or_else(|| panic!("whole-expression mapping {expression}"));
     bindings
         .preparation_for_context(
-            &FoldPolicy::from_registry(registry)
+            &FoldPolicy::from_registry(registry.facts())
                 .preparation_context()
                 .unwrap(),
         )
@@ -66,8 +68,8 @@ fn optimised_8_6(source: &str) -> String {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let optimisations =
-        tcl_compiler::optimiser::manager::optimise_with_dialect(source, registry, Some(profile));
-    tcl_compiler::optimiser::manager::apply_optimisations(source, &optimisations)
+        tcl_optimiser::manager::optimise_with_dialect(source, registry.facts(), Some(profile));
+    tcl_optimiser::manager::apply_optimisations(source, &optimisations)
 }
 
 #[test]
@@ -152,14 +154,15 @@ fn a_pooled_result_cannot_be_replaced_by_numeric_normalisation() {
     let source = "set result [expr {2+2}]";
     let owner = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let registry = owner.commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         source,
-        registry,
+        registry.facts(),
         false,
         registry.profile().unwrap(),
     );
     let statement = &unit.ir_module.top_level.statements[0];
-    let tcl_compiler::ir::Statement::AssignExpr { expr, span, .. } = statement else {
+    let tcl_binding::command_binding::ir::Statement::AssignExpr { expr, span, .. } = statement
+    else {
         panic!("original retained expression");
     };
     let bindings = ExpressionMathBindings::for_module_statement(&unit.ir_module, *span).unwrap();
@@ -168,7 +171,7 @@ fn a_pooled_result_cannot_be_replaced_by_numeric_normalisation() {
             expr,
             "4",
             &Env::new(),
-            FoldPolicy::from_registry(registry),
+            FoldPolicy::from_registry(registry.facts()),
             Some(bindings),
             None,
         ),
@@ -212,14 +215,17 @@ fn native_numeric_inputs_do_not_license_selecting_the_result_object() {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let owner = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let registry = owner.commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-        source, registry, false, profile,
-    );
-    let mut context = tcl_compiler::optimiser::PassContext::new(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         source,
-        tcl_compiler::interprocedural::InterproceduralAnalysis::default(),
+        registry.facts(),
+        false,
+        profile,
     );
-    context.registry = Some(registry);
+    let mut context = tcl_optimiser::PassContext::new(
+        source,
+        tcl_unit::interprocedural::InterproceduralAnalysis::default(),
+    );
+    context.registry = Some(registry.facts());
     context.dialect = Some(profile);
     context.ir_module = Some(&unit.ir_module);
     let (expression, span) = unit
@@ -228,7 +234,7 @@ fn native_numeric_inputs_do_not_license_selecting_the_result_object() {
         .statements
         .iter()
         .find_map(|statement| match statement {
-            tcl_compiler::ir::Statement::AssignExpr {
+            tcl_binding::command_binding::ir::Statement::AssignExpr {
                 name, expr, span, ..
             } if name == "result" => Some((expr, *span)),
             _ => None,
@@ -240,7 +246,7 @@ fn native_numeric_inputs_do_not_license_selecting_the_result_object() {
     assert!(bindings.preparation_for_context(&actual).is_some());
     assert!(
         bindings
-            .source_numeric_operands(&actual, registry)
+            .source_numeric_operands(&actual, registry.facts())
             .is_some(),
         "native numeric operand must survive lowerer source proof retention: {}",
         unit.ir_module
@@ -250,6 +256,7 @@ fn native_numeric_inputs_do_not_license_selecting_the_result_object() {
             .filter_map(|statement| {
                 statement.tokens().map(|tokens| {
                     tokens
+                        .facts
                         .variable_accesses
                         .iter()
                         .map(|access| (access.source.span, access.original_spelling.as_str()))

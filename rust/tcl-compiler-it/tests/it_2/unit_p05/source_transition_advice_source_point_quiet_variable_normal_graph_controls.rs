@@ -16,17 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_transition_advice/source_point.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_transition_advice/source_point.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 #[test]
 fn opaque_literal_channel_keeps_its_original_call_debt() {
     crate::install_surfaces();
     let source = "proc host_old {value} { return $value }\nputs \"🧪 café\"; puts [host_old 7]\n";
     let analysis = Analyser::new().analyse(source, "tcl8.6");
     let calls =
-        tcl_compiler::registry_invocation::source_structure::source_original_procedure_calls(
+        tcl_binding::registry_invocation::source_structure::source_original_procedure_calls(
             source, &analysis,
         )
         .unwrap();
@@ -52,7 +52,7 @@ fn quiet_root_call_advice_keeps_its_genuine_query_and_body_horizon() {
         let _bindings = realm.source_bindings_ref();
         let offset = u32::try_from(source.find("host_old 7").unwrap()).unwrap();
         let calls =
-            tcl_compiler::registry_invocation::source_structure::source_original_procedure_calls(
+            tcl_binding::registry_invocation::source_structure::source_original_procedure_calls(
                 source, &analysis,
             )
             .unwrap();
@@ -74,7 +74,7 @@ fn quiet_root_call_advice_keeps_its_genuine_query_and_body_horizon() {
             );
             let analysis = Analyser::new().analyse(&source, dialect);
             let calls =
-                tcl_compiler::registry_invocation::source_structure::source_original_procedure_calls(
+                tcl_binding::registry_invocation::source_structure::source_original_procedure_calls(
                     &source, &analysis,
                 )
                 .unwrap();
@@ -88,7 +88,7 @@ fn quiet_root_call_advice_keeps_its_genuine_query_and_body_horizon() {
         let source = "proc host_old {value} {return $value}; set host_marker VALUE; proc host_caller {} {opaque; return [host_old 7]}";
         let analysis = Analyser::new().analyse(source, dialect);
         let calls =
-            tcl_compiler::registry_invocation::source_structure::source_original_procedure_calls(
+            tcl_binding::registry_invocation::source_structure::source_original_procedure_calls(
                 source, &analysis,
             )
             .unwrap();

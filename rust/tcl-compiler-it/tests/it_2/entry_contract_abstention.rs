@@ -19,11 +19,11 @@
 use crate::body_identity;
 use body_identity::fixture_id;
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::dispatch_proof::DispatchEntryAssumption;
-use tcl_compiler::executable_ir::ExecutableFunctionId;
-use tcl_compiler::semantic_analysis::ExecutableAnalysisAvailability;
+use tcl_analysis::dispatch_proof::DispatchEntryAssumption;
+use tcl_analysis::executable_ir::ExecutableFunctionId;
+use tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 const DIALECT: &str = "tcl8.6";
 const SOURCE: &str = r"
@@ -38,7 +38,7 @@ const SOURCE: &str = r"
 fn fixture() -> (CompilationUnit, &'static tcl_registry::CommandRegistry) {
     let registry = static_context_for(DIALECT).commands();
     (
-        CompilationUnit::build_for_dialect(SOURCE, registry, false, DIALECT),
+        CompilationUnit::build_for_dialect(SOURCE, registry.facts(), false, DIALECT),
         registry,
     )
 }
@@ -72,7 +72,7 @@ fn assert_production_entry_contract(unit: &CompilationUnit, phase: &str) {
             .keys()
             .filter(|id| {
                 unit.ir_module.body_units.get(id).is_some_and(|body| {
-                    body.body_kind == tcl_compiler::ir::ProcedureBodyKind::Lambda
+                    body.body_kind == tcl_binding::command_binding::ir::ProcedureBodyKind::Lambda
                 })
             })
             .count(),
@@ -84,7 +84,8 @@ fn assert_production_entry_contract(unit: &CompilationUnit, phase: &str) {
             .keys()
             .filter(|id| {
                 unit.ir_module.body_units.get(id).is_some_and(|body| {
-                    body.body_kind == tcl_compiler::ir::ProcedureBodyKind::NamespaceScript
+                    body.body_kind
+                        == tcl_binding::command_binding::ir::ProcedureBodyKind::NamespaceScript
                 })
             })
             .count(),
@@ -125,8 +126,8 @@ fn assert_production_entry_contract(unit: &CompilationUnit, phase: &str) {
 /// or an unavailable/missing body, cannot satisfy the contract.
 fn assert_deep_body_evidence(
     name: &str,
-    function_unit: &tcl_compiler::compilation_unit::FunctionUnit,
-    source: &tcl_compiler::ir::Script,
+    function_unit: &tcl_unit::compilation_unit::FunctionUnit,
+    source: &tcl_binding::command_binding::ir::Script,
     phase: &str,
 ) {
     assert_eq!(function_unit.name, name, "{phase}: unit key/name mismatch");
@@ -217,7 +218,7 @@ fn assert_deep_body_families(unit: &CompilationUnit, phase: &str) {
             .keys()
             .filter(|id| {
                 unit.ir_module.body_units.get(id).is_some_and(|body| {
-                    body.body_kind == tcl_compiler::ir::ProcedureBodyKind::Lambda
+                    body.body_kind == tcl_binding::command_binding::ir::ProcedureBodyKind::Lambda
                 })
             })
             .count(),
@@ -229,7 +230,8 @@ fn assert_deep_body_families(unit: &CompilationUnit, phase: &str) {
             .keys()
             .filter(|id| {
                 unit.ir_module.body_units.get(id).is_some_and(|body| {
-                    body.body_kind == tcl_compiler::ir::ProcedureBodyKind::NamespaceScript
+                    body.body_kind
+                        == tcl_binding::command_binding::ir::ProcedureBodyKind::NamespaceScript
                 })
             })
             .count(),
@@ -283,7 +285,7 @@ fn production_driver_makes_every_deferred_body_kind_abstain() {
 
     // Explorer's explicit deep path rebuilds every retained sidecar and must
     // preserve the same fresh-top-level versus deferred-body boundary.
-    let deep = unit.with_retained_deep_semantic_analysis(registry);
+    let deep = unit.with_retained_deep_semantic_analysis(registry.facts());
     assert_production_entry_contract(&deep, "with_retained_deep_semantic_analysis");
     assert_deep_body_families(&deep, "with_retained_deep_semantic_analysis");
 }
@@ -306,7 +308,7 @@ fn deep_contract_rejects_noop_and_unavailable_body_evidence() {
     let mut missing_ir = unit;
     let removed_id = fixture_id(&missing_ir.ir_module.procedures, "::p");
     missing_ir.ir_module.procedures.remove(&removed_id);
-    let rebuilt = missing_ir.with_retained_deep_semantic_analysis(registry);
+    let rebuilt = missing_ir.with_retained_deep_semantic_analysis(registry.facts());
     assert!(matches!(
         rebuilt
             .procedures

@@ -17,19 +17,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use
 // p07-parent-use
 use tcl_core_types::DiagCode; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::optimiser::Optimisation; // p07-parent-use
-use tcl_compiler::optimiser::PassContext; // p07-parent-use
+use tcl_optimiser::Optimisation; // p07-parent-use
+use tcl_optimiser::PassContext; // p07-parent-use
 // p07-parent-use
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::interprocedural::test_body_identity::fixture_proc;
-use tcl_compiler::optimiser::propagation::*;
+use tcl_optimiser::propagation::*;
 use tcl_registry::CommandRegistry;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
+use tcl_unit::interprocedural::test_body_identity::fixture_proc;
 
 mod command_substitution_folds;
 mod constant_substitution;
@@ -82,7 +82,7 @@ fn proc_fold_context(cu: &CompilationUnit, name: &str) -> String {
 
 fn run_pass(source: &str) -> Vec<Optimisation> {
     let reg = registry();
-    let cu = CompilationUnit::build_for(source, &reg, false);
+    let cu = CompilationUnit::build_for(source, reg.facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
     // Mirror `optimise_unit_raw`'s production wiring — `run_load_forwarding`
     // (O102) needs `ctx.registry` for its intervening-call purity scan, and
@@ -90,14 +90,14 @@ fn run_pass(source: &str) -> Vec<Optimisation> {
     // fields set, a hand-built `PassContext` silently loses O102 coverage
     // (and O127's pre-existing trace-purity gate), which is exactly the bug
     // this test helper would otherwise mask.
-    ctx.registry = Some(&reg);
+    ctx.registry = Some(reg.facts());
     ctx.ir_module = Some(&cu.ir_module);
     run(&mut ctx, &cu);
     ctx.optimisations
 }
 
 fn fold(src: &str) -> Vec<String> {
-    tcl_compiler::optimiser::optimise_raw(src, &registry(), None)
+    tcl_optimiser::optimise_raw(src, registry().facts(), None)
         .into_iter()
         .filter(|o| o.code == DiagCode::O129)
         .map(|o| o.replacement)
@@ -108,14 +108,10 @@ fn fold(src: &str) -> Vec<String> {
 fn run_passes_dispatches_propagation() {
     crate::install_surfaces();
     let reg = registry();
-    let cu = CompilationUnit::build_for("set x 9\nputs $x", &reg, false);
+    let cu = CompilationUnit::build_for("set x 9\nputs $x", reg.facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
-    ctx.registry = Some(&reg);
-    tcl_compiler::optimiser::run_passes(
-        &mut ctx,
-        &cu,
-        &[tcl_compiler::optimiser::PassId::Propagation],
-    );
+    ctx.registry = Some(reg.facts());
+    tcl_optimiser::run_passes(&mut ctx, &cu, &[tcl_optimiser::PassId::Propagation]);
     assert!(
         ctx.optimisations.iter().any(|o| o.code == DiagCode::O100),
         "expected O100 via run_passes, got {:?}",

@@ -36,6 +36,8 @@ use super::{
     NativeCompilationGuard, NativeCompilationSelection, NativeCompilationSpec,
     NativeCompilationWordShape, literal_shape,
 };
+use crate::native_compilation::NativeOperandSelection;
+use crate::native_dictionary::NativeDictionarySelection;
 use crate::{InvocationWords, SemanticOperationId};
 use tcl_dialect::TclVersion;
 use tcl_native_model::native_compilation::NativeCompilationMode;
@@ -44,8 +46,78 @@ use tcl_native_model::native_namespace_binding_compilation::{
     NativeNamespaceBindingKind, NativeNamespaceBindingOutcome,
 };
 
-impl NativeCompilationSpec {
-    pub(super) fn select_grammar(
+pub(crate) trait GrammarSelection {
+    fn select_grammar(
+        self,
+        words: InvocationWords<'_>,
+        shapes: &[NativeCompilationWordShape],
+        version: TclVersion,
+        context: NativeCompilationContext,
+        named_view: NamedCompilerOperandView,
+    ) -> NativeCompilationSelection;
+    /// Shared native token/count grammar. Neither byte values nor unchanged
+    /// Unicode views are required by these compiler descriptors.
+    fn select_shape_grammar(
+        self,
+        shapes: &[NativeCompilationWordShape],
+        version: TclVersion,
+        context: NativeCompilationContext,
+    ) -> Option<NativeCompilationSelection>;
+    fn select_uplevel(
+        self,
+        words: InvocationWords<'_>,
+        shapes: &[NativeCompilationWordShape],
+        version: TclVersion,
+        context: NativeCompilationContext,
+    ) -> NativeCompilationSelection;
+    fn select_format_string_concat(
+        self,
+        words: InvocationWords<'_>,
+        shapes: &[NativeCompilationWordShape],
+        version: TclVersion,
+        context: NativeCompilationContext,
+    ) -> NativeCompilationSelection;
+    fn select_delegated_grammar(
+        self,
+        words: InvocationWords<'_>,
+        shapes: &[NativeCompilationWordShape],
+        version: TclVersion,
+        context: NativeCompilationContext,
+        named_view: NamedCompilerOperandView,
+    ) -> Option<NativeCompilationSelection>;
+    fn select_delegated_arity_grammar(
+        self,
+        shapes: &[NativeCompilationWordShape],
+        version: TclVersion,
+    ) -> Option<NativeCompilationSelection>;
+    fn select_delegated_word_grammar(
+        self,
+        words: InvocationWords<'_>,
+        shapes: &[NativeCompilationWordShape],
+        version: TclVersion,
+    ) -> Option<NativeCompilationSelection>;
+    fn select_tailcall(
+        self,
+        shapes: &[NativeCompilationWordShape],
+        version: TclVersion,
+        context: NativeCompilationContext,
+    ) -> NativeCompilationSelection;
+    fn selected_grammar_result(
+        self,
+        valid: bool,
+        version: TclVersion,
+    ) -> NativeCompilationSelection;
+    fn select_foreach(
+        self,
+        words: InvocationWords<'_>,
+        shapes: &[NativeCompilationWordShape],
+        version: TclVersion,
+        context: NativeCompilationContext,
+    ) -> NativeCompilationSelection;
+}
+
+impl GrammarSelection for NativeCompilationSpec {
+    fn select_grammar(
         self,
         words: InvocationWords<'_>,
         shapes: &[NativeCompilationWordShape],
@@ -89,10 +161,7 @@ impl NativeCompilationSpec {
         };
         self.selected_grammar_result(valid, version)
     }
-
-    /// Shared native token/count grammar. Neither byte values nor unchanged
-    /// Unicode views are required by these compiler descriptors.
-    pub(super) fn select_shape_grammar(
+    fn select_shape_grammar(
         self,
         shapes: &[NativeCompilationWordShape],
         version: TclVersion,
@@ -201,7 +270,6 @@ impl NativeCompilationSpec {
         };
         Some(self.selected_grammar_result(valid, version))
     }
-
     fn select_uplevel(
         self,
         words: InvocationWords<'_>,
@@ -232,7 +300,6 @@ impl NativeCompilationSpec {
             }
         }
     }
-
     fn select_format_string_concat(
         self,
         words: InvocationWords<'_>,
@@ -253,7 +320,6 @@ impl NativeCompilationSpec {
             self.operation,
         )
     }
-
     fn select_delegated_grammar(
         self,
         words: InvocationWords<'_>,
@@ -354,7 +420,6 @@ impl NativeCompilationSpec {
             },
         })
     }
-
     fn select_delegated_arity_grammar(
         self,
         shapes: &[NativeCompilationWordShape],
@@ -408,7 +473,6 @@ impl NativeCompilationSpec {
             _ => None,
         }
     }
-
     fn select_delegated_word_grammar(
         self,
         words: InvocationWords<'_>,
@@ -497,8 +561,7 @@ impl NativeCompilationSpec {
             _ => return None,
         })
     }
-
-    pub(super) fn select_tailcall(
+    fn select_tailcall(
         self,
         shapes: &[NativeCompilationWordShape],
         version: TclVersion,
@@ -522,8 +585,7 @@ impl NativeCompilationSpec {
         }
         self.selected_grammar_result(true, version)
     }
-
-    pub(super) fn selected_grammar_result(
+    fn selected_grammar_result(
         self,
         valid: bool,
         version: TclVersion,
@@ -541,7 +603,6 @@ impl NativeCompilationSpec {
             guard: NativeCompilationGuard::for_c_version(version),
         }
     }
-
     fn select_foreach(
         self,
         words: InvocationWords<'_>,

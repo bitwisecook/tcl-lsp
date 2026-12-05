@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_compiler::command_binding::SourceCommandSlotPresence;
+use tcl_binding::command_binding::SourceCommandSlotPresence;
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 
 fn analyse(source: &str) -> AnalysisResult {
     tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)

@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/commands/original_nested_source_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/commands/original_nested_source_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 
 #[test]
 fn named_receiver_inventory_uses_original_ordered_source_carriers() {
@@ -58,11 +58,12 @@ fn named_receiver_inventory_uses_original_ordered_source_carriers() {
         let offset = u32::try_from(source.rfind(marker).unwrap()).unwrap();
         let recorded = analyser.var_command_sites.iter().any(|site| {
             site.cmd_span.start() == offset
-                && site.receiver == tcl_compiler::analyser::state::DispatchReceiver::InstanceCommand
+                && site.receiver
+                    == tcl_diagnostics::analyser::state::DispatchReceiver::InstanceCommand
         });
         assert_eq!(recorded, expected, "{source}");
         assert_eq!(
-            tcl_compiler::registry_invocation::source_structure::source_class_instance_words_at(
+            tcl_binding::registry_invocation::source_structure::source_class_instance_words_at(
                 source, &analysis, offset,
             )
             .is_some(),
@@ -140,11 +141,11 @@ fn source_user_class_setters_join_original_moves_aliases_and_whole_substitutions
         );
         let offset = u32::try_from(source.find("set object").unwrap()).unwrap();
         let construction =
-            tcl_compiler::registry_invocation::source_structure::source_handle_construction_at(
+            tcl_binding::registry_invocation::source_structure::source_handle_construction_at(
                 source, &result, offset,
             )
             .unwrap();
-        let call = tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
+        let call = tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
             source,
             &result,
             construction.construction().words[0].span().start(),

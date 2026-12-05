@@ -55,7 +55,7 @@ fn default_config(db: &TclDatabase) -> AnalyserConfig {
     AnalyserConfig::new(
         db,
         Vec::new(),
-        tcl_compiler::analyser::NonAsciiMode::Default,
+        tcl_diagnostics::analyser::NonAsciiMode::Default,
         Vec::new(),
         None,
         None,
@@ -67,7 +67,7 @@ fn default_config(db: &TclDatabase) -> AnalyserConfig {
 
 #[test]
 fn clay_source_inventory_retains_exact_httpd_server_method_sites_1956() {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_lexer::{SourceImage, Span};
     use tcl_registry::definer::DefinitionMemberNamePurpose;
     crate::common::install_surfaces();
@@ -114,7 +114,7 @@ fn clay_source_inventory_retains_exact_httpd_server_method_sites_1956() {
     assert!(class.inheritance_unknown && class.member_set_incomplete);
     assert!(class.factory.is_none());
     assert!(
-        tcl_compiler::registry_invocation::source_structure::source_class_declaration_at(
+        tcl_binding::registry_invocation::source_structure::source_class_declaration_at(
             source, &analysis, 20_371
         )
         .is_none()
@@ -160,7 +160,7 @@ fn compiler_check_memo_matches_uncached_graphops() {
     let file = SourceFile::new(&db, src.clone(), dialect.to_owned(), None);
     let got = compiler_check_diagnostics(&db, file, default_config(&db));
     let registry = db.registry(dialect);
-    let want = compiler_check_diagnostics_uncached(&src, registry, dialect, None, None);
+    let want = compiler_check_diagnostics_uncached(&src, registry.facts(), dialect, None, None);
     assert_eq!(
         got.checks, want.checks,
         "graphops checks diverge (memo vs uncached)"
@@ -175,7 +175,7 @@ fn compiler_check_memo_matches_uncached_graphops() {
 /// not establish source-read coverage; the separate audit records that limit.
 #[test]
 fn compiler_check_memo_matches_uncached_imap4_argc() {
-    use tcl_compiler::compiler_checks::DiagCode;
+    use tcl_diagnostics::compiler_checks::DiagCode;
     crate::common::install_surfaces();
 
     let dialect = "tcl8.6";
@@ -191,7 +191,7 @@ fn compiler_check_memo_matches_uncached_imap4_argc() {
     let got = compiler_check_diagnostics_if_available(&db, file, default_config(&db))
         .expect("the pinned IMAP4 document must complete the checked provider");
     let registry = db.registry(dialect);
-    let want = compiler_check_diagnostics_uncached(&src, registry, dialect, None, None);
+    let want = compiler_check_diagnostics_uncached(&src, registry.facts(), dialect, None, None);
     let got_t100: Vec<_> = got
         .checks
         .iter()
@@ -216,7 +216,7 @@ fn compiler_check_memo_matches_uncached_imap4_argc() {
 
 #[test]
 fn compiler_check_memo_matches_uncached_argc_t100_controls() {
-    use tcl_compiler::compiler_checks::DiagCode;
+    use tcl_diagnostics::compiler_checks::DiagCode;
     crate::common::install_surfaces();
 
     let dialect = "tcl8.6";
@@ -284,7 +284,7 @@ fn compiler_check_memo_matches_uncached_init() {
     let file = SourceFile::new(&db, src.clone(), dialect.to_owned(), None);
     let got = compiler_check_diagnostics(&db, file, default_config(&db));
     let registry = db.registry(dialect);
-    let want = compiler_check_diagnostics_uncached(&src, registry, dialect, None, None);
+    let want = compiler_check_diagnostics_uncached(&src, registry.facts(), dialect, None, None);
     assert_eq!(
         got.checks, want.checks,
         "init.tcl checks diverge (memo vs uncached)"
@@ -316,7 +316,7 @@ fn compiler_check_memo_matches_uncached_tcloo_corpus() {
     let file = SourceFile::new(&db, src.clone(), dialect.to_owned(), None);
     let got = compiler_check_diagnostics(&db, file, default_config(&db));
     let registry = db.registry(dialect);
-    let want = compiler_check_diagnostics_uncached(&src, registry, dialect, None, None);
+    let want = compiler_check_diagnostics_uncached(&src, registry.facts(), dialect, None, None);
     assert_eq!(
         got.checks.len(),
         want.checks.len(),
@@ -370,7 +370,7 @@ fn compiler_check_memo_matches_uncached_over_corpus() {
         let file = SourceFile::new(&db, src.clone(), dialect.to_owned(), None);
         let got = compiler_check_diagnostics(&db, file, default_config(&db));
         let registry = db.registry(dialect);
-        let want = compiler_check_diagnostics_uncached(&src, registry, dialect, None, None);
+        let want = compiler_check_diagnostics_uncached(&src, registry.facts(), dialect, None, None);
         checked += 1;
         if got.checks != want.checks || got.optimisations != want.optimisations {
             let detail = format!(
@@ -469,7 +469,8 @@ fn compiler_check_memo_matches_uncached_under_corpus_edits() {
             file.set_text(&mut db).to(src.clone());
 
             let got = compiler_check_diagnostics(&db, file, default_config(&db));
-            let want = compiler_check_diagnostics_uncached(&src, registry, dialect, None, None);
+            let want =
+                compiler_check_diagnostics_uncached(&src, registry.facts(), dialect, None, None);
             checked += 1;
             if got.checks != want.checks || got.optimisations != want.optimisations {
                 let detail = format!(
@@ -513,7 +514,7 @@ fn memo_checked(
 ) -> std::sync::Arc<tcl_lsp_db::CompilerDiagnostics> {
     let got = compiler_check_diagnostics(db, file, default_config(db));
     let registry = db.registry(dialect);
-    let want = compiler_check_diagnostics_uncached(src, registry, dialect, None, None);
+    let want = compiler_check_diagnostics_uncached(src, registry.facts(), dialect, None, None);
     assert_eq!(
         got.checks, want.checks,
         "checks diverge (memo vs uncached): {src}"
@@ -537,10 +538,10 @@ fn memo_checked(
 /// and `1` from `p` before and after the event fires).
 #[test]
 fn compiler_check_memo_matches_uncached_for_hidden_writes() {
-    use tcl_compiler::compiler_checks::DiagCode;
+    use tcl_diagnostics::compiler_checks::DiagCode;
     crate::common::install_surfaces();
     let dialect = "tcl8.6";
-    let folds = |opts: &[tcl_compiler::optimiser::Optimisation]| {
+    let folds = |opts: &[tcl_optimiser::Optimisation]| {
         opts.iter().any(|o| {
             o.code == DiagCode::O112
                 || (matches!(o.code, DiagCode::O100 | DiagCode::O102) && o.replacement == "1")
@@ -590,7 +591,7 @@ fn compiler_check_memo_matches_uncached_for_hidden_writes() {
 /// `svc` is a second write that keeps IRULE4004 off `set svc foo`.
 #[test]
 fn compiler_check_memo_matches_uncached_for_irules_flow_checks() {
-    use tcl_compiler::compiler_checks::DiagCode;
+    use tcl_diagnostics::compiler_checks::DiagCode;
     crate::common::install_surfaces();
     let dialect = "f5-irules";
     let drawn = |src: &str, code: DiagCode| {
@@ -622,8 +623,8 @@ fn compiler_check_memo_matches_uncached_for_irules_flow_checks() {
 /// folds to what tclsh 8.6.18 prints under `LC_ALL=C` (`89 61`).
 #[test]
 fn a_declared_script_encoding_invalidates_and_admits_the_8x_fold() {
-    use tcl_compiler::compiler_checks::DiagCode;
-    use tcl_registry::value_transfer::ScriptEncoding;
+    use tcl_cmd_core::encoding::ScriptEncoding;
+    use tcl_diagnostics::compiler_checks::DiagCode;
     crate::common::install_surfaces();
     let dialect = "tcl8.6";
     let mut db = TclDatabase::default();

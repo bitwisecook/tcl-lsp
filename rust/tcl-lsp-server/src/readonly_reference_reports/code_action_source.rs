@@ -20,6 +20,7 @@
 
 use super::super::{Backend, DocumentSourceResult};
 use super::{OriginalCodeActionSource, ReadonlyTransaction};
+use tcl_lsp_navigation::code_actions::lift_versioned_code_actions;
 use tower_lsp_server::ls_types::Uri;
 
 impl Backend {
@@ -32,7 +33,7 @@ impl Backend {
             return Ok(None);
         }
         let inputs_epoch = self.diag_inputs_epoch();
-        let factory_generation = *self.class_factory_generation.read().await;
+        let factory_generation = *self.session.workspace.class_factory_generation.read().await;
         let Some(analysis) = self
             .capture_workspace_symbol_analysis(uri, snapshot)
             .await?
@@ -40,7 +41,7 @@ impl Backend {
             return Ok(None);
         };
         let (exports, index_generation) = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             (index.export_snapshot(), index.generation())
         };
         Ok(Some(OriginalCodeActionSource {
@@ -57,8 +58,8 @@ impl Backend {
     pub(in super::super) async fn code_action_response_transaction(
         &self,
         source: &OriginalCodeActionSource,
-        actions: Vec<tcl_lsp_core::code_actions::CodeAction>,
-        only: Option<&Vec<tower_lsp_server::ls_types::CodeActionKind>>,
+        actions: Vec<tcl_ide_edit::CodeAction>,
+        only: Option<&[tower_lsp_server::ls_types::CodeActionKind]>,
     ) -> DocumentSourceResult<
         ReadonlyTransaction<Vec<tower_lsp_server::ls_types::CodeActionOrCommand>>,
     > {
@@ -68,7 +69,7 @@ impl Backend {
                 return Ok(ReadonlyTransaction::PublishRefused);
             }
             admissions.push(admission);
-        } else if self.store.workspace_source_inventory_provider()
+        } else if self.session.store.workspace_source_inventory_provider()
             == super::super::vfs::WorkspaceSourceInventoryProvider::HostReported
             && source.uri.scheme().as_str() == "file"
         {
@@ -96,11 +97,11 @@ impl Backend {
                 .then_some(())
             },
             |_, ()| {
-                let index = self.workspace_index.try_read().ok()?;
+                let index = self.session.workspace.workspace_index.try_read().ok()?;
                 if index.generation() != source.index_generation {
                     return None;
                 }
-                Some(super::super::lift_versioned_code_actions(
+                Some(lift_versioned_code_actions(
                     actions.take()?,
                     &source.uri,
                     source.document.version?,

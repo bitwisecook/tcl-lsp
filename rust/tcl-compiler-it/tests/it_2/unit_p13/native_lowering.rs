@@ -16,21 +16,22 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/native_lowering/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/native_lowering/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::BTreeMap;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::dispatch_proof::DispatchEntryAssumption;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::native_lowering::elide::{BarrierDecision, BarrierKept, IncrGuard};
-use tcl_compiler::native_lowering::ir::{CompareKind, EntryProtocol, NativeFunction, NativeOp};
-use tcl_compiler::native_lowering::{
+use tcl_analysis::dispatch_proof::DispatchEntryAssumption;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_native_plan::native_lowering::elide::{BarrierDecision, BarrierKept, IncrGuard};
+use tcl_native_plan::native_lowering::ir::{CompareKind, EntryProtocol, NativeFunction, NativeOp};
+use tcl_native_plan::native_lowering::{
     FunctionDecline, FunctionReport, LoweringInput, NativeLoweringDecline, StatementOutcome,
     lower_function,
 };
-use tcl_compiler::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
 
 fn native_config() -> SemanticOptimisationConfig {
     SemanticOptimisationConfig::new()
@@ -52,7 +53,7 @@ fn lower_with_unit(
     config: SemanticOptimisationConfig,
 ) -> Result<(NativeFunction, FunctionReport, CompilationUnit), FunctionDecline> {
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl9.0");
     let facts = &unit.top_level.semantic_facts;
     let function = facts
         .executable()
@@ -60,7 +61,7 @@ fn lower_with_unit(
         .expect("the sample builds executable IR");
     let hints = BTreeMap::new();
     let input = LoweringInput {
-        registry: &registry,
+        registry: registry.facts(),
         context: facts.context(),
         function,
         source: &unit.source,
@@ -89,7 +90,7 @@ fn original_boolean_unit(
     original_boolean_unit_with_compilation(
         source,
         environment,
-        tcl_compiler::environment_ingress::authoring_native_compilation(),
+        tcl_model::environment_ingress::authoring_native_compilation(),
     )
 }
 
@@ -110,7 +111,7 @@ fn original_boolean_unit_with_compilation(
     let registry = context.commands();
     let profile = environment.unit_profile();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
@@ -120,20 +121,20 @@ fn original_boolean_unit_with_compilation(
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
     assert_eq!(native.execution_point, environment.point());
     assert!(native.execution_point.is_some());
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         metadata_context:
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
                 Some(&input),
             ),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         native_compilation: compilation,
         native_entry: Some(std::sync::Arc::new(native)),
-        ..tcl_compiler::command_binding::SourceAnalysisEntry::default()
+        ..tcl_binding::command_binding::SourceAnalysisEntry::default()
     };
     let unit = CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -149,7 +150,7 @@ fn original_boolean_unit_with_compilation(
 fn lower_original_boolean_unit(
     unit: &CompilationUnit,
     registry: &CommandRegistry,
-    module: &tcl_compiler::ir::Module,
+    module: &tcl_binding::command_binding::ir::Module,
 ) -> Result<(NativeFunction, FunctionReport), FunctionDecline> {
     let facts = &unit.top_level.semantic_facts;
     if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_NATIVE_BOOLEAN_SOURCE").is_some() {
@@ -170,15 +171,23 @@ fn lower_original_boolean_unit(
                 let inline = statement.tokens();
                 let retained = script.retained_source_tokens_for_statement(statement);
                 let (kind, reason) = match statement {
-                    tcl_compiler::ir::Statement::Call { .. } => ("Call", None),
-                    tcl_compiler::ir::Statement::Barrier { reason, .. } => {
+                    tcl_binding::command_binding::ir::Statement::Call { .. } => ("Call", None),
+                    tcl_binding::command_binding::ir::Statement::Barrier { reason, .. } => {
                         ("Barrier", Some(reason.as_str()))
                     }
-                    tcl_compiler::ir::Statement::NativeCall { .. } => ("NativeCall", None),
-                    tcl_compiler::ir::Statement::If { .. } => ("If", None),
-                    tcl_compiler::ir::Statement::AssignConst { .. } => ("AssignConst", None),
-                    tcl_compiler::ir::Statement::AssignValue { .. } => ("AssignValue", None),
-                    tcl_compiler::ir::Statement::AssignExpr { .. } => ("AssignExpr", None),
+                    tcl_binding::command_binding::ir::Statement::NativeCall { .. } => {
+                        ("NativeCall", None)
+                    }
+                    tcl_binding::command_binding::ir::Statement::If { .. } => ("If", None),
+                    tcl_binding::command_binding::ir::Statement::AssignConst { .. } => {
+                        ("AssignConst", None)
+                    }
+                    tcl_binding::command_binding::ir::Statement::AssignValue { .. } => {
+                        ("AssignValue", None)
+                    }
+                    tcl_binding::command_binding::ir::Statement::AssignExpr { .. } => {
+                        ("AssignExpr", None)
+                    }
                     _ => ("Other", None),
                 };
                 eprintln!(
@@ -200,10 +209,10 @@ fn lower_original_boolean_unit(
         panic!(
             "actual source builds executable IR; retained availability={:?}; module metadata current={}; function metadata current={}; module grammar={:?}; function grammar={:?}",
             facts.executable(),
-            tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(registry, module)
+            tcl_binding::registry_invocation::InvocationMetadataContext::for_module(registry.facts(), module)
                 .is_some(),
             unit.top_level
-                .invocation_metadata_context_for_module(registry, module)
+                .invocation_metadata_context_for_module(registry.facts(), module)
                 .is_some(),
             module.lexer_config,
             unit.top_level.source_lexer_config(),
@@ -211,7 +220,7 @@ fn lower_original_boolean_unit(
     });
     let hints = BTreeMap::new();
     lower_function(&LoweringInput {
-        registry,
+        registry: registry.facts(),
         context: facts.context(),
         function,
         source: &unit.source,
@@ -268,8 +277,8 @@ fn outcomes(report: &FunctionReport, instruction: &str) -> Vec<StatementOutcome>
 fn defined_original_argv(
     function: &NativeFunction,
 ) -> Vec<(
-    tcl_compiler::ir::ProcedureId,
-    &[tcl_compiler::native_lowering::ir::NativeValueId],
+    tcl_binding::command_binding::ir::ProcedureId,
+    &[tcl_native_plan::native_lowering::ir::NativeValueId],
 )> {
     all_ops(function)
         .into_iter()
@@ -284,7 +293,7 @@ fn defined_original_argv(
 
 fn original_constant(
     function: &NativeFunction,
-    id: tcl_compiler::native_lowering::ir::NativeValueId,
+    id: tcl_native_plan::native_lowering::ir::NativeValueId,
 ) -> &str {
     all_ops(function)
         .into_iter()
@@ -346,7 +355,7 @@ fn a_definition_declines_a_body_the_statement_does_not_write_out() {
     crate::install_surfaces();
     let source = "proc make {} {\n set body {return hello}\n proc p {x} $body\n}\nmake\n";
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl9.0");
 
     // The front end really does record a body it did not compile.
     let inner = fixture_id_if_present(&unit.ir_module.procedures, "::p")
@@ -369,7 +378,7 @@ fn a_definition_declines_a_body_the_statement_does_not_write_out() {
         .expect("::make builds executable IR");
     let hints = BTreeMap::new();
     let input = LoweringInput {
-        registry: &registry,
+        registry: registry.facts(),
         context: facts.context(),
         function,
         source: &unit.source,
@@ -402,7 +411,7 @@ fn a_definition_with_a_written_body_still_binds_under_the_same_proof() {
     crate::install_surfaces();
     let source = "proc make {} {\n proc p {x} {return hello}\n}\nmake\n";
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl9.0");
     let outer = fixture_id_if_present(&unit.procedures, "::make")
         .and_then(|id| unit.procedures.get(&id))
         .expect("::make is a unit");
@@ -413,7 +422,7 @@ fn a_definition_with_a_written_body_still_binds_under_the_same_proof() {
         .expect("::make builds executable IR");
     let hints = BTreeMap::new();
     let input = LoweringInput {
-        registry: &registry,
+        registry: registry.facts(),
         context: facts.context(),
         function,
         source: &unit.source,
@@ -579,11 +588,11 @@ fn a_proc_statement_lowers_to_the_definition_shape() {
     };
     assert_eq!(
         *dispatch,
-        tcl_compiler::native_lowering::ir::DefinitionDispatch::Proved
+        tcl_native_plan::native_lowering::ir::DefinitionDispatch::Proved
     );
     assert_eq!(
         *entry_key,
-        tcl_compiler::interprocedural::test_body_identity::fixture_id(
+        tcl_unit::interprocedural::test_body_identity::fixture_id(
             &unit.ir_module.procedures,
             "::greet"
         )
@@ -766,15 +775,15 @@ fn empty_source_with_withdrawn_metadata_or_unknown_history_cannot_use_standalone
     for unknown_entry in [false, true] {
         let mut module = unit.ir_module.clone();
         module.source = tcl_lexer::SourceImage::document("");
-        module.retained_source_bindings = None;
+        module.facts.retained_source_bindings = None;
         module.source_metadata_input = None;
-        module.source_entry.native_entry = None;
-        module.source_entry.metadata_context = if unknown_entry {
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Standalone
+        module.facts.source_entry.native_entry = None;
+        module.facts.source_entry.metadata_context = if unknown_entry {
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Standalone
         } else {
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Unavailable
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Unavailable
         };
-        module.source_entry.unknown_entry = unknown_entry;
+        module.facts.source_entry.unknown_entry = unknown_entry;
         let (function, _) = lower_original_boolean_unit(&unit, context.commands(), &module)
             .expect("withdrawn source keeps the existing generic argv path");
         assert_eq!(
@@ -844,12 +853,13 @@ fn loop_counters_read_from_the_cell_take_the_dynamic_fast_path() {
 #[test]
 fn native_lowering_cannot_bypass_an_unresolved_chunk_entry() {
     use std::sync::Arc;
-    use tcl_compiler::native_compilation_admission::NativeCompilationAdmission;
+    use tcl_binding::native_compilation_admission::NativeCompilationAdmission;
     use tcl_names::command::CommandAllocationSite;
     use tcl_names::origin::{ExecutedScriptSource, SourceOriginId};
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect("set before 1", &registry, false, "tcl9.0");
+    let unit =
+        CompilationUnit::build_for_dialect("set before 1", registry.facts(), false, "tcl9.0");
     let facts = &unit.top_level.semantic_facts;
     let mut function = facts.executable().function().unwrap().clone();
     let source = ExecutedScriptSource::materialised(
@@ -867,7 +877,7 @@ fn native_lowering_cannot_bypass_an_unresolved_chunk_entry() {
     }));
     let hints = BTreeMap::new();
     let input = LoweringInput {
-        registry: &registry,
+        registry: registry.facts(),
         context: facts.context(),
         function: &function,
         source: &unit.source,
@@ -888,7 +898,7 @@ fn native_lowering_cannot_bypass_an_unresolved_chunk_entry() {
 
 #[test]
 fn original_assignment_values_decode_actual_words_without_name_reinterpretation() {
-    use tcl_compiler::native_lowering::cells::CellPlace;
+    use tcl_values::references::CellPlace;
     crate::install_surfaces();
     for environment in ["tcl8.6", "tcl9.0"] {
         for (source, expected) in [
@@ -990,7 +1000,7 @@ fn original_boolean_lowering_keeps_reached_operand_purposes_and_c84_left_identit
             tcl_registry::native_compilation::NativeCompilationContext {
                 mode: tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject,
                 frame: tcl_registry::native_compilation::NativeCompilationFrame::ScriptCode,
-                ..tcl_compiler::environment_ingress::authoring_native_compilation()
+                ..tcl_model::environment_ingress::authoring_native_compilation()
             },
         );
         let (function, _) = lower_original_boolean_unit(&unit, context.commands(), &unit.ir_module)
@@ -1029,7 +1039,7 @@ fn original_boolean_lowering_keeps_reached_operand_purposes_and_c84_left_identit
             count(&function, |op| matches!(
                 op,
                 NativeOp::Unbox {
-                    target: tcl_compiler::native_lowering::ir::NativeType::Bool,
+                    target: tcl_native_plan::native_lowering::ir::NativeType::Bool,
                     ..
                 } | NativeOp::Truth { .. }
             )),
@@ -1080,22 +1090,29 @@ fn original_boolean_lowering_refuses_missing_point_or_changed_actual_source_owne
         original_boolean_unit("if {$condition} {set result yes}", "tcl8.6");
     assert!(lower_original_boolean_unit(&unit, context.commands(), &unit.ir_module).is_ok());
     let mut missing_entry = unit.ir_module.clone();
-    missing_entry.source_entry.native_entry = None;
+    missing_entry.facts.source_entry.native_entry = None;
     let mut missing_point = unit.ir_module.clone();
-    std::sync::Arc::make_mut(missing_point.source_entry.native_entry.as_mut().unwrap())
-        .execution_point = None;
+    std::sync::Arc::make_mut(
+        missing_point
+            .facts
+            .source_entry
+            .native_entry
+            .as_mut()
+            .unwrap(),
+    )
+    .execution_point = None;
     let mut missing_input = unit.ir_module.clone();
     missing_input.source_metadata_input = None;
     let mut missing_entry_input = unit.ir_module.clone();
-    missing_entry_input.source_entry.metadata_context =
-        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
+    missing_entry_input.facts.source_entry.metadata_context =
+        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
     let mut changed_grammar = unit.ir_module.clone();
     changed_grammar.lexer_config.braced_var = tcl_lexer::BracedVarStyle::Tcl9Nesting;
     let mut foreign = unit.ir_module.clone();
     let foreign_context =
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry();
     let original = unit.ir_module.source_metadata_input.as_ref().unwrap();
-    foreign.source_metadata_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.source_metadata_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         original.analyser_profile(),
         original.unit_profile(),
         foreign_context,
@@ -1107,7 +1124,7 @@ fn original_boolean_lowering_refuses_missing_point_or_changed_actual_source_owne
             .with_command_store(std::sync::Arc::clone(context.commands())),
     );
     changed_availability.source_metadata_input =
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        Some(tcl_model::input::ResolvedAnalysisInput::new(
             original.analyser_profile(),
             original.unit_profile(),
             older,
@@ -1163,12 +1180,13 @@ fn original_boolean_lowering_separates_inline_and_public_expression_result_produ
         "a public condition has one completion-bearing result producer"
     );
     for block in &function.blocks {
-        if let tcl_compiler::native_lowering::ir::NativeTerminator::Branch { condition, .. } =
-            &block.terminator
+        if let tcl_native_plan::native_lowering::ir::NativeTerminator::Branch {
+            condition, ..
+        } = &block.terminator
         {
             assert_eq!(
                 function.values[condition.0 as usize].ty,
-                tcl_compiler::native_lowering::ir::NativeType::Bool
+                tcl_native_plan::native_lowering::ir::NativeType::Bool
             );
         }
     }
@@ -1176,7 +1194,7 @@ fn original_boolean_lowering_separates_inline_and_public_expression_result_produ
 
 #[test]
 fn original_definition_without_argv_is_rejected_as_invalid_executable_ir() {
-    use tcl_compiler::executable_ir::ExecutableInstruction;
+    use tcl_analysis::executable_ir::ExecutableInstruction;
     crate::install_surfaces();
 
     let (_owner, context, unit) =
@@ -1205,7 +1223,7 @@ fn original_definition_without_argv_is_rejected_as_invalid_executable_ir() {
     let hints = BTreeMap::new();
     assert_eq!(
         lower_function(&LoweringInput {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             context: facts.context(),
             function: &function,
             source: &unit.source,
@@ -1225,7 +1243,7 @@ fn original_definition_without_argv_is_rejected_as_invalid_executable_ir() {
 
 #[test]
 fn original_increment_amount_keeps_braced_data_and_actual_scalar_reads_separate() {
-    use tcl_compiler::native_lowering::cells::CellPlace;
+    use tcl_values::references::CellPlace;
     crate::install_surfaces();
     for environment in ["tcl8.6", "tcl9.0"] {
         for (amount, literal, reads_delta) in [
@@ -1248,8 +1266,8 @@ fn original_increment_amount_keeps_braced_data_and_actual_scalar_reads_separate(
                     .iter()
                     .flat_map(|block| &block.instructions)
                     .any(|instruction| matches!(instruction,
-                        tcl_compiler::executable_ir::ExecutableInstruction::ExecuteLowered(operation)
-                            if matches!(operation.statement, tcl_compiler::ir::Statement::Incr { .. })
+                        tcl_analysis::executable_ir::ExecutableInstruction::ExecuteLowered(operation)
+                            if matches!(operation.statement, tcl_binding::command_binding::ir::Statement::Incr { .. })
                                 && operation.original_tokens.is_some()
                     )),
                 "{environment}: actual original lowered increment"
@@ -1294,7 +1312,7 @@ fn original_inline_control_structure_retains_compiler_only_conditions_and_direct
             tcl_registry::native_compilation::NativeCompilationContext {
                 mode: tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject,
                 frame: tcl_registry::native_compilation::NativeCompilationFrame::ScriptCode,
-                ..tcl_compiler::environment_ingress::authoring_native_compilation()
+                ..tcl_model::environment_ingress::authoring_native_compilation()
             },
         );
         assert_eq!(unit.ir_module.top_level.statements.len(), 3);
@@ -1303,20 +1321,23 @@ fn original_inline_control_structure_retains_compiler_only_conditions_and_direct
                 .top_level
                 .statements
                 .iter()
-                .all(|statement| matches!(statement, tcl_compiler::ir::Statement::If { .. }))
+                .all(|statement| matches!(
+                    statement,
+                    tcl_binding::command_binding::ir::Statement::If { .. }
+                ))
         );
         let script = &unit.ir_module.top_level;
         let last = script
             .retained_source_tokens_for_statement(script.statements.last().unwrap())
             .unwrap();
-        let metadata = tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(
-            context.commands(),
+        let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+            context.commands().facts(),
             &unit.ir_module,
         )
         .unwrap();
         assert!(
-            tcl_compiler::registry_invocation::original_structured_invocation_with_metadata_context(
-                context.commands(),
+            tcl_binding::registry_invocation::original_structured_invocation_with_metadata_context(
+                context.commands().facts(),
                 metadata,
                 last
             )
@@ -1335,8 +1356,8 @@ fn original_inline_control_structure_retains_compiler_only_conditions_and_direct
             .retained_source_tokens_for_statement(direct_script.statements.first().unwrap())
             .unwrap();
         assert!(
-            tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(
-                direct_context.commands(),
+            tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+                direct_context.commands().facts(),
                 &direct.ir_module
             )
             .is_some()
@@ -1346,7 +1367,7 @@ fn original_inline_control_structure_retains_compiler_only_conditions_and_direct
 
 #[test]
 fn original_native_definition_keeps_runtime_guard_separate_from_dispatch_proof() {
-    use tcl_compiler::native_lowering::ir::DefinitionDispatch;
+    use tcl_native_plan::native_lowering::ir::DefinitionDispatch;
     crate::install_surfaces();
     for environment in ["tcl8.6", "tcl9.0"] {
         let (_owner, context, unit) =
@@ -1366,7 +1387,7 @@ fn original_native_definition_keeps_runtime_guard_separate_from_dispatch_proof()
         };
         let point = unit
             .ir_module
-            .source_entry
+            .source_entry()
             .native_entry
             .as_ref()
             .unwrap()
@@ -1396,7 +1417,7 @@ fn original_native_descriptor_queries_refuse_a_module_without_retained_bindings(
         let (_owner, context, unit) = original_boolean_unit(source, environment);
         let registry = context.commands();
         let mut missing = unit.ir_module.clone();
-        missing.retained_source_bindings = None;
+        missing.facts.retained_source_bindings = None;
         // Without its retained source bindings the child `expr` stays a
         // generic nested invocation.
         let (function, _) = lower_original_boolean_unit(&unit, registry, &missing).unwrap();
@@ -1467,7 +1488,7 @@ fn original_publication_retains_body_without_native_dispatch_permission() {
                 .iter()
                 .any(|body| body.instructions.iter().any(|value| matches!(
                     value,
-                    tcl_compiler::executable_ir::ExecutableInstruction::Invoke(invoke)
+                    tcl_analysis::executable_ir::ExecutableInstruction::Invoke(invoke)
                         if invoke.source.span.start() == 0
                 ))),
             "the actual original declaration invocation"
@@ -1503,7 +1524,7 @@ fn original_root_colon_definition_preserves_evaluated_publication_operand() {
         assert_eq!(original_constant(&function, argv[3]), "return ORIGINAL");
         let point = unit
             .ir_module
-            .source_entry
+            .source_entry()
             .native_entry
             .as_ref()
             .and_then(|entry| entry.execution_point)
@@ -1772,7 +1793,7 @@ fn the_top_level_script_and_a_procedure_body_take_different_entry_protocols() {
 
     let source = "proc p {x} { return $x }\np 1\n";
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl9.0");
     let body = fixture_id_if_present(&unit.procedures, "::p")
         .and_then(|id| unit.procedures.get(&id))
         .expect("::p is a unit");
@@ -1783,7 +1804,7 @@ fn the_top_level_script_and_a_procedure_body_take_different_entry_protocols() {
         .expect("::p builds executable IR");
     let hints = BTreeMap::new();
     let input = LoweringInput {
-        registry: &registry,
+        registry: registry.facts(),
         context: facts.context(),
         function,
         source: &unit.source,

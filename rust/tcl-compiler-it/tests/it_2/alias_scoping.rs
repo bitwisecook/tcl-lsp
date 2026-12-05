@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Alias-tracking + var-scoping suites for `tcl-compiler`.
+//! Alias-tracking + var-scoping suites for `tcl-unit`.
 //!
 //! Two areas:
 //!   * Cross-tool variable-aliasing tracking
@@ -28,8 +28,8 @@
 //!     parsing).
 //!
 //! The relevant modules are
-//! [`tcl_compiler::var_scoping`] (the declaration-index grammar) and
-//! [`tcl_compiler::memory_ssa`] (the
+//! [`tcl_binding::var_scoping`] (the declaration-index grammar) and
+//! [`tcl_lowering::memory_ssa`] (the
 //! alias lattice — `alias_sets` and the union-find merge — driven off
 //! the same `var_scoping` helpers). The alias-escape lifecycle is observed
 //! through the analyser + `run_all_checks` diagnostic surface, exactly as
@@ -64,7 +64,7 @@
 //!   * **Taint through aliases (2 of 3 cases).** A whole-source taint
 //!     solver wired to the intra-procedural alias lattice would observe taint
 //!     written through `a` at an `eval $b` sink. But
-//!     `tcl_compiler::taint::find_taint_warnings` is a *per-function* sink
+//!     `tcl_unit::taint::find_taint_warnings` is a *per-function* sink
 //!     scan taking a pre-solved taint map; the user-facing single-document
 //!     surface (`run_all_checks`, the same one `analyser.rs` uses) does NOT
 //!     thread the alias lattice into that solve, so `T100` does not propagate
@@ -75,24 +75,24 @@
 //!
 //!   * **LSP references / rename (5 cases).** These drive references / rename.
 //!     The equivalents (`get_references` / `prepare_rename` / `get_rename_edits`)
-//!     live in the **`tcl-lsp-core`** crate, not `tcl-compiler`, so they are out
-//!     of scope for this `tcl-compiler` integration test and are not covered
+//!     live in the **`tcl-lsp-core`** crate, not `tcl-unit`, so they are out
+//!     of scope for this `tcl-unit` integration test and are not covered
 //!     here.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::cfg::Function;
-use tcl_compiler::cfg_builder::build_cfg;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
-use tcl_compiler::lowering::lower_to_ir;
-use tcl_compiler::memory_ssa::{MemorySsaFunction, build_memory_ssa};
-use tcl_compiler::ssa::build_ssa;
-use tcl_compiler::var_scoping::{
+use tcl_binding::command_binding::cfg::Function;
+use tcl_binding::var_scoping::{
     global_declaration_indices, upvar_local_declaration_indices, variable_declaration_indices,
 };
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::compiler_checks::run_all_checks;
+use tcl_lowering::cfg_builder::build_cfg;
+use tcl_lowering::lowering::lower_to_ir;
+use tcl_lowering::memory_ssa::{MemorySsaFunction, build_memory_ssa};
+use tcl_lowering::ssa::build_ssa;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 use tcl_registry::model::semantic::SemanticContext;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Default dialect for reproducers that are not dialect-sensitive.
 const D: &str = "tcl8.6";
@@ -110,7 +110,7 @@ fn v(items: &[&str]) -> Vec<String> {
 /// `proc`: `build_memory_ssa(build_ssa(fn))` where `fn` is taken from the CFG
 /// module's `procedures` map.
 fn mem(source: &str, proc: &str) -> MemorySsaFunction {
-    let module = build_cfg(&lower_to_ir(source, registry()), false);
+    let module = build_cfg(&lower_to_ir(source, registry().facts()), false);
     let mut matching = module
         .procedures
         .iter()
@@ -122,8 +122,8 @@ fn mem(source: &str, proc: &str) -> MemorySsaFunction {
     );
     let f: &Function = module.procedures.get(id).expect("retained fixture body");
     build_memory_ssa(
-        &build_ssa(f, registry()),
-        registry(),
+        &build_ssa(f, registry().facts()),
+        registry().facts(),
         Some(SemanticContext::for_environment("tcl8.6")),
     )
 }
@@ -140,10 +140,10 @@ fn codes(src: &str) -> Vec<String> {
         .map(|d| d.code.to_string())
         .collect();
     let registry = registry();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     for d in run_all_checks(
         &cu,
-        registry,
+        registry.facts(),
         Some(tcl_registry::model::ingress::resolve_environment(D).analyser_profile()),
     ) {
         if d.code.is_optimisation() {
@@ -404,7 +404,7 @@ mod global_declaration_indices_tests {
     fn multiple_names() {
         crate::install_surfaces();
         assert_eq!(
-            global_declaration_indices(registry(), &v(&["a", "b", "c"])),
+            global_declaration_indices(registry().facts(), &v(&["a", "b", "c"])),
             vec![0, 1, 2]
         );
     }
@@ -415,7 +415,7 @@ mod global_declaration_indices_tests {
         // `global $dynamic` is a runtime-resolved name; the compiler ignores it
         // as a static declaration, so we do too.
         assert_eq!(
-            global_declaration_indices(registry(), &v(&["$dynamic", "b"])),
+            global_declaration_indices(registry().facts(), &v(&["$dynamic", "b"])),
             vec![1]
         );
     }
@@ -436,7 +436,10 @@ mod variable_declaration_indices_tests {
         crate::install_surfaces();
         // variable name1 value1 name2 value2  → names at the even positions.
         assert_eq!(
-            variable_declaration_indices(registry(), &v(&["counter", "0", "flag", "false"])),
+            variable_declaration_indices(
+                registry().facts(),
+                &v(&["counter", "0", "flag", "false"])
+            ),
             vec![0, 2]
         );
     }
@@ -446,7 +449,7 @@ mod variable_declaration_indices_tests {
         crate::install_surfaces();
         // variable counter   (no initial value)
         assert_eq!(
-            variable_declaration_indices(registry(), &v(&["counter"])),
+            variable_declaration_indices(registry().facts(), &v(&["counter"])),
             vec![0]
         );
     }
@@ -455,7 +458,7 @@ mod variable_declaration_indices_tests {
     fn skips_substituted_names() {
         crate::install_surfaces();
         assert_eq!(
-            variable_declaration_indices(registry(), &v(&["$dynamic", "0"])),
+            variable_declaration_indices(registry().facts(), &v(&["$dynamic", "0"])),
             [] as [usize; 0]
         );
     }
@@ -476,7 +479,7 @@ mod upvar_local_declaration_indices_tests {
         crate::install_surfaces();
         // upvar other local           → pair (other, local); local at index 1.
         assert_eq!(
-            upvar_local_declaration_indices(registry(), "upvar", &v(&["other", "local"])),
+            upvar_local_declaration_indices(registry().facts(), "upvar", &v(&["other", "local"])),
             vec![1]
         );
     }
@@ -486,7 +489,11 @@ mod upvar_local_declaration_indices_tests {
         crate::install_surfaces();
         // upvar 1 other local         → pair (other, local); local at index 2.
         assert_eq!(
-            upvar_local_declaration_indices(registry(), "upvar", &v(&["1", "other", "local"])),
+            upvar_local_declaration_indices(
+                registry().facts(),
+                "upvar",
+                &v(&["1", "other", "local"])
+            ),
             vec![2]
         );
     }
@@ -496,7 +503,11 @@ mod upvar_local_declaration_indices_tests {
         crate::install_surfaces();
         // `upvar #3 other local` — arbitrary #N levels are recognised.
         assert_eq!(
-            upvar_local_declaration_indices(registry(), "upvar", &v(&["#3", "other", "local"])),
+            upvar_local_declaration_indices(
+                registry().facts(),
+                "upvar",
+                &v(&["#3", "other", "local"])
+            ),
             vec![2]
         );
     }
@@ -505,7 +516,7 @@ mod upvar_local_declaration_indices_tests {
     fn hash_zero_level() {
         crate::install_surfaces();
         assert_eq!(
-            upvar_local_declaration_indices(registry(), "upvar", &v(&["#0", "g", "l"])),
+            upvar_local_declaration_indices(registry().facts(), "upvar", &v(&["#0", "g", "l"])),
             vec![2]
         );
     }
@@ -515,7 +526,11 @@ mod upvar_local_declaration_indices_tests {
         crate::install_surfaces();
         // upvar 1 a A b B             → locals A (idx 2) and B (idx 4).
         assert_eq!(
-            upvar_local_declaration_indices(registry(), "upvar", &v(&["1", "a", "A", "b", "B"])),
+            upvar_local_declaration_indices(
+                registry().facts(),
+                "upvar",
+                &v(&["1", "a", "A", "b", "B"])
+            ),
             vec![2, 4]
         );
     }
@@ -525,7 +540,11 @@ mod upvar_local_declaration_indices_tests {
         crate::install_surfaces();
         // Pair with a $-prefixed side is dropped.
         assert_eq!(
-            upvar_local_declaration_indices(registry(), "upvar", &v(&["1", "$dyn", "local"])),
+            upvar_local_declaration_indices(
+                registry().facts(),
+                "upvar",
+                &v(&["1", "$dyn", "local"])
+            ),
             [] as [usize; 0]
         );
     }
@@ -537,7 +556,7 @@ mod upvar_local_declaration_indices_tests {
         // args[0] == "upvar", args[1] == namespace, args[2:] are pairs.
         assert_eq!(
             upvar_local_declaration_indices(
-                registry(),
+                registry().facts(),
                 "namespace",
                 &v(&["upvar", "mymod", "src", "dst"])
             ),
@@ -551,7 +570,7 @@ mod upvar_local_declaration_indices_tests {
         // command="namespace upvar", args[0] == namespace, args[1:] are pairs.
         assert_eq!(
             upvar_local_declaration_indices(
-                registry(),
+                registry().facts(),
                 "namespace upvar",
                 &v(&["mymod", "src", "dst"])
             ),
@@ -563,7 +582,7 @@ mod upvar_local_declaration_indices_tests {
     fn empty_args() {
         crate::install_surfaces();
         assert_eq!(
-            upvar_local_declaration_indices(registry(), "upvar", &[]),
+            upvar_local_declaration_indices(registry().facts(), "upvar", &[]),
             [] as [usize; 0]
         );
     }

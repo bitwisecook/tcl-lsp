@@ -56,7 +56,8 @@ CONTEXT_MARKERS = (
 
 
 def load_schema(path):
-    d = json.load(open(path))
+    with open(path) as _json_stream:
+        d = json.load(_json_stream)
     events = [o["eventName"] for o in d if "eventName" in o]
     cmds = [
         o["commandName"]
@@ -91,15 +92,17 @@ def gen(schema, outdir, size):
 
 def read_index(path):
     out = {}
-    for line in open(path):
-        rid, ev, cmds = line.rstrip("\n").split("\t")
-        out[rid] = (ev, cmds.split(","))
+    with open(path) as _file_stream:
+        for line in _file_stream:
+            rid, ev, cmds = line.rstrip("\n").split("\t")
+            out[rid] = (ev, cmds.split(","))
     return out
 
 
 def blocks(loader_out):
-    text = open(loader_out, errors="replace").read()
-    for block in re.split(r"^=== ", text, flags=re.M)[1:]:
+    with open(loader_out, errors="replace") as _file_stream:
+        text = _file_stream.read()
+    for block in re.split(r"^=== ", text, flags=re.MULTILINE)[1:]:
         head, _, body = block.partition("\n")
         yield head.split()[0], body
 
@@ -160,15 +163,16 @@ def parse(schema, dest, runs):
                     matrix[ev][c] = "unknown"
             if cut:
                 still_truncated.append(rid)
-    json.dump(
-        {
-            "events": events,
-            "commands": cmds,
-            "excluded": sorted(CHECKER_CRASHERS),
-            "matrix": matrix,
-        },
-        open(dest, "w"),
-    )
+    with open(dest, "w") as destination:
+        json.dump(
+            {
+                "events": events,
+                "commands": cmds,
+                "excluded": sorted(CHECKER_CRASHERS),
+                "matrix": matrix,
+            },
+            destination,
+        )
     print(Counter(v for r in matrix.values() for v in r.values()))
 
 

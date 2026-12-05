@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Liveness-based slot coalescing, the standalone analysis surface in
-//! [`tcl_compiler::slot_allocation`].
+//! [`tcl_lowering::slot_allocation`].
 //!
 //! This exercises the slot-allocation **module in isolation**
 //! (`build_interference`, `coalesce_slots`, `slot_count` over a CFG/SSA plus
@@ -41,13 +41,13 @@ use body_identity::fixture_id;
 
 use std::collections::HashMap;
 
-use tcl_compiler::cfg::{BlockId, Function};
-use tcl_compiler::cfg_builder::build_cfg_function;
-use tcl_compiler::lowering::lower_to_ir;
-use tcl_compiler::slot_allocation::{
+use tcl_binding::command_binding::cfg::{BlockId, Function};
+use tcl_lowering::cfg_builder::build_cfg_function;
+use tcl_lowering::lowering::lower_to_ir;
+use tcl_lowering::slot_allocation::{
     Interference, SlotMapping, build_interference, coalesce_slots, live_out_by_name, slot_count,
 };
-use tcl_compiler::ssa::{SsaFunction, build_ssa};
+use tcl_lowering::ssa::{SsaFunction, build_ssa};
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 
@@ -72,7 +72,7 @@ fn setup(
     HashMap<BlockId, std::collections::HashSet<String>>,
 ) {
     let reg = registry();
-    let module = lower_to_ir(src, reg);
+    let module = lower_to_ir(src, reg.facts());
     let procedure = module
         .procedures
         .get(&fixture_id(&module.procedures, proc))
@@ -84,21 +84,21 @@ fn setup(
         });
     // `false` = do not inline loops, matching the analysis CFG (build_cfg);
     // coalescing depends on liveness only.
-    let cfg = build_cfg_function(proc, &procedure.body, false, reg, false);
-    let ssa = build_ssa(&cfg, reg);
-    let live_out = live_out_by_name(&cfg, &ssa, reg);
+    let cfg = build_cfg_function(proc, &procedure.body, false, reg.facts(), false);
+    let ssa = build_ssa(&cfg, reg.facts());
+    let live_out = live_out_by_name(&cfg, &ssa, reg.facts());
     (cfg, ssa, live_out)
 }
 
 fn interference(src: &str, proc: &str) -> Interference {
     let (cfg, ssa, live_out) = setup(src, proc);
-    build_interference(&cfg, &ssa, &live_out, registry())
+    build_interference(&cfg, &ssa, &live_out, registry().facts())
 }
 
 fn coalesce(src: &str, proc: &str, params: &[&str]) -> SlotMapping {
     let (cfg, ssa, live_out) = setup(src, proc);
     let params: Vec<String> = params.iter().map(|s| (*s).to_owned()).collect();
-    coalesce_slots(&cfg, &ssa, &live_out, &params, registry())
+    coalesce_slots(&cfg, &ssa, &live_out, &params, registry().facts())
 }
 
 /// Whether `a` and `b` interfere in `graph` (symmetric adjacency).

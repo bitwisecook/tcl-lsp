@@ -232,8 +232,8 @@ No native interpreter observation establishes this Rust source-advice invariant.
 
 No implementation binding is claimed by this observation record.
 
-- [rust/tcl-compiler/src/analyser/interp_visibility.rs](../../../../rust/tcl-compiler/src/analyser/interp_visibility.rs), `Analyser::original_interp_visibility_body`: Require the genuine selected child source visibility/body purpose with complete original input and words; reporting spellings cannot supply the independent child allocation or entry.
-- [rust/tcl-compiler/src/analyser/interp_visibility.rs](../../../../rust/tcl-compiler/src/analyser/interp_visibility.rs), `analyser::interp_visibility::tests::original_child_visibility_is_scoped_conditional_and_retains_possible_source_edges` (linked): Conditional C child source loads retain three original source-qualified forms, their exact path word and current source subject with six independent obligations; foreign source refuses, and Jim does not inherit the C child surface.
+- [rust/tcl-diagnostics/src/analyser/interp_visibility.rs](../../../../rust/tcl-diagnostics/src/analyser/interp_visibility.rs), `Analyser::original_interp_visibility_body`: Require the genuine selected child source visibility/body purpose with complete original input and words; reporting spellings cannot supply the independent child allocation or entry.
+- [rust/tcl-diagnostics/src/analyser/interp_visibility.rs](../../../../rust/tcl-diagnostics/src/analyser/interp_visibility.rs), `analyser::interp_visibility::tests::original_child_visibility_is_scoped_conditional_and_retains_possible_source_edges` (linked): Conditional C child source loads retain three original source-qualified forms, their exact path word and current source subject with six independent obligations; foreign source refuses, and Jim does not inherit the C child surface.
 
 No assertion outcome is attached to these source bindings; software outcomes retain their independently pinned command and image scope.
 

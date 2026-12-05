@@ -29,7 +29,7 @@ use tcl_registry::hooks::CodegenHookId;
 fn compiled_proc(source: &str, _registry: &CommandRegistry) -> FunctionAsm {
     use tcl_runtime_api::CompileService;
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").expect("catalogue profile");
-    let mut module = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+    let mut module = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
         .compile(source)
         .expect("compiles");
     let id = crate::body_identity::fixture_id(&module.procedures, "::p");
@@ -37,9 +37,9 @@ fn compiled_proc(source: &str, _registry: &CommandRegistry) -> FunctionAsm {
 }
 
 fn compiled_top(source: &str, registry: &CommandRegistry) -> FunctionAsm {
-    let ir = tcl_compiler::lowering::lower_to_ir(source, registry);
-    let cfg = tcl_compiler::cfg_builder::build_cfg_codegen(&ir, true);
-    tcl_codegen::codegen::codegen_module(&cfg, &ir, registry)
+    let ir = tcl_lowering::lowering::lower_to_ir(source, registry.facts());
+    let cfg = tcl_lowering::cfg_builder::build_cfg_codegen(&ir, true);
+    tcl_codegen::codegen::codegen_module(&cfg, &ir, registry.facts())
         .expect("original source")
         .top_level
 }
@@ -90,7 +90,7 @@ use tcl_registry::CommandRegistry;
 fn concat_preserves_non_ascii_boundary_space() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     assert!(concat_cmd(&mut ctx, &["  a  ".into(), "\u{a0}b  ".into()]));
     assert!(
         ctx.literals
@@ -115,7 +115,7 @@ fn variable_declines_a_compiled_local_for_a_tail_ending_in_a_parenthesis() {
         ("a(1)x", Some("a(1)x")),
         ("::n::c", Some("c")),
     ] {
-        let mut ctx = CodegenCtx::new(true, &[], &registry);
+        let mut ctx = CodegenCtx::new(true, &[], registry.facts());
         assert!(!variable_locals(&mut ctx, &[name.into()]));
         match local {
             Some(local) => assert!(ctx.lvt.find(local).is_some(), "{name}"),
@@ -157,7 +157,7 @@ fn standalone_computed_name_models_do_not_claim_literal_local_slots() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     for name in ["prefix$computed", "array($index)"] {
-        let mut append = CodegenCtx::new(true, &[], &registry);
+        let mut append = CodegenCtx::new(true, &[], registry.facts());
         assert!(append_cmd(&mut append, &[name.into(), "value".into()]));
         assert!(append.lvt.find(name).is_none());
         assert!(append.lvt.find("array").is_none());
@@ -168,7 +168,7 @@ fn standalone_computed_name_models_do_not_claim_literal_local_slots() {
                 .any(|instruction| instruction.op == Op::APPEND_STK)
         );
 
-        let mut unset = CodegenCtx::new(true, &[], &registry);
+        let mut unset = CodegenCtx::new(true, &[], registry.facts());
         assert!(unset_cmd(&mut unset, &[name.into()]));
         assert!(unset.lvt.find(name).is_none());
         assert!(unset.lvt.find("array").is_none());
@@ -179,14 +179,14 @@ fn standalone_computed_name_models_do_not_claim_literal_local_slots() {
                 .any(|instruction| instruction.op == Op::UNSET_STK)
         );
     }
-    let mut global = CodegenCtx::new(true, &[], &registry);
+    let mut global = CodegenCtx::new(true, &[], registry.facts());
     assert!(!global_cmd(
         &mut global,
         &["first".into(), "prefix$computed".into()]
     ));
     assert_eq!(global.instructions, [] as [tcl_bytecode::Instruction; 0]);
     assert!(global.lvt.is_empty());
-    let mut upvar = CodegenCtx::new(true, &[], &registry);
+    let mut upvar = CodegenCtx::new(true, &[], registry.facts());
     assert!(!upvar_cmd(
         &mut upvar,
         &["0".into(), "remote".into(), "prefix$computed".into()]
@@ -208,7 +208,7 @@ fn private_ensemble_rewrites_require_a_native_implementation() {
     ] {
         let profile = tcl_registry::model::ingress::resolve_environment(environment).unit_profile();
         let registry = CommandRegistry::build_default().project_for_profile(profile);
-        let mut ctx = CodegenCtx::new(false, &[], &registry);
+        let mut ctx = CodegenCtx::new(false, &[], registry.facts());
         assert_eq!(
             namespace_cmd(
                 &mut ctx,
@@ -218,7 +218,7 @@ fn private_ensemble_rewrites_require_a_native_implementation() {
             namespace_rewrite,
             "{environment}"
         );
-        let mut ctx = CodegenCtx::new(false, &[], &registry);
+        let mut ctx = CodegenCtx::new(false, &[], registry.facts());
         assert_eq!(
             dict(
                 &mut ctx,
@@ -234,7 +234,7 @@ fn private_ensemble_rewrites_require_a_native_implementation() {
 fn lassign_rejects_wrong_arity() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let mut used = false;
     // 0 args
     assert!(!try_bytecoded(&mut ctx, "lassign", &[], &mut used));
@@ -247,7 +247,7 @@ fn lassign_rejects_wrong_arity() {
 fn lassign_emits_expected_sequence() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let args = vec!["${lst}".to_string(), "a".to_string(), "b".to_string()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "lassign", &args, &mut used));
@@ -266,7 +266,7 @@ fn lassign_emits_expected_sequence() {
 fn llength_single_arg() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let args = vec!["${lst}".to_string()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "llength", &args, &mut used));
@@ -278,7 +278,7 @@ fn llength_single_arg() {
 fn llength_wrong_arity_rejects() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let mut used = false;
     assert!(!try_bytecoded(&mut ctx, "llength", &[], &mut used));
     let args = vec!["a".into(), "b".into()];
@@ -290,7 +290,7 @@ fn array_names_emits_fq_invoke() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let args = vec!["names".into(), "${arr}".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "array", &args, &mut used));
@@ -308,7 +308,7 @@ fn array_names_emits_fq_invoke() {
 fn array_in_proc_context_rejects() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let args = vec!["names".into(), "${arr}".into()];
     let mut used = false;
     assert!(!try_bytecoded(&mut ctx, "array", &args, &mut used));
@@ -320,7 +320,7 @@ fn array_in_proc_context_rejects() {
 fn lrange_constant_indices() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let args = vec!["${lst}".to_string(), "0".into(), "end".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "lrange", &args, &mut used));
@@ -332,7 +332,7 @@ fn lrange_constant_indices() {
 fn lrange_non_constant_indices_rejects() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let args = vec!["${lst}".to_string(), "$i".into(), "end".into()];
     let mut used = false;
     assert!(!try_bytecoded(&mut ctx, "lrange", &args, &mut used));
@@ -342,7 +342,7 @@ fn lrange_non_constant_indices_rejects() {
 fn linsert_emits_lreplace4_with_op2() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let args = vec!["${lst}".to_string(), "2".into(), "hello".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "linsert", &args, &mut used));
@@ -354,7 +354,7 @@ fn linsert_emits_lreplace4_with_op2() {
 fn lset_proc_single_index_uses_lset_list() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let args = vec!["lst".to_string(), "1".into(), "new".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "lset", &args, &mut used));
@@ -368,7 +368,7 @@ fn lset_proc_single_index_uses_lset_list() {
 fn lset_proc_multi_index_uses_lset_flat() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let args = vec!["lst".to_string(), "0".into(), "2".into(), "new".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "lset", &args, &mut used));
@@ -380,7 +380,7 @@ fn lset_proc_multi_index_uses_lset_flat() {
 fn lset_toplevel_uses_stk_form() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let args = vec!["lst".to_string(), "1".into(), "new".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "lset", &args, &mut used));
@@ -395,7 +395,7 @@ fn lset_toplevel_uses_stk_form() {
 fn lset_rejects_too_few_args() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let args = vec!["lst".to_string()];
     let mut used = false;
     assert!(!try_bytecoded(&mut ctx, "lset", &args, &mut used));
@@ -405,7 +405,7 @@ fn lset_rejects_too_few_args() {
 fn lset_without_indices_replaces_value_after_loading_the_original_cell() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     assert!(try_bytecoded(
         &mut ctx,
@@ -432,7 +432,7 @@ fn lset_without_indices_replaces_value_after_loading_the_original_cell() {
 fn lset_array_reuses_the_captured_key_for_post_argv_load_and_store() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     assert!(try_bytecoded(
         &mut ctx,
@@ -467,7 +467,7 @@ fn lset_array_reuses_the_captured_key_for_post_argv_load_and_store() {
 fn dict_set_proc_uses_dict_set_opcode() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let args = vec!["set".into(), "d".into(), "k".into(), "v".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "dict", &args, &mut used));
@@ -479,7 +479,7 @@ fn dict_set_proc_uses_dict_set_opcode() {
 fn dict_incr_with_default_amount() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let args = vec!["incr".into(), "d".into(), "k".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "dict", &args, &mut used));
@@ -491,7 +491,7 @@ fn dict_incr_with_default_amount() {
 fn dict_incr_with_explicit_amount() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let args = vec!["incr".into(), "d".into(), "k".into(), "5".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "dict", &args, &mut used));
@@ -501,7 +501,7 @@ fn dict_incr_with_explicit_amount() {
 fn dict_incr_rejects_non_integer_amount() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let args = vec!["incr".into(), "d".into(), "k".into(), "$amt".into()];
     let mut used = false;
     assert!(!try_bytecoded(&mut ctx, "dict", &args, &mut used));
@@ -511,7 +511,7 @@ fn dict_incr_rejects_non_integer_amount() {
 fn dict_unset_uses_dict_unset_opcode() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let args = vec!["unset".into(), "d".into(), "k".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "dict", &args, &mut used));
@@ -523,7 +523,7 @@ fn dict_unset_uses_dict_unset_opcode() {
 fn dict_append_uses_dict_append_opcode() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let args = vec!["append".into(), "d".into(), "k".into(), "v".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "dict", &args, &mut used));
@@ -535,7 +535,7 @@ fn dict_append_uses_dict_append_opcode() {
 fn dict_lappend_uses_dict_lappend_opcode() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let args = vec!["lappend".into(), "d".into(), "k".into(), "v".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "dict", &args, &mut used));
@@ -550,7 +550,7 @@ fn dict_in_non_proc_context_uses_ensemble() {
     // form (tclsh's top-level codegen), not the proc-local DICT_* opcodes.
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let args = vec!["set".into(), "d".into(), "k".into(), "v".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "dict", &args, &mut used));
@@ -566,7 +566,7 @@ fn dict_with_qualified_name_uses_ensemble() {
     // takes the same ensemble-rewrite invokeReplace path.
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let args = vec!["set".into(), "::global::d".into(), "k".into(), "v".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "dict", &args, &mut used));
@@ -597,7 +597,7 @@ fn dict_ensemble_preserves_braced_keys_and_values() {
 fn append_scalar_single_uses_append_scalar1() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let args = vec!["x".into(), "a".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "append", &args, &mut used));
@@ -609,7 +609,7 @@ fn append_scalar_single_uses_append_scalar1() {
 fn append_multi_uses_reverse_then_append_per_value() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let args = vec!["x".into(), "a".into(), "b".into(), "c".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "append", &args, &mut used));
@@ -636,7 +636,7 @@ fn append_multi_uses_reverse_then_append_per_value() {
 fn append_array_element_uses_append_array1() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let args = vec!["arr(k)".into(), "v".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "append", &args, &mut used));
@@ -648,7 +648,7 @@ fn append_array_element_uses_append_array1() {
 fn append_toplevel_uses_the_evaluated_stack_name() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let args = vec!["x".into(), "a".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "append", &args, &mut used));
@@ -661,7 +661,7 @@ fn append_qualified_and_dynamic_names_use_the_stack_once() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     for name in ["::g::x", "$dyn"] {
-        let mut ctx = CodegenCtx::new(true, &[], &registry);
+        let mut ctx = CodegenCtx::new(true, &[], registry.facts());
         let mut used = false;
         assert!(try_bytecoded(
             &mut ctx,
@@ -676,7 +676,7 @@ fn append_qualified_and_dynamic_names_use_the_stack_once() {
                 .count(),
             1
         );
-        let mut multi = CodegenCtx::new(true, &[], &registry);
+        let mut multi = CodegenCtx::new(true, &[], registry.facts());
         assert!(!try_bytecoded(
             &mut multi,
             "append",
@@ -685,7 +685,7 @@ fn append_qualified_and_dynamic_names_use_the_stack_once() {
         ));
         assert_eq!(multi.instructions, [] as [tcl_bytecode::Instruction; 0]);
     }
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "append", &["x".into()], &mut used));
     assert!(ctx.instructions.iter().any(|i| i.op == Op::LOAD_SCALAR1));
@@ -695,7 +695,7 @@ fn append_qualified_and_dynamic_names_use_the_stack_once() {
 fn lappend_scalar_single_uses_lappend_scalar1() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let args = vec!["y".into(), "a".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "lappend", &args, &mut used));
@@ -707,7 +707,7 @@ fn lappend_scalar_single_uses_lappend_scalar1() {
 fn lappend_multi_builds_list_then_lappend_list() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let args = vec!["y".into(), "a".into(), "b".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "lappend", &args, &mut used));
@@ -722,7 +722,7 @@ fn lappend_multi_builds_list_then_lappend_list() {
 fn lappend_array_element_uses_lappend_array1() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let args = vec!["arr(k)".into(), "v".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "lappend", &args, &mut used));
@@ -734,7 +734,7 @@ fn lappend_array_element_uses_lappend_array1() {
 fn lappend_multi_array_captures_one_key_and_builds_one_list() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let args = vec!["arr(k)".into(), "a".into(), "b".into()];
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "lappend", &args, &mut used));
@@ -778,7 +778,7 @@ fn registry_append_lappend_specs_carry_codegen_hook() {
 fn unset_scalar_uses_unset_scalar() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "unset", &["x".into()], &mut used));
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
@@ -791,7 +791,7 @@ fn unset_scalar_uses_unset_scalar() {
 fn unset_nocomplain_clears_flag() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     let args = vec!["-nocomplain".into(), "x".into()];
     assert!(try_bytecoded(&mut ctx, "unset", &args, &mut used));
@@ -803,7 +803,7 @@ fn unset_nocomplain_clears_flag() {
 fn unset_double_dash_ends_options() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     // `--` terminates options; `-x` is then a (compiled-local) var name.
     let args = vec!["--".into(), "-x".into()];
@@ -823,7 +823,7 @@ fn unset_unknown_and_repeated_options_remain_variable_operands() {
             0,
         ),
     ] {
-        let mut ctx = CodegenCtx::new(true, &[], &registry);
+        let mut ctx = CodegenCtx::new(true, &[], registry.facts());
         let mut used = false;
         assert!(try_bytecoded(&mut ctx, "unset", &args, &mut used));
         let targets: Vec<_> = ctx
@@ -844,7 +844,7 @@ fn unset_unknown_and_repeated_options_remain_variable_operands() {
 fn unset_array_uses_unset_array() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     assert!(try_bytecoded(
         &mut ctx,
@@ -860,7 +860,7 @@ fn unset_array_uses_unset_array() {
 fn unset_multi_unsets_each_then_one_result() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     let args = vec!["x".into(), "y".into()];
     assert!(try_bytecoded(&mut ctx, "unset", &args, &mut used));
@@ -875,7 +875,7 @@ fn unset_multi_unsets_each_then_one_result() {
 fn unset_qualified_uses_stk_form() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     assert!(try_bytecoded(
         &mut ctx,
@@ -891,7 +891,7 @@ fn unset_qualified_uses_stk_form() {
 fn unset_toplevel_falls_back() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let mut used = false;
     assert!(!try_bytecoded(&mut ctx, "unset", &["x".into()], &mut used));
 }
@@ -900,7 +900,7 @@ fn unset_toplevel_falls_back() {
 fn unset_no_names_falls_back() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     assert!(!try_bytecoded(
         &mut ctx,
@@ -929,7 +929,7 @@ fn registry_unset_spec_carries_codegen_hook() {
 fn tailcall_captures_namespace_after_legacy_arguments() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     let args = vec!["foo".into(), "a".into(), "b".into()];
     assert!(try_bytecoded(&mut ctx, "tailcall", &args, &mut used));
@@ -961,7 +961,7 @@ fn tailcall_captures_namespace_after_legacy_arguments() {
 fn tailcall_no_args_falls_back() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     assert!(!try_bytecoded(&mut ctx, "tailcall", &[], &mut used));
 }
@@ -985,7 +985,7 @@ fn registry_tailcall_spec_carries_codegen_hook() {
 fn concat_all_literal_folds() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     let args = vec!["a".into(), "b".into(), "c".into()];
     assert!(try_bytecoded(&mut ctx, "concat", &args, &mut used));
@@ -998,7 +998,7 @@ fn concat_all_literal_folds() {
 fn concat_fold_trims_and_drops_empties() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     let args = vec!["  a ".into(), String::new(), " b".into()];
     assert!(try_bytecoded(&mut ctx, "concat", &args, &mut used));
@@ -1009,7 +1009,7 @@ fn concat_fold_trims_and_drops_empties() {
 fn concat_with_substitution_uses_concat_stk() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     // A `$`-bearing argument is not folded; the command takes the
     // concatStk path (the byte-true loadScalar emission for `$x` in a
@@ -1031,7 +1031,7 @@ fn concat_backslash_arg_not_folded() {
     crate::install_surfaces();
     // A backslash escape must not be naively folded; it takes concatStk.
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     let args = vec!["a".into(), "b\\tc".into()];
     assert!(try_bytecoded(&mut ctx, "concat", &args, &mut used));
@@ -1043,7 +1043,7 @@ fn concat_backslash_arg_not_folded() {
 fn concat_no_args_pushes_empty() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "concat", &[], &mut used));
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
@@ -1070,7 +1070,7 @@ fn registry_concat_spec_carries_codegen_hook() {
 fn global_single_uses_nsupvar() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     assert!(try_bytecoded(&mut ctx, "global", &["x".into()], &mut used));
     let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
@@ -1093,7 +1093,7 @@ fn global_single_uses_nsupvar() {
 fn global_multi_reuses_namespace() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     let args = vec!["x".into(), "y".into()];
     assert!(try_bytecoded(&mut ctx, "global", &args, &mut used));
@@ -1117,7 +1117,7 @@ fn global_multi_reuses_namespace() {
 fn global_qualified_or_toplevel_falls_back() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut proc_ctx = CodegenCtx::new(true, &[], &registry);
+    let mut proc_ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     assert!(!try_bytecoded(
         &mut proc_ctx,
@@ -1134,7 +1134,7 @@ fn global_qualified_or_toplevel_falls_back() {
         &["v(x::y)".into()],
         &mut used
     ));
-    let mut top = CodegenCtx::new(false, &[], &registry);
+    let mut top = CodegenCtx::new(false, &[], registry.facts());
     assert!(!try_bytecoded(&mut top, "global", &["x".into()], &mut used));
 }
 
@@ -1142,7 +1142,7 @@ fn global_qualified_or_toplevel_falls_back() {
 fn upvar_with_level_uses_upvar_op() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     let args = vec!["1".into(), "foo".into(), "bar".into()];
     assert!(try_bytecoded(&mut ctx, "upvar", &args, &mut used));
@@ -1158,7 +1158,7 @@ fn upvar_with_level_uses_upvar_op() {
 fn upvar_without_level_defaults_to_one() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     let args = vec!["foo".into(), "bar".into()];
     assert!(try_bytecoded(&mut ctx, "upvar", &args, &mut used));
@@ -1171,7 +1171,7 @@ fn upvar_without_level_defaults_to_one() {
 fn standalone_upvar_uses_the_shared_compiler_probe_before_emission() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     assert!(upvar_cmd(
         &mut ctx,
         &["+0".into(), "other".into(), "local".into()]
@@ -1185,7 +1185,7 @@ fn standalone_upvar_uses_the_shared_compiler_probe_before_emission() {
     // A first word that is no level with two words after it is left to the
     // invoked command: tclsh 8.5.19-9.1.0 disassemble `upvar abc other local`
     // as invokeStk (`upvar 12 other local` compiles with the level 12).
-    let mut unavailable = CodegenCtx::new(true, &[], &registry);
+    let mut unavailable = CodegenCtx::new(true, &[], registry.facts());
     assert!(!upvar_cmd(
         &mut unavailable,
         &["abc".into(), "other".into(), "local".into()]
@@ -1201,7 +1201,7 @@ fn standalone_upvar_uses_the_shared_compiler_probe_before_emission() {
 fn upvar_multi_pair_reuses_level() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     let args = vec!["1".into(), "a".into(), "x".into(), "b".into(), "y".into()];
     assert!(try_bytecoded(&mut ctx, "upvar", &args, &mut used));
@@ -1225,7 +1225,7 @@ fn upvar_multi_pair_reuses_level() {
 fn upvar_qualified_local_falls_back() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut used = false;
     let args = vec!["1".into(), "foo".into(), "::g::bar".into()];
     assert!(!try_bytecoded(&mut ctx, "upvar", &args, &mut used));
@@ -1255,7 +1255,7 @@ fn registry_global_upvar_specs_carry_codegen_hook() {
 fn unknown_command_returns_false() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let mut used = false;
     assert!(!try_bytecoded(&mut ctx, "foobar", &[], &mut used));
 }
@@ -1363,8 +1363,8 @@ fn ctx_registry_drives_codegen_hook_resolution() {
 
     // Wire it through CodegenCtx: the ctx's registry field is
     // what try_bytecoded reads.
-    let ctx = CodegenCtx::new(true, &[], &irules);
-    assert!(std::ptr::eq(ctx.registry, &raw const irules));
+    let ctx = CodegenCtx::new(true, &[], irules.facts());
+    assert!(ctx.registry.is_over(&irules));
     assert_eq!(resolved.spec.name, "HTTP::header");
 }
 #[test]

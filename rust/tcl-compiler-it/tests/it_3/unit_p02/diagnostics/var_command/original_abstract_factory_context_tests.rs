@@ -16,22 +16,22 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/var_command/original_abstract_factory_context_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/var_command/original_abstract_factory_context_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 
 fn input(
     actual: &str,
     store: Arc<tcl_registry::CommandRegistry>,
-) -> tcl_compiler::analyser::ResolvedAnalysisInput {
+) -> tcl_model::input::ResolvedAnalysisInput {
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let context = tcl_registry::model::resolve_environment(actual)
         .default_context_registry()
         .with_command_store(store);
-    tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::new(context),
@@ -41,12 +41,12 @@ fn input(
 
 fn fixture(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     native: &Arc<tcl_runtime_api::NativeCompilationEntry>,
 ) -> Analyser {
-    let entry = Arc::from(tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = Arc::from(tcl_binding::command_binding::SourceAnalysisEntry {
         metadata_context:
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::SuppliedSource(
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::SuppliedSource(
                 Box::new(input.clone()),
             ),
         native_entry: Some(Arc::clone(native)),
@@ -59,7 +59,7 @@ fn fixture(
     analyser
 }
 
-fn emitted(analyser: &Analyser) -> Vec<tcl_compiler::analyser::Diagnostic> {
+fn emitted(analyser: &Analyser) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
     analyser
         .result
         .diagnostics
@@ -116,7 +116,7 @@ fn original_abstract_factory_advice_refuses_changed_availability() {
     let unavailable = fixture(source, &older, &native);
     assert_eq!(
         emitted(&unavailable),
-        [] as [tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
 }
 

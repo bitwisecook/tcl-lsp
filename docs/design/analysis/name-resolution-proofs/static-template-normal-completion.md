@@ -28,9 +28,9 @@ This is a Rust ownership contract. No interpreter or appliance observation is at
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/command_binding/evaluated_word.rs](../../../../rust/tcl-compiler/src/command_binding/evaluated_word.rs), `SourceCommandBindings::walk_template_substitutions`: Select the authentic Text-only template and independent current literal-world effect boundary before retaining completed evaluation.
-- [rust/tcl-compiler/src/command_binding/evaluated_word.rs](../../../../rust/tcl-compiler/src/command_binding/evaluated_word.rs), `command_binding::evaluated_word::tests::original_static_template_completion_requires_its_literal_world` (linked): Escaped and quoted opaque units and empty quotes retain their independently selected C5 or Jim original source worlds; unknown substitution, unknown entry and foreign source worlds remain incomplete.
+- [rust/tcl-binding/src/command_binding/evaluated_word.rs](../../../../rust/tcl-binding/src/command_binding/evaluated_word.rs), `SourceCommandBindings::walk_template_substitutions`: Select the authentic Text-only template and independent current literal-world effect boundary before retaining completed evaluation.
+- [rust/tcl-binding/src/command_binding/evaluated_word.rs](../../../../rust/tcl-binding/src/command_binding/evaluated_word.rs), `command_binding::evaluated_word::tests::original_static_template_completion_requires_its_literal_world` (linked): Escaped and quoted opaque units and empty quotes retain their independently selected C5 or Jim original source worlds; unknown substitution, unknown entry and foreign source worlds remain incomplete.
 
 ## Evidence
 
-- [rust/tcl-compiler/src/command_binding/evaluated_word.rs](../../../../rust/tcl-compiler/src/command_binding/evaluated_word.rs)
+- [rust/tcl-binding/src/command_binding/evaluated_word.rs](../../../../rust/tcl-binding/src/command_binding/evaluated_word.rs)

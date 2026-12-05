@@ -31,9 +31,9 @@ use std::collections::HashMap;
 use tcl_bytecode::layout::resolve_layout;
 use tcl_bytecode::{FunctionAsm, Instruction, LiteralTable, LocalVarTable, Op, Operand};
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::cfg_builder::build_cfg_codegen;
-use tcl_compiler::lowering::lower_to_ir_for_bytecode;
+use tcl_compile::compile_service::BytecodeCompileService;
+use tcl_lowering::cfg_builder::build_cfg_codegen;
+use tcl_lowering::lowering::lower_to_ir_for_bytecode;
 use tcl_registry::CommandRegistry;
 use tcl_vm::Code;
 
@@ -156,9 +156,9 @@ fn inline_catch_absorbs_child_proc_error() {
     let registry = CommandRegistry::build_default();
     let src =
         "proc boom {} {error kaboom}\nproc p {} {\n  set r [catch {boom} msg]\n  list $r $msg\n}";
-    let ir = lower_to_ir_for_bytecode(src, &registry);
+    let ir = lower_to_ir_for_bytecode(src, registry.facts());
     let cfg = build_cfg_codegen(&ir, false);
-    let module = codegen_module(&cfg, &ir, &registry).expect("original source namespace");
+    let module = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
     let mut vm = tcl_vm::test_support::native_vm();
     // Defining the procs needs a compile service for their (dynamic) bodies —
     // route through the compiler exactly like the CLI embedders.

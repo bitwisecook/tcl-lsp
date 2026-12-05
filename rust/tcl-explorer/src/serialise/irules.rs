@@ -22,12 +22,12 @@ use super::{RetainedExplorerSource, retained_explorer_source};
 use crate::ExplorerResult;
 use crate::formatters::range_dict;
 use serde_json::{Value, json};
-use tcl_compiler::irules_checks::{
+use tcl_lexer::{LineIndex, Span};
+use tcl_spectcl::bundled::active_registry_for_dialect as registry_for_dialect;
+use tcl_unit::irules_checks::{
     find_conditional_collection_source_pairing_advice, find_hoistable_set_warnings,
     find_unnormalised_getter_warnings,
 };
-use tcl_lexer::{LineIndex, Span};
-use tcl_spectcl::bundled::active_registry_for_dialect as registry_for_dialect;
 
 /// Serialise the `irulesFlow` view: iRules flow / performance warnings —
 /// `{code, message, range, severity}`, composing the five `irules_checks`
@@ -61,9 +61,9 @@ pub fn serialise_irules_flow(result: &ExplorerResult, li: &LineIndex, source: &s
 }
 
 pub(super) enum IrulesFlowReport {
-    Check(tcl_compiler::irules_checks::IrulesCheckWarning),
+    Check(tcl_unit::irules_checks::IrulesCheckWarning),
     ConditionalSource {
-        code: tcl_compiler::compiler_checks::DiagCode,
+        code: tcl_diagnostics::compiler_checks::DiagCode,
         message: String,
         span: Span,
     },
@@ -79,7 +79,7 @@ pub(super) fn irules_flow_warnings(
     let cu = &result.unit;
     let mut warnings: Vec<_> = find_unnormalised_getter_warnings(
         cu,
-        registry,
+        registry.facts(),
         dialect.map(tcl_dialect::DialectProfile::surface_query),
     )
     .into_iter()
@@ -87,7 +87,7 @@ pub(super) fn irules_flow_warnings(
     .collect();
     if let Some(advice) = find_conditional_collection_source_pairing_advice(
         cu,
-        registry,
+        registry.facts(),
         dialect.map(tcl_dialect::DialectProfile::surface_query),
     ) {
         if let Some(flow) = advice.conditional_source_flow() {
@@ -162,10 +162,10 @@ pub fn serialise_connection_scope(result: &ExplorerResult) -> Value {
 #[must_use]
 pub fn serialise_event_order(source: &str, line_index: &LineIndex, dialect: &str) -> Value {
     let command_registry = registry_for_dialect(dialect);
-    let identities = tcl_compiler::realm::document_realm_bindings(
+    let identities = tcl_binding::realm::document_realm_bindings(
         source,
         crate::environment::analyser_profile_for_dialect(dialect),
-        &command_registry,
+        command_registry.facts(),
     );
     let handlers = tcl_registry::events::top_level_when_handlers_with_registry_and_head_resolver(
         source,

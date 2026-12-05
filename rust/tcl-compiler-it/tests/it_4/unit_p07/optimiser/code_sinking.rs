@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser/code_sinking.rs` (item 264a): these tests read the
+//! Moved from `tcl-optimiser/src/code_sinking.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 use tcl_core_types::DiagCode; // p07-parent-use
@@ -28,12 +28,12 @@ use tcl_core_types::DiagCode; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::optimiser::Optimisation; // p07-parent-use
-use tcl_compiler::optimiser::PassContext; // p07-parent-use
-use tcl_compiler::optimiser::code_sinking::*;
+use tcl_optimiser::Optimisation; // p07-parent-use
+use tcl_optimiser::PassContext; // p07-parent-use
+use tcl_optimiser::code_sinking::*;
 use tcl_registry::CommandRegistry;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default().project_for_profile(
@@ -43,9 +43,9 @@ fn registry() -> CommandRegistry {
 
 fn run_pass(source: &str) -> Vec<Optimisation> {
     let registry = registry();
-    let cu = CompilationUnit::build_for(source, &registry, false);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
-    ctx.registry = Some(&registry);
+    ctx.registry = Some(registry.facts());
     ctx.ir_module = Some(&cu.ir_module);
     run(&mut ctx, &cu);
     ctx.optimisations
@@ -106,7 +106,7 @@ fn already_covered_statement_is_not_sunk() {
     // When an earlier pass already rewrites the `set x 1` statement,
     // code sinking must leave it alone.
     let src = "set x 1\nif {$cond} { puts $x } else { puts no }";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
     // Simulate an earlier O109 dead-store rewrite covering `set x 1`.
     ctx.report(Optimisation::new(
@@ -130,7 +130,7 @@ fn cross_event_var_is_not_sunk() {
     // must stay where every later event can observe it — never sunk
     // into a branch that might not run.
     let src = "proc ::f {flag} { set x 1; if {$flag} { puts $x } else { puts no } }";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
     ctx.cross_event_vars.insert("x".to_owned());
     run(&mut ctx, &cu);
@@ -252,7 +252,7 @@ fn dynamic_name_write_suppresses_sink() {
 /// A computed command head (`$cmd $x`) lowers to a
 /// `Statement::Barrier` whose retained words reference `$x`, and it
 /// deliberately raises no dynamic-name flag (see
-/// [`tcl_compiler::dynamic_names`]), so only the later-use scan protects it:
+/// [`tcl_binding::dynamic_names`]), so only the later-use scan protects it:
 /// treating the barrier as a use keeps `set x 1` from being sunk into
 /// the branch (with `flag` false, `f 0 puts` would then read an unset
 /// `x`).
@@ -262,7 +262,7 @@ fn barrier_reference_after_decision_suppresses_sink() {
     let src = "proc ::f {flag cmd} {\nset x 1\nif {$flag} { puts $x }\n$cmd $x\n}";
     // The pin must exercise the Barrier arm of `statement_uses_var`, not
     // the dynamic-name whole-function gate — assert the barrier is clear.
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let fu = fixture_id_if_present(&cu.procedures, "::f")
         .and_then(|id| cu.procedures.get(&id))
         .expect("::f built");
@@ -280,18 +280,11 @@ fn barrier_reference_after_decision_suppresses_sink() {
 #[test]
 fn run_passes_dispatches_code_sinking() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("set x 1", &registry(), false);
+    let cu = CompilationUnit::build_for("set x 1", registry().facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
-    tcl_compiler::optimiser::run_passes(
-        &mut ctx,
-        &cu,
-        &[tcl_compiler::optimiser::PassId::CodeSinking],
-    );
+    tcl_optimiser::run_passes(&mut ctx, &cu, &[tcl_optimiser::PassId::CodeSinking]);
     // Single `set` with no following decision → no O125.
-    assert_eq!(
-        ctx.optimisations,
-        [] as [tcl_compiler::optimiser::Optimisation; 0]
-    );
+    assert_eq!(ctx.optimisations, [] as [tcl_optimiser::Optimisation; 0]);
 }
 
 #[test]

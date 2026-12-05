@@ -19,6 +19,7 @@
 //! Registry and package queries.
 
 use super::*;
+use tcl_lsp_commands::catalogue_queries;
 
 #[test]
 fn tcl_installation_picker_selection_refuses_unrepresentable_native_paths() {
@@ -56,7 +57,7 @@ fn tcl_installation_picker_selection_refuses_unrepresentable_native_paths() {
 }
 #[test]
 fn list_irule_events_command_returns_sorted_known_events() {
-    let out = Backend::list_irule_events_command();
+    let out = catalogue_queries::list_irule_events();
     let names: Vec<&str> = out
         .get("events")
         .and_then(|v| v.as_array())
@@ -72,7 +73,7 @@ fn list_irule_events_command_returns_sorted_known_events() {
 #[test]
 fn suggest_packages_echoes_symbol_with_list() {
     let args = vec![serde_json::json!("json::write")];
-    let out = Backend::suggest_packages_for_symbol_command(&args);
+    let out = catalogue_queries::suggest_packages_for_symbol(&args);
     assert_eq!(
         out.get("symbol").and_then(|v| v.as_str()),
         Some("json::write")
@@ -84,6 +85,6 @@ fn suggest_packages_echoes_symbol_with_list() {
 }
 #[test]
 fn list_known_packages_reports_a_list() {
-    let out = Backend::list_known_packages_command();
+    let out = catalogue_queries::list_known_packages();
     assert!(out.get("packages").is_some_and(serde_json::Value::is_array));
 }

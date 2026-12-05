@@ -1,3 +1,21 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 /// The shape the old top-level-`set` reading already answered, kept so a
 /// rewrite cannot lose it.
 #[test]
@@ -84,18 +102,18 @@ fn a_bare_name_read_is_not_a_binding() {
 /// is a read of this frame, `None` when nothing reads it.
 fn frame_use(body: &str, name: &str) -> Option<bool> {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
         &format!("proc f {{}} {{\n{body}\n}}"),
-        registry,
+        registry.facts(),
         false,
     );
     let function = unit.function("::f").expect("procedure body");
     let mut cfg = function.cfg.clone();
-    cfg.metadata_context =
-        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Standalone;
-    let ssa = tcl_compiler::ssa::build_ssa_with_config(
+    cfg.facts.metadata_context =
+        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Standalone;
+    let ssa = tcl_lowering::ssa::build_ssa_with_config(
         &cfg,
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
     );
     let symbol = ssa.var_symbol(name)?;

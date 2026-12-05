@@ -19,14 +19,16 @@
 //! Registry shapes and advisory assistance: frozen values, unanimous words and declared roles.
 
 use super::*;
-use tcl_compiler::ir::CommandTokens;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn argument_values_are_frozen_before_later_substitutions() {
     crate::install_surfaces();
     let tokens = last_source_tokens("set v OLD; list $v [set v NEW]");
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let invocation = resolved_tokens_invocation(registry, Some(test_context()), &tokens).unwrap();
+    let invocation =
+        resolved_tokens_invocation(registry.facts(), Some(test_context()), &tokens).unwrap();
     assert_eq!(invocation.argument_literal(0).as_deref(), Some("OLD"));
     assert_eq!(invocation.arguments[0].as_deref(), Some("${v}"));
     assert!(matches!(
@@ -39,11 +41,10 @@ fn argument_values_are_frozen_before_later_substitutions() {
     );
     assert_eq!(
         tokens
-            .source_binding
-            .as_ref()
+            .source_binding()
             .unwrap()
             .variable_context
-            .substitution_literal_value("$v", registry),
+            .substitution_literal_value("$v", registry.facts()),
         Some("NEW")
     );
 }
@@ -53,9 +54,9 @@ fn possible_registry_shapes_do_not_establish_execution_facts() {
     crate::install_surfaces();
     let tokens = last_source_tokens("if {$flag} {proc set args {return CUSTOM}}; set x 1");
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    assert!(resolved_tokens_invocation(registry, Some(test_context()), &tokens).is_none());
+    assert!(resolved_tokens_invocation(registry.facts(), Some(test_context()), &tokens).is_none());
     let assistance =
-        registry_invocation_assistance(registry, Some(test_context()), &tokens).unwrap();
+        registry_invocation_assistance(registry.facts(), Some(test_context()), &tokens).unwrap();
     assert!(assistance.unknown_residual);
     assert!(
         assistance
@@ -80,7 +81,7 @@ fn unanimous_advisory_words_require_identity_values_and_origins() {
     crate::install_surfaces();
     let tokens = last_source_tokens("set target VALUE");
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let original = registry_invocation_assistance(registry, Some(test_context()), &tokens)
+    let original = registry_invocation_assistance(registry.facts(), Some(test_context()), &tokens)
         .expect("stock command has advisory candidates");
     let first = original
         .candidates
@@ -117,7 +118,7 @@ fn unanimous_advisory_words_require_identity_values_and_origins() {
 fn role_assistance_maps_alias_prefixes_to_only_original_operands() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let surface = tcl_registry::model::DocumentCommandSurface::new(registry, None);
+    let surface = tcl_registry::model::DocumentCommandSurface::new(registry.facts(), None);
     for (source, expected) in [
         (
             "proc p {} {}; info body p",
@@ -152,8 +153,12 @@ fn role_assistance_maps_alias_prefixes_to_only_original_operands() {
         ),
     ] {
         let tokens = last_source_tokens(source);
-        let roles =
-            invocation_argument_role_assistance(registry, test_context(), &surface, &tokens);
+        let roles = invocation_argument_role_assistance(
+            registry.facts(),
+            test_context(),
+            &surface,
+            &tokens,
+        );
         assert_eq!(roles, expected, "{source}");
     }
 }
@@ -186,15 +191,15 @@ fn definite_roles_require_closed_actual_alternatives_and_original_positions() {
     ] {
         let tokens = last_source_tokens(source);
         assert_eq!(
-            invocation_argument_role_consensus(registry, test_context(), &tokens),
+            invocation_argument_role_consensus(registry.facts(), test_context(), &tokens),
             expected,
             "{source}"
         );
     }
     let opaque = last_source_tokens("proc p {{a b c}} {}")
-        .with_source_binding(tcl_compiler::command_binding::SourceInvocationBinding::unknown());
+        .with_source_binding(tcl_binding::command_binding::SourceInvocationBinding::unknown());
     assert_eq!(
-        invocation_argument_role_consensus(registry, test_context(), &opaque),
+        invocation_argument_role_consensus(registry.facts(), test_context(), &opaque),
         vec![]
     );
 }
@@ -204,16 +209,18 @@ fn unloaded_catalogue_assistance_never_restores_a_live_implementation() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let tokens = last_source_tokens("::struct::tree tree");
-    assert!(resolved_tokens_invocation(registry, Some(test_context()), &tokens).is_none());
-    let assistance = catalogue_invocation_assistance(registry, test_context(), &tokens)
+    assert!(resolved_tokens_invocation(registry.facts(), Some(test_context()), &tokens).is_none());
+    let assistance = catalogue_invocation_assistance(registry.facts(), test_context(), &tokens)
         .expect("catalogue metadata at an unchanged qualified slot");
     assert_eq!(assistance.shape.command, "struct::tree");
     let shadowed = last_source_tokens(
         "namespace eval ::struct {}; proc ::struct::tree args {return ordinary}; ::struct::tree tree",
     );
-    assert!(catalogue_invocation_assistance(registry, test_context(), &shadowed).is_none());
+    assert!(catalogue_invocation_assistance(registry.facts(), test_context(), &shadowed).is_none());
     let unregistered = last_source_tokens("::external::factory tree");
-    assert!(catalogue_invocation_assistance(registry, test_context(), &unregistered).is_none());
+    assert!(
+        catalogue_invocation_assistance(registry.facts(), test_context(), &unregistered).is_none()
+    );
 }
 
 #[test]
@@ -226,10 +233,10 @@ fn explicit_point_uncertainty_never_recovers_written_builtin_facts() {
         tcl_lexer::LexerConfig::default(),
         &command,
     )
-    .with_source_binding(tcl_compiler::command_binding::SourceInvocationBinding::unknown());
+    .with_source_binding(tcl_binding::command_binding::SourceInvocationBinding::unknown());
     assert!(effective_command_words(&tokens).is_none());
     assert!(matches!(
-        resolve_command_tokens(&registry, Some(test_context()), &tokens),
+        resolve_command_tokens(registry.facts(), Some(test_context()), &tokens),
         Ok(RegistryInvocationResolution::Unresolved(
             OwnedInvocationResolutionUnresolved::UnprovedBinding { unknown: true, .. }
         ))
@@ -243,14 +250,14 @@ fn declared_roles_remain_separate_from_runtime_semantics() {
     let registry = CommandRegistry::build_default();
     let config = tcl_lexer::LexerConfig::default();
     let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub custom {destination:var}\n# tcl-lsp: stubs-end\ncustom result";
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(source, None, "tcl8.6");
+    let declared = tcl_binding::stubs::document_declared_surface(source, None, "tcl8.6");
     let bindings =
-        tcl_compiler::command_binding::SourceCommandBindings::analyse_in_namespace_with_options(
+        tcl_binding::command_binding::SourceCommandBindings::analyse_in_namespace_with_options(
             source,
             "::",
             config,
-            &registry,
-            tcl_compiler::command_binding::SourceAnalysisOptions {
+            registry.facts(),
+            tcl_binding::command_binding::SourceAnalysisOptions {
                 declared_commands: Some(&declared),
                 ..Default::default()
             },
@@ -259,15 +266,15 @@ fn declared_roles_remain_separate_from_runtime_semantics() {
     let tokens =
         CommandTokens::from_segmented(&tcl_lexer::SourceMap::new(source), config, &segment)
             .with_source_binding(bindings.invocation_at_source("custom", segment.span.start()));
-    let surface = DocumentCommandSurface::new(&registry, Some(&declared));
+    let surface = DocumentCommandSurface::new(registry.facts(), Some(&declared));
     let assistance =
         resolved_declared_assistance(&surface, &tokens).expect("untouched declared lookup slot");
     assert_eq!(assistance.roles, [(0, tcl_registry::ArgRole::VarWrite)]);
     assert!(matches!(
-        resolve_command_tokens(&registry, None, &tokens),
+        resolve_command_tokens(registry.facts(), None, &tokens),
         Ok(RegistryInvocationResolution::Unresolved(_))
     ));
-    assert!(resolved_tokens_invocation(&registry, None, &tokens).is_none());
+    assert!(resolved_tokens_invocation(registry.facts(), None, &tokens).is_none());
 }
 
 #[test]
@@ -278,16 +285,16 @@ fn nested_dispatch_inheritance_never_recovers_a_missing_point() {
     let segment = segment_commands(source).remove(0);
     let parent =
         CommandTokens::from_segmented(&tcl_lexer::SourceMap::new(source), config, &segment)
-            .with_source_binding(tcl_compiler::command_binding::SourceInvocationBinding::unknown());
+            .with_source_binding(tcl_binding::command_binding::SourceInvocationBinding::unknown());
     let word = &parent.words()[2];
     let mut nested =
-        tcl_compiler::word_subst::nested_command_words(&word.legacy_text(), word.source(), config)
+        tcl_binding::word_subst::nested_command_words(&word.legacy_text(), word.source(), config)
             .unwrap();
     nested.inherit_nested_bindings(&parent);
     assert!(nested.has_unproved_source_binding());
     assert!(
         resolved_tokens_invocation(
-            &CommandRegistry::build_default(),
+            CommandRegistry::build_default().facts(),
             Some(test_context()),
             &nested
         )
@@ -297,8 +304,11 @@ fn nested_dispatch_inheritance_never_recovers_a_missing_point() {
 
 fn advisory_metadata_tokens(source: &str, registry: &CommandRegistry) -> CommandTokens {
     let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
-    let bindings =
-        tcl_compiler::command_binding::SourceCommandBindings::analyse(source, config, registry);
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse(
+        source,
+        config,
+        registry.facts(),
+    );
     let command = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
         .pop()
         .unwrap();
@@ -340,17 +350,17 @@ fn advisory_value_metadata_shares_supplied_availability_and_store_refusal() {
     );
     assert_eq!(
         advisory_value_assignments_in_context(&older, &assignment),
-        [] as [tcl_compiler::registry_invocation::AdvisoryValueAssignment; 0]
+        [] as [tcl_binding::registry_invocation::AdvisoryValueAssignment; 0]
     );
     assert_eq!(
         advisory_return_values_in_context(&older, &returning),
         [] as [tcl_source::words::WordExpr; 0]
     );
-    assignment.source_binding = None;
-    returning.source_binding = None;
+    assignment.facts.source_binding = None;
+    returning.facts.source_binding = None;
     assert_eq!(
         advisory_value_assignments_in_context(&generation, &assignment),
-        [] as [tcl_compiler::registry_invocation::AdvisoryValueAssignment; 0]
+        [] as [tcl_binding::registry_invocation::AdvisoryValueAssignment; 0]
     );
     assert_eq!(
         advisory_return_values_in_context(&generation, &returning),
@@ -363,7 +373,7 @@ fn unanimous_advisory_words_keep_all_lookup_residuals() {
     crate::install_surfaces();
     let tokens = last_source_tokens("set target VALUE");
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let original = registry_invocation_assistance(registry, Some(test_context()), &tokens)
+    let original = registry_invocation_assistance(registry.facts(), Some(test_context()), &tokens)
         .expect("stock command has advisory candidates");
     let first = original
         .candidates

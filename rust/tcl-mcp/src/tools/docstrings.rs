@@ -51,14 +51,14 @@ pub(super) fn generate_docstring(args: &Value) -> Value {
     let decoration = arg_bool(args, "decoration");
     let analysis = analyse(source, &dialect);
     let Some(declarations) =
-        tcl_lsp_core::procedure_symbol::for_literal_name(source, &analysis, proc_name)
+        tcl_ide_names::procedure_symbol::for_literal_name(source, &analysis, proc_name)
     else {
         return refused("The current original procedure inventory is unavailable");
     };
     match declarations.as_slice() {
         [proc] => {
-            let tag = tcl_lsp_core::formatting::resolve_tag_style(style);
-            let docstring = tcl_lsp_core::formatting::generate_stub_for_proc(
+            let tag = tcl_ide_format::formatting::resolve_tag_style(style);
+            let docstring = tcl_ide_format::formatting::generate_stub_for_proc(
                 proc, tag, decoration, '.', 70, "",
             );
             json!({ "proc": proc_name, "docstring": docstring })
@@ -88,7 +88,7 @@ pub(super) fn read_proc_docs(args: &Value) -> Value {
     let source = &analysis_source(args);
     let dialect = resolve_dialect(args, source);
     let analysis = analyse(source, &dialect);
-    let Some(procs) = tcl_lsp_core::procedure_symbol::declarations(source, &analysis) else {
+    let Some(procs) = tcl_ide_names::procedure_symbol::declarations(source, &analysis) else {
         return refused("The current original procedure inventory is unavailable");
     };
     let entries: Vec<Value> = procs
@@ -125,7 +125,7 @@ pub(super) fn read_proc_docs(args: &Value) -> Value {
                 m.insert("doc_raw".to_owned(), json!(proc.doc));
                 m.insert(
                     "doc".to_owned(),
-                    tcl_lsp_core::formatting::parse_docstring(&proc.doc).to_json(),
+                    tcl_ide_format::formatting::parse_docstring(&proc.doc).to_json(),
                 );
             }
             if !proc.param_traits.is_empty() {
@@ -153,8 +153,8 @@ pub(super) fn update_docstrings(args: &Value) -> Value {
     let decoration = arg_bool(args, "decoration");
     let analysis = analyse(source, &dialect);
     let line_index = LineIndex::new(source);
-    let tag = tcl_lsp_core::formatting::resolve_tag_style(style);
-    let Some(procs) = tcl_lsp_core::procedure_symbol::declarations(source, &analysis) else {
+    let tag = tcl_ide_format::formatting::resolve_tag_style(style);
+    let Some(procs) = tcl_ide_names::procedure_symbol::declarations(source, &analysis) else {
         return refused("The current original procedure inventory is unavailable");
     };
     let total_procs = procs.len();
@@ -170,7 +170,7 @@ pub(super) fn update_docstrings(args: &Value) -> Value {
     let mut lines: Vec<String> = split_keep_ends(arg_str(args, "source"), source);
     for proc in &targets {
         let stub =
-            tcl_lsp_core::formatting::generate_stub_for_proc(proc, tag, decoration, '.', 70, "");
+            tcl_ide_format::formatting::generate_stub_for_proc(proc, tag, decoration, '.', 70, "");
         let at = (line_index.line_at(proc.name_span.start()) as usize).min(lines.len());
         lines.insert(at, format!("{stub}\n"));
     }

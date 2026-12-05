@@ -85,12 +85,12 @@ fn return_expr_does_not_fold_stale_pre_loop_constant() {
     let registry = CommandRegistry::build_default();
     let cu = CompilationUnit::build_for(
         "proc ::f {} { set x 0; foreach v {1 2} { set x $v }; return [expr {$x + 1}] }\nputs [::f]",
-        &registry,
+        registry.facts(),
         false,
     )
-    .with_interprocedural(&registry, None);
+    .with_interprocedural(registry.facts(), None);
     let mut ctx = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-    ctx.registry = Some(&registry);
+    ctx.registry = Some(registry.facts());
     run(&mut ctx, &cu);
     assert!(
         ctx.optimisations.iter().all(|o| o.code != DiagCode::O103),
@@ -105,12 +105,12 @@ fn return_expr_after_unresolved_handler_does_not_fold_seeded_argument() {
     let registry = tcl_registry::CommandRegistry::build_default();
     let cu = CompilationUnit::build_for(
         "proc p {x} {missing_command; return [expr {$x + 1}]}\nputs [p 5]",
-        &registry,
+        registry.facts(),
         false,
     )
-    .with_interprocedural(&registry, None);
+    .with_interprocedural(registry.facts(), None);
     let mut ctx = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-    ctx.registry = Some(&registry);
+    ctx.registry = Some(registry.facts());
     run(&mut ctx, &cu);
     assert!(
         ctx.optimisations.iter().all(|o| o.code != DiagCode::O103),
@@ -130,11 +130,11 @@ fn return_expr_folds_argument_sensitive_constant() {
     let registry = CommandRegistry::build_default().project_for_profile(profile);
     let cu = CompilationUnit::build_for_profile(
         "proc ::add {a b} { return [expr {$a + $b}] }\nputs [::add 2 4]",
-        &registry,
+        registry.facts(),
         false,
         profile,
     )
-    .with_interprocedural(&registry, Some(profile));
+    .with_interprocedural(registry.facts(), Some(profile));
     let mut ctx =
         crate::unit_p07::optimiser::pass_context::build_pass_context(&cu, &registry, Some(profile));
     run(&mut ctx, &cu);
@@ -157,9 +157,10 @@ fn shadowed_mathfunc_return_value_not_folded() {
     let reg = CommandRegistry::build_default();
     let source =
         "proc ::tcl::mathfunc::abs {x} { return 999 }\nproc f {} { return [expr {abs(-5)}] }";
-    let cu = CompilationUnit::build_for(source, &reg, false).with_interprocedural(&reg, None);
+    let cu = CompilationUnit::build_for(source, reg.facts(), false)
+        .with_interprocedural(reg.facts(), None);
     let mut ctx = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-    ctx.registry = Some(&reg);
+    ctx.registry = Some(reg.facts());
     run(&mut ctx, &cu);
     assert!(
         ctx.optimisations.iter().all(|o| o.code != DiagCode::O101),
@@ -176,10 +177,11 @@ fn renamed_expr_return_value_not_folded() {
     crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     let source = "rename expr real_expr\nproc f {} { return [expr {1 + 2}] }";
-    let cu = CompilationUnit::build_for(source, &reg, false).with_interprocedural(&reg, None);
+    let cu = CompilationUnit::build_for(source, reg.facts(), false)
+        .with_interprocedural(reg.facts(), None);
     let mut ctx = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
     ctx.command_mutations =
-        tcl_compiler::command_binding::scan_module_command_mutations(&cu.ir_module, &reg);
+        tcl_binding::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts());
     run(&mut ctx, &cu);
     assert!(
         ctx.optimisations.iter().all(|o| o.code != DiagCode::O101),
@@ -203,7 +205,7 @@ fn return_literal_replacement_keeps_original_head_and_result_word_owner() {
         let opts = crate::unit_p07::optimiser::observe::pass(
             &source,
             "tcl8.6",
-            tcl_compiler::optimiser::PassId::Propagation,
+            tcl_optimiser::PassId::Propagation,
         );
         let fold = opts
             .iter()

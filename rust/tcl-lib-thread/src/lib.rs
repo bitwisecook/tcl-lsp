@@ -257,9 +257,7 @@ fn send_spec() -> CommandSpec {
             &["thread::send ?-async? ?-head? id script ?varname?"],
             "Thread 3.0.4 threadCmd.c",
         )),
-        semantics: tcl_registry::value_transfer::SemanticsDeclaration::Declared(
-            &tcl_registry::value_transfer::builtins::THREAD_RESULT,
-        ),
+        semantics: tcl_registry::value_transfer::SemanticsDeclaration::Declared(&THREAD_RESULT),
         ..CommandSpec::DEFAULT
     }
 }
@@ -341,9 +339,7 @@ fn shared_spec(
             "Thread 3.0.4 threadSvCmd.c",
         )),
         semantics: if output_variable {
-            tcl_registry::value_transfer::SemanticsDeclaration::Declared(
-                &tcl_registry::value_transfer::builtins::THREAD_RESULT,
-            )
+            tcl_registry::value_transfer::SemanticsDeclaration::Declared(&THREAD_RESULT)
         } else {
             tcl_registry::value_transfer::SemanticsDeclaration::Inherited
         },
@@ -815,3 +811,13 @@ pub static SURFACE: tcl_registry::Surface = tcl_registry::Surface {
     on_install: None,
     cell: tcl_registry::SpecCell::new(),
 };
+
+/// `thread::send … ?varName?` and `tsv::get array element ?varName?`: the
+/// other thread's result or the shared store's element, which the source
+/// does not decide; `tsv::get` writes only when the element exists.
+static THREAD_RESULT: tcl_registry::value_transfer::builtins::MayWriteSemantics =
+    tcl_registry::value_transfer::builtins::MayWriteSemantics {
+        targets: &[tcl_registry::arg_role::ArgRole::VarWrite],
+        reason: tcl_registry::value_transfer::NoRouteReason::Declared,
+        kind: Some(tcl_registry::value_transfer::BindingKind::Scalar),
+    };

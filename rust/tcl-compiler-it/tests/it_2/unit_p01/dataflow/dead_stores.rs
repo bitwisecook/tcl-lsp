@@ -25,14 +25,15 @@ fn parameter_only_function_has_no_physical_store_warnings() {
     crate::install_surfaces();
     let source = "proc identity {value} {return $value}";
     let registry = tcl_registry::CommandRegistry::build_default();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(source, &registry, false);
+    let unit =
+        tcl_unit::compilation_unit::CompilationUnit::build_for(source, registry.facts(), false);
     let function = unit.function("::identity").expect("the procedure");
     assert!(
         function
             .def_use
             .chains
             .values()
-            .all(|chain| { chain.definition.kind != tcl_compiler::def_use::DefKind::Statement })
+            .all(|chain| { chain.definition.kind != tcl_lowering::def_use::DefKind::Statement })
     );
 
     let mut analyser = Analyser::new();
@@ -149,6 +150,7 @@ fn emit_cfg_ssa_diagnostics_w220_suppressed_for_substitution_hidden_reads() {
     for src in [
         // read in an `if` condition substitution
         "proc f {} { set x 1\nif {[string length $x]} { puts hi } }",
+        "proc q {} { set s abc; if {[expr {[string length $s] * 2}] == 6} {return yes}; return no }",
         // read in an expr value substitution
         "proc f {} { set x 1\nset y [expr {[string length $x]}]\nreturn $y }",
         // read-modify-write buried in a substitution keeps the feed alive
@@ -195,6 +197,30 @@ fn emit_cfg_ssa_diagnostics_w220_dead_store_overwritten() {
     assert!(w220s.iter().any(|d| d.message.contains("'x'")));
     assert_eq!(w220s[0].severity, Severity::Hint);
 }
+#[test]
+fn w220_counts_computed_array_index_reads() {
+    crate::install_surfaces();
+    let src = "array set a {x 1}\nset k x\nputs $a($k)";
+    assert!(!has_code(src, "tcl8.6", "W220"));
+    assert!(!has_code(src, "tcl8.6", "W211"));
+}
+
+#[test]
+fn w220_counts_caller_frame_reads_through_upvar() {
+    crate::install_surfaces();
+    let src = "proc p {} {upvar 1 go go; while {$go} {set go 0}}\nset go 1\np";
+    assert!(!has_code(src, "tcl8.6", "W220"));
+}
+
+#[test]
+fn w220_keeps_local_read_after_same_named_namespace_write() {
+    crate::install_surfaces();
+    let src = "namespace eval ns {variable n 0; proc inc {} {variable n; incr n}}\n\
+               proc q {} {set n 1; ns::inc; return $n}\n\
+               puts [q]";
+    assert!(!has_code(src, "tcl8.6", "W220"));
+}
+
 #[test]
 fn w220_array_element_overwrite_not_dead() {
     crate::install_surfaces();
@@ -632,7 +658,7 @@ fn dead_store_hints_on_both_paths(src: &str) -> (Hints, Hints) {
             .diagnostics
             .into_iter()
             .filter(|d| matches!(d.code, DiagCode::W220 | DiagCode::W211))
-            .map(|d| (d.code, d.message))
+            .map(|d| (d.code, d.diagnostic.message))
             .collect()
     };
     (hints(false), hints(true))

@@ -16,13 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `tcl_compiler::cfg_builder::cfg_lower`'s moved tests (item 264a, package P08).
+//! `tcl_lowering::cfg_builder::cfg_lower`'s moved tests (item 264a, package P08).
 
 #![allow(unused_imports)]
 pub(crate) use super::*;
-pub(crate) use tcl_compiler::cfg_builder::cfg_lower::*;
-pub(crate) use tcl_compiler::expr_ast::{BinOp, ExprNode};
-pub(crate) use tcl_compiler::ir_helpers::expr_has_command;
+pub(crate) use tcl_binding::ir_helpers::expr_has_command;
+pub(crate) use tcl_expr::ast::{BinOp, ExprNode};
 pub(crate) use tcl_lexer::LexerConfig;
 
 mod tests;

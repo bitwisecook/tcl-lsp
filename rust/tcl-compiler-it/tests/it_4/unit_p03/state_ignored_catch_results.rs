@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/state/tests/ignored_catch_results.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/state/tests/ignored_catch_results.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 
 // -- W302 quick-fix insertion anchor
 //
@@ -71,7 +71,7 @@ fn analyse_emits_w302_for_catch_without_result_var() {
     );
     assert!(matches!(
         w302[0].severity,
-        tcl_compiler::analyser::Severity::Hint
+        tcl_diagnostics::analyser::Severity::Hint
     ));
 }
 
@@ -260,7 +260,7 @@ fn w302_fixes_are_never_bulk_applicable() {
         .iter()
         .find(|d| d.code == DiagCode::W302)
         .expect("W302");
-    assert_ne!(w302.fixes, [] as [tcl_compiler::irules_checks::CodeFix; 0]);
+    assert_ne!(w302.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
     assert!(
         w302.fixes.iter().all(|f| !f.safety.is_bulk_applicable()),
         "got {:?}",

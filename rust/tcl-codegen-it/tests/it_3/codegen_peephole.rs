@@ -40,7 +40,7 @@ fn operation_site(end: &str) -> tcl_bytecode::NativeOperationSelectionSite {
 fn trailing_pop_keeps_the_operation_entry_boundary() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.push_lit("result");
     ctx.emit(Op::POP, vec![]);
     ctx.instructions[1]
@@ -59,7 +59,7 @@ fn trailing_pop_keeps_the_operation_entry_boundary() {
 fn tail_return_fold_keeps_selection_before_arguments() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.push_lit("");
     ctx.emit(Op::RETURN_IMM, vec![Operand::Imm(0), Operand::Imm(1)]);
     ctx.instructions[1]
@@ -78,7 +78,7 @@ fn tail_return_fold_keeps_selection_before_arguments() {
 fn remove_trailing_pop_basic() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.push_lit("hello");
     ctx.emit(Op::POP, vec![]);
     ctx.emit(Op::DONE, vec![]);
@@ -92,7 +92,7 @@ fn remove_trailing_pop_basic() {
 fn remove_trailing_pop_preserves_catch() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.emit(Op::REVERSE, vec![Operand::Imm(2)]);
     ctx.emit(Op::POP, vec![]);
     ctx.emit(Op::DONE, vec![]);
@@ -111,7 +111,7 @@ fn remove_trailing_pop_preserves_catch() {
 fn fold_tail_return_to_done_proc() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.push_lit("");
     ctx.emit(Op::RETURN_IMM, vec![Operand::Imm(0), Operand::Imm(1)]);
     ctx.fold_tail_return_to_done();
@@ -124,7 +124,7 @@ fn fold_tail_return_to_done_proc() {
 fn fold_tail_return_non_zero_preserved() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.push_lit("");
     ctx.emit(Op::RETURN_IMM, vec![Operand::Imm(1), Operand::Imm(0)]);
     ctx.fold_tail_return_to_done();
@@ -138,7 +138,7 @@ fn fold_tail_return_non_zero_preserved() {
 fn fold_tail_return_level_zero_preserved() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.push_lit("");
     ctx.emit(Op::RETURN_IMM, vec![Operand::Imm(0), Operand::Imm(0)]);
     ctx.fold_tail_return_to_done();
@@ -149,7 +149,7 @@ fn fold_tail_return_level_zero_preserved() {
 fn fold_tail_return_toplevel_noop() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry); // not proc
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts()); // not proc
     ctx.emit(Op::RETURN_IMM, vec![Operand::Imm(0), Operand::Imm(1)]);
     ctx.fold_tail_return_to_done();
     // Top-level — not changed
@@ -160,7 +160,7 @@ fn fold_tail_return_toplevel_noop() {
 fn empty_terminal_marker_preserves_the_final_command_result() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.push_lit("result");
     ctx.emit(Op::POP, vec![]);
     ctx.emit(
@@ -183,7 +183,7 @@ fn empty_terminal_marker_preserves_the_final_command_result() {
 fn empty_terminal_marker_preserves_catch_epilogue_and_operation_guards() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.emit(Op::REVERSE, vec![Operand::Imm(2)]);
     ctx.emit(Op::POP, vec![]);
     ctx.emit(
@@ -218,7 +218,7 @@ fn empty_terminal_marker_preserves_catch_epilogue_and_operation_guards() {
 fn strip_empty_start_cmd_removes_zero_width_replay_range() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.push_lit("already completed");
     ctx.emit(
         Op::START_CMD,
@@ -246,7 +246,7 @@ fn strip_empty_start_cmd_removes_zero_width_replay_range() {
 fn strip_unused_start_cmd_no_generic() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.emit(
         Op::START_CMD,
         vec![Operand::Label("end_0".into()), Operand::Imm(1)],
@@ -264,7 +264,7 @@ fn strip_unused_start_cmd_no_generic() {
 fn strip_unused_start_cmd_preserves_inline_replay_without_generic_invoke() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let mut replay = Instruction::new(
         Op::START_CMD,
         vec![Operand::Label("end_0".into()), Operand::Imm(1)],
@@ -289,7 +289,7 @@ fn strip_unused_start_cmd_preserves_inline_replay_without_generic_invoke() {
 fn strip_unused_start_cmd_with_generic() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.emit(
         Op::START_CMD,
         vec![Operand::Label("end_0".into()), Operand::Imm(1)],
@@ -310,7 +310,7 @@ fn strip_unused_start_cmd_with_generic() {
 fn strip_unused_start_cmd_plain_return_is_not_generic() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.emit(
         Op::START_CMD,
         vec![Operand::Label("end_0".into()), Operand::Imm(1)],
@@ -328,7 +328,7 @@ fn strip_unused_start_cmd_plain_return_is_not_generic() {
 fn strip_unused_start_cmd_non_plain_return_is_generic() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.emit(
         Op::START_CMD,
         vec![Operand::Label("end_0".into()), Operand::Imm(1)],
@@ -344,7 +344,7 @@ fn strip_unused_start_cmd_non_plain_return_is_generic() {
 fn strip_unused_start_cmd_proc_always_keeps() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry); // proc
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts()); // proc
     ctx.emit(
         Op::START_CMD,
         vec![Operand::Label("end_0".into()), Operand::Imm(1)],
@@ -363,9 +363,9 @@ fn fixup_top_level_removes_generic_tagged() {
     // A top-level generic invoke keeps no command boundary of its own:
     // tclsh 8.6 compiles `foo` as `push1 "foo"; invokeStk1 1; done`.
     let registry = CommandRegistry::build_default();
-    let ir = tcl_compiler::lowering::lower_to_ir("foo", &registry);
-    let cfg = tcl_compiler::cfg_builder::build_cfg_codegen(&ir, true);
-    let top = tcl_codegen::codegen::codegen_module(&cfg, &ir, &registry)
+    let ir = tcl_lowering::lowering::lower_to_ir("foo", registry.facts());
+    let cfg = tcl_lowering::cfg_builder::build_cfg_codegen(&ir, true);
+    let top = tcl_codegen::codegen::codegen_module(&cfg, &ir, registry.facts())
         .expect("original source")
         .top_level;
     let ops: Vec<Op> = top.instructions.iter().map(|i| i.op).collect();
@@ -377,7 +377,7 @@ fn fixup_top_level_removes_generic_tagged() {
 fn fold_const_push_pop_nops_basic() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.push_lit_verbatim("42");
     ctx.emit(Op::POP, vec![]);
     ctx.push_lit("result");
@@ -395,7 +395,7 @@ fn fold_const_push_pop_nops_basic() {
 fn discarded_substituting_push_retains_word_execution() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.push_lit("[incr ::count; set ::changed 1]");
     ctx.emit(Op::POP, vec![]);
     ctx.push_lit("${missing}");
@@ -412,10 +412,10 @@ fn discarded_substituting_push_retains_word_execution() {
 fn strip_nodedup_tags_basic() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.push_lit("x");
     let plain = ctx.instructions[0].comment.clone();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.push_lit_no_dedup("x");
     assert_ne!(ctx.instructions[0].comment, plain, "the push is marked");
     ctx.strip_nodedup_tags();

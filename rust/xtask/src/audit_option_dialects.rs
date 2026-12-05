@@ -1337,14 +1337,21 @@ mod tests {
             .profile()
             .unwrap()
             .surface_query();
-        let mut variants = TCL_SPECS
-            .iter()
+        // Jim's `interp` row and Tcl's, the Jim-only variant first (as the
+        // catalogue installs Jim's preceding rows before Tcl's), so the C
+        // variant cannot win by coming first.
+        let installed = tcl_registry::installed();
+        let mut variants = ["jim-rust-pre", "jim-rust", "tcl"]
+            .into_iter()
+            .flat_map(|surface| installed.specs_of(surface).iter())
             .filter(|spec| spec.name == "interp")
-            .cloned()
+            .map(|spec| (*spec).clone())
             .collect::<Vec<_>>();
+        variants.sort_by_key(|spec| spec.supports_dialect(Some(query)));
         assert!(
-            !variants.first().unwrap().supports_dialect(Some(query)),
-            "Jim-first registry order is deliberate"
+            !variants.first().unwrap().supports_dialect(Some(query))
+                && variants.last().unwrap().supports_dialect(Some(query)),
+            "one Jim-only and one C `interp` variant"
         );
         for spec in &mut variants {
             if spec.supports_dialect(Some(query)) {

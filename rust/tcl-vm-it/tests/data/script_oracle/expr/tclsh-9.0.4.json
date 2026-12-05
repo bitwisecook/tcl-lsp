@@ -1,7 +1,9 @@
 {
  "cached_double_normalises_its_string": "0 {1.0 1.0 Inf 0 Inf 1 {domain error: argument not in valid range} {ARITH DOMAIN {domain error: argument not in valid range}}} {}",
+ "double_range_errors_follow_the_expression_release": "0 {0 Inf {} 0 Inf {}} {}",
  "fixed_math_compiled_before_a_replacement": "0 {4 COMMAND_SHADOW} {}",
  "fixed_math_consumes_only_its_arguments": "0 {4 8.0 1} {}",
+ "fixed_math_dispatch_is_independent_of_the_command_namespace": "0 {1 99 99 99} {}",
  "fixed_math_is_independent_of_same_spelled_commands": "0 COMMAND_SHADOW {}",
  "fixed_math_preserves_the_numeric_failure": "0 {1 {expected number but got \"not-a-number\"} {TCL VALUE NUMBER}} {}",
  "fixed_math_requires_its_arity": "0 {1 {not enough arguments for math function \"abs\"} 1 {too many arguments for math function \"abs\"}} {}",

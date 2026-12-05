@@ -59,10 +59,17 @@ pub(super) fn flatten_use_with_local_precedence(
             flatten_use_with_local_precedence(&path.tree, prefix, out, local_declaration)?;
             prefix.pop();
         }
+        syn::UseTree::Name(name) if name.ident == "self" => {
+            out.push((prefix.last()?.clone(), prefix.clone()));
+        }
         syn::UseTree::Name(name) => {
             let mut path = prefix.clone();
             path.push(name.ident.to_string());
             out.push((name.ident.to_string(), path));
+        }
+        syn::UseTree::Rename(name) if name.ident == "self" => {
+            prefix.last()?;
+            out.push((name.rename.to_string(), prefix.clone()));
         }
         syn::UseTree::Rename(name) => {
             let mut path = prefix.clone();
@@ -258,38 +265,28 @@ pub(super) fn declaration_in_mode<'a>(
                     body: Some(&item.block),
                     owner_type: None,
                     impl_generics: None,
+                    trait_impl: false,
                 });
             }
-            syn::Item::Struct(item)
-                if owner.is_none()
-                    && item.ident == name
-                    && source_type_attrs_preserve_routes(&item.attrs)
-                    && supported_generics(&item.generics) =>
+            item if owner.is_none()
+                && type_declaration(item).is_some_and(|(ident, attrs, generics, _)| {
+                    *ident == name
+                        && source_type_attrs_preserve_routes(attrs)
+                        && supported_generics(generics)
+                }) =>
             {
                 found.push(Declaration {
-                    visibility: &item.vis,
+                    visibility: type_declaration(item)?.3,
                     signature: None,
                     body: None,
                     owner_type: None,
                     impl_generics: None,
-                });
-            }
-            syn::Item::Enum(item)
-                if owner.is_none()
-                    && item.ident == name
-                    && source_type_attrs_preserve_routes(&item.attrs)
-                    && supported_generics(&item.generics) =>
-            {
-                found.push(Declaration {
-                    visibility: &item.vis,
-                    signature: None,
-                    body: None,
-                    owner_type: None,
-                    impl_generics: None,
+                    trait_impl: false,
                 });
             }
             syn::Item::Impl(implementation)
                 if (implementation.trait_.is_none()
+                    || extension_trait(file, implementation).is_some()
                     || (trait_self_consumer
                         && implementation.trait_.as_ref().is_some_and(|(path, _)| {
                             implementation.modifiers.require_empty().is_ok()
@@ -322,12 +319,18 @@ pub(super) fn declaration_in_mode<'a>(
                                 && supported_self_method_generics(&item.sig, &ty.path)))
                         && supported_generics(&implementation.generics)
                     {
+                        // An extension trait's method is declared with the
+                        // trait's own visibility; other trait methods keep
+                        // their inherited (private) visibility.
+                        let visibility = extension_trait(file, implementation)
+                            .map_or(&item.vis, |declared| &declared.vis);
                         found.push(Declaration {
-                            visibility: &item.vis,
+                            visibility,
                             signature: Some(&item.sig),
                             body: Some(&item.block),
                             owner_type: Some(&ty.path),
                             impl_generics: Some(&implementation.generics),
+                            trait_impl: implementation.trait_.is_some(),
                         });
                     }
                 }
@@ -336,6 +339,77 @@ pub(super) fn declaration_in_mode<'a>(
         }
     }
     (found.len() == 1).then(|| found.remove(0))
+}
+
+/// A struct, enum or type alias: its name, attributes, generics and visibility.
+fn type_declaration(
+    item: &syn::Item,
+) -> Option<(
+    &syn::Ident,
+    &[syn::Attribute],
+    &syn::Generics,
+    &syn::Visibility,
+)> {
+    match item {
+        syn::Item::Struct(item) => Some((&item.ident, &item.attrs, &item.generics, &item.vis)),
+        syn::Item::Enum(item) => Some((&item.ident, &item.attrs, &item.generics, &item.vis)),
+        syn::Item::Type(item) => Some((&item.ident, &item.attrs, &item.generics, &item.vis)),
+        _ => None,
+    }
+}
+
+/// The trait an implementation implements when that trait is an extension
+/// trait declared in the same file: a plain, non-generic, single-name trait
+/// beside a plain, non-generic implementation. Such a trait is how a crate
+/// declares methods on a type it cannot give inherent methods (an alias of
+/// another crate's type), so its methods are owner declarations there. The
+/// implemented type must be neither declared nor inherently implemented in
+/// the file.
+fn extension_trait<'a>(
+    file: &'a syn::File,
+    implementation: &syn::ItemImpl,
+) -> Option<&'a syn::ItemTrait> {
+    let (path, _) = implementation.trait_.as_ref()?;
+    if implementation.modifiers.require_empty().is_err()
+        || implementation.unsafety.is_some()
+        || !implementation.generics.params.is_empty()
+        || implementation.generics.where_clause.is_some()
+        || path.leading_colon.is_some()
+        || path.segments.len() != 1
+        || !matches!(path.segments[0].arguments, syn::PathArguments::None)
+    {
+        return None;
+    }
+    // A type this file declares, or gives inherent methods, has inherent
+    // owners; its trait methods stay consumers only.
+    let syn::Type::Path(owner) = implementation.self_ty.as_ref() else {
+        return None;
+    };
+    let owner = &owner.path.segments.last()?.ident;
+    if file.items.iter().any(|item| match item {
+        syn::Item::Struct(item) => item.ident == *owner,
+        syn::Item::Enum(item) => item.ident == *owner,
+        syn::Item::Union(item) => item.ident == *owner,
+        syn::Item::Impl(item) => {
+            item.trait_.is_none()
+                && matches!(item.self_ty.as_ref(), syn::Type::Path(ty)
+                    if ty.path.segments.last().is_some_and(|last| last.ident == *owner))
+        }
+        _ => false,
+    }) {
+        return None;
+    }
+    let mut traits = file.items.iter().filter_map(|item| match item {
+        syn::Item::Trait(item) if item.ident == path.segments[0].ident => Some(item),
+        _ => None,
+    });
+    let declared = traits.next()?;
+    (traits.next().is_none()
+        && source_type_attrs_preserve_routes(&declared.attrs)
+        && declared.generics.params.is_empty()
+        && declared.generics.where_clause.is_none()
+        && declared.modifiers.require_empty().is_ok())
+    .then_some(declared)
 }
 
 pub(super) fn visibility_name(visibility: &syn::Visibility) -> String {

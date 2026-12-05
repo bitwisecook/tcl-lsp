@@ -574,7 +574,7 @@ fn declaration_slots_agree_with_the_complete_shape() {
         let accepted =
             tcl_registry::events::top_level_when_handler_candidates_with_registry_and_head_resolver(
                 &source,
-                registry,
+                registry.facts(),
                 &WrittenHeadResolver,
             );
         assert_eq!(accepted.len(), 1, "{form:?}: the shape accepts the form");
@@ -605,7 +605,7 @@ fn source_body_roles_require_cardinality_and_preserve_unknown_values() {
     ] {
         let resolution =
             tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                context.commands(),
+                context.commands().facts(),
                 Some(context.context()),
                 tcl_registry::InvocationWords::structured(Literal("when"), &arguments),
                 tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -625,7 +625,7 @@ fn source_body_roles_require_cardinality_and_preserve_unknown_values() {
     let arguments = [Literal("HTTP_REQUEST"), Expanded];
     let resolution =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             tcl_registry::InvocationWords::structured(Literal("when"), &arguments),
             tcl_dialect::model::InvocationRealm::RuleLoader,

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/signature_scan/vendor_name.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/signature_scan/vendor_name.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_dialect::model::bigip_execution_context::BigIpExecutionContext;
@@ -45,7 +45,7 @@ fn a_command_in_a_quoted_expression_operand_is_a_source_command() {
             "class",
         ),
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
         let at = u32::try_from(source.find(head).unwrap()).unwrap();
         assert!(
             analysis
@@ -72,7 +72,7 @@ fn original_vendor_words_keep_context_units_and_unknown_producers_separate() {
         ("f5-iapps", BigIpExecutionContext::IAppImplementation),
         ("f5-tmsh", BigIpExecutionContext::TmshCliScript),
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
         assert!(analysis.has_original_vendor_source_names(), "{profile}");
         assert!(
             !analysis.allows_lexical_declaration_advice(),
@@ -133,7 +133,7 @@ fn original_vendor_words_keep_context_units_and_unknown_producers_separate() {
             "source policy does not issue storage symbols"
         );
     }
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.4");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.4");
     assert!(!analysis.has_original_vendor_source_names());
 }
 
@@ -145,14 +145,14 @@ fn explicit_vendor_context_does_not_rewrite_grammar_or_attest_a_build() {
     let environment = tcl_registry::model::ingress::resolve_environment("f5-iapps");
     let config = LexerConfig::from_grammar(environment.grammar());
     let policy = VendorSourceNamePolicy::authored(BigIpExecutionContext::ICallScript).unwrap();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         tcl_registry::model::ingress::context_for_profile(environment.unit_profile()),
         config,
     )
     .with_vendor_source_policy(policy);
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse("proc p {arg} {return $arg}", "presentation-only");
     assert!(analysis.has_original_vendor_source_names());

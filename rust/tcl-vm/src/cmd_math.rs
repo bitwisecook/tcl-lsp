@@ -16,8 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `expr` math functions, registered as `tcl::mathfunc::*` (the names the
-//! compiler invokes and `ExprEval::call` routes to).
+//! Stock `expr` math functions for fixed tables and `tcl::mathfunc::*` commands.
 
 use num_bigint::BigInt;
 use num_traits::Signed;
@@ -514,11 +513,10 @@ fn m_integer_conversion_using(
 }
 
 pub(crate) fn register(vm: &mut Vm, native: tcl_registry::special_vars::NativeBootstrapProtocol) {
-    // `::tcl::mathfunc` is a real namespace in C Tcl, so a user
-    // `proc tcl::mathfunc::square {x} {…}` (TIP 232's custom-function
-    // mechanism) must find it existing — declare it alongside the builtin
-    // registrations (which only create flat command-table keys).
-    vm.declare_namespace("tcl::mathfunc");
+    let registers_commands = native.registers_core_mathfunc();
+    if registers_commands {
+        vm.declare_namespace("tcl::mathfunc");
+    }
     // A measured native constructor roster precedes library procedure births.
     // Other constructors retain the shared implementation inventory.
     let names = native.core_mathfunc_roster().map_or_else(
@@ -531,10 +529,11 @@ pub(crate) fn register(vm: &mut Vm, native: tcl_registry::special_vars::NativeBo
         <[_]>::to_vec,
     );
     for name in names {
-        vm.register_stock_builtin(
-            &tcl_syntax::naming::unrooted_member_key("tcl::mathfunc", name),
-            m_mathfunc,
-        );
+        let key = tcl_syntax::naming::unrooted_member_key("tcl::mathfunc", name);
+        if registers_commands {
+            vm.register_stock_builtin(&key, m_mathfunc);
+        }
+        vm.register_stock_fixed_math(&key, m_mathfunc);
     }
     // `fpclassify` is a top-level command, not a math function.
     vm.register_stock_builtin("fpclassify", cmd_fpclassify);

@@ -20,8 +20,8 @@ use bpf_tcl_ir::semantic_bridge::{
     EbpfExecutableShapeDecline, EbpfInvocationDeclineReason, EbpfRegionDecline,
     EbpfRegionEligibility, EbpfSemanticBridge,
 };
-use tcl_compiler::lowering::lower_to_ir;
-use tcl_compiler::semantic_analysis::SemanticAnalysisBundle;
+use tcl_analysis::semantic_analysis::SemanticAnalysisBundle;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 use tcl_registry::model::semantic::SemanticContext;
@@ -31,12 +31,12 @@ fn bpf_registry() -> &'static CommandRegistry {
 }
 
 fn bundle_for(source: &str, registry: &CommandRegistry) -> SemanticAnalysisBundle {
-    let module = lower_to_ir(source, registry);
+    let module = lower_to_ir(source, registry.facts());
     SemanticAnalysisBundle::build(
-        registry,
+        registry.facts(),
         Some(SemanticContext::for_environment("bpf")),
         &module.top_level,
-        tcl_compiler::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
+        tcl_analysis::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
     )
 }
 
@@ -82,7 +82,7 @@ fn semantic_audit_requires_the_actual_registry_store() {
     let bundle = bundle_for("setint result {1}", registry);
     let bridge = EbpfSemanticBridge::new();
     let original = bridge.assess(registry, &bundle);
-    assert!(bundle.matches_registry(registry));
+    assert!(bundle.matches_registry(registry.facts()));
     assert!(matches!(
         &original,
         EbpfRegionEligibility::Declined(EbpfRegionDecline::Invocations(_))
@@ -98,7 +98,7 @@ fn semantic_audit_requires_the_actual_registry_store() {
         foreign.bpf_op_for_descriptor(descriptor),
         registry.bpf_op_for_descriptor(descriptor)
     );
-    assert!(!bundle.matches_registry(&foreign));
+    assert!(!bundle.matches_registry(foreign.facts()));
     assert_eq!(
         bridge.assess(&foreign, &bundle),
         EbpfRegionEligibility::Declined(EbpfRegionDecline::RegistryUnavailable)

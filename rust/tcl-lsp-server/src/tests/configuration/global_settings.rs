@@ -30,7 +30,7 @@ async fn signature_help_disabled_commands_apply_and_clear() {
         .await
         .unwrap();
     assert_eq!(
-        *backend.signature_help_disabled_commands.lock().await,
+        backend.session.signature_disabled_for(None).await,
         vec!["::incr".to_owned(), "::set".to_owned()],
     );
 
@@ -40,12 +40,9 @@ async fn signature_help_disabled_commands_apply_and_clear() {
         .apply_global_config(&serde_json::json!({}))
         .await
         .unwrap();
-    assert!(
-        backend
-            .signature_help_disabled_commands
-            .lock()
-            .await
-            .is_empty()
+    assert_eq!(
+        backend.session.signature_disabled_for(None).await,
+        Vec::<String>::new()
     );
 }
 
@@ -67,8 +64,8 @@ async fn generic_variable_patterns_apply_through_global_config() {
     );
     // The salsa `AnalyserConfig` input mirrors the value.
     {
-        let db = backend.db.lock().await;
-        let cfg = *backend.db_config.lock().await;
+        let db = backend.session.database.db.lock().await;
+        let cfg = *backend.session.database.db_config.lock().await;
         assert_eq!(
             cfg.generic_variable_patterns(&*db).as_deref(),
             Some(["^myapp_".to_owned()].as_slice()),
@@ -101,7 +98,10 @@ async fn config_file_settings_apply_through_global_config() {
     .unwrap();
     let global = read_ini_layer(&vfs::NativeStore, Some(path), config_ini::Layer::Global);
     backend.apply_global_config(&global).await.unwrap();
-    assert_eq!(*backend.default_dialect.lock().await, "tcl9.0");
+    assert_eq!(
+        *backend.session.dialects.default_dialect.lock().await,
+        "tcl9.0"
+    );
     assert!(!*backend.optimiser_enabled.lock().await);
 }
 
@@ -114,24 +114,26 @@ async fn config_precedence_project_over_editor_over_global() {
     let editor = serde_json::json!({ "dialect": "tcl8.6" });
     let project =
         config_ini::settings_from_ini("[project]\ndialect = tcl9.0\n", config_ini::Layer::Project);
-    let merged =
-        config_ini::merge_settings(&config_ini::merge_settings(&global, &editor), &project);
+    let merged = config_ini::merge_settings_stack(&global, &editor, &project).1;
     backend.apply_global_config(&merged).await.unwrap();
-    assert_eq!(*backend.default_dialect.lock().await, "tcl9.0");
+    assert_eq!(
+        *backend.session.dialects.default_dialect.lock().await,
+        "tcl9.0"
+    );
 }
 
 /// The off-lock project read may finish after
 /// a newer publication has retired one of its handles. Its stale result
 /// must not restore evidence onto that tombstone.
-async fn salsa_script_encoding(backend: &Backend) -> tcl_registry::value_transfer::ScriptEncoding {
-    let config = *backend.db_config.lock().await;
-    let db = backend.db.lock().await;
+async fn salsa_script_encoding(backend: &Backend) -> tcl_cmd_core::encoding::ScriptEncoding {
+    let config = *backend.session.database.db_config.lock().await;
+    let db = backend.session.database.db.lock().await;
     config.script_encoding(&*db)
 }
 
 #[tokio::test]
 async fn source_encoding_reaches_the_session_and_the_salsa_config_2129() {
-    use tcl_registry::value_transfer::ScriptEncoding;
+    use tcl_cmd_core::encoding::ScriptEncoding;
     let backend = test_backend();
     let declared = |backend: &Backend| backend.declared_script_encoding();
     assert_eq!(declared(&backend), ScriptEncoding::Auto);
@@ -200,13 +202,10 @@ async fn apply_global_config_applies_every_knob() {
         "workspaceScan": { "maxFiles": 6000 },
     });
     backend.apply_global_config(&cfg).await.unwrap();
-    assert!(!backend.feature_toggles.lock().await.is_enabled("hover"));
+    let uri = Uri::from_str("file:///config.tcl").unwrap();
+    assert!(!backend.feature_enabled("hover", &uri).await);
     assert!(
-        backend
-            .feature_toggles
-            .lock()
-            .await
-            .is_enabled("xcDiagnostics"),
+        backend.xc_diagnostics_enabled(&uri).await,
         "xcDiagnostics section flag should map onto the toggle",
     );
     assert!(!*backend.optimiser_enabled.lock().await);
@@ -215,9 +214,12 @@ async fn apply_global_config_applies_every_knob() {
         policy.optimiser.disabled.contains(&DiagCode::O100),
         "optimiser.O100=false should record a force-disable override",
     );
-    assert_eq!(*backend.line_length.lock().await, 120);
-    assert_eq!(*backend.workspace_scan_max_files.lock().await, 6000);
-    assert_eq!(*backend.default_dialect.lock().await, "tcl9.0");
+    assert_eq!(backend.session.global_formatting_width().await, 120);
+    assert_eq!(reported_workspace_scan_budget(&backend).await, 6000);
+    assert_eq!(
+        *backend.session.dialects.default_dialect.lock().await,
+        "tcl9.0"
+    );
     assert_eq!(*backend.non_ascii_mode.lock().await, NonAsciiMode::Strict);
     assert!(backend.disabled_diagnostics.lock().await.contains("W211"));
     // The interpreter's starting `package prefer`
@@ -225,12 +227,12 @@ async fn apply_global_config_applies_every_knob() {
     // unstable 9.0+ build is visible in the source tree.
     assert_eq!(
         backend.default_package_prefer().await,
-        tcl_lsp_core::package_resolver::PackagePrefer::Latest,
+        tcl_ide_workspace::package_resolver::PackagePrefer::Latest,
     );
     // TN control: a fresh backend starts at the interpreter default.
     assert_eq!(
         test_backend().default_package_prefer().await,
-        tcl_lsp_core::package_resolver::PackagePrefer::Stable,
+        tcl_ide_workspace::package_resolver::PackagePrefer::Stable,
     );
     // Declared "this package also loads that one" edges,
     // in a stable order and accepting a bare string for a single name.
@@ -249,25 +251,12 @@ async fn apply_global_config_applies_every_knob() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn workspace_scan_budget_defaults_to_the_built_in_cap() {
     let backend = test_backend();
-    assert_eq!(
-        *backend.workspace_scan_max_files.lock().await,
-        WORKSPACE_SCAN_FILE_CAP,
-    );
-    assert_eq!(WORKSPACE_SCAN_FILE_CAP, 2000);
+    assert_eq!(reported_workspace_scan_budget(&backend).await, 2000);
     // An empty config file layer — what an absent `config.ini` parses to —
     // carries no key, so the merged config leaves the default alone.
     let empty = config_ini::settings_from_ini("", config_ini::Layer::Global);
     backend.apply_global_config(&empty).await.unwrap();
-    assert_eq!(*backend.workspace_scan_max_files.lock().await, 2000);
-    let reported = backend
-        .get_effective_config_command(&[serde_json::json!("file:///scan.tcl")])
-        .await
-        .expect("effective config")
-        .expect("config payload");
-    assert_eq!(
-        reported["workspace_scan_max_files"],
-        serde_json::json!(2000)
-    );
+    assert_eq!(reported_workspace_scan_budget(&backend).await, 2000);
 }
 
 /// The layered path a real session takes: the project `.tcl-lsp.ini` wins
@@ -285,19 +274,9 @@ async fn workspace_scan_budget_takes_the_project_ini_over_the_editor() {
         "[workspaceScan]\nmax_files = 9000\n",
         config_ini::Layer::Project,
     );
-    let merged =
-        config_ini::merge_settings(&config_ini::merge_settings(&global, &editor), &project);
+    let merged = config_ini::merge_settings_stack(&global, &editor, &project).1;
     backend.apply_global_config(&merged).await.unwrap();
-    assert_eq!(*backend.workspace_scan_max_files.lock().await, 9000);
-    let reported = backend
-        .get_effective_config_command(&[serde_json::json!("file:///scan.tcl")])
-        .await
-        .expect("effective config")
-        .expect("config payload");
-    assert_eq!(
-        reported["workspace_scan_max_files"],
-        serde_json::json!(9000)
-    );
+    assert_eq!(reported_workspace_scan_budget(&backend).await, 9000);
 }
 
 /// A zero or negative budget would mean "index nothing", which nobody
@@ -314,11 +293,28 @@ async fn workspace_scan_budget_ignores_a_zero_or_junk_value() {
     ] {
         backend.apply_global_config(&cfg).await.unwrap();
         assert_eq!(
-            *backend.workspace_scan_max_files.lock().await,
-            WORKSPACE_SCAN_FILE_CAP,
+            reported_workspace_scan_budget(&backend).await,
+            2000,
             "{cfg} must leave the default budget in place",
         );
     }
+}
+
+async fn reported_workspace_scan_budget(backend: &Backend) -> u64 {
+    let reported = tower_lsp_server::LanguageServer::execute_command(
+        backend,
+        tower_lsp_server::ls_types::ExecuteCommandParams {
+            command: "tcl-lsp.getEffectiveConfig".to_owned(),
+            arguments: Vec::new(),
+            work_done_progress_params: ls_types::WorkDoneProgressParams::default(),
+        },
+    )
+    .await
+    .expect("effective config command")
+    .expect("config payload");
+    reported["workspace_scan_max_files"]
+        .as_u64()
+        .expect("workspace scan budget")
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -330,5 +326,8 @@ async fn apply_global_config_ignores_non_object() {
         .apply_global_config(&serde_json::Value::Null)
         .await
         .unwrap();
-    assert_eq!(*backend.default_dialect.lock().await, "tcl8.6");
+    assert_eq!(
+        *backend.session.dialects.default_dialect.lock().await,
+        "tcl8.6"
+    );
 }

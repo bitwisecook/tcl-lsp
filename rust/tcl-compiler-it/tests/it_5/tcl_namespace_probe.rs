@@ -30,7 +30,7 @@
 //! `tcl8.4` / `f5-irules`, these commands must read as unavailable, not
 //! silently resolve.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 fn codes(source: &str, dialect: &str) -> Vec<String> {
     let mut a = Analyser::new();

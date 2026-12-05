@@ -14,7 +14,7 @@
       "sha256": "6ccc1b3fc85a946fedb4317df2b1d98a6657015748b31d0648a6105d576d43eb"
     },
     {
-      "path": "rust/tcl-compiler/src/analyser/state.rs",
+      "path": "rust/tcl-diagnostics/src/analyser/state.rs",
       "sha256": "9bea32039cc5937a4b1288b24c259829b956500aa24383a039441b4ea3ab3beb"
     },
     {

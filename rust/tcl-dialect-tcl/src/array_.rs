@@ -265,7 +265,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         synopsis: "array default subcommand arrayName args...",
         return_type: Some(TclType::String),
         arg_roles: &[(1, ArgRole::VarWrite)],
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::builtins::ARRAY_DEFAULT),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::ARRAY_DEFAULT),
         // `default set` (create-on-demand) and `default unset` mutate; `get`
         // /`exists` only read. The single flat entry covers all four verbs,
         // so this declares the union per the read/write field docs.
@@ -455,7 +455,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
             writes: true,
             ..SideEffect::DEFAULT
         }]),
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::destructure::ARRAY_SET),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::destructure::ARRAY_SET),
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -529,7 +529,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
             value: CodegenHookId::ArrayUnset,
         }],
         arg_roles: &[(0, ArgRole::VarWrite)],
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::unbind::ARRAY_UNSET),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::unbind::ARRAY_UNSET),
         mutator: true,
         // `Tcl_ArrayObjCmd` (tclVar.c, `ArrayUnsetCmd`) destroys matching
         // elements — or the whole array in the pattern-less form — via the
@@ -569,7 +569,7 @@ pub fn spec() -> CommandSpec {
         traits: Traits::NOT_PROC_FACTORY | Traits::BYTE_COMPILED | Traits::WHOLE_ARRAY_ARG,
         arity: Arity::at_least(1),
         // Deliberately *not* `assigns_variable_at: Some(1)`: that field's
-        // consumer (`classify_variable_assignment`, tcl-compiler's
+        // consumer (`classify_variable_assignment`, tcl-unit's
         // side_effects.rs) assumes a single fixed index is always the
         // written variable across every call shape, which does not hold
         // for this ensemble. Index 1 is the array name for most

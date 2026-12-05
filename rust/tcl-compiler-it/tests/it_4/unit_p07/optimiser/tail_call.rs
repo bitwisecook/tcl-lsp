@@ -16,17 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser/tail_call.rs` (item 264a): these tests read the
+//! Moved from `tcl-optimiser/src/tail_call.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_core_types::DiagCode; // p07-parent-use // p07-parent-use
+use tcl_core_types::DiagCode;
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use // p07-parent-use
 // p07-parent-use
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::optimiser::Optimisation; // p07-parent-use
-use tcl_compiler::optimiser::PassContext; // p07-parent-use
-use tcl_compiler::optimiser::tail_call::*;
+use tcl_optimiser::Optimisation; // p07-parent-use
+use tcl_optimiser::PassContext; // p07-parent-use
+use tcl_optimiser::tail_call::*;
 use tcl_registry::CommandRegistry;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
 
 fn registry() -> &'static CommandRegistry {
     tcl_registry::model::ingress::static_context_for("tcl8.6")
@@ -36,13 +36,13 @@ fn registry() -> &'static CommandRegistry {
 
 fn run_pass(source: &str) -> Vec<Optimisation> {
     let reg = registry();
-    let cu = CompilationUnit::build_for_dialect(source, reg, false, "tcl8.6");
+    let cu = CompilationUnit::build_for_dialect(source, reg.facts(), false, "tcl8.6");
     let mut ctx = PassContext::with_dialect(
         &cu.source,
         InterproceduralAnalysis::default(),
         reg.profile(),
     );
-    ctx.registry = Some(reg);
+    ctx.registry = Some(reg.facts());
     ctx.ir_module = Some(&cu.ir_module);
     run(&mut ctx, &cu);
     ctx.optimisations
@@ -55,13 +55,13 @@ fn run_pass_with_dialect(
     let reg = tcl_registry::model::ingress::static_context_for(dialect.name)
         .commands()
         .clone();
-    let cu = CompilationUnit::build_for_profile(source, &reg, false, dialect);
+    let cu = CompilationUnit::build_for_profile(source, reg.facts(), false, dialect);
     let mut ctx = PassContext::with_dialect(
         &cu.source,
         InterproceduralAnalysis::default(),
         Some(dialect),
     );
-    ctx.registry = Some(&reg);
+    ctx.registry = Some(reg.facts());
     ctx.ir_module = Some(&cu.ir_module);
     run(&mut ctx, &cu);
     ctx.optimisations
@@ -672,19 +672,15 @@ fn o123_requires_associative_operator() {
 fn run_passes_dispatches_tail_call() {
     crate::install_surfaces();
     let reg = registry();
-    let cu = CompilationUnit::build_for_dialect("proc ::f {} { f }", reg, false, "tcl8.6");
+    let cu = CompilationUnit::build_for_dialect("proc ::f {} { f }", reg.facts(), false, "tcl8.6");
     let mut ctx = PassContext::with_dialect(
         &cu.source,
         InterproceduralAnalysis::default(),
         reg.profile(),
     );
-    ctx.registry = Some(reg);
+    ctx.registry = Some(reg.facts());
     ctx.ir_module = Some(&cu.ir_module);
-    tcl_compiler::optimiser::run_passes(
-        &mut ctx,
-        &cu,
-        &[tcl_compiler::optimiser::PassId::TailCall],
-    );
+    tcl_optimiser::run_passes(&mut ctx, &cu, &[tcl_optimiser::PassId::TailCall]);
     assert!(
         ctx.optimisations.iter().any(|o| o.code == DiagCode::O121),
         "expected O121 via run_passes, got {:?}",

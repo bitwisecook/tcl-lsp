@@ -16,6 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+
 #[test]
 fn native_consumed_source_heads_do_not_read_unrelated_procedure_summaries() {
     crate::install_surfaces();
@@ -24,16 +26,16 @@ fn native_consumed_source_heads_do_not_read_unrelated_procedure_summaries() {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = context.commands().profile().unwrap();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
         config,
     );
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -59,26 +61,26 @@ fn native_consumed_source_heads_do_not_read_unrelated_procedure_summaries() {
                 .flat_map(|block| &block.statements)
                 .all(|statement| !matches!(
                     statement,
-                    tcl_compiler::ir::Statement::Call { .. }
-                        | tcl_compiler::ir::Statement::Barrier { .. }
-                        | tcl_compiler::ir::Statement::NativeCall { .. }
+                    tcl_binding::command_binding::ir::Statement::Call { .. }
+                        | tcl_binding::command_binding::ir::Statement::Barrier { .. }
+                        | tcl_binding::command_binding::ir::Statement::NativeCall { .. }
                 ))
         );
         assert_eq!(
-            tcl_compiler::taint_interproc::resolved_callees(
+            tcl_unit::taint_interproc::resolved_callees(
                 &unit,
                 Some(body),
                 &known,
-                context.commands()
+                context.commands().facts()
             ),
             [] as [tcl_runtime_api::ProcedureId; 0]
         );
         assert_eq!(
-            tcl_compiler::taint_interproc::command_subst_callees(
+            tcl_unit::taint_interproc::command_subst_callees(
                 &unit,
                 body,
                 &known,
-                context.commands()
+                context.commands().facts()
             ),
             [] as [tcl_runtime_api::ProcedureId; 0]
         );

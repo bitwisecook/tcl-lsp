@@ -15,13 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::Statement;
-use tcl_compiler::analyses::ConstValue;
-use tcl_compiler::analyses::LatticeValue;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::value_transfer::*;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::Span;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
+use tcl_unit::value_queries::*;
+use tcl_values::lattice::ConstValue;
+use tcl_values::lattice::LatticeValue;
 
 /// A whole-array writer's evaluated element writes reach the lattice:
 /// `array set arr {k1 v1 k2 v2}` names `arr(k1)` and `arr(k2)`, which the
@@ -36,8 +36,11 @@ fn an_array_set_writes_the_elements_it_names() {
     let source = "proc p {i} {\n    set arr(k3) keep\n    array set arr {k1 v1 k2 v2}\n    \
                       puts \"$arr(k1) $arr(k2) $arr(k3)\"\n    set arr($i) x\n    puts $arr(k1)\n}\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let function = fixture_id_if_present(&unit.procedures, "::p")
         .and_then(|id| unit.procedures.get(&id))
@@ -68,14 +71,73 @@ fn an_array_set_writes_the_elements_it_names() {
 /// both of its targets, and a no-match preserves its target — tclsh 8.5
 /// to 9.1 print `aa`, `1 2` and `before`.
 #[test]
+fn adjacent_command_substitutions_do_not_fold_as_one_call() {
+    crate::install_surfaces();
+    let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
+    for (word, expected) in [
+        ("[string length ab][string length cde]", "23"),
+        (r#""[string length ab][string length cde]""#, "23"),
+        (r#""[string length ab]x[string length c]""#, "2x1"),
+    ] {
+        let source = format!("proc p {{}} {{ set x {word}; return $x }}");
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+            &source,
+            registry.facts(),
+            false,
+            "tcl8.6",
+        );
+        let function = fixture_id_if_present(&unit.procedures, "::p")
+            .and_then(|id| unit.procedures.get(&id))
+            .expect("the procedure");
+        let symbol = function.ssa.var_symbol("x").expect("the variable");
+        let value = function.sccp.values.get(&(symbol, 1));
+        assert!(
+            matches!(value, Some(LatticeValue::Overdefined))
+                || matches!(value, Some(LatticeValue::Const(ConstValue::String(text)))
+                    if text.as_str() == expected),
+            "{word}: {value:?}"
+        );
+    }
+}
+
+#[test]
+fn adjacent_command_substitutions_do_not_fold_as_one_loop_list() {
+    crate::install_surfaces();
+    let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
+    let source = "proc p {} { foreach v [list a][list b] {puts $v} }";
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
+    );
+    let function = fixture_id_if_present(&unit.procedures, "::p")
+        .and_then(|id| unit.procedures.get(&id))
+        .expect("the procedure");
+    let symbol = function.ssa.var_symbol("v").expect("the variable");
+    for ((name, _), value) in &function.sccp.values {
+        if *name == symbol {
+            assert!(
+                !matches!(value, LatticeValue::Const(ConstValue::String(text))
+                    if text.as_str() != "ab"),
+                "{value:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn a_proven_subject_resolves_the_targets_roles() {
     crate::install_surfaces();
     let source = "proc p {} {\n    set s aab\n    regexp {(a+)b} $s -> g\n    \
                       set l {1 2}\n    lassign $l a b\n    set t zz\n    set m before\n    \
                       regexp {(x)} $t -> m\n    puts \"$g $a $b $m\"\n}\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let function = fixture_id_if_present(&unit.procedures, "::p")
         .and_then(|id| unit.procedures.get(&id))
@@ -112,8 +174,11 @@ fn proven_word_value_reads_the_lattice_at_the_statement() {
                       if {$c} { set f %s }\n    format $f 1\n}\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let config = LexerConfig::for_profile(registry.profile());
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let function = fixture_id_if_present(&unit.procedures, "::p")
         .and_then(|id| unit.procedures.get(&id))
@@ -162,8 +227,11 @@ fn a_loop_header_binds_each_binder_its_elements() {
     let source = "proc p {} {\n    foreach {a b} {1 10 2 20 3} {\n        puts $a$b\n    }\n    \
                       foreach {c c} {x y z w} {\n        puts $c\n    }\n}\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let function = fixture_id_if_present(&unit.procedures, "::p")
         .and_then(|id| unit.procedures.get(&id))
@@ -172,7 +240,7 @@ fn a_loop_header_binds_each_binder_its_elements() {
         LatticeValue::constset(
             texts
                 .iter()
-                .map(|text| tcl_compiler::sccp::parse_literal_value(text))
+                .map(|text| tcl_analysis::sccp::parse_literal_value(text))
                 .collect(),
         )
     };
@@ -214,8 +282,11 @@ fn a_subst_call_records_its_template_plan() {
     let source = "proc p {} {\n    set opt -novariables\n    subst $opt {hello $name}\n    \
                       subst -nocommands {a$b}\n    if {0} { subst {dead $x} }\n}\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let function = fixture_id_if_present(&unit.procedures, "::p")
         .and_then(|id| unit.procedures.get(&id))
@@ -252,10 +323,13 @@ fn a_subst_call_records_its_template_plan() {
 }
 
 /// The selection records of `::p` in `source` under `dialect`.
-fn selections_of(source: &str, dialect: &str) -> Vec<tcl_compiler::sccp::SelectionRecord> {
+fn selections_of(source: &str, dialect: &str) -> Vec<tcl_analysis::sccp::SelectionRecord> {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, dialect,
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        dialect,
     );
     fixture_id_if_present(&unit.procedures, "::p")
         .and_then(|id| unit.procedures.get(&id))
@@ -356,7 +430,7 @@ fn a_delimited_fallthrough_body_records_no_selection_under_91() {
 /// never one; an arm a `-` body passes through to a running body is not.
 #[test]
 fn an_unreached_arm_is_a_selected_branch_fact() {
-    use tcl_compiler::sccp::BranchFactKind;
+    use tcl_analysis::sccp::BranchFactKind;
     crate::install_surfaces();
     let source = "proc p {} {\n\
                       set s abc\n\
@@ -364,8 +438,11 @@ fn an_unreached_arm_is_a_selected_branch_fact() {
                       switch -glob -- $s {a* - z* {set r A} y* {set r B}}\n\
                       }\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let function = fixture_id_if_present(&unit.procedures, "::p")
         .and_then(|id| unit.procedures.get(&id))
@@ -410,8 +487,11 @@ fn a_redefined_switch_records_no_selection() {
     let source = "proc switch {args} {return x}\n\
                       proc p {} {\nswitch -glob -- abc {a* {set r A} default {set r D}}\n}\n";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let function = fixture_id_if_present(&unit.procedures, "::p")
         .and_then(|id| unit.procedures.get(&id))
@@ -427,6 +507,6 @@ fn a_redefined_switch_records_no_selection() {
     );
     assert_eq!(
         function.sccp.selections,
-        [] as [tcl_compiler::sccp::SelectionRecord; 0]
+        [] as [tcl_analysis::sccp::SelectionRecord; 0]
     );
 }

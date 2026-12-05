@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::support::*;
-use tcl_compiler::native_byte_compilation::*;
+use tcl_lowering::native_byte_compilation::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationMode;
@@ -63,21 +63,23 @@ fn dynamic_string_is_decline_is_private_and_does_not_admit_ensemble_workers() {
     entry.commands.extend([public, worker]);
     install_original_target_fixture(&mut entry);
     let direct = source_module(b"private $class -strict $subject", &entry);
-    let tcl_compiler::ir::Statement::NativeCall { words, .. } = &direct.top_level.statements[0]
+    let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
+        &direct.top_level.statements[0]
     else {
         panic!("original private call")
     };
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context).unwrap(),
+        native_byte_command_plan(words, &entry, registry.facts(), context).unwrap(),
         NativeByteCommandPlan::Generic
     );
     let public = source_module(b"ensemble member $class -strict $subject", &entry);
-    let tcl_compiler::ir::Statement::NativeCall { words, .. } = &public.top_level.statements[0]
+    let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
+        &public.top_level.statements[0]
     else {
         panic!("original public call")
     };
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context),
+        native_byte_command_plan(words, &entry, registry.facts(), context),
         Err(NativeByteCommandUnavailable::Recipe)
     );
     entry.commands[0]
@@ -91,7 +93,7 @@ fn dynamic_string_is_decline_is_private_and_does_not_admit_ensemble_workers() {
         .1
         .push(Some("prefix".into()));
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context),
+        native_byte_command_plan(words, &entry, registry.facts(), context),
         Ok(NativeByteCommandPlan::Generic)
     );
 }
@@ -117,22 +119,23 @@ fn dynamic_format_word_decline_keeps_original_dispatch_owner() {
     });
     entry.commands.push(format);
     let module = source_module(b"format [side format] [side value]", &entry);
-    let tcl_compiler::ir::Statement::NativeCall { words, .. } = &module.top_level.statements[0]
+    let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
+        &module.top_level.statements[0]
     else {
         panic!("original format invocation")
     };
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context),
+        native_byte_command_plan(words, &entry, registry.facts(), context),
         Ok(NativeByteCommandPlan::Generic)
     );
     entry.commands[0].token += 1;
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context),
+        native_byte_command_plan(words, &entry, registry.facts(), context),
         Ok(NativeByteCommandPlan::Generic)
     );
     entry.commands[0].has_execution_trace = true;
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context),
+        native_byte_command_plan(words, &entry, registry.facts(), context),
         Ok(NativeByteCommandPlan::Generic)
     );
     entry.commands[0].has_execution_trace = false;
@@ -141,7 +144,7 @@ fn dynamic_format_word_decline_keeps_original_dispatch_owner() {
         .as_mut()
         .unwrap()
         .registry_identity = "::foreign::format".into();
-    assert!(native_byte_command_plan(words, &entry, &registry, context).is_err());
+    assert!(native_byte_command_plan(words, &entry, registry.facts(), context).is_err());
 }
 
 #[test]
@@ -170,22 +173,23 @@ fn dynamic_format_word_zero_two_values_keep_original_owner() {
     ] {
         let mut entry = entry.clone();
         let module = source_module(source, &entry);
-        let tcl_compiler::ir::Statement::NativeCall { words, .. } = &module.top_level.statements[0]
+        let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
+            &module.top_level.statements[0]
         else {
             panic!("original format invocation")
         };
         assert_eq!(
-            native_byte_command_plan(words, &entry, &registry, context),
+            native_byte_command_plan(words, &entry, registry.facts(), context),
             Ok(NativeByteCommandPlan::Generic)
         );
         entry.commands[0].token += 1;
         assert_eq!(
-            native_byte_command_plan(words, &entry, &registry, context),
+            native_byte_command_plan(words, &entry, registry.facts(), context),
             Ok(NativeByteCommandPlan::Generic)
         );
         entry.commands[0].has_execution_trace = true;
         assert_eq!(
-            native_byte_command_plan(words, &entry, &registry, context),
+            native_byte_command_plan(words, &entry, registry.facts(), context),
             Ok(NativeByteCommandPlan::Generic)
         );
         entry.commands[0].has_execution_trace = false;
@@ -194,7 +198,7 @@ fn dynamic_format_word_zero_two_values_keep_original_owner() {
             .as_mut()
             .unwrap()
             .registry_identity = "::foreign::format".into();
-        assert!(native_byte_command_plan(words, &entry, &registry, context).is_err());
+        assert!(native_byte_command_plan(words, &entry, registry.facts(), context).is_err());
     }
 }
 
@@ -239,21 +243,23 @@ fn ascii_failindex_decline_is_private_and_does_not_admit_ensemble_workers() {
     entry.commands.extend([public, worker]);
     install_original_target_fixture(&mut entry);
     let direct = source_module(b"private ascii -failindex index $subject", &entry);
-    let tcl_compiler::ir::Statement::NativeCall { words, .. } = &direct.top_level.statements[0]
+    let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
+        &direct.top_level.statements[0]
     else {
         panic!("original private call")
     };
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context).unwrap(),
+        native_byte_command_plan(words, &entry, registry.facts(), context).unwrap(),
         NativeByteCommandPlan::Generic
     );
     let public = source_module(b"ensemble member ascii -failindex index $subject", &entry);
-    let tcl_compiler::ir::Statement::NativeCall { words, .. } = &public.top_level.statements[0]
+    let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
+        &public.top_level.statements[0]
     else {
         panic!("original public call")
     };
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context),
+        native_byte_command_plan(words, &entry, registry.facts(), context),
         Err(NativeByteCommandUnavailable::Recipe)
     );
     entry.commands[0]
@@ -267,7 +273,7 @@ fn ascii_failindex_decline_is_private_and_does_not_admit_ensemble_workers() {
         .1
         .push(Some("prefix".into()));
     assert_eq!(
-        native_byte_command_plan(words, &entry, &registry, context),
+        native_byte_command_plan(words, &entry, registry.facts(), context),
         Ok(NativeByteCommandPlan::Generic)
     );
 }

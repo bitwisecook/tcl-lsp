@@ -18,11 +18,14 @@
 
 //! Variable renames whose edits are conditional on the client's confirmation.
 
-use super::file_rename::FileRenameInputSnapshot;
 use super::{
     Arc, Backend, ControlFlow, DocumentPathAdmission, DocumentState, FreshAnalysisSeed,
     InitializeParams, Position, PrepareRenameResponse, Range, TextEdit, Uri, WorkspaceEdit,
     WorkspaceRenameCaller, WorkspaceSourcePlanToken, core_rename, jsonrpc, lift_lsp_range,
+};
+use tcl_lsp_documents::file_rename_publication_custody::{
+    FileRenameInputSnapshot, file_rename_input_snapshot, try_file_rename_publication_guards,
+    wait_for_file_rename_publication,
 };
 
 impl Backend {
@@ -41,7 +44,8 @@ impl Backend {
             return Ok(ControlFlow::Continue(()));
         }
         let source_plan = self.capture_workspace_source_plan().await;
-        let Some(inputs) = self.file_rename_input_snapshot().await else {
+        let Some(inputs) = file_rename_input_snapshot(&self.session, &self.diag_inputs_epoch).await
+        else {
             return Ok(ControlFlow::Break(None));
         };
         let seed = self
@@ -54,7 +58,7 @@ impl Backend {
                 &text,
                 pos.line,
                 pos.character,
-                &worker_analysis,
+                super::rename_analysis(&worker_analysis),
             )
         })
         .await
@@ -104,16 +108,18 @@ impl Backend {
             .conditional_variable_rename_supported
             .load(std::sync::atomic::Ordering::Relaxed)
             && analysis.resolved_input.as_ref().is_some_and(
-                tcl_compiler::analyser::ResolvedAnalysisInput::has_logical_source_name_context,
+                tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context,
             )
             && let std::ops::ControlFlow::Break(Some(selected)) =
-                tcl_lsp_core::variable_symbol::select(&doc.text, analysis, pos.line, pos.character)
+                tcl_ide_names::variable_symbol::select(&doc.text, analysis, pos.line, pos.character)
             && !analysis.original_variable_rename_is_complete(selected.symbol())
         {
             let Some(version) = doc.version else {
                 return Ok(ControlFlow::Break(None));
             };
-            let Some(inputs) = self.file_rename_input_snapshot().await else {
+            let Some(inputs) =
+                file_rename_input_snapshot(&self.session, &self.diag_inputs_epoch).await
+            else {
                 return Ok(ControlFlow::Break(None));
             };
             let seed = self
@@ -128,7 +134,7 @@ impl Backend {
                     pos.line,
                     pos.character,
                     &worker_name,
-                    &worker_analysis,
+                    super::rename_analysis(&worker_analysis),
                 )
             })
             .await
@@ -253,11 +259,16 @@ impl Backend {
         }
         let site = "conditional_variable_source_currency";
         loop {
-            let guards = match self.try_file_rename_publication_guards(inputs, site) {
+            let guards = match try_file_rename_publication_guards(
+                &self.session,
+                inputs,
+                &self.diag_inputs_epoch,
+                site,
+            ) {
                 Ok(Some(guards)) => guards,
                 Ok(None) => return None,
                 Err(wait) => {
-                    self.wait_for_file_rename_publication(wait, site).await;
+                    wait_for_file_rename_publication(&self.session, wait, site).await;
                     continue;
                 }
             };
@@ -280,16 +291,13 @@ impl Backend {
                 return None;
             }
             original_admission.check_uri(uri).ok()?;
-            let generations = self
-                .live_publication_uri_generations
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if generations.get(uri).copied().unwrap_or_default() != uri_generation {
+            let generations = self.session.live_publication.uri_generations();
+            if generations.generation(uri) != uri_generation {
                 return None;
             }
             return DocumentPathAdmission::with_current(
                 &[original_admission.as_ref(), seed.path_admission.as_ref()],
-                self.store.as_ref(),
+                self.session.store.as_ref(),
                 || response.clone(),
             )
             .ok();

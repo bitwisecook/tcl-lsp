@@ -33,7 +33,7 @@ impl OriginalSourceRegionWork {
         }
         let outcome = self.chain.normal_outcome()?;
         outcome
-            .matches_prefix_analysis(&self.parent.draft.producer.seed.analysis)
+            .matches_prefix_analysis(self.parent.draft.producer.seed.analysis.as_ref())
             .then_some(())?;
         Some(self.retain_completion(outcome, &[]))
     }
@@ -50,9 +50,9 @@ impl OriginalSourceRegionWork {
         let owned = view.draft.region.as_ref()?;
         (owned.chain == self.chain).then_some(())?;
         let outcome = owned.region.return_outcome(
-            &self.parent.draft.producer.seed.analysis,
-            &self.child_prefix.draft.producer.seed.analysis,
-            &view.draft.producer.seed.analysis,
+            self.parent.draft.producer.seed.analysis.as_ref(),
+            self.child_prefix.draft.producer.seed.analysis.as_ref(),
+            view.draft.producer.seed.analysis.as_ref(),
             &completed.outcome,
         )?;
         Some(self.retain_completion(outcome, &completed.dependencies))
@@ -60,7 +60,7 @@ impl OriginalSourceRegionWork {
 
     fn retain_completion(
         &self,
-        outcome: tcl_compiler::command_binding::OriginalSourceConditionalOutcome,
+        outcome: tcl_binding::command_binding::OriginalSourceConditionalOutcome,
         additional: &[Arc<PublishedOriginalSourceView>],
     ) -> OriginalSourceViewCompletion {
         let mut dependencies = self.completion_dependencies.clone();
@@ -108,11 +108,9 @@ impl Backend {
             return Ok(OriginalSourceViewAttempt::RetryCapture);
         }
         let physical = Arc::clone(&request.parent.draft.physical);
-        let mut driver = self
+        let driver = self
             .fresh_analysis_driver(Arc::clone(&physical.admission))
-            .await;
-        driver.analyser = driver
-            .analyser
+            .await
             .with_resolved_input(request.parent.draft.producer.input.as_ref().clone());
         let region = request.region.clone();
         let parent = Arc::clone(&request.parent.draft.producer.seed.analysis);
@@ -192,7 +190,7 @@ impl Backend {
                 .same_live_producer(&child_prefix.draft)
             && completed
                 .outcome
-                .matches_prefix_analysis(&child_prefix.draft.producer.seed.analysis)
+                .matches_prefix_analysis(child_prefix.draft.producer.seed.analysis.as_ref())
     }
 
     /// Ask the existing kernel for the exact ordered suffix chain. There is no
@@ -201,7 +199,7 @@ impl Backend {
         &self,
         parent: Arc<PublishedOriginalSourceView>,
         child_prefix: Arc<PublishedOriginalSourceView>,
-        load: Arc<tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceLoad>,
+        load: Arc<tcl_binding::registry_invocation::source_structure::OriginalProjectSourceLoad>,
         completed_child: Option<&OriginalSourceViewCompletion>,
     ) -> DocumentSourceResult<OriginalSourceViewAttempt<OriginalSourceRegionWork>> {
         let outcome = if let Some(completed) = completed_child {
@@ -219,15 +217,15 @@ impl Backend {
         let chain = super::super::super::rt::spawn_blocking(move || {
             let continuation = if let Some(outcome) = outcome.as_ref() {
                 load.conditional_continuation_with_outcome(
-                    &parent_analysis,
-                    &child_analysis,
+                    parent_analysis.as_ref(),
+                    child_analysis.as_ref(),
                     outcome,
                 )
             } else {
-                load.conditional_continuation(&parent_analysis, &child_analysis)
+                load.conditional_continuation(parent_analysis.as_ref(), child_analysis.as_ref())
             }?;
             continuation
-                .source_regions(&parent_analysis, &child_analysis)
+                .source_regions(parent_analysis.as_ref(), child_analysis.as_ref())
                 .map(Arc::new)
         })
         .await

@@ -16,11 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/dataflow/original_condition_extent_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/dataflow/original_condition_extent_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_model::input::ResolvedAnalysisInput;
 
 #[test]
 fn original_condition_matcher_retains_multibyte_inclusive_extent_and_refuses_overflow() {

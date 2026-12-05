@@ -10,7 +10,7 @@ placed at dominance frontiers to merge definitions from different paths.
 The dominator tree and dominance frontiers are computed as part of SSA
 construction.
 
-Source: `rust/tcl-compiler/src/ssa.rs` (`build_ssa`, `Phi`, `SsaBlock`, `SsaFunction`)
+Source: `rust/tcl-lowering/src/ssa.rs` (`build_ssa`, `Phi`, `SsaBlock`, `SsaFunction`)
 
 ### SSA principles
 
@@ -160,7 +160,7 @@ skip that function.
 
 After SSA construction, def-use chains are built with
 `build_def_use_chains(&ssa, Some(&cfg), config)` from
-`rust/tcl-compiler/src/def_use.rs` and stored as `FunctionUnit::def_use`.
+`rust/tcl-lowering/src/def_use.rs` and stored as `FunctionUnit::def_use`.
 The immutable chains map each `def_use::SsaValueKey` — the same
 `(Symbol, Version)` as SSA — to its definition and use sites. `DefUseFacts`
 retains the pure graph and complete original cell inventory for equality;
@@ -203,11 +203,16 @@ wherever the question is "may I rewrite this use". `UseKind` is matched
 exhaustively everywhere it is consumed, so a new variant cannot be added
 without every consumer deciding.
 
+A use belongs to the block whose code evaluates it. Until plan item 635
+lowers expression operands into blocks, every read in a condition is a use
+in the dispatch block, whether or not its operand runs, and one substituted
+read can be counted twice: `expr {1 && [set m]}` draws two W210s (#2654).
+
 ### Memory-SSA for aliases
 
 Variables aliased into another frame or namespace — through `upvar`,
 `global`, `variable`, or `namespace upvar` — are tracked by memory-SSA
-(`rust/tcl-compiler/src/memory_ssa.rs`), which versions each store/load to
+(`rust/tcl-lowering/src/memory_ssa.rs`), which versions each store/load to
 an aliased location and builds alias sets.  It is **optional**:
 `FunctionUnit::memory_ssa` is `None` unless a caller asks for it with
 `with_memory_ssa`.
@@ -221,7 +226,7 @@ $name]`, `unset $n`), and the lowering deliberately declines to guess: such a
 call stays a generic `Call` with an empty `defs` list.  Nothing in the SSA
 graph then records that the name space was touched.
 
-`rust/tcl-compiler/src/dynamic_names.rs` supplies the missing fact as a
+`rust/tcl-binding/src/dynamic_names.rs` supplies the missing fact as a
 per-function summary, `DynamicNameBarrier`, carried on `FunctionUnit`:
 
 | flag | set by | what stops being provable |
@@ -290,7 +295,7 @@ proc build {} { setdef options name -type str; return [dict get $options name] }
 ```
 
 `options` is never assigned in `build`, yet it is set twice before the read.
-`rust/tcl-compiler/src/cfg_builder/upvar_info.rs` supplies the missing fact
+`rust/tcl-lowering/src/cfg_builder/upvar_info.rs` supplies the missing fact
 as a per-procedure **frame-effect summary** (`UpvarInfo` — the name is kept
 because the salsa interning layer imports it by that path):
 
@@ -397,7 +402,7 @@ injection model above.  They still lower to `Statement::Barrier`, so the
 per-consumer barrier rules apply as well.
 
 **The navigation view of the same facts.**  Navigation lives in
-[`tcl-lsp-core/src/caller_frame.rs`](../../../rust/tcl-lsp-core/src/caller_frame.rs)
+[`tcl-lsp-core/src/caller_frame.rs`](../../../rust/tcl-ide-names/src/caller_frame.rs)
 and consumes three facts on `ProcDef` rather than this summary, so a
 navigation provider reaches them without lowering the document to IR on
 every hover:

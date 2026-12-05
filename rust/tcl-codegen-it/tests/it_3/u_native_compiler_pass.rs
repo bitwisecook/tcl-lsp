@@ -25,7 +25,7 @@ fn original_array_compiler_replays_with_same_local_table_and_discarded_literal_a
     for name in ["tcl8.6", "tcl9.0", "tcl9.1"] {
         let profile = tcl_dialect::DialectProfile::find(name).unwrap();
         let (_vm, entry) = crate::test_support::captured_native_entry_with_owner(profile);
-        let compiler = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
+        let compiler = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile);
         let parameters = [
             tcl_runtime_api::NameBytes::from("left"),
             tcl_runtime_api::NameBytes::from("right"),

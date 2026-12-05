@@ -1,0 +1,41 @@
+# tcl-lsp — a language server and toolchain for Tcl
+# Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+[package]
+name = "tcl-diagnostics"
+description = "The analyser, the compiler checks and the rule interfaces over built compilation units"
+publish.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+tcl-unit = { path = "../tcl-unit" }
+tcl-analysis = { path = "../tcl-analysis" }
+tcl-lowering = { path = "../tcl-lowering" }
+tcl-binding = { path = "../tcl-binding" }
+tcl-source = { path = "../tcl-source" }
+tcl-names = { path = "../tcl-names" }
+tcl-values = { path = "../tcl-values" }
+tcl-model = { path = "../tcl-model" }
+tcl-expr = { path = "../tcl-expr" }
+tcl-dialect = { path = "../tcl-dialect" }
+tcl-lexer = { path = "../tcl-lexer" }
+tcl-syntax = { path = "../tcl-syntax" }
+tcl-cmd-core = { path = "../tcl-cmd-core" }
+tcl-regex = { path = "../tcl-regex", features = ["cmd-core"] }
+tcl-registry = { path = "../tcl-registry" }
+tcl-native-model = { path = "../tcl-native-model" }
+tcl-core-types = { path = "../tcl-core-types" }
+tcl-runtime-api = { path = "../tcl-runtime-api" }
+tcl-ir = { path = "../tcl-ir" }
+rustc-hash = { workspace = true }
+regex = "1"
+unicode-general-category = "1.1.0"
+
+[lints]
+workspace = true

@@ -16,23 +16,23 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/lattice_rebase.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/lattice_rebase.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::Statement;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::lattice_rebase::*;
-use tcl_compiler::lowering::lower_to_ir;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_ir::rebase::*;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
 
 #[test]
 fn rebase_shifts_structured_word_sites() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut module = lower_to_ir("puts prefix-$name-[clock seconds]", &registry);
+    let mut module = lower_to_ir("puts prefix-$name-[clock seconds]", registry.facts());
     let Statement::Call {
         tokens: Some(tokens),
         ..
@@ -78,8 +78,8 @@ fn source_faithful_rebasing_preserves_instances_and_round_trips() {
                foreach i {1 2 3} { incr y $i }\n    return $y\n}\n\
                proc b {} {\n    set z [expr {1 + 2}]\n    return $z\n}\n";
     let shifted = format!("# a comment line that shifts everything below it\n{src}");
-    let base = CompilationUnit::build_for(src, reg, false);
-    let moved = CompilationUnit::build_for(&shifted, reg, false);
+    let base = CompilationUnit::build_for(src, reg.facts(), false);
+    let moved = CompilationUnit::build_for(&shifted, reg.facts(), false);
     for qname in ["::a", "::b"] {
         let procedure = &base
             .ir_module

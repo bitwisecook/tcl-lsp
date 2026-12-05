@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Residual-coverage suite for the two largest remaining gaps in the
-//! `tcl-compiler` analysis surface: `src/inlining/mod.rs` and
+//! `tcl-unit` analysis surface: `src/inlining/mod.rs` and
 //! `src/interprocedural.rs`.
 //!
 //! The existing sibling suites —
@@ -88,15 +88,16 @@ use body_identity::fixture_id;
 
 use std::collections::HashSet;
 
-use tcl_codegen::inlining::{count_statements, inline_module};
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::interprocedural::{
-    Arity, ConstantReturn, InterproceduralAnalysis, ObjectTypeMap, ProcArgTrait, ProcIndex,
+use tcl_binding::command_binding::ir::{Module, Statement};
+use tcl_compile::inlining::{count_statements, inline_module};
+use tcl_model::side_effects::EffectRegion;
+use tcl_native_model::Arity;
+use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::interprocedural::{
+    ConstantReturn, InterproceduralAnalysis, ObjectTypeMap, ProcArgTrait, ProcIndex,
     build_interprocedural_analysis, build_proc_index_from_summaries, collect_call_by_name_reads,
 };
-use tcl_compiler::ir::{Module, Statement};
-use tcl_compiler::side_effects::EffectRegion;
-use tcl_registry::CommandRegistry;
 
 // Shared harness
 
@@ -114,24 +115,24 @@ fn authored_reg() -> CommandRegistry {
 
 /// `source → Module`.
 fn module_for(source: &str) -> Module {
-    CompilationUnit::build_for(source, &reg(), false).ir_module
+    CompilationUnit::build_for(source, reg().facts(), false).ir_module
 }
 
 /// Run the whole-module inline transform over a fresh module.
 fn inlined(source: &str) -> Module {
-    inline_module(module_for(source), &reg())
+    inline_module(module_for(source), reg().facts())
 }
 
 /// Build the interprocedural analysis for `source` (no dialect).
 fn interproc(source: &str) -> InterproceduralAnalysis {
     let r = reg();
-    let cu = CompilationUnit::build_for(source, &r, false);
+    let cu = CompilationUnit::build_for(source, r.facts(), false);
     build_interprocedural_analysis(
         &cu.ir_module,
-        &r,
+        r.facts(),
         None,
         ObjectTypeMap::none(),
-        tcl_compiler::realm::CommandBindingRealm::none(),
+        tcl_binding::realm::CommandBindingRealm::none(),
         None,
     )
 }
@@ -801,7 +802,7 @@ fn inline_module_no_inlinable_proc_returns_unchanged() {
     // and `inline_module` hits its early-return.  The module is structurally
     // identical to its input.
     let m = module_for("proc p {n} { upvar 1 $n v\nset v 1 }\np x\n");
-    let out = inline_module(m.clone(), &reg());
+    let out = inline_module(m.clone(), reg().facts());
     assert_eq!(
         out, m,
         "an empty inlinable map returns the module unchanged"
@@ -813,7 +814,7 @@ fn inline_module_with_no_procs_at_all_is_unchanged() {
     crate::install_surfaces();
     // A module with no procedures: the inlinable map is trivially empty.
     let m = module_for("set x 1\nputs $x\n");
-    let out = inline_module(m.clone(), &reg());
+    let out = inline_module(m.clone(), reg().facts());
     assert_eq!(out, m);
 }
 
@@ -841,13 +842,13 @@ fn call_by_name_reads_with(
     source: &str,
     caller_qname: &str,
 ) -> HashSet<String> {
-    let cu = CompilationUnit::build_for(source, r, false);
+    let cu = CompilationUnit::build_for(source, r.facts(), false);
     let ia = build_interprocedural_analysis(
         &cu.ir_module,
-        r,
+        r.facts(),
         None,
         ObjectTypeMap::none(),
-        tcl_compiler::realm::CommandBindingRealm::none(),
+        tcl_binding::realm::CommandBindingRealm::none(),
         None,
     );
     let index = build_proc_index_from_summaries(&ia);
@@ -996,7 +997,7 @@ fn call_by_name_empty_index_short_circuits() {
     // When the proc index is empty, `collect_call_by_name_reads` returns the
     // empty set without scanning (the `index.is_empty()` early return).
     let r = reg();
-    let cu = CompilationUnit::build_for("proc f {} { setvar y 1 }\n", &r, false);
+    let cu = CompilationUnit::build_for("proc f {} { setvar y 1 }\n", r.facts(), false);
     let fu = cu.fixture_function("::f").expect("proc f");
     let empty = ProcIndex::new();
     assert!(

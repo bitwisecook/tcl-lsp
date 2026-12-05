@@ -23,9 +23,9 @@ fn original_package_source_point_keeps_whole_image_context_and_alias_grammar() {
     // naming.diagnostic.original-package-source-advice
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-package-source-advice.md
     let source = "interp alias {} need {} package require -exact csv\nneed 1";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let offset = u32::try_from(source.find("need 1").unwrap()).unwrap();
-    let words = tcl_compiler::registry_invocation::source_structure::source_registry_words_at(
+    let words = tcl_binding::registry_invocation::source_structure::source_registry_words_at(
         source, &analysis, offset,
     )
     .unwrap();
@@ -38,7 +38,7 @@ fn original_package_source_point_keeps_whole_image_context_and_alias_grammar() {
     assert!(reference.matches_ascii("csv"));
     assert!(!reference.matches_ascii("other"));
     assert!(
-        tcl_compiler::registry_invocation::source_structure::source_registry_words_at(
+        tcl_binding::registry_invocation::source_structure::source_registry_words_at(
             &source.replace("need 1", "need 2"),
             &analysis,
             offset
@@ -54,14 +54,14 @@ fn original_package_source_point_keeps_whole_image_context_and_alias_grammar() {
         tcl_lexer::LeadingBom::Skip => tcl_lexer::LeadingBom::Content,
         tcl_lexer::LeadingBom::Content => tcl_lexer::LeadingBom::Skip,
     };
-    stale.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    stale.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         original.analyser_profile(),
         original.unit_profile(),
         original.context_registry(),
         config,
     ));
     assert!(
-        tcl_compiler::registry_invocation::source_structure::source_registry_words_at(
+        tcl_binding::registry_invocation::source_structure::source_registry_words_at(
             source, &stale, offset
         )
         .is_none()
@@ -88,19 +88,19 @@ set x 1
         ("package require csv", "package require csv".len()),
     ];
     for (index, (source, fallback)) in sources.into_iter().enumerate() {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let expected = if index == 0 {
             source.find("set x").unwrap()
         } else {
             fallback
         };
         assert_eq!(
-            tcl_compiler::registry_invocation::source_structure::original_package_require_insert_offset(source, &analysis),
+            tcl_binding::registry_invocation::source_structure::original_package_require_insert_offset(source, &analysis),
             Some(u32::try_from(expected).unwrap()),
             "{source:?}"
         );
         assert!(
-            tcl_compiler::registry_invocation::source_structure::original_package_require_insert_offset(
+            tcl_binding::registry_invocation::source_structure::original_package_require_insert_offset(
                 &format!("# foreign\n{source}"),
                 &analysis
             )
@@ -113,10 +113,10 @@ set x 1
 fn original_package_insertion_includes_actual_command_terminator() {
     crate::install_surfaces();
     let source = "package require bar; http::get /resource\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let after_semicolon = source.find(';').unwrap() + 1;
     assert_eq!(
-        tcl_compiler::registry_invocation::source_structure::original_package_require_insert_offset(
+        tcl_binding::registry_invocation::source_structure::original_package_require_insert_offset(
             source, &analysis
         ),
         Some(u32::try_from(after_semicolon).unwrap())

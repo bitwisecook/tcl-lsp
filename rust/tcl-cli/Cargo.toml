@@ -32,6 +32,14 @@ name = "tcl"
 path = "src/main.rs"
 
 [dependencies]
+tcl-lowering = { path = "../tcl-lowering" }
+tcl-binding = { path = "../tcl-binding" }
+tcl-session = { path = "../tcl-session" }
+tcl-ide-edit = { path = "../tcl-ide-edit" }
+tcl-ide-symbols = { path = "../tcl-ide-symbols" }
+tcl-cmd-core = { path = "../tcl-cmd-core" }
+tcl-source-store = { path = "../tcl-source-store" }
+tcl-model = { path = "../tcl-model" }
 tcl-source = { path = "../tcl-source" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-version = { path = "../tcl-version" }
@@ -40,8 +48,14 @@ clap = { version = "4", features = ["derive", "wrap_help"] }
 clap_complete = "4"
 anyhow = "1"
 tcl-cli-support = { path = "../tcl-cli-support" }
-tcl-lsp-core = { path = "../tcl-lsp-core" }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-ide-sslictcl = { path = "../tcl-ide-sslictcl" }
+tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
+tcl-ide-workspace = { path = "../tcl-ide-workspace" }
+tcl-ide-format = { path = "../tcl-ide-format" }
+tcl-ide-names = { path = "../tcl-ide-names" }
+tcl-unit = { path = "../tcl-unit" }
+tcl-optimiser = { path = "../tcl-optimiser" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-codegen = { path = "../tcl-codegen" }
 # `live-entry`: `tcl dis` and `tcl explore --show asm` compile through a live
 # interpreter, whose entry admits the native command compilers.
@@ -76,9 +90,7 @@ ratatui = { version = "0.30", optional = true, default-features = false, feature
 # under (`witness_tclsh`), which fails a test whose release
 # `TCL_LSP_REQUIRE_TCLSH` requires and reports any other it skips.
 tcl-test-support = { path = "../tcl-test-support" }
-# The diagnostic-policy truth table, for the CLI pass over its rows
-# (tests/cli.rs's `truth_table_*` tests); only this crate's tests build it.
-tcl-lsp-core = { path = "../tcl-lsp-core", features = ["truth-table", "transport-fixtures"] }
+tcl-ide-diagnostics-fixtures = { path = "../tcl-ide-diagnostics-fixtures" }
 # Used by the CLI parity tests to compare help-search retrieval structurally
 # (the BM25 `rank` float is environment-dependent, so we don't byte-match it).
 serde_json = { version = "1", features = ["preserve_order"] }

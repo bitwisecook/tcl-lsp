@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/class_hierarchy/original_metadata/source_method_reference.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/class_hierarchy/original_metadata/source_method_reference.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 mod tests {
 
-    use tcl_compiler::analyser::class_hierarchy::original_metadata::*;
+    use tcl_diagnostics::analyser::class_hierarchy::original_metadata::*;
 
     use tcl_lexer::Span;
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn readonly_self_selectors_follow_nested_potential_evaluation_bodies() {
@@ -154,7 +154,7 @@ mod tests {
         let distinct = std::sync::Arc::new(
             context.with_command_store(std::sync::Arc::clone(context.commands())),
         );
-        let other_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let other_input = tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             distinct,
@@ -183,7 +183,7 @@ mod tests {
         let distinct = std::sync::Arc::new(
             context.with_command_store(std::sync::Arc::clone(context.commands())),
         );
-        let other_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let other_input = tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             distinct,
@@ -215,9 +215,9 @@ mod original_source_correspondence_tests {}
 mod original_head_correspondence_tests {}
 
 mod original_head_applicability_tests {
-    use tcl_compiler::analyser::class_hierarchy::original_metadata::*;
+    use tcl_diagnostics::analyser::class_hierarchy::original_metadata::*;
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn readonly_self_reference_requires_the_selected_descriptor_for_original_head() {
@@ -243,7 +243,7 @@ mod original_head_applicability_tests {
                 let expected_head = if expected == 1 { "my" } else { "::my" };
                 let selected = context
                     .context()
-                    .resolve_spec(context.commands(), expected_head);
+                    .resolve_spec(context.commands().facts(), expected_head);
                 assert_eq!(selected.is_some(), expected == 1);
                 let references = original_source_self_method_references(&source, &analysis)
                     .expect("actual retained partial source catalogue");

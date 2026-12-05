@@ -35,13 +35,13 @@ fn registry() -> CommandRegistry {
 
 /// Whether the closure of `event` reaches a command spelled `command`.
 fn reaches(source: &str, event: &str, command: &str) -> bool {
-    irules_event_reachable_closure(source, event, &registry())
+    irules_event_reachable_closure(source, event, registry().facts())
         .iter()
         .any(|c| c.command == command)
 }
 
 fn edge_targets(source: &str) -> Vec<&'static str> {
-    let mut targets: Vec<&'static str> = irules_event_emission_edges(source, &registry())
+    let mut targets: Vec<&'static str> = irules_event_emission_edges(source, registry().facts())
         .into_iter()
         .map(|edge| edge.to_event)
         .collect();
@@ -136,13 +136,13 @@ when NAME_RESOLVED {
     call handle_resolution
 }
 "#;
-    let edges = irules_event_emission_edges(source, &registry());
+    let edges = irules_event_emission_edges(source, registry().facts());
     assert_eq!(edges.len(), 1, "{edges:?}");
     assert_eq!(edges[0].to_event, "NAME_RESOLVED");
     assert_eq!(edges[0].from_event, "CLIENT_ACCEPTED");
     assert_eq!(edges[0].certainty, EventEmissionCertainty::Asynchronous);
 
-    let closure = irules_event_reachable_closure(source, "CLIENT_ACCEPTED", &registry());
+    let closure = irules_event_reachable_closure(source, "CLIENT_ACCEPTED", registry().facts());
     assert!(
         closure.iter().any(|c| c.command == "call"),
         "the resolved handler joins the closure: {closure:?}",
@@ -192,7 +192,7 @@ when USER_REQUEST {
 #[test]
 fn a_possible_emission_is_not_reported_as_definite() {
     crate::support::install_surfaces();
-    let edges = irules_event_emission_edges(NOTIFY_REQUEST, &registry());
+    let edges = irules_event_emission_edges(NOTIFY_REQUEST, registry().facts());
     assert_eq!(edges.len(), 1, "{edges:?}");
     assert_eq!(
         edges[0].certainty,
@@ -257,7 +257,7 @@ when NAME_RESOLVED {
 }
 "#;
     let mut provenance: Vec<(String, &'static str)> =
-        irules_event_emission_edges(source, &registry())
+        irules_event_emission_edges(source, registry().facts())
             .into_iter()
             .map(|edge| (edge.from_event, edge.to_event))
             .collect();

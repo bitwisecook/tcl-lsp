@@ -62,7 +62,7 @@ fn original_callback_missing_future_lookup_declines_reporting_candidates() {
 }
 
 /// Analyse a single-file project and return its diagnostic codes+messages.
-fn callback_arity_diagnostics(src: &str) -> Vec<tcl_compiler::analyser::types::Diagnostic> {
+fn callback_arity_diagnostics(src: &str) -> Vec<tcl_diagnostics::analyser::types::Diagnostic> {
     let db = TclDatabase::default();
     let cfg = AnalyserConfig::new(
         &db,
@@ -90,7 +90,7 @@ fn callback_arity_codes(src: &str) -> Vec<(String, String)> {
 fn assert_callback_source_count(
     source: &str,
     input: &[u8],
-    expected: &tcl_compiler::analyser::SourceCallbackArgumentCounts,
+    expected: &tcl_diagnostics::analyser::SourceCallbackArgumentCounts,
 ) {
     let diagnostics = callback_arity_diagnostics(source);
     let subject = diagnostics
@@ -119,7 +119,7 @@ fn original_callback_diagnostics_keep_the_public_typed_subject() {
         None,
     );
     let project = Project::new(&db, vec![file]);
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(file.text(&db), "tcl9.0");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(file.text(&db), "tcl9.0");
     let output =
         project_callback_diagnostics_for_analysis(&db, project, file.text(&db), &analysis, |_| {
             false
@@ -130,7 +130,8 @@ fn original_callback_diagnostics_keep_the_public_typed_subject() {
         .expect("the original callback prefix has a source signature");
     assert_eq!(&file.text(&db)[diagnostic.span.as_range()], "cb");
     assert_eq!(
-        tcl_lsp_core::diagnostic_subject::diagnostic_subject_data(diagnostic).unwrap()["subject"]["purpose"],
+        tcl_ide_diagnostics::diagnostic_subject::diagnostic_subject_data(diagnostic).unwrap()["subject"]
+            ["purpose"],
         "signature"
     );
 }
@@ -146,7 +147,7 @@ fn original_callback_signature_query_updates_headers_without_tail_substitution()
     let call_source = "lsort -command ::a::cb {3 1 2}";
     let calls = SourceFile::new(&db, call_source.to_owned(), "tcl9.0".to_owned(), None);
     let project = Project::new(&db, vec![definitions, calls]);
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(call_source, "tcl9.0");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(call_source, "tcl9.0");
     let prefix = analysis
         .command_invocations
         .iter()
@@ -173,7 +174,7 @@ fn original_callback_signature_query_updates_headers_without_tail_substitution()
         tcl_registry::Arity::exact(2)
     );
     assert!(
-        tcl_compiler::analyser::SourceCallbackAritySubject::from_source_signatures(
+        tcl_diagnostics::analyser::SourceCallbackAritySubject::from_source_signatures(
             Arc::clone(prefix),
             &updated
         )
@@ -198,7 +199,7 @@ fn original_callback_signature_gap_retains_disjoint_source_headers() {
     let source = "lsort -command cb {1 2}";
     let call = SourceFile::new(&db, source.to_owned(), "tcl9.0".to_owned(), None);
     let project = Project::new(&db, vec![one, three, call]);
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl9.0");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl9.0");
     let diagnostics =
         project_callback_diagnostics_for_analysis(&db, project, source, &analysis, |_| false);
     let diagnostic = diagnostics
@@ -210,7 +211,7 @@ fn original_callback_signature_gap_retains_disjoint_source_headers() {
     assert_eq!(subject.declarations().len(), 2);
     assert_eq!(
         subject.issue(),
-        tcl_compiler::analyser::SourceCallbackArityIssue::NoCompatibleSignature { supplied: 2 }
+        tcl_diagnostics::analyser::SourceCallbackArityIssue::NoCompatibleSignature { supplied: 2 }
     );
 }
 
@@ -351,7 +352,7 @@ fn execution_trace_source_counts_keep_unavailable_future_frame() {
     ] {
         let source =
             format!("proc h {{a b c}} {{return 0}}\ntrace add execution somecmd {operations} h");
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(&source, "tcl9.0");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(&source, "tcl9.0");
         let prefix = analysis
             .command_invocations
             .iter()
@@ -389,7 +390,7 @@ fn mixed_execution_trace_source_counts_do_not_issue_a_future_lookup() {
         let source = format!(
             "proc h {{{params}}} {{return 0}}\ntrace add execution somecmd {{enter leave}} h"
         );
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(&source, "tcl9.0");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(&source, "tcl9.0");
         let prefix = analysis
             .command_invocations
             .iter()
@@ -441,7 +442,7 @@ fn callback_arity_namespace_unknown_zero_param_draws_e003() {
     assert_callback_source_count(
         "proc h {} { return 0 }\nnamespace unknown ::h\n",
         b"::h",
-        &tcl_compiler::analyser::SourceCallbackArgumentCounts::AtLeast(1),
+        &tcl_diagnostics::analyser::SourceCallbackArgumentCounts::AtLeast(1),
     );
 }
 
@@ -467,13 +468,13 @@ fn assert_closed_tk_descriptor_contexts(
     assert!(
         available
             .context()
-            .resolve_spec(commands, "scale")
+            .resolve_spec(commands.facts(), "scale")
             .is_some()
     );
     assert!(
         unavailable
             .context()
-            .resolve_spec(commands, "scale")
+            .resolve_spec(commands.facts(), "scale")
             .is_none()
     );
     assert!(!unavailable.context().required_package_available(Some("Tk")));
@@ -501,11 +502,10 @@ fn callback_arity_closed_tk_descriptors_do_not_select_local_headers() {
     assert_closed_tk_descriptor_contexts(&available, &unavailable, &commands);
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let config = tcl_lexer::LexerConfig::for_dialect("tcl9.0");
-    let input = |context| {
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config)
-    };
+    let input =
+        |context| tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
     let analyse = |source: &str, context| {
-        tcl_compiler::analyser::Analyser::new()
+        tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(input(context))
             .analyse(source, "tcl9.0")
     };
@@ -536,7 +536,7 @@ fn callback_arity_closed_tk_descriptors_do_not_select_local_headers() {
                 .unwrap()
                 .borrowed_context_registry()
                 .context()
-                .resolve_spec(&commands, "scale")
+                .resolve_spec(commands.facts(), "scale")
                 .is_none()
         );
         let diagnostics =
@@ -556,7 +556,7 @@ fn callback_arity_closed_tk_descriptors_do_not_select_local_headers() {
             .unwrap()
             .borrowed_context_registry()
             .context()
-            .resolve_spec(&commands, "scale")
+            .resolve_spec(commands.facts(), "scale")
             .is_some()
     );
     let diagnostics =
@@ -578,8 +578,8 @@ fn callback_input(
     context: Arc<tcl_registry::model::assembly::ContextRegistry>,
     profile: &'static tcl_dialect::DialectProfile,
     config: tcl_lexer::LexerConfig,
-) -> tcl_compiler::analyser::ResolvedAnalysisInput {
-    tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config)
+) -> tcl_model::input::ResolvedAnalysisInput {
+    tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config)
 }
 
 fn callback_analysis(
@@ -588,7 +588,7 @@ fn callback_analysis(
     profile: &'static tcl_dialect::DialectProfile,
     config: tcl_lexer::LexerConfig,
 ) -> AnalysisResult {
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(callback_input(context, profile, config))
         .analyse(source, "tcl9.0")
 }
@@ -601,7 +601,12 @@ fn callback_codes_for_project(
 ) -> Vec<(String, String)> {
     project_callback_diagnostics_for_analysis(db, project, source, analysis, |_| false)
         .into_iter()
-        .map(|diagnostic| (diagnostic.code.as_str().to_owned(), diagnostic.message))
+        .map(|diagnostic| {
+            (
+                diagnostic.code.as_str().to_owned(),
+                diagnostic.diagnostic.message,
+            )
+        })
         .collect()
 }
 
@@ -613,7 +618,7 @@ fn assert_foreign_callback_control_source(
     profile: &'static tcl_dialect::DialectProfile,
     config: tcl_lexer::LexerConfig,
 ) -> (
-    Vec<tcl_compiler::analyser::Diagnostic>,
+    Vec<tcl_diagnostics::analyser::Diagnostic>,
     AnalysisResult,
     String,
 ) {
@@ -691,7 +696,10 @@ fn assert_foreign_callback_sources_refuse_local_headers(
             "struct::tree",
         ] {
             assert!(
-                current.context().resolve_spec(commands, command).is_some(),
+                current
+                    .context()
+                    .resolve_spec(commands.facts(), command)
+                    .is_some(),
                 "{source}: ordinary library metadata remains available"
             );
         }
@@ -800,13 +808,13 @@ fn callback_arity_foreign_library_source_contexts_do_not_select_local_headers() 
         assert!(
             available
                 .context()
-                .resolve_spec(&commands, command)
+                .resolve_spec(commands.facts(), command)
                 .is_some()
         );
         assert!(
             unavailable
                 .context()
-                .resolve_spec(&commands, command)
+                .resolve_spec(commands.facts(), command)
                 .is_some()
         );
     }
@@ -937,7 +945,7 @@ fn callback_arity_option_value_exactly_checked() {
     assert_callback_source_count(
         "# tcl-lsp: requires smtp\npackage require smtp\nproc pol {code} { }\nsmtp::sendmessage $t -tlspolicy ::pol\n",
         b"::pol",
-        &tcl_compiler::analyser::SourceCallbackArgumentCounts::Finite(vec![2]),
+        &tcl_diagnostics::analyser::SourceCallbackArgumentCounts::Finite(vec![2]),
     );
     let smtp_ok = callback_arity_codes(
         "# tcl-lsp: requires smtp\npackage require smtp\nproc pol {code diag} { }\nsmtp::sendmessage $t -tlspolicy ::pol\n",
@@ -949,7 +957,7 @@ fn callback_arity_option_value_exactly_checked() {
     assert_callback_source_count(
         "# tcl-lsp: requires tcl::chan::halfpipe\npackage require tcl::chan::halfpipe\nproc w {chan} { }\ntcl::chan::halfpipe -write-command ::w\n",
         b"::w",
-        &tcl_compiler::analyser::SourceCallbackArgumentCounts::Finite(vec![2]),
+        &tcl_diagnostics::analyser::SourceCallbackArgumentCounts::Finite(vec![2]),
     );
 }
 
@@ -967,7 +975,7 @@ fn callback_arity_mime_getbody_command_atleast_one() {
     assert_callback_source_count(
         "# tcl-lsp: requires mime\npackage require mime\nproc cb {} { }\nmime::getbody $t -command ::cb\n",
         b"::cb",
-        &tcl_compiler::analyser::SourceCallbackArgumentCounts::AtLeast(1),
+        &tcl_diagnostics::analyser::SourceCallbackArgumentCounts::AtLeast(1),
     );
     let ok = callback_arity_codes(
         "# tcl-lsp: requires mime\npackage require mime\nproc cb {reason args} { }\nmime::getbody $t -command ::cb\n",
@@ -1001,7 +1009,7 @@ fn callback_arity_struct_graph_walk_command_checked() {
     assert_callback_source_count(
         "# tcl-lsp: requires struct::graph\npackage require struct::graph\nproc twoP {a b} { }\nstruct::graph myG\nmyG walk root -command ::twoP\n",
         b"::twoP",
-        &tcl_compiler::analyser::SourceCallbackArgumentCounts::Finite(vec![3]),
+        &tcl_diagnostics::analyser::SourceCallbackArgumentCounts::Finite(vec![3]),
     );
     let ok = callback_arity_codes(
         "# tcl-lsp: requires struct::graph\npackage require struct::graph\nproc threeP {a b c} { }\nset g [struct::graph]\n$g walk root -command ::threeP\n",
@@ -1024,7 +1032,7 @@ fn callback_arity_struct_tree_walkproc_checked() {
     assert_callback_source_count(
         "# tcl-lsp: requires struct::tree\npackage require struct::tree\nproc twoP {a b} { }\nstruct::tree myT\nmyT walkproc root ::twoP\n",
         b"::twoP",
-        &tcl_compiler::analyser::SourceCallbackArgumentCounts::Finite(vec![3]),
+        &tcl_diagnostics::analyser::SourceCallbackArgumentCounts::Finite(vec![3]),
     );
 }
 

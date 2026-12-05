@@ -21,7 +21,7 @@
 use super::*;
 
 pub(super) fn original_setter_definition_point(
-    function: &tcl_compiler::compilation_unit::FunctionUnit,
+    function: &tcl_unit::compilation_unit::FunctionUnit,
 ) -> (BlockId, usize, Symbol) {
     function
         .ssa
@@ -49,16 +49,18 @@ fn original_definition_subjects_keep_supplied_availability_and_missing_input_sep
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     use std::sync::Arc;
-    use tcl_compiler::registry_invocation::InvocationMetadataContext;
+    use tcl_binding::registry_invocation::InvocationMetadataContext;
     crate::install_surfaces();
     let (context, unit) = original_operand_metadata_fixture();
     let function = &unit.top_level;
     let (block, index, symbol) = original_setter_definition_point(function);
     let view = SsaSourceView::at_statement(&function.ssa, block, index);
     let registry = context.commands();
-    let select =
-        |metadata| view.original_definition_name_with_metadata_context(symbol, registry, metadata);
-    let metadata = function.invocation_metadata_context_for_module(registry, &unit.ir_module);
+    let select = |metadata| {
+        view.original_definition_name_with_metadata_context(symbol, registry.facts(), metadata)
+    };
+    let metadata =
+        function.invocation_metadata_context_for_module(registry.facts(), &unit.ir_module);
     let original = select(metadata).expect("actual original receiver under current availability");
     assert_eq!(original.original_name_input().bytes(), b"selected");
     assert_eq!(Some(original.cell()), function.ssa.cell_key(symbol));
@@ -69,7 +71,7 @@ fn original_definition_subjects_keep_supplied_availability_and_missing_input_sep
             .with_command_store(Arc::clone(context.commands())),
     );
     assert!(Arc::ptr_eq(older_context.commands(), context.commands()));
-    let older = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let older = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         older_context,
@@ -77,11 +79,12 @@ fn original_definition_subjects_keep_supplied_availability_and_missing_input_sep
     );
     assert!(
         select(InvocationMetadataContext::for_analysis_input(
-            registry, &older
+            registry.facts(),
+            &older
         ))
         .is_none()
     );
-    let foreign = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let foreign = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
@@ -89,7 +92,8 @@ fn original_definition_subjects_keep_supplied_availability_and_missing_input_sep
     );
     assert!(
         select(InvocationMetadataContext::for_analysis_input(
-            registry, &foreign
+            registry.facts(),
+            &foreign
         ))
         .is_none()
     );
@@ -99,7 +103,7 @@ fn original_definition_subjects_keep_supplied_availability_and_missing_input_sep
         changed_config.normalized(),
         input.lexer_config().normalized()
     );
-    let changed = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let changed = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         Arc::clone(&context),
@@ -107,15 +111,18 @@ fn original_definition_subjects_keep_supplied_availability_and_missing_input_sep
     );
     assert!(
         select(InvocationMetadataContext::for_analysis_input(
-            registry, &changed
+            registry.facts(),
+            &changed
         ))
         .is_none()
     );
     let mut unavailable_module = unit.ir_module.clone();
     unavailable_module.source_metadata_input = None;
     assert!(
-        select(function.invocation_metadata_context_for_module(registry, &unavailable_module))
-            .is_none()
+        select(
+            function.invocation_metadata_context_for_module(registry.facts(), &unavailable_module)
+        )
+        .is_none()
     );
 }
 
@@ -167,7 +174,7 @@ fn supplied_ssa_definition_and_lexical_reads_do_not_reconstruct_catalogue_roles(
         unit.top_level.source_lexer_config(),
     );
     assert_eq!(
-        scanner.scan_word("$lexical [info exists nominal]", registry),
+        scanner.scan_word("$lexical [info exists nominal]", registry.facts()),
         BTreeSet::from(["lexical".to_owned()])
     );
 }

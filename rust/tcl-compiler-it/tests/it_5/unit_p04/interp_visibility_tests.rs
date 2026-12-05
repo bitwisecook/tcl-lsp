@@ -16,22 +16,22 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/interp_visibility/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/interp_visibility/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
-use tcl_compiler::analyser::*;
+use tcl_diagnostics::analyser::*;
 
 use tcl_lexer::SourceImage;
 
 fn subjects(
-    result: &tcl_compiler::analyser::AnalysisResult,
+    result: &tcl_diagnostics::analyser::AnalysisResult,
 ) -> Vec<&ConditionalInterpreterVisibilitySubject> {
     result
         .diagnostics
         .iter()
-        .filter_map(tcl_compiler::analyser::Diagnostic::conditional_interpreter_visibility)
+        .filter_map(tcl_diagnostics::analyser::Diagnostic::conditional_interpreter_visibility)
         .collect()
 }
 
@@ -183,7 +183,11 @@ fn original_child_visibility_is_scoped_conditional_and_retains_possible_source_e
         assert_eq!(result.source_targets.len(), 3, "{dialect}");
         let input = result.resolved_input.as_ref().unwrap();
         for target in &result.source_targets {
-            let original = target.original_interpreter_source_load.as_ref().unwrap();
+            let original =
+                tcl_diagnostics::analyser::SourceTargetInterpreterLoad::interpreter_source_load(
+                    target,
+                )
+                .unwrap();
             assert!(original.matches_source(&SourceImage::document(source), input));
             assert_eq!(original.original_words().len(), 2);
             assert_eq!(original.path_word(), &original.original_words()[1]);

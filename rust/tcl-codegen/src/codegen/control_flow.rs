@@ -21,13 +21,14 @@
 //! Extends [`CodegenCtx`] with methods for emitting `beginCatch4`/`endCatch`
 //! bytecodes for `catch` and `try` commands.
 
-use tcl_compiler::command_binding::ExecutedScriptWords;
+use tcl_binding::command_binding::ExecutedScriptWords;
 use tcl_lexer::Span;
 
-use tcl_compiler::expr_ast::{BinOp, ExprNode};
+use tcl_expr::ast::{BinOp, ExprNode};
 
 use super::values::is_qualified;
 use super::{CodegenCtx, Op};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 mod catch_command;
 mod dict_commands;
@@ -114,7 +115,7 @@ impl ReleaseWord<'_> {
 /// `{{a b}}` errors at runtime instead of being miscompiled as two vars, and a
 /// spaced name like `{{a b} v}` keeps its runtime semantics.
 fn is_two_plain_names(vars_text: &str) -> Option<[String; 2]> {
-    let elems = super::helpers::split_list_simple(vars_text);
+    let elems = tcl_native_plan::codegen_helpers::split_list_simple(vars_text);
     let [a, b] = <[String; 2]>::try_from(elems).ok()?;
     for v in [&a, &b] {
         if v.is_empty() || is_qualified(v) || v.contains('(') || v.chars().any(char::is_whitespace)
@@ -160,7 +161,7 @@ impl CodegenCtx<'_> {
     /// after the complete prefix, inside the surrounding live exception range.
     fn emit_segmented_inline_body(&mut self, body: &str, emitter: InlineBodyEmitter) {
         let config = self.lexer_config().nested();
-        let Ok(segmented) = tcl_compiler::lowering::command_at_time_script_image(
+        let Ok(segmented) = tcl_lowering::native::command_at_time_script_image(
             &tcl_lexer::SourceImage::native(body.as_bytes()),
             config,
         ) else {
@@ -239,7 +240,7 @@ impl CodegenCtx<'_> {
         let previous_context = self.native_compilation;
         self.inline_body_source_base = self.authored_inline_body_base(body, operand);
         let context = self.invocation_tokens.as_deref().and_then(|tokens| {
-            tcl_compiler::registry_invocation::proved_native_inline_body_context(
+            tcl_binding::registry_invocation::proved_native_inline_body_context(
                 self.registry,
                 tokens,
                 previous_context,
@@ -249,7 +250,7 @@ impl CodegenCtx<'_> {
         if let Some(context) = context {
             self.native_compilation = context;
         } else if self.invocation_tokens.as_deref().is_some_and(|tokens| {
-            tcl_compiler::registry_invocation::proved_native_admitted_inline_operation(tokens)
+            tcl_binding::registry_invocation::proved_native_admitted_inline_operation(tokens)
                 .is_some()
         }) {
             self.refuse_native_dependency();
@@ -266,7 +267,7 @@ impl CodegenCtx<'_> {
         &self,
         command: &str,
         relative_offset: u32,
-    ) -> Option<tcl_compiler::ir::CommandTokens> {
+    ) -> Option<tcl_binding::command_binding::ir::CommandTokens> {
         let offset = self
             .inline_body_source_base
             .and_then(|base| base.checked_add(relative_offset));
@@ -284,8 +285,9 @@ impl CodegenCtx<'_> {
                 && !segment.is_partial
             {
                 let source = tcl_lexer::SourceMap::new(command).with_base(offset, 0, 0);
-                let mut tokens =
-                    tcl_compiler::ir::CommandTokens::from_segmented(&source, config, segment);
+                let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
+                    &source, config, segment,
+                );
                 if let Some(parent) = self.invocation_tokens.as_deref() {
                     tokens.inherit_nested_bindings(parent);
                 }
@@ -296,10 +298,10 @@ impl CodegenCtx<'_> {
         if self
             .invocation_tokens
             .as_deref()
-            .is_some_and(|parent| parent.source_binding.is_some())
+            .is_some_and(|parent| parent.facts.source_binding.is_some())
         {
-            tokens.source_binding =
-                Some(tcl_compiler::command_binding::SourceInvocationBinding::unknown());
+            tokens.facts.source_binding =
+                Some(tcl_binding::command_binding::SourceInvocationBinding::unknown());
         }
         Some(tokens)
     }

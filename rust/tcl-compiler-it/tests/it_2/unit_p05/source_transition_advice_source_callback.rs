@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_transition_advice/source_callback.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_transition_advice/source_callback.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::types::AnalysisResult;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::command_binding::OriginalCallbackPrefix;
-use tcl_compiler::command_binding::OriginalSourceCallbackProcedureRefusal;
-use tcl_compiler::command_binding::OriginalSourceCallbackProcedureTargetKind;
-use tcl_compiler::registry_invocation::source_structure::source_callback_procedure_target_at;
+use tcl_binding::command_binding::OriginalCallbackPrefix;
+use tcl_binding::command_binding::OriginalSourceCallbackProcedureRefusal;
+use tcl_binding::command_binding::OriginalSourceCallbackProcedureTargetKind;
+use tcl_binding::registry_invocation::source_structure::source_callback_procedure_target_at;
+use tcl_diagnostics::analyser::state::Analyser;
 
 fn callback_prefix(analysis: &AnalysisResult, head: &[u8]) -> OriginalCallbackPrefix {
     analysis
@@ -84,7 +84,7 @@ fn original_callback_source_target_keeps_alias_capture_order_and_canonical_local
     );
     assert_eq!(target.lineage().len(), 2);
     assert!(target.obligations().contains(
-        &tcl_compiler::command_binding::SourceCommandTransitionObligation::OriginalCallbackTargetApplicability
+        &tcl_binding::command_binding::SourceCommandTransitionObligation::OriginalCallbackTargetApplicability
     ));
     assert!(!lookup.permits_external_signature_lookup());
     assert!(
@@ -258,7 +258,11 @@ fn original_callback_registration_retains_actual_installer_and_captured_operand_
         let signature = analysis
             .command_invocations
             .iter()
-            .filter_map(|invocation| invocation.original_callback_signature_lookup.as_ref())
+            .filter_map(|invocation| {
+                tcl_diagnostics::analyser::InvocationCallbackSignature::callback_signature_lookup(
+                    invocation,
+                )
+            })
             .find(|lookup| lookup.prefix().name_input() == prefix.name_input())
             .expect(dialect);
         assert_eq!(signature.original().registration(), registration);
@@ -273,7 +277,7 @@ fn original_callback_registration_retains_actual_installer_and_captured_operand_
             b"cb"
         );
         assert!(registration.obligations().contains(
-            &tcl_compiler::command_binding::SourceCommandTransitionObligation::OriginalCallbackTargetApplicability
+            &tcl_binding::command_binding::SourceCommandTransitionObligation::OriginalCallbackTargetApplicability
         ));
         assert!(
             source_callback_procedure_target_at(
@@ -333,7 +337,7 @@ fn original_callback_registration_retains_factory_method_and_known_target_barrie
                 "the package method frame stays unclassified"
             );
             assert!(registration.obligations().contains(
-                &tcl_compiler::command_binding::SourceCommandTransitionObligation::UnavailableCallbackLookupFrame
+                &tcl_binding::command_binding::SourceCommandTransitionObligation::UnavailableCallbackLookupFrame
             ));
             let lookup = source_callback_procedure_target_at(
                 &source,
@@ -381,7 +385,7 @@ fn original_callback_unknown_scope_retains_prefix_without_relative_frame_donatio
             .source_registration()
             .expect("whole source installer");
         assert!(registration.obligations().contains(
-            &tcl_compiler::command_binding::SourceCommandTransitionObligation::UnavailableCallbackLookupFrame
+            &tcl_binding::command_binding::SourceCommandTransitionObligation::UnavailableCallbackLookupFrame
         ));
         let lookup = source_callback_procedure_target_at(
             &source,
@@ -479,6 +483,6 @@ fn original_callback_source_target_keeps_held_target_name_and_known_refusal_boun
     );
     assert_eq!(prefix.baked_argument_count(), 1);
     assert!(target.obligations().contains(
-        &tcl_compiler::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation
+        &tcl_binding::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation
     ));
 }

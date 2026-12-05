@@ -20,8 +20,8 @@ use super::*;
 
 #[test]
 fn interproc_method_rows_retain_equal_labels_and_scoped_call_ids() {
-    use tcl_compiler::interprocedural::{MethodSummary, ProcSummary};
-    use tcl_compiler::ir::{MethodKind, ProcedureIdIssuer};
+    use tcl_binding::command_binding::ir::{MethodKind, ProcedureIdIssuer};
+    use tcl_unit::interprocedural::{MethodSummary, ProcSummary};
 
     let first_owner = ProcedureIdIssuer::default();
     let second_owner = ProcedureIdIssuer::default();
@@ -48,7 +48,7 @@ fn interproc_method_rows_retain_equal_labels_and_scoped_call_ids() {
     }
     let encoded = serialise_interproc(
         &interproc,
-        &tcl_compiler::unit_scope::CallSiteEvidence::default(),
+        &tcl_unit::unit_scope::CallSiteEvidence::default(),
     );
     let rows = encoded.as_array().unwrap();
     assert_eq!(rows.len(), 2);

@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// A profileless registry still selects the authored `eval` sink: tainted
 /// input reaching it is reported.
@@ -26,12 +26,12 @@ fn present_profileless_source_sink_owner_is_terminal_before_legacy_metadata() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     assert!(registry.profile().is_none());
-    let unit = CompilationUnit::build_for("set x [gets stdin]\neval $x", &registry, false);
+    let unit = CompilationUnit::build_for("set x [gets stdin]\neval $x", registry.facts(), false);
     assert!(
         !crate::unit_p09::taint::taint_codes(&unit, &registry).is_empty(),
         "the selected profileless eval sink reports its tainted operand"
     );
-    let clean = CompilationUnit::build_for("set x SAFE\neval $x", &registry, false);
+    let clean = CompilationUnit::build_for("set x SAFE\neval $x", registry.facts(), false);
     assert_eq!(
         crate::unit_p09::taint::taint_codes(&clean, &registry),
         [] as [tcl_core_types::DiagCode; 0]

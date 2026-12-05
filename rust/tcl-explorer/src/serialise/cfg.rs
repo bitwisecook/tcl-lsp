@@ -24,10 +24,10 @@ use crate::formatters::{
     format_lattice, format_type, preview, range_dict, stmt_color_class, stmt_summary,
 };
 use serde_json::{Map, Value, json};
-use tcl_compiler::cfg::{Function, Terminator};
-use tcl_compiler::cfg_layout::{build_cfg_edges, ordered_block_names};
-use tcl_compiler::loops::{build_loop_forest, dominates};
+use tcl_binding::command_binding::cfg::{Function, Terminator};
 use tcl_lexer::LineIndex;
+use tcl_lowering::cfg_layout::{build_cfg_edges, ordered_block_names};
+use tcl_lowering::loops::{build_loop_forest, dominates};
 use tcl_syntax::expr::ast::render_expr;
 
 /// Serialise a block terminator.
@@ -160,7 +160,7 @@ pub fn serialise_cfg_pre_ssa(result: &ExplorerResult, li: &LineIndex, source: &s
                 })
                 .collect();
             json!({
-                "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
+                "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_binding::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
                 "kind": snap.kind.as_str(),
                 "entry": entry_name,
                 "blockCount": cfg.blocks.len(),
@@ -175,15 +175,12 @@ pub fn serialise_cfg_pre_ssa(result: &ExplorerResult, li: &LineIndex, source: &s
 /// Per-SSA-value `{version, lattice?, type?}` detail used by the post-SSA
 /// CFG view's `uses`/`defs` maps.
 fn ssa_value_detail(
-    refs: &std::collections::HashMap<tcl_compiler::ssa::Symbol, tcl_compiler::ssa::Version>,
-    sccp: &tcl_compiler::sccp::SccpResult,
-    types: &std::collections::HashMap<
-        tcl_compiler::ssa::ValueKey,
-        tcl_compiler::types::TypeLattice,
-    >,
-    ssa: &tcl_compiler::ssa::SsaFunction,
+    refs: &std::collections::HashMap<tcl_lowering::ssa::Symbol, tcl_lowering::ssa::Version>,
+    sccp: &tcl_analysis::sccp::SccpResult,
+    types: &std::collections::HashMap<tcl_lowering::ssa::ValueKey, tcl_model::types::TypeLattice>,
+    ssa: &tcl_lowering::ssa::SsaFunction,
 ) -> Value {
-    let mut keys: Vec<(&tcl_compiler::ssa::Symbol, &u32)> = refs.iter().collect();
+    let mut keys: Vec<(&tcl_lowering::ssa::Symbol, &u32)> = refs.iter().collect();
     keys.sort_by(|a, b| {
         ssa.var_name(*a.0)
             .cmp(ssa.var_name(*b.0))
@@ -197,7 +194,7 @@ fn ssa_value_detail(
             d.insert("lattice".to_owned(), json!(format_lattice(lat)));
         }
         if let Some(tl) = types.get(&(sym, ver))
-            && tl.kind() != tcl_compiler::types::TypeKind::Unknown
+            && tl.kind() != tcl_model::types::TypeKind::Unknown
         {
             d.insert("type".to_owned(), json!(format_type(tl)));
         }
@@ -211,7 +208,7 @@ fn ssa_value_detail(
 /// function-level `analysis` block.
 ///
 /// `analysis.deadStores` is the per-function liveness-based set
-/// ([`tcl_compiler::dead_stores::liveness_dead_stores`]). The lattice/type
+/// ([`tcl_diagnostics::dead_stores::liveness_dead_stores`]). The lattice/type
 /// detail comes from the Rust
 /// analyses; `constantBranches`/`unreachableBlocks`/`inferredTypes` come from
 /// SCCP + the type lattice.
@@ -310,7 +307,7 @@ pub fn serialise_cfg_post_ssa(result: &ExplorerResult, li: &LineIndex, source: &
                 .collect();
 
             json!({
-                "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
+                "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_binding::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
                 "kind": snap.kind.as_str(),
                 "entry": entry_name,
                 "blockCount": cfg.blocks.len(),
@@ -365,7 +362,7 @@ pub fn serialise_dominators(result: &ExplorerResult) -> Value {
                         })
                     })
                     .collect();
-                json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "entry": ssa.block_name(ssa.entry), "blocks": rows })
+                json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_binding::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "entry": ssa.block_name(ssa.entry), "blocks": rows })
             })
             .collect(),
     )
@@ -374,7 +371,7 @@ pub fn serialise_dominators(result: &ExplorerResult) -> Value {
 /// The function-level `analysis` block of the post-SSA CFG view.
 ///
 /// `deadStores` is the per-function liveness-based set
-/// ([`tcl_compiler::dead_stores::liveness_dead_stores`]).
+/// ([`tcl_diagnostics::dead_stores::liveness_dead_stores`]).
 fn post_ssa_analysis(
     snap: &crate::FunctionSnapshot,
     registry: &tcl_registry::CommandRegistry,
@@ -413,7 +410,7 @@ fn post_ssa_analysis(
         let tl = &snap.unit.types[key];
         if matches!(
             tl.kind(),
-            tcl_compiler::types::TypeKind::Known | tcl_compiler::types::TypeKind::Shimmered
+            tcl_model::types::TypeKind::Known | tcl_model::types::TypeKind::Shimmered
         ) {
             inferred.insert(
                 format!("{}#{}", ssa.var_name(key.0), key.1),
@@ -425,7 +422,7 @@ fn post_ssa_analysis(
     // Liveness-based dead stores for this function, already in deterministic
     // block/statement order.
     let dead_store_values: Vec<Value> =
-        tcl_compiler::dead_stores::liveness_dead_stores(snap.unit, registry)
+        tcl_diagnostics::dead_stores::liveness_dead_stores(snap.unit, registry.facts())
             .iter()
             .map(|d| {
                 json!({
@@ -482,7 +479,7 @@ pub fn serialise_loops(result: &ExplorerResult) -> Value {
                     })
                 })
                 .collect();
-            json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "loops": loops })
+            json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_binding::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "loops": loops })
         })
         .collect();
     Value::Array(funcs)

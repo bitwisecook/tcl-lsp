@@ -84,6 +84,38 @@ pub struct ClockGrammar {
     pub units: ClockUnits,
     /// Option and specifier grammar.
     pub format: ClockFormatGrammar,
+    /// What a rejected option word is called.
+    pub option_noun: ClockOptionNoun,
+}
+
+/// The noun `clock`'s option parsing reports a rejected word under.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum ClockOptionNoun {
+    /// Tcl 8.4 and 8.5: `bad switch "-x"`, error code `CLOCK badSwitch`.
+    Switch,
+    /// Tcl 8.6 on: `bad option "-x"`, error code `CLOCK badOption`.
+    #[default]
+    Option,
+}
+
+impl ClockOptionNoun {
+    /// The noun in the rejection message.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Switch => "switch",
+            Self::Option => "option",
+        }
+    }
+
+    /// The second element of the rejection's error code.
+    #[must_use]
+    pub const fn error_code(self) -> &'static str {
+        match self {
+            Self::Switch => "badSwitch",
+            Self::Option => "badOption",
+        }
+    }
 }
 
 /// The field letters `binary format` and `binary scan` accept.
@@ -140,12 +172,15 @@ mod tests {
             clock(TclVersion::V8_4),
             ClockGrammar {
                 units: ClockUnits::None,
-                format: ClockFormatGrammar::Strftime84
+                format: ClockFormatGrammar::Strftime84,
+                option_noun: ClockOptionNoun::Switch,
             }
         );
         assert_eq!(clock(TclVersion::V8_6).units, ClockUnits::Tcl8);
         assert_eq!(clock(TclVersion::V9_0).units, ClockUnits::Tcl9);
         assert_eq!(clock(TclVersion::V8_5).format, ClockFormatGrammar::Tcl85);
+        assert_eq!(clock(TclVersion::V8_5).option_noun, ClockOptionNoun::Switch);
+        assert_eq!(clock(TclVersion::V8_6).option_noun, ClockOptionNoun::Option);
         for version in TclVersion::ALL {
             let formats = version.release_policy().binary.formats;
             assert_eq!(formats.accepts(b'm'), version >= TclVersion::V8_5);

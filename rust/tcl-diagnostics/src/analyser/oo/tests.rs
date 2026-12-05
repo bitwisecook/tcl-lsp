@@ -1,0 +1,67 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+use super::*;
+use tcl_model::class_members::MemberRetractionRecord;
+
+mod definition_aborts;
+mod member_effects;
+mod unknown_proc;
+
+/// The test definition-body grammar the `apply_oo_subcommand` /
+/// `extract_method_def` helpers read their member argument layout from.
+fn tcloo() -> &'static DefinitionBodyGrammar {
+    &crate::test_oo_grammar::DEFINITION
+}
+
+fn class() -> ClassDef {
+    ClassDef {
+        name: "C".to_string(),
+        qualified_name: "::C".to_string(),
+        name_span: tcl_lexer::Span::new(0, 0),
+        body_span: tcl_lexer::Span::new(0, 0),
+        ..Default::default()
+    }
+}
+
+/// The `W315` messages an analysis produced, in emission order — the
+/// "this class definition cannot run" reports.
+fn w315_messages(r: &super::super::types::AnalysisResult) -> Vec<String> {
+    r.diagnostics
+        .iter()
+        .filter(|d| d.code == tcl_core_types::DiagCode::W315)
+        .map(|d| d.message.clone())
+        .collect()
+}
+
+fn has_w315(r: &super::super::types::AnalysisResult) -> bool {
+    !w315_messages(r).is_empty()
+}
+
+fn tok(span: (u32, u32)) -> Token {
+    Token::new(TokenType::Esc, tcl_lexer::Span::new(span.0, span.1))
+}
+
+fn str_tok(span: (u32, u32)) -> Token {
+    Token {
+        kind: TokenType::Str,
+        span: tcl_lexer::Span::new(span.0, span.1),
+        content_offset: 1,
+        in_quote: false,
+    }
+}

@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::support::*;
-use tcl_compiler::compilation_unit::*;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::*;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
 
 fn fixture_method<'a>(unit: &'a CompilationUnit, label: &str) -> Option<&'a FunctionUnit> {
     // The one method whose reporting label is `label` (the crate's
@@ -40,7 +40,7 @@ fn fixture_method<'a>(unit: &'a CompilationUnit, label: &str) -> Option<&'a Func
 fn authored_fixture_lookup_keeps_actual_body_owner_without_publication() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for("proc ::p {} {set x 1}", &registry, false);
+    let unit = CompilationUnit::build_for("proc ::p {} {set x 1}", registry.facts(), false);
     assert!(unit.ir_module.procedures.is_empty());
     let function = unit.function("::p").expect("original analysis body");
     let id = function.body_id.expect("actual issued body");
@@ -51,9 +51,10 @@ fn authored_fixture_lookup_keeps_actual_body_owner_without_publication() {
     ));
     let procedure = unit.original_procedure_for_body(id).expect("original card");
     assert!(procedure.publication.is_none());
-    assert!(procedure.body.native_compilation_admission.is_none());
+    assert!(procedure.body.facts.native_compilation_admission.is_none());
     assert!(
         unit.ir_module
+            .facts
             .original_native_declaration_body_units
             .is_empty()
     );
@@ -66,11 +67,12 @@ fn authored_fixture_lookup_refuses_duplicate_reporting_labels() {
     let registry = CommandRegistry::build_default();
     let unit = CompilationUnit::build_for(
         "proc ::p {} {return FIRST}; proc ::p {} {return SECOND}",
-        &registry,
+        registry.facts(),
         false,
     );
     assert_eq!(
         unit.ir_module
+            .facts
             .original_authored_declaration_body_units
             .len(),
         2
@@ -85,12 +87,12 @@ fn prepare_cfg_context_retains_same_tailed_body_parameters() {
     let src = "namespace eval ::a { proc x {p1} { set q $p1 } }
 namespace eval ::b { proc x {p2 extra} { set q $p2 } }
 ";
-    let m = tcl_compiler::lowering::lower_to_ir_with_config(
+    let m = tcl_lowering::lowering::lower_to_ir_with_config(
         src,
-        &reg,
+        reg.facts(),
         tcl_lexer::LexerConfig::default(),
     );
-    let (_, proc_params, _, _, _) = tcl_compiler::cfg_builder::prepare_cfg_context(&m);
+    let (_, proc_params, _, _, _) = tcl_lowering::cfg_builder::prepare_cfg_context(&m);
     let a = fixture_id(&m.procedures, "::a::x");
     let b = fixture_id(&m.procedures, "::b::x");
     assert_ne!(a, b);
@@ -105,7 +107,7 @@ namespace eval ::b { proc x {p2 extra} { set q $p2 } }
 #[test]
 fn build_for_empty_source() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("", &registry(), false);
+    let cu = CompilationUnit::build_for("", registry().facts(), false);
     assert_eq!(cu.source, "");
     assert_eq!(cu.top_level.name, "::top");
     assert!(cu.procedures.is_empty());
@@ -117,12 +119,12 @@ fn prepared_binding_mutation_projection_matches_compatibility_scan() {
     let reg = registry();
     let cu = CompilationUnit::build_for(
         "rename string saved-string\nrename saved-string string\n",
-        &reg,
+        reg.facts(),
         false,
     );
     assert_eq!(
         cu.command_mutations,
-        tcl_compiler::command_binding::scan_module_command_mutations(&cu.ir_module, &reg),
+        tcl_binding::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts()),
     );
 }
 
@@ -138,7 +140,7 @@ fn method_units_carry_the_single_method_facts_carrier() {
                        variable state\n\
                        method m {arg} { ::return $arg }\n\
                    }\n";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let fu = fixture_method(&cu, "::C::m").expect("method unit built");
     let facts = fu
         .method_facts
@@ -166,7 +168,7 @@ fn method_units_carry_the_single_method_facts_carrier() {
 fn non_method_units_carry_no_method_facts() {
     crate::install_surfaces();
     let src = "proc p {a} { return $a }\nset x 1\n";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     assert!(cu.top_level.method_facts.is_none());
     let fu = fixture_id_if_present(&cu.procedures, "::p")
         .and_then(|id| cu.procedures.get(&id))
@@ -177,7 +179,7 @@ fn non_method_units_carry_no_method_facts() {
 #[test]
 fn build_for_single_statement() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("set x 1", &registry(), false);
+    let cu = CompilationUnit::build_for("set x 1", registry().facts(), false);
     assert!(!cu.top_level.cfg.blocks.is_empty());
     // SCCP should mark entry executable for a non-empty CFG.
     assert!(
@@ -192,7 +194,7 @@ fn build_for_single_statement() {
 fn complexity_guard_flags_byte_huge_proc() {
     crate::install_surfaces();
     // A normal proc is analysed (not guarded), with real SSA + SCCP.
-    let normal = CompilationUnit::build_for("proc small {} { set x 1 }", &registry(), false);
+    let normal = CompilationUnit::build_for("proc small {} { set x 1 }", registry().facts(), false);
     let small = normal.function("::small").expect("::small built");
     assert!(!small.complexity_guarded);
     assert!(!small.ssa.blocks.is_empty());
@@ -203,7 +205,7 @@ fn complexity_guard_flags_byte_huge_proc() {
     // the dataflow passes never run on it.
     let big_literal = "A".repeat(270_000);
     let src = format!("proc big {{}} {{ set x \"{big_literal}\" }}");
-    let cu = CompilationUnit::build_for(&src, &registry(), false);
+    let cu = CompilationUnit::build_for(&src, registry().facts(), false);
     let big = cu.function("::big").expect("::big built");
     assert!(big.complexity_guarded, "byte-huge body must be guarded");
     assert!(big.ssa.blocks.is_empty(), "guarded unit has trivial SSA");
@@ -219,7 +221,8 @@ fn complexity_guard_flags_byte_huge_proc() {
 #[test]
 fn build_for_captures_procedures() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("proc greet {name} {puts $name}", &registry(), false);
+    let cu =
+        CompilationUnit::build_for("proc greet {name} {puts $name}", registry().facts(), false);
     assert!(!cu.procedures.is_empty());
     assert!(cu.function("::greet").is_some());
     assert!(cu.function("::top").is_some());
@@ -231,7 +234,7 @@ fn build_for_captures_procedures() {
 fn colliding_method_reports_keep_independent_analysis_units() {
     crate::install_surfaces();
     let source = "namespace eval A {}\noo::class create A::B {method c {} {return LEFT}}\noo::class create A {method B::c {} {return RIGHT}; method <constructor> {} {return NAMED}; constructor {} {set local ACTUAL}; export B::c <constructor>}\n";
-    let unit = CompilationUnit::build_for(source, &registry(), false);
+    let unit = CompilationUnit::build_for(source, registry().facts(), false);
     assert_eq!(unit.ir_module.methods.len(), 4);
     assert_eq!(unit.methods.len(), 4);
     for (id, method) in &unit.ir_module.methods {
@@ -256,7 +259,7 @@ fn build_for_lowers_oo_methods_to_function_units() {
                    \x20   method bump {} { ::incr n }\n\
                    \x20   method get {} { ::return $n }\n\
                    }\n";
-    let cu = CompilationUnit::build_for(src, &registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let mut keys: Vec<&String> = cu.methods.values().map(|method| &method.name).collect();
     keys.sort();
     assert_eq!(
@@ -294,7 +297,7 @@ fn runtime_selected_method_commands_guard_deep_cfg_analysis() {
                  method absolute_regex {s} {::set re {a+}; ::regexp $re $s}\n\
                  method nested_alias {p} {::set x [e {$p + 1}]}\n\
              }",
-        &registry(),
+        registry().facts(),
         false,
     );
     assert!(
@@ -341,7 +344,7 @@ fn functions_iterator_yields_top_plus_procs() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc foo {} {return 1}\nproc bar {} {return 2}",
-        &registry(),
+        registry().facts(),
         false,
     );
     let count = cu.functions().count();

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/tests/structured_hooks.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/tests/structured_hooks.rs` (item 264a, package P08).
 
 //! Registry-driven structured hooks: dispatch by hook ID, arity and shape preconditions, and the barrier on argument expansion.
 
@@ -28,7 +28,7 @@ fn catch_options_specialisation_requires_the_selected_completion_grammar() {
     for version in tcl_dialect::TclVersion::ALL {
         let dialect = version.dialect_profile_name().to_owned();
         let registry = tcl_registry::model::ingress::static_context_for(&dialect).commands();
-        let module = lower_to_ir("catch {set x executed} result options", registry);
+        let module = lower_to_ir("catch {set x executed} result options", registry.facts());
         if version == tcl_dialect::TclVersion::V8_4 {
             assert!(matches!(
                 module.top_level.statements[0],
@@ -54,8 +54,12 @@ fn lowering_is_dialect_aware_via_expand_syntax() {
     // word, so the `if` lowers normally (no barrier).
     let reg = reg();
     let src = "set cond [gets stdin]\nif {*}$cond { puts hi }";
-    let m90 = lower_to_ir_with_config(src, &reg, tcl_lexer::LexerConfig::default());
-    let m84 = lower_to_ir_with_config(src, &reg, tcl_lexer::LexerConfig::for_dialect("tcl8.4"));
+    let m90 = lower_to_ir_with_config(src, reg.facts(), tcl_lexer::LexerConfig::default());
+    let m84 = lower_to_ir_with_config(
+        src,
+        reg.facts(),
+        tcl_lexer::LexerConfig::for_dialect("tcl8.4"),
+    );
     let is_barrier = |m: &Module| {
         matches!(
             m.top_level.statements.last(),
@@ -106,7 +110,7 @@ fn every_argv_shaped_hook_barriers_on_expansion() {
         // The expanded words hold run-time data: an unset variable would
         // raise before the command ran.
         let src = format!("set spec [gets stdin]\nset cond $spec\nset rest $spec\n{src}");
-        let m = lower_to_ir(&src, &reg);
+        let m = lower_to_ir(&src, reg.facts());
         assert!(
             matches!(
                 m.top_level.statements.last(),
@@ -134,7 +138,7 @@ fn expansion_barrier_leaves_unexpanded_and_non_structured_forms_alone() {
         "set {*}$rest",
         "puts {*}$rest",
     ] {
-        let m = lower_to_ir(src, &reg);
+        let m = lower_to_ir(src, reg.facts());
         assert!(
             !matches!(
                 m.top_level.statements.first(),
@@ -151,7 +155,10 @@ fn expansion_barrier_leaves_unexpanded_and_non_structured_forms_alone() {
 #[test]
 fn expansion_barrier_reason_names_the_command() {
     crate::install_surfaces();
-    let m = lower_to_ir("set spec [gets stdin]\nlmap i {*}$spec {puts $i}", &reg());
+    let m = lower_to_ir(
+        "set spec [gets stdin]\nlmap i {*}$spec {puts $i}",
+        reg().facts(),
+    );
     let Some(Statement::Barrier { reason, .. }) = m.top_level.statements.last() else {
         panic!("expected a barrier: {:?}", m.top_level.statements);
     };
@@ -163,12 +170,12 @@ fn logical_structure_does_not_grant_native_compilation() {
     crate::install_surfaces();
     let registry = reg();
     let source = "if {1} {set x 1}";
-    let logical = lower_to_ir(source, &registry);
+    let logical = lower_to_ir(source, registry.facts());
     assert!(matches!(
         logical.top_level.statements.first(),
         Some(Statement::If { .. })
     ));
-    let mut native = Lowerer::new(&registry).for_bytecode_backend();
+    let mut native = Lowerer::new(registry.facts()).for_bytecode_backend();
     native.set_source_analysis_options(SourceAnalysisOptions {
         native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
             mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
@@ -188,8 +195,10 @@ fn logical_structure_does_not_grant_native_compilation() {
         );
     };
     assert!(
-        tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
-            &registry, None, tokens
+        tcl_binding::registry_invocation::admitted_native_compiler_invocation(
+            registry.facts(),
+            None,
+            tokens
         )
         .is_none()
     );
@@ -205,7 +214,7 @@ fn foreach_line_lowers_to_foreach_statement() {
     // lose that lattice information.
     let m = lower_to_ir(
         "foreachLine line /etc/hosts { set count [expr {$count + 1}] }",
-        &reg(),
+        reg().facts(),
     );
     let stmts = &m.top_level.statements;
     let last = stmts.last().expect("at least one statement");
@@ -231,7 +240,7 @@ fn foreach_line_var_body_routes_through_barrier() {
     // through to the runtime command via Barrier.
     let m = lower_to_ir(
         "set body [gets stdin]\nforeachLine line /etc/hosts $body",
-        &reg(),
+        reg().facts(),
     );
     let last = m.top_level.statements.last().expect("top-level statement");
     match last {
@@ -253,7 +262,7 @@ fn foreach_line_cmd_body_routes_through_barrier() {
     crate::install_surfaces();
     // Same guard for a `[cmd]` body — single-token but a Cmd
     // substitution, not a braced literal.
-    let m = lower_to_ir("foreachLine line /etc/hosts [build-body]", &reg());
+    let m = lower_to_ir("foreachLine line /etc/hosts [build-body]", reg().facts());
     let last = m.top_level.statements.last().expect("top-level statement");
     assert_runtime_opaque_call(last, &reg(), "foreachLine");
 }
@@ -267,7 +276,7 @@ fn registry_dispatch_eval_static_body_lowers_to_block() {
     // `eval {body}` with a literal body should still relax
     // to `Statement::Block` when dispatched through the
     // registry-driven path.
-    let m = lower_to_ir("eval { set y 2 }", &reg());
+    let m = lower_to_ir("eval { set y 2 }", reg().facts());
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     assert!(
         matches!(stmt, Statement::Block { .. }),
@@ -281,7 +290,7 @@ fn registry_dispatch_uplevel_static_body_lowers_to_upframe() {
     // `uplevel 1 {body}` with a literal body should lower
     // to a UpFrame via the registry-driven path. It runs inside a
     // procedure: at the global level C raises `bad level "1"`.
-    let m = lower_to_ir("proc f {} {uplevel 1 { set z 3 }}", &reg());
+    let m = lower_to_ir("proc f {} {uplevel 1 { set z 3 }}", reg().facts());
     let proc = fixture_id_if_present(&m.procedures, "::f")
         .and_then(|id| m.procedures.get(&id))
         .expect("proc registered");
@@ -301,7 +310,7 @@ fn registry_dispatch_unknown_command_falls_through_to_default() {
     // to [`Lowerer::lower_default`], which emits a generic
     // `Statement::Call`.  Pin that contract with a clearly
     // unknown command name.
-    let m = lower_to_ir("totallyMadeUpCommand arg1 arg2", &reg());
+    let m = lower_to_ir("totallyMadeUpCommand arg1 arg2", reg().facts());
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     match stmt {
         Statement::Call { command, .. } => assert_eq!(
@@ -318,7 +327,7 @@ fn registry_dispatch_unknown_command_falls_through_to_default() {
 #[test]
 fn registry_dispatch_if_lowers_to_if() {
     crate::install_surfaces();
-    let m = lower_to_ir("if {1} { set q 4 }", &reg());
+    let m = lower_to_ir("if {1} { set q 4 }", reg().facts());
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     assert!(
         matches!(stmt, Statement::If { .. }),
@@ -329,7 +338,7 @@ fn registry_dispatch_if_lowers_to_if() {
 #[test]
 fn registry_dispatch_switch_lowers_to_switch() {
     crate::install_surfaces();
-    let m = lower_to_ir("switch a { a { set q 1 } b { set q 2 } }", &reg());
+    let m = lower_to_ir("switch a { a { set q 1 } b { set q 2 } }", reg().facts());
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     assert!(
         matches!(stmt, Statement::Switch { .. }),
@@ -340,7 +349,10 @@ fn registry_dispatch_switch_lowers_to_switch() {
 #[test]
 fn registry_dispatch_for_lowers_to_for() {
     crate::install_surfaces();
-    let m = lower_to_ir("for {set i 0} {$i < 3} {incr i} { set q $i }", &reg());
+    let m = lower_to_ir(
+        "for {set i 0} {$i < 3} {incr i} { set q $i }",
+        reg().facts(),
+    );
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     assert!(
         matches!(stmt, Statement::For { .. }),
@@ -351,7 +363,7 @@ fn registry_dispatch_for_lowers_to_for() {
 #[test]
 fn registry_dispatch_while_lowers_to_while() {
     crate::install_surfaces();
-    let m = lower_to_ir("while {0} { set q 1 }", &reg());
+    let m = lower_to_ir("while {0} { set q 1 }", reg().facts());
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     assert!(
         matches!(stmt, Statement::While { .. }),
@@ -362,7 +374,7 @@ fn registry_dispatch_while_lowers_to_while() {
 #[test]
 fn registry_dispatch_catch_lowers_to_catch() {
     crate::install_surfaces();
-    let m = lower_to_ir("catch { set q 1 }", &reg());
+    let m = lower_to_ir("catch { set q 1 }", reg().facts());
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     assert!(
         matches!(stmt, Statement::Catch { .. }),
@@ -373,7 +385,7 @@ fn registry_dispatch_catch_lowers_to_catch() {
 #[test]
 fn registry_dispatch_try_lowers_to_try() {
     crate::install_surfaces();
-    let m = lower_to_ir("try { set q 1 } on error e { set q 2 }", &reg());
+    let m = lower_to_ir("try { set q 1 } on error e { set q 2 }", reg().facts());
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     assert!(
         matches!(stmt, Statement::Try { .. }),
@@ -386,7 +398,7 @@ fn registry_dispatch_namespace_eval_lowers_to_barrier() {
     crate::install_surfaces();
     // `lower_namespace_eval` emits a `Statement::Barrier`
     // tagged with `reason: "namespace eval"`.
-    let m = lower_to_ir("namespace eval ::myns { set q 1 }", &reg());
+    let m = lower_to_ir("namespace eval ::myns { set q 1 }", reg().facts());
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     match stmt {
         Statement::Barrier { reason, .. } => assert_eq!(
@@ -405,7 +417,7 @@ fn registry_dispatch_namespace_non_eval_subcommand_falls_through() {
     // The registry-driven dispatcher returns None and the
     // residual string match's `_ => lower_default(...)`
     // arm produces a generic `Call`.
-    let m = lower_to_ir("namespace import ::foo::*", &reg());
+    let m = lower_to_ir("namespace import ::foo::*", reg().facts());
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     assert!(
         matches!(stmt, Statement::Call { .. }),
@@ -416,7 +428,7 @@ fn registry_dispatch_namespace_non_eval_subcommand_falls_through() {
 #[test]
 fn registry_dispatch_foreach_lowers_to_foreach() {
     crate::install_surfaces();
-    let m = lower_to_ir("foreach v {1 2 3} { set q $v }", &reg());
+    let m = lower_to_ir("foreach v {1 2 3} { set q $v }", reg().facts());
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     assert!(
         matches!(stmt, Statement::Foreach { .. }),
@@ -429,7 +441,7 @@ fn registry_dispatch_lmap_lowers_to_foreach() {
     crate::install_surfaces();
     // `lmap` shares `lower_foreach(... is_lmap=true)` with
     // `foreach`; both produce `Statement::Foreach`.
-    let m = lower_to_ir("lmap v {1 2 3} { expr {$v + 1} }", &reg());
+    let m = lower_to_ir("lmap v {1 2 3} { expr {$v + 1} }", reg().facts());
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     assert!(
         matches!(stmt, Statement::Foreach { .. }),
@@ -444,7 +456,7 @@ fn registry_dispatch_dict_lowers_via_lower_dict() {
     // subcommand-dispatch path.  Pin the registry-driven
     // route by checking the canonical command name on the
     // emitted Call.
-    let m = lower_to_ir("dict set d k v", &reg());
+    let m = lower_to_ir("dict set d k v", reg().facts());
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     match stmt {
         Statement::Call { command, .. } => assert_eq!(
@@ -460,7 +472,7 @@ fn registry_dispatch_dict_empty_args_falls_through_to_default() {
     crate::install_surfaces();
     // Bare `dict` — fails the `!args.is_empty()`
     // precondition, falls through to `lower_default`.
-    let m = lower_to_ir("dict", &reg());
+    let m = lower_to_ir("dict", reg().facts());
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     assert!(
         matches!(stmt, Statement::Call { .. }),
@@ -477,7 +489,7 @@ fn registry_dispatch_foreach_line_lowers_via_lower_foreach_line() {
     // needed.  The body is a brace-string literal here, so
     // the dedicated lowerer relaxes to a typed `Foreach`
     // (not a barrier).
-    let m = lower_to_ir("foreachLine line readme.txt { set q $line }", &reg());
+    let m = lower_to_ir("foreachLine line readme.txt { set q $line }", reg().facts());
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     assert!(
         matches!(stmt, Statement::Foreach { .. }),
@@ -491,7 +503,7 @@ fn registry_dispatch_foreach_line_wrong_arity_falls_through_to_default() {
     // `foreachLine` with two args — fails the
     // `args.len() == 3` precondition, falls through to
     // `lower_default`.
-    let m = lower_to_ir("foreachLine onlytwo args", &reg());
+    let m = lower_to_ir("foreachLine onlytwo args", reg().facts());
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     match stmt {
         Statement::Call { command, .. } => assert_eq!(

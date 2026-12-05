@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The **semantic view**'s binding vocabulary (redesign §4.2): the
-//! compiler's document realm scan (`tcl_compiler::realm`) produces these
+//! compiler's document realm scan (`tcl_binding::realm`) produces these
 //! values, the analyser's one `exists` oracle (centralisation R-c) answers
 //! them per program point, and the three selection primitives in
 //! [`crate::model::assembly`] consume the binding proof (invariant I4).

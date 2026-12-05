@@ -22,7 +22,7 @@
 //!
 //! Every case below is a whole-file diagnostic run, so it exercises the real
 //! chain: the per-proc [frame-effect
-//! summary](tcl_compiler::cfg_builder::upvar_info) → the CFG builder's
+//! summary](tcl_lowering::cfg_builder::upvar_info) → the CFG builder's
 //! call-site widening and caller-frame barrier → `W210` / `W211` / `W220`.
 //!
 //! # C Tcl ground truth
@@ -48,7 +48,7 @@
 
 use std::collections::HashSet;
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 const D: &str = "tcl8.6";
 

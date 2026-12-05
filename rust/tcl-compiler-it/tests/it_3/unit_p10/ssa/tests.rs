@@ -19,16 +19,16 @@
 use std::collections::BTreeSet; // p10-parent-use
 use std::collections::HashMap; // p10-parent-use
 use std::collections::HashSet; // p10-parent-use
-use tcl_compiler::Statement;
-use tcl_compiler::cfg; // p10-parent-use
-use tcl_compiler::cfg::Block;
-use tcl_compiler::cfg::BlockId; // p10-parent-use
-use tcl_compiler::cfg::Function;
-use tcl_compiler::cfg::Terminator;
-use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::ssa::*;
-use tcl_compiler::var_refs::VarReferenceScanner; // p10-parent-use
-use tcl_compiler::var_refs::VarScanOptions; // p10-parent-use
+use tcl_binding::command_binding::cfg; // p10-parent-use
+use tcl_binding::command_binding::cfg::Block;
+use tcl_binding::command_binding::cfg::BlockId; // p10-parent-use
+use tcl_binding::command_binding::cfg::Function;
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::var_refs::VarReferenceScanner; // p10-parent-use
+use tcl_binding::var_refs::VarScanOptions;
+use tcl_expr::ast::ExprNode;
+use tcl_lowering::ssa::*; // p10-parent-use
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
@@ -53,7 +53,7 @@ mod word_scan;
 
 fn logical_role_metadata_fixture() -> (
     std::sync::Arc<tcl_registry::model::ContextRegistry>,
-    tcl_compiler::compilation_unit::CompilationUnit,
+    tcl_unit::compilation_unit::CompilationUnit,
 ) {
     logical_metadata_fixture("info exists selected")
 }
@@ -62,7 +62,7 @@ fn logical_metadata_fixture(
     source: &str,
 ) -> (
     std::sync::Arc<tcl_registry::model::ContextRegistry>,
-    tcl_compiler::compilation_unit::CompilationUnit,
+    tcl_unit::compilation_unit::CompilationUnit,
 ) {
     use std::sync::Arc;
     let baseline = tcl_registry::model::ingress::static_context_for("tcl8.6");
@@ -75,18 +75,18 @@ fn logical_metadata_fixture(
     let context = Arc::new(baseline.with_command_store(Arc::new(registry)));
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),
         config,
     );
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_logical_source(&input)
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_logical_source(&input)
         .expect("genuine positive supplied Logical input");
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -113,16 +113,16 @@ fn original_operand_metadata_fixture() -> (
     let context = Arc::new(baseline.with_command_store(Arc::new(registry)));
     let (owner, captured) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(Arc::new(captured)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_context_registry(
         "set selected VALUE",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: context.commands().facts(),
             config: tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
             dialect: Some(profile),
             defer_top_level: false,

@@ -22,7 +22,7 @@
 //! CLI (`tcl explore`), the
 //! TUI, and the Rust → WASM web GUI all share. It is a *thin aggregator*:
 //! the heavy lifting (lexing, lowering, CFG/SSA, the analyses) lives in
-//! `tcl-compiler`; this crate only assembles those artefacts into the
+//! `tcl-unit`; this crate only assembles those artefacts into the
 //! shape the explorer front-ends render, and serialises them to the
 //! `wasm-explorer-view.md` JSON contract.
 //!
@@ -51,13 +51,13 @@ pub use serialise::{
 };
 /// The semantic/AOT optimisation configuration the `wasm` views are built
 /// with, re-exported so a front end names passes through the explorer
-/// contract rather than reaching past it into `tcl-compiler`.
-pub use tcl_compiler::semantic_optimisation::{
+/// contract rather than reaching past it into `tcl-unit`.
+pub use tcl_model::semantic_optimisation::{
     PASS_GROUPS, SemanticOptimisationConfig, SemanticOptimisationPassId,
 };
 pub use view_tree::{ViewNode, build_view};
 
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit};
 // Bundled SpecTcl loadables share the registry used by source diagnostics.
 use tcl_spectcl::bundled::active_registry_for_dialect as registry_for_dialect;
 
@@ -233,7 +233,7 @@ pub fn run_pipeline(source: &str, dialect: &str) -> ExplorerResult {
 pub fn run_pipeline_with_analysis_input(
     source: &str,
     dialect: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> ExplorerResult {
     let context = input.context_registry();
     run_pipeline_with_inputs(
@@ -252,7 +252,7 @@ fn run_pipeline_with_inputs(
     registry: &tcl_registry::CommandRegistry,
     profile: &'static tcl_dialect::DialectProfile,
     lexer_config: tcl_lexer::LexerConfig,
-    source_input: Option<&tcl_compiler::analyser::ResolvedAnalysisInput>,
+    source_input: Option<&tcl_model::input::ResolvedAnalysisInput>,
 ) -> ExplorerResult {
     // Build for the requested dialect so every dialect-sensitive layer is
     // honoured: Tcl 8.4 / iRules disable `{*}` expansion, iRules enable the
@@ -267,10 +267,9 @@ fn run_pipeline_with_inputs(
     // word lowers to a barrier carrying a script, a `var` word to a def. The
     // explorer holds source text, not a path, so the sidecar half of the
     // surface is out of reach here.
-    let declared =
-        tcl_compiler::analyser::utils::document_declared_surface(source, None, profile.name);
-    let options = tcl_compiler::compilation_unit::UnitBuildOptions {
-        registry,
+    let declared = tcl_binding::stubs::document_declared_surface(source, None, profile.name);
+    let options = tcl_unit::compilation_unit::UnitBuildOptions {
+        registry: registry.facts(),
         defer_top_level: false,
         config: lexer_config,
         dialect: Some(profile),
@@ -281,13 +280,13 @@ fn run_pipeline_with_inputs(
         Some(input) => CompilationUnit::build_with_analysis_input(source, options, None, input),
         None => CompilationUnit::build_with_options(source, options),
     }
-    .with_interprocedural(registry, Some(profile))
-    .with_retained_memory_ssa(registry)
+    .with_interprocedural(registry.facts(), Some(profile))
+    .with_retained_memory_ssa(registry.facts())
     // The ordinary compiler path builds world SSA only when interactive
     // GVN can consume it. Explorer is an explicit inspection surface, so
     // it asks for the complete source-faithful sidecar and displays typed
     // declines rather than silently presenting an empty graph.
-    .with_retained_deep_semantic_analysis(registry);
+    .with_retained_deep_semantic_analysis(registry.facts());
 
     ExplorerResult {
         source: source.to_owned(),

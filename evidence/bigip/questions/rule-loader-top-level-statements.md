@@ -2,7 +2,7 @@
 
 - **Status:** answered on 21.1
 - **Asked by:** `docs/work/name-handling/bigip-name-checks.md` section 6 items 18, 25, 29 and 30 (18 (a)–(f); TS-07; CF-01; CF-02)
-- **Waiting on it:** `rule_loader_rejection` in `rust/tcl-compiler/src/command_binding/rule_declaration.rs`; `rule_loader_inventory_declines_unbraced_and_replaced_event_handlers`; `frozen_priority_retains_only_the_rule_loader_file_policy_value`; `direct_loader_keeps_later_procedure_body_without_installation_proof`; `irules_declaration_body_shape_gates_lowered_regions`; `irules_declarations_only_lower_at_the_file_surface`; `tcl_syntax::event_handler`
+- **Waiting on it:** `rule_loader_rejection` in `rust/tcl-binding/src/command_binding/rule_declaration.rs`; `rule_loader_inventory_declines_unbraced_and_replaced_event_handlers`; `frozen_priority_retains_only_the_rule_loader_file_policy_value`; `direct_loader_keeps_later_procedure_body_without_installation_proof`; `irules_declaration_body_shape_gates_lowered_regions`; `irules_declarations_only_lower_at_the_file_surface`; `tcl_syntax::event_handler`
 - **Releases wanted:** 21.x only (owner decision, 28 November 2026); 17.1.x and 17.5.x are out of scope for now
 
 ## Why it is asked
@@ -80,7 +80,7 @@ From `docs/work/name-handling/bigip-name-checks.md` section 6 item 18:
     BIGIP-NAME-057 (c) measured a direct call of a top-level proc from inside
     an event (rejected, `undefined procedure`); a bare statement at the top
     level of the rule was not measured. The rule loader's refusal
-    (`rule_loader_rejection` in `rust/tcl-compiler/src/command_binding/rule_declaration.rs`)
+    (`rule_loader_rejection` in `rust/tcl-binding/src/command_binding/rule_declaration.rs`)
     covers a registry-backed head the loader refuses and an unknown literal
     head, not a head bound to the rule's own proc, so the walk enters such a
     call. Load each as its own rule and record ACCEPT or REJECT with the

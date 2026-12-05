@@ -28,7 +28,7 @@ use tcl_lexer::Span; // p07-parent-use
 // p07-parent-use
 use tcl_registry::ArgRole; // p07-parent-use
 // p07-parent-use
-use tcl_compiler::registry_invocation::*;
+use tcl_binding::registry_invocation::*;
 use tcl_registry::Arity;
 use tcl_registry::CommandRegistry;
 use tcl_registry::CommandSpec;
@@ -43,15 +43,15 @@ fn original_definition_parent(
     source: &str,
     dialect: &str,
 ) -> (
-    tcl_compiler::analyser::AnalysisResult,
+    tcl_diagnostics::analyser::AnalysisResult,
     OriginalSourceScriptBody,
 ) {
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, dialect);
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
     let config = analysis.body_lexer_config.unwrap();
     let context = analysis.resolved_input.as_ref().unwrap().context_registry();
     let command =
         tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config).remove(0);
-    let words = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
         source, &analysis, &command,
     )
     .unwrap();
@@ -61,7 +61,7 @@ fn original_definition_parent(
 
 fn definition_child_at(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     parent: &OriginalSourceScriptBody,
     head: &str,
 ) -> OriginalSourceScriptBody {
@@ -75,7 +75,7 @@ fn definition_child_at(
     .find(|command| command.name() == head)
     .unwrap();
     let context = analysis.resolved_input.as_ref().unwrap().context_registry();
-    tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    tcl_binding::registry_invocation::source_structure::source_registry_words(
         source, analysis, &command,
     )
     .unwrap()
@@ -172,15 +172,14 @@ fn mixed_lambda_roles_cannot_donate_immediate_caller_source_context() {
                 .with_command_store(Arc::new(registry)),
         );
         let config = LexerConfig::for_file_grammar(profile.grammar);
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             Arc::clone(&context),
             config,
         );
         let source = "mixed-script {puts current} {{} {puts lambda}}";
-        let syntax =
-            tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext::capture(source, input);
+        let syntax = tcl_diagnostics::analyser::registry_context::capture(source, input);
         let command =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .remove(0);
@@ -254,19 +253,19 @@ fn original_definition_parent_uses_actual_plain_current_immediate_body_metadata(
                 .with_command_store(Arc::new(registry)),
         );
         let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             Arc::clone(&context),
             config,
         );
-        let analysis = tcl_compiler::analyser::Analyser::new()
+        let analysis = tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(input)
             .analyse(source, profile.name);
         let command =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .remove(0);
-        let parent = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+        let parent = tcl_binding::registry_invocation::source_structure::source_registry_words(
             source, &analysis, &command,
         )
         .unwrap()
@@ -332,7 +331,7 @@ fn original_definition_parent_declines_structural_foreign_and_uncontained_source
         analysis.body_lexer_config.unwrap(),
     )
     .remove(1);
-    let outside = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    let outside = tcl_binding::registry_invocation::source_structure::source_registry_words(
         source, &analysis, &command,
     )
     .unwrap()
@@ -566,7 +565,7 @@ fn original_member_disposition_keeps_nonmember_unavailable_and_complete_geometry
             D::Unavailable
         ));
     }
-    let foreign = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let foreign = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     assert!(matches!(
         region.script_body_disposition(
             &foreign.resolved_input.as_ref().unwrap().context_registry(),
@@ -726,12 +725,12 @@ fn original_expression_script_regions_use_actual_grammar_and_container() {
     // docs/design/analysis/name-resolution-proofs/core-original-comment-source-context.md
     for dialect in ["tcl8.6", "tcl9.0"] {
         let source = "expr {[format café]}";
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, dialect);
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
         let config = analysis.body_lexer_config.unwrap();
         let command =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .remove(0);
-        let words = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+        let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
             source, &analysis, &command,
         )
         .unwrap();
@@ -748,7 +747,7 @@ fn original_expression_script_regions_use_actual_grammar_and_container() {
         );
         let mut changed = config;
         changed.strict_quoting ^= true;
-        let stale = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let stale = tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             input.context_registry(),
@@ -760,12 +759,12 @@ fn original_expression_script_regions_use_actual_grammar_and_container() {
         "expr {[format hidden]} + 1",
         r#"expr "\u005bformat hidden\u005d""#,
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let config = analysis.body_lexer_config.unwrap();
         let command =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .remove(0);
-        let words = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+        let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
             source, &analysis, &command,
         )
         .unwrap();
@@ -796,14 +795,13 @@ fn original_lambda_bodies_retain_actual_list_container_and_unchanged_source() {
         let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
         let context = tcl_registry::model::context_for_profile(profile);
         let config = LexerConfig::for_file_grammar(profile.grammar);
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             Arc::clone(&context),
             config,
         );
-        let syntax =
-            tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext::capture(source, input);
+        let syntax = tcl_diagnostics::analyser::registry_context::capture(source, input);
         let command =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .remove(0);
@@ -814,7 +812,7 @@ fn original_lambda_bodies_retain_actual_list_container_and_unchanged_source() {
         let body = words.original_lambda_body_geometry(&context);
         assert_eq!(
             words.source_script_bodies(&context),
-            [] as [tcl_compiler::registry_invocation::OriginalSourceScriptBody; 0]
+            [] as [tcl_binding::registry_invocation::OriginalSourceScriptBody; 0]
         );
         match expected {
             Some(expected) => {
@@ -864,7 +862,7 @@ fn original_member_references_retain_whole_words_parent_vocabulary_and_scope() {
         assert_eq!(wrapped[0].original_word(), &commands[1][2]);
         assert_eq!(
             region.references(commands[2]).unwrap(),
-            [] as [tcl_compiler::registry_invocation::OriginalSourceDefinitionMemberReference; 0]
+            [] as [tcl_binding::registry_invocation::OriginalSourceDefinitionMemberReference; 0]
         );
         assert!(region.references(&commands[0][..2]).is_none());
         let other = source.replace("m space", "n space");

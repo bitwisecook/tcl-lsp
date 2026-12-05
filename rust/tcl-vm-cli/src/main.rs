@@ -20,7 +20,7 @@
 //!
 //! Promotes the `tcl-vm` examples (`eval` / `run_test`) to a shipping binary.
 //! The VM library is compiler-optional by design (the [`CompileService`] seam
-//! keeps it off `tcl-compiler`), so this crate supplies the concrete
+//! keeps it off `tcl-unit`), so this crate supplies the concrete
 //! compiler-backed service and the host wiring.
 //!
 //! Modes (resolved like `tclsh`):
@@ -46,7 +46,7 @@
 use std::io::{IsTerminal, Write};
 use std::sync::{Arc, Mutex};
 
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_dialect::TclVersion;
 use tcl_vm::{CompileService, Value, Vm};
 

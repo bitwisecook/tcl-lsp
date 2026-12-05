@@ -24,7 +24,7 @@
 //!
 //! `write_slow_workspace` makes the scan provably slow two ways at once,
 //! so this stays a real regression test regardless of which fix has landed
-//! in `tcl-compiler` when it runs: an exponential-blowup Tcl file — the
+//! in `tcl-unit` when it runs: an exponential-blowup Tcl file — the
 //! `switch_empty5` shape from `repro/issue-2021/phi/gen.py`, generated inline
 //! here rather than shelling out to python — plus several hundred files of
 //! plain, ordinary procs, so even a server whose analyser no longer chokes on

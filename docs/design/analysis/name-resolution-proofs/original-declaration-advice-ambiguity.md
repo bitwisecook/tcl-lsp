@@ -28,9 +28,9 @@ This precise Rust source contract has no native execution receipt.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/definition.rs](../../../../rust/tcl-lsp-core/src/definition.rs), `proc_visible_from_namespace`: Use genuine original operand and scope for unique declaration advice; retain positioned dispatch and explicit lexical compatibility as separate purposes.
-- Coverage gap. The private ambiguity assertion for two competing declaration owners has no public equivalent. [rust/tcl-lsp-core/src/definition.rs](../../../../rust/tcl-lsp-core/src/definition.rs)
+- [rust/tcl-ide-names/src/call_resolution/called_procedure.rs](../../../../rust/tcl-ide-names/src/call_resolution/called_procedure.rs#L44), `proc_visible_from_namespace`: Use genuine original operand and scope for unique declaration advice; retain positioned dispatch and explicit lexical compatibility as separate purposes.
+- Coverage gap. The private ambiguity assertion for two competing declaration owners has no public equivalent. [rust/tcl-ide-names/src/call_resolution/called_procedure.rs](../../../../rust/tcl-ide-names/src/call_resolution/called_procedure.rs#L44)
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/definition.rs](../../../../rust/tcl-lsp-core/src/definition.rs)
+- [rust/tcl-ide-names/src/call_resolution/called_procedure.rs](../../../../rust/tcl-ide-names/src/call_resolution/called_procedure.rs#L44)

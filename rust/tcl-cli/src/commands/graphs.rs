@@ -28,13 +28,14 @@
 
 use serde::Serialize;
 use serde_json::{Value, json};
+use tcl_binding::declarations::ProcDef;
+use tcl_cli_support::graphs;
 use tcl_cli_support::{
     OutputTarget, combine_sources, combined_effective_dialect, ensure_ascii, registry_for_dialect,
     write_text_output,
 };
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ProcDef};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_lexer::LineIndex;
-use tcl_lsp_core::graphs;
 
 use crate::cli::InputArgs;
 
@@ -65,7 +66,7 @@ struct SymbolsPayload {
 
 /// Project only current source cards; labels never select a declaration.
 fn original_symbol_entries(source: &str, analysis: &AnalysisResult) -> Vec<SymbolEntry> {
-    use tcl_lsp_core::document_symbols::{DocumentSymbol, SymbolKind};
+    use tcl_ide_symbols::document_symbols::{DocumentSymbol, SymbolKind};
     fn collect(
         source: &str,
         index: &LineIndex,
@@ -134,10 +135,10 @@ fn original_symbol_entries(source: &str, analysis: &AnalysisResult) -> Vec<Symbo
         }
     }
     let index = LineIndex::new(source);
-    let Some(procedures) = tcl_lsp_core::procedure_symbol::declarations(source, analysis) else {
+    let Some(procedures) = tcl_ide_names::procedure_symbol::declarations(source, analysis) else {
         return Vec::new();
     };
-    let cards = tcl_lsp_core::document_symbols::document_symbols_from_analysis(source, analysis);
+    let cards = tcl_ide_symbols::document_symbols::document_symbols_from_analysis(source, analysis);
     let mut entries = Vec::new();
     collect(source, &index, &procedures, &cards, 0, false, &mut entries);
     entries
@@ -273,7 +274,7 @@ fn append_symbolgraph_scope(
 fn graph_analysis(source: &str, profile: &'static tcl_dialect::DialectProfile) -> AnalysisResult {
     let registry = registry_for_dialect(profile.name);
     let context = tcl_registry::model::ingress::context_for_profile(profile);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::new(context.with_command_store(registry)),
@@ -295,8 +296,11 @@ pub fn run_symbolgraph(input: &InputArgs, json_out: bool) -> anyhow::Result<u8> 
         .as_ref()
         .ok_or_else(|| anyhow::anyhow!("the graph's retained source input is unavailable"))?;
     let context = source_input.context_registry();
-    let data =
-        graphs::symbol_graph_with_source_input(&source, context.commands(), Some(source_input))?;
+    let data = graphs::symbol_graph_with_source_input(
+        &source,
+        context.commands().facts(),
+        Some(source_input),
+    )?;
 
     let summary = data.get("summary").cloned().unwrap_or_else(|| json!({}));
     let count = |key: &str| summary.get(key).and_then(Value::as_i64).unwrap_or(0);
@@ -355,8 +359,11 @@ pub fn run_callgraph(input: &InputArgs, json_out: bool) -> anyhow::Result<u8> {
         .as_ref()
         .ok_or_else(|| anyhow::anyhow!("the graph's retained source input is unavailable"))?;
     let context = source_input.context_registry();
-    let data =
-        graphs::call_graph_with_source_input(&source, context.commands(), Some(source_input))?;
+    let data = graphs::call_graph_with_source_input(
+        &source,
+        context.commands().facts(),
+        Some(source_input),
+    )?;
 
     let target = OutputTarget::from_arg(input.output.as_deref());
 
@@ -463,8 +470,11 @@ pub fn run_dataflow(input: &InputArgs, json_out: bool) -> anyhow::Result<u8> {
         .as_ref()
         .ok_or_else(|| anyhow::anyhow!("the graph's retained source input is unavailable"))?;
     let context = source_input.context_registry();
-    let data =
-        graphs::dataflow_graph_with_source_input(&source, context.commands(), Some(source_input))?;
+    let data = graphs::dataflow_graph_with_source_input(
+        &source,
+        context.commands().facts(),
+        Some(source_input),
+    )?;
 
     let target = OutputTarget::from_arg(input.output.as_deref());
 
@@ -530,8 +540,9 @@ mod tests {
             tcl_dialect::EscapeSyntax::Tcl84
         );
         let context = input.context_registry();
-        let graph = graphs::symbol_graph_with_source_input(source, context.commands(), Some(input))
-            .unwrap();
+        let graph =
+            graphs::symbol_graph_with_source_input(source, context.commands().facts(), Some(input))
+                .unwrap();
         assert_eq!(graph["summary"]["total_procs"].as_u64(), Some(1));
     }
 

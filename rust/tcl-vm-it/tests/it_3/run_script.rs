@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! End-to-end: compile real Tcl to bytecode (via `tcl-compiler`, dev-dep only)
+//! End-to-end: compile real Tcl to bytecode (via `tcl-unit`, dev-dep only)
 //! then run it through `tcl-vm`, asserting result + captured `puts` output.
 
 use std::cell::RefCell;
@@ -24,9 +24,9 @@ use std::io::Write;
 use std::rc::Rc;
 
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::cfg_builder::build_cfg_codegen;
-use tcl_compiler::lowering::lower_to_ir;
+use tcl_compile::compile_service::BytecodeCompileService;
+use tcl_lowering::cfg_builder::build_cfg_codegen;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 use tcl_vm::{Code, Commands, CompileService, Traces, Value, Vm};
 
@@ -109,9 +109,9 @@ fn commands_dispatch_runs_proc() {
     let registry = CommandRegistry::build_default();
     let asm = {
         let src = "proc add {a b} { return [expr {$a + $b}] }";
-        let ir = lower_to_ir(src, &registry);
+        let ir = lower_to_ir(src, registry.facts());
         let cfg = build_cfg_codegen(&ir, false);
-        codegen_module(&cfg, &ir, &registry).expect("original source namespace")
+        codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace")
     };
 
     let mut vm = tcl_vm::test_support::native_vm();

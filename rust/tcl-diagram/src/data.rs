@@ -29,19 +29,20 @@
 use std::collections::HashMap;
 
 use serde_json::{Map, Value, json};
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::expr_ast::{ExprNode, render_expr};
-use tcl_compiler::ir::{
+use tcl_binding::command_binding::ir::{
     CommandTokens, HandlerMatch, Module, Procedure, Script, Statement, SwitchArm, TryHandler,
 };
-use tcl_compiler::registry_invocation::effective_command_arguments;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::registry_invocation::effective_command_arguments;
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_expr::ast::{ExprNode, render_expr};
 use tcl_registry::CommandRegistry;
 use tcl_registry::InvocationArguments;
 use tcl_registry::events::EventRegistry;
 use tcl_registry::registry::{
     ExactInvocationCompletion, InvocationCompletion, InvocationCompletionKnowledge,
 };
+use tcl_unit::compilation_unit::CompilationUnit;
 
 const MAX_DEPTH: usize = 8;
 const MAX_EVENTS: usize = 12;
@@ -64,14 +65,17 @@ impl<'a> DiagramContext<'a> {
     /// availability. Missing input cannot reopen catalogue compatibility.
     fn metadata_context(
         &self,
-    ) -> Option<tcl_compiler::registry_invocation::InvocationMetadataContext<'a>> {
-        let (_, config) = tcl_compiler::source_graph::current_analysis(self.source, self.analysis)?;
+    ) -> Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>> {
+        let (_, config) = tcl_binding::command_binding::body_report::current_analysis(
+            self.source,
+            self.analysis,
+        )?;
         let input = self.analysis.resolved_input.as_ref()?;
         if input.borrowed_context_registry().context() != self.availability.context() {
             return None;
         }
-        tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
-            self.registry,
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
+            self.registry.facts(),
             input,
             config,
             Some(input.unit_profile()),
@@ -140,8 +144,8 @@ fn command_completion(
             return DiagramCompletion::Normal;
         };
         let Some(selected) =
-            tcl_compiler::registry_invocation::resolved_tokens_invocation_with_metadata_context(
-                registry,
+            tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+                registry.facts(),
                 Some(metadata),
                 tokens,
             )
@@ -149,14 +153,13 @@ fn command_completion(
             return DiagramCompletion::Normal;
         };
         let Some(realm) = tokens
-            .source_binding
-            .as_ref()
-            .and_then(tcl_compiler::command_binding::SourceInvocationBinding::invocation_realm)
+            .source_binding()
+            .and_then(tcl_binding::command_binding::SourceInvocationBinding::invocation_realm)
         else {
             return DiagramCompletion::Normal;
         };
         let Some((knowledge, coarse)) =
-            selected.with_metadata_schema(registry, metadata, realm, |_| {
+            selected.with_metadata_schema(registry.facts(), metadata, realm, |_| {
                 let query = Some(metadata.context().authoring_query().with_realm(realm));
                 Some(selected.with_argument_words(|words| {
                     (
@@ -373,7 +376,7 @@ fn original_action_source(mut node: Value, at: u32, context: &DiagramContext<'_>
     };
     let segment = if context.analysis.has_original_vendor_source_names() {
         let Some((_, segment)) =
-            tcl_compiler::registry_invocation::source_structure::selected_vendor_registry_words_at(
+            tcl_binding::registry_invocation::source_structure::selected_vendor_registry_words_at(
                 context.source,
                 context.analysis,
                 at,
@@ -400,14 +403,14 @@ fn original_action_source(mut node: Value, at: u32, context: &DiagramContext<'_>
     if segment.span.start() != at {
         return node;
     }
-    let Some(words) = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+    let Some(words) = tcl_binding::registry_invocation::source_structure::source_registry_words(
         context.source,
         context.analysis,
         &segment,
     ) else {
         return node;
     };
-    if !words.matches_registry(context.registry)
+    if !words.matches_registry(context.registry.facts())
         || words.context() != Some(context.availability.context())
     {
         return node;
@@ -446,17 +449,17 @@ fn registry_command(
     context: &DiagramContext<'_>,
 ) -> Option<String> {
     let tokens = tokens?;
-    if tokens.source_binding.as_ref()?.invocation_site()?.offset != at {
+    if tokens.source_binding()?.invocation_site()?.offset != at {
         return None;
     }
-    let selected = tcl_compiler::source_graph::registry_words_for_original_call(
+    let selected = tcl_unit::source_graph::registry_words_for_original_call(
         context.source,
         context.analysis,
         context.module,
         tokens,
-        context.registry,
+        context.registry.facts(),
     )?;
-    if !selected.matches_registry(context.registry)
+    if !selected.matches_registry(context.registry.facts())
         || selected.context() != Some(context.availability.context())
     {
         return None;
@@ -465,7 +468,7 @@ fn registry_command(
 }
 
 struct ProcedureTarget {
-    id: tcl_compiler::ir::ProcedureId,
+    id: tcl_binding::command_binding::ir::ProcedureId,
     declaration: Option<usize>,
 }
 
@@ -476,15 +479,15 @@ fn procedure_target_at(
     context: &DiagramContext<'_>,
 ) -> Option<ProcedureTarget> {
     let tokens = tokens?;
-    if tokens.source_binding.as_ref()?.invocation_site()?.offset != at {
+    if tokens.source_binding()?.invocation_site()?.offset != at {
         return None;
     }
-    let (id, _) = tcl_compiler::source_graph::procedure_body_for_original_call(
+    let (id, _) = tcl_unit::source_graph::procedure_body_for_original_call(
         context.source,
         context.analysis,
         context.module,
         tokens,
-        context.registry,
+        context.registry.facts(),
     )?;
     let declaration = if context.analysis.allows_lexical_declaration_advice() {
         None
@@ -494,7 +497,7 @@ fn procedure_target_at(
             .analysis
             .original_procedure_declarations()
             .nth(ordinal)?;
-        let (declared_id, _) = tcl_compiler::source_graph::procedure_body_for_declaration(
+        let (declared_id, _) = tcl_unit::source_graph::procedure_body_for_declaration(
             context.source,
             context.analysis,
             context.module,
@@ -521,7 +524,7 @@ fn original_procedure_target_at(at: u32, context: &DiagramContext<'_>) -> Option
                 .any(|invocation| {
                     invocation.range.start() == at
                         && invocation.lookup.is_execution_site()
-                        && tcl_compiler::source_graph::invocation_targets_declaration_in(
+                        && tcl_unit::source_graph::invocation_targets_declaration_in(
                             context.source,
                             context.analysis,
                             context.source,
@@ -643,7 +646,7 @@ fn handler_completion_code(handler: &TryHandler, registry: &CommandRegistry) -> 
 
 /// Build the `if` flow-node dict from its clauses and optional `else` body.
 fn walk_if(
-    clauses: &[tcl_compiler::ir::IfClause],
+    clauses: &[tcl_binding::command_binding::ir::IfClause],
     else_body: Option<&Script>,
     context: &DiagramContext<'_>,
     depth: usize,
@@ -916,8 +919,8 @@ fn document_from_one_input(
 )> {
     let input = Analyser::new().prepare_analysis_input(dialect).ok()?;
     let availability = input.context_registry();
-    let options = tcl_compiler::compilation_unit::UnitBuildOptions {
-        registry: availability.commands(),
+    let options = tcl_unit::compilation_unit::UnitBuildOptions {
+        registry: availability.commands().facts(),
         defer_top_level: false,
         config: input.lexer_config(),
         dialect: Some(input.unit_profile()),
@@ -933,7 +936,7 @@ fn document_from_one_input(
 
 /// Procedure cards from the selected original metadata and lowering geometry.
 fn source_procedure_nodes(
-    regular_procs: &[(&tcl_compiler::ir::ProcedureId, &Procedure)],
+    regular_procs: &[(&tcl_binding::command_binding::ir::ProcedureId, &Procedure)],
     module: &Module,
     context: &DiagramContext<'_>,
 ) -> Vec<Value> {
@@ -945,7 +948,7 @@ fn source_procedure_nodes(
         context.analysis.original_vendor_procedure_declarations().enumerate().map(|(ordinal, declaration)| {
             let metadata = declaration.metadata();
             let input = declaration.name_input();
-            let body = tcl_compiler::source_graph::hosted_procedure_body_for_declaration(
+            let body = tcl_unit::source_graph::hosted_procedure_body_for_declaration(
                 context.source, context.analysis, module, declaration,
             );
             let body_id = body.map(|(id, _)| id.ordinal());
@@ -960,7 +963,7 @@ fn source_procedure_nodes(
     } else {
         context.analysis.original_procedure_declarations().enumerate().map(|(ordinal, declaration)| {
             let metadata = declaration.metadata();
-            let body = tcl_compiler::source_graph::procedure_body_for_declaration(context.source, context.analysis, module, declaration);
+            let body = tcl_unit::source_graph::procedure_body_for_declaration(context.source, context.analysis, module, declaration);
             let flow = body.map(|(_, procedure)| walk_script(&procedure.body, context, 0));
             let body_id = body.map(|(id, _)| id.ordinal());
             let body_key = body.map(|(id, _)| id.reporting_key());
@@ -988,7 +991,8 @@ pub fn diagram_data_for_analysis(
     // Implementation contract: naming.consumer.original-structural-diagrams
     // docs/design/analysis/name-resolution-proofs/original-structural-diagrams.md
     let registry = availability.commands();
-    let Some((image, config)) = tcl_compiler::source_graph::current_analysis(source, analysis)
+    let Some((image, config)) =
+        tcl_binding::command_binding::body_report::current_analysis(source, analysis)
     else {
         return json!({ "events": [], "procedures": [], "unavailable": "current-source" });
     };
@@ -1027,8 +1031,13 @@ pub fn diagram_data_for_analysis(
         .iter()
         .copied()
         .filter(|(label, procedure)| {
-            tcl_compiler::source_graph::event_body_for_procedure(module, label, procedure, registry)
-                .is_none()
+            tcl_unit::source_graph::event_body_for_procedure(
+                module,
+                label,
+                procedure,
+                registry.facts(),
+            )
+            .is_none()
         })
         .collect::<Vec<_>>();
     let context = DiagramContext {
@@ -1039,12 +1048,17 @@ pub fn diagram_data_for_analysis(
         availability,
     };
     let event_registry = EventRegistry::build();
-    let mut handlers_by_event: HashMap<String, Vec<(&tcl_compiler::ir::ProcedureId, &Procedure)>> =
-        HashMap::new();
+    let mut handlers_by_event: HashMap<
+        String,
+        Vec<(&tcl_binding::command_binding::ir::ProcedureId, &Procedure)>,
+    > = HashMap::new();
     let mut unique_events = Vec::new();
     for (label, procedure) in &items {
-        let Some(event) = tcl_compiler::source_graph::event_body_for_procedure(
-            module, label, procedure, registry,
+        let Some(event) = tcl_unit::source_graph::event_body_for_procedure(
+            module,
+            label,
+            procedure,
+            registry.facts(),
         ) else {
             continue;
         };

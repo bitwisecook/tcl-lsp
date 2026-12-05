@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_loop.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_loop.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
 #[test]
 fn finite_original_iterations_preserve_command_values_and_body_order() {
@@ -27,7 +27,7 @@ fn finite_original_iterations_preserve_command_values_and_body_order() {
     let source = "proc first {} {set ::seen FIRST}; proc second {} {set ::seen SECOND}; foreach command {first second} {$command}; set result $::seen";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let config = tcl_lexer::LexerConfig::from_grammar(registry.profile().unwrap().grammar);
-    let bindings = SourceCommandBindings::analyse(source, config, registry);
+    let bindings = SourceCommandBindings::analyse(source, config, registry.facts());
     let body = u32::try_from(source.find("$command}").unwrap()).unwrap();
     let repeated = bindings.invocation_at_source("", body);
     for command in ["first", "second"] {
@@ -35,13 +35,15 @@ fn finite_original_iterations_preserve_command_values_and_body_order() {
             repeated
                 .lookup_command_word(command)
                 .selected_slot_presence(),
-            tcl_compiler::command_binding::SourceCommandSlotPresence::present()
+            tcl_binding::command_binding::SourceCommandSlotPresence::present()
         );
     }
     let after = u32::try_from(source.find("set result").unwrap()).unwrap();
     let binding = bindings.invocation_at_source("set", after);
     assert_eq!(
-        binding.variable_context.literal_value("::seen", registry),
+        binding
+            .variable_context
+            .literal_value("::seen", registry.facts()),
         Some("SECOND")
     );
 }
@@ -61,18 +63,20 @@ fn finite_original_iteration_padding_break_and_store_error_keep_native_order() {
             "one",
         ),
     ] {
-        let bindings = SourceCommandBindings::analyse(source, config, registry);
+        let bindings = SourceCommandBindings::analyse(source, config, registry.facts());
         let after = u32::try_from(source.find("set result").unwrap()).unwrap();
         let binding = bindings.invocation_at_source("set", after);
         assert_eq!(
-            binding.variable_context.literal_value("selected", registry),
+            binding
+                .variable_context
+                .literal_value("selected", registry.facts()),
             Some(expected),
             "{source}"
         );
     }
     let source =
         "array set value {}; foreach value {one two} {set selected ENTERED}; set result LATE";
-    let bindings = SourceCommandBindings::analyse(source, config, registry);
+    let bindings = SourceCommandBindings::analyse(source, config, registry.facts());
     let after = u32::try_from(source.find("set result").unwrap()).unwrap();
     assert!(
         bindings
@@ -112,8 +116,8 @@ fn analyse_entered(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        &registry,
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        registry.facts(),
+        tcl_binding::command_binding::SourceAnalysisOptions {
             host_extensible_command_table,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -136,12 +140,12 @@ fn unknown_iteration_input_keeps_conversion_callback_effects_open() {
         (
             "tcl8.6",
             None,
-            tcl_compiler::command_binding::SourceVariableReadResidual::Unknown,
+            tcl_binding::command_binding::SourceVariableReadResidual::Unknown,
         ),
         (
             "tcl9.0",
             None,
-            tcl_compiler::command_binding::SourceVariableReadResidual::Unknown,
+            tcl_binding::command_binding::SourceVariableReadResidual::Unknown,
         ),
     ] {
         let source = "proc f {items} {foreach i $items {lappend r $i}; puts READY; return $r}";
@@ -153,11 +157,11 @@ fn unknown_iteration_input_keeps_conversion_callback_effects_open() {
             .find(|read| read.original_spelling == "$r")
             .expect("the final original read is retained before its completion");
         let variables = &read.variable_context;
-        let place = tcl_compiler::var_resolve::resolve_literal_access(
+        let place = tcl_binding::var_resolve::resolve_literal_access(
             "r",
             variables,
             false,
-            &registry,
+            registry.facts(),
             tcl_registry::TraceOperation::Read,
         );
         assert_eq!(
@@ -171,7 +175,7 @@ fn unknown_iteration_input_keeps_conversion_callback_effects_open() {
         );
         assert_eq!(read.context_residual(), residual, "{dialect}");
         assert!(
-            !variables.read_produces_value(&place, &registry),
+            !variables.read_produces_value(&place, registry.facts()),
             "{dialect}"
         );
     }
@@ -193,7 +197,7 @@ fn pooled_empty_iteration_keeps_unproved_root_effects_open() {
             .unwrap();
         assert_eq!(
             read.context_residual(),
-            tcl_compiler::command_binding::SourceVariableReadResidual::Unknown,
+            tcl_binding::command_binding::SourceVariableReadResidual::Unknown,
             "{dialect}"
         );
     }
@@ -212,7 +216,9 @@ fn nonempty_iteration_has_no_initial_skip_successor() {
         let offset = u32::try_from(source.find("puts DONE").unwrap()).unwrap();
         let invocation = bindings.invocation_at_source("puts", offset);
         assert_eq!(
-            invocation.variable_context.literal_value("made", &registry),
+            invocation
+                .variable_context
+                .literal_value("made", registry.facts()),
             Some("YES"),
             "{source}",
         );
@@ -232,7 +238,7 @@ fn proved_initial_condition_seeds_only_completed_first_iteration() {
             bindings
                 .invocation_at_source("puts", offset)
                 .variable_context
-                .literal_value("made", &registry),
+                .literal_value("made", registry.facts()),
             Some("YES"),
             "{source}",
         );
@@ -247,7 +253,7 @@ fn proved_initial_condition_seeds_only_completed_first_iteration() {
             bindings
                 .invocation_at_source("puts", offset)
                 .variable_context
-                .literal_value("made", &registry),
+                .literal_value("made", registry.facts()),
             Some("YES"),
             "{source}",
         );
@@ -270,7 +276,7 @@ fn empty_or_failing_iterator_cannot_enter_its_body() {
             bindings
                 .invocation_at_source("set", body)
                 .runtime_reachability(),
-            tcl_compiler::command_binding::SourceRuntimeReachability::Reached,
+            tcl_binding::command_binding::SourceRuntimeReachability::Reached,
             "{source}",
         );
     }
@@ -293,25 +299,25 @@ fn possibly_empty_iteration_retains_the_unwritten_successor() {
             .expect("the final original read is retained before its completion");
         assert_eq!(
             read.context_residual(),
-            tcl_compiler::command_binding::SourceVariableReadResidual::Closed,
+            tcl_binding::command_binding::SourceVariableReadResidual::Closed,
             "{dialect}"
         );
         assert!(!read.context_alternatives().is_empty(), "{dialect}");
         for variables in read.context_alternatives() {
-            let place = tcl_compiler::var_resolve::resolve_literal_place(
+            let place = tcl_binding::var_resolve::resolve_literal_place(
                 read.original_spelling.trim_start_matches('$'),
                 variables,
                 false,
-                &registry,
+                registry.facts(),
             );
             assert_eq!(
                 variables.closed_contents_presence(&place),
-                Some(tcl_compiler::var_resolve::ContentsPresence::DefinedOrUndefined),
+                Some(tcl_binding::var_resolve::ContentsPresence::DefinedOrUndefined),
                 "{dialect}: {:?}",
                 variables.contents_presence(&place)
             );
             assert!(
-                !variables.read_produces_value(&place, &registry),
+                !variables.read_produces_value(&place, registry.facts()),
                 "{dialect}"
             );
         }

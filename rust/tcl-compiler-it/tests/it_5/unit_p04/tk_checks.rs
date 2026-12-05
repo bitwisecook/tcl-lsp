@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/tk_checks.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/tk_checks.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::state::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::state::Analyser;
 
 fn codes(source: &str, dialect: &str) -> Vec<(String, String)> {
     let mut a = Analyser::new();
@@ -87,7 +87,7 @@ frame .outer.inner
         .expect("Tk recorded as available");
     assert_eq!(
         tk.origin,
-        tcl_compiler::signature_scan::types::PackageRequireOrigin::Provides(
+        tcl_binding::signature_scan::types::PackageRequireOrigin::Provides(
             "myExtension".to_owned()
         )
     );
@@ -119,7 +119,7 @@ fn provides_directive_activates_tk() {
         .expect("Tk recorded as available");
     assert_eq!(
         tk.origin,
-        tcl_compiler::signature_scan::types::PackageRequireOrigin::Directive(
+        tcl_binding::signature_scan::types::PackageRequireOrigin::Directive(
             "myExtension".to_owned()
         )
     );
@@ -163,7 +163,7 @@ fn provides_directive_and_configured_edge_compose() {
         .expect("Tk reached through the two edges");
     assert_eq!(
         tk.origin,
-        tcl_compiler::signature_scan::types::PackageRequireOrigin::Provides("myWidgets".to_owned())
+        tcl_binding::signature_scan::types::PackageRequireOrigin::Provides("myWidgets".to_owned())
     );
 }
 
@@ -176,7 +176,7 @@ fn provides_directive_agrees_across_walk_strategies() {
                    proc build {} {\n\
                    \x20   frame .outer.inner\n\
                    }\n";
-    let codes = |r: &tcl_compiler::analyser::types::AnalysisResult| {
+    let codes = |r: &tcl_diagnostics::analyser::types::AnalysisResult| {
         let mut c: Vec<String> = r.diagnostics.iter().map(|d| d.code.to_string()).collect();
         c.sort();
         c
@@ -269,7 +269,7 @@ proc build {} {
     let per_item = Analyser::new()
         .with_package_provides(provides)
         .analyse_per_item(src, "tcl8.6");
-    let codes = |r: &tcl_compiler::analyser::types::AnalysisResult| {
+    let codes = |r: &tcl_diagnostics::analyser::types::AnalysisResult| {
         let mut c: Vec<String> = r.diagnostics.iter().map(|d| d.code.to_string()).collect();
         c.sort();
         c
@@ -853,7 +853,7 @@ fn per_item_matches_full_for_tk_with_proc() {
                    }\n";
     let full = Analyser::new().analyse(src, "tcl8.6");
     let per_item = Analyser::new().analyse_per_item(src, "tcl8.6");
-    let codes_of = |r: &tcl_compiler::analyser::types::AnalysisResult| {
+    let codes_of = |r: &tcl_diagnostics::analyser::types::AnalysisResult| {
         let mut v: Vec<(String, u32)> = r
             .diagnostics
             .iter()

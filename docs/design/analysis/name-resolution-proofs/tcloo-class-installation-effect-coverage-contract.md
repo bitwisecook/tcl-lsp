@@ -28,11 +28,11 @@ This is a Rust Registry effect/provenance contract. No C Tcl, Jim or BIG-IP exec
 
 ## Consumer bindings
 
-- [rust/tcl-registry/src/commands/tcl/oo_class.rs](../../../../rust/tcl-registry/src/commands/tcl/oo_class.rs), `CLASS_INTERP_EFFECT_COVERAGE`: Selected current handler effects; no Normal or native body grant.
+- [rust/tcl-dialect-tcl/src/oo_class.rs](../../../../rust/tcl-dialect-tcl/src/oo_class.rs), `CLASS_INTERP_EFFECT_COVERAGE`: Selected current handler effects; no Normal or native body grant.
 - [rust/tcl-registry/src/world_effect.rs](../../../../rust/tcl-registry/src/world_effect.rs), `EffectFootprint::from_legacy_with_transition_coverage`: Removes only the covered write source and retains reads and callbacks.
-- [rust/tcl-registry/src/commands/tcl/oo_class.rs](../../../../rust/tcl-registry/src/commands/tcl/oo_class.rs), `commands::tcl::oo_class::tests::class_creation_owns_installation_write_but_keeps_body_and_trace_callbacks` (linked): Checks source-qualified coverage, absent duplicate command-binding writes, retained script/trace callback barriers, and unknown-target widening.
+- [rust/tcl-dialect-tcl/src/oo_class.rs](../../../../rust/tcl-dialect-tcl/src/oo_class.rs), `commands::tcl::oo_class::tests::class_creation_owns_installation_write_but_keeps_body_and_trace_callbacks` (linked): Checks source-qualified coverage, absent duplicate command-binding writes, retained script/trace callback barriers, and unknown-target widening.
 
 ## Evidence
 
-- [rust/tcl-registry/src/commands/tcl/oo_class.rs](../../../../rust/tcl-registry/src/commands/tcl/oo_class.rs)
+- [rust/tcl-dialect-tcl/src/oo_class.rs](../../../../rust/tcl-dialect-tcl/src/oo_class.rs)
 - [rust/tcl-registry/src/world_effect.rs](../../../../rust/tcl-registry/src/world_effect.rs)

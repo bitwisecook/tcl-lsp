@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/literal_object_pool.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/literal_object_pool.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::*;
 
 #[test]
 fn stored_literal_class_closes_effects_without_representation_or_numeric_authority() {
@@ -42,7 +42,7 @@ fn analyse(source: &str, unknown_entry: bool) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
-        owner.commands(),
+        owner.commands().facts(),
         SourceAnalysisOptions {
             unknown_entry,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
@@ -107,11 +107,11 @@ fn actual_empty_pool_preserves_independent_original_class_and_proc_publications(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..Default::default()
         },
     );

@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::sync::Arc;
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::*;
 use tcl_names::origin::ExecutedScriptSource;
 
 #[test]
@@ -27,7 +27,7 @@ fn restored_body_receipts_stay_in_original_namespace_context() {
     let bindings = SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::default(),
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
     );
     let original =
         ExecutedScriptSource::contiguous(Arc::clone(bindings.source_origin().unwrap()), source, 0)
@@ -36,16 +36,16 @@ fn restored_body_receipts_stay_in_original_namespace_context() {
     assert_eq!(proofs.len(), 2);
     assert_ne!(proofs[0].namespace_key, proofs[1].namespace_key);
     for proof in proofs {
-        let mut script = tcl_compiler::ir::Script::new();
+        let mut script = tcl_binding::command_binding::ir::Script::new();
         script.executed_source = Some(Arc::new(original.clone()));
         script.namespace_context = Some(Box::new(proof.namespace_key.clone()));
         assert!(bindings.restore_script_bindings(&mut script));
-        assert_eq!(script.expression_preparations, vec![proof.clone()]);
+        assert_eq!(script.facts.expression_preparations, vec![proof.clone()]);
         let selected = bindings
             .selected_source_in_context(&original, &proof.namespace_key)
             .unwrap();
         assert_eq!(
-            script.implicit_math_invocations,
+            script.facts.implicit_math_invocations,
             selected.implicit_math_invocations_for_script(&original)
         );
         assert_eq!(
@@ -64,7 +64,7 @@ fn native_bindings(source: &str) -> (tcl_vm::Vm, SourceCommandBindings) {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),

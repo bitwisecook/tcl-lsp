@@ -2,8 +2,8 @@
 // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
 //
 // This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU Affero General Public License as published
-// by the Free Software Foundation, either version 3 of the License, or
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 //
 // This program is distributed in the hope that it will be useful,
@@ -23,7 +23,7 @@ fn configuration(db: &TclDatabase) -> AnalyserConfig {
     AnalyserConfig::new(
         db,
         Vec::new(),
-        tcl_compiler::analyser::NonAsciiMode::Default,
+        tcl_diagnostics::analyser::NonAsciiMode::Default,
         Vec::new(),
         None,
         None,

@@ -16,20 +16,20 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_transition_advice/source_procedure.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_transition_advice/source_procedure.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::registry_invocation::source_structure::source_registered_instance_words_at;
+use tcl_binding::registry_invocation::source_structure::source_registered_instance_words_at;
+use tcl_diagnostics::analyser::state::Analyser;
 
 #[test]
 fn source_procedure_calls_retain_actual_horizon_and_unentered_caller_body() {
     crate::install_surfaces();
     let source = "proc target {} {}; proc owner {} {target}; owner; rename target held";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let offset = u32::try_from(source.find("{target}").unwrap() + 1).unwrap();
     let call =
-        tcl_compiler::registry_invocation::source_structure::source_original_procedure_call_at(
+        tcl_binding::registry_invocation::source_structure::source_original_procedure_call_at(
             source, &analysis, offset,
         )
         .expect("actual source call before later rename");
@@ -51,17 +51,17 @@ fn source_procedure_calls_retain_actual_horizon_and_unentered_caller_body() {
     assert_ne!(call.declaration_advice().obligations(), []);
     assert!(analysis.original_completed_command_world().is_none());
     assert!(
-        tcl_compiler::registry_invocation::source_structure::source_original_procedure_call_at(
+        tcl_binding::registry_invocation::source_structure::source_original_procedure_call_at(
             &source.replace("held", "gone"),
             &analysis,
             offset,
         )
         .is_none()
     );
-    let independent = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let independent = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     assert!(call.declaration(&independent).is_none());
     assert!(call.caller_declaration(&independent).is_none());
-    let foreign = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl9.0");
+    let foreign = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl9.0");
     assert!(call.declaration(&foreign).is_none());
 }
 
@@ -80,7 +80,7 @@ fn original_future_procedure_joins_later_current_factory_with_authentic_parent_b
         let body = receipt.source_body().expect("authentic deferred parent");
         assert_eq!(body.original_container().span().start(), offset - 1);
         assert_eq!(receipt.instance().factory().command(), "ttk::treeview");
-        assert!(receipt.obligations().contains(&tcl_compiler::command_binding::SourceCommandTransitionObligation::OriginalProcedureBodyApplicability));
+        assert!(receipt.obligations().contains(&tcl_binding::command_binding::SourceCommandTransitionObligation::OriginalProcedureBodyApplicability));
         assert!(
             source_registered_instance_words_at(
                 &source.replace("bogus", "other"),
@@ -103,12 +103,12 @@ fn original_uncalled_procedure_uses_authentic_final_source_graph_without_call_or
     ] {
         let analysis = Analyser::new().analyse(source, "tcl8.6");
         let offset = u32::try_from(source.find("C new one").unwrap()).unwrap();
-        let call = tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
+        let call = tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
             source, &analysis, offset,
         )
         .expect(source);
         assert!(call.original_source_body().is_some());
-        assert!(call.obligations().contains(&tcl_compiler::command_binding::SourceCommandTransitionObligation::FutureOriginalProcedureSourceApplicability));
+        assert!(call.obligations().contains(&tcl_binding::command_binding::SourceCommandTransitionObligation::FutureOriginalProcedureSourceApplicability));
         assert_eq!(
             call.class_declaration()
                 .source_class(&analysis)
@@ -133,7 +133,7 @@ fn original_uncalled_procedure_uses_authentic_final_source_graph_without_call_or
         let analysis = Analyser::new().analyse(source, "tcl8.6");
         let offset = u32::try_from(source.find("C new one").unwrap()).unwrap();
         assert!(
-            tcl_compiler::registry_invocation::source_structure::source_constructor_call_at(
+            tcl_binding::registry_invocation::source_structure::source_constructor_call_at(
                 source, &analysis, offset
             )
             .is_none(),

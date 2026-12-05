@@ -122,7 +122,7 @@ pub mod cmd_trace;
 pub mod cmd_var;
 pub mod cmd_zlib;
 // The codegen-import ABI: the lowercase `tcl_*` host functions the WASM emitter
-// imports (`rust/tcl-compiler` codegen), distinct from `capi`'s `Tcl_*` surface.
+// imports (`rust/tcl-unit` codegen), distinct from `capi`'s `Tcl_*` surface.
 pub mod codegen_abi;
 pub mod codegen_native;
 mod compile_84;

@@ -29,7 +29,7 @@ fn an_omitted_argument_stops_a_position_being_uniform() {
     let reg = registry();
     let evidence = scan_source_call_sites(
         "proc helper {a {b x}} { return $a }\nhelper 1 two\nhelper 1\n",
-        &reg,
+        reg.facts(),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &known(&["::helper"]),

@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::command_binding::SourceAnalysisOptions;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceCommandBindings;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationMode;
 
@@ -30,7 +30,7 @@ fn analyse(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         config,
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             native_compilation: NativeCompilationContext {
@@ -47,13 +47,13 @@ fn tokens(
     source: &str,
     config: tcl_lexer::LexerConfig,
     offset: u32,
-) -> tcl_compiler::ir::CommandTokens {
+) -> tcl_binding::command_binding::ir::CommandTokens {
     let segments = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
     let segment = segments
         .iter()
         .find(|segment| segment.span.start() == offset)
         .unwrap();
-    tcl_compiler::ir::CommandTokens::from_segmented(
+    tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         segment,
@@ -73,7 +73,7 @@ fn dialects() -> impl Iterator<Item = tcl_native_model::InvocationDialect> {
 fn logical_original_word_geometry_includes_genuine_declaration_vectors() {
     crate::install_surfaces();
     let source = "namespace eval N {variable x FIRST; set x AGAIN; puts $x}\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
     let realm = analysis.retained_command_realm().unwrap();
     let config = analysis.body_lexer_config.unwrap();
     let image = tcl_lexer::SourceImage::document(source);
@@ -106,7 +106,7 @@ fn logical_original_word_geometry_includes_genuine_declaration_vectors() {
 fn logical_receiver_word_geometry_and_write_card_keep_exact_source_currency() {
     crate::install_surfaces();
     let source = "namespace eval N {variable x FIRST; set x AGAIN; puts $x}\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
     let realm = analysis.retained_command_realm().unwrap();
     let image = tcl_lexer::SourceImage::document(source);
     let config = analysis.body_lexer_config.unwrap();
@@ -167,7 +167,7 @@ fn logical_namespace_point_operands_use_independent_original_frame_recipes() {
             Some("N"),
         ),
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
         let bindings = analysis
             .retained_command_realm()
             .unwrap()
@@ -211,7 +211,7 @@ fn logical_namespace_point_operands_use_independent_original_frame_recipes() {
         "oo::class create C {method m {} {namespace eval Target {}}}",
         "set inert {namespace eval Target {}}",
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
         let config = analysis.body_lexer_config.unwrap();
         let start = u32::try_from(source.find("Target").unwrap()).unwrap();
         assert!(
@@ -382,7 +382,7 @@ fn original_retained_span_input_requires_exact_image_config_and_word() {
 fn logical_point_names_keep_original_source_words_and_strict_native_purpose() {
     crate::install_surfaces();
     let source = "namespace eval N {variable x FIRST; set x AGAIN; puts $x}";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
     let realm = analysis.retained_command_realm().unwrap();
     let bindings = realm.source_bindings_ref();
     let config = analysis.body_lexer_config.unwrap();
@@ -432,11 +432,11 @@ fn logical_point_names_keep_original_source_words_and_strict_native_purpose() {
 fn logical_recorded_name_operands_use_the_checked_source_purpose() {
     crate::install_surfaces();
     let source = "proc f {value} {return $value}\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
     let realm = analysis.retained_command_realm().unwrap();
     let binding = realm.invocation_at_source("", 0);
     let mut tokens = tokens(source, analysis.body_lexer_config.unwrap(), 0);
-    tokens.source_binding = Some(binding.clone());
+    tokens.facts.source_binding = Some(binding.clone());
     let input = binding.original_written_name_input(&tokens, 1).unwrap();
     assert_eq!(input.bytes(), b"f");
     assert_eq!(
@@ -497,7 +497,7 @@ fn original_effective_head_keeps_computed_and_expanded_producers() {
         assert_eq!(container.ordinals(), &[0]);
         assert_eq!(
             container.parent_word().span(),
-            tcl_compiler::registry_invocation::original_native_compiler_words(
+            tcl_binding::registry_invocation::original_native_compiler_words(
                 &tcl_lexer::SourceImage::document(source),
                 original.words(),
                 0,

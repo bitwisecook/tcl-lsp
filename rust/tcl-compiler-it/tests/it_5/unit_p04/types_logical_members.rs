@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/types/logical_members.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/types/logical_members.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 mod tests {
 
-    use tcl_compiler::analyser::MemberSide;
+    use tcl_model::class_members::MemberSide;
 
     use tcl_lexer::SourceImage;
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn logical_class_body_word_comes_from_the_actual_definition_script_factory() {
@@ -236,9 +236,9 @@ mod tests {
 mod source_navigation_facet_tests {}
 
 mod logical_relation_navigation_debt_tests {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
-    use tcl_compiler::command_binding::LogicalSourceClassRelationTarget;
+    use tcl_binding::command_binding::LogicalSourceClassRelationTarget;
 
     #[test]
     fn relation_navigation_retains_unknown_prefix_as_conditional_applicability() {
@@ -263,9 +263,9 @@ mod logical_relation_navigation_debt_tests {
 }
 
 mod logical_class_object_source_visibility_tests {
-    use tcl_compiler::analyser::MemberSide;
+    use tcl_model::class_members::MemberSide;
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn direct_class_object_method_source_visibility_uses_the_retained_member_row() {
@@ -304,9 +304,9 @@ mod logical_class_object_source_visibility_tests {
 }
 
 mod unicode_member_insertion_controls {
-    use tcl_compiler::analyser::MemberSide;
+    use tcl_model::class_members::MemberSide;
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn original_unicode_member_names_use_configured_source_construction() {

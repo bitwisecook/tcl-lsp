@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! No library code: `tcl-vm`'s tests that compile Tcl through `tcl-compiler`
+//! No library code: `tcl-vm`'s tests that compile Tcl through `tcl-unit`
 //! and `tcl-codegen` before the VM runs it. Keeping them out of `tcl-vm`'s
 //! own dev-dependencies means a compiler or code-generator edit does not
 //! rebuild `tcl-vm`'s tests.

@@ -55,11 +55,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::ir::CommandTokens;
-use tcl_compiler::registry_invocation::{
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::registry_invocation::{
     EffectiveInvocationWord, effective_invocation_word, invocation_word_with_source,
 };
+use tcl_diagnostics::analyser::state::Analyser;
 use tcl_lexer::{LexerConfig, LineIndex, SourceMap, SourceSegmentationPurpose};
 use tcl_native_model::InvocationDialect;
 use tcl_registry::arg_role::ArgRole;
@@ -548,7 +548,7 @@ impl<'a> Bench<'a> {
     }
 
     /// The actual producer runs once for lexical views and diagnostics alike.
-    fn analysis_result(&self, sample: &str) -> tcl_compiler::analyser::AnalysisResult {
+    fn analysis_result(&self, sample: &str) -> tcl_diagnostics::analyser::AnalysisResult {
         Analyser::new()
             .with_pack_overlay(self.overlay)
             .analyse(sample, self.merged.builtins().dialect())
@@ -559,7 +559,7 @@ impl<'a> Bench<'a> {
     fn source_words(
         &self,
         sample: &str,
-        analysis: &tcl_compiler::analyser::AnalysisResult,
+        analysis: &tcl_diagnostics::analyser::AnalysisResult,
     ) -> Option<Vec<Word>> {
         let input = analysis.resolved_input.as_ref()?;
         let config = input.lexer_config();
@@ -600,7 +600,7 @@ impl<'a> Bench<'a> {
     fn analyse_result_view(
         &self,
         sample: &str,
-        analysis: &tcl_compiler::analyser::AnalysisResult,
+        analysis: &tcl_diagnostics::analyser::AnalysisResult,
     ) -> Value {
         let diagnostics = Self::diagnostics(sample, analysis);
         let Some(words) = self.source_words(sample, analysis) else {
@@ -881,7 +881,7 @@ impl<'a> Bench<'a> {
     /// The pack rides in on [`Analyser::with_pack_overlay`], which is the one
     /// and only way the server, the CLI and the MCP tools read a pack — so a
     /// diagnostic here is a diagnostic there.
-    fn diagnostics(sample: &str, result: &tcl_compiler::analyser::AnalysisResult) -> Vec<Value> {
+    fn diagnostics(sample: &str, result: &tcl_diagnostics::analyser::AnalysisResult) -> Vec<Value> {
         let lines = LineIndex::new(sample);
         let mut out: Vec<Value> = result
             .diagnostics

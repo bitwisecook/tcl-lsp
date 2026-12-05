@@ -10,12 +10,13 @@ name: Performance
 # (the pinned corpus), and it should be re-runnable on its own from the
 # Actions tab without dragging the whole release graph along.
 #
-# Not a gate: the suite reports and warns; it does not fail the build on a
-# slow check. Wall time on a shared runner is not comparable to the
+# The suite is not a gate: it reports and warns; it does not fail the build
+# on a slow check. Wall time on a shared runner is not comparable to the
 # maintainer laptop the committed `results/` were measured on, so a fixed
 # threshold would be arbitrary without an established baseline for this
 # runner. `bench.py --fail-on-failed-check` exists for that and is
-# commented out below.
+# commented out below. The `scan-budget` job is a gate: it budgets CPU-seconds
+# and peak RSS, with only a loose wall-time cap.
 
 on:
   push:
@@ -37,7 +38,8 @@ on:
   # corpus, no build and no network, it takes seconds, and what it catches — a
   # committed SVG that no longer matches the committed results — is a wrong
   # file sitting in the diff under review. Catching that after merge, or at
-  # tag time, is catching it too late.
+  # tag time, is catching it too late. `scan-budget` runs here for the same
+  # reason.
   schedule:
     # Nightly on the default line is the one regular trend sample.  This keeps
     # accumulating even through weeks where nothing touches `rust/`, while
@@ -169,6 +171,39 @@ jobs:
           cat "$RUNNER_TEMP/table.md"
           { echo "## Interpreter instructions per iteration"; echo; cat "$RUNNER_TEMP/table.md"; } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
+
+  # Cold workspace scan budget (#2559). CPU-seconds and peak RSS, unlike wall
+  # time, hold to within a small factor across runners, and the regression this
+  # guards is an order of magnitude and an OOM, so a fixed budget is a real
+  # gate here. The tool stops the server once a budget is certainly exceeded.
+  scan-budget:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Rust
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          toolchain: stable
+          cache-key: perf-scan-budget
+
+      - name: Test the measurement tool
+        working-directory: scripts/perf
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pytest
+          "$RUNNER_TEMP/venv/bin/pytest" -q test_scan_budget.py
+
+      - name: Fetch the Tk 9.0.4 source
+        run: .claude/skills/fetch-tcl-source/fetch_tcl_source.sh tk90
+
+      - name: Build tcl-lsp-server (ci profile)
+        run: cargo build --locked -p tcl-lsp-server --profile ci
+
+      - name: Cold scan of Tk 9.0.4 within budget
+        run: make scan-budget-tk SCAN_BUDGET_SERVER="$GITHUB_WORKSPACE/target/ci/tcl-lsp-server"
 
   split-baseline-build:
     # Item 106a records measurements only; budget enforcement belongs to 106.
@@ -687,7 +722,7 @@ jobs:
           cache: false
       - name: Install cargo-nextest
         timeout-minutes: 3
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: nextest@0.9.152
       - name: Validate revision and record original source
@@ -1115,7 +1150,7 @@ jobs:
           out = Path(os.environ["OUT"])
           root = Path.cwd()
           mounts = (root, Path(os.environ["RUNNER_TEMP"]))
-          packages = ("tcl-lsp-core", "tcl-lsp-db", "tcl-lsp-server")
+          packages = ("tcl-lsp-it", "tcl-lsp-db", "tcl-lsp-server")
           rows: list[Outcome] = [
               {"package": package, "state": "UNREACHED"} for package in packages
           ]
@@ -1758,7 +1793,7 @@ jobs:
       - name: Upload bounded original formatter experiment evidence
         if: always()
         timeout-minutes: 5
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: c84-formatter-original812-${{ github.run_id }}
           path: |
@@ -1804,9 +1839,9 @@ jobs:
           cache: false
       - name: Install original pinned Wasmtime CLI
         timeout-minutes: 5
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
-          tool: wasmtime@50.0.3
+          tool: wasmtime@51.0.0
       - name: Install original pinned wasi-sdk
         timeout-minutes: 10
         env:
@@ -1954,11 +1989,11 @@ jobs:
           build-warnings: deny
           cache: false
       - name: Install original wasm-bindgen CLI
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: wasm-bindgen-cli@0.2.130
       - name: Set up original Node.js host
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
       - name: Run exact original browser make command with bounded capture
@@ -2008,13 +2043,13 @@ jobs:
           build-warnings: deny
           cache: false
       - name: Install original wasmtime CLI
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
-          tool: wasmtime@50.0.3
+          tool: wasmtime@51.0.0
       - name: Install original binaryen dependency
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends binaryen
       - name: Set up original Node.js host
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
       - name: Run exact original wasi make command with bounded capture
@@ -2334,7 +2369,7 @@ jobs:
             candidate/editors/jetbrains/*.gradle*
             candidate/editors/jetbrains/gradle/wrapper/gradle-wrapper.properties
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
 

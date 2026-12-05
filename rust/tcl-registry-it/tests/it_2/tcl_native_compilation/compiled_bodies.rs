@@ -19,6 +19,7 @@
 //! Compiled literal bodies: boolean pruning, expansion, exception ranges and body boundaries.
 
 use super::*;
+use tcl_registry::NativeCompiledBodySelection;
 
 #[test]
 fn expanded_no_body_compilation_is_independent_of_runtime_argv_length() {

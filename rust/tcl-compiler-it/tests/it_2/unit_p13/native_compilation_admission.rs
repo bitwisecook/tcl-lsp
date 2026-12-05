@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/native_compilation_admission.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/native_compilation_admission.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::native_compilation_admission::*;
+use tcl_binding::native_compilation_admission::*;
 
 #[test]
 fn lowered_and_cfg_entries_retain_the_same_compiler_obligation() {
@@ -28,18 +28,22 @@ fn lowered_and_cfg_entries_retain_the_same_compiler_obligation() {
     let registry = tcl_registry::registry::CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.4").unwrap());
     let source = "set flag 0; set before 1; if {$flag} {set}";
-    let direct = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, &registry, false, "tcl8.4",
+    let direct = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        "tcl8.4",
     );
     assert!(
         direct
             .ir_module
             .top_level
+            .facts
             .native_compilation_admission
             .is_none()
     );
     let profile = tcl_dialect::DialectProfile::find("tcl8.4").unwrap();
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
             mode: tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject,
@@ -49,10 +53,10 @@ fn lowered_and_cfg_entries_retain_the_same_compiler_obligation() {
         },
         ..Default::default()
     };
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_source_entry(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_source_entry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: &registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             dialect: Some(profile),
@@ -64,6 +68,7 @@ fn lowered_and_cfg_entries_retain_the_same_compiler_obligation() {
     let admission = unit
         .ir_module
         .top_level
+        .facts
         .native_compilation_admission
         .as_ref()
         .expect("C8.4 rejects unreachable bad set at chunk entry");
@@ -75,6 +80,7 @@ fn lowered_and_cfg_entries_retain_the_same_compiler_obligation() {
     let retained = unit
         .top_level
         .cfg
+        .facts
         .native_compilation_admission
         .as_ref()
         .unwrap();
@@ -84,7 +90,7 @@ fn lowered_and_cfg_entries_retain_the_same_compiler_obligation() {
         retained.failure.as_ref().unwrap().dependencies
     );
     let mut legacy = unit.ir_module.top_level.clone();
-    legacy.native_compilation_admission = None;
+    legacy.facts.native_compilation_admission = None;
     assert_eq!(
         script_admission_plan(&legacy, NativeCompilationAdmissionScope::Script),
         NativeCompilationAdmissionPlan::RefuseMissingSource

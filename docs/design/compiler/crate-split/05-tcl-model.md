@@ -15,6 +15,13 @@ it: the IR's module records name `ResolvedAnalysisInput` and `ClassDef`
 (`ir/definition_script.rs`, `ir/module.rs`). Step 7's item 250 defines its
 body-report trait over these types.
 
+**State, 3 December 2026: built.** 249, 275, 276 and 277 are built:
+`rust/tcl-model` holds the result lattices, the analysis inputs, the
+generic `ProcDef<R>` and `ClassDef<R>` with their records, the side-effect
+and analysis-result records, the plain scope and namespace records, and the
+one `Diagnostic` with its `Producer`, `Category`, `CodeFix` and `FixSafety`.
+See *As built* below.
+
 ## Problem
 
 Binding names the analyser for its inputs and facts. The scanner (test files
@@ -173,7 +180,7 @@ classDiagram
   (`registry_invocation/handler_invocation.rs`) then name `tcl-model`.
 - **`SideEffectTarget` does not move: 276 deletes it.** It mirrors the
   registry core's enum (`tcl-registry/src/side_effects.rs:24-27`: "Variant
-  names match the consumer's `tcl_compiler::side_effects::SideEffectTarget`"),
+  names match the consumer's `tcl_analysis::side_effects::SideEffectTarget`"),
   which has every compiler variant plus `Process` and `ChannelIo`; the
   compiler copy imports it as `RegistryTarget` and maps it one-to-one in
   `lift_registry_target` (`tcl-compiler/src/side_effects.rs:1149`). The
@@ -432,3 +439,144 @@ which move the producers.
 
 - **O2 (compiler side):** `DocumentFacts` in `tcl-model`, added by 289; `AnalysisResult` projects into it; `tcl-semantic` implements it (D-C).
 - **M9:** `SideEffectTarget` is deleted, not moved; `tcl-model` names the registry core's.
+
+## As built
+
+### 249 (3 December 2026)
+
+`rust/tcl-model` has two modules, `bounded_set` and `completion`, moved
+unchanged with their nine unit tests. Its dependencies are `tcl-core-types`
+and the registry core (the completion descriptors); the design's other
+dependencies arrive with the types that need them. The root re-export
+(`tcl_compiler::{CompletionCodeLattice, CompletionObligations,
+MAX_EXACT_COMPLETION_CODES}`) is deleted, not moved, and `retired_api_gate`
+rejects the old paths. `crate-layer` holds `tcl-model` to the foundation
+owners plus `tcl-source`, `tcl-names` and `tcl-values`, and `deny.toml`
+allows only `tcl-compiler` to depend on it so far. `types.rs` stays with
+`type_infer`, as designed. The release-build measurements are CI-only and
+were not taken.
+
+### 275 (3 December 2026)
+
+The analysis inputs are in `tcl_model::input` (`ResolvedAnalysisInput`,
+`EntryProcedureFrame`, `TrustedSourceModuleLoader`,
+`OriginalAnalyserSourceSettings`), with the class-factory records in
+`tcl_model::class_factories` because the settings name them. The settings'
+`capture` and `apply` read the analyser's private state, so they stay in the
+compiler as functions, and the settings' fields are public.
+`tcl_model::procedure` holds `ParamDef`, the count projection, the
+parameter-use records and `ProcDef<R: Receipts>`. `tcl_model::class_def`
+holds `ClassDef<R: ClassReceipts>` with its merge and the metaclass and
+name-provenance enums; `tcl_model::class_members` holds `MethodDef<R>`,
+`ObjectMethodDef<R>`, `PropertyDef`, `MemberSide`, the retraction, rename
+and abort records and the member keys. Binding's `BindingReceipts`
+implements the traits, and the analyser's `types` module names the aliases
+(`ProcDef`, `ClassDef`, `MethodDef`, `ObjectMethodDef`), so consumers'
+paths and struct literals are unchanged. The ledger ranks `analyser::types`
+with `tcl-model`, so binding's references through those aliases are not
+back-edges; `ObjectMemberState` and the counted-class records stay in the
+compiler, because they hold binding and `registry_invocation` types.
+
+The receipt traits depart from the design:
+
+```rust
+pub trait Receipts: 'static + Clone + Debug + PartialEq + Eq {
+    type Command: SourceCommandReceipt + Clone + Debug + PartialEq + Eq + Hash; // SignatureSourceCommand
+    type FormalCount: FormalCountReceipt + Clone + Debug + PartialEq + Eq;    // SourceFormalCount
+    type Lookup: Clone + Debug + PartialEq + Eq;                              // SignatureSourceLookup
+}
+pub trait ClassReceipts: Receipts {
+    type MemberLedger: ClassLedger;        // the analyser's four original-source ledgers
+    type SpecialMemberLedger: ClassLedger;
+    type PropertyLedger: ClassLedger;
+    type RelationLedger: ClassLedger;
+}
+pub trait ClassLedger: Default + Clone + Debug + PartialEq + Eq {
+    fn absorb(&mut self, other: &Self, other_ran_second: bool);
+}
+```
+
+`ProcDef` holds no `SignatureSourceNameInput` at this base, so there is no
+`NameInput` yet; it joins with 276's `DefinedSymbol`. The two types the
+design lists as receipt-free, `SignatureSourceCommand` and
+`SourceFormalCount`, have inherent methods over binding
+(`formal_topology`, `registry_invocation`), so they stay in binding as
+receipts behind small read traits. `ClassDef`'s four source ledgers name
+binding, `registry_invocation` and `AnalysisResult`, and `ClassDef` reads
+them only to merge two records, so they are associated types of a
+sub-trait that `ProcDef` and `MethodDef` do not need. The marker's
+supertraits let the generic records derive `Clone`, `Debug` and equality.
+`module-layers.tsv` still maps `signature_scan::scope::SignatureSourceCommand`
+to `tcl-model`; that row goes with step 8's binding rows.
+
+### 276 (3 December 2026)
+
+`tcl_model::side_effects` holds `StorageType`, `StorageScope`,
+`ConnectionSide`, `EffectRegion` with `target_to_region`, `SideEffect`,
+`CommandSideEffects` and `CalleeSummary`, over the registry core's
+`SideEffectTarget`; the compiler's copy is deleted, and the classifier
+reads `Process` as `Unknown` and `ChannelIo` as `FileIo`, as before. The
+classification algorithms stay in `side_effects.rs` for step 10.
+`tcl_model::analyses` is `analyses.rs`, moved whole.
+`tcl_model::declaration_records` holds the namespace import, forget and
+export records and `SignaturePackagePrefer`; `tcl_model::scope` holds
+`ScopeKind`, `VarDef` and `DefinedSymbol<R>`, for which `Receipts` gained
+`NameInput`.
+
+Two departures. `Scope` stays in the analyser: besides `ProcDef` and
+`ClassDef` it holds the analyser's lexical and interpreter-source receipts
+and crate-private walk state, which item 250's body report separates. The
+package require, provide and ifneeded records stay too: they hold
+`SourcePackageName` and `SignatureSourceNameInput` receipts, and
+`SignaturePackageRequire` has an inherent `impl` over binding, so they wait
+for a package-name receipt. The registry's `Knowledge` and
+`tcl-core-types`' `Knowledge` still share a name until item 261.
+
+### 277 (3 December 2026)
+
+`CodeFix` and `FixSafety` moved unchanged to `tcl_model::diagnostic`, with
+no re-export; the analyser and the compiler checks name them there.
+
+`tcl_model::diagnostic::Diagnostic` is the design's shape: `code`, `span`,
+`severity`, `message`, `fixes` and `producer`, deriving `Hash`. `Producer`
+moved from `tcl-lsp-core`'s diagnostic policy whole (`Analyser`,
+`CompilerCheck(Category)`, `Optimiser`, `SourceStyle`, `SourceDecode`,
+`SslicTcl`, `Xc`, `BigipModel`), because the merged type names it; its
+wire spellings are unchanged, and every compiler check still reads
+`compiler-check`. `Category` is closed: `Sccp`, `Gvn`, `Shimmer`, `Taint`
+and `Irules`, the strings the checks used.
+
+`tcl_compiler::issued::Issued<E> { diagnostic, evidence }` reads as its
+`Diagnostic` through `Deref`, so field reads such as `.code` and `.span`
+did not change; it is ranked `tcl-diagnostics` in the module-layer ledger.
+Three departures from the design above:
+
+1. The evidence is typed per producer, not one `Evidence` enum: the
+   analyser's `Diagnostic` is `Issued<AnalyserEvidence>` (`subject`,
+   `signed_data_group_comparison`) and the checks' is `Issued<CheckEvidence>`
+   (`payload`, `source_context`). `FindingData::Analyser` and
+   `FindingData::CompilerCheck` each hold their own `Issued`, so no consumer
+   matches on a variant its producer cannot issue.
+2. `Finding`'s single conversion is generic,
+   `impl<E: IssuerEvidence + Clone> From<Issued<E>> for Finding`, where
+   `IssuerEvidence` picks the `FindingData` variant. The policy's `Fix` gave
+   way to `CodeFix`. The old `Producer` and `Fix` paths are retired.
+3. W201 keeps two same-span review fixes, the check's own "Rewrite with
+   `file join`" and the replacement fix, not the one the *After* example
+   shows. That is what `Finding` reported before 277; a check's
+   `replacement` now becomes its last fix when the check issues it, titled
+   with the message and `RequiresReview`, as `Finding` made it.
+
+The golden diff (`scripts/dev/diagnostic-goldens.py`, with
+`scripts/dev/test_diagnostic_goldens.py` as the test that fails on an
+unlisted line) compared base `ca9be836aa` with the 277 tree over the 822
+corpus files: the CLI (5,155 lines) and MCP (9,956 lines) captures are
+byte-identical, and the LSP capture (1,644 lines) is too once the 46 rows its
+shared per-row server made history-dependent are rerun with a fresh server
+each (item 562). Two changes to the capture plan above: MCP starts a server
+per file, because a server's source-advice tokens and interned names count
+across calls, and the LSP runs a server per corpus row, because one rooted at
+`oo-dispatch-probe` ran out of memory in its scan. `tcl diag --dialect jim` panics on five corpus
+files at base and after (item 560), so the script forces `jim` over the Jim
+rows only. The item-277 handover has the checks and the run details.
+

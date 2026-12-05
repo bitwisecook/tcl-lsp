@@ -28,9 +28,9 @@ No native interpreter executes this compiler-carrier contract.
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/command_binding/compiled_invocation.rs](../../../../rust/tcl-compiler/src/command_binding/compiled_invocation.rs), `select_invocation`: Join current original-head currency with independent chunk compiler selection; unresolved runtime occupancy supplies no stable handler.
-- [rust/tcl-compiler/src/command_binding/compiled_invocation.rs](../../../../rust/tcl-compiler/src/command_binding/compiled_invocation.rs), `command_binding::compiled_invocation::tests::original_chunk_compiler_selection_survives_unknown_runtime_occupancy` (linked): Across the five authored Tcl compilation dialects, unknown runtime occupancy removes stable_handler while a genuine BytecodeObject chunk retains its original selection; Unknown compilation cannot acquire executable admission. No native or Rust pass is inferred from this binding.
+- [rust/tcl-binding/src/command_binding/compiled_invocation.rs](../../../../rust/tcl-binding/src/command_binding/compiled_invocation.rs), `select_invocation`: Join current original-head currency with independent chunk compiler selection; unresolved runtime occupancy supplies no stable handler.
+- [rust/tcl-binding/src/command_binding/compiled_invocation.rs](../../../../rust/tcl-binding/src/command_binding/compiled_invocation.rs), `command_binding::compiled_invocation::tests::original_chunk_compiler_selection_survives_unknown_runtime_occupancy` (linked): Across the five authored Tcl compilation dialects, unknown runtime occupancy removes stable_handler while a genuine BytecodeObject chunk retains its original selection; Unknown compilation cannot acquire executable admission. No native or Rust pass is inferred from this binding.
 
 ## Evidence
 
-- [rust/tcl-compiler/src/command_binding/compiled_invocation.rs](../../../../rust/tcl-compiler/src/command_binding/compiled_invocation.rs)
+- [rust/tcl-binding/src/command_binding/compiled_invocation.rs](../../../../rust/tcl-binding/src/command_binding/compiled_invocation.rs)

@@ -23,7 +23,7 @@ use super::*;
 /// The value-transfer design's executable example, whose one home is
 /// the compiler's test fixtures.
 const TENANT_PACK: &str =
-    include_str!("../../../tcl-compiler/tests/fixtures/value_transfers/tenant.tclspec");
+    include_str!("../../../tcl-unit/tests/fixtures/value_transfers/tenant.tclspec");
 
 /// The example's three spellings: its own name, the rename, and the
 /// subcommand form whose operand sits one word later.

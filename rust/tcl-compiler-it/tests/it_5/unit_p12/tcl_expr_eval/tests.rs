@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::tcl_expr_eval::*;
+use tcl_values::expr::*;
 
 #[test]
 fn string_ordering_uses_selected_native_units_and_jim_equality_uses_bytes() {
@@ -32,7 +32,7 @@ fn string_ordering_uses_selected_native_units_and_jim_equality_uses_bytes() {
         let registry = supplied.commands();
         let selected = registry.profile().unwrap();
         let policy = FoldPolicy::for_retained_entry(
-            registry,
+            registry.facts(),
             Some(tcl_native_model::InvocationDialect::of_profile(selected)),
             &tcl_lexer::LexerConfig::from_grammar(selected.grammar),
         );

@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/state/tests/recorded_aliases_and_patterns.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/state/tests/recorded_aliases_and_patterns.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 // -- tcllib `<NS>::import <ALIAS>` wrapper detection
 
@@ -250,7 +250,7 @@ fn analyse_switch_without_regexp_records_nothing() {
         .collect();
     assert_eq!(
         switch_pats,
-        [] as [&tcl_compiler::analyser::types::RegexPattern; 0]
+        [] as [&tcl_binding::declarations::RegexPattern; 0]
     );
 }
 
@@ -309,7 +309,7 @@ fn analyse_regex_var_unresolved_records_nothing() {
     let r = a.analyse("regexp $p $line\n", "tcl");
     assert_eq!(
         r.regex_patterns,
-        [] as [tcl_compiler::analyser::types::RegexPattern; 0]
+        [] as [tcl_binding::declarations::RegexPattern; 0]
     );
 }
 

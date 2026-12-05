@@ -19,8 +19,8 @@
 //! SSA type-inference (type-propagation) integration tests.
 //!
 //! Types are keyed by `(name, version)`: the per-function
-//! [`tcl_compiler::compilation_unit::FunctionUnit`] on a
-//! [`tcl_compiler::compilation_unit::CompilationUnit`], whose `types` field is a
+//! [`tcl_unit::compilation_unit::FunctionUnit`] on a
+//! [`tcl_unit::compilation_unit::CompilationUnit`], whose `types` field is a
 //! `HashMap<ValueKey, TypeLattice>` with `ValueKey = (Symbol, Version)`. A
 //! symbol resolves to its display name via `fu.ssa.var_name(sym)`.
 //!
@@ -46,9 +46,9 @@ use body_identity::fixture_id;
 
 use std::collections::HashMap;
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::types::{TclType, TypeKind, TypeLattice};
+use tcl_model::types::{TclType, TypeKind, TypeLattice};
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// All `(version -> TypeLattice)` entries inferred for variable `var` in the
 /// function `qname` (`"::top"` for the top-level script) of `src`.
@@ -61,7 +61,7 @@ fn var_types(src: &str, qname: &str, var: &str) -> HashMap<u32, TypeLattice> {
 /// [`var_types`] under the release `profile` names.
 fn var_types_under(profile: &str, src: &str, qname: &str, var: &str) -> HashMap<u32, TypeLattice> {
     let registry = static_context_for(profile).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     var_types_in_unit(&cu, qname, var)
 }
 
@@ -120,8 +120,12 @@ fn literal_scalar_types() {
     // Without an explicit dialect this standalone fixture leaves `set` opaque.
     let var_type = |src: &str, var: &str| {
         let registry = static_context_for("tcl8.6").commands();
-        let cu =
-            CompilationUnit::build_for_profile(src, registry, false, registry.profile().unwrap());
+        let cu = CompilationUnit::build_for_profile(
+            src,
+            registry.facts(),
+            false,
+            registry.profile().unwrap(),
+        );
         var_types_in_unit(&cu, "::top", var)
             .into_iter()
             .max_by_key(|(version, _)| *version)
@@ -916,7 +920,7 @@ proc wire_namespace_vars {} {
 }
 ";
     let registry = static_context_for("tcl8.6").commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     // The proc unit exists and carries a (possibly empty) type map.
     let fu = cu
         .procedures

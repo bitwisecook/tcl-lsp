@@ -19,7 +19,7 @@
 //! `uses_of` and the classification of each read as substituted or quoted, including opaque `switch` arms.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
 #[test]
 fn uses_of_assign_const() {
@@ -33,7 +33,7 @@ fn uses_of_assign_const() {
         value: "1".into(),
         value_span: None,
     };
-    let uses = uses_of(&stmt, &mut scanner, &reg);
+    let uses = uses_of(&stmt, &mut scanner, reg.facts());
     assert_eq!(uses.len(), 0, "constant assignment reads nothing");
 }
 
@@ -55,7 +55,7 @@ fn uses_of_assign_value_with_var() {
         value_needs_backsubst: false,
         tokens: None,
     };
-    let uses = uses_of(&stmt, &mut scanner, &reg);
+    let uses = uses_of(&stmt, &mut scanner, reg.facts());
     assert!(uses.contains(&"x".to_string()), "should read $x");
     assert!(
         !uses.contains(&"y".to_string()),
@@ -76,7 +76,7 @@ fn uses_of_incr() {
         amount_braced: false,
         safe_on_uninit: false,
     };
-    let uses = uses_of(&stmt, &mut scanner, &reg);
+    let uses = uses_of(&stmt, &mut scanner, reg.facts());
     // incr reads and writes — reads_own_def
     assert!(uses.contains(&"i".to_string()), "incr reads the variable");
 }
@@ -96,7 +96,7 @@ fn uses_of_return_with_value() {
         command_binding: None,
         braced: false,
     };
-    let uses = uses_of(&stmt, &mut scanner, &reg);
+    let uses = uses_of(&stmt, &mut scanner, reg.facts());
     assert!(uses.contains(&"result".to_string()));
 }
 
@@ -109,7 +109,7 @@ fn uses_of_expr_eval() {
         span: Span::new(0, 20),
         command_binding: tcl_runtime_api::CommandBindingIdentity::new("expr", "expr"),
         expr: ExprNode::Binary {
-            op: tcl_compiler::expr_ast::BinOp::Add,
+            op: tcl_expr::ast::BinOp::Add,
             left: Box::new(ExprNode::Var {
                 text: "$a".into(),
                 name: "a".into(),
@@ -125,7 +125,7 @@ fn uses_of_expr_eval() {
         },
         expr_base: None,
     };
-    let uses = uses_of(&stmt, &mut scanner, &reg);
+    let uses = uses_of(&stmt, &mut scanner, reg.facts());
     assert!(uses.contains(&"a".to_string()));
     assert!(uses.contains(&"b".to_string()));
 }
@@ -141,7 +141,7 @@ fn call_with_words(command: &str, args: &[&str]) -> Statement {
         .collect::<Vec<_>>()
         .join(" ");
     let segment = tcl_source::segment::segment_commands(&source).remove(0);
-    let tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(&source),
         tcl_lexer::LexerConfig::default(),
         &segment,
@@ -162,7 +162,7 @@ fn call_with_words(command: &str, args: &[&str]) -> Statement {
 
 fn classify(stmt: &Statement, reg: &CommandRegistry, name: &str) -> Option<UseClass> {
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
-    uses_of_classified(stmt, &mut scanner, reg)
+    uses_of_classified(stmt, &mut scanner, reg.facts())
         .into_iter()
         .find(|(n, _)| n == name)
         .map(|(_, class)| class)
@@ -259,7 +259,7 @@ fn source_ownership_classification_uses_the_retained_lexical_config() {
         let statement = call_with_words("wrapper", &[body]);
         for (config, expected) in [(tcl, tcl_class), (jim, jim_class)] {
             let mut scanner = VarReferenceScanner::with_config(VarScanOptions::default(), config);
-            let class = uses_of_classified(&statement, &mut scanner, &registry)
+            let class = uses_of_classified(&statement, &mut scanner, registry.facts())
                 .into_iter()
                 .find(|(name, _)| name == "x")
                 .map(|(_, class)| class);
@@ -283,7 +283,7 @@ fn nested_source_expression_roles_use_the_retained_lexical_config() {
         // Jim's actual head is `expr` followed by a vertical-tab byte.
         // Registry source roles cannot replace that head with `expr`.
         let mut scanner = VarReferenceScanner::with_config(VarScanOptions::default(), config);
-        let names = uses_of_classified(&statement, &mut scanner, &registry);
+        let names = uses_of_classified(&statement, &mut scanner, registry.facts());
         assert_eq!(
             names
                 .iter()
@@ -325,7 +325,11 @@ fn uses_of_classified_braced_return_value_is_quoted() {
 
 /// Build a one-arm opaque `switch` around `body`, with `pattern` as the
 /// arm's pattern and the canonical braced arm block.
-fn opaque_switch(subject: &str, pattern: &str, body: tcl_compiler::ir::Script) -> Statement {
+fn opaque_switch(
+    subject: &str,
+    pattern: &str,
+    body: tcl_binding::command_binding::ir::Script,
+) -> Statement {
     Statement::Switch {
         subject_braced: false,
         raw_arg_braced: Vec::new(),
@@ -334,7 +338,7 @@ fn opaque_switch(subject: &str, pattern: &str, body: tcl_compiler::ir::Script) -
         span: Span::new(0, 40),
         subject: subject.into(),
         subject_span: Span::new(0, 1),
-        arms: vec![tcl_compiler::ir::SwitchArm {
+        arms: vec![tcl_binding::command_binding::ir::SwitchArm {
             pattern: pattern.into(),
             pattern_braced: true,
             pattern_span: Span::new(0, 1),
@@ -344,7 +348,7 @@ fn opaque_switch(subject: &str, pattern: &str, body: tcl_compiler::ir::Script) -
         }],
         default_body: None,
         default_span: None,
-        mode: tcl_compiler::ir::SwitchMode::Glob,
+        mode: tcl_binding::command_binding::ir::SwitchMode::Glob,
         nocase: false,
         raw_args: Vec::new(),
         patterns_braced: true,
@@ -361,7 +365,7 @@ fn uses_of_classified_opaque_switch_arm_braced_data_word_is_quoted() {
     crate::install_surfaces();
     let reg = default_registry()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let mut body = tcl_compiler::ir::Script::new();
+    let mut body = tcl_binding::command_binding::ir::Script::new();
     body.statements.push(call_with_words("puts", &["{$y}"]));
     let stmt = opaque_switch("$z", "a*", body);
     assert_eq!(classify(&stmt, &reg, "y"), Some(UseClass::Quoted));
@@ -375,7 +379,7 @@ fn uses_of_classified_opaque_switch_arm_braced_data_word_is_quoted() {
 fn uses_of_classified_opaque_switch_arm_unbraced_word_is_substituted() {
     crate::install_surfaces();
     let reg = default_registry();
-    let mut body = tcl_compiler::ir::Script::new();
+    let mut body = tcl_binding::command_binding::ir::Script::new();
     body.statements.push(call_with_words("puts", &["$y"]));
     let stmt = opaque_switch("$z", "a*", body);
     assert_eq!(classify(&stmt, &reg, "y"), Some(UseClass::Substituted));
@@ -389,15 +393,15 @@ fn uses_of_classified_opaque_switch_arm_unbraced_word_is_substituted() {
 fn uses_of_classified_opaque_switch_arm_braced_foreach_list_is_quoted() {
     crate::install_surfaces();
     let reg = default_registry();
-    let mut body = tcl_compiler::ir::Script::new();
+    let mut body = tcl_binding::command_binding::ir::Script::new();
     body.statements.push(Statement::Foreach {
         span: Span::new(0, 20),
-        iterators: vec![tcl_compiler::ir::ForeachIterator {
+        iterators: vec![tcl_binding::command_binding::ir::ForeachIterator {
             vars: vec!["n".into()],
             list_arg: "a $y c".into(),
             list_braced: true,
         }],
-        body: tcl_compiler::ir::Script::new(),
+        body: tcl_binding::command_binding::ir::Script::new(),
         body_span: Span::new(0, 1),
         is_lmap: false,
         raw_args: Vec::new(),
@@ -415,15 +419,15 @@ fn uses_of_classified_opaque_switch_arm_braced_foreach_list_is_quoted() {
 fn uses_of_classified_opaque_switch_arm_substituted_foreach_list_is_substituted() {
     crate::install_surfaces();
     let reg = default_registry();
-    let mut body = tcl_compiler::ir::Script::new();
+    let mut body = tcl_binding::command_binding::ir::Script::new();
     body.statements.push(Statement::Foreach {
         span: Span::new(0, 20),
-        iterators: vec![tcl_compiler::ir::ForeachIterator {
+        iterators: vec![tcl_binding::command_binding::ir::ForeachIterator {
             vars: vec!["n".into()],
             list_arg: "a $y c".into(),
             list_braced: false,
         }],
-        body: tcl_compiler::ir::Script::new(),
+        body: tcl_binding::command_binding::ir::Script::new(),
         body_span: Span::new(0, 1),
         is_lmap: false,
         raw_args: Vec::new(),
@@ -441,9 +445,9 @@ fn uses_of_classified_opaque_switch_arm_substituted_foreach_list_is_substituted(
 fn uses_of_classified_switch_pattern_class_follows_patterns_braced() {
     crate::install_surfaces();
     let reg = default_registry();
-    let braced = opaque_switch("$z", "$p*", tcl_compiler::ir::Script::new());
+    let braced = opaque_switch("$z", "$p*", tcl_binding::command_binding::ir::Script::new());
     assert_eq!(classify(&braced, &reg, "p"), Some(UseClass::Quoted));
-    let mut worded = opaque_switch("$z", "$p*", tcl_compiler::ir::Script::new());
+    let mut worded = opaque_switch("$z", "$p*", tcl_binding::command_binding::ir::Script::new());
     if let Statement::Switch {
         patterns_braced, ..
     } = &mut worded

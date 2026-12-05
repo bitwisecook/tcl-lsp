@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/usage/configured_w104_destination_controls.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/usage/configured_w104_destination_controls.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 #[test]
 fn original_append_uses_conditional_stock_destination_and_configured_words() {
     crate::install_surfaces();
@@ -43,7 +43,7 @@ fn original_append_uses_conditional_stock_destination_and_configured_words() {
         };
         let mut config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
         config.strict_quoting = !config.strict_quoting;
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry(),
@@ -61,9 +61,6 @@ fn original_append_uses_conditional_stock_destination_and_configured_words() {
             panic!("original phase-preserving proposal")
         };
         assert_eq!(fix.new_text, "lappend items $item");
-        assert_eq!(
-            fix.safety,
-            tcl_compiler::irules_checks::FixSafety::RequiresReview
-        );
+        assert_eq!(fix.safety, tcl_model::diagnostic::FixSafety::RequiresReview);
     }
 }

@@ -733,19 +733,17 @@ fn tk_preview_fingerprints_the_editors_raw_line_endings() {
     );
 }
 
-/// Commands advertised in `executeCommandProvider` that every conforming backend
-/// must expose.
-const CORE_COMMANDS: &[&str] = &[
-    "tcl-lsp.optimiseDocument",
+const ADVERTISED_COMMANDS: &[&str] = &[
     "tcl-lsp.minifyDocument",
-    "tcl-lsp.fixAllSafeIssues",
-    "tcl-lsp.getEffectiveConfig",
-    "tcl-lsp.listSubcommands",
+    "tcl-lsp.captureDocumentSourceContext",
+    "tcl-lsp.validateDocumentSourceContext",
+    "tcl-lsp.validateDocumentTransform",
+    "tcl-lsp.optimiseDocument",
+    "tcl-lsp.unminifyError",
     "tcl-lsp.describeIruleEvent",
     "tcl-lsp.describeIruleCommand",
     "tcl-lsp.listIruleEvents",
     "tcl-lsp.diagramData",
-    "tcl-lsp.tkPreview",
     "tcl-lsp.xcTranslate",
     "tcl-lsp.xcTranslateDocument",
     "tcl-lsp.listRules",
@@ -755,32 +753,50 @@ const CORE_COMMANDS: &[&str] = &[
     "tcl-lsp.bigipCleanup",
     "tcl-lsp.minimizeDiagnostic",
     "tcl-lsp.renamePartition",
+    "tcl-lsp.currentDiagnostics",
+    "tcl-lsp.validateDiagnosticPublication",
+    "tcl-lsp.proposalDiagnostics",
+    "tcl-lsp.getEffectiveConfig",
+    "tcl-lsp.fixAllSafeIssues",
+    "tcl-lsp.listSubcommands",
+    "tcl-lsp.insertPackageRequire",
+    "tcl-lsp.listKnownPackages",
+    "tcl-lsp.suggestPackagesForSymbol",
+    "tcl-lsp.exportConfig",
+    "tcl-lsp.listTclInstallations",
+    "tcl-lsp.listDialects",
+    "tcl-lsp.setDialect",
+    "tcl-lsp.setSessionDialectOverride",
+    "tcl-lsp.setDocumentDialectOverride",
+    "tcl-lsp.studioSource",
+    "tcl-lsp.compilerExplorer",
+    "tcl-lsp.compilerExplorerView",
+    "tcl-lsp.tkPreview",
+    "tcl-lsp.ilxReferences",
 ];
 
 #[test]
 fn core_commands_are_advertised() {
     let lsp = Lsp::tcl();
-    let advertised: std::collections::BTreeSet<String> = lsp
-        .initialize_result()
-        .get("capabilities")
-        .and_then(|c| c.get("executeCommandProvider"))
-        .and_then(|p| p.get("commands"))
-        .and_then(Value::as_array)
-        .map_or_default(|a| {
-            a.iter()
-                .filter_map(Value::as_str)
-                .map(str::to_owned)
-                .collect()
-        });
-    let missing: Vec<&str> = CORE_COMMANDS
-        .iter()
-        .copied()
-        .filter(|c| !advertised.contains(*c))
-        .collect();
-    assert!(
-        missing.is_empty(),
-        "executeCommandProvider missing core commands: {missing:?}"
-    );
+    let commands = &lsp.initialize_result()["capabilities"]["executeCommandProvider"]["commands"];
+    assert_eq!(commands, &json!(ADVERTISED_COMMANDS));
+}
+
+#[test]
+fn unsupported_execute_command_names_return_null() {
+    let mut lsp = Lsp::tcl();
+    for command in [
+        "tcl-lsp.showReferences",
+        "tcl-lsp.searchHelp",
+        "tcl-lsp.listIRuleEvents",
+    ] {
+        let response = lsp.request_response(
+            "workspace/executeCommand",
+            json!({ "command": command, "arguments": [] }),
+            std::time::Duration::from_secs(10),
+        );
+        assert_eq!(response.get("result"), Some(&Value::Null), "{response}");
+    }
 }
 
 #[test]
@@ -816,7 +832,7 @@ fn minify_compact_reports_naming_refusal_and_preserves_result() {
             .any(|refusal| refusal["code"] == "missing-alpha-rename-contract")
     );
     let encoded = result["symbolMap"].as_str().expect("lossless symbol map");
-    let symbol_map = tcl_lsp_core::minify::SymbolMap::parse_structured(encoded)
+    let symbol_map = tcl_ide_format::minify::SymbolMap::parse_structured(encoded)
         .expect("valid complete lossless symbol map");
     assert_eq!(
         symbol_map.format(),

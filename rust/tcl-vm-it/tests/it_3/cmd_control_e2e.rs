@@ -21,7 +21,7 @@
 //! runtime fallbacks (`cmd_control.rs`), and `switch`'s runtime path
 //! (`cmd_switch.rs`).
 //!
-//! Each test compiles real Tcl via `tcl-compiler` and runs it through `tcl-vm`,
+//! Each test compiles real Tcl via `tcl-unit` and runs it through `tcl-vm`,
 //! asserting the observable behaviour (result value, captured `puts` output, or
 //! caught error message). Every expected value is the output of real `tclsh`
 //! (8.6 and 9.0, which agree on all of these) — differential testing with tclsh
@@ -41,15 +41,15 @@ use std::io::Write;
 use std::rc::Rc;
 
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::cfg_builder::build_cfg_codegen;
+use tcl_compile::compile_service::BytecodeCompileService;
+use tcl_lowering::cfg_builder::build_cfg_codegen;
 // Compile the way the real VM runtime does (`tcl-vm-cli`): the bytecode lowering
 // turns constructs the backend can't compile correctly — a literal `try` with
 // handlers, nested complex `foreach`/`lmap` — into runtime-command barriers,
 // where the analysis-oriented `lower_to_ir` would instead emit `beginCatch`
 // exception ranges the VM does not implement. Using the analysis lowering here
 // would test bytecode the VM never actually runs.
-use tcl_compiler::lowering::lower_to_ir_for_bytecode as lower_to_ir;
+use tcl_lowering::lowering::lower_to_ir_for_bytecode as lower_to_ir;
 use tcl_registry::CommandRegistry;
 use tcl_runtime_api::{CompileError, CompileService, ScriptCommandPlan};
 
@@ -220,9 +220,9 @@ impl CompileService for PlainRuntimeCompiler {
 
 fn run_with_plain_runtime_compiler(src: &str) -> (bool, String, String) {
     let registry = CommandRegistry::build_default();
-    let ir = lower_to_ir(src, &registry);
+    let ir = lower_to_ir(src, registry.facts());
     let cfg = build_cfg_codegen(&ir, false);
-    let asm = codegen_module(&cfg, &ir, &registry).expect("original source namespace");
+    let asm = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
 
     let buf = Rc::new(RefCell::new(Vec::new()));
     let mut vm = tcl_vm::test_support::native_vm_with_output(Box::new(Capture(Rc::clone(&buf))));

@@ -41,7 +41,7 @@ fn hypothetical_lookup_does_not_inherit_a_different_selected_operation() {
     let analysis = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(owner.commands().profile()),
-        owner.commands(),
+        owner.commands().facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
                 tcl_dialect::TclVersion::V8_6,
@@ -75,7 +75,7 @@ fn hypothetical_lookup_does_not_inherit_a_different_selected_operation() {
         assert!(proof.native_handler_envelope.is_none());
         assert_eq!(
             proof.compiled_candidates,
-            [] as [tcl_compiler::command_binding::SourceCompiledInvocationProof; 0]
+            [] as [tcl_binding::command_binding::SourceCompiledInvocationProof; 0]
         );
     }
     let unknown = analysis.projection_at_source("missing", 0);
@@ -553,8 +553,8 @@ fn source_alias_expands_prefixes_after_late_target_lookup() {
     assert_eq!(
         target.prepended,
         [
-            tcl_compiler::registry_invocation::EffectiveInvocationWord::Literal("B".to_owned()),
-            tcl_compiler::registry_invocation::EffectiveInvocationWord::Literal("A".to_owned()),
+            tcl_binding::registry_invocation::EffectiveInvocationWord::Literal("B".to_owned()),
+            tcl_binding::registry_invocation::EffectiveInvocationWord::Literal("A".to_owned()),
         ]
     );
 }
@@ -638,7 +638,7 @@ fn explicit_availability_phase_is_part_of_retained_point_identity() {
         SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::for_file_grammar(registry.profile().unwrap().grammar),
-            registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_realm,
                 ..SourceAnalysisOptions::default()

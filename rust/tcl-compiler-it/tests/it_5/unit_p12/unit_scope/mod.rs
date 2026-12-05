@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/unit_scope` (item 264a).
+//! Moved from `tcl-unit/src/unit_scope` (item 264a).
 
 use std::collections::BTreeSet;
 use std::collections::HashSet;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::ir::Module as IrModule;
-use tcl_compiler::unit_scope::*;
+use tcl_binding::command_binding::ir::Module as IrModule;
 use tcl_registry::CommandRegistry;
 use tcl_registry::Traits;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
+use tcl_unit::unit_scope::*;
 
 /// The Tcl 8.6 catalogue: a fixture that defines a procedure names a release.
 fn registry() -> CommandRegistry {
@@ -38,14 +38,14 @@ fn retained_scope_fixture(source: &str, registry: &CommandRegistry) -> IrModule 
         .profile()
         .unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl);
     let context = std::sync::Arc::new(
-        tcl_compiler::environment_ingress::context_for_profile(profile)
+        tcl_registry::model::ingress::context_for_profile(profile)
             .with_command_store(registry.snapshot().shared_registry()),
     );
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(registry, config)
+    tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(registry.facts(), config)
             .with_dialect(Some(profile))
-            .with_resolved_analysis_input(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+            .with_resolved_analysis_input(tcl_model::input::ResolvedAnalysisInput::new(
                 profile, profile, context, config,
             )),
         source,
@@ -56,36 +56,34 @@ fn known(names: &[&str]) -> HashSet<String> {
     names.iter().map(|n| (*n).to_owned()).collect()
 }
 
-fn source_loader_entry(text: &str) -> tcl_compiler::command_binding::SourceAnalysisEntry {
+fn source_loader_entry(text: &str) -> tcl_binding::command_binding::SourceAnalysisEntry {
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("native profile");
-    tcl_compiler::command_binding::SourceAnalysisEntry {
+    tcl_binding::command_binding::SourceAnalysisEntry {
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
-        trusted_source_modules: vec![
-            tcl_compiler::command_binding::TrustedSourceModuleLoader::new(
-                tcl_dialect::model::Family::Tcl,
-                "library.tcl".into(),
-                None,
-                "workspace/library/revision-one".into(),
-                &std::sync::Arc::from(text),
-            ),
-        ],
-        ..tcl_compiler::command_binding::SourceAnalysisEntry::default()
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
+        trusted_source_modules: vec![tcl_model::input::TrustedSourceModuleLoader::new(
+            tcl_dialect::model::Family::Tcl,
+            "library.tcl".into(),
+            None,
+            "workspace/library/revision-one".into(),
+            &std::sync::Arc::from(text),
+        )],
+        ..tcl_binding::command_binding::SourceAnalysisEntry::default()
     }
 }
 
 fn scan_loaded_caller(
     source: &str,
-    entry: &tcl_compiler::command_binding::SourceAnalysisEntry,
+    entry: &tcl_binding::command_binding::SourceAnalysisEntry,
 ) -> CallSiteEvidence {
     let registry = CommandRegistry::build_default();
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("native profile");
     let known = HashSet::from(["::helper".to_owned()]);
     let context = std::sync::Arc::new(
-        tcl_compiler::environment_ingress::context_for_profile(profile)
+        tcl_registry::model::ingress::context_for_profile(profile)
             .with_command_store(registry.snapshot().shared_registry()),
     );
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,
@@ -104,17 +102,17 @@ fn evidence_for_dialect(
 ) -> CallSiteEvidence {
     let reg = tcl_registry::model::ingress::static_context_for_profile(dialect).commands();
     let config = tcl_lexer::LexerConfig::from_grammar(dialect.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         dialect,
         dialect,
         std::sync::Arc::new(
-            tcl_compiler::environment_ingress::context_for_profile(dialect)
+            tcl_registry::model::ingress::context_for_profile(dialect)
                 .with_command_store(reg.snapshot().shared_registry()),
         ),
         config,
     );
-    let ir = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(reg, config)
+    let ir = tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(reg.facts(), config)
             .with_dialect(Some(dialect))
             .with_resolved_analysis_input(input),
         src,
@@ -124,7 +122,7 @@ fn evidence_for_dialect(
         .values()
         .map(|procedure| procedure.qualified_name.clone())
         .collect();
-    tcl_compiler::unit_scope::scan_source_call_sites(src, reg, None, dialect, &known, &[])
+    tcl_unit::unit_scope::scan_source_call_sites(src, reg.facts(), None, dialect, &known, &[])
 }
 
 fn evidence(src: &str) -> CallSiteEvidence {
@@ -160,9 +158,9 @@ fn supplied_unit_fixture(
     context: &std::sync::Arc<tcl_registry::model::ContextRegistry>,
 ) -> IrModule {
     let registry = context.commands();
-    tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(
-            registry,
+    tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(
+            registry.facts(),
             tcl_lexer::LexerConfig::for_profile(registry.profile()),
         )
         .with_dialect(registry.profile())
@@ -172,10 +170,10 @@ fn supplied_unit_fixture(
 }
 
 fn supplied_unit_input(
-    current: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    current: &tcl_model::input::ResolvedAnalysisInput,
     context: std::sync::Arc<tcl_registry::model::ContextRegistry>,
-) -> tcl_compiler::analyser::ResolvedAnalysisInput {
-    tcl_compiler::analyser::ResolvedAnalysisInput::new(
+) -> tcl_model::input::ResolvedAnalysisInput {
+    tcl_model::input::ResolvedAnalysisInput::new(
         current.analyser_profile(),
         current.unit_profile(),
         context,
@@ -194,16 +192,16 @@ fn native_argument_caller_unit(
     let profile = environment.unit_profile();
     let (owner, native) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(native)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_context_registry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: context.commands().facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_profile(Some(profile)),
             dialect: Some(profile),

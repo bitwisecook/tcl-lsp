@@ -20,16 +20,14 @@
 
 use super::super::{CodegenCtx, Op, Operand};
 use super::{NativeEmissionTask, authored_name_policy};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 impl CodegenCtx<'_> {
     /// Use retained original words when the selected compiler owns preparation
     /// before handler dispatch, including its local and literal allocations.
     pub(in super::super) fn emit_retained_native_expression(&mut self) -> bool {
         let tokens = self.invocation_tokens.clone();
-        let Some(binding) = tokens
-            .as_ref()
-            .and_then(|tokens| tokens.source_binding.as_ref())
-        else {
+        let Some(binding) = tokens.as_ref().and_then(|tokens| tokens.source_binding()) else {
             return false;
         };
         if self.plain_command_dispatch {
@@ -41,7 +39,7 @@ impl CodegenCtx<'_> {
         let Some(dialect) = binding.compiler_word_dialect() else {
             return false;
         };
-        let Some(original) = tcl_compiler::registry_invocation::original_native_compiler_words(
+        let Some(original) = tcl_binding::registry_invocation::original_native_compiler_words(
             image,
             words,
             offset,
@@ -55,8 +53,8 @@ impl CodegenCtx<'_> {
         if self.emit_authored_original_expression(binding, &original) {
             return true;
         }
-        let Ok(tcl_compiler::native_byte_compilation::NativeByteCommandPlan::Registered(plan)) =
-            tcl_compiler::native_byte_compilation::native_byte_command_plan(
+        let Ok(tcl_lowering::native::NativeByteCommandPlan::Registered(plan)) =
+            tcl_lowering::native::native_byte_command_plan(
                 &original,
                 entry,
                 self.registry,
@@ -78,7 +76,7 @@ impl CodegenCtx<'_> {
     /// the original compiler registration still owns before-argument selection.
     fn emit_authored_original_expression(
         &mut self,
-        binding: &tcl_compiler::command_binding::SourceInvocationBinding,
+        binding: &tcl_binding::command_binding::SourceInvocationBinding,
         original: &[tcl_lexer::NativeWord],
     ) -> bool {
         use tcl_registry::native_compiler_words::NativeCompilerWords;
@@ -149,7 +147,7 @@ impl CodegenCtx<'_> {
 
     pub(in super::super) fn emit_native_original_preparation_invocation(
         &mut self,
-        tokens: Option<&tcl_compiler::ir::CommandTokens>,
+        tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     ) -> bool {
         if self.plain_command_dispatch {
             return false;
@@ -158,7 +156,7 @@ impl CodegenCtx<'_> {
         let Some(tokens) = tokens.or(original.as_deref()) else {
             return false;
         };
-        let Some(binding) = tokens.source_binding.as_ref() else {
+        let Some(binding) = tokens.source_binding() else {
             return false;
         };
         let Some((image, words, offset)) = binding.original_compiler_source(tokens) else {
@@ -167,7 +165,7 @@ impl CodegenCtx<'_> {
         let Some(dialect) = binding.compiler_word_dialect() else {
             return false;
         };
-        let Some(original) = tcl_compiler::registry_invocation::original_native_compiler_words(
+        let Some(original) = tcl_binding::registry_invocation::original_native_compiler_words(
             image,
             words,
             offset,
@@ -178,8 +176,8 @@ impl CodegenCtx<'_> {
         let Some(entry) = self.native_entry else {
             return false;
         };
-        let Ok(tcl_compiler::native_byte_compilation::NativeByteCommandPlan::Registered(plan)) =
-            tcl_compiler::native_byte_compilation::native_byte_command_plan(
+        let Ok(tcl_lowering::native::NativeByteCommandPlan::Registered(plan)) =
+            tcl_lowering::native::native_byte_command_plan(
                 &original,
                 entry,
                 self.registry,

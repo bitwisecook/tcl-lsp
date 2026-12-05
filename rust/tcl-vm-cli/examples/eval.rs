@@ -22,9 +22,9 @@
 use std::io::Read;
 
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::cfg_builder::build_cfg_codegen as build_cfg;
-use tcl_compiler::lowering::lower_to_ir_for_bytecode as lower_to_ir;
+use tcl_compile::compile_service::BytecodeCompileService;
+use tcl_lowering::cfg_builder::build_cfg_codegen as build_cfg;
+use tcl_lowering::lowering::lower_to_ir_for_bytecode as lower_to_ir;
 use tcl_registry::CommandRegistry;
 
 fn main() {
@@ -32,9 +32,9 @@ fn main() {
     let mut src = String::new();
     std::io::stdin().read_to_string(&mut src).expect("stdin");
     let registry = CommandRegistry::build_default();
-    let ir = lower_to_ir(&src, &registry);
+    let ir = lower_to_ir(&src, registry.facts());
     let cfg = build_cfg(&ir, false);
-    let asm = match codegen_module(&cfg, &ir, &registry) {
+    let asm = match codegen_module(&cfg, &ir, registry.facts()) {
         Ok(asm) => asm,
         Err(error) => {
             eprintln!("{error}");

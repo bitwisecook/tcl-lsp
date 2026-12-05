@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/original_control_advice.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/original_control_advice.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 //! Observable source advice under the genuinely selected control descriptor.
 
-use tcl_compiler::analyser::{Analyser, DiagnosticSubject, RegistrySourceDiagnosticKind};
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::{Analyser, DiagnosticSubject, RegistrySourceDiagnosticKind};
 
 #[test]
 fn original_control_shape_keeps_unknown_payload_and_selected_alias() {
@@ -41,7 +41,7 @@ fn original_control_shape_keeps_unknown_payload_and_selected_alias() {
             .find(|diagnostic| diagnostic.code == DiagCode::E004)
             .unwrap();
         assert!(
-            matches!(&diagnostic.subject, Some(DiagnosticSubject::RegistrySource(subject)) if subject.kind() == RegistrySourceDiagnosticKind::ClauseShape)
+            matches!(&diagnostic.evidence.subject, Some(DiagnosticSubject::RegistrySource(subject)) if subject.kind() == RegistrySourceDiagnosticKind::ClauseShape)
         );
     }
 }
@@ -75,12 +75,9 @@ fn original_control_capture_keeps_alias_body_and_whole_edit_extent() {
         .find(|diagnostic| diagnostic.code == DiagCode::W302)
         .unwrap();
     assert!(
-        matches!(&diagnostic.subject, Some(DiagnosticSubject::RegistrySource(subject)) if subject.kind() == RegistrySourceDiagnosticKind::ErrorCapture)
+        matches!(&diagnostic.evidence.subject, Some(DiagnosticSubject::RegistrySource(subject)) if subject.kind() == RegistrySourceDiagnosticKind::ErrorCapture)
     );
-    assert_ne!(
-        diagnostic.fixes,
-        [] as [tcl_compiler::irules_checks::CodeFix; 0]
-    );
+    assert_ne!(diagnostic.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
     for fix in &diagnostic.fixes {
         assert_eq!(fix.span.start() as usize, source.len());
         assert_eq!(fix.span.start(), fix.span.end());
@@ -121,7 +118,7 @@ fn original_control_context_uses_count_without_guessing_operand_values() {
         .find(|diagnostic| diagnostic.code == DiagCode::W142)
         .unwrap();
     assert!(
-        matches!(&diagnostic.subject, Some(DiagnosticSubject::RegistrySource(subject)) if subject.kind() == RegistrySourceDiagnosticKind::ContextGate)
+        matches!(&diagnostic.evidence.subject, Some(DiagnosticSubject::RegistrySource(subject)) if subject.kind() == RegistrySourceDiagnosticKind::ContextGate)
     );
     let procedure = Analyser::new().analyse("proc f {} {return $unknown}", "f5-irules");
     assert!(

@@ -20,7 +20,7 @@
 
 use super::super::values::split_array_ref;
 use super::super::{CodegenCtx, Op, Operand};
-use tcl_compiler::codegen_helpers::has_unescaped_subst;
+use tcl_native_plan::codegen_helpers::has_unescaped_subst;
 use tcl_source::words::WordExpr;
 
 impl CodegenCtx<'_> {
@@ -151,7 +151,7 @@ impl CodegenCtx<'_> {
         cmd: &str,
         args: &[String],
         expand_word: &[bool],
-        tokens: Option<&tcl_compiler::ir::CommandTokens>,
+        tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     ) {
         if self.emit_native_original_preparation_invocation(tokens) {
             self.emit(Op::POP, vec![]);
@@ -201,7 +201,7 @@ impl CodegenCtx<'_> {
         &mut self,
         cmd: &str,
         args: &[String],
-        tokens: Option<&tcl_compiler::ir::CommandTokens>,
+        tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
         used_generic_invoke: &mut bool,
     ) {
         self.with_invocation_tokens(tokens, |ctx| {
@@ -213,7 +213,7 @@ impl CodegenCtx<'_> {
         &mut self,
         cmd: &str,
         args: &[String],
-        tokens: Option<&tcl_compiler::ir::CommandTokens>,
+        tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
         used_generic_invoke: &mut bool,
     ) {
         if self.emit_native_original_preparation_invocation(tokens) {

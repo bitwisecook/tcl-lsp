@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/item_tree.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/item_tree.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::BTreeSet;
 use std::collections::HashSet;
-use tcl_compiler::analyser::item_tree::*;
-use tcl_compiler::signature_scan::formal_count::SourceFormalCount;
+use tcl_binding::signature_scan::formal_count::SourceFormalCount;
+use tcl_diagnostics::analyser::item_tree::*;
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 fn build(src: &str) -> (ItemTree, FileDecls) {
     let mut a = Analyser::new();
@@ -144,7 +144,7 @@ fn file_decls_match_analysis_decl_sets() {
 fn formal_count_headers_retain_c_and_jim_grammar_without_body_bytes() {
     // naming.database.original-formal-count-header
     // docs/design/analysis/name-resolution-proofs/database-original-formal-count-header.md
-    use tcl_compiler::signature_scan::formal_count::SourceFormalCountOrigin;
+    use tcl_model::procedure::SourceFormalCountOrigin;
     crate::install_surfaces();
     for (dialect, minimum, grammar) in [
         ("tcl8.4", 3, tcl_dialect::ParameterGrammar::Tcl),
@@ -189,7 +189,7 @@ fn formal_count_headers_retain_c_and_jim_grammar_without_body_bytes() {
 
 #[test]
 fn logical_header_counts_keep_original_formals_without_selecting_an_engine() {
-    use tcl_compiler::signature_scan::formal_count::SourceFormalCountOrigin;
+    use tcl_model::procedure::SourceFormalCountOrigin;
     crate::install_surfaces();
     let analyse = |source: &str| {
         let mut analyser = Analyser::new();
@@ -201,7 +201,7 @@ fn logical_header_counts_keep_original_formals_without_selecting_an_engine() {
                 result
                     .original_procedure_formals(
                         declaration,
-                        input.borrowed_context_registry().commands(),
+                        input.borrowed_context_registry().commands().facts(),
                     )
                     .is_none()
             );
@@ -279,7 +279,7 @@ fn original_formal_count_header_ignores_reported_parameter_labels() {
     let unknown = SourceFormalCount::Unknown.projection(&[], false);
     assert_eq!(
         unknown.origin(),
-        tcl_compiler::signature_scan::formal_count::SourceFormalCountOrigin::Unknown
+        tcl_model::procedure::SourceFormalCountOrigin::Unknown
     );
     assert_eq!(unknown.arity(), tcl_registry::Arity::any());
     assert_eq!(unknown.parameter_grammar(), None);

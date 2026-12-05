@@ -34,8 +34,8 @@
 //! `from_str_radix`:
 //!
 //! - `bpf-tcl-ir`'s eBPF lowering — rejected valid 9.x numerals
-//! - `tcl-compiler`'s interval analysis — read `0755` as 755 for an 8.6 target
-//! - `tcl-compiler`'s type inference — could not see `0o`/`0d`/`_` at all
+//! - `tcl-unit`'s interval analysis — read `0755` as 755 for an 8.6 target
+//! - `tcl-unit`'s type inference — could not see `0o`/`0d`/`_` at all
 //! - `tcl-lsp-core`'s semantic tokens — did not highlight `0o17` as a number
 //! - `tcl-lsp-core`'s inline-proc refactor — accepted `0xZZZ` as a numeral
 //! - `tcl-registry`'s frame-level words — four spellings wrong across releases

@@ -4,7 +4,7 @@ Every file the language server reads that the editor does **not** have open —
 the sibling a `source` edge points at, the files the workspace scan indexes, the
 `pkgIndex.tcl` the package database is built from, the `config.ini` a session
 layers under the editor's settings, the `.tclspec` a pack is loaded from — comes
-through one seam: `tcl_lsp_core::vfs::SourceStore`. Read this before changing
+through one seam: `tcl_source_store::SourceStore`. Read this before changing
 where the server gets bytes from, or before adding a `std::fs` call to the
 server or to a crate the server drives.
 
@@ -74,28 +74,14 @@ sites did before it existed:
   which is what the package-database subdirectory walk needs, because C Tcl's
   `auto_path` descends a symlinked package directory.
 
-## Where the trait lives, and why
+## Where the trait lives
 
-`tcl_lsp_core::vfs`, re-exported as `tcl_lsp_server::vfs`.
-
-Two of the whole-workspace paths live below the server: the package database
-(`tcl_lsp_core::package_resolver`) and `.tclspec` discovery
-(`tcl_spectcl::discovery`). The trait therefore has to be visible to both.
-
-`tcl-lsp-core` is the lowest crate that can hold the trait **and both
-implementations undivided**: `SourceStore::read_source` is the shared lossy
-decoder (`tcl_lsp_core::source_decode`, issue #1326), so a home below this crate
-would split the decode default off the trait. The alternatives were considered
-and rejected:
-
-| Candidate        | Why not                                                                                                                                                                                                                                       |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tcl-core-types` | `#![no_std]` — it cannot name `std::fs`, `std::io`, or `std::path` at all.                                                                                                                                                                    |
-| `tcl-platform`   | Bans syscalls by charter ("only traits + error/capability types"), so the impls could not live there; and it already owns `Filesystem`, the host-capability seam, so a second filesystem trait would put two owners of one axis in one crate. |
-| A new crate      | Not needed once `tcl-lsp-core` works, and `tcl-spectcl` already reaches `tcl-compiler`, so the graph gains no new depth.                                                                                                                      |
-
-The cost is the edge `tcl-spectcl → tcl-lsp-core`, which introduces no cycle
-(`tcl-lsp-core` reaches neither `tcl-spectcl` nor anything that does).
+`tcl_source_store::SourceStore` has native and in-memory implementations.
+Its `source_decode` module supplies the default byte decoder and reports
+the evidence for substitutions and abstention. The LSP style diagnostics
+use that evidence for W107 and W109. The SpecTcl loader and the LSP stack
+both use the store. The server also exposes the trait through
+`tcl_lsp_server::vfs`.
 
 ## What is routed, and what is not
 
@@ -465,7 +451,7 @@ one file.
 
 ## Tests
 
-- `rust/tcl-lsp-core/src/vfs.rs` — the store's own semantics, including that
+- `rust/tcl-source-store/src/vfs.rs` — the store's own semantics, including that
   `NativeStore` really is `std::fs`.
 - `rust/tcl-lsp-server/src/lib.rs` — `collect_tcl_files` over a `MemoryStore`
   workspace, and `uri_norm`'s rooted-path URI fallback.

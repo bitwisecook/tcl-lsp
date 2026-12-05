@@ -16,19 +16,19 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 
 fn with_unit<T>(
     source: &str,
     run: impl FnOnce(
-        &tcl_compiler::compilation_unit::CompilationUnit,
+        &tcl_unit::compilation_unit::CompilationUnit,
         &tcl_registry::CommandRegistry,
         &'static tcl_dialect::DialectProfile,
     ) -> T,
 ) -> T {
-    use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-    use tcl_compiler::shimmer::ShimmerContext;
+    use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
+    use tcl_unit::shimmer::ShimmerContext;
     let mut analyser = Analyser::new();
     let _analysis = analyser.analyse(source, "tcl8.6");
     let input = analyser.resolved_analysis_input();
@@ -36,7 +36,7 @@ fn with_unit<T>(
     let registry = input.borrowed_context_registry().commands();
     let profile = input.unit_profile();
     let options = UnitBuildOptions {
-        registry,
+        registry: registry.facts(),
         defer_top_level: false,
         config: input.lexer_config(),
         dialect: Some(profile),
@@ -46,18 +46,18 @@ fn with_unit<T>(
     let unit = CompilationUnit::build_with_analysis_input_and_source_settings(
         source, options, None, &input, &settings,
     )
-    .with_interprocedural(registry, Some(profile));
+    .with_interprocedural(registry.facts(), Some(profile));
     assert!(unit.analysable_functions().next().is_some());
     assert!(
         unit.analysable_functions()
-            .all(|f| ShimmerContext::for_function(f, registry).is_some())
+            .all(|f| ShimmerContext::for_function(f, registry.facts()).is_some())
     );
     run(&unit, registry, profile)
 }
 
 fn taint(source: &str) -> Vec<String> {
     with_unit(source, |unit, registry, profile| {
-        tcl_compiler::taint::find_taint_warnings_for_cu(unit, registry, Some(profile))
+        tcl_unit::taint::find_taint_warnings_for_cu(unit, registry.facts(), Some(profile))
             .into_iter()
             .filter(|w| w.code == DiagCode::T100)
             .map(|w| w.variable)

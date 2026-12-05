@@ -15,8 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
 
 /// Keep the genuine native interpreter alive through this whole-program CU.
 /// This is the same live-entry/Direct fixture ingress as the AOT pipeline;
@@ -27,16 +27,16 @@ fn native_smoke_unit(source: &str) -> crate::unit_support::native_entry::Retaine
     let context = environment.default_context_registry();
     let (owner, captured) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(captured)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let unit = CompilationUnit::build_with_context_registry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: context.commands().facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             dialect: Some(profile),

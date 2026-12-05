@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/handlers/original_optlist_declaration_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/handlers/original_optlist_declaration_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn original_optlist_procedure_retains_its_name_without_fabricating_native_formals() {
@@ -31,7 +31,7 @@ fn original_optlist_procedure_retains_its_name_without_fabricating_native_formal
     assert_eq!(record.metadata().params.len(), 1);
     assert_eq!(record.metadata().params[0].name, "args");
     assert!(!record.metadata().params[0].has_default);
-    let input = tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
+    let input = tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
         record.name_input().clone(),
     );
     let namespace = result.original_namespace_scope_at(0).unwrap().clone();

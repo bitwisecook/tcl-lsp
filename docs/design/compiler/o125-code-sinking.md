@@ -26,10 +26,10 @@ Once the profile enables it, three switches turn it back off:
 The master switch `tclLsp.optimiser.enabled` suppresses O125 with every other
 O-code.  The two setting routes reach the per-code decision in the
 diagnostic policy step (`OptimiserPolicy::disabled`,
-`rust/tcl-lsp-core/src/diagnostic_policy.rs`) and the inline one its
+`rust/tcl-ide-diagnostics/src/diagnostic_policy.rs`) and the inline one its
 directive step; the profile's own disabled set comes from
 `profile_to_disabled`
-(`rust/tcl-compiler/src/optimiser/profiles.rs`).
+(`rust/tcl-optimiser/src/profiles.rs`).
 
 ## What the rewrite looks like
 
@@ -273,7 +273,7 @@ if {$a} {
 
 Put ``# noqa: O125`` on the line *before* the assignment.  The suppression
 scanner (`apply_preceding_noqa`,
-`rust/tcl-compiler/src/analyser/utils.rs`) reads a command's
+`rust/tcl-diagnostics/src/analyser/utils.rs`) reads a command's
 `preceding_comment`, so a trailing ``;# noqa: O125`` on the ``set`` line
 attaches to the *next* command instead and does not suppress the sink:
 
@@ -291,7 +291,7 @@ if {$a} {
   (`cu.ir_module.top_level` plus every procedure body), not the CFG.  It is
   bounded by `MAX_OPTIMISER_WALK_DEPTH`.
 - **Position in the pass order**: `PassId::all()`
-  (`rust/tcl-compiler/src/optimiser/mod.rs`) runs propagation, branch
+  (`rust/tcl-optimiser/src/lib.rs`) runs propagation, branch
   folding, structure elimination, expr simplification, pattern recognition,
   elimination, **code sinking**, tail call, unused procs.  So O125 runs after
   structure elimination (O112) and after dead-store elimination
@@ -368,15 +368,15 @@ prepend can never land without its deletion:
 
 ## File-path anchors
 
-- `rust/tcl-compiler/src/optimiser/code_sinking.rs` — the pass and its unit tests
-- `rust/tcl-compiler/src/optimiser/mod.rs` — `PassId::CodeSinking` dispatch, and
+- `rust/tcl-optimiser/src/code_sinking.rs` — the pass and its unit tests
+- `rust/tcl-optimiser/src/lib.rs` — `PassId::CodeSinking` dispatch, and
   `opt_priority` (O125 has priority 5)
-- `rust/tcl-compiler/src/optimiser/manager.rs` — the `optimise_*` façades that
+- `rust/tcl-optimiser/src/manager.rs` — the `optimise_*` façades that
   run `PassId::all()`
-- `rust/tcl-compiler/src/optimiser/helpers/select.rs` — `select_non_overlapping`
-- `rust/tcl-compiler/src/optimiser/profiles.rs` — profile → disabled-code set
+- `rust/tcl-optimiser/src/helpers/select.rs` — `select_non_overlapping`
+- `rust/tcl-optimiser/src/profiles.rs` — profile → disabled-code set
 - `rust/tcl-core-types/src/diag_code.rs` — the `O125` row and its `CodeMotion` category
-- `rust/tcl-lsp-core/src/diagnostic_policy.rs` — `PolicyBuilder` and `apply`
+- `rust/tcl-ide-diagnostics/src/diagnostic_policy.rs` — `PolicyBuilder` and `apply`
   (the per-code and master toggles, `# noqa`)
 - `editors/vscode/package.json` — the ``tclLsp.optimiser.O125`` setting
 - `editors/jetbrains/src/main/kotlin/com/tcllsp/jetbrains/settings/` — the
@@ -394,12 +394,12 @@ prepend can never land without its deletion:
 
 ## Tests
 
-- `rust/tcl-compiler/src/optimiser/code_sinking.rs` — pass unit tests
+- `rust/tcl-optimiser/src/code_sinking.rs` — pass unit tests
 - `rust/tcl-compiler-it/tests/it_3/optimiser.rs` — the `code_sinking_o125_*` cases,
   which pin the emitted source and re-check it through the `tcl diag` surface
-- `rust/tcl-compiler/src/optimiser/manager.rs` — the group all-or-nothing
+- `rust/tcl-optimiser/src/manager.rs` — the group all-or-nothing
   behaviour of the resurrected-reference guard
-- `rust/tcl-compiler/src/optimiser/helpers/select.rs` — the group
+- `rust/tcl-optimiser/src/helpers/select.rs` — the group
   all-or-nothing behaviour of overlap selection
 
 ## Related docs

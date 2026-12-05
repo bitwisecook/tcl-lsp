@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/native_list_assignment.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/native_list_assignment.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationFrame;
@@ -55,7 +55,7 @@ fn analyse_in_compilation(
     let analysis = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions {
             native_entry: entry,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),

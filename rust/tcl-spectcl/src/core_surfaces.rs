@@ -58,7 +58,7 @@
 //! An entry point that links this crate installs the shipped list plus
 //! [`JIM`] (`tcl_catalogue::install_with!(&JIM)`) before its first registry
 //! read; `tcl-catalogue` cannot name this crate, which sits above
-//! `tcl-compiler`. The install seeds the rosters through
+//! `tcl-unit`. The install seeds the rosters through
 //! [`JIM`]'s install hook, so a document analysed before the first pack set
 //! is loaded sees the surface a document analysed after it does.
 //!

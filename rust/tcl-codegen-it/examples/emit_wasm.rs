@@ -34,9 +34,10 @@
 
 use std::fs;
 
-use tcl_codegen::codegen::wasm::{SemanticOptimisationPassId, WasmCompileOptions, compile_wasm};
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_codegen::codegen::wasm::{WasmCompileOptions, compile_wasm};
+use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn main() {
     tcl_catalogue::install().expect("the shipped surface set installs");
@@ -82,7 +83,7 @@ fn main() {
     };
     let src = fs::read_to_string(script_path).expect("read script");
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect(&src, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(&src, registry.facts(), false, "tcl9.0");
     let options = if standalone {
         WasmCompileOptions::standalone(init)
     } else {
@@ -98,7 +99,7 @@ fn main() {
     } else {
         options
     };
-    let mut wasm = compile_wasm(&unit, &registry, options);
+    let mut wasm = compile_wasm(&unit, registry.facts(), options);
     fs::write(out_path, wasm.to_bytes()).expect("write wasm");
     if wat {
         fs::write(format!("{out_path}.wat"), wasm.to_wat()).expect("write wat");

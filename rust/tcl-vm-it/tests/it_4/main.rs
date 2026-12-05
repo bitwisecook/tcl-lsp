@@ -22,6 +22,7 @@
 //! module; a new top-level `tests/*.rs` is a binary of its own.
 
 mod capability;
+mod clock_library_e2e;
 mod cmd_thread_e2e;
 #[path = "../common/mod.rs"]
 mod common;
@@ -32,6 +33,7 @@ mod formal_slot_identity;
 mod language_e2e;
 mod name_lookup_issue_witnesses;
 mod native_mathfunc_bootstrap;
+mod oo_object_naming_e2e;
 mod package_diagnostics_e2e;
 mod regexp_capture_iteration;
 mod regexp_start_anchor_witnesses;

@@ -12,9 +12,9 @@ terminators (`Terminator::Goto`, `Terminator::Branch`,
 `Terminator::Return`).  Each block is a straight-line sequence of IR
 statements with no branches except at the end.
 
-Source: `rust/tcl-compiler/src/cfg_builder/mod.rs` (`build_cfg`),
-`rust/tcl-compiler/src/cfg_builder/cfg_lower.rs` (the per-construct
-`lower_*` methods), `rust/tcl-compiler/src/cfg.rs` (`Terminator`, `Block`,
+Source: `rust/tcl-lowering/src/cfg_builder/mod.rs` (`build_cfg`),
+`rust/tcl-lowering/src/cfg_builder/cfg_lower.rs` (the per-construct
+`lower_*` methods), `rust/tcl-ir/src/cfg.rs` (`Terminator`, `Block`,
 `Function`, `CfgModule`)
 
 ### Block identity
@@ -68,6 +68,16 @@ the final `if_next`; without one, that block gets a `Goto(if_end)`.  A
 condition containing a command substitution first gets a synthetic
 `<cond>` `Statement::Call` pushed into the dispatch block, carrying the
 result variables the substitution writes as `defs`.
+
+Planned (plan item 635): a braced expression the command substitutes itself
+lowers in evaluation order. Each operand of `&&`, `||` and `?:` gets its own
+block, joined by edges as the bytecode emitter joins them with jumps, so a
+read, write, kill or exit inside an operand belongs to the block that runs
+it. A constant operand stays in its block, and the branch keeps its source
+expression for consumers that judge its text. An expression the word parser
+substitutes (`expr "0 && $m"`, a quoted condition) reads every variable
+before the command runs and is not split. Today the condition is one opaque
+`Branch`, so `expr {0 && $m}` draws W210 (#2654).
 
 **`while`** (`lower_while`) → header with back-edge:
 

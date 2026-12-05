@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The `module-layers` gate: the module-to-crate map for splitting
-//! `tcl-compiler`, the back-edges that block each target crate, upward
-//! dev-dependencies, and test bodies behind `test-support`.
+//! the compiler and IDE features, back-edges that block each target crate, dependency
+//! cycles through dev edges, and test bodies behind `test-support`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -38,7 +38,7 @@ const LAYERS: &str = "module-layers.tsv";
 const BACK_EDGES: &str = "module-back-edges.tsv";
 const DEV_EDGES: &str = "dev-edges.tsv";
 const TEST_BODIES: &str = "test-support-bodies.tsv";
-const COMPILER: &str = "rust/tcl-compiler/src";
+const UNIT: &str = "rust/tcl-unit/src";
 const UNASSIGNED: &str = "unassigned";
 const FEATURE: &str = "test-support";
 const TOOLING: &[&str] = &["xtask", "xtask-backing"];
@@ -510,9 +510,9 @@ impl Tree {
     }
 }
 
-fn compiler_tree(root: &Path) -> Result<Tree> {
+fn module_tree(root: &Path, source: &str) -> Result<Tree> {
     let mut tree = Tree::default();
-    let mut pending = vec![(format!("{COMPILER}/lib.rs"), String::new())];
+    let mut pending = vec![(format!("{source}/lib.rs"), String::new())];
     while let Some((rel, module)) = pending.pop() {
         if test_sources::is_test_module_file(&rel) {
             continue;
@@ -536,27 +536,27 @@ fn compiler_tree(root: &Path) -> Result<Tree> {
     Ok(tree)
 }
 
-fn parse_layers(text: &str) -> Result<Ledger> {
+fn parse_layers(text: &str, name: &str) -> Result<Ledger> {
     let mode = match text.lines().find_map(|line| line.strip_prefix("# mode: ")) {
         None | Some("reporting") => Mode::Reporting,
         Some("enforcing") => Mode::Enforcing,
-        Some(other) => bail!("{LAYERS}: unknown mode {other}"),
+        Some(other) => bail!("{name}: unknown mode {other}"),
     };
     let mut rows = BTreeMap::new();
     for row in tsv::rows(text) {
         let fields: Vec<_> = tsv::fields(row).collect();
         let [module, krate, rank] = fields.as_slice() else {
-            bail!("{LAYERS}: invalid row: {row}");
+            bail!("{name}: invalid row: {row}");
         };
         let layer = Layer {
             krate: (*krate).to_owned(),
             rank: rank
                 .parse()
-                .with_context(|| format!("{LAYERS}: rank in {row}"))?,
+                .with_context(|| format!("{name}: rank in {row}"))?,
         };
         ensure!(
             rows.insert((*module).to_owned(), layer).is_none(),
-            "{LAYERS}: duplicate module {module}"
+            "{name}: duplicate module {module}"
         );
     }
     Ok(Ledger { mode, rows })
@@ -570,11 +570,11 @@ fn row_for<'a>(rows: &'a BTreeMap<String, Layer>, path: &[String]) -> Option<(&'
 }
 
 /// Map problems that fail in every mode.
-fn check_map(root: &Path, tree: &Tree, rows: &BTreeMap<String, Layer>) -> Vec<String> {
+fn check_map(root: &Path, tree: &Tree, rows: &BTreeMap<String, Layer>, name: &str) -> Vec<String> {
     let mut problems = Vec::new();
     for module in tree.modules.keys() {
         if !module.is_empty() && !module.contains("::") && !rows.contains_key(module) {
-            problems.push(format!("module {module} has no row in {LAYERS}"));
+            problems.push(format!("module {module} has no row in {name}"));
         }
     }
     let mut ranks: BTreeMap<&str, u32> = BTreeMap::new();
@@ -617,17 +617,17 @@ fn back_edges(tree: &Tree, rows: &BTreeMap<String, Layer>) -> Pairs {
     pairs
 }
 
-fn parse_pairs(text: &str) -> Result<Pairs> {
+fn parse_pairs(text: &str, name: &str) -> Result<Pairs> {
     let mut pairs = Pairs::new();
     for row in tsv::rows(text) {
         let fields: Vec<_> = tsv::fields(row).collect();
         let [from, to, count] = fields.as_slice() else {
-            bail!("{BACK_EDGES}: invalid row: {row}");
+            bail!("{name}: invalid row: {row}");
         };
         let key = ((*from).to_owned(), (*to).to_owned());
         ensure!(
             pairs.insert(key, count.parse()?).is_none(),
-            "{BACK_EDGES}: duplicate pair {from} -> {to}"
+            "{name}: duplicate pair {from} -> {to}"
         );
     }
     Ok(pairs)
@@ -709,7 +709,6 @@ struct Graph<'a> {
     packages: BTreeMap<&'a str, &'a Package>,
     /// Workspace crates each crate reaches through normal and build edges.
     cones: BTreeMap<&'a str, BTreeSet<&'a str>>,
-    depended_on: BTreeSet<&'a str>,
 }
 
 impl<'a> Graph<'a> {
@@ -722,7 +721,6 @@ impl<'a> Graph<'a> {
                 .filter(|dep| dep.kind.as_deref() != Some("dev") && dep.name != package.name)
                 .filter_map(|dep| packages.get_key_value(dep.name.as_str()).map(|(k, _)| *k))
         };
-        let depended_on = packages.values().flat_map(|p| normal(p)).collect();
         let mut cones = BTreeMap::new();
         for name in packages.keys() {
             let mut cone = BTreeSet::new();
@@ -734,20 +732,16 @@ impl<'a> Graph<'a> {
             }
             cones.insert(*name, cone);
         }
-        Self {
-            packages,
-            cones,
-            depended_on,
-        }
+        Self { packages, cones }
     }
 
     fn reaches(&self, from: &str, to: &str) -> bool {
         from == to || self.cones[from].contains(to)
     }
 
-    /// Dev-dependencies that name a crate above the crate they test: one
-    /// that depends on it, or one above a layer of `deny.toml` it is below.
-    fn upward_dev_edges(&self, layers: &BTreeSet<String>) -> BTreeSet<(String, String)> {
+    /// Dev-dependencies that lead back to the crate through production edges.
+    /// The crate-layer gate checks the ranks of all other dev edges.
+    fn cyclic_dev_edges(&self) -> BTreeSet<(String, String)> {
         let mut edges = BTreeSet::new();
         for (name, package) in &self.packages {
             if TOOLING.contains(name) {
@@ -759,11 +753,7 @@ impl<'a> Graph<'a> {
                 {
                     continue;
                 }
-                let above_layer = self.depended_on.contains(name)
-                    && layers
-                        .iter()
-                        .any(|layer| self.reaches(to, layer) && !self.reaches(name, layer));
-                if self.cones[to].contains(name) || above_layer {
+                if self.cones[to].contains(name) {
                     edges.insert(((*name).to_owned(), to.to_owned()));
                 }
             }
@@ -819,28 +809,6 @@ fn metadata(root: &Path) -> Result<Metadata> {
         String::from_utf8_lossy(&output.stderr)
     );
     Ok(serde_json::from_slice(&output.stdout)?)
-}
-
-fn deny_layers(root: &Path) -> Result<BTreeSet<String>> {
-    let config: toml::Value = toml::from_str(&fs::read_to_string(root.join("deny.toml"))?)?;
-    let bans = config
-        .get("bans")
-        .and_then(|bans| bans.get("deny"))
-        .and_then(toml::Value::as_array)
-        .context("deny.toml has no [bans] deny list")?;
-    Ok(bans
-        .iter()
-        .filter(|ban| {
-            ban.get("wrappers")
-                .and_then(toml::Value::as_array)
-                .is_some_and(|w| !w.is_empty())
-        })
-        .filter_map(|ban| {
-            ban.get("name")
-                .and_then(toml::Value::as_str)
-                .map(str::to_owned)
-        })
-        .collect())
 }
 
 /// Test bodies in a module behind `test-support`: `#[test]` functions, and
@@ -1169,42 +1137,83 @@ fn write_ledger(path: &Path, header: &str, rows: impl IntoIterator<Item = String
     fs::write(path, text).with_context(|| path.display().to_string())
 }
 
-pub(super) fn run(root: &Path, write: bool) -> Result<ExitCode> {
+fn check_module_map(
+    root: &Path,
+    source: &str,
+    layers: &str,
+    back_edge_file: &str,
+    write: bool,
+) -> Result<Vec<String>> {
     let directory = root.join(DIRECTORY);
-    let layers_path = directory.join(LAYERS);
-    let tree = compiler_tree(root)?;
-    let layers_text = fs::read_to_string(&layers_path).unwrap_or_default();
-    let mut ledger = parse_layers(&layers_text)?;
-    let metadata = metadata(root)?;
-    let graph = Graph::new(&metadata.packages);
-    let dev_edges: BTreeMap<String, usize> = graph
-        .upward_dev_edges(&deny_layers(root)?)
-        .into_iter()
-        .map(|(from, to)| (format!("{from}\t{to}"), 1))
-        .collect();
-    let (bodies, notes) = test_support_bodies(root, &graph)?;
+    let layers_path = directory.join(layers);
+    let tree = module_tree(root, source)?;
+    let mut layers_text = fs::read_to_string(&layers_path).unwrap_or_default();
+    let mut ledger = parse_layers(&layers_text, layers)?;
 
     if write {
-        let mut text = layers_text;
         for module in tree.modules.keys() {
             if !module.is_empty() && !module.contains("::") && !ledger.rows.contains_key(module) {
-                writeln!(text, "{module}\t{UNASSIGNED}\t0")?;
+                writeln!(layers_text, "{module}\t{UNASSIGNED}\t0")?;
             }
         }
-        fs::write(&layers_path, &text)?;
-        ledger = parse_layers(&text)?;
+        fs::write(&layers_path, &layers_text)?;
+        ledger = parse_layers(&layers_text, layers)?;
         let pairs = back_edges(&tree, &ledger.rows);
         write_ledger(
-            &directory.join(BACK_EDGES),
+            &directory.join(back_edge_file),
             "# from\tto\tproduction references\n",
             pairs
                 .iter()
                 .map(|((from, to), count)| format!("{from}\t{to}\t{count}")),
         )?;
+    }
+
+    let mut problems = check_map(root, &tree, &ledger.rows, layers);
+    let pairs = back_edges(&tree, &ledger.rows);
+    let recorded = parse_pairs(
+        &fs::read_to_string(directory.join(back_edge_file)).unwrap_or_default(),
+        back_edge_file,
+    )?;
+    for (line, fails) in diff_pairs(&pairs, &recorded, ledger.mode) {
+        if fails {
+            problems.push(format!("{layers}: {line}"));
+        } else {
+            println!("module-layers: {layers}: {line}");
+        }
+    }
+    for line in crate_report(&ledger.rows, &pairs) {
+        println!("module-layers: {layers}: {line}");
+    }
+    let mode = match ledger.mode {
+        Mode::Reporting => "reporting",
+        Mode::Enforcing => "enforcing",
+    };
+    println!(
+        "module-layers: {layers}: {mode}; {} modules; {} back-edge refs in {} pairs",
+        ledger.rows.len(),
+        pairs.values().sum::<usize>(),
+        pairs.len(),
+    );
+    Ok(problems)
+}
+
+pub(super) fn run(root: &Path, write: bool) -> Result<ExitCode> {
+    let directory = root.join(DIRECTORY);
+    let mut problems = check_module_map(root, UNIT, LAYERS, BACK_EDGES, write)?;
+
+    let metadata = metadata(root)?;
+    let graph = Graph::new(&metadata.packages);
+    let dev_edges: BTreeMap<String, usize> = graph
+        .cyclic_dev_edges()
+        .into_iter()
+        .map(|(from, to)| (format!("{from}\t{to}"), 1))
+        .collect();
+    let (bodies, notes) = test_support_bodies(root, &graph)?;
+    if write {
         for (name, header, actual) in [
             (
                 DEV_EDGES,
-                "# crate\tdev-dependency above it\tcount\n",
+                "# crate\tdev-dependency that reaches it\tcount\n",
                 &dev_edges,
             ),
             (
@@ -1223,37 +1232,19 @@ pub(super) fn run(root: &Path, write: bool) -> Result<ExitCode> {
         }
     }
 
-    let mut problems = check_map(root, &tree, &ledger.rows);
-    let pairs = back_edges(&tree, &ledger.rows);
-    let recorded =
-        parse_pairs(&fs::read_to_string(directory.join(BACK_EDGES)).unwrap_or_default())?;
-    for (line, fails) in diff_pairs(&pairs, &recorded, ledger.mode) {
-        if fails {
-            problems.push(line);
-        } else {
-            println!("module-layers: {line}");
-        }
-    }
     for (name, actual) in [(DEV_EDGES, &dev_edges), (TEST_BODIES, &bodies)] {
         let known = fs::read_to_string(directory.join(name)).unwrap_or_default();
         problems.extend(ratchet(name, actual, &known)?);
     }
-    for line in crate_report(&ledger.rows, &pairs).into_iter().chain(notes) {
+    for line in notes {
         println!("module-layers: {line}");
     }
     for problem in &problems {
         eprintln!("module-layers: {problem}");
     }
-    let mode = match ledger.mode {
-        Mode::Reporting => "reporting",
-        Mode::Enforcing => "enforcing",
-    };
     println!(
-        "module-layers: {} ({mode}; {} modules; {} back-edge refs in {} pairs; {} known dev-edges; {} test-support modules with bodies)",
+        "module-layers: {} ({} known dev-edges; {} test-support modules with bodies)",
         if problems.is_empty() { "OK" } else { "FAILED" },
-        ledger.rows.len(),
-        pairs.values().sum::<usize>(),
-        pairs.len(),
         dev_edges.len(),
         bodies.len(),
     );
@@ -1372,44 +1363,36 @@ mod tests {
         );
         assert_eq!(diff_pairs(&actual, &actual, Mode::Enforcing), []);
         let text = "# mode: enforcing\nir\ttcl-ir\t5\n";
-        assert_eq!(parse_layers(text).unwrap().mode, Mode::Enforcing);
+        assert_eq!(parse_layers(text, LAYERS).unwrap().mode, Mode::Enforcing);
     }
 
     #[test]
-    fn a_new_upward_dev_dependency_fails() {
+    fn a_new_dependency_cycle_through_a_dev_edge_fails() {
         let packages = [
             package("tcl-registry", &[("tcl-spectcl", Some("dev"))]),
-            package("tcl-compiler", &[("tcl-registry", None)]),
+            package("tcl-unit", &[("tcl-registry", None)]),
             package(
                 "tcl-spectcl",
-                &[("tcl-compiler", None), ("tcl-spectcl", Some("dev"))],
+                &[("tcl-unit", None), ("tcl-spectcl", Some("dev"))],
             ),
-            package("tcl-vm", &[("tcl-compiler", Some("dev"))]),
+            package("tcl-vm", &[("tcl-unit", Some("dev"))]),
             package(
                 "tcl-vm-it",
-                &[("tcl-vm", Some("dev")), ("tcl-compiler", Some("dev"))],
+                &[("tcl-vm", Some("dev")), ("tcl-unit", Some("dev"))],
             ),
             package("tcl-cli", &[("tcl-vm", None)]),
         ];
         let graph = Graph::new(&packages);
-        let edges = graph.upward_dev_edges(&BTreeSet::from(["tcl-compiler".to_owned()]));
+        let edges = graph.cyclic_dev_edges();
         assert_eq!(
             edges,
-            BTreeSet::from([
-                ("tcl-registry".to_owned(), "tcl-spectcl".to_owned()),
-                ("tcl-vm".to_owned(), "tcl-compiler".to_owned()),
-            ])
+            BTreeSet::from([("tcl-registry".to_owned(), "tcl-spectcl".to_owned())])
         );
         let actual: BTreeMap<String, usize> = edges
             .into_iter()
             .map(|(a, b)| (format!("{a}\t{b}"), 1))
             .collect();
-        assert_eq!(
-            ratchet(DEV_EDGES, &actual, "tcl-registry\ttcl-spectcl\t1\n")
-                .unwrap()
-                .len(),
-            1
-        );
+        assert_eq!(ratchet(DEV_EDGES, &actual, "").unwrap().len(), 1);
     }
 
     #[test]
@@ -1420,7 +1403,7 @@ mod tests {
         let [(range, Gate::TestSupport)] = gated.as_slice() else {
             panic!("one test-support module");
         };
-        let source_of_tests = "#[test]\nfn keeps_the_world() { tcl_compiler::bodies::keeps_the_world(); }\n#[test]\nfn fixture_user() { tcl_compiler::bodies::fixture(); }\nmacro_rules! run { ($($n:ident),*) => { $( #[test] fn $n() { bodies::$n(); } )* } }\nrun!(seeded);";
+        let source_of_tests = "#[test]\nfn keeps_the_world() { tcl_unit::bodies::keeps_the_world(); }\n#[test]\nfn fixture_user() { tcl_unit::bodies::fixture(); }\nmacro_rules! run { ($($n:ident),*) => { $( #[test] fn $n() { bodies::$n(); } )* } }\nrun!(seeded);";
         let candidates = public_fns(&tokens[range.clone()])
             .map(str::to_owned)
             .collect();
@@ -1434,15 +1417,15 @@ mod tests {
             BTreeSet::from(["keeps_the_world".to_owned(), "seeded".to_owned()])
         );
         assert_eq!(body_count(&tokens[range.clone()], &called), 3);
-        let actual = BTreeMap::from([("tcl-compiler\tbodies".to_owned(), 2)]);
+        let actual = BTreeMap::from([("tcl-unit\tbodies".to_owned(), 2)]);
         assert_eq!(
-            ratchet(TEST_BODIES, &actual, "tcl-compiler\tbodies\t1\n")
+            ratchet(TEST_BODIES, &actual, "tcl-unit\tbodies\t1\n")
                 .unwrap()
                 .len(),
             1
         );
         assert_eq!(
-            ratchet(TEST_BODIES, &actual, "tcl-compiler\tbodies\t2\n").unwrap(),
+            ratchet(TEST_BODIES, &actual, "tcl-unit\tbodies\t2\n").unwrap(),
             [] as [String; 0]
         );
     }

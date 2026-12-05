@@ -18,16 +18,15 @@
 
 //! The command declarations a document's unit builds under: its own stubs and the workspace procedures that leave the command world unchanged.
 
-use super::compilation_units::document_compilation_unit;
 use super::{SourceFile, TclDb};
 use std::sync::Arc;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_registry::model::DeclaredSurface;
 
 /// The document's own command declarations — its inline `# tcl-lsp: stub`
 /// block and the nearest `<dialect>.tcl.stubs` sidecar, ingested through the
 /// analyser's one stub-ingestion path
-/// ([`tcl_compiler::analyser::utils::document_declared_surface`]).
+/// ([`tcl_binding::stubs::document_declared_surface`]).
 ///
 /// Every unit built for this file declares the same thing, so a stubbed
 /// command's `body` / `var` argument roles reach lowering and the
@@ -37,7 +36,7 @@ use tcl_registry::model::DeclaredSurface;
 #[salsa::tracked(returns(clone))]
 fn own_declared_command_surface(db: &dyn TclDb, file: SourceFile) -> Arc<DeclaredSurface> {
     let _sidecar_stubs_epoch = file.sidecar_stubs_epoch(db);
-    Arc::new(tcl_compiler::analyser::utils::document_declared_surface(
+    Arc::new(tcl_binding::stubs::document_declared_surface(
         file.text(db),
         file.path(db).as_deref(),
         file.dialect(db),
@@ -51,7 +50,7 @@ fn own_declared_command_surface(db: &dyn TclDb, file: SourceFile) -> Arc<Declare
 pub fn declared_command_surface(
     db: &dyn TclDb,
     file: SourceFile,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Arc<DeclaredSurface> {
     let own = own_declared_command_surface(db, file);
     let Some(workspace) = file.workspace_declared_commands(db) else {
@@ -79,7 +78,7 @@ pub fn world_preserving_procedure_declarations(
             tcl_syntax::naming::root_unrooted_key(name)
         }
     };
-    let inferred = tcl_compiler::analyser::utils::workspace_procedure_declarations(
+    let inferred = tcl_binding::stubs::workspace_procedure_declarations(
         &world_preserving_procedure_stubs(db, file).join("\n"),
     );
     let own = own_declared_command_surface(db, file);
@@ -125,17 +124,44 @@ pub fn merged_workspace_procedure_declarations(
 /// `args` is a rest formal anywhere and any default is optional. A rest formal
 /// has no stub spelling, so such a procedure is not declared, nor is any when
 /// the grammar is unknown.
+///
+/// The workspace sync asks this of every file, closed ones included, so it
+/// reads the declaration-time walks of a structure-only analysis: a
+/// compilation unit here would be built and memoised for every workspace
+/// file, which the per-file deep tiers are capped on the premise never
+/// happens.
 #[salsa::tracked(returns(clone))]
 pub fn world_preserving_procedure_stubs(db: &dyn TclDb, file: SourceFile) -> Arc<Vec<String>> {
-    let unit = document_compilation_unit(db, file);
-    let Some(bindings) = unit.ir_module.retained_source_bindings.as_deref() else {
+    let _sidecar_stubs_epoch = file.sidecar_stubs_epoch(db);
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
+        .structure_only()
+        .with_file_path(file.path(db).clone())
+        .with_workspace_declared_commands(file.workspace_declared_commands(db).clone())
+        .analyse(file.text(db), file.dialect(db));
+    let Some(realm) =
+        tcl_binding::command_binding::body_report::BodyReport::retained_command_realm(&analysis)
+    else {
         return Arc::default();
     };
-    let Some(grammar) = unit.ir_module.parameter_grammar() else {
+    let Some(grammar) = analysis
+        .resolved_input
+        .as_ref()
+        .and_then(|input| input.analyser_profile().parameter_grammar())
+    else {
         return Arc::default();
     };
-    let mut lines = bindings
-        .world_preserving_procedures()
+    procedure_stub_lines(
+        realm.source_bindings_ref().world_preserving_procedures(),
+        grammar,
+    )
+}
+
+/// The stub lines for `procedures` under `grammar`, sorted.
+pub fn procedure_stub_lines<'a>(
+    procedures: impl Iterator<Item = (&'a str, &'a [tcl_syntax::formal_params::FormalParameter])>,
+    grammar: tcl_dialect::ParameterGrammar,
+) -> Arc<Vec<String>> {
+    let mut lines = procedures
         .filter_map(|(identity, formals)| {
             let shape = tcl_syntax::formal_params::formal_argument_count_shape(
                 formals

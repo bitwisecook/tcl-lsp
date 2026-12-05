@@ -76,7 +76,7 @@ Its dev-dependencies cascade: `tcl-spectcl` (one test,
 `completion/inherited_registry_roster_completion_tests.rs:43`,
 `core_surfaces::ensure`) and `tcl-codegen` (one test,
 `tests/it_5/issue_2507.rs:84,295`, `codegen::helpers::tcl_list_element`, a
-re-export of `tcl_compiler::codegen_helpers`). Its two test features,
+re-export of `tcl_native_plan::codegen_helpers`). Its two test features,
 `truth-table` and `transport-fixtures`, are enabled by the dev-dependencies
 of `tcl-cli`, `tcl-lsp-server` and `tcl-mcp`, so a worktree that builds and
 tests the server compiles `tcl-lsp-core` and its dependents twice.
@@ -346,7 +346,7 @@ but each producer owns its conversion into `Finding`, as `f5-xc` already does.
 ### Tests and dev-dependencies
 
 - **`tcl-codegen`** is dropped: `issue_2507.rs` calls the owner,
-  `tcl_compiler::codegen_helpers::tcl_list_element` (to `tcl-native-plan` in
+  `tcl_native_plan::codegen_helpers::tcl_list_element` (to `tcl-native-plan` in
   step 11).
 - **`tcl-spectcl`** is dropped: the roster test takes `tcl-dialect-jim`
   (item 264) as a dev-dependency; until that crate exists it moves to
@@ -506,3 +506,63 @@ Record:
   findings.
 - **W5:** dialect selection, configuration and the rename tier plan are
   `tcl-session`'s, not a feature crate's.
+
+
+## As built on 4 December 2026
+
+### Items 289 and 315
+
+The workspace contains eleven protocol-neutral feature crates and the
+`tcl-ide-f5` and `tcl-ide-sslictcl` adapters. Native and WASM servers,
+the CLI and MCP use the feature owners directly. The old core crate and
+its module map are gone. Entry points select the profile, and the providers
+use the retained analysis and resolved source inputs. Loader surveys,
+rename afterimages, formatter analysis and optimisation use host callbacks
+or entry-point analysis. Readonly lens and reference providers receive the
+existing exact member occurrence census from the host.
+
+The current `tcl-lsp-db` retains its tracked display queries, including
+their cancellation and input keys. It sits above the feature projections
+at layer 7 rank 7. The compiler split still owns the generic lower
+`tcl-db` boundary. No generic IDE provider depends on the LSP database or
+a domain adapter.
+
+`tcl-lsp-it` owns the cross-feature and loader integration tests and the
+conformance corpus with its oracle receipts. The dedicated conformance
+runner still invokes the Tcl and Jim releases separately from ordinary
+Rust test shards. Moved tests use the public providers and the retained
+source contracts.
+
+A default-feature inverse Cargo tree for `tcl-ide-assist` leads to the
+native server and MCP, plus the server integration package. Rename and
+hover share lexical cursor geometry from `tcl-ide-model`, so the CLI and
+F5 command entry points do not acquire the assist crate through edit.
+
+### Item 316
+
+`tcl-ide-diagnostics` wraps the `tcl-model` diagnostic in `Finding` for
+the payload and policy projections. `tcl-ide-diagnostics-fixtures`
+supplies the truth table and transport families as a dev-dependency of
+the adapters and integration tests. The truth table calls the real
+standalone analysis through a fixture host. Its test-only configuration
+does not enable features on `tcl-ide-diagnostics`.
+On 4 December 2026, the combined CLI, MCP and server test-and-build
+sequence reused one diagnostics compiler artifact. All seven fixture
+tests agree by name with the pre-split revision.
+[Fixture verification](../../work/name-handling/handover/316/README.md#completed-host-comparison-on-4-december-2026)
+
+Workspace Clippy, all 50 xtask gates and the host lockfile check passed
+at `1a63110b`. The 4 December native comparison completed for all three
+integration packages at that revision. The test-only host preserves the conformance
+failure-name set. The public core comparison has 16 new failing names
+and one fewer from the preceding suite. Items 574–581 record the new
+cases and their observed behavior. The database and server have no new
+failures against the preceding stage. Both public server policy integration tests
+passed. The complete CLI and MCP golden comparisons distinguish 386
+changed records, all accounted for by the three W214 fixtures in item
+589. The item 259 hover edit rebuilds five workspace packages, down
+from seventeen before the split, and rebuilds no domain crate. A BIG-IP
+model edit rebuilds only the F5 adapter among IDE crates. The exact
+pre-split release build fails at the compiler imports tracked in item
+570, so the paired latency comparison has no result.
+[Verification evidence](../../work/name-handling/handover/289/README.md#completed-native-integration-comparison-on-4-december-2026)

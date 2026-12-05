@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/signature_scan/command_prefix.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/signature_scan/command_prefix.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_registry::AppendedArity;
@@ -25,7 +25,7 @@ use tcl_registry::CommandRegistry;
 
 fn trace_callback_arity(source: &str) -> tcl_registry::AppendedArity {
     let registry = CommandRegistry::build_default();
-    let result = tcl_compiler::signature_scan::extract_signatures(source, &registry);
+    let result = tcl_binding::signature_scan::extract_signatures(source, registry.facts());
     let callbacks: Vec<_> = result
         .command_invocations
         .iter()

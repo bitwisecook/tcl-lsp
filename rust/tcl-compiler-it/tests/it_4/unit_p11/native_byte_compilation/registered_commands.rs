@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::support::*;
-use tcl_compiler::native_byte_compilation::*;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::SourceImage;
 use tcl_lexer::Span;
 use tcl_lexer::native_script_words_in;
+use tcl_lowering::native_byte_compilation::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationGrammar;
@@ -51,7 +51,8 @@ fn original_monolithic_match_retains_real_hook_and_registration_guards() {
         ..Default::default()
     };
     let plan =
-        native_byte_command_plan(&parsed.commands[0].words, &entry, &registry, context).unwrap();
+        native_byte_command_plan(&parsed.commands[0].words, &entry, registry.facts(), context)
+            .unwrap();
     let NativeByteCommandPlan::Registered(selected) = plan else {
         panic!("original monolithic StringMatch compiler");
     };
@@ -82,8 +83,12 @@ fn original_monolithic_match_retains_real_hook_and_registration_guards() {
             .find(|binding| binding.token == original.token)
             .unwrap()
             .compiler_hook = presence;
-        let plan =
-            native_byte_command_plan(&parsed.commands[0].words, &changed, &registry, context);
+        let plan = native_byte_command_plan(
+            &parsed.commands[0].words,
+            &changed,
+            registry.facts(),
+            context,
+        );
         if presence == NativeCompilerHookPresence::Absent {
             assert_eq!(plan.unwrap(), NativeByteCommandPlan::Generic);
         } else {
@@ -129,9 +134,13 @@ fn registered_concat_uses_shared_recipe_and_original_worker_authority() {
                 );
                 continue;
             }
-            let plan =
-                native_byte_command_plan(&parsed.commands[0].words, &entry, &registry, context)
-                    .unwrap();
+            let plan = native_byte_command_plan(
+                &parsed.commands[0].words,
+                &entry,
+                registry.facts(),
+                context,
+            )
+            .unwrap();
             if version < tcl_dialect::TclVersion::V8_6 {
                 assert_eq!(plan, NativeByteCommandPlan::Generic);
             } else {
@@ -161,12 +170,12 @@ fn registered_concat_uses_shared_recipe_and_original_worker_authority() {
         target.compiler_hook = NativeCompilerHookPresence::Absent;
         target.compiler = None;
         assert_eq!(
-            native_byte_command_plan(&parsed.commands[0].words, &entry, &registry, context),
+            native_byte_command_plan(&parsed.commands[0].words, &entry, registry.facts(), context),
             Ok(NativeByteCommandPlan::Generic)
         );
         target_unknown(&mut entry, b"concat");
         assert_eq!(
-            native_byte_command_plan(&parsed.commands[0].words, &entry, &registry, context),
+            native_byte_command_plan(&parsed.commands[0].words, &entry, registry.facts(), context),
             Err(NativeByteCommandUnavailable::Registration)
         );
     }
@@ -202,7 +211,7 @@ fn registered_recipe_without_shared_instruction_remains_unavailable() {
         native_byte_command_plan(
             &parsed.commands[0].words,
             &entry,
-            &registry,
+            registry.facts(),
             NativeCompilationContext {
                 mode: NativeCompilationMode::BytecodeObject,
                 frame: tcl_registry::native_compilation::NativeCompilationFrame::ProcedureCode,
@@ -253,7 +262,7 @@ fn registered_worker_recipe_preserves_purpose_and_rejects_changed_original_basis
                 ..Default::default()
             };
             let NativeByteCommandPlan::Registered(plan) =
-                native_byte_command_plan(words, &entry, &registry, context).unwrap()
+                native_byte_command_plan(words, &entry, registry.facts(), context).unwrap()
             else {
                 panic!("{version:?}: actual Array worker compiler");
             };
@@ -318,11 +327,12 @@ fn byte_compiler_plan_retains_original_registration_for_opaque_ordinary_operands
         });
         entry.commands.push(registration.clone());
         let module = source_module(source, &entry);
-        let tcl_compiler::ir::Statement::NativeCall { words, .. } = &module.top_level.statements[0]
+        let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
+            &module.top_level.statements[0]
         else {
             panic!("retained original word vector");
         };
-        let plan = native_byte_command_plan(words, &entry, &registry, context).unwrap();
+        let plan = native_byte_command_plan(words, &entry, registry.facts(), context).unwrap();
         let NativeByteCommandPlan::Registered(plan) = plan else {
             panic!("authenticated original compiler");
         };
@@ -338,17 +348,17 @@ fn byte_compiler_plan_retains_original_registration_for_opaque_ordinary_operands
         ));
         entry.commands[0].compiler = None;
         assert_eq!(
-            native_byte_command_plan(words, &entry, &registry, context),
+            native_byte_command_plan(words, &entry, registry.facts(), context),
             Err(NativeByteCommandUnavailable::Registration)
         );
         entry.commands[0].compiler_hook = NativeCompilerHookPresence::Unknown;
         assert_eq!(
-            native_byte_command_plan(words, &entry, &registry, context),
+            native_byte_command_plan(words, &entry, registry.facts(), context),
             Err(NativeByteCommandUnavailable::Registration)
         );
         entry.source_string_protocol = None;
         assert_eq!(
-            native_byte_command_plan(words, &entry, &registry, context),
+            native_byte_command_plan(words, &entry, registry.facts(), context),
             Err(NativeByteCommandUnavailable::Entry)
         );
     }

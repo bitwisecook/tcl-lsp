@@ -19,13 +19,13 @@
 use self::src_scope::*;
 mod src_scope {
 
-    pub use tcl_compiler::compilation_unit::CompilationUnit;
-    pub use tcl_compiler::irules_checks::*;
     pub use tcl_core_types::DiagCode;
+    pub use tcl_unit::compilation_unit::CompilationUnit;
+    pub use tcl_unit::irules_checks::*;
 }
 use std::sync::Arc;
-use tcl_compiler::compilation_unit::UnitBuildOptions;
-use tcl_compiler::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_unit::compilation_unit::UnitBuildOptions;
 
 /// A selected `apply` lambda is a script role, not an empty leaf: a handler
 /// that hands `drop` to a lambda gets no conditional flow advice, while a
@@ -41,7 +41,8 @@ fn conditional_leaf_census_does_not_treat_selected_lambda_roles_as_empty_scripts
         config,
     );
     assert!(
-        find_conditional_irule_source_flow_advice(&unit, context.commands(), surface).is_some(),
+        find_conditional_irule_source_flow_advice(&unit, context.commands().facts(), surface)
+            .is_some(),
         "falls-through `set` keeps the census closed"
     );
     for lambda in ["apply {{} {drop}}", "apply $lambda"] {
@@ -50,7 +51,8 @@ fn conditional_leaf_census_does_not_treat_selected_lambda_roles_as_empty_scripts
         );
         let (unit, context) = supplied(&source, config);
         assert!(
-            find_conditional_irule_source_flow_advice(&unit, context.commands(), surface).is_none(),
+            find_conditional_irule_source_flow_advice(&unit, context.commands().facts(), surface)
+                .is_none(),
             "{source}"
         );
     }
@@ -64,8 +66,9 @@ fn conditional_source_flow_retains_phase_and_normal_continuation_obligations() {
     let source = "when HTTP_REQUEST {set value \"prefix[drop]\"; HTTP::respond 200; HTTP::header insert X yes}";
     let (unit, context) = supplied(source, config);
     let surface = Some(environment.unit_profile().surface_query());
-    let advice = find_conditional_irule_source_flow_advice(&unit, context.commands(), surface)
-        .expect("complete leaf source retains possible actions without executing them");
+    let advice =
+        find_conditional_irule_source_flow_advice(&unit, context.commands().facts(), surface)
+            .expect("complete leaf source retains possible actions without executing them");
     for code in [DiagCode::Irule5002, DiagCode::Irule1201] {
         assert!(
             advice
@@ -92,11 +95,11 @@ fn conditional_source_flow_retains_phase_and_normal_continuation_obligations() {
     );
     assert_eq!(
         find_unguarded_drop_warnings(&unit, surface),
-        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
+        [] as [tcl_unit::irules_checks::IrulesCheckWarning; 0]
     );
     assert_eq!(
         find_http_flow_warnings(&unit, surface),
-        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
+        [] as [tcl_unit::irules_checks::IrulesCheckWarning; 0]
     );
     for source in [
         "when HTTP_REQUEST {set value [return]suffix[drop]}",
@@ -107,7 +110,8 @@ fn conditional_source_flow_retains_phase_and_normal_continuation_obligations() {
     ] {
         let (unit, context) = supplied(source, config);
         assert!(
-            find_conditional_irule_source_flow_advice(&unit, context.commands(), surface).is_none(),
+            find_conditional_irule_source_flow_advice(&unit, context.commands().facts(), surface)
+                .is_none(),
             "{source}"
         );
     }
@@ -118,13 +122,14 @@ fn conditional_source_flow_retains_phase_and_normal_continuation_obligations() {
                 if let Some(tokens) = statement.tokens_mut()
                     && tokens.synthetic.is_none()
                 {
-                    tokens.source_binding = None;
+                    tokens.facts.source_binding = None;
                 }
             }
         }
     }
     assert!(
-        find_conditional_irule_source_flow_advice(&missing, context.commands(), surface).is_none()
+        find_conditional_irule_source_flow_advice(&missing, context.commands().facts(), surface)
+            .is_none()
     );
 }
 
@@ -138,7 +143,7 @@ fn conditional_collection_pairings_require_a_closed_source_census() {
     {
         let advice = find_conditional_collection_source_pairing_advice(
             &unit,
-            context.commands(),
+            context.commands().facts(),
             Some(environment.unit_profile().surface_query()),
         )
         .expect("the complete original leaf handler has conditional source advice");
@@ -184,7 +189,7 @@ fn conditional_collection_pairings_require_a_closed_source_census() {
         assert!(
             find_conditional_collection_source_pairing_advice(
                 &unit,
-                context.commands(),
+                context.commands().facts(),
                 Some(environment.unit_profile().surface_query()),
             )
             .is_none(),
@@ -203,7 +208,7 @@ fn conditional_collection_pairings_require_a_closed_source_census() {
                             if let Some(tokens) = statement.tokens_mut()
                                 && tokens.synthetic.is_none()
                             {
-                                tokens.source_binding = None;
+                                tokens.facts.source_binding = None;
                             }
                         }
                     }
@@ -213,7 +218,7 @@ fn conditional_collection_pairings_require_a_closed_source_census() {
         assert!(
             find_conditional_collection_source_pairing_advice(
                 &stale,
-                context.commands(),
+                context.commands().facts(),
                 Some(environment.unit_profile().surface_query()),
             )
             .is_none(),
@@ -234,13 +239,16 @@ fn unknown_collection_effects_keep_source_calls_without_certifying_absence() {
     let (unit, context) = supplied_with_history("when HTTP_REQUEST {HTTP::release}", config, true);
     let surface = Some(environment.unit_profile().surface_query());
     assert_eq!(
-        find_collect_flow_warnings(&unit, context.commands(), surface),
-        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0],
+        find_collect_flow_warnings(&unit, context.commands().facts(), surface),
+        [] as [tcl_unit::irules_checks::IrulesCheckWarning; 0],
         "unknown history cannot certify that nothing collected"
     );
-    let advice =
-        find_conditional_collection_source_pairing_advice(&unit, context.commands(), surface)
-            .expect("the release call stays in the source census");
+    let advice = find_conditional_collection_source_pairing_advice(
+        &unit,
+        context.commands().facts(),
+        surface,
+    )
+    .expect("the release call stays in the source census");
     assert!(
         advice
             .obligations()
@@ -271,7 +279,7 @@ fn supplied_with_history(
 ) -> (CompilationUnit, Arc<tcl_registry::model::ContextRegistry>) {
     let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
     let context = environment.default_context_registry();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         Arc::clone(&context),
@@ -280,7 +288,7 @@ fn supplied_with_history(
     let unit = CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(environment.unit_profile()),
@@ -289,7 +297,7 @@ fn supplied_with_history(
         },
         unknown_history
             .then(|| {
-                tcl_compiler::command_binding::SourceAnalysisEntry::unknown_history_for_test(&input)
+                tcl_binding::command_binding::SourceAnalysisEntry::unknown_history_for_test(&input)
             })
             .as_ref(),
         &input,
@@ -409,7 +417,7 @@ fn collection_withdrawal_is_unavailable_instead_of_an_empty_pairing_inventory() 
         match axis {
             0 => changed.source.push_str("foreign"),
             1 => changed.ir_module.source_metadata_input = None,
-            2 => changed.ir_module.retained_source_bindings = None,
+            2 => changed.ir_module.facts.retained_source_bindings = None,
             3 => changed.ir_module.lexer_config.leading_bom = tcl_lexer::LeadingBom::Skip,
             4 => changed.source_class_facts = None,
             _ => {
@@ -421,7 +429,7 @@ fn collection_withdrawal_is_unavailable_instead_of_an_empty_pairing_inventory() 
         assert!(
             find_collect_flow_warnings(
                 &changed,
-                context.commands(),
+                context.commands().facts(),
                 Some(environment.unit_profile().surface_query())
             )
             .is_empty(),
@@ -455,18 +463,19 @@ fn collect_codes(
 ) -> Vec<DiagCode> {
     let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
     let surface = Some(environment.unit_profile().surface_query());
-    let mut codes: Vec<DiagCode> = find_collect_flow_warnings(unit, context.commands(), surface)
-        .into_iter()
-        .map(|warning| warning.code)
-        .collect();
+    let mut codes: Vec<DiagCode> =
+        find_collect_flow_warnings(unit, context.commands().facts(), surface)
+            .into_iter()
+            .map(|warning| warning.code)
+            .collect();
     if let Some(advice) =
-        find_conditional_collection_source_pairing_advice(unit, context.commands(), surface)
+        find_conditional_collection_source_pairing_advice(unit, context.commands().facts(), surface)
     {
         codes.extend(
             advice
                 .pairings()
                 .iter()
-                .map(tcl_compiler::irules_checks::ConditionalCollectionSourcePairing::code),
+                .map(tcl_unit::irules_checks::ConditionalCollectionSourcePairing::code),
         );
     }
     codes.sort_by_key(std::string::ToString::to_string);

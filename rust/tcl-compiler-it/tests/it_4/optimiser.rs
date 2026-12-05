@@ -17,13 +17,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Optimiser tests that run the optimised program on the VM through
-//! `tcl-engine-tclvm`. Helpers copied from `tcl-compiler/tests/it_3/optimiser.rs`.
+//! `tcl-engine-tclvm`. Helpers copied from `tcl-unit/tests/it_3/optimiser.rs`.
 
-use tcl_compiler::analyser::{Analyser, Severity};
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
-use tcl_compiler::optimiser::manager::{apply_optimisations, optimise_with_dialect};
+use tcl_diagnostics::analyser::{Analyser, Severity};
+use tcl_diagnostics::compiler_checks::run_all_checks;
+use tcl_optimiser::manager::{apply_optimisations, optimise_with_dialect};
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 mod nested_reads_and_writes;
 mod rewrite_barriers;
@@ -35,7 +35,7 @@ fn opt_codes(src: &str, dialect: &str) -> Vec<String> {
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    optimise_with_dialect(src, registry, d)
+    optimise_with_dialect(src, registry.facts(), d)
         .iter()
         .map(|o| o.code.as_str().to_owned())
         .collect()
@@ -51,7 +51,7 @@ fn optimised(src: &str, dialect: &str) -> String {
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    apply_optimisations(src, &optimise_with_dialect(src, registry, d))
+    apply_optimisations(src, &optimise_with_dialect(src, registry.facts(), d))
 }
 
 /// `(code, replacement)` pairs from the optimiser for `src`.
@@ -59,7 +59,7 @@ fn opt_rewrites(src: &str, dialect: &str) -> Vec<(String, String)> {
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    optimise_with_dialect(src, registry, d)
+    optimise_with_dialect(src, registry.facts(), d)
         .into_iter()
         .map(|o| (o.code.as_str().to_owned(), o.replacement.clone()))
         .collect()
@@ -90,10 +90,10 @@ fn reparse_errors(src: &str, dialect: &str) -> Vec<String> {
         .map(|d| d.code.to_string())
         .collect();
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    for diag in run_all_checks(&cu, registry, d) {
+    for diag in run_all_checks(&cu, registry.facts(), d) {
         if !diag.code.is_optimisation() && diag.severity == Severity::Error {
             out.push(diag.code.to_string());
         }

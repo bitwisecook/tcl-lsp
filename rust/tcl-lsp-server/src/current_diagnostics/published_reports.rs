@@ -137,13 +137,13 @@ impl Backend {
                 return false;
             };
             report.suppression.is_none()
-                && report.uri == expected.uri
-                && report.version == Some(expected.version)
+                && report.wire.uri == expected.uri
+                && report.wire.version == Some(expected.version)
                 && report.source.as_ref() == expected.source
                 && report.dialect == expected.dialect_id
                 && report.revision.to_string() == expected.revision
                 && report.inputs_epoch.to_string() == expected.inputs_epoch
-                && report.result_id == expected.result_id
+                && report.wire.result_id == expected.result_id
         });
         if !valid {
             return Ok(Some(serde_json::json!({"status":"unavailable"})));
@@ -163,7 +163,11 @@ impl Backend {
         uris: &[Uri],
     ) -> jsonrpc::Result<Result<Vec<PublishedDiagnosticReport>, DiagnosticUnavailable>> {
         let expected = {
-            let docs = self.documents.lock("cached_diagnostic_sources").await;
+            let docs = self
+                .session
+                .documents
+                .lock("cached_diagnostic_sources")
+                .await;
             let mut expected = Vec::with_capacity(uris.len());
             for uri in uris {
                 let Some(doc) = docs.get(uri) else {
@@ -193,20 +197,24 @@ impl Backend {
         for source in expected {
             admissions.push(self.document_path_admission(&source.uri).await?);
         }
-        let _inputs = self.analyser_inputs_gate.read().await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
         let epoch = self.diag_inputs_epoch();
-        let factory_generation = self.class_factory_generation.read().await;
+        let factory_generation = self.session.workspace.class_factory_generation.read().await;
         let mut current = Vec::with_capacity(expected.len());
         let mut configurations = Vec::with_capacity(expected.len());
         for (source, admission) in expected.iter().zip(&admissions) {
-            let config = self.resolved_db_config(&source.uri).await;
+            let config = self.session.database.resolved_db_config(&source.uri).await;
             configurations.push(config);
             current.push(
                 self.current_diagnostic_input_parts(&source.uri, &source.source, admission)
                     .await,
             );
         }
-        let docs = self.documents.lock("current_diagnostic_reports").await;
+        let docs = self
+            .session
+            .documents
+            .lock("current_diagnostic_reports")
+            .await;
         let slots = self.diag_slots.lock().await;
         let ledger = self.diagnostic_publisher.completion.lock().await;
         let mut cache = self.pull_diag_cache.lock().await;
@@ -325,7 +333,8 @@ impl Backend {
         // An abstaining (non-text) source has no analysis report. The F5
         // model report applies that abstention itself, so it stays the
         // document's answer.
-        if !pass.f5_model && tcl_lsp_core::source_decode::should_abstain(doc.decode_report.as_ref())
+        if !pass.f5_model
+            && tcl_source_store::source_decode::should_abstain(doc.decode_report.as_ref())
         {
             return Err(DiagnosticUnavailable::Context);
         }
@@ -362,14 +371,16 @@ impl Backend {
             checks.checked_inputs.push((current, source, admission));
         }
         checks.reports.push(PublishedDiagnosticReport {
-            uri: source.uri.clone(),
-            version: pass.version,
+            wire: tcl_lsp_diagnostics::pull::PullDiagnosticReport {
+                uri: source.uri.clone(),
+                version: pass.version,
+                result_id: report.result_id.clone(),
+                diagnostics: report.diagnostics.clone(),
+            },
             source: Arc::clone(&pass.source),
             dialect: pass.dialect.clone(),
             revision: pass.revision,
             inputs_epoch: epoch,
-            result_id: report.result_id.clone(),
-            diagnostics: report.diagnostics.clone(),
             suppression,
         });
         Ok(())
@@ -449,7 +460,7 @@ impl Backend {
         let guards = if expected.is_empty() {
             None
         } else {
-            let Ok(db) = self.db.try_lock() else {
+            let Ok(db) = self.session.database.db.try_lock() else {
                 return Ok(Err(DiagnosticUnavailable::Pending));
             };
             // Configuration values are checked under this same final database
@@ -461,7 +472,7 @@ impl Backend {
                     return Ok(Err(DiagnosticUnavailable::Stale));
                 }
             }
-            let Ok(files) = self.db_files.try_lock() else {
+            let Ok(files) = self.session.database.db_files.try_lock() else {
                 return Ok(Err(DiagnosticUnavailable::Pending));
             };
             let published = self
@@ -485,7 +496,7 @@ impl Backend {
         };
         let _workspace_source_index = if workspace_sources.iter().any(|sources| !sources.is_empty())
         {
-            let Ok(index) = self.workspace_index.try_read() else {
+            let Ok(index) = self.session.workspace.workspace_index.try_read() else {
                 return Ok(Err(DiagnosticUnavailable::Pending));
             };
             if workspace_sources
@@ -507,7 +518,7 @@ impl Backend {
         let result = WorkspaceDiagnosticSources::with_current_batch(
             &workspace_sources,
             &admissions,
-            self.store.as_ref(),
+            self.session.store.as_ref(),
             || {
                 let Some(reports) = reports.take() else {
                     return Err(DiagnosticUnavailable::Stale);
@@ -517,7 +528,8 @@ impl Backend {
                 }
                 Ok(reports)
             },
-        )?;
+        )
+        .map_err(crate::documents::DocumentSourceUnavailable::from)?;
         drop(guards);
         Ok(result)
     }

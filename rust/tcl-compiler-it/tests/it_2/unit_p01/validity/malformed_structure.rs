@@ -25,7 +25,7 @@ fn e007_needs_the_actual_store_and_the_same_initialised_constant() {
     crate::install_surfaces();
     let source = "const fixed 3\nset fixed\nset fixed 4\n";
     for profile in ["tcl9.0", "tcl9.1"] {
-        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let mut analyser = tcl_diagnostics::analyser::Analyser::new();
         let result = analyser.analyse(source, profile);
         let matches = result
             .diagnostics
@@ -85,7 +85,7 @@ const CONSTANT_AFTER_STDOUT: &str = include_str!(concat!(
 fn stock_process_stdout_preserves_original_variable_diagnostics() {
     crate::install_surfaces();
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let mut analyser = tcl_diagnostics::analyser::Analyser::new();
         let result = analyser.analyse(GLOBAL_AFTER_STDOUT, profile);
         let reads = result
             .diagnostics
@@ -115,29 +115,29 @@ fn stock_process_stdout_is_not_reissued_for_supplied_unknown_history() {
     let environment = tcl_registry::model::ingress::resolve_environment(dialect);
     let context = environment.default_context_registry();
     let config = tcl_lexer::LexerConfig::for_file_grammar(environment.grammar());
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         context.clone(),
         config,
     );
-    let fresh = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
-        context.commands(),
+    let fresh = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
+        context.commands().facts(),
         &input,
         config,
         Some(input.unit_profile()),
     );
     assert!(fresh.stock_tclsh_stdout.is_some());
-    let inherited = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let inherited = tcl_binding::command_binding::SourceAnalysisEntry {
         stock_tclsh_stdout: None,
         ..fresh.clone()
     };
-    let unknown = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let unknown = tcl_binding::command_binding::SourceAnalysisEntry {
         unknown_entry: true,
         ..fresh
     };
     for entry in [inherited, unknown] {
-        let mut analyser = tcl_compiler::analyser::Analyser::new()
+        let mut analyser = tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(input.clone())
             .with_source_analysis_entry(std::sync::Arc::from(entry));
         let result = analyser.analyse(CONSTANT_AFTER_STDOUT, dialect);
@@ -203,7 +203,7 @@ fn e006_requires_unanimous_actual_formal_grammar_after_alias_mapping() {
 #[test]
 fn e006_offers_only_the_structurally_unambiguous_parameter_repair() {
     crate::install_surfaces();
-    let mut analyser = tcl_compiler::analyser::Analyser::new();
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new();
     let result = analyser.analyse("proc invalid {{a b c}} {}\n", "tcl9.0");
     let diagnostic = result
         .diagnostics
@@ -215,7 +215,7 @@ fn e006_offers_only_the_structurally_unambiguous_parameter_repair() {
     assert_eq!(diagnostic.fixes[0].new_text, "{a b c}");
     assert_eq!(
         diagnostic.fixes[0].safety,
-        tcl_compiler::analyser::types::FixSafety::RequiresReview
+        tcl_model::diagnostic::FixSafety::RequiresReview
     );
 
     for source in ["proc invalid {a::b} {}\n", "proc invalid {a(x)} {}\n"] {

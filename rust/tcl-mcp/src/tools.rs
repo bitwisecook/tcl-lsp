@@ -21,23 +21,23 @@
 //! Handlers take JSON arguments. The server sends their JSON payloads in
 //! `content[].text` and marks tool failures with `isError`.
 
-use serde_json::{Map, Value, json};
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use serde_json::{Value, json};
+use tcl_cli_support::diagnostics::{StandaloneDocument, StandaloneFindings, standalone_findings};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::DialectProfile;
+use tcl_ide_diagnostics::diagnostic_policy::{
+    Directives, Finding, Policy, PolicyBuilder, PolicyLayer, Report,
+};
+use tcl_ide_diagnostics::diagnostic_report::{
+    DocumentSource, SourcePass, document_report_with_sources,
+};
+use tcl_ide_diagnostics::source_style::DEFAULT_LINE_LENGTH;
+use tcl_ide_model::positions::LspRange;
 #[cfg(test)]
 use tcl_lexer::LexerConfig;
 use tcl_lexer::{LineIndex, SourceMap, Span, Utf16Col};
-use tcl_lsp_core::config_ini;
-use tcl_lsp_core::definition::LspRange;
-use tcl_lsp_core::diagnostic_policy::{
-    Directives, Finding, Policy, PolicyBuilder, PolicyLayer, Report,
-};
-use tcl_lsp_core::diagnostic_report::{
-    DocumentSource, SourcePass, StandaloneDocument, StandaloneFindings,
-    document_report_with_analysis, standalone_findings,
-};
-use tcl_lsp_core::source_style::DEFAULT_LINE_LENGTH;
 use tcl_registry::CommandRegistry;
+use tcl_session::config_ini;
 
 mod diagnostics;
 mod docstrings;
@@ -70,10 +70,9 @@ use transforms::{format_source, optimize_with};
 
 const IRULES_DIALECT: &str = "f5-irules";
 
-/// The release an MCP session starts on: the newest stable Tcl, so a call that
-/// names no dialect sees every current command. It is separate from the
-/// editors' and the language server's `DEFAULT_ENVIRONMENT_ID`.
-const DEFAULT_DIALECT: &str = "tcl9.0";
+/// The release an MCP session starts on, shared with the editors, the CLI and
+/// the language server (owner decision, 4 December 2026).
+const DEFAULT_DIALECT: &str = tcl_dialect::model::DEFAULT_ENVIRONMENT_ID;
 
 /// Process-wide session dialect — the detection default set by `set_dialect`,
 /// held in a `_session_dialect` module global.
@@ -92,14 +91,9 @@ fn resolve_dialect(args: &Value, source: &str) -> String {
                 .lock()
                 .expect("session dialect lock")
                 .clone();
-            // `detect_dialect`'s default must be `&'static`; the session
-            // name's canonical environment id supplies one, else the
-            // built-in default. The session always holds a canonical id
-            // (`set_dialect` stores one), so the lookup returns it unchanged.
             let default =
                 crate::environment::canonical_id_for_dialect(&session).unwrap_or(DEFAULT_DIALECT);
-            let source = tcl_lexer::normalise_lone_cr(source);
-            tcl_registry::detect_dialect(&source, None, default).to_owned()
+            tcl_session::dialects::resolve_source_dialect(source, None, default).to_owned()
         }
     }
 }
@@ -224,18 +218,11 @@ impl PolicyInputs {
 /// layer over `section`. A later `enable` turns a code back on, which is what
 /// reaches a default-off code such as W242.
 fn invocation_layer(args: &Value, section: &str) -> Value {
-    let mut codes = Map::new();
-    for (key, on) in [("disable", false), ("enable", true)] {
-        for code in arg_str(args, key).split(',') {
-            let code = code.trim();
-            if !code.is_empty() {
-                codes.insert(code.to_ascii_uppercase(), Value::Bool(on));
-            }
-        }
-    }
-    let mut layer = Map::new();
-    layer.insert(section.to_owned(), Value::Object(codes));
-    Value::Object(layer)
+    config_ini::invocation_layer(
+        &[arg_str(args, "disable")],
+        &[arg_str(args, "enable")],
+        section,
+    )
 }
 
 /// One source analysed as `tcl diag` analyses a document — the analyser and
@@ -284,7 +271,7 @@ impl Analysed {
     /// `produced` with the report's own producers under `policy`, the
     /// analyser's skip declared.
     fn report_under(&self, produced: Vec<Finding>, policy: &Policy) -> Report {
-        let mut report = document_report_with_analysis(
+        let mut report = document_report_with_sources(
             &DocumentSource {
                 text: &self.source,
                 analysis_text: &self.analysis_text,
@@ -297,6 +284,7 @@ impl Analysed {
             produced,
             policy,
             Some(&self.findings.analysis),
+            tcl_ide_sslictcl::FINDING_SOURCES,
         );
         report.declare_analyser_skip(policy);
         report
@@ -329,23 +317,27 @@ pub(crate) fn analyse(source: &str, dialect: &str) -> AnalysisResult {
 fn analyse_under(source: &str, dialect: &str, inputs: &PolicyInputs) -> Analysed {
     let registry = registry(dialect);
     let profile = crate::environment::profile_for_dialect(dialect);
-    let skip = inputs.builder().dialect(profile).build().production_skip();
+    let skip = inputs
+        .builder()
+        .dialect(profile, tcl_ide_sslictcl::FINDING_SOURCES)
+        .build()
+        .production_skip();
     let analysis_text = tcl_lexer::normalise_lone_cr(source).into_owned();
     let standalone = standalone_findings(
         &StandaloneDocument {
             source: &analysis_text,
             file_path: None,
             dialect: profile,
-            registry: &registry,
+            registry: registry.facts(),
             pack_overlay: tcl_spectcl::bundled::packs().key,
             external_call_sites: None,
-            script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
+            script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
         },
         &skip,
     );
     let policy = inputs
         .builder()
-        .dialect(profile)
+        .dialect(profile, tcl_ide_sslictcl::FINDING_SOURCES)
         .directives(Directives::from_analysis(&standalone.analysis, source))
         .build();
     Analysed {
@@ -369,7 +361,7 @@ fn arg_bool(args: &Value, key: &str) -> bool {
 }
 
 fn span_range_json(sm: &SourceMap<'_>, span: Span) -> Value {
-    lsp_range_json(&tcl_lsp_core::definition::span_to_range(
+    lsp_range_json(&tcl_ide_model::positions::span_to_range(
         sm.source(),
         sm.line_index(),
         span,
@@ -402,12 +394,12 @@ fn unminify_error(args: &Value) -> Value {
     let symbol_map = arg_str(args, "symbol_map");
     let minified = arg_str(args, "minified_source");
     let original = arg_str(args, "original_source");
-    let map = tcl_lsp_core::minify::SymbolMap::parse(symbol_map);
+    let map = tcl_ide_format::minify::SymbolMap::parse(symbol_map);
     let mut translated = error_message.to_owned();
     if !minified.is_empty() && !original.is_empty() {
-        translated = tcl_lsp_core::minify::remap_line_references(&translated, minified, original);
+        translated = tcl_ide_format::minify::remap_line_references(&translated, minified, original);
     }
-    let translated = tcl_lsp_core::minify::unminify_error(&translated, &map);
+    let translated = tcl_ide_format::minify::unminify_error(&translated, &map);
     json!({
         "original_error": error_message,
         "translated_error": translated,

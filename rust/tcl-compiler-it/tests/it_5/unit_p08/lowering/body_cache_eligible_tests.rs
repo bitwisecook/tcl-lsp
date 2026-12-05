@@ -16,31 +16,33 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/body_cache_eligible_tests.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/body_cache_eligible_tests.rs` (item 264a, package P08).
 
 use crate::body_identity::fixture_id;
 
 use super::body_cache_eligible;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn isolated_body_profile_keeps_the_original_standalone_source_purpose() {
     crate::install_surfaces();
-    let environment = tcl_compiler::environment_ingress::resolve_environment("tcl9.0");
+    let environment = tcl_registry::model::ingress::resolve_environment("tcl9.0");
     let context = environment.default_context_registry();
     let registry = context.commands();
     let profile = environment.unit_profile();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let source = "upvar 1 ${odd name} local";
-    let body = super::lower_proc_body_isolated(source, "::", registry, config, Some(profile));
+    let body =
+        super::lower_proc_body_isolated(source, "::", registry.facts(), config, Some(profile));
     let statement = body.statements.first().expect("original statement");
     let tokens = body
         .retained_source_tokens_for_statement(statement)
         .expect("original source tokens");
-    let binding = tokens.source_binding.as_ref().expect("original binding");
+    let binding = tokens.source_binding().expect("original binding");
     let metadata = tcl_registry::model::semantic::SemanticContext::for_profile(profile).into();
     assert_eq!(
-        binding.original_source_advice_purpose(tokens, metadata, registry),
-        Some(tcl_compiler::command_binding::OriginalInvocationSourcePurpose::Standalone)
+        binding.original_source_advice_purpose(tokens, metadata, registry.facts()),
+        Some(tcl_binding::native::OriginalInvocationSourcePurpose::Standalone)
     );
     let retained = body
         .executed_source
@@ -48,10 +50,12 @@ fn isolated_body_profile_keeps_the_original_standalone_source_purpose() {
         .expect("original isolated body source");
     assert_eq!(retained.try_text().unwrap(), source);
     assert_eq!(retained.base(), 0);
-    assert!(body.native_compilation_admission.is_none());
+    assert!(body.facts.native_compilation_admission.is_none());
     assert!(
-        tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
-            registry, None, tokens
+        tcl_binding::registry_invocation::admitted_native_compiler_invocation(
+            registry.facts(),
+            None,
+            tokens
         )
         .is_none()
     );
@@ -70,11 +74,11 @@ fn assert_scope_withdraws_cache(source: &str, expected_target: &str) {
     let cache_calls = std::cell::Cell::new(0);
     let cache = |body: &str, namespace: &str| {
         cache_calls.set(cache_calls.get() + 1);
-        super::lower_proc_body_isolated(body, namespace, &registry, config, Some(profile))
+        super::lower_proc_body_isolated(body, namespace, registry.facts(), config, Some(profile))
     };
     let cached =
-        super::lower_to_ir_with_body_cache(source, &registry, config, Some(profile), &cache);
-    let fresh = super::lower_to_ir_with_config(source, &registry, config);
+        super::lower_to_ir_with_body_cache(source, registry.facts(), config, Some(profile), &cache);
+    let fresh = super::lower_to_ir_with_config(source, registry.facts(), config);
     assert_eq!(
         cache_calls.get(),
         0,
@@ -90,12 +94,13 @@ fn assert_scope_withdraws_cache(source: &str, expected_target: &str) {
             .expect("authored fixture body");
         assert_eq!(procedure.params, ["x"]);
         let mut retained_target = false;
-        tcl_compiler::ir::for_each_statement(&procedure.body, &mut |statement| {
+        tcl_binding::command_binding::ir::for_each_statement(&procedure.body, &mut |statement| {
             if let Some(tokens) = statement.tokens() {
                 retained_target |= tokens
+                    .facts
                     .source_binding
                     .iter()
-                    .chain(tokens.nested_bindings.iter().map(|(_, binding)| binding))
+                    .chain(tokens.nested_bindings().iter().map(|(_, binding)| binding))
                     .filter_map(|binding| binding.proved_execution_target())
                     .any(|target| target.command == expected_target && target.registry_backed);
             }

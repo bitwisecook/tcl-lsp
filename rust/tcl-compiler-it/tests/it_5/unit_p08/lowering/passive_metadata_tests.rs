@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/passive_metadata_tests.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/passive_metadata_tests.rs` (item 264a, package P08).
 
 //! Conditional trace and definition-body metadata keeps its supplied owner.
 
@@ -38,7 +38,7 @@ fn trace_hazard_metadata_keeps_actual_availability_and_missing_owner_uncertainty
     let context = std::sync::Arc::new(baseline.with_command_store(std::sync::Arc::new(commands)));
     let source = "trace add variable value write callback";
     let lowerer = Lowerer::with_config(
-        context.commands(),
+        context.commands().facts(),
         tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
     )
     .with_context_registry(std::sync::Arc::clone(&context));
@@ -59,7 +59,7 @@ fn passive_class_body_metadata_uses_original_selection_and_supplied_availability
     let lower = |availability: std::sync::Arc<tcl_registry::model::ContextRegistry>| {
         lower_to_ir_with(
             Lowerer::with_config(
-                context.commands(),
+                context.commands().facts(),
                 tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
             )
             .with_context_registry(availability),
@@ -89,7 +89,7 @@ fn passive_class_body_metadata_uses_original_selection_and_supplied_availability
         "proc oo::class {args} {return}; oo::class create C {method run {} {return VALUE}}";
     let module = lower_to_ir_with(
         Lowerer::with_config(
-            context.commands(),
+            context.commands().facts(),
             tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
         )
         .with_context_registry(std::sync::Arc::clone(&context)),
@@ -100,7 +100,7 @@ fn passive_class_body_metadata_uses_original_selection_and_supplied_availability
         "a source replacement cannot donate stock class grammar"
     );
     let mut missing = Lowerer::with_config(
-        context.commands(),
+        context.commands().facts(),
         tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
     );
     missing.set_source_analysis_options(SourceAnalysisOptions::default());
@@ -125,7 +125,7 @@ fn passive_member_layout_uses_actual_release_and_original_optional_word_shape() 
     let config = tcl_lexer::LexerConfig::for_dialect("tcl9.1");
     let lower = |context: std::sync::Arc<tcl_registry::model::ContextRegistry>| {
         lower_to_ir_with(
-            Lowerer::with_config(current.commands(), config)
+            Lowerer::with_config(current.commands().facts(), config)
                 .with_dialect(Some(profile))
                 .with_context_registry(context),
             source,
@@ -175,7 +175,7 @@ fn passive_member_layout_uses_actual_release_and_original_optional_word_shape() 
     assert!(old_module.oo_evidence.unretained_executable_roots);
     let dynamic = "oo::class create C {method run $option {arg} {return $arg}; method plain {} {return PLAIN}}";
     let module = lower_to_ir_with(
-        Lowerer::with_config(current.commands(), config)
+        Lowerer::with_config(current.commands().facts(), config)
             .with_dialect(Some(profile))
             .with_context_registry(std::sync::Arc::clone(&current)),
         dynamic,

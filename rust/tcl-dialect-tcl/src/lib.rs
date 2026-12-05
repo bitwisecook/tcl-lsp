@@ -58,6 +58,7 @@ const STATIC_DISPLAY: tcl_registry::source_navigation::StaticDisplayRecipe =
 mod closed_evidence;
 mod grammar;
 mod hooks;
+pub mod value_transfer;
 pub(crate) use hooks::HOOKS;
 
 mod after_;
@@ -319,6 +320,11 @@ fn tcl_specs_a_through_l() -> Vec<CommandSpec> {
         clock_::parse_format_args_spec(),
         clock_::getenv_spec(),
         clock_::get_date_fields_spec(),
+        clock_::convert_local_to_utc_spec(),
+        clock_::convert_local_to_utc_legacy_spec(),
+        clock_::julian_day_from_era_year_month_day_spec(),
+        clock_::julian_day_from_era_year_week_day_spec(),
+        clock_::oldscan_spec(),
         close_::spec(),
         concat_::spec(),
         const_::spec(),
@@ -477,8 +483,7 @@ pub static SURFACE: tcl_registry::Surface = tcl_registry::Surface {
 
 #[cfg(test)]
 fn install_test_surface() {
-    static SURFACES: &[&tcl_registry::Surface] = &[&SURFACE];
-    tcl_registry::install(SURFACES).expect("Tcl test surface");
+    tcl_registry::testing::install!(&SURFACE);
 }
 
 #[cfg(test)]

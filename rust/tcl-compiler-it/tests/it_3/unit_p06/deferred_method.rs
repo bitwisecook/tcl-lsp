@@ -15,8 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::command_binding::SourceAnalysisOptions;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceCommandBindings;
 use tcl_core_types::NameBytes;
 use tcl_registry::CommandRegistry;
 //
@@ -34,7 +34,7 @@ fn original_receiver_table_keeps_opaque_and_zero_names_distinct() {
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -79,7 +79,7 @@ fn native_default_constructor_uses_captured_worker_identity_and_rejects_replacem
         let bindings = SourceCommandBindings::analyse_with_options(
             &source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 native_entry: Some(&entry),
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
@@ -141,7 +141,7 @@ fn visibility_metadata_keeps_original_entries_and_definition_order() {
         let bindings = SourceCommandBindings::analyse_with_options(
             &source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -157,7 +157,7 @@ fn visibility_metadata_keeps_original_entries_and_definition_order() {
             .class_definition_method_entries()
             .and_then(|(_, entries)| {
                 entries.get(&(
-                    tcl_compiler::command_binding::SourceMethodReceiver::Instance,
+                    tcl_binding::command_binding::SourceMethodReceiver::Instance,
                     NameBytes::from(name.as_bytes()),
                 ))
             })
@@ -202,7 +202,7 @@ fn native_classmethod_inheritance_retains_the_original_delegate_owner() {
             let bindings = SourceCommandBindings::analyse_with_options(
                 source,
                 tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-                &registry,
+                registry.facts(),
                 SourceAnalysisOptions {
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         profile,
@@ -223,7 +223,7 @@ fn native_classmethod_inheritance_retains_the_original_delegate_owner() {
                 .class_definition_method_entries()
                 .and_then(|(_, entries)| {
                     entries.get(&(
-                        tcl_compiler::command_binding::SourceMethodReceiver::Class,
+                        tcl_binding::command_binding::SourceMethodReceiver::Class,
                         NameBytes::from(b"find".as_slice()),
                     ))
                 });
@@ -274,7 +274,7 @@ fn class_method_entry_requires_both_original_definition_receivers() {
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -290,7 +290,7 @@ fn class_method_entry_requires_both_original_definition_receivers() {
             .class_definition_method_entries()
             .and_then(|(_, entries)| {
                 entries.get(&(
-                    tcl_compiler::command_binding::SourceMethodReceiver::Class,
+                    tcl_binding::command_binding::SourceMethodReceiver::Class,
                     NameBytes::from(b"ping".as_slice()),
                 ))
             });
@@ -304,7 +304,7 @@ fn class_method_entry_requires_both_original_definition_receivers() {
             );
             assert_eq!(
                 entry.receiver(),
-                tcl_compiler::command_binding::SourceMethodReceiver::Class
+                tcl_binding::command_binding::SourceMethodReceiver::Class
             );
         }
     }
@@ -344,7 +344,7 @@ fn class_block_method_entry_retains_the_original_inner_source() {
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -360,7 +360,7 @@ fn class_block_method_entry_retains_the_original_inner_source() {
             .class_definition_method_entries()
             .and_then(|(_, entries)| {
                 entries.get(&(
-                    tcl_compiler::command_binding::SourceMethodReceiver::Class,
+                    tcl_binding::command_binding::SourceMethodReceiver::Class,
                     NameBytes::from(b"ping".as_slice()),
                 ))
             });
@@ -378,7 +378,7 @@ fn class_block_method_entry_retains_the_original_inner_source() {
             );
             assert_eq!(
                 entry.receiver(),
-                tcl_compiler::command_binding::SourceMethodReceiver::Class
+                tcl_binding::command_binding::SourceMethodReceiver::Class
             );
             assert!(matches!(
                 entry.frame(),
@@ -414,7 +414,7 @@ fn method_source_inventory_is_temporal_and_retains_receiver_kind() {
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -435,7 +435,7 @@ fn method_source_inventory_is_temporal_and_retains_receiver_kind() {
         if let Some((target, entries)) = entries {
             let entry = entries
                 .get(&(
-                    tcl_compiler::command_binding::SourceMethodReceiver::Instance,
+                    tcl_binding::command_binding::SourceMethodReceiver::Instance,
                     NameBytes::from(b"ping".as_slice()),
                 ))
                 .unwrap();
@@ -447,7 +447,7 @@ fn method_source_inventory_is_temporal_and_retains_receiver_kind() {
                 tcl_names::variable::VariableExecutionFrame::ReceiverMethod { .. }
             ));
             assert!(!entries.contains_key(&(
-                tcl_compiler::command_binding::SourceMethodReceiver::Class,
+                tcl_binding::command_binding::SourceMethodReceiver::Class,
                 NameBytes::from(b"ping".as_slice())
             )));
             let declaration = source.rfind("method ping").unwrap();
@@ -493,7 +493,7 @@ fn constructor_entry_retains_original_formals_without_proving_the_result_class()
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -505,7 +505,7 @@ fn constructor_entry_retains_original_formals_without_proving_the_result_class()
         );
         let offset = u32::try_from(source.rfind("C new").unwrap()).unwrap();
         let binding = bindings.invocation_at_source("C", offset);
-        let entry = binding.constructor_entry(&registry);
+        let entry = binding.constructor_entry(registry.facts());
         assert_eq!(entry.is_some(), expected, "{source}: {binding:#?}");
         if let Some((target, entry, payload)) = entry {
             assert_eq!(target.command, "::C");
@@ -516,7 +516,11 @@ fn constructor_entry_retains_original_formals_without_proving_the_result_class()
                 tcl_names::variable::VariableExecutionFrame::ReceiverMethod { .. }
             ));
             assert_eq!(payload, 1);
-            assert!(binding.proved_construction_result(&registry).is_none());
+            assert!(
+                binding
+                    .proved_construction_result(registry.facts())
+                    .is_none()
+            );
         }
     }
 }
@@ -548,7 +552,7 @@ fn class_definition_receipt_is_independent_of_constructor_execution() {
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -576,7 +580,7 @@ fn compiled_class_definition_retains_absolute_method_command_identity() {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::default(),
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
                 tcl_dialect::TclVersion::V8_6,
@@ -614,7 +618,7 @@ fn method_declaration_retains_local_frame_without_receiver_namespace() {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::default(),
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
                 tcl_dialect::TclVersion::V9_1,
@@ -647,11 +651,14 @@ fn method_declaration_retains_local_frame_without_receiver_namespace() {
             .into_iter()
             .next()
             .unwrap();
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(&map, config, &segment);
-    tokens.source_binding = Some(global);
+    let mut tokens =
+        tcl_binding::command_binding::ir::CommandTokens::from_segmented(&map, config, &segment);
+    tokens.facts.source_binding = Some(global);
     let registry = CommandRegistry::build_default();
-    let footprint = tcl_compiler::registry_invocation::possible_variable_alias_transitions(
-        &registry, None, &tokens,
+    let footprint = tcl_binding::registry_invocation::possible_variable_alias_transitions(
+        registry.facts(),
+        None,
+        &tokens,
     )
     .unwrap();
     assert!(footprint.unknown_residual());
@@ -660,8 +667,12 @@ fn method_declaration_retains_local_frame_without_receiver_namespace() {
         tcl_registry::VariableAliasTarget::Global { .. }
     ) && alias.local.literal() == Some("g")));
     assert!(
-        tcl_compiler::registry_invocation::normal_transfer_invocation(&registry, None, &tokens)
-            .is_none()
+        tcl_binding::registry_invocation::normal_transfer_invocation(
+            registry.facts(),
+            None,
+            &tokens
+        )
+        .is_none()
     );
 }
 
@@ -679,7 +690,7 @@ fn original_overlapping_mixin_keeps_declared_body_without_a_dispatch_chain() {
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             config,
-            &registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -694,7 +705,7 @@ fn original_overlapping_mixin_keeps_declared_body_without_a_dispatch_chain() {
             "next 1 2", offset, config,
         );
         let command = commands.pop().unwrap();
-        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             &command,
@@ -716,7 +727,7 @@ fn constructor_declaration_retains_its_formal_and_exact_read_source() {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {

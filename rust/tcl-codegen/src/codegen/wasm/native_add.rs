@@ -30,27 +30,28 @@
 pub(crate) mod retained_publication;
 
 use std::collections::BTreeMap;
+use tcl_registry::facts::FactView;
 
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::value_transfer::NumericValue;
-use tcl_registry::{CommandRegistry, IntrinsicId, SemanticOperationId};
+use tcl_registry::{IntrinsicId, SemanticOperationId};
 
-use tcl_compiler::analyses::{ConstValue, LatticeValue};
-use tcl_compiler::common_aot_plan::{
+use tcl_analysis::intervals::Interval;
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_model::types::TypeShape;
+use tcl_native_plan::api::{
+    NativeAddDecision, NativeAddExecution, NativeAddResult, NativeIntegerPolicy,
+    NativeIntegerProof, prove_native_integer_adds_for_body,
+};
+use tcl_native_plan::common_aot_plan::{
     ClosedProgramCoverageDecision, ClosedProgramCoverageEvidence, ClosedProgramStatementEvidence,
     CommonAotEnvironment, CommonAotProofPlan, DirectActualValue, DirectCallSiteId,
     DirectProcBodyDecision, DirectProcDecision, DirectProcEvidence, MaterialisableSlotDecision,
     NativeDecline, NativeDeclineReason, NativePremise, SemanticCallArgument, SemanticCallDecision,
     SsaValueIdentity,
 };
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::intervals::Interval;
-use tcl_compiler::native_integer_proof::{
-    NativeAddDecision, NativeAddExecution, NativeAddResult, NativeIntegerPolicy,
-    NativeIntegerProof, prove_native_integer_adds_for_body,
-};
-use tcl_compiler::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
-use tcl_compiler::types::TypeShape;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 use super::pipeline::{WasmCompileOptions, WasmNativeI64AddSelection};
 
@@ -72,7 +73,7 @@ pub(super) struct RetainedNativeI64AddSelection {
 /// Select only an inert retained-publication candidate. No frame or body is elided.
 pub(super) fn select_retained(
     unit: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     options: WasmCompileOptions,
 ) -> Option<RetainedNativeI64AddSelection> {
     let mut declines = Declines::default();
@@ -81,18 +82,18 @@ pub(super) fn select_retained(
         return None;
     }
     if !matches!(
-        tcl_compiler::native_compilation_admission::script_admission_plan(
+        tcl_binding::native_compilation_admission::script_admission_plan(
             &unit.ir_module.top_level,
-            tcl_compiler::native_compilation_admission::NativeCompilationAdmissionScope::Script,
+            tcl_binding::native_compilation_admission::NativeCompilationAdmissionScope::Script,
         ),
-        tcl_compiler::native_compilation_admission::NativeCompilationAdmissionPlan::NoRetainedObligation
+        tcl_binding::native_compilation_admission::NativeCompilationAdmissionPlan::NoRetainedObligation
     ) {
         return None;
     }
     let candidate = retained_publication::candidate(unit, registry)?;
     let procedure = unit.ir_module.procedures.get(&candidate.procedure)?;
     let native = WasmNativeI64AddSelection {
-        callee: tcl_compiler::common_aot_plan::ProcedureIdentity {
+        callee: tcl_native_plan::common_aot_plan::ProcedureIdentity {
             id: candidate.procedure,
             qualified_name: procedure.qualified_name.clone(),
             definition_start: procedure.span.start(),
@@ -113,7 +114,7 @@ pub(super) fn select_retained(
 /// Select the sealed native i64 addition, or say which premises rejected it.
 pub(super) fn select(
     unit: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     options: WasmCompileOptions,
 ) -> Result<WasmNativeI64AddSelection, Vec<NativeDecline>> {
     let config = options.semantic_optimisations();
@@ -276,12 +277,12 @@ struct Covered {
 /// The proofs one composition consults.
 struct Composition<'a> {
     unit: &'a CompilationUnit,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     config: SemanticOptimisationConfig,
     common: &'a CommonAotProofPlan,
     coverage: Option<&'a ClosedProgramCoverageEvidence>,
     /// The integer proof per callee, since every call to one asks the same.
-    proofs: BTreeMap<tcl_compiler::ir::ProcedureId, NativeIntegerProof>,
+    proofs: BTreeMap<tcl_binding::command_binding::ir::ProcedureId, NativeIntegerProof>,
 }
 
 impl Composition<'_> {
@@ -574,7 +575,7 @@ fn operands(
 fn selected_integer_slot(
     common: &CommonAotProofPlan,
     function: &str,
-    value: tcl_compiler::ssa::ValueKey,
+    value: tcl_lowering::ssa::ValueKey,
 ) -> bool {
     common.materialisable_slots().any(|(identity, decision)| {
         identity.function == function
@@ -675,10 +676,10 @@ fn exact_i64(interval: Interval) -> Option<i64> {
 
 pub(super) fn selected_native_operand_argument(
     common: &CommonAotProofPlan,
-    direct: &tcl_compiler::common_aot_plan::DirectProcEvidence,
-    operand: &tcl_compiler::native_integer_proof::NativeOperandIdentity,
+    direct: &tcl_native_plan::common_aot_plan::DirectProcEvidence,
+    operand: &tcl_native_plan::api::NativeOperandIdentity,
 ) -> bool {
-    use tcl_compiler::native_integer_proof::NativeOperandIdentity;
+    use tcl_native_plan::api::NativeOperandIdentity;
     match operand {
         NativeOperandIdentity::Ssa(value) => {
             selected_materialisable_int(common, direct.callee.id, *value)
@@ -699,8 +700,8 @@ pub(super) fn selected_native_operand_argument(
 
 fn selected_materialisable_int(
     common: &CommonAotProofPlan,
-    body_id: tcl_compiler::ir::ProcedureId,
-    value: tcl_compiler::ssa::ValueKey,
+    body_id: tcl_binding::command_binding::ir::ProcedureId,
+    value: tcl_lowering::ssa::ValueKey,
 ) -> bool {
     common.materialisable_slots().any(|(identity, decision)| {
         identity.body_id == Some(body_id)

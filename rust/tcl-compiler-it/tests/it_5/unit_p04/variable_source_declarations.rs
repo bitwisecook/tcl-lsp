@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/variable_source_declarations.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/variable_source_declarations.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Scope;
+use tcl_diagnostics::analyser::Scope;
 
 use tcl_lexer::SourceImage;
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn logical_alias_target_definitions_use_original_symbols_and_actual_frame_selection() {
@@ -95,7 +95,7 @@ fn logical_cursor_frames_follow_actual_empty_bodies_and_refuse_unselected_braces
             u32::try_from(source.find("outerLocal").unwrap()).unwrap(),
         )
         .unwrap();
-    let tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot::Local {
+    let tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot::Local {
         frame: outer,
         ..
     } = formal.symbol().slot()
@@ -140,7 +140,7 @@ fn logical_cursor_frames_follow_actual_empty_bodies_and_refuse_unselected_braces
             u32::try_from(source.find("innerLocal").unwrap()).unwrap(),
         )
         .unwrap();
-    let tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot::Local {
+    let tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot::Local {
         frame,
         ..
     } = inner_formal.symbol().slot()
@@ -282,7 +282,7 @@ fn original_variable_declaration_join_refuses_changed_definitions_and_unowned_sc
     );
     let mut moved = analysis.clone();
     let (_, variable) = moved.global_scope.variables.drain().next().unwrap();
-    let mut foreign_scope = Scope::new(tcl_compiler::analyser::ScopeKind::Namespace, "REPORT_ONLY");
+    let mut foreign_scope = Scope::new(tcl_model::scope::ScopeKind::Namespace, "REPORT_ONLY");
     foreign_scope
         .variables
         .insert("REPORT_ONLY".to_owned(), variable);
@@ -326,7 +326,7 @@ fn original_variable_declaration_join_keeps_source_identity_after_reporting_scop
         .clone();
     let original = std::mem::replace(
         &mut analysis.global_scope,
-        Scope::new(tcl_compiler::analyser::ScopeKind::Namespace, "REPORT_ONLY"),
+        Scope::new(tcl_model::scope::ScopeKind::Namespace, "REPORT_ONLY"),
     );
     analysis.global_scope.children.push(original);
     let variable = analysis.global_scope.children[0]

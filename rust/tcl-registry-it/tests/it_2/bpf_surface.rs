@@ -76,7 +76,7 @@ fn selected_descriptor_never_borrows_older_available_hint_rows() {
         tcl_registry::model::ingress::resolve_environment("bpf").default_context_registry();
     let selected_hints = |name| {
         tcl_registry::model::assembly::resolve_invocation_in_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             name,
             &[],
@@ -90,7 +90,7 @@ fn selected_descriptor_never_borrows_older_available_hint_rows() {
     assert_eq!(selected_hints("next"), 0);
     assert!(
         tcl_registry::model::assembly::side_effect_hints_in_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             "next",
             None,
@@ -103,7 +103,7 @@ fn selected_descriptor_never_borrows_older_available_hint_rows() {
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let selected = tcl_registry::model::assembly::resolve_invocation_in_context(
-        context.commands(),
+        context.commands().facts(),
         Some(context.context()),
         "puts",
         &["message"],

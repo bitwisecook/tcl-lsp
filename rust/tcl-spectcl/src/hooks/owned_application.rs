@@ -27,7 +27,7 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::optimiser::closed_consumer::{
+use tcl_optimiser::closed_consumer::{
     ApplicationRewritePlan, ApplicationText, MIN_CLOSED_STACK_BYTES, SelectedApplicationFold,
     select_application_folds,
 };
@@ -40,7 +40,9 @@ use tcl_runtime_api::closed_native_consumer::{
 use tcl_spec_hooks::HostConfig;
 use tcl_spec_hooks::private_application::PrivateApplicationVm;
 
-use super::owned_evaluator::{OWNED_PROFILE, OwnedApplicationEvaluator, OwnedFoldLineage};
+use super::owned_evaluator::{
+    InstallHost, OWNED_PROFILE, OwnedApplicationEvaluator, OwnedFoldLineage,
+};
 use crate::install::OwnedHookRegistry;
 use crate::pack::PackSet;
 
@@ -94,7 +96,7 @@ pub fn execute_owned_application_source(
     std::thread::Builder::new()
         .stack_size(stack)
         .name("owned-application-consumer".into())
-        .spawn(move || owned_execution(&packs, &source))
+        .spawn(move || owned_execution(&packs, &source, pack_hooks::install_host))
         .map_err(|_| ClosedSourceRefusal::Execution)?
         .join()
         .map_err(|_| ClosedSourceRefusal::Execution)?
@@ -109,12 +111,13 @@ fn owned_profile() -> Result<&'static tcl_dialect::DialectProfile, ClosedSourceR
 fn owned_execution(
     packs: &PackSet,
     source: &str,
+    install: InstallHost,
 ) -> Result<OwnedApplicationExecution, ClosedSourceRefusal> {
     let profile = owned_profile()?;
     let installed = crate::install::bounded_owned_hook_registry(profile, packs)
         .ok_or(ClosedSourceRefusal::Budget)?;
     let registry = Arc::clone(installed.registry());
-    let answered = answer_phase(installed, source, profile)?;
+    let answered = answer_phase(installed, source, profile, install)?;
     execution_phase(&registry, profile, source, answered)
 }
 
@@ -134,9 +137,10 @@ fn answer_phase(
     installed: Arc<OwnedHookRegistry>,
     source: &str,
     profile: &'static tcl_dialect::DialectProfile,
+    install: InstallHost,
 ) -> Result<Answered, ClosedSourceRefusal> {
-    let owner = OwnedApplicationEvaluator::new(installed, HostConfig::default())?;
-    let selected = select_application_folds(source, owner.registry(), profile)?;
+    let owner = OwnedApplicationEvaluator::new(installed, HostConfig::default(), install)?;
+    let selected = select_application_folds(source, owner.registry().facts(), profile)?;
     let mut answers = Vec::new();
     let mut folds = Vec::new();
     for fold in selected {
@@ -198,7 +202,7 @@ fn application_backend(
     {
         return Err(ClosedSourceRefusal::Currency);
     }
-    let plan = ApplicationRewritePlan::new(source, registry, profile, &answered.answers)?;
+    let plan = ApplicationRewritePlan::new(source, registry.facts(), profile, &answered.answers)?;
     // The candidate's inventory restricts the VM before the owner exists.
     let vm = PrivateApplicationVm::new(
         registry,
@@ -242,7 +246,9 @@ impl ClosedNativeBackend for ApplicationBackend {
     }
 
     fn validate_rewrite(&self, candidate: &str) -> Result<(), ClosedSourceRefusal> {
-        self.plan.accepts(candidate, &self.registry).map(|_| ())
+        self.plan
+            .accepts(candidate, self.registry.facts())
+            .map(|_| ())
     }
 
     fn execute_owned(
@@ -251,7 +257,7 @@ impl ClosedNativeBackend for ApplicationBackend {
     ) -> Result<ClosedSourceTranscript, ClosedSourceRefusal> {
         // The original corresponds but cannot run: its pack commands have no
         // binding in the private VM.
-        if self.plan.accepts(&candidate, &self.registry)? == ApplicationText::Original {
+        if self.plan.accepts(&candidate, self.registry.facts())? == ApplicationText::Original {
             return Err(ClosedSourceRefusal::Selection);
         }
         let prepared = self.vm.prepare(&candidate)?;

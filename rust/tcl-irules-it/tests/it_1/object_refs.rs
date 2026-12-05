@@ -35,7 +35,7 @@ use tcl_registry::CommandRegistry;
 fn refs(source: &str) -> Vec<IrulesObjectReference> {
     let registry =
         CommandRegistry::build_default().project_for_profile(tcl_dialect::DialectProfile::irules());
-    extract_irules_object_references(source, None, &registry)
+    extract_irules_object_references(source, None, registry.facts())
 }
 
 /// Build a `(command, name) -> kinds` mapping. The `kinds` value is retained

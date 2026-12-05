@@ -8,11 +8,11 @@
 //
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU Affero General Public License for more details.
 //
 // You should have received a copy of the GNU Affero General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -25,16 +25,16 @@ use std::str::FromStr;
 use serde_json::{Value, json};
 use support::Session;
 use tcl_core_types::{DiagCode, Severity};
-use tcl_lsp_core::{
-    config_ini::merge_settings,
-    diagnostic_policy::truth_table::{Observed, ObservedState, ROWS, Row, Surface, Want, check},
+use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{
+    Observed, ObservedState, ROWS, Row, Surface, Want, check,
 };
+use tcl_session::config_ini::merge_settings_stack;
 
 fn merged_settings(row: &Row) -> Value {
     let global = Row::layer(row.global);
     let editor = Row::layer(row.slot);
     let project = Row::layer(row.project);
-    let mut merged = merge_settings(&merge_settings(&global, &editor), &project);
+    let (_, mut merged) = merge_settings_stack(&global, &editor, &project);
     if merged.get("dialect").and_then(Value::as_str).is_none() {
         merged["dialect"] = Value::String(row.dialect.to_owned());
     }

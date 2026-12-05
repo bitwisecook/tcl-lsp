@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/executable_ir/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/executable_ir/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::BTreeSet;
-use tcl_compiler::executable_ir::*;
-use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::ir::Script;
-use tcl_compiler::ir::Statement;
-use tcl_compiler::registry_invocation::InvocationMetadataContext;
+use tcl_analysis::executable_ir::*;
+use tcl_binding::command_binding::ir::Script;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_core_types::Code as CompletionCode;
+use tcl_expr::ast::ExprNode;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 use tcl_registry::hooks::LoweringHookId;
@@ -55,9 +55,9 @@ fn substitution(text: &str, span: u32) -> WordExpr {
     }
 }
 
-fn tokens(words: Vec<WordExpr>) -> tcl_compiler::ir::CommandTokens {
+fn tokens(words: Vec<WordExpr>) -> tcl_binding::command_binding::ir::CommandTokens {
     let argv_texts = words.iter().map(WordExpr::legacy_text).collect::<Vec<_>>();
-    tcl_compiler::ir::CommandTokens {
+    tcl_binding::command_binding::ir::CommandTokens {
         argv: words.iter().map(|word| word.source().span).collect(),
         argv_texts,
         word_exprs: words,
@@ -66,11 +66,7 @@ fn tokens(words: Vec<WordExpr>) -> tcl_compiler::ir::CommandTokens {
         all_tokens: Vec::new(),
         expand_word: None,
         synthetic: None,
-        evaluated_body: None,
-        source_binding: None,
-        nested_bindings: std::sync::Arc::default(),
-        variable_accesses: Vec::new(),
-        hosted_taint_context: None,
+        facts: tcl_binding::command_binding::ir_facts::InvocationBinding::default(),
         source_bpf_command: None,
     }
 }
@@ -116,9 +112,9 @@ fn find_invoke(function: &ExecutableFunction) -> &GenericInvoke {
 
 fn build(source: &str, id: usize) -> ExecutableFunction {
     let registry = test_registry();
-    let module = tcl_compiler::lowering::lower_to_ir(source, &registry);
+    let module = tcl_lowering::lowering::lower_to_ir(source, registry.facts());
     let function = build_linear_executable_ir(
-        &registry,
+        registry.facts(),
         Some(test_context()),
         ExecutableFunctionId::new(id),
         &module.top_level,
@@ -135,20 +131,20 @@ fn build_hosted(source: &str, id: usize) -> ExecutableFunction {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = context.commands().profile().unwrap();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
         config,
     );
-    let module = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(context.commands(), config)
+    let module = tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(context.commands().facts(), config)
             .with_resolved_analysis_input(input)
             .with_host_extensible_command_table(),
         source,
     );
     let function = build_linear_executable_ir(
-        context.commands(),
+        context.commands().facts(),
         Some(test_context()),
         ExecutableFunctionId::new(id),
         &module.top_level,
@@ -202,9 +198,9 @@ fn original_expression_source(
     let fixture = crate::unit_support::provider_fixtures::original_native_module(source, dialect);
     let (context, module) = &*fixture;
     let function = build_linear_executable_ir_with_metadata_context(
-        context.commands(),
-        tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(
-            context.commands(),
+        context.commands().facts(),
+        tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+            context.commands().facts(),
             module,
         ),
         ExecutableFunctionId::new(225),
@@ -232,10 +228,10 @@ fn expression_operation(function: &ExecutableFunction) -> &LoweredOperation {
 fn a_retained_footprint_that_disagrees_with_its_statement_is_rejected() {
     crate::install_surfaces();
     let registry = test_registry();
-    let module = tcl_compiler::lowering::lower_to_ir("set counter 0", &registry);
+    let module = tcl_lowering::lowering::lower_to_ir("set counter 0", registry.facts());
     let function_id = ExecutableFunctionId::new(215);
     let mut function = build_linear_executable_ir(
-        &registry,
+        registry.facts(),
         Some(test_context()),
         function_id,
         &module.top_level,
@@ -278,9 +274,9 @@ fn a_structured_region_still_isolates_the_statements_around_it() {
 fn alias_prefix_facts_do_not_rewrite_runtime_argument_evaluation() {
     crate::install_surfaces();
     let registry = test_registry();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "interp alias {} prefixed {} list inserted\nprefixed $value",
-        &registry,
+        registry.facts(),
     );
     let statement = module
         .top_level
@@ -289,7 +285,7 @@ fn alias_prefix_facts_do_not_rewrite_runtime_argument_evaluation() {
         .expect("alias invocation")
         .clone();
     let function = build_linear_executable_ir(
-        &registry,
+        registry.facts(),
         Some(test_context()),
         ExecutableFunctionId::new(400),
         &Script::from_statements(vec![statement]),
@@ -325,9 +321,9 @@ fn alias_prefix_facts_do_not_rewrite_runtime_argument_evaluation() {
 fn braced_array_element_assignment_keeps_exact_target_payload() {
     crate::install_surfaces();
     let registry = test_registry();
-    let module = tcl_compiler::lowering::lower_to_ir("set {totals($key)} 41", &registry);
+    let module = tcl_lowering::lowering::lower_to_ir("set {totals($key)} 41", registry.facts());
     let function = build_linear_executable_ir(
-        &registry,
+        registry.facts(),
         Some(test_context()),
         ExecutableFunctionId::new(71),
         &module.top_level,
@@ -440,7 +436,7 @@ fn compatibility_builder_carries_complete_registry_facts() {
     let script =
         Script::from_statements(vec![call(vec![literal("incr", 0), literal("counter", 5)])]);
     let function = build_linear_executable_ir(
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
         ExecutableFunctionId::new(7),
         &script,
@@ -479,7 +475,7 @@ fn compatibility_builder_evaluates_each_source_word_once() {
         repeated_again,
     ])]);
     let function = build_linear_executable_ir(
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
         ExecutableFunctionId::new(11),
         &script,
@@ -527,7 +523,7 @@ fn compatibility_builder_preserves_ambiguous_subcommand_outcomes() {
         literal("text", 9),
     ])]);
     let function = build_linear_executable_ir(
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
         ExecutableFunctionId::new(9),
         &script,
@@ -557,7 +553,7 @@ fn compatibility_builder_preserves_dynamic_subcommand_outcomes() {
         literal("text", 18),
     ])]);
     let function = build_linear_executable_ir(
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
         ExecutableFunctionId::new(8),
         &script,
@@ -586,7 +582,7 @@ fn compatibility_builder_retains_dynamic_command_heads_as_unresolved() {
     };
     let script = Script::from_statements(vec![call(vec![head.clone(), literal("x", 9)])]);
     let function = build_linear_executable_ir(
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
         ExecutableFunctionId::new(5),
         &script,
@@ -614,7 +610,7 @@ fn compatibility_builder_retains_expansion_for_registry_resolution() {
     };
     let script = Script::from_statements(vec![call(vec![literal("incr", 0), expanded.clone()])]);
     let function = build_linear_executable_ir(
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
         ExecutableFunctionId::new(10),
         &script,
@@ -658,7 +654,7 @@ fn constant_assignment_has_an_exact_footprint_and_cannot_fail() {
     );
     assert_eq!(
         operation.footprint.reads,
-        [] as [tcl_compiler::executable_ir::CellReference; 0]
+        [] as [tcl_analysis::executable_ir::CellReference; 0]
     );
     assert!(operation.footprint.is_bounded());
     assert_eq!(operation.footprint.completion, vec![CompletionCode::Ok]);
@@ -668,12 +664,12 @@ fn constant_assignment_has_an_exact_footprint_and_cannot_fail() {
 fn corpus_counter_keeps_facts_around_closed_foreach_region() {
     crate::install_surfaces();
     let registry = test_registry();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "set total 0\nforeach item {1 2} {incr total}\nreturn $total",
-        &registry,
+        registry.facts(),
     );
     let function = build_linear_executable_ir(
-        &registry,
+        registry.facts(),
         Some(test_context()),
         ExecutableFunctionId::new(73),
         &module.top_level,
@@ -803,7 +799,7 @@ fn expansion_failure_switches_before_invocation() {
     };
     let script = Script::from_statements(vec![call(vec![literal("puts", 0), expanded])]);
     let function = build_linear_executable_ir(
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
         ExecutableFunctionId::new(2),
         &script,
@@ -849,9 +845,10 @@ fn explicit_unknown_dispatch_keeps_runtime_words_without_builtin_facts() {
     else {
         unreachable!();
     };
-    tokens.source_binding = Some(tcl_compiler::command_binding::SourceInvocationBinding::unknown());
+    tokens.facts.source_binding =
+        Some(tcl_binding::command_binding::SourceInvocationBinding::unknown());
     let function = build_linear_executable_ir(
-        &registry,
+        registry.facts(),
         Some(test_context()),
         ExecutableFunctionId::new(399),
         &Script::from_statements(vec![statement]),
@@ -954,7 +951,7 @@ fn expression_footprints_keep_original_reference_form_and_index_reads() {
                 panic!("actual source expression");
             };
             assert!(
-                tcl_compiler::registry_invocation::original_lowered_expression_syntax(
+                tcl_binding::native::original_lowered_expression_syntax(
                     expr,
                     *expr_base,
                     operation.original_tokens.as_deref().unwrap(),
@@ -988,9 +985,9 @@ fn expression_footprints_keep_original_reference_form_and_index_reads() {
 fn file_line_analysis_cannot_be_emitted_as_a_list_cursor() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "foreachLine {a b} input.txt {set result 1}",
-        &registry,
+        registry.facts(),
     );
     let Statement::Foreach { iterators, .. } = &module.top_level.statements[0] else {
         panic!("actual file-line analysis shape");
@@ -998,7 +995,7 @@ fn file_line_analysis_cannot_be_emitted_as_a_list_cursor() {
     assert_eq!(iterators[0].vars, vec!["a b"]);
     assert!(matches!(
         build_linear_executable_ir(
-            &registry,
+            registry.facts(),
             Some(test_context()),
             ExecutableFunctionId::new(226),
             &module.top_level
@@ -1086,7 +1083,7 @@ fn generic_invoke_retains_original_words_as_non_executable_provenance() {
     };
     let script = Script::from_statements(vec![call(vec![literal("puts", 0), variable.clone()])]);
     let function = build_linear_executable_ir(
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
         ExecutableFunctionId::new(4),
         &script,
@@ -1182,12 +1179,12 @@ fn increment_reads_before_it_writes_and_a_command_operand_is_unbounded() {
 fn ordinary_lowered_operations_form_one_executable_sequence() {
     crate::install_surfaces();
     let registry = test_registry();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "set counter 0\nincr counter\nexpr {$counter + 1}",
-        &registry,
+        registry.facts(),
     );
     let function = build_linear_executable_ir(
-        &registry,
+        registry.facts(),
         Some(test_context()),
         ExecutableFunctionId::new(70),
         &module.top_level,
@@ -1251,12 +1248,12 @@ fn source_footprints_use_original_name_data() {
 fn structured_region_does_not_decline_following_invocation() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "if {$enabled} {puts enabled}\nputs finished",
-        &registry,
+        registry.facts(),
     );
     let function = build_linear_executable_ir(
-        &registry,
+        registry.facts(),
         Some(test_context()),
         ExecutableFunctionId::new(72),
         &module.top_level,
@@ -1305,7 +1302,7 @@ fn substitutions_complete_before_generic_invocation() {
         substitution("[make-message]", 5),
     ])]);
     let function = build_linear_executable_ir(
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         Some(test_context()),
         ExecutableFunctionId::new(1),
         &script,
@@ -1354,7 +1351,7 @@ fn supplied_executable_metadata_keeps_availability_inside_nested_regions() {
     let script = Script::from_statements(vec![
         Statement::If {
             span: Span::new(0, 20),
-            clauses: vec![tcl_compiler::ir::IfClause {
+            clauses: vec![tcl_binding::command_binding::ir::IfClause {
                 condition: ExprNode::Literal {
                     text: "1".into(),
                     start: 0,
@@ -1372,15 +1369,15 @@ fn supplied_executable_metadata_keeps_availability_inside_nested_regions() {
     ]);
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     for (availability, expected) in [(Arc::clone(&current), true), (older, false)] {
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             availability,
             tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
         );
-        let context = InvocationMetadataContext::for_analysis_input(registry, &input);
+        let context = InvocationMetadataContext::for_analysis_input(registry.facts(), &input);
         let function = build_linear_executable_ir_with_metadata_context(
-            registry,
+            registry.facts(),
             context,
             ExecutableFunctionId::new(398),
             &script,
@@ -1421,7 +1418,7 @@ fn supplied_executable_metadata_refuses_missing_and_foreign_owners() {
     for context in [None, Some(InvocationMetadataContext::from(foreign))] {
         assert_eq!(
             build_linear_executable_ir_with_metadata_context(
-                current.commands(),
+                current.commands().facts(),
                 context,
                 ExecutableFunctionId::new(397),
                 &script,

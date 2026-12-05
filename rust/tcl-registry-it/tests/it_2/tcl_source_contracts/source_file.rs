@@ -31,7 +31,7 @@ fn inspect_layout(
     let context = tcl_registry::model::ingress::static_context_for_profile(profile);
     let resolution =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             InvocationWords::structured(InvocationWord::Literal(head), words)
                 .with_dialect(InvocationDialect::for_version(version)),
@@ -107,7 +107,7 @@ fn authored_invalid_layout_refuses_unknown_selector_and_other_query() {
     };
     let resolution =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             InvocationWords::structured(InvocationWord::Literal("source"), &encoding)
                 .with_dialect(unknown),

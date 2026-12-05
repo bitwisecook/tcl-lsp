@@ -17,15 +17,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::support::*;
 use std::sync::Arc;
-use tcl_compiler::compilation_unit::*;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::*;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
 
 fn assert_standalone_currency_withdrawals(
     source: &str,
     options: UnitBuildOptions<'_>,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
 ) {
     let mut changed_config = options.config;
     changed_config.leading_bom = tcl_lexer::LeadingBom::Skip;
@@ -56,7 +57,7 @@ fn assert_standalone_currency_withdrawals(
         CompilationUnit::build_standalone_with_analysis_input(
             source,
             UnitBuildOptions {
-                registry: &foreign_store,
+                registry: foreign_store.facts(),
                 ..options
             },
             input
@@ -78,7 +79,7 @@ fn standalone_source_input_keeps_authoring_purpose_and_exact_metadata_currency()
     let context = tcl_registry::model::ingress::resolve_environment("tcl9.0")
         .default_context_registry()
         .with_command_store(Arc::clone(&store));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::new(context),
@@ -89,7 +90,7 @@ fn standalone_source_input_keeps_authoring_purpose_and_exact_metadata_currency()
     );
     let source = "set value [expr {1 + 2}]";
     let options = UnitBuildOptions {
-        registry: &store,
+        registry: store.facts(),
         defer_top_level: false,
         config: input.lexer_config(),
         dialect: Some(profile),
@@ -107,19 +108,19 @@ fn standalone_source_input_keeps_authoring_purpose_and_exact_metadata_currency()
         Some(&store.snapshot())
     );
     assert_eq!(standalone.ir_module.lexer_config, input.lexer_config());
-    assert!(standalone.ir_module.source_entry.native_entry.is_none());
-    assert!(!standalone.ir_module.source_entry.unknown_entry);
+    assert!(standalone.ir_module.source_entry().native_entry.is_none());
+    assert!(!standalone.ir_module.source_entry().unknown_entry);
     assert!(
         standalone
             .ir_module
-            .source_entry
+            .source_entry()
             .invocation_dialect
             .is_some()
     );
     assert!(
         standalone
             .ir_module
-            .source_entry
+            .source_entry()
             .logical_source_input
             .is_none()
     );
@@ -130,12 +131,12 @@ fn standalone_source_input_keeps_authoring_purpose_and_exact_metadata_currency()
         supplied.ir_module.source_metadata_input.as_ref(),
         Some(&input)
     );
-    assert!(supplied.ir_module.source_entry.native_entry.is_none());
-    assert!(!supplied.ir_module.source_entry.unknown_entry);
+    assert!(supplied.ir_module.source_entry().native_entry.is_none());
+    assert!(!supplied.ir_module.source_entry().unknown_entry);
     assert!(
         !supplied
             .ir_module
-            .source_entry
+            .source_entry()
             .metadata_context
             .is_standalone()
     );
@@ -160,7 +161,7 @@ fn function_consumers_keep_the_actual_generation_and_grammar() {
     let unit = CompilationUnit::build_with_context_registry(
         "proc p {x} {set y $x; return $y}; namespace eval n {set z 1}",
         UnitBuildOptions {
-            registry: &registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -190,7 +191,7 @@ fn function_consumers_keep_the_actual_generation_and_grammar() {
     let foreign_unit = CompilationUnit::build_with_context_registry(
         &unit.source,
         UnitBuildOptions {
-            registry: &registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -220,15 +221,25 @@ fn function_consumers_keep_the_actual_generation_and_grammar() {
     {
         assert_eq!(function.source_metadata_input(), Some(input));
         assert_eq!(function.source_lexer_config(), config);
-        let selected = function.invocation_metadata_context(&registry).unwrap();
+        let selected = function
+            .invocation_metadata_context(registry.facts())
+            .unwrap();
         assert!(std::ptr::eq(selected.context(), actual.context()));
         let foreign = CommandRegistry::build_default().project_for_profile(
             tcl_registry::model::ingress::resolve_environment("tcl9.1").unit_profile(),
         );
-        assert!(function.invocation_metadata_context(&foreign).is_none());
+        assert!(
+            function
+                .invocation_metadata_context(foreign.facts())
+                .is_none()
+        );
         let mut missing = function.clone();
         missing.source_metadata_input = None;
-        assert!(missing.invocation_metadata_context(&registry).is_none());
+        assert!(
+            missing
+                .invocation_metadata_context(registry.facts())
+                .is_none()
+        );
     }
 }
 
@@ -241,14 +252,14 @@ fn supplied_source_input_retains_axes_and_independent_logical_entry() {
     let current =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&current),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
     let options = UnitBuildOptions {
-        registry: current.commands(),
+        registry: current.commands().facts(),
         defer_top_level: false,
         config: input.lexer_config(),
         dialect: Some(input.unit_profile()),
@@ -263,12 +274,12 @@ fn supplied_source_input_retains_axes_and_independent_logical_entry() {
     );
     assert_eq!(unit.ir_module.source_metadata_input.as_ref(), Some(&input));
     assert_eq!(
-        unit.ir_module.source_entry.logical_source_input.as_ref(),
+        unit.ir_module.source_entry().logical_source_input.as_ref(),
         Some(&input)
     );
-    assert!(unit.ir_module.source_entry.native_entry.is_none());
+    assert!(unit.ir_module.source_entry().native_entry.is_none());
     assert!(fixture_id_if_present(&unit.procedures, "::aliaser").is_some());
-    let explicit = tcl_compiler::command_binding::SourceAnalysisEntry::default();
+    let explicit = tcl_binding::command_binding::SourceAnalysisEntry::default();
     let unknown = CompilationUnit::build_with_analysis_input(
         "proc aliaser {} {global ::n::shared; set shared 1}",
         options,
@@ -278,17 +289,17 @@ fn supplied_source_input_retains_axes_and_independent_logical_entry() {
     assert!(
         unknown
             .ir_module
-            .source_entry
+            .source_entry()
             .logical_source_input
             .is_none()
     );
-    assert!(unknown.ir_module.source_entry.native_entry.is_none());
+    assert!(unknown.ir_module.source_entry().native_entry.is_none());
     assert_eq!(
         unknown.ir_module.source_metadata_input.as_ref(),
         Some(&input)
     );
     let native_profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
-    let native = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let native = tcl_model::input::ResolvedAnalysisInput::new(
         native_profile,
         native_profile,
         Arc::clone(&current),
@@ -306,13 +317,13 @@ fn supplied_source_input_retains_axes_and_independent_logical_entry() {
     assert!(
         native_unit
             .ir_module
-            .source_entry
+            .source_entry()
             .logical_source_input
             .is_none()
     );
-    assert!(native_unit.ir_module.source_entry.native_entry.is_none());
+    assert!(native_unit.ir_module.source_entry().native_entry.is_none());
     // No supplied entry: a fresh interpreter, not unknown history.
-    assert!(!native_unit.ir_module.source_entry.unknown_entry);
+    assert!(!native_unit.ir_module.source_entry().unknown_entry);
     assert_eq!(
         native_unit.ir_module.source_metadata_input.as_ref(),
         Some(&native)
@@ -327,14 +338,14 @@ fn default_source_purpose_does_not_replace_supplied_input_or_unknown_driver_entr
     let profile = context.commands().profile().unwrap();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let options = UnitBuildOptions {
-        registry: context.commands(),
+        registry: context.commands().facts(),
         config,
         dialect: Some(profile),
         defer_top_level: false,
         external_call_sites: None,
         declared_commands: None,
     };
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),
@@ -349,13 +360,14 @@ fn default_source_purpose_does_not_replace_supplied_input_or_unknown_driver_entr
     assert!(
         !supplied
             .ir_module
-            .source_entry
+            .source_entry()
             .metadata_context
             .is_standalone()
     );
     assert!(
         supplied
             .ir_module
+            .facts
             .original_authored_declaration_body_units
             .is_empty()
     );
@@ -365,25 +377,27 @@ fn default_source_purpose_does_not_replace_supplied_input_or_unknown_driver_entr
     let unknown_supplied = CompilationUnit::build_with_analysis_input(
         source,
         options,
-        Some(&tcl_compiler::command_binding::SourceAnalysisEntry::unknown_history_for_test(&input)),
+        Some(&tcl_binding::command_binding::SourceAnalysisEntry::unknown_history_for_test(&input)),
         &input,
     );
     assert_eq!(
         unknown_supplied
             .ir_module
+            .facts
             .original_native_declaration_body_units
             .len(),
         1
     );
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         unknown_entry: true,
         ..Default::default()
     };
     let unknown = CompilationUnit::build_with_source_entry(source, options, &entry);
-    assert!(unknown.ir_module.source_entry.unknown_entry);
+    assert!(unknown.ir_module.source_entry().unknown_entry);
     assert!(
         unknown
             .ir_module
+            .facts
             .original_authored_declaration_body_units
             .is_empty()
     );
@@ -398,14 +412,14 @@ fn supplied_source_producer_refuses_changed_profile_and_lexer_metadata() {
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
     let options = UnitBuildOptions {
-        registry: context.commands(),
+        registry: context.commands().facts(),
         defer_top_level: false,
         config: input.lexer_config(),
         dialect: Some(profile),
@@ -416,7 +430,7 @@ fn supplied_source_producer_refuses_changed_profile_and_lexer_metadata() {
     assert!(
         selected
             .top_level
-            .invocation_metadata_context_for_module(context.commands(), &selected.ir_module,)
+            .invocation_metadata_context_for_module(context.commands().facts(), &selected.ir_module,)
             .is_some()
     );
     let mut wrong_config = options;
@@ -432,11 +446,11 @@ fn supplied_source_producer_refuses_changed_profile_and_lexer_metadata() {
             refused.ir_module.source_metadata_input.as_ref(),
             Some(&input)
         );
-        assert!(refused.ir_module.source_entry.unknown_entry);
+        assert!(refused.ir_module.source_entry().unknown_entry);
         assert!(
             refused
                 .ir_module
-                .source_entry
+                .source_entry()
                 .logical_source_input
                 .is_none()
         );
@@ -444,12 +458,15 @@ fn supplied_source_producer_refuses_changed_profile_and_lexer_metadata() {
         assert!(
             refused
                 .top_level
-                .invocation_metadata_context_for_module(context.commands(), &refused.ir_module,)
+                .invocation_metadata_context_for_module(
+                    context.commands().facts(),
+                    &refused.ir_module,
+                )
                 .is_none()
         );
         assert!(matches!(
             refused.top_level.semantic_facts.executable(),
-            tcl_compiler::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
+            tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
         ));
     }
     let mut stale_module = selected.ir_module.clone();
@@ -457,7 +474,7 @@ fn supplied_source_producer_refuses_changed_profile_and_lexer_metadata() {
     assert!(
         selected
             .top_level
-            .invocation_metadata_context_for_module(context.commands(), &stale_module,)
+            .invocation_metadata_context_for_module(context.commands().facts(), &stale_module,)
             .is_none()
     );
 }
@@ -471,7 +488,7 @@ fn supplied_hosted_source_entry_retains_advice_without_activation() {
         let environment = tcl_registry::model::ingress::resolve_environment(environment);
         let profile = environment.unit_profile();
         let context = environment.default_context_registry();
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             Arc::clone(&context),
@@ -480,7 +497,7 @@ fn supplied_hosted_source_entry_retains_advice_without_activation() {
         let unit = CompilationUnit::build_with_analysis_input(
             "set source_value VALUE",
             UnitBuildOptions {
-                registry: context.commands(),
+                registry: context.commands().facts(),
                 defer_top_level: false,
                 config: input.lexer_config(),
                 dialect: Some(profile),
@@ -490,7 +507,7 @@ fn supplied_hosted_source_entry_retains_advice_without_activation() {
             None,
             &input,
         );
-        let entry = &unit.ir_module.source_entry;
+        let entry = &unit.ir_module.facts.source_entry;
         assert_eq!(entry.vendor_source_input.as_ref(), Some(&input));
         assert!(entry.native_entry.is_none());
         assert!(entry.logical_source_input.is_none());
@@ -499,7 +516,7 @@ fn supplied_hosted_source_entry_retains_advice_without_activation() {
         // an entry is a fresh rule load where the dialect admits the
         // authored F5 naming simulation; elsewhere history stays unknown.
         if let Some(fresh) =
-            tcl_compiler::command_binding::SourceAnalysisEntry::for_fresh_hosted_source(&input)
+            tcl_binding::command_binding::SourceAnalysisEntry::for_fresh_hosted_source(&input)
                 .filter(|fresh| !fresh.unknown_entry)
         {
             assert!(!entry.unknown_entry);
@@ -537,7 +554,7 @@ fn semantic_value_projection_uses_actual_jim_entry_over_c_catalogue() {
             .with_command_store(registry.snapshot().shared_registry()),
     );
     let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),
@@ -545,9 +562,9 @@ fn semantic_value_projection_uses_actual_jim_entry_over_c_catalogue() {
     );
     let (_runtime_owner, captured) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         metadata_context:
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
                 Some(&input),
             ),
         native_entry: Some(Arc::new(captured)),
@@ -563,7 +580,7 @@ fn semantic_value_projection_uses_actual_jim_entry_over_c_catalogue() {
     let compiled = CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry: &registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -573,7 +590,7 @@ fn semantic_value_projection_uses_actual_jim_entry_over_c_catalogue() {
         Some(&entry),
         &input,
     );
-    assert!(compiled.ir_module.source_entry.native_entry.is_some());
+    assert!(compiled.ir_module.source_entry().native_entry.is_some());
     assert_eq!(
         compiled.ir_module.source_metadata_input.as_ref(),
         Some(&input)
@@ -584,15 +601,15 @@ fn semantic_value_projection_uses_actual_jim_entry_over_c_catalogue() {
         .expect("retained actual engine inputs");
     assert!(facts.contents_iter().any(|(_, value)| {
         *value
-            == tcl_compiler::analyses::LatticeValue::Const(
-                tcl_compiler::analyses::ConstValue::String("003".into()),
-            )
+            == tcl_values::lattice::LatticeValue::Const(tcl_values::lattice::ConstValue::String(
+                "003".into(),
+            ))
     }));
     assert!(facts.expression_iter().any(|(_, analysis)| {
-        analysis.evaluation.value == tcl_compiler::tcl_expr_eval::TclValue::Int(i64::MIN)
+        analysis.evaluation.value == tcl_values::expr::TclValue::Int(i64::MIN)
     }));
     assert!(facts.expression_iter().any(|(_, analysis)| {
-        analysis.evaluation.value == tcl_compiler::tcl_expr_eval::TclValue::Int(i64::MIN + 1)
+        analysis.evaluation.value == tcl_values::expr::TclValue::Int(i64::MIN + 1)
     }));
     assert_eq!(
         unit.semantic_value_projection,
@@ -609,7 +626,7 @@ fn default_unit_source_profile_keeps_explicit_standalone_authoring_purpose() {
     let profile = context.commands().profile().unwrap();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let options = UnitBuildOptions {
-        registry: context.commands(),
+        registry: context.commands().facts(),
         config,
         dialect: Some(profile),
         defer_top_level: false,
@@ -630,12 +647,21 @@ fn default_unit_source_profile_keeps_explicit_standalone_authoring_purpose() {
     };
     let unit = CompilationUnit::build_with_options(source, options);
     let module = &unit.ir_module;
-    assert!(module.source_entry.metadata_context.is_standalone());
+    assert!(module.source_entry().metadata_context.is_standalone());
     assert!(module.source_metadata_input.is_none());
-    assert!(module.source_entry.native_entry.is_none());
-    assert_eq!(module.original_authored_declaration_body_units.len(), 1);
-    assert!(module.original_native_declaration_body_units.is_empty());
+    assert!(module.source_entry().native_entry.is_none());
+    assert_eq!(
+        module.facts.original_authored_declaration_body_units.len(),
+        1
+    );
+    assert!(
+        module
+            .facts
+            .original_native_declaration_body_units
+            .is_empty()
+    );
     let (id, _card) = module
+        .facts
         .original_authored_declaration_body_units
         .iter()
         .next()
@@ -643,14 +669,14 @@ fn default_unit_source_profile_keeps_explicit_standalone_authoring_purpose() {
     let procedure = module.body_units.get(id).unwrap();
     assert!(procedure.publication.is_none());
     assert!(procedure.body.executed_source.is_none());
-    assert!(procedure.body.native_compilation_admission.is_none());
+    assert!(procedure.body.facts.native_compilation_admission.is_none());
     let header = module
         .top_level
         .retained_source_tokens_for_statement(&module.top_level.statements[0])
         .unwrap();
     assert!(
-        tcl_compiler::registry_invocation::admitted_native_compiler_invocation(
-            context.commands(),
+        tcl_binding::registry_invocation::admitted_native_compiler_invocation(
+            context.commands().facts(),
             None,
             header
         )

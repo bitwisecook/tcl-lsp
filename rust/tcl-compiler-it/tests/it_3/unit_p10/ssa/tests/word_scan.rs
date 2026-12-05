@@ -19,7 +19,8 @@
 //! Reads in the words of a nested substitution: evaluated roles, data roles and body words.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 /// The classified uses of every `Call` in a one-statement proc, lowered
 /// from source so the statement carries the real word snapshot.
@@ -27,14 +28,14 @@ fn classified_call_uses(body: &str) -> Vec<(String, UseClass)> {
     let reg = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let src = format!("proc f {{tainted}} {{\n {body}\n}}");
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(&src, &reg, false);
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(&src, reg.facts(), false);
     let fu = cu.function("::f").expect("proc lowered");
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
     let mut out = Vec::new();
     for block in fu.cfg.blocks.values() {
         for stmt in &block.statements {
             if matches!(stmt, Statement::Call { .. }) {
-                out.extend(uses_of_classified(stmt, &mut scanner, &reg));
+                out.extend(uses_of_classified(stmt, &mut scanner, reg.facts()));
             }
         }
     }
@@ -105,14 +106,14 @@ fn classified_assign_uses(body: &str) -> Vec<(String, UseClass)> {
     let reg = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let src = format!("proc f {{tainted}} {{\n {body}\n}}");
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(&src, &reg, false);
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(&src, reg.facts(), false);
     let fu = cu.function("::f").expect("proc lowered");
     let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
     let mut out = Vec::new();
     for block in fu.cfg.blocks.values() {
         for stmt in &block.statements {
             if matches!(stmt, Statement::AssignValue { .. }) {
-                out.extend(uses_of_classified(stmt, &mut scanner, &reg));
+                out.extend(uses_of_classified(stmt, &mut scanner, reg.facts()));
             }
         }
     }
@@ -151,7 +152,8 @@ fn conditional_nested_expression_reads_keep_original_tokens_without_entry() {
     crate::install_surfaces();
     let registry = default_registry();
     let source = "proc f {tainted} {puts [expr {$tainted + 1}]}";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(source, &registry, false);
+    let unit =
+        tcl_unit::compilation_unit::CompilationUnit::build_for(source, registry.facts(), false);
     let function = unit.function("::f").unwrap();
     let child = function
         .cfg
@@ -160,15 +162,15 @@ fn conditional_nested_expression_reads_keep_original_tokens_without_entry() {
         .flat_map(|block| &block.statements)
         .filter_map(Statement::tokens)
         .flat_map(|tokens| {
-            tcl_compiler::word_subst::lifted_calls(Some(tokens), unit.ir_module.lexer_config)
+            tcl_binding::word_subst::lifted_calls(Some(tokens), unit.ir_module.lexer_config)
         })
         .find(|call| call.command == "expr")
         .and_then(|call| call.tokens)
         .expect("original nested expression");
-    let binding = child.source_binding.as_ref().unwrap();
+    let binding = child.source_binding().unwrap();
     assert_eq!(
         binding.runtime_reachability(),
-        tcl_compiler::command_binding::SourceRuntimeReachability::Conditional,
+        tcl_binding::command_binding::SourceRuntimeReachability::Conditional,
     );
     assert!(binding.proved_execution_target().is_none());
     // The `puts` statement's SSA reads the formal through the nested

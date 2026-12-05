@@ -28,13 +28,13 @@ fn retained_substitution_folds_use_the_selected_namespace_path_procedure() {
                       namespace eval ::lib {proc p {} {return PATH}}\n\
                       namespace eval ::N {namespace path ::lib; proc caller {} {puts [p]}}\n\
                       ::N::caller";
-    let cu = CompilationUnit::build_for_dialect(source, registry, false, "tcl9.0")
+    let cu = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl9.0")
         .with_interprocedural(
-            registry,
+            registry.facts(),
             Some(tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile()),
         );
     let mut context = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-    context.registry = Some(registry);
+    context.registry = Some(registry.facts());
     run(&mut context, &cu);
     assert!(
         context.optimisations.iter().all(|optimisation| {
@@ -55,15 +55,15 @@ fn retained_substitution_folds_decline_namespaced_builtin_shadows() {
         let source = format!(
             "namespace eval N {{proc expr {{args}} {{return EXPR}}; proc string {{args}} {{return STRING}}; proc list {{args}} {{return LIST}}; proc run {{}} {{puts {invocation}}}}}\nN::run"
         );
-        let cu = CompilationUnit::build_for_dialect(&source, registry, false, "tcl9.0")
+        let cu = CompilationUnit::build_for_dialect(&source, registry.facts(), false, "tcl9.0")
             .with_interprocedural(
-                registry,
+                registry.facts(),
                 Some(
                     tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
                 ),
             );
         let mut context = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-        context.registry = Some(registry);
+        context.registry = Some(registry.facts());
         run(&mut context, &cu);
         assert!(
             context.optimisations.iter().all(|optimisation| {
@@ -94,10 +94,10 @@ fn retained_substitution_procedure_folding_preserves_arity_and_argument_effects(
         "proc f {} {return CONSTANT}; puts [f EXTRA]",
         "proc f {ignored} {return CONSTANT}; set x 0; puts [f [incr x]]; puts $x",
     ] {
-        let cu = CompilationUnit::build_for_dialect(source, registry, false, "tcl9.0")
-            .with_interprocedural(registry, registry.profile());
+        let cu = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl9.0")
+            .with_interprocedural(registry.facts(), registry.profile());
         let mut context = PassContext::new(&cu.source, cu.interproc.clone().unwrap_or_default());
-        context.registry = Some(registry);
+        context.registry = Some(registry.facts());
         run(&mut context, &cu);
         assert!(
             context

@@ -172,7 +172,7 @@ pub fn resolve_structured_invocation_in_context<'r, 'w>(
         return commands.resolve_structured_invocation(words, None);
     }
     resolve_structured_invocation_in_realm(
-        commands,
+        commands.facts(),
         context,
         words,
         tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -184,13 +184,14 @@ pub fn resolve_structured_invocation_in_context<'r, 'w>(
 /// or native compiler admission evidence.
 #[must_use]
 pub fn resolve_structured_invocation_in_realm<'r, 'w>(
-    commands: &'r CommandRegistry,
+    commands: crate::facts::FactView<'r>,
     context: Option<SemanticContext>,
     words: InvocationWords<'w>,
     realm: tcl_dialect::model::InvocationRealm,
 ) -> StructuredInvocationResolution<'r, 'w> {
+    let commands = commands.registry();
     crate::model::assembly::resolve_structured_invocation_in_resolved_context(
-        commands,
+        commands.facts(),
         context.map(SemanticContext::context),
         words,
         realm,

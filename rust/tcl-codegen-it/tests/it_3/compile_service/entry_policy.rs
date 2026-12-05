@@ -20,7 +20,7 @@ use super::*;
 
 #[test]
 fn direct_source_options_cannot_fill_missing_live_policy_from_authoring() {
-    use tcl_compiler::command_binding::{SourceAnalysisOptions, SourceCommandBindings};
+    use tcl_binding::command_binding::{SourceAnalysisOptions, SourceCommandBindings};
     use tcl_dialect::model::{DialectPoint, Release};
     use tcl_native_model::InvocationDialect;
     crate::install_surfaces();
@@ -46,7 +46,7 @@ fn direct_source_options_cannot_fill_missing_live_policy_from_authoring() {
             options.native_compiler_dialect().unwrap().core_point,
             Some(physical)
         );
-        SourceCommandBindings::analyse_with_options("set x 1", config, &registry, options)
+        SourceCommandBindings::analyse_with_options("set x 1", config, registry.facts(), options)
             .invocation_at_source("set", 0)
             .variable_context
             .invocation_dialect

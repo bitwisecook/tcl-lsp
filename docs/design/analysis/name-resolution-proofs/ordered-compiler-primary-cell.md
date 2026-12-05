@@ -28,9 +28,9 @@ This is a Rust implementation contract; no native provider observation or execut
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/command_binding/original_variable_compilation.rs](../../../../rust/tcl-compiler/src/command_binding/original_variable_compilation.rs), `OriginalCompiledVariablePrimary`: Private inventory-issued first-primary receipt, independent of operand name spelling and physical layout.
-- [rust/tcl-compiler/src/var_resolve/original_bytes.rs](../../../../rust/tcl-compiler/src/var_resolve/original_bytes.rs), `resolve_original_compiled_primary`: Shares exact cell, alias, observer, generation and lazy declared-variable resolution after the compiled primary is selected.
-- [rust/tcl-compiler/src/command_binding/original_variable_compilation.rs](../../../../rust/tcl-compiler/src/command_binding/original_variable_compilation.rs), `command_binding::original_variable_compilation::ordered_primary_tests::ordered_compiler_primary_is_consumed_before_runtime_and_lifetime_projection` (linked): Genuine ordered inventory selects first counted primary before exact runtime/lifetime projection; wrong compilation and unknown link withdraw.
+- [rust/tcl-binding/src/command_binding/original_variable_compilation.rs](../../../../rust/tcl-binding/src/command_binding/original_variable_compilation.rs), `OriginalCompiledVariablePrimary`: Private inventory-issued first-primary receipt, independent of operand name spelling and physical layout.
+- [rust/tcl-binding/src/var_resolve/original_bytes.rs](../../../../rust/tcl-binding/src/var_resolve/original_bytes.rs), `resolve_original_compiled_primary`: Shares exact cell, alias, observer, generation and lazy declared-variable resolution after the compiled primary is selected.
+- [rust/tcl-binding/src/command_binding/original_variable_compilation.rs](../../../../rust/tcl-binding/src/command_binding/original_variable_compilation.rs), `command_binding::original_variable_compilation::ordered_primary_tests::ordered_compiler_primary_is_consumed_before_runtime_and_lifetime_projection` (linked): Genuine ordered inventory selects first counted primary before exact runtime/lifetime projection; wrong compilation and unknown link withdraw.
 
 ## Exact original-source Compiler software outcomes
 

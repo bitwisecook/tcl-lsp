@@ -57,8 +57,8 @@ use std::sync::OnceLock;
 
 use tcl_codegen::codegen::codegen_module;
 use tcl_codegen::codegen::format::format_module_asm;
-use tcl_compiler::cfg_builder::build_cfg_codegen;
-use tcl_compiler::lowering::lower_to_ir;
+use tcl_lowering::cfg_builder::build_cfg_codegen;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 
 // Pipeline wrappers
@@ -69,15 +69,15 @@ fn rust_disasm(source: &str) -> String {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let ir = lower_to_ir(source, &registry);
+    let ir = lower_to_ir(source, registry.facts());
     let cfg = build_cfg_codegen(&ir, false);
-    let asm = codegen_module(&cfg, &ir, &registry).expect("original source namespace");
+    let asm = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
     format_module_asm(&asm)
 }
 
 /// Repo root — two directories above `CARGO_MANIFEST_DIR`.
 fn repo_root() -> PathBuf {
-    Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../tcl-compiler"))
+    Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../tcl-unit"))
         .join("..")
         .join("..")
 }
@@ -278,7 +278,7 @@ fn brief_diff(rust: &str, py: &str, context: usize) -> String {
 // Fixture discovery
 
 fn fixture_dir(subdir: &str) -> PathBuf {
-    Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../tcl-compiler"))
+    Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../tcl-unit"))
         .join("tests")
         .join("fixtures")
         .join("codegen")

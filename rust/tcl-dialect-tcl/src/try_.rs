@@ -92,8 +92,8 @@ pub const GRAMMAR: ClauseGrammarSpec = ClauseGrammarSpec {
 };
 
 /// The handler protocol of a call to `try`, read from [`GRAMMAR`].
-static SEMANTICS: tcl_registry::value_transfer::completion::TrySemantics =
-    tcl_registry::value_transfer::completion::TrySemantics { grammar: &GRAMMAR };
+static SEMANTICS: crate::value_transfer::completion::TrySemantics =
+    crate::value_transfer::completion::TrySemantics { grammar: &GRAMMAR };
 
 /// The word immediately after `body` (index 1), when present, is always
 /// the head of the first handler clause or a bare `finally` — every

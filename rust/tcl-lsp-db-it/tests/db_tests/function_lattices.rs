@@ -2,8 +2,8 @@
 // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
 //
 // This program is free software: you can redistribute it and/or modify
-// it under the terms of the GNU Affero General Public License as published
-// by the Free Software Foundation, either version 3 of the License, or
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 //
 // This program is distributed in the hope that it will be useful,
@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::sync::Arc;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_lsp_db::*;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 const THROW_SOURCE: &str =
     "proc throw {} {return ok}\nproc subject {} {throw; set after_throw 1}\n";
@@ -36,7 +36,7 @@ fn tcl84_user_throw_call_falls_through_in_the_document_unit() {
         block.statements.iter().any(|statement| {
             matches!(
                 statement,
-                tcl_compiler::ir::Statement::AssignConst { name, .. }
+                tcl_binding::command_binding::ir::Statement::AssignConst { name, .. }
                     if name == "after_throw"
             )
         })
@@ -77,7 +77,7 @@ fn irules_event_body_keeps_its_source_frame_and_never_claims_execution() {
         .expect("first event body statement");
     assert_eq!(
         point.frame_kind,
-        tcl_compiler::var_resolve::VariableFrameKind::Local
+        tcl_binding::var_resolve::VariableFrameKind::Local
     );
     assert_eq!(
         point.hosted_execution_context,

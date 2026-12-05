@@ -23,6 +23,7 @@ use super::{
     OriginalSourceViewAttempt, OriginalSourceViewDraft, OriginalSourceViewId,
     OriginalSourceViewTable, PublishedOriginalSourceView, SourceViewPublicationMode,
 };
+use crate::LibraryPublicationSource;
 use tower_lsp_server::ls_types::Uri;
 
 impl Backend {
@@ -83,7 +84,7 @@ impl Backend {
 
     fn original_source_view_publications(
         sources: &[Arc<ReadonlySourceDocument>],
-    ) -> Vec<&super::super::super::LibraryPublicationSource> {
+    ) -> Vec<&LibraryPublicationSource> {
         sources
             .iter()
             .map(|source| &source.publication)
@@ -145,22 +146,22 @@ impl Backend {
     /// Build ownership carriers; the caller retains every host publication lock.
     fn original_source_view_rows(
         staged: &[(OriginalSourceViewId, OriginalSourceViewDraft)],
-    ) -> Option<Vec<tcl_lsp_core::workspace_index::WorkspaceOriginalSourceView>> {
+    ) -> Option<Vec<tcl_ide_workspace::workspace_index::WorkspaceOriginalSourceView>> {
         staged
             .iter()
             .map(|(id, draft)| {
                 let publication =
-                    tcl_lsp_core::original_declaration::OriginalSourceViewPublication::retain(*id);
+                    tcl_ide_model::publication::OriginalSourceViewPublication::retain(*id);
                 let source = Arc::clone(&draft.physical.source);
                 let analysis = Arc::clone(&draft.producer.seed.analysis);
                 match &draft.region {
-                    None => tcl_lsp_core::workspace_index::WorkspaceOriginalSourceView::capture(
+                    None => tcl_ide_workspace::workspace_index::WorkspaceOriginalSourceView::capture(
                         publication,
                         source,
                         analysis,
                     ),
                     Some(owned) => {
-                        tcl_lsp_core::workspace_index::WorkspaceOriginalSourceView::capture_region(
+                        tcl_ide_workspace::workspace_index::WorkspaceOriginalSourceView::capture_region(
                             publication,
                             source,
                             analysis,
@@ -181,7 +182,7 @@ impl Backend {
         ancestors: &[Vec<Arc<PublishedOriginalSourceView>>],
         validation_drafts: &[OriginalSourceViewDraft],
         table: &mut OriginalSourceViewTable,
-        index: &mut tcl_lsp_core::workspace_index::WorkspaceIndex,
+        index: &mut tcl_ide_workspace::workspace_index::WorkspaceIndex,
     ) -> Option<OriginalSourceViewAttempt<Vec<Arc<PublishedOriginalSourceView>>>> {
         if ancestors
             .iter()
@@ -293,9 +294,9 @@ impl Backend {
                     .then_some(())
                 },
                 |_state, ()| {
-                    let _rehoming = self.rehoming_gate.try_lock().ok()?;
+                    let _rehoming = self.session.workspace.rehoming_gate.try_lock().ok()?;
                     let mut table = self.original_source_views.try_lock().ok()?;
-                    let mut index = self.workspace_index.try_write().ok()?;
+                    let mut index = self.session.workspace.workspace_index.try_write().ok()?;
                     let drafts = drafts.take()?;
                     Self::commit_original_source_view_batch(
                         uri,
@@ -372,9 +373,9 @@ impl Backend {
                     .then_some(())
             },
             |_state, ()| {
-                let _rehoming = self.rehoming_gate.try_lock().ok()?;
+                let _rehoming = self.session.workspace.rehoming_gate.try_lock().ok()?;
                 let table = self.original_source_views.try_lock().ok()?;
-                let index = self.workspace_index.try_read().ok()?;
+                let index = self.session.workspace.workspace_index.try_read().ok()?;
                 if sources
                     .iter()
                     .any(|source| !source.is_indexed(&index) || !table.contains_actual(source))

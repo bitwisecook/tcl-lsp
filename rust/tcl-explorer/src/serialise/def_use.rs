@@ -21,8 +21,8 @@
 use super::{retained_explorer_source, snapshot_body_key};
 use crate::ExplorerResult;
 use serde_json::{Value, json};
-use tcl_compiler::dataflow_graph::extract_function_dataflow;
-use tcl_compiler::memory_ssa::{MemoryLocationKind, MemoryOpKind, MemorySsaFunction};
+use tcl_analysis::dataflow_graph::extract_function_dataflow;
+use tcl_lowering::memory_ssa::{MemoryLocationKind, MemoryOpKind, MemorySsaFunction};
 
 /// Serialise def-use/liveness evidence without re-deriving it in the
 /// front-end. Every chain is retained, including dead definitions and their
@@ -71,7 +71,7 @@ pub fn serialise_liveness(result: &ExplorerResult) -> Value {
                     })
                     .collect();
                 let dead_stores: Vec<Value> =
-                    tcl_compiler::dead_stores::liveness_dead_stores(snap.unit, registry)
+                    tcl_diagnostics::dead_stores::liveness_dead_stores(snap.unit, registry.facts())
                         .iter()
                         .map(|dead| {
                             json!({
@@ -82,34 +82,34 @@ pub fn serialise_liveness(result: &ExplorerResult) -> Value {
                             })
                         })
                         .collect();
-                json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "chains": chains, "deadStores": dead_stores })
+                json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_binding::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "chains": chains, "deadStores": dead_stores })
             })
             .collect(),
     )
 }
 
-fn def_kind_label(kind: tcl_compiler::def_use::DefKind) -> &'static str {
+fn def_kind_label(kind: tcl_lowering::def_use::DefKind) -> &'static str {
     match kind {
-        tcl_compiler::def_use::DefKind::Statement => "statement",
-        tcl_compiler::def_use::DefKind::Phi => "phi",
-        tcl_compiler::def_use::DefKind::Parameter => "parameter",
+        tcl_lowering::def_use::DefKind::Statement => "statement",
+        tcl_lowering::def_use::DefKind::Phi => "phi",
+        tcl_lowering::def_use::DefKind::Parameter => "parameter",
     }
 }
 
-fn use_kind_label(kind: tcl_compiler::def_use::UseKind) -> &'static str {
+fn use_kind_label(kind: tcl_lowering::def_use::UseKind) -> &'static str {
     match kind {
-        tcl_compiler::def_use::UseKind::Operand => "operand",
-        tcl_compiler::def_use::UseKind::VariableName => "variable-name",
-        tcl_compiler::def_use::UseKind::PhiIncoming => "phi-incoming",
-        tcl_compiler::def_use::UseKind::Terminator => "terminator",
+        tcl_lowering::def_use::UseKind::Operand => "operand",
+        tcl_lowering::def_use::UseKind::VariableName => "variable-name",
+        tcl_lowering::def_use::UseKind::PhiIncoming => "phi-incoming",
+        tcl_lowering::def_use::UseKind::Terminator => "terminator",
     }
 }
 
-fn use_class_label(class: tcl_compiler::ssa::UseClass) -> &'static str {
+fn use_class_label(class: tcl_lowering::ssa::UseClass) -> &'static str {
     match class {
-        tcl_compiler::ssa::UseClass::Substituted => "substituted",
-        tcl_compiler::ssa::UseClass::Quoted => "quoted",
-        tcl_compiler::ssa::UseClass::Name => "name",
+        tcl_lowering::ssa::UseClass::Substituted => "substituted",
+        tcl_lowering::ssa::UseClass::Quoted => "quoted",
+        tcl_lowering::ssa::UseClass::Name => "name",
     }
 }
 
@@ -160,7 +160,7 @@ pub fn serialise_dataflow(result: &ExplorerResult) -> Value {
 fn serialise_dataflow_function(
     result: &ExplorerResult,
     snap: &crate::FunctionSnapshot<'_>,
-    f: &tcl_compiler::dataflow_graph::FunctionDataFlowGraph,
+    f: &tcl_analysis::dataflow_graph::FunctionDataFlowGraph,
 ) -> Value {
     let memory = snap
         .unit
@@ -220,7 +220,7 @@ fn serialise_dataflow_function(
         .collect();
     json!({
         "name": f.function_name,
-        "bodyId": snap.unit.body_id.map(tcl_compiler::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
+        "bodyId": snap.unit.body_id.map(tcl_binding::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
         "kind": snap.kind.as_str(),
         "nodes": nodes,
         "edges": edges,

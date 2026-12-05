@@ -16,26 +16,26 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser/unused_procs.rs` (item 264a): these tests read the
+//! Moved from `tcl-optimiser/src/unused_procs.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p07-parent-use
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_core_types::DiagCode; // p07-parent-use // p07-parent-use
+use tcl_core_types::DiagCode;
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::optimiser::Optimisation; // p07-parent-use
+use tcl_optimiser::Optimisation; // p07-parent-use
 // p07-parent-use
 use std::collections::HashMap;
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::interprocedural::ProcSummary;
-use tcl_compiler::interprocedural::test_body_identity::edge_labels;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::optimiser::unused_procs::*;
+use tcl_optimiser::unused_procs::*;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
+use tcl_unit::interprocedural::ProcSummary;
+use tcl_unit::interprocedural::test_body_identity::edge_labels;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
 
 fn summary_with_calls(
     name: &str,
-    calls: &[tcl_compiler::ir::ProcedureId],
+    calls: &[tcl_binding::command_binding::ir::ProcedureId],
     barrier: bool,
 ) -> ProcSummary {
     let mut s = ProcSummary::unknown(name);
@@ -45,7 +45,7 @@ fn summary_with_calls(
 }
 
 fn ip_with(procs: &[(&str, &[&str], bool)]) -> InterproceduralAnalysis {
-    let issuer = tcl_compiler::ir::Module::default().procedure_ids;
+    let issuer = tcl_binding::command_binding::ir::Module::default().procedure_ids;
     let ids: HashMap<_, _> = procs
         .iter()
         .map(|(name, _, _)| (*name, issuer.allocate()))
@@ -93,7 +93,7 @@ fn run_pass_borrowed(
         dialect.map_or("tcl", |profile| profile.name),
     )
     .commands();
-    let cu = CompilationUnit::build_for(source, registry, false);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
     let mut actual = InterproceduralAnalysis::default();
     for (id, summary) in &ip.procedures {
         let body_id = fixture_id(&cu.ir_module.procedures, &summary.qualified_name);
@@ -117,7 +117,7 @@ fn event_reporting_name_cannot_turn_request_handler_into_rule_init_library() {
     let context =
         tcl_registry::model::ingress::resolve_environment("f5-irules").default_context_registry();
     let source = "proc helper {} {return unused}\nwhen HTTP_REQUEST {puts request}\n";
-    let mut cu = CompilationUnit::build_for(source, context.commands(), false);
+    let mut cu = CompilationUnit::build_for(source, context.commands().facts(), false);
     let event_id = *cu.ir_module.irules_event_bodies.keys().next().unwrap();
     cu.ir_module
         .procedures
@@ -162,7 +162,7 @@ fn non_irules_dialect_produces_nothing() {
     );
     assert_eq!(
         run_pass(source, None, ip),
-        [] as [tcl_compiler::optimiser::Optimisation; 0]
+        [] as [tcl_optimiser::Optimisation; 0]
     );
 }
 
@@ -296,14 +296,14 @@ fn unused_procs_reported_in_qualified_name_order() {
 #[test]
 fn param_traits_ignored_by_pass() {
     crate::install_surfaces();
-    let issuer = tcl_compiler::ir::Module::default().procedure_ids;
+    let issuer = tcl_binding::command_binding::ir::Module::default().procedure_ids;
     let foo_id = issuer.allocate();
     let event_id = issuer.allocate();
     let mut ip = InterproceduralAnalysis::default();
     let mut s = summary_with_calls("::foo", &[], false);
     s.param_traits.insert(
         "x".into(),
-        [tcl_compiler::interprocedural::ProcArgTrait::UsedInCondition]
+        [tcl_unit::interprocedural::ProcArgTrait::UsedInCondition]
             .into_iter()
             .collect(),
     );

@@ -16,12 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/structured/original_body_word_caller_tests.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/structured/original_body_word_caller_tests.rs` (item 264a, package P08).
 
 use std::sync::Arc;
-use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::ir::{CommandTokens, Statement};
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_registry::model::ContextRegistry;
+use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
 
 fn original_unit(
     source: &str,
@@ -35,7 +36,7 @@ fn original_unit(
     let context = environment.default_context_registry();
     let profile = environment.unit_profile();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),
@@ -44,20 +45,20 @@ fn original_unit(
     let (owner, native) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
     assert_eq!(native.execution_point, environment.point());
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         metadata_context:
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
                 Some(&input),
             ),
         native_entry: Some(Arc::new(native)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let unit = CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -99,7 +100,10 @@ fn original_structured_body_caller_keeps_parent_ordinal_and_namespace() {
             for body in bodies {
                 assert!(body.executed_source.is_some());
                 assert!(body.namespace_context.is_some());
-                assert_ne!(body.statements, [] as [tcl_compiler::ir::Statement; 0]);
+                assert_ne!(
+                    body.statements,
+                    [] as [tcl_binding::command_binding::ir::Statement; 0]
+                );
                 assert!(body.statements.iter().all(|statement| !matches!(
                     statement, Statement::Barrier { reason, .. }
                         if reason == "original body namespace context is unavailable"
@@ -111,8 +115,7 @@ fn original_structured_body_caller_keeps_parent_ordinal_and_namespace() {
                 assert_eq!(child.words().len(), 3);
                 assert_eq!(
                     child
-                        .source_binding
-                        .as_ref()
+                        .source_binding()
                         .unwrap()
                         .original_lexer_config_for_tokens(child),
                     Some(input.lexer_config()),

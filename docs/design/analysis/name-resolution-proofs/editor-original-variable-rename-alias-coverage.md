@@ -30,14 +30,14 @@ No native provider run establishes this Rust source-edit invariant. Native name/
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/variable_symbol/rename.rs](../../../../rust/tcl-lsp-core/src/variable_symbol/rename.rs), `original_variable_rename_edits`: Requires complete source/grammar, typed root/frame/coverage/collision facts and independently editable original geometry before issuing all source replacements.
-- [rust/tcl-compiler/src/signature_scan/variable_symbol.rs](../../../../rust/tcl-compiler/src/signature_scan/variable_symbol.rs), `renamed_input`: Retains each original receiver purpose and root/index geometry when deriving proposed native input bytes.
-- [rust/tcl-compiler/src/analyser/types.rs](../../../../rust/tcl-compiler/src/analyser/types.rs), `original_variable_rename_is_complete`: Withdraws editing when original target/alias/read coverage for the selected source symbol is incomplete.
-- [rust/tcl-lsp-core/src/original_name_edit.rs](../../../../rust/tcl-lsp-core/src/original_name_edit.rs), `original_variable_root_name_edit`: Checks original written lexical delimiters and root extent before issuing one immutable source edit.
-- [rust/tcl-lsp-core/src/original_name_edit.rs](../../../../rust/tcl-lsp-core/src/original_name_edit.rs), `original_name_input_edits`: Retains genuine original list-container geometry and refuses overlapping or unrelated-child edits.
-- [rust/tcl-lsp-core/src/original_name_edit.rs](../../../../rust/tcl-lsp-core/src/original_name_edit.rs), `original_input_matches_source`: Checks original input/source-span correspondence under the consumer complete source and grammar; shared by namespace and variable editors.
-- [rust/tcl-lsp-core-it/tests/core_units/variable_symbol/rename_tests.rs](../../../../rust/tcl-lsp-core-it/tests/core_units/variable_symbol/rename_tests.rs#L131), `original_variable_rename_accounts_for_derived_and_independent_alias_reads` (linked): The public rename postimage updates the namespace declaration, global target, derived $v read and upvar target while leaving alias and $alias intact.
+- [rust/tcl-ide-edit/src/variable_rename.rs](../../../../rust/tcl-ide-edit/src/variable_rename.rs), `original_variable_rename_edits`: Requires complete source/grammar, typed root/frame/coverage/collision facts and independently editable original geometry before issuing all source replacements.
+- [rust/tcl-binding/src/signature_scan/variable_symbol.rs](../../../../rust/tcl-binding/src/signature_scan/variable_symbol.rs), `renamed_input`: Retains each original receiver purpose and root/index geometry when deriving proposed native input bytes.
+- [rust/tcl-diagnostics/src/analyser/types.rs](../../../../rust/tcl-diagnostics/src/analyser/types.rs), `original_variable_rename_is_complete`: Withdraws editing when original target/alias/read coverage for the selected source symbol is incomplete.
+- [rust/tcl-ide-names/src/original_name_edit.rs](../../../../rust/tcl-ide-names/src/original_name_edit.rs), `original_variable_root_name_edit`: Checks original written lexical delimiters and root extent before issuing one immutable source edit.
+- [rust/tcl-ide-names/src/original_name_edit.rs](../../../../rust/tcl-ide-names/src/original_name_edit.rs), `original_name_input_edits`: Retains genuine original list-container geometry and refuses overlapping or unrelated-child edits.
+- [rust/tcl-ide-names/src/original_name_edit.rs](../../../../rust/tcl-ide-names/src/original_name_edit.rs), `original_input_matches_source`: Checks original input/source-span correspondence under the consumer complete source and grammar; shared by namespace and variable editors.
+- [rust/tcl-lsp-it/tests/core_units/variable_symbol/rename_tests.rs](../../../../rust/tcl-lsp-it/tests/core_units/variable_symbol/rename_tests.rs#L131), `original_variable_rename_accounts_for_derived_and_independent_alias_reads` (linked): The public rename postimage updates the namespace declaration, global target, derived $v read and upvar target while leaving alias and $alias intact.
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/variable_symbol/rename.rs](../../../../rust/tcl-lsp-core/src/variable_symbol/rename.rs)
+- [rust/tcl-ide-edit/src/variable_rename.rs](../../../../rust/tcl-ide-edit/src/variable_rename.rs)

@@ -34,7 +34,7 @@
 //!   * whole-callee `uplevel`-passthrough inlining (`detect_*` recognition +
 //!     the `inline_uplevel_passthrough` rewrite).
 //!
-//! ## Rust API used (all public from `tcl_compiler`)
+//! ## Rust API used (all public from `tcl_unit`)
 //!
 //!   * `inlining::{count_statements, inlining_profitability, classify_proc,
 //!     inline_module, InliningProfitability, InlineDecision,
@@ -82,30 +82,31 @@
 //! proof: a caller variable and a callee local that share a name must stay
 //! distinct after inlining, and tclsh shows the two values never collide.
 
-#[path = "../../../tcl-codegen/tests/support/native_compiled_fixture.rs"]
+#[path = "../../../tcl-compile/tests/support/native_compiled_fixture.rs"]
 mod native_compiled_fixture;
 
 use crate::body_identity;
 use body_identity::{fixture_id, fixture_id_if_present};
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
-#[path = "../../../tcl-compiler/tests/support/analysis_body_identity.rs"]
+#[path = "../../../tcl-unit/tests/support/analysis_body_identity.rs"]
 mod analysis_body_identity;
 use analysis_body_identity::original_body_for_analysis;
 
-use tcl_codegen::inlining::{
+use tcl_binding::command_binding::ir::{Module, Statement};
+use tcl_compile::inlining::{
     InlineDecision, InliningProfitability, SMALL_BODY_THRESHOLD, classify_proc, count_statements,
     inline_module, inlining_profitability,
 };
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::inline_uplevel::{
+use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::inline_uplevel::{
     PassthroughShape, body_has_frame_reach, detect_passthrough_candidates,
     detect_static_passthrough, inline_uplevel_passthrough,
 };
-use tcl_compiler::ir::{Module, Statement};
-use tcl_compiler::var_escape::{
+use tcl_unit::var_escape::{
     ProcEscapeSummary, analyse_var_escape, analyse_var_escape_with_registry,
 };
-use tcl_registry::CommandRegistry;
 
 // Shared helpers
 
@@ -123,11 +124,11 @@ fn authored_reg() -> CommandRegistry {
 
 /// `source → Module`, lowering source to its IR module.
 fn module_for(source: &str) -> Module {
-    CompilationUnit::build_for(source, &reg(), false).ir_module
+    CompilationUnit::build_for(source, reg().facts(), false).ir_module
 }
 
 fn authored_module_for(source: &str) -> Module {
-    CompilationUnit::build_for(source, &authored_reg(), false).ir_module
+    CompilationUnit::build_for(source, authored_reg().facts(), false).ir_module
 }
 
 /// Build a proc body of `n` distinct `set vN N` assignments.
@@ -143,13 +144,13 @@ fn assign_body(n: usize) -> String {
 /// Run the whole-module inline transform (`inline_module` runs its own
 /// `analyse_var_escape` internally, so no summaries argument).
 fn inlined(source: &str) -> Module {
-    inline_module(module_for(source), &reg())
+    inline_module(module_for(source), reg().facts())
 }
 
 /// Whole-callee `uplevel`-passthrough inlining over a fresh module.
 fn uplevel_inlined(source: &str) -> Module {
     let mut m = module_for(source);
-    inline_uplevel_passthrough(&mut m, &reg());
+    inline_uplevel_passthrough(&mut m, reg().facts());
     m
 }
 
@@ -183,7 +184,7 @@ fn assign_pairs(stmts: &[Statement]) -> Vec<(String, String)> {
 /// The escape summary for one proc (for `classify_proc`).
 fn summary_for(
     summaries: &std::collections::HashMap<tcl_core_types::BodyFrameId, ProcEscapeSummary>,
-    id: tcl_compiler::ir::ProcedureId,
+    id: tcl_binding::command_binding::ir::ProcedureId,
 ) -> Option<&ProcEscapeSummary> {
     summaries.get(&tcl_core_types::BodyFrameId::Body(id))
 }
@@ -343,7 +344,7 @@ fn empty_body_call_is_dropped() {
     // value would be the script's — and the proc definition stays.
     let module = module_for("proc noop {} {}\nnoop\nnoop\nset done 1\n");
     assert_eq!(top_calls_to(&module, "noop"), 2);
-    let out = inline_module(module, &reg());
+    let out = inline_module(module, reg().facts());
     assert_eq!(top_calls_to(&out, "noop"), 0);
     assert!(fixture_id_if_present(&out.procedures, "::noop").is_some());
 }
@@ -412,7 +413,7 @@ fn input_module_unchanged_by_inlining() {
     // shared IR).
     let original = module_for("proc noop {} {}\nnoop\n");
     let before = top_calls_to(&original, "noop");
-    let _ = inline_module(original, &reg());
+    let _ = inline_module(original, reg().facts());
     let again = module_for("proc noop {} {}\nnoop\n");
     assert_eq!(top_calls_to(&again, "noop"), before);
 }
@@ -422,7 +423,7 @@ fn inlining_is_idempotent() {
     crate::install_surfaces();
     // A second pass changes nothing.
     let once = inlined("proc noop {} {}\nnoop\n");
-    let twice = inline_module(once.clone(), &reg());
+    let twice = inline_module(once.clone(), reg().facts());
     assert_eq!(once, twice);
 }
 
@@ -436,7 +437,7 @@ fn two_call_wrapper_inlines_both() {
     let module = module_for("proc setup {} { puts \"a\"\nputs \"b\" }\nsetup\n");
     assert_eq!(top_calls_to(&module, "setup"), 1);
     assert_eq!(top_calls_to(&module, "puts"), 0);
-    let out = inline_module(module, &reg());
+    let out = inline_module(module, reg().facts());
     assert_eq!(top_calls_to(&out, "setup"), 0);
     assert_eq!(top_calls_to(&out, "puts"), 2);
 }
@@ -903,7 +904,7 @@ fn wrapper_call_is_replaced_with_inner() {
     let module = module_for("proc setup {} { puts \"starting\" }\nsetup\n");
     assert_eq!(top_calls_to(&module, "setup"), 1);
     assert_eq!(top_calls_to(&module, "puts"), 0);
-    let out = inline_module(module, &reg());
+    let out = inline_module(module, reg().facts());
     assert_eq!(top_calls_to(&out, "setup"), 0);
     assert_eq!(top_calls_to(&out, "puts"), 1);
 }
@@ -940,7 +941,7 @@ fn qualified_registry_command_body_is_inlined_without_rewriting_the_head() {
     // retain the written `::puts` head rather than canonicalising emitted IR.
     let module = module_for("proc setup {} { ::puts \"start\" }\nsetup\n");
     let registry = reg();
-    let summaries = analyse_var_escape_with_registry(&module, true, &registry);
+    let summaries = analyse_var_escape_with_registry(&module, true, registry.facts());
     assert!(
         summaries
             .get(&tcl_core_types::BodyFrameId::Body(fixture_id(
@@ -950,7 +951,7 @@ fn qualified_registry_command_body_is_inlined_without_rewriting_the_head() {
             .is_some_and(ProcEscapeSummary::safe_to_inline),
         "an absolute spelling must receive its registry command's frameless facts"
     );
-    let out = inline_module(module, &registry);
+    let out = inline_module(module, registry.facts());
     assert_eq!(top_calls_to(&out, "setup"), 0);
     assert_eq!(top_calls_to(&out, "::puts"), 1);
     assert_eq!(top_calls_to(&out, "puts"), 0);
@@ -978,7 +979,7 @@ fn unqualified_call_in_namespace() {
         ),
         InlineDecision::Always
     );
-    let out = inline_module(module, &reg());
+    let out = inline_module(module, reg().facts());
     let caller = out
         .procedures
         .get(&fixture_id(&out.procedures, "::ns::caller"))
@@ -1177,7 +1178,7 @@ fn detect_static_passthrough_recognises_zero_param() {
     // Direct recognition assertion: `detect_static_passthrough` exposes the
     // candidate set explicitly.
     let m = module_for("proc reset {} { uplevel 1 {set counter 0} }\n");
-    let candidates = detect_static_passthrough(&m, &reg());
+    let candidates = detect_static_passthrough(&m, reg().facts());
     assert_eq!(candidates.len(), 1);
     assert!(candidates.contains_key(&fixture_id(&m.procedures, "::reset")));
 }
@@ -1188,9 +1189,9 @@ fn detect_static_passthrough_rejects_param_and_frame_reach() {
     // A param proc is not the *static* zero-param shape, and a nested upvar
     // body fails the frame-reach gate — both excluded from the static set.
     let with_param = module_for("proc reset {x} { uplevel 1 {set counter 0} }\n");
-    assert!(detect_static_passthrough(&with_param, &reg()).is_empty());
+    assert!(detect_static_passthrough(&with_param, reg().facts()).is_empty());
     let nested_reach = module_for("proc bind {} { uplevel 1 {upvar foo bar} }\n");
-    assert!(detect_static_passthrough(&nested_reach, &reg()).is_empty());
+    assert!(detect_static_passthrough(&nested_reach, reg().facts()).is_empty());
 }
 
 #[test]
@@ -1200,11 +1201,11 @@ fn body_has_frame_reach_flags_uplevel_and_upvar() {
     // callsite's materialised body. A plain assignment does not reach; an
     // `uplevel` / `upvar` body does.
     let plain = module_for("set x 1\n");
-    assert!(!body_has_frame_reach(&plain.top_level, &reg()));
+    assert!(!body_has_frame_reach(&plain.top_level, reg().facts()));
     let reaches = module_for("uplevel 1 {set x 1}\n");
-    assert!(body_has_frame_reach(&reaches.top_level, &reg()));
+    assert!(body_has_frame_reach(&reaches.top_level, reg().facts()));
     let upvar = module_for("upvar 1 foo bar\n");
-    assert!(body_has_frame_reach(&upvar.top_level, &reg()));
+    assert!(body_has_frame_reach(&upvar.top_level, reg().facts()));
 }
 
 // Inlining idempotence.
@@ -1213,14 +1214,14 @@ fn body_has_frame_reach_flags_uplevel_and_upvar() {
 fn uplevel_running_twice_is_noop() {
     crate::install_surfaces();
     let mut m = module_for("proc reset {} { uplevel 1 {set g 0} }\nproc caller {} { reset }\n");
-    inline_uplevel_passthrough(&mut m, &reg());
+    inline_uplevel_passthrough(&mut m, reg().facts());
     let first = m
         .procedures
         .get(&fixture_id(&m.procedures, "::caller"))
         .expect("authored fixture body")
         .body
         .clone();
-    inline_uplevel_passthrough(&mut m, &reg());
+    inline_uplevel_passthrough(&mut m, reg().facts());
     let second = m
         .procedures
         .get(&fixture_id(&m.procedures, "::caller"))
@@ -1311,7 +1312,7 @@ fn param_body_multiple_params_not_recognised() {
     crate::install_surfaces();
     // Two params fail the single-body-param gate at *detection* time.
     let m = module_for("proc dispatcher2 {a body} { uplevel 1 $body }\n");
-    assert!(detect_passthrough_candidates(&m, &reg()).is_empty());
+    assert!(detect_passthrough_candidates(&m, reg().facts()).is_empty());
     let out = uplevel_inlined(
         "proc dispatcher2 {a body} { uplevel 1 $body }\nproc caller {} { dispatcher2 x {set x 1} }\n",
     );
@@ -1331,7 +1332,7 @@ fn param_body_non_param_var_reference_not_recognised() {
     crate::install_surfaces();
     // The body `$other` is not the sole param name.
     let m = module_for("proc dispatcher {body} { uplevel 1 $other }\n");
-    assert!(detect_passthrough_candidates(&m, &reg()).is_empty());
+    assert!(detect_passthrough_candidates(&m, reg().facts()).is_empty());
 }
 
 #[test]
@@ -1339,7 +1340,7 @@ fn param_body_explicit_level_other_than_one_not_recognised() {
     crate::install_surfaces();
     // `uplevel 2 $body` is a deeper shift with different semantics.
     let m = module_for("proc dispatcher {body} { uplevel 2 $body }\n");
-    assert!(detect_passthrough_candidates(&m, &reg()).is_empty());
+    assert!(detect_passthrough_candidates(&m, reg().facts()).is_empty());
 }
 
 #[test]
@@ -1349,7 +1350,7 @@ fn param_body_shape_carries_param_name() {
     // shape and records the sole parameter name (exercising the public
     // `PassthroughShape` enum directly).
     let m = module_for("proc dispatcher {body} { uplevel 1 $body }\n");
-    let candidates = detect_passthrough_candidates(&m, &reg());
+    let candidates = detect_passthrough_candidates(&m, reg().facts());
     match candidates.get(&fixture_id(&m.procedures, "::dispatcher")) {
         Some(PassthroughShape::ParamBody { param_name, .. }) => assert_eq!(param_name, "body"),
         other => panic!("expected ParamBody {{ body }}, got {other:?}"),
@@ -1361,7 +1362,7 @@ fn static_shape_carries_body() {
     crate::install_surfaces();
     // The Static shape carries the pre-lowered body to splice.
     let m = module_for("proc reset {} { uplevel 1 {set counter 0} }\n");
-    let candidates = detect_passthrough_candidates(&m, &reg());
+    let candidates = detect_passthrough_candidates(&m, reg().facts());
     match candidates.get(&fixture_id(&m.procedures, "::reset")) {
         Some(PassthroughShape::Static { body }) => {
             assert!(!body.statements.is_empty(), "static body is non-empty");
@@ -1388,7 +1389,7 @@ fn readonly_source_profitability_does_not_grant_executable_inlining() {
         ),
     ] {
         let module = authored_module_for(&source);
-        assert!(module.source_entry.native_entry.is_none());
+        assert!(module.source_entry().native_entry.is_none());
         let (id, procedure) =
             original_body_for_analysis(&module, label).expect("actual readonly source body");
         let summaries = analyse_var_escape(&module, true);
@@ -1411,14 +1412,14 @@ fn actual_compiled_procedure_rejects_foreign_modified_and_retired_custody() {
     let (id, procedure) = actual.body();
     assert_eq!(
         procedure.body_kind,
-        tcl_compiler::ir::ProcedureBodyKind::Installed
+        tcl_binding::command_binding::ir::ProcedureBodyKind::Installed
     );
     assert!(procedure.publication.is_none());
     assert!(procedure.declaration_site.is_none());
     assert_eq!(procedure.params_raw, "");
     assert_eq!(
         actual.module().top_level.statements,
-        [] as [tcl_compiler::Statement; 0]
+        [] as [tcl_binding::command_binding::ir::Statement; 0]
     );
     assert_eq!(actual.module().body_units.len(), 1);
     assert!(actual.refuses_module(foreign.module()));
@@ -1433,7 +1434,7 @@ fn actual_compiled_procedure_rejects_foreign_modified_and_retired_custody() {
         .clear();
     assert!(actual.refuses_module(&changed));
     let mut wrong_issuer = actual.module().clone();
-    wrong_issuer.procedure_ids = tcl_compiler::ir::ProcedureIdIssuer::default();
+    wrong_issuer.procedure_ids = tcl_binding::command_binding::ir::ProcedureIdIssuer::default();
     assert!(actual.refuses_module(&wrong_issuer));
     actual.drop_owner();
     assert!(actual.refuses_module(actual.module()));
@@ -1455,7 +1456,7 @@ fn native_observed_add_arguments_do_not_authorize_generic_body_relocation() {
         &["3", "4"],
     );
     let module = fixture.module();
-    assert!(module.source_entry.native_entry.is_some());
+    assert!(module.source_entry().native_entry.is_some());
     let summaries = analyse_var_escape(module, true);
     let (id, procedure) = fixture.body();
     let escape = summary_for(&summaries, id).unwrap();

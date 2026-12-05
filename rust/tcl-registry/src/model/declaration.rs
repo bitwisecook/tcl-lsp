@@ -595,8 +595,9 @@ impl DeclaredSurface {
     pub fn over_workspace_procedures(
         self,
         workspace: Option<&Self>,
-        catalogue: &crate::registry::CommandRegistry,
+        catalogue: crate::facts::FactView<'_>,
     ) -> Self {
+        let catalogue = catalogue.registry();
         let Some(workspace) = workspace else {
             return self;
         };
@@ -630,10 +631,13 @@ impl<'a> DocumentCommandSurface<'a> {
     /// The surface of `commands` extended by `declared`.
     #[must_use]
     pub const fn new(
-        commands: &'a crate::registry::CommandRegistry,
+        commands: crate::facts::FactView<'a>,
         declared: Option<&'a DeclaredSurface>,
     ) -> Self {
-        Self { commands, declared }
+        Self {
+            commands: commands.registry(),
+            declared,
+        }
     }
 
     /// The catalogue generation's command store.
@@ -1042,8 +1046,8 @@ mod tests {
 
         let mut own = DeclaredSurface::new();
         own.declare(declared("helper", &[("script", ArgRole::Body)]));
-        let merged = own.over_workspace_procedures(Some(&workspace), &registry);
-        let view = DocumentCommandSurface::new(&registry, Some(&merged));
+        let merged = own.over_workspace_procedures(Some(&workspace), registry.facts());
+        let view = DocumentCommandSurface::new(registry.facts(), Some(&merged));
         assert_eq!(
             view.arg_indices_for_role("helper", &["{...}"], ArgRole::Body),
             vec![0]
@@ -1299,7 +1303,7 @@ mod tests {
             )
             .with_frame_effect(DeclaredFrameEffect::Stated(None)),
         );
-        let document = DocumentCommandSurface::new(&registry, Some(&surface));
+        let document = DocumentCommandSurface::new(registry.facts(), Some(&surface));
         assert_eq!(
             document.plain_call_frame_effects().collect::<Vec<_>>(),
             vec![
@@ -1315,7 +1319,7 @@ mod tests {
             document.plain_call_frame_effects().collect::<Vec<_>>()
         );
         assert_eq!(
-            DocumentCommandSurface::new(&registry, None)
+            DocumentCommandSurface::new(registry.facts(), None)
                 .plain_call_frame_effects()
                 .count(),
             0

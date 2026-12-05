@@ -19,13 +19,13 @@
 //! Pack implementation results enter only their owned original parent store.
 
 use std::rc::Rc;
-use tcl_compiler::analyses::{ConstValue, LatticeValue};
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::pack_hooks;
 use tcl_registry::value_transfer::EvalRoute;
 use tcl_registry::value_transfer::NumericValue;
 use tcl_spec_hooks::tclvm_host;
 use tcl_spectcl::discovery::{Origin, PackFile, Tier};
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 struct HostReset;
 impl Drop for HostReset {
@@ -113,7 +113,7 @@ fn native_parent_store_uses_the_actual_pack_implementation_normal_outcome() {
             ));
         }
         let source = format!("proc ::p {{}} {{set known [{call}]; return $known}}\n");
-        let unit = CompilationUnit::build_for_dialect(&source, &registry, false, "tcl8.6");
+        let unit = CompilationUnit::build_for_dialect(&source, registry.facts(), false, "tcl8.6");
         let mut rows = unit
             .ir_module
             .procedures
@@ -130,7 +130,7 @@ fn native_parent_store_uses_the_actual_pack_implementation_normal_outcome() {
         let function = unit.function_for_body(Some(*body)).unwrap();
         assert_eq!(function.body_id, Some(*body));
         assert!(procedure.body.executed_source.is_none());
-        assert!(procedure.body.native_compilation_admission.is_none());
+        assert!(procedure.body.facts.native_compilation_admission.is_none());
         let symbol = function.ssa.var_symbol("known").unwrap();
         let value = match function.sccp.values.get(&(symbol, 1)) {
             Some(LatticeValue::Const(ConstValue::Number(NumericValue::Int(value)))) => {

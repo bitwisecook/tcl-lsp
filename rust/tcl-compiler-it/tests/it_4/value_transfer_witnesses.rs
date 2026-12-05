@@ -33,23 +33,23 @@ use std::io::Write as _;
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use tcl_compiler::analyses::{ConstValue, LatticeValue};
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::interprocedural::{ConstantReturn, ProcSummary};
-use tcl_compiler::intervals::{Interval, compute_intervals_with, numbers_for_dialect};
-use tcl_compiler::ir::Statement;
-use tcl_compiler::lowering::lower_to_ir_with_dialect;
-use tcl_compiler::optimiser::Optimisation;
-use tcl_compiler::optimiser::manager::{
-    optimise_raw, optimise_source_multipass, optimise_unit, optimise_with_dialect,
-};
-use tcl_compiler::static_loops::{
+use tcl_analysis::intervals::{Interval, compute_intervals_with, numbers_for_dialect};
+use tcl_analysis::static_loops::{
     DEFAULT_MAX_STATIC_LOOP_ITERS, LoopSemantics, StaticEnv, StaticValue, summarise_for_statement,
 };
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_core_types::DiagCode;
+use tcl_lowering::lowering::lower_to_ir_with_dialect;
+use tcl_optimiser::Optimisation;
+use tcl_optimiser::manager::{
+    optimise_raw, optimise_source_multipass, optimise_unit, optimise_with_dialect,
+};
 use tcl_registry::model::ingress::{resolve_environment, static_context_for};
 use tcl_registry::value_transfer::{BindingKind, Existence, NumericValue};
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::interprocedural::{ConstantReturn, ProcSummary};
+use tcl_values::expr::FoldPolicy;
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 mod branch_selection;
 mod catch;
@@ -136,7 +136,7 @@ fn dialect_of(series: &str) -> String {
 fn optimised(source: &str, dialect: &str) -> (String, Vec<Optimisation>) {
     let registry = static_context_for(dialect).commands();
     let profile = resolve_environment(dialect).analyser_profile();
-    optimise_source_multipass(source, registry, Some(profile), PASSES)
+    optimise_source_multipass(source, registry.facts(), Some(profile), PASSES)
 }
 
 /// The single-pass rewrites of `source` under `dialect`, each span an
@@ -144,7 +144,7 @@ fn optimised(source: &str, dialect: &str) -> (String, Vec<Optimisation>) {
 fn rewrites_of(source: &str, dialect: &str) -> Vec<Optimisation> {
     let registry = static_context_for(dialect).commands();
     let profile = resolve_environment(dialect).analyser_profile();
-    optimise_with_dialect(source, registry, Some(profile))
+    optimise_with_dialect(source, registry.facts(), Some(profile))
 }
 
 /// The compilation unit `CompilationUnit::build` makes of `source` under
@@ -152,7 +152,7 @@ fn rewrites_of(source: &str, dialect: &str) -> Vec<Optimisation> {
 /// from.
 fn unit_of(source: &str, dialect: &str) -> CompilationUnit {
     let registry = static_context_for(dialect).commands();
-    CompilationUnit::build_for_dialect(source, registry, false, dialect)
+    CompilationUnit::build_for_dialect(source, registry.facts(), false, dialect)
 }
 
 /// The compilation unit of `source` under `dialect` with its procedure
@@ -160,7 +160,7 @@ fn unit_of(source: &str, dialect: &str) -> CompilationUnit {
 fn summarised_unit(source: &str, dialect: &str) -> CompilationUnit {
     let registry = static_context_for(dialect).commands();
     let profile = resolve_environment(dialect).analyser_profile();
-    unit_of(source, dialect).with_interprocedural(registry, Some(profile))
+    unit_of(source, dialect).with_interprocedural(registry.facts(), Some(profile))
 }
 
 /// The summary of `proc` in `source` under `dialect`.
@@ -298,7 +298,7 @@ fn folded_at(
     proc: &str,
     var: &str,
     version: u32,
-) -> Option<tcl_compiler::value_transfer::FoldedType> {
+) -> Option<tcl_analysis::value_transfer::FoldedType> {
     let function = unit
         .procedures
         .get(&fixture_id(&unit.procedures, proc))
@@ -357,7 +357,7 @@ fn f5_refuses_top_level(source: &str, dialect: &str) -> bool {
 }
 
 fn reports(source: &str, dialect: &str, code: DiagCode) -> bool {
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .analyse(source, dialect)
         .diagnostics
         .iter()
@@ -368,7 +368,7 @@ fn reports(source: &str, dialect: &str, code: DiagCode) -> bool {
 /// `dialect`: `true` for an `if` that is always true, `false` for one that
 /// is always false.
 fn condition_claims(source: &str, dialect: &str) -> Vec<bool> {
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .analyse(source, dialect)
         .diagnostics
         .iter()

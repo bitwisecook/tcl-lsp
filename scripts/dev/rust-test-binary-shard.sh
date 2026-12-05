@@ -72,6 +72,7 @@ declare -a exclusions=()
 declare -a targets=(--lib --bins)
 declare -A seen_test_targets=()
 declare -A shard_binaries=()
+vm_cli_declared=0
 filter=
 rows=0
 line_number=0
@@ -121,10 +122,13 @@ while IFS=$'\t' read -r field1 field2 field3 field4 field5 extra || [ -n "${fiel
             exit 2
             ;;
     esac
+    if [ "$package" = tcl-vm-cli ] && [ "$target" = nested_loop_exits ] && [ "$kind" = test ]; then
+        vm_cli_declared=1
+    fi
     [ "$shard" = "$index" ] || continue
     shard_binaries[$binary_id]=1
 
-    if { [ "$package" = tcl-lsp-core ] && [ "$kind" = lib ]; } \
+    if { [ "$package" = tcl-lsp-it ] && [ "$target" = core_units ]; } \
         || { [ "$package" = tcl-lsp-db ] && [ "$target" = compiler_check_corpus ]; }; then
         needs_fixed_tcllib=1
     fi
@@ -148,6 +152,14 @@ fi
 if [ "$rows" -eq 0 ]; then
     echo "rust-test-binary-shard: partition $partition contains no binaries" >&2
     exit 2
+fi
+
+# Cargo checks manifest dependency usage against the targets selected for this
+# invocation. This integration harness uses tcl-vm-cli's test-only support
+# dependency; build it when another shard owns it so Cargo does not report the
+# dependency as unused. The binary filter still runs it only on its owner.
+if [ "$vm_cli_declared" = 1 ] && [ -z "${seen_test_targets[nested_loop_exits]:-}" ]; then
+    targets+=(--test nested_loop_exits)
 fi
 
 # The light CI tier leaves out every test listed as heavy and runs under the

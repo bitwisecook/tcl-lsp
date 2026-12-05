@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/substitution_template.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/substitution_template.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
 #[test]
 fn native_template_reads_keep_observer_updates_and_partial_parse_effects() {
@@ -52,7 +52,7 @@ fn native_template_reads_keep_observer_updates_and_partial_parse_effects() {
             let bindings = SourceCommandBindings::analyse(
                 source,
                 tcl_lexer::LexerConfig::for_profile(context.commands().profile()),
-                context.commands(),
+                context.commands().facts(),
             );
             let at = u32::try_from(source.rfind("list ").unwrap()).unwrap();
             let binding = bindings.invocation_at_source("list", at);
@@ -74,7 +74,7 @@ fn a_command_part_leaves_the_template_walk_opaque() {
         let bindings = SourceCommandBindings::analyse(
             source,
             tcl_lexer::LexerConfig::for_profile(context.commands().profile()),
-            context.commands(),
+            context.commands().facts(),
         );
         let at = u32::try_from(source.rfind("list ").unwrap()).unwrap();
         assert!(
@@ -93,7 +93,7 @@ fn jim_template_scalar_acceptance_keeps_written_words_strict() {
     let bindings = SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::for_profile(context.commands().profile()),
-        context.commands(),
+        context.commands().facts(),
     );
     let at = u32::try_from(source.rfind("list ").unwrap()).unwrap();
     assert_eq!(
@@ -106,7 +106,7 @@ fn jim_template_scalar_acceptance_keeps_written_words_strict() {
     let bindings = SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::for_profile(context.commands().profile()),
-        context.commands(),
+        context.commands().facts(),
     );
     let at = u32::try_from(source.rfind("list ").unwrap()).unwrap();
     assert!(bindings.invocation_at_source("list", at).unknown);
@@ -121,7 +121,7 @@ fn jim_template_escaping_and_free_text_names_use_native_policy() {
         let bindings = SourceCommandBindings::analyse(
             source,
             tcl_lexer::LexerConfig::for_profile(context.commands().profile()),
-            context.commands(),
+            context.commands().facts(),
         );
         let at = u32::try_from(source.rfind("list ").unwrap()).unwrap();
         let expected = if profile == "jim" { r"\$x" } else { r"\7" };
@@ -138,7 +138,7 @@ fn jim_template_escaping_and_free_text_names_use_native_policy() {
     let bindings = SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::for_profile(context.commands().profile()),
-        context.commands(),
+        context.commands().facts(),
     );
     let at = u32::try_from(source.rfind("list ").unwrap()).unwrap();
     assert_eq!(
@@ -151,7 +151,7 @@ fn jim_template_escaping_and_free_text_names_use_native_policy() {
     let bindings = SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::for_profile(context.commands().profile()),
-        context.commands(),
+        context.commands().facts(),
     );
     let at = u32::try_from(source.rfind("list ").unwrap()).unwrap();
     assert!(bindings.invocation_at_source("list", at).unknown);
@@ -171,7 +171,7 @@ fn native_template_flags_and_scalar_values_are_frozen_without_object_proof() {
             let bindings = SourceCommandBindings::analyse(
                 &source,
                 tcl_lexer::LexerConfig::for_profile(context.commands().profile()),
-                context.commands(),
+                context.commands().facts(),
             );
             let at = u32::try_from(source.rfind("list ").unwrap()).unwrap();
             let binding = bindings.invocation_at_source("list", at);
@@ -180,16 +180,16 @@ fn native_template_flags_and_scalar_values_are_frozen_without_object_proof() {
                 [Some(expected.to_owned())].into(),
                 "{profile}: {source}"
             );
-            let place = tcl_compiler::var_resolve::resolve_literal_place(
+            let place = tcl_binding::var_resolve::resolve_literal_place(
                 "value",
                 &binding.variable_context,
                 false,
-                context.commands(),
+                context.commands().facts(),
             );
             assert!(
                 binding
                     .variable_context
-                    .contents_native_numeric_at(&place, context.commands())
+                    .contents_native_numeric_at(&place, context.commands().facts())
                     .is_none()
             );
         }
@@ -204,8 +204,11 @@ fn array_index_commands_and_unknown_templates_retain_their_effect_residual() {
         "set k OLD; array set a {z VALUE}; subst -nocommands {$a([set k z])}; list $k",
         "subst -nocommands $unknown; list DONE",
     ] {
-        let bindings =
-            SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), &registry);
+        let bindings = SourceCommandBindings::analyse(
+            source,
+            tcl_lexer::LexerConfig::default(),
+            registry.facts(),
+        );
         let at = u32::try_from(source.rfind("list ").unwrap()).unwrap();
         assert!(
             bindings.invocation_at_source("list", at).unknown,

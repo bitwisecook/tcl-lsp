@@ -19,31 +19,31 @@
 use std::collections::BTreeSet; // p10-parent-use
 use std::collections::HashMap; // p10-parent-use
 use std::collections::HashSet; // p10-parent-use
-use tcl_compiler::analyses::ConstValue; // p10-parent-use
-use tcl_compiler::analyses::LatticeValue; // p10-parent-use
+use tcl_values::lattice::ConstValue; // p10-parent-use
+use tcl_values::lattice::LatticeValue; // p10-parent-use
 // p10-parent-use
-use tcl_compiler::cfg::BlockId; // p10-parent-use
-use tcl_compiler::cfg::Function as CfgFunction; // p10-parent-use
-use tcl_compiler::cfg::Terminator; // p10-parent-use
-use tcl_compiler::expr_ast::ExprNode; // p10-parent-use
+use tcl_binding::command_binding::cfg::BlockId; // p10-parent-use
+use tcl_binding::command_binding::cfg::Function as CfgFunction; // p10-parent-use
+use tcl_binding::command_binding::cfg::Terminator; // p10-parent-use
+use tcl_expr::ast::ExprNode; // p10-parent-use
 // p10-parent-use
-use tcl_compiler::sccp::BuiltinFoldInputs; // p10-parent-use
-use tcl_compiler::sccp::ConstantBranch; // p10-parent-use
-use tcl_compiler::sccp::FoldTrust; // p10-parent-use
-use tcl_compiler::sccp::SccpResult; // p10-parent-use
-use tcl_compiler::sccp::TraceInputs; // p10-parent-use
-// p10-parent-use
-// p10-parent-use
+use tcl_analysis::sccp::BuiltinFoldInputs; // p10-parent-use
+use tcl_analysis::sccp::ConstantBranch; // p10-parent-use
+use tcl_analysis::sccp::FoldTrust; // p10-parent-use
+use tcl_analysis::sccp::SccpResult; // p10-parent-use
+use tcl_analysis::sccp::TraceInputs; // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::sccp::*;
-use tcl_compiler::ssa::SsaFunction; // p10-parent-use
-use tcl_compiler::ssa::Symbol; // p10-parent-use
-use tcl_compiler::ssa::ValueKey; // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::tcl_expr_eval::TclValue; // p10-parent-use
-use tcl_registry::CommandRegistry; // p10-parent-use
+use tcl_analysis::sccp::*;
+use tcl_lowering::ssa::SsaFunction; // p10-parent-use
+use tcl_lowering::ssa::Symbol; // p10-parent-use
+use tcl_lowering::ssa::ValueKey; // p10-parent-use
+// p10-parent-use
+// p10-parent-use
+use tcl_registry::CommandRegistry;
+use tcl_values::expr::TclValue; // p10-parent-use // p10-parent-use
 
 mod assignment_folds;
 mod definition_values;
@@ -56,15 +56,15 @@ fn logical_callback_unit(
     source: &str,
 ) -> (
     std::sync::Arc<tcl_registry::model::ContextRegistry>,
-    tcl_compiler::compilation_unit::CompilationUnit,
+    tcl_unit::compilation_unit::CompilationUnit,
 ) {
     use std::sync::Arc;
-    use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+    use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),
@@ -73,7 +73,7 @@ fn logical_callback_unit(
     let unit = CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -85,32 +85,32 @@ fn logical_callback_unit(
     );
     (context, unit)
 }
-use tcl_compiler::cfg::Block;
-use tcl_compiler::cfg::Function;
+use tcl_binding::command_binding::cfg::Block;
+use tcl_binding::command_binding::cfg::Function;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default()
 }
 
-/// Convenience wrapper over [`tcl_compiler::sccp::sccp`] for tests with no `Module` in
+/// Convenience wrapper over [`tcl_analysis::sccp::sccp`] for tests with no `Module` in
 /// hand — no traced variables, no dynamic variable trace.
 fn sccp_no_traces(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
-    param_constants: Option<&HashMap<(String, tcl_compiler::ssa::Version), LatticeValue>>,
+    param_constants: Option<&HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     policy: FoldPolicy,
 ) -> SccpResult {
-    tcl_compiler::sccp::sccp(
+    tcl_analysis::sccp::sccp(
         cfg,
         ssa,
         param_constants,
         policy,
         TraceInputs {
-            deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_binding::command_binding::ir::NO_DEFERRED_WRITES,
             analysis_context: None,
             existence: None,
             source_metadata_input: None,
-            registry: &registry(),
+            registry: registry().facts(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
         },
@@ -145,11 +145,11 @@ fn literal(text: &str) -> ExprNode {
         end: u32::try_from(text.len()).unwrap_or(0),
     }
 }
-use tcl_compiler::Statement;
-use tcl_compiler::ssa::SsaBlock;
-use tcl_compiler::ssa::SsaStatement;
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_lexer::Span;
+use tcl_lowering::ssa::SsaBlock;
+use tcl_lowering::ssa::SsaStatement;
+use tcl_values::expr::FoldPolicy;
 
 /// A block-less SSA function used purely as a variable-name interner for
 /// the hand-built statement / lattice tests.
@@ -228,17 +228,20 @@ fn assign_value_stmt(ssa: &mut SsaFunction, name: &str, value: &str, ver: u32) -
     }
 }
 
-fn cu(src: &str) -> tcl_compiler::compilation_unit::CompilationUnit {
+fn cu(src: &str) -> tcl_unit::compilation_unit::CompilationUnit {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.1").analyser_profile();
     let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
-    tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-        src, &registry, false, profile,
+    tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
+        src,
+        registry.facts(),
+        false,
+        profile,
     )
 }
 
 /// The statement's settled lattice value under a module that mutates no
 /// command binding ([`FoldTrust::ObservedBindings`] over the `Default`
-/// [`tcl_compiler::command_binding::ModuleCommandMutations`]): the public
+/// [`tcl_binding::command_binding::ModuleCommandMutations`]): the public
 /// [`sccp_with_builtin_folds`] runs over a one-block function holding just
 /// `stmt`, with `values` seeded as the incoming constants. (The `src`
 /// original called the private per-statement evaluator directly.)
@@ -267,7 +270,7 @@ fn evaluate_pristine<S: std::hash::BuildHasher>(
     let mut ssa_block = empty_ssa_block("entry");
     ssa_block.statements.push(stmt.clone());
     run.blocks.insert(entry, ssa_block);
-    let seeds: HashMap<(String, tcl_compiler::ssa::Version), LatticeValue> = values
+    let seeds: HashMap<(String, tcl_lowering::ssa::Version), LatticeValue> = values
         .iter()
         .map(|((symbol, version), value)| {
             ((run.var_name(*symbol).to_owned(), *version), value.clone())
@@ -282,17 +285,17 @@ fn evaluate_pristine<S: std::hash::BuildHasher>(
         &HashSet::new(),
         TraceInputs {
             source_metadata_input: None,
-            registry: &registry,
+            registry: registry.facts(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
-            deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_binding::command_binding::ir::NO_DEFERRED_WRITES,
             analysis_context: None,
             existence: None,
         },
         Some(BuiltinFoldInputs {
             source_metadata_input: None,
-            registry: &registry,
-            mutations: &tcl_compiler::command_binding::ModuleCommandMutations::default(),
+            registry: registry.facts(),
+            mutations: &tcl_binding::command_binding::ModuleCommandMutations::default(),
             dialect: None,
             defining_class: None,
             registry_engine: false,
@@ -342,7 +345,7 @@ fn settle_statement<S: std::hash::BuildHasher>(
     let mut ssa_block = empty_ssa_block("entry");
     ssa_block.statements.push(stmt.clone());
     run.blocks.insert(entry, ssa_block);
-    let seeds: HashMap<(String, tcl_compiler::ssa::Version), LatticeValue> = values
+    let seeds: HashMap<(String, tcl_lowering::ssa::Version), LatticeValue> = values
         .iter()
         .map(|((symbol, version), value)| {
             ((run.var_name(*symbol).to_owned(), *version), value.clone())
@@ -359,7 +362,7 @@ fn settle_statement<S: std::hash::BuildHasher>(
             registry: folds.registry,
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
-            deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_binding::command_binding::ir::NO_DEFERRED_WRITES,
             analysis_context: None,
             existence: None,
         },

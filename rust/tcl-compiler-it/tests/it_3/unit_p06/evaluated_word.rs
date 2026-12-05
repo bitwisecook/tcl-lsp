@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/evaluated_word.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/evaluated_word.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
 #[test]
 fn quoted_expression_prepares_the_frozen_components() {
@@ -28,7 +28,7 @@ fn quoted_expression_prepares_the_frozen_components() {
     let source = r#"set a 3; set b 4; expr "$a + $b"; set done 1"#;
     let registry = tcl_registry::CommandRegistry::build_default();
     let bindings =
-        SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), &registry);
+        SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), registry.facts());
     let script = tcl_names::origin::ExecutedScriptSource::contiguous(
         Arc::clone(bindings.source_origin().unwrap()),
         source,
@@ -54,7 +54,7 @@ fn later_template_substitution_cannot_change_an_earlier_component() {
     let source = r#"set x OLD; set value "$x[set x NEW]"; list $value"#;
     let registry = tcl_registry::CommandRegistry::build_default();
     let bindings =
-        SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), &registry);
+        SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), registry.facts());
     let offset = u32::try_from(source.find("list").unwrap()).unwrap();
     let binding = bindings.invocation_at_source("list", offset);
     assert_eq!(
@@ -65,7 +65,7 @@ fn later_template_substitution_cannot_change_an_earlier_component() {
 
 #[test]
 fn script_admission_realm_depends_on_operand_evaluation_not_source_mapping() {
-    use tcl_compiler::command_binding::SourceAnalysisOptions;
+    use tcl_binding::command_binding::SourceAnalysisOptions;
     use tcl_dialect::model::InvocationRealm;
     use tcl_names::command::CommandAllocationSite;
     crate::install_surfaces();
@@ -86,14 +86,14 @@ fn script_admission_realm_depends_on_operand_evaluation_not_source_mapping() {
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             config,
-            registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: registry
                     .profile()
                     .map(tcl_native_model::InvocationDialect::of_profile),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
                     mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
-                    ..tcl_compiler::environment_ingress::authoring_native_compilation()
+                    ..tcl_model::environment_ingress::authoring_native_compilation()
                 },
                 ..SourceAnalysisOptions::default()
             },
@@ -123,7 +123,7 @@ fn original_static_template_completion_requires_its_literal_world() {
         let registry = owner.commands();
         let config = tcl_lexer::LexerConfig::from_grammar(registry.profile().unwrap().grammar);
         for source in [r"list p\uD800", r#"list "p\uD800""#, r#"list """#] {
-            let bindings = SourceCommandBindings::analyse(source, config, registry);
+            let bindings = SourceCommandBindings::analyse(source, config, registry.facts());
             let binding = bindings.invocation_at_source("list", 0);
             assert!(binding.original_retained_written_name_input(1).is_some());
         }
@@ -133,37 +133,27 @@ fn original_static_template_completion_requires_its_literal_world() {
 const ORIGINAL_TEXT_SOURCE_CONTROLS: &[(&str, &str)] = &[
     (
         "tcl8.4",
-        include_str!(
-            "../../../../tcl-compiler/tests/data/native_original_jim_text/tcl8.4/stdout.tsv"
-        ),
+        include_str!("../../../../tcl-unit/tests/data/native_original_jim_text/tcl8.4/stdout.tsv"),
     ),
     (
         "tcl8.5",
-        include_str!(
-            "../../../../tcl-compiler/tests/data/native_original_jim_text/tcl8.5/stdout.tsv"
-        ),
+        include_str!("../../../../tcl-unit/tests/data/native_original_jim_text/tcl8.5/stdout.tsv"),
     ),
     (
         "tcl8.6",
-        include_str!(
-            "../../../../tcl-compiler/tests/data/native_original_jim_text/tcl8.6/stdout.tsv"
-        ),
+        include_str!("../../../../tcl-unit/tests/data/native_original_jim_text/tcl8.6/stdout.tsv"),
     ),
     (
         "tcl9.0",
-        include_str!(
-            "../../../../tcl-compiler/tests/data/native_original_jim_text/tcl9.0/stdout.tsv"
-        ),
+        include_str!("../../../../tcl-unit/tests/data/native_original_jim_text/tcl9.0/stdout.tsv"),
     ),
     (
         "tcl9.1",
-        include_str!(
-            "../../../../tcl-compiler/tests/data/native_original_jim_text/tcl9.1/stdout.tsv"
-        ),
+        include_str!("../../../../tcl-unit/tests/data/native_original_jim_text/tcl9.1/stdout.tsv"),
     ),
     (
         "jim",
-        include_str!("../../../../tcl-compiler/tests/data/native_original_jim_text/jim/stdout.tsv"),
+        include_str!("../../../../tcl-unit/tests/data/native_original_jim_text/jim/stdout.tsv"),
     ),
 ];
 
@@ -207,13 +197,13 @@ fn original_text_evaluation_matches_exact_native_source_controls() {
             let bindings = SourceCommandBindings::analyse_with_options(
                 &source,
                 config,
-                registry,
-                tcl_compiler::command_binding::SourceAnalysisOptions {
+                registry.facts(),
+                tcl_binding::command_binding::SourceAnalysisOptions {
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         registry.profile().unwrap(),
                     )),
                     native_compilation:
-                        tcl_compiler::environment_ingress::authoring_native_compilation(),
+                        tcl_model::environment_ingress::authoring_native_compilation(),
                     ..Default::default()
                 },
             );

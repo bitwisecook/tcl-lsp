@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/origin_inventory.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/origin_inventory.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
-use tcl_compiler::command_binding::SourceExpressionPreparation;
+use tcl_binding::command_binding::SourceExpressionPreparation;
 use tcl_names::command::CommandAllocationSite;
 use tcl_names::origin::ExecutedScriptSource;
 
@@ -35,8 +35,11 @@ fn unknown_selected_namespace_preserves_only_absolute_command_lookup() {
         namespace: None,
     };
     for (source, absolute) in [("::set ::fixed 1", true), ("set ::fixed 1", false)] {
-        let analysis =
-            SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), &registry);
+        let analysis = SourceCommandBindings::analyse(
+            source,
+            tcl_lexer::LexerConfig::default(),
+            registry.facts(),
+        );
         let selected = analysis
             .analyse_script_at_site(
                 source,
@@ -44,7 +47,7 @@ fn unknown_selected_namespace_preserves_only_absolute_command_lookup() {
                 0,
                 &frame,
                 tcl_lexer::LexerConfig::default(),
-                &registry,
+                registry.facts(),
             )
             .unwrap();
         let binding = selected.invocation_at_source("", 0);
@@ -60,7 +63,7 @@ fn catch_output_cells_are_written_after_the_body_completes() {
     let analysis = SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::default(),
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
     );
     let offset = u32::try_from(source.rfind("list").unwrap()).unwrap();
     let binding = analysis.invocation_at_source("list", offset);
@@ -76,7 +79,7 @@ fn frozen_eval_script_keeps_its_own_selected_command() {
     let source = "set script {list retained}; eval $script";
     let config = tcl_lexer::LexerConfig::default();
     let registry = tcl_registry::CommandRegistry::build_default();
-    let analysis = SourceCommandBindings::analyse(source, config, &registry);
+    let analysis = SourceCommandBindings::analyse(source, config, registry.facts());
     let parent = CommandAllocationSite {
         source: Arc::clone(analysis.source_origin().unwrap()),
         offset: u32::try_from(source.find("eval").unwrap()).unwrap(),
@@ -107,10 +110,10 @@ fn entered_namespace_keeps_constructed_colon_owner() {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        &registry,
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        registry.facts(),
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            ..tcl_compiler::command_binding::SourceAnalysisOptions::default()
+            ..tcl_binding::command_binding::SourceAnalysisOptions::default()
         },
     );
     let invocation = bindings.invocation_at_source("namespace", 0);
@@ -127,7 +130,7 @@ fn entered_lambda_body_resolves_in_its_own_namespace() {
     let source = "namespace eval other {proc helper {} {return OTHER}}\nproc helper {} {return ROOT}\nset x [apply {{} {proc dormant {} {::helper}; helper} ::other}]\nset inert {helper}\n";
     let registry = tcl_registry::CommandRegistry::build_default();
     let analysis =
-        SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), &registry);
+        SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), registry.facts());
     let offset = u32::try_from(source.find("; helper}").unwrap() + 2).unwrap();
     let call = analysis.invocation_at_source("helper", offset);
     let targets: Vec<_> = call
@@ -151,7 +154,7 @@ fn namespace_selection_filters_changed_points_and_preserves_original_views() {
     let analysis = SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::default(),
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
     );
     let script =
         ExecutedScriptSource::contiguous(Arc::clone(analysis.source_origin().unwrap()), source, 0)
@@ -195,7 +198,7 @@ fn selected_body_keeps_expression_preparation_in_its_original_namespace() {
     let analysis = SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::default(),
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
     );
     let script =
         ExecutedScriptSource::contiguous(Arc::clone(analysis.source_origin().unwrap()), source, 0)
@@ -233,7 +236,7 @@ fn decoded_body_points_remain_in_their_actual_source_instance() {
     let analysis = SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::default(),
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
     );
     let parent = CommandAllocationSite {
         source: Arc::clone(analysis.source_origin().unwrap()),

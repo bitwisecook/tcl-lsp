@@ -46,11 +46,11 @@
 // p05-parent-use
 // p05-parent-use
 // p05-parent-use
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
 #[test]
 fn native_entry_grammar_selects_original_reads_before_assistance() {
-    use tcl_compiler::command_binding::SourceAnalysisOptions;
+    use tcl_binding::command_binding::SourceAnalysisOptions;
     crate::install_surfaces();
     for (actual, assistance, source, expected) in [
         (
@@ -89,12 +89,11 @@ fn native_entry_grammar_selects_original_reads_before_assistance() {
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             config,
-            owner.commands(),
+            owner.commands().facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_entry: Some(captured.as_entry()),
-                native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(
-                ),
+                native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
                 ..Default::default()
             },
         );

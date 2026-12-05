@@ -19,7 +19,7 @@
 //! Authentic physical core and independent source compiler for resolution fixtures.
 
 use std::{cell::RefCell, path::Path, rc::Rc};
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_vm::{Vm, host_native::NativeHost};
 
 #[derive(Clone, Default)]
@@ -53,7 +53,7 @@ pub fn vm_output(source: &str, environment: &str) -> String {
     let dialect = tcl_native_model::InvocationDialect::of_profile(profile);
     if dialect
         .native_name_protocol()
-        .is_some_and(tcl_compiler::naming::NativeNameProtocol::is_jim084)
+        .is_some_and(tcl_syntax::naming::NativeNameProtocol::is_jim084)
     {
         let mut declared = std::collections::HashSet::new();
         for &library in tcl_native_model::native_scripted_distribution::NativeScriptedLibrary::ALL {

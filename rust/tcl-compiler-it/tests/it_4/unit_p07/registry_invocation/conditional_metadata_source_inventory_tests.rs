@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/registry_invocation/conditional_metadata.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/registry_invocation/conditional_metadata.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p07-parent-use
@@ -36,14 +36,16 @@ fn original_conditional_source_inventory_preserves_roles_and_current_owners() {
     // naming.core.original-command-source-schema
     // docs/design/analysis/name-resolution-proofs/original-command-source-schema.md
     let source = "set first 1\nset second 2\n";
-    let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let mut analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let image = SourceImage::document(source);
     let config = analysis.body_lexer_config.unwrap();
     analysis.command_invocations.clear();
     analysis.global_scope.variables.clear();
     let offset = u32::try_from(source.find("set second").unwrap()).unwrap();
-    let metadata = analysis
-        .original_conditional_registry_metadata_in_source(&image, config, offset)
+    let metadata =
+        tcl_binding::registry_invocation::original_conditional_registry_metadata_in_source(
+            &analysis, &image, config, offset,
+        )
         .unwrap();
     assert_eq!(metadata.original_words().len(), 3);
     assert!(metadata.roles_complete());
@@ -51,37 +53,38 @@ fn original_conditional_source_inventory_preserves_roles_and_current_owners() {
     assert_eq!(metadata.original_words()[1].span().start(), offset + 4);
     let stale = SourceImage::document(&source.replace("second", "absent"));
     assert!(
-        analysis
-            .original_conditional_registry_metadata_in_source(&stale, config, offset)
-            .is_none()
+        tcl_binding::registry_invocation::original_conditional_registry_metadata_in_source(
+            &analysis, &stale, config, offset
+        )
+        .is_none()
     );
     assert!(
-        analysis
-            .original_conditional_registry_metadata_in_source(
-                &image,
-                tcl_lexer::LexerConfig {
-                    expand_syntax: !config.expand_syntax,
-                    ..config
-                },
-                offset,
-            )
-            .is_none()
+        tcl_binding::registry_invocation::original_conditional_registry_metadata_in_source(
+            &analysis,
+            &image,
+            tcl_lexer::LexerConfig {
+                expand_syntax: !config.expand_syntax,
+                ..config
+            },
+            offset,
+        )
+        .is_none()
     );
 
     for source in [
         "proc set {args} {}\nset second 2\n",
         "rename set {}\nset second 2\n",
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let offset = u32::try_from(source.rfind("set second").unwrap()).unwrap();
         assert!(
-            analysis
-                .original_conditional_registry_metadata_in_source(
-                    &SourceImage::document(source),
-                    analysis.body_lexer_config.unwrap(),
-                    offset,
-                )
-                .is_none()
+            tcl_binding::registry_invocation::original_conditional_registry_metadata_in_source(
+                &analysis,
+                &SourceImage::document(source),
+                analysis.body_lexer_config.unwrap(),
+                offset,
+            )
+            .is_none()
         );
     }
 }

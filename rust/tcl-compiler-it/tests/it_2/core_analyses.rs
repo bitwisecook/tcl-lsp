@@ -23,7 +23,7 @@
 //! ## Two observation surfaces
 //!
 //! A built [`CompilationUnit`] exposes, per function, a
-//! [`tcl_compiler::compilation_unit::FunctionUnit`] (`cu.top_level`,
+//! [`tcl_unit::compilation_unit::FunctionUnit`] (`cu.top_level`,
 //! `cu.procedures`) carrying the raw lattice: `fu.sccp.values` is the
 //! values map (keyed by an interned `(Symbol, version)` — resolve a name with
 //! `fu.ssa.var_symbol`), `fu.sccp.constant_branches` is the constant-branch set,
@@ -60,11 +60,11 @@ use tcl_registry::value_transfer::NumericValue;
 use crate::body_identity;
 use body_identity::fixture_id;
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyses::{ConstValue, LatticeKind, LatticeValue};
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::types::{TclType, TypeKind};
+use tcl_diagnostics::analyser::Analyser;
+use tcl_model::types::{TclType, TypeKind};
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_values::lattice::{ConstValue, LatticeKind, LatticeValue};
 
 /// Default dialect for reproducers that are not dialect-sensitive.
 const D: &str = "tcl8.6";
@@ -75,7 +75,7 @@ const D: &str = "tcl8.6";
 /// the module script's function analysis; `cu.procedures` are the
 /// per-proc ones.
 fn build(src: &str) -> CompilationUnit {
-    CompilationUnit::build_for(src, static_context_for(D).commands(), false)
+    CompilationUnit::build_for(src, static_context_for(D).commands().facts(), false)
 }
 
 /// The lattice value for `(name, version)`. Resolves `name` through the
@@ -168,7 +168,7 @@ fn ty<'a>(
     fu: &'a FunctionUnit,
     name: &str,
     version: u32,
-) -> Option<&'a tcl_compiler::types::TypeLattice> {
+) -> Option<&'a tcl_model::types::TypeLattice> {
     let sym = fu.ssa.var_symbol(name)?;
     fu.types.get(&(sym, version))
 }
@@ -345,7 +345,7 @@ if {$total > 5} {
         // The value formatter `format_tcl_value` must render NaN so it cannot be
         // spliced back as a substitutable numeric literal (42 → "42"; 1 → "1";
         // 0 → "0"; NaN → not a finite numeric literal).
-        use tcl_compiler::{TclValue, format_tcl_value};
+        use tcl_values::expr::{TclValue, format_tcl_value};
         crate::install_surfaces();
         // Non-NaN values format to their Tcl text. (Tcl booleans are Int(0/1).)
         assert_eq!(format_tcl_value(&TclValue::Int(42)), "42");
@@ -859,10 +859,10 @@ fn codes(src: &str, dialect: &str) -> Vec<String> {
         .map(|d| d.code.to_string())
         .collect();
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let dialect_opt = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    for d in tcl_compiler::compiler_checks::run_all_checks(&cu, registry, dialect_opt) {
+    for d in tcl_diagnostics::compiler_checks::run_all_checks(&cu, registry.facts(), dialect_opt) {
         if d.code.is_optimisation() {
             continue;
         }

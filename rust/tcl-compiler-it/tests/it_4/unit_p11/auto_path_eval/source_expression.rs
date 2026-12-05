@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/auto_path_eval/source_expression.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/auto_path_eval/source_expression.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::analyser::ResolvedAnalysisInput;
-use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_compiler::auto_path_eval::*;
-use tcl_compiler::registry_invocation::source_structure::source_registry_words;
+use tcl_binding::registry_invocation::source_structure::source_registry_words;
+use tcl_diagnostics::analyser::types::AnalysisResult;
+use tcl_diagnostics::auto_path_eval::*;
 use tcl_lexer::NativeWord;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn last_value(
     source: &str,
@@ -37,7 +37,7 @@ fn last_value(
         tcl_registry::model::ingress::context_for_profile(profile),
         config,
     );
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name);
     let commands = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
@@ -60,7 +60,7 @@ fn analysed(source: &str) -> AnalysisResult {
         tcl_registry::model::ingress::context_for_profile(profile),
         config,
     );
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name)
 }
@@ -124,7 +124,7 @@ fn original_source_target_plans_keep_selected_words_and_inventory_currency() {
 fn original_auto_path_plans_split_completed_assignment_values_only() {
     // naming.navigation.retained-path-source-inventory
     // docs/design/analysis/name-resolution-proofs/retained-path-source-inventory.md
-    use tcl_compiler::auto_path_eval::PathConstantLookup;
+    use tcl_diagnostics::auto_path_eval::PathConstantLookup;
     crate::install_surfaces();
     for (source, expected) in [
         (
@@ -153,7 +153,7 @@ fn original_auto_path_plans_split_completed_assignment_values_only() {
             panic!("one original mutation row required: {source}");
         };
         let expression = capture_source_auto_path_expression(&analysis, entry).unwrap();
-        let constants = tcl_compiler::auto_path_eval::fold_constant_assignments(
+        let constants = tcl_diagnostics::auto_path_eval::fold_constant_assignments(
             &analysis.path_constant_assignments,
             Some("/ROOT/main.tcl"),
         );
@@ -174,11 +174,11 @@ fn original_auto_path_plans_split_completed_assignment_values_only() {
             Some(expression)
         );
         report.form = match entry.form {
-            tcl_compiler::analyser::types::AutoPathForm::Assign => {
-                tcl_compiler::analyser::types::AutoPathForm::Append
+            tcl_binding::declarations::AutoPathForm::Assign => {
+                tcl_binding::declarations::AutoPathForm::Append
             }
-            tcl_compiler::analyser::types::AutoPathForm::Append => {
-                tcl_compiler::analyser::types::AutoPathForm::Assign
+            tcl_binding::declarations::AutoPathForm::Append => {
+                tcl_binding::declarations::AutoPathForm::Assign
             }
         };
         assert!(capture_source_auto_path_expression(&analysis, &report).is_none());
@@ -250,7 +250,7 @@ fn original_source_path_operations_keep_alias_targets_and_bound_values_separate(
             Some(expected),
             "{source}"
         );
-        let constants = tcl_compiler::auto_path_eval::fold_constant_assignments(
+        let constants = tcl_diagnostics::auto_path_eval::fold_constant_assignments(
             &analysis.path_constant_assignments,
             Some("/ROOT/main.tcl"),
         );
@@ -267,7 +267,7 @@ fn original_source_path_operations_keep_alias_targets_and_bound_values_separate(
             capture_source_path_expression(source, &analysis, &word).is_none(),
             "{source}"
         );
-        let constants = tcl_compiler::auto_path_eval::fold_constant_assignments(
+        let constants = tcl_diagnostics::auto_path_eval::fold_constant_assignments(
             &analysis.path_constant_assignments,
             None,
         );
@@ -369,7 +369,7 @@ fn original_source_path_jim_script_advice_requires_current_known_input_and_expli
         tcl_registry::model::ingress::context_for_profile(unknown),
         tcl_lexer::LexerConfig::for_profile(Some(unknown)),
     );
-    let unknown_analysis = tcl_compiler::analyser::Analyser::new()
+    let unknown_analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(unknown_input)
         .analyse(source, unknown.name);
     assert!(capture_source_path_expression(source, &unknown_analysis, &word).is_none());

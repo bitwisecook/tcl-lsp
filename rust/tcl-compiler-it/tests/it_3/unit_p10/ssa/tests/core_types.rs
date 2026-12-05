@@ -24,9 +24,9 @@ use super::*;
 fn array_refresh_preserves_parentheses_in_its_namespace_identity() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "namespace eval {::N(parenthesis)} {proc p {} {variable a; set a(key) OLD; set a(key) NEW; return $a(key)}}",
-        registry,
+        registry.facts(),
         false,
     );
     let function = unit.function("::N(parenthesis)::p").unwrap();
@@ -43,7 +43,8 @@ fn scalar_recreation_does_not_inherit_array_refresh_classification() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "proc f {} {set a(key) OLD; unset a; set a 5; return $a}";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(source, registry, false);
+    let unit =
+        tcl_unit::compilation_unit::CompilationUnit::build_for(source, registry.facts(), false);
     let function = unit.function("::f").unwrap();
     let mut refreshes = HashSet::new();
     let mut scalar_stores = HashSet::new();
@@ -83,9 +84,9 @@ fn synthetic_array_root_refresh_is_not_dictionary_value_contents() {
     crate::install_surfaces();
     for profile in ["tcl8.6", "jim"] {
         let registry = tcl_registry::model::ingress::static_context_for(profile).commands();
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
             "proc f {} {set a(key) OLD; set a(key) NEW; return $a(key)}",
-            registry,
+            registry.facts(),
             false,
         );
         let function = unit.function("::f").unwrap();

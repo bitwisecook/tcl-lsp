@@ -30,15 +30,20 @@
 #![forbid(unsafe_code)]
 
 pub mod chrome;
+pub mod diagnostics;
 pub mod difflib;
 pub mod environment;
+pub mod graphs;
 mod highlight;
 mod input;
+pub mod minify;
+pub mod optimise;
 mod output;
 pub mod prompt;
 pub mod secret_input;
 pub mod sink;
 pub mod spec_import;
+pub mod tk_preview;
 pub mod worker;
 
 pub use highlight::{highlight_ansi, highlight_html};
@@ -71,7 +76,7 @@ pub fn registry_for_dialect(
 }
 
 /// The discovered loadables' content identity, for
-/// [`Analyser::with_pack_overlay`](tcl_compiler::analyser::Analyser::with_pack_overlay).
+/// [`Analyser::with_pack_overlay`](tcl_diagnostics::analyser::Analyser::with_pack_overlay).
 ///
 /// The analyser resolves its own registry from its `DialectProfile`, so it
 /// needs this number to reach the same pack-carrying entry

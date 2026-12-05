@@ -25,12 +25,13 @@ fn top_artifact_namespace_uses_original_entry_and_ignores_reporting_labels() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "proc helper {} {return VALUE}; helper";
-    let ir = tcl_compiler::lowering::lower_to_ir_for_bytecode(source, &registry);
-    let cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&ir, false, &registry);
-    let original = codegen_module(&cfg, &ir, &registry).unwrap();
+    let ir = tcl_lowering::lowering::lower_to_ir_for_bytecode(source, registry.facts());
+    let cfg =
+        tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(&ir, false, registry.facts());
+    let original = codegen_module(&cfg, &ir, registry.facts()).unwrap();
     let mut reported = ir.clone();
     reported.top_level_namespace = "::unrelated::report".to_owned();
-    let changed = codegen_module(&cfg, &reported, &registry).unwrap();
+    let changed = codegen_module(&cfg, &reported, registry.facts()).unwrap();
     assert_eq!(original.source_namespace, changed.source_namespace);
     assert!(original.source_namespace.is_root());
     assert_eq!(original.source.bytes(), source.as_bytes());
@@ -41,16 +42,17 @@ fn explicit_script_target_keeps_its_typed_source_namespace() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "puts VALUE";
-    let ir = tcl_compiler::lowering::lower_script_module_for_bytecode(
+    let ir = tcl_lowering::lowering::lower_script_module_for_bytecode(
         source,
         "actual::scope",
-        &registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::default(),
         None,
         true,
     );
-    let cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&ir, false, &registry);
-    let asm = codegen_module(&cfg, &ir, &registry).unwrap();
+    let cfg =
+        tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(&ir, false, registry.facts());
+    let asm = codegen_module(&cfg, &ir, registry.facts()).unwrap();
     let expected = tcl_core_types::ByteNamespacePath::from_segments(["actual", "scope"]);
     assert_eq!(asm.source_namespace, expected);
     assert_eq!(asm.source.bytes(), source.as_bytes());
@@ -61,14 +63,17 @@ fn missing_top_namespace_refuses_the_artifact_and_preserves_original_source() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "proc helper {} {return VALUE}; helper";
-    let original = tcl_compiler::lowering::lower_to_ir_for_bytecode(source, &registry);
-    let cfg =
-        tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&original, false, &registry);
+    let original = tcl_lowering::lowering::lower_to_ir_for_bytecode(source, registry.facts());
+    let cfg = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(
+        &original,
+        false,
+        registry.facts(),
+    );
     for mode in 0..3 {
         let mut changed = original.clone();
         match mode {
             0 => changed.top_level_namespace_context = None,
-            1 => changed.retained_source_bindings = None,
+            1 => changed.facts.retained_source_bindings = None,
             _ => {
                 changed.top_level_namespace_context = Some(
                     tcl_names::namespace::SourceNamespaceKey::authored("::donated"),
@@ -76,7 +81,7 @@ fn missing_top_namespace_refuses_the_artifact_and_preserves_original_source() {
             }
         }
         assert!(matches!(
-            codegen_module(&cfg, &changed, &registry),
+            codegen_module(&cfg, &changed, registry.facts()),
             Err(tcl_runtime_api::CompileError::Unsupported(_))
         ));
         assert_eq!(changed.own_source().bytes(), source.as_bytes());

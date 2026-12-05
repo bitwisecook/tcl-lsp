@@ -30,6 +30,11 @@ authors.workspace = true
 [dependencies]
 
 [dev-dependencies]
+tcl-analysis = { path = "../tcl-analysis" }
+tcl-binding = { path = "../tcl-binding" }
+tcl-source-store = { path = "../tcl-source-store" }
+tcl-model = { path = "../tcl-model" }
+tcl-values = { path = "../tcl-values" }
 tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
 # Installs the shipped command surfaces before the first registry read.
 tcl-catalogue = { path = "../tcl-catalogue" }
@@ -38,13 +43,15 @@ tcl-lib-spectcl = { path = "../tcl-lib-spectcl" }
 tcl-lib-sslictcl = { path = "../tcl-lib-sslictcl" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-codegen = { path = "../tcl-codegen" }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-compile = { path = "../tcl-compile" }
+tcl-unit = { path = "../tcl-unit" }
+tcl-optimiser = { path = "../tcl-optimiser" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-engine-api = { path = "../tcl-engine-api" }
 tcl-engine-tclvm = { path = "../tcl-engine-tclvm" }
-tcl-lsp-core = { path = "../tcl-lsp-core" }
 tcl-native-model = { path = "../tcl-native-model" }
 tcl-pkg-model = { path = "../tcl-pkg-model" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }

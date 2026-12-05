@@ -22,14 +22,14 @@ use std::ops::ControlFlow;
 use std::sync::Arc;
 
 use futures_util::future::FutureExt;
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::compiler_checks::DiagCode;
-use tcl_lsp_core::{diagnostic_policy as core_policy, diagnostic_report as core_report};
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::compiler_checks::DiagCode;
+use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
+use tcl_lsp_documents::provider_source;
 use tower_lsp_server::ls_types::{MessageType, Uri};
 
-use crate::current_diagnostics::{DiagnosticSuppression, DiagnosticUnavailable};
-use crate::recovery_source::RecoveryWidenCtx;
-use crate::{provider_source, rewrite_wire};
+use crate::current_diagnostics::DiagnosticSuppression;
+use crate::{DiagnosticUnavailable, rewrite_wire};
 
 use super::analysis_passes::compute_base_analysis;
 use super::deep_pass::run_deep_diagnostics;
@@ -37,7 +37,10 @@ use super::delivery::DeliveryCtx;
 use super::f5_models::run_diagnostics_f5_dialect;
 use super::publisher::DiagnosticPublishOutcome;
 use super::report::{analyser_findings, lifted_report};
-use super::{AnalyserPathInputs, DiagInputs, DiagJob, LiftInputs, PublishTiming, SalsaAnalysisCtx};
+use super::{
+    AnalyserPathInputs, DiagInputs, DiagJob, LiftInputs, PublishTiming, RecoveryWidenCtx,
+    SalsaAnalysisCtx,
+};
 
 /// Upper bound the diagnostics pipeline waits for the full deep pass — the
 /// compiler / optimiser checks, the cross-file resolution, the W120 / W123
@@ -50,7 +53,7 @@ use super::{AnalyserPathInputs, DiagInputs, DiagJob, LiftInputs, PublishTiming, 
 /// budget, gets the early tier while the deep pass keeps running and later
 /// replaces it for the same version.  Sized like
 /// [`SEMANTIC_TOKENS_FAST_PATH_BUDGET`] (the two paths share the memoised
-/// per-item analysis) and comfortably under [`DIAGNOSTICS_DEBOUNCE`].
+/// per-item analysis) and comfortably under the diagnostics debounce window.
 ///
 /// The budget is a wall-clock race and so is only the *warm-file* half of the
 /// debounce-skip; [`DIAGNOSTICS_FAST_TIER_MIN_LINES`] is the timing-independent
@@ -210,7 +213,7 @@ pub(in super::super) async fn run_diagnostics_core(
             .map(|pass| rewrite_wire::RewriteWireSource::Document(Arc::clone(pass))),
         text: &text,
         decode_report,
-        dialect: tcl_lsp_core::profile_for_dialect(&dialect),
+        dialect: tcl_registry::model::ingress::profile_for_dialect(&dialect),
         disabled: &inputs.disabled,
         policy_layers: &inputs.policy_layers,
         style_line_length: inputs.style_line_length,
@@ -228,7 +231,7 @@ pub(in super::super) async fn run_diagnostics_core(
         file,
         config,
         text: &analysis_text,
-        dialect: tcl_lsp_core::profile_for_dialect(&dialect),
+        dialect: tcl_registry::model::ingress::profile_for_dialect(&dialect),
     };
     let settled = run_diagnostics_analyser_path(
         &delivery,
@@ -248,10 +251,12 @@ pub(in super::super) async fn run_diagnostics_core(
             package_resolver: &inputs.package_resolver,
             package_prefer: inputs.package_prefer,
             provider_capture: provider_source::ProviderCaptureInputs {
-                db: &inputs.db,
-                files: &inputs.db_files,
-                global: &inputs.db_config,
-                folders: &inputs.folder_db_configs,
+                database: tcl_lsp_session::provider_sources::ProviderDbSources {
+                    db: &inputs.db,
+                    files: &inputs.db_files,
+                    global: &inputs.db_config,
+                    folders: &inputs.folder_db_configs,
+                },
                 store: &inputs.store,
                 source_path_admissions: &inputs.source_path_admissions,
                 dialects: &inputs.provider_dialects,
@@ -521,7 +526,7 @@ async fn publish_fast_tier(
     analysis: &Arc<AnalysisResult>,
     lift_inputs: &LiftInputs<'_>,
 ) -> Option<tokio::sync::oneshot::Receiver<DiagnosticPublishOutcome>> {
-    let fast: Vec<tcl_compiler::analyser::Diagnostic> = analysis
+    let fast: Vec<tcl_diagnostics::analyser::Diagnostic> = analysis
         .diagnostics
         .iter()
         .filter(|d| is_fast_tier(d.code))

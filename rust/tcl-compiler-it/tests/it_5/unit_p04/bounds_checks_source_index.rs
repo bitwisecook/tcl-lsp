@@ -16,17 +16,18 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/bounds_checks/source_index.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/bounds_checks/source_index.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::DiagnosticSubject;
-use tcl_compiler::analyser::RegistrySourceDiagnosticKind;
+use tcl_diagnostics::analyser::DiagnosticSubject;
+use tcl_diagnostics::analyser::RegistrySourceDiagnosticKind;
 
-use tcl_compiler::analyser::types::Diagnostic;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::types::Diagnostic;
 
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn input(
     context: Arc<tcl_registry::model::ContextRegistry>,
@@ -80,7 +81,7 @@ fn original_index_bounds_select_aliases_moves_and_reject_source_replacements() {
         "rename lindex Held; Held {a b} 9",
         "interp alias {} at {} lindex; at {a b} 9",
         "interp alias {} at {} lindex {λ $literal}; at 9",
-        "rename string Held; Held index {λé} 9",
+        "rename string Held; Held index {ab} 9",
     ] {
         let (_, result) = analyse(source, &input);
         let diagnostics = indices(&result);
@@ -95,20 +96,23 @@ fn original_index_bounds_select_aliases_moves_and_reject_source_replacements() {
         "rename lindex {}; lindex {a b} 9",
         "namespace eval custom {proc lindex args {return CUSTOM}}; ::custom::lindex {a b} 9",
         "interp alias {} at {} lindex; rename lindex Held; at {a b} 9",
-        "proc string args {return CUSTOM}; string index {λé} 9",
+        "proc string args {return CUSTOM}; string index {ab} 9",
     ] {
         let (_, result) = analyse(source, &input);
         assert!(indices(&result).is_empty(), "{source}");
     }
 }
 
+/// No release is selected, so a non-ASCII operand has no known length (Tcl
+/// 8.4–8.6 decode a script in the system encoding); the multibyte text
+/// stands before the operand instead.
 #[test]
 fn original_index_subjects_keep_captured_ordinals_unicode_and_written_pair_geometry() {
     crate::install_surfaces();
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     let input = current_input();
-    let source = "interp alias {} at {} string range {λé} 9; at 12";
+    let source = "set λé 1; interp alias {} at {} string range {ab} 9; at 12";
     let (_, result) = analyse(source, &input);
     let diagnostics = indices(&result);
     assert_eq!(diagnostics.len(), 1);
@@ -122,7 +126,7 @@ fn original_index_subjects_keep_captured_ordinals_unicode_and_written_pair_geome
     };
     assert_eq!(subject.argument(), Some(2));
     assert_eq!(subject.written_argument(), None);
-    let source = "string range {λé} 9 12";
+    let source = "set λé 1; string range {ab} 9 12";
     let (_, result) = analyse(source, &input);
     let diagnostics = indices(&result);
     assert_eq!(diagnostics.len(), 1);
@@ -154,7 +158,7 @@ fn original_index_advice_retains_availability() {
     let (_, older_result) = analyse(source, &older_input);
     assert_eq!(
         indices(&older_result),
-        [] as [&tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [&tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
 }
 

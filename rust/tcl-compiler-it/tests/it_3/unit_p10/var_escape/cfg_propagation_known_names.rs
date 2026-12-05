@@ -16,33 +16,33 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/var_escape/cfg_propagation/known_names.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/var_escape/cfg_propagation/known_names.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p10-parent-use
-use tcl_compiler::cfg_builder::build_cfg_function_with_upvars_and_config;
-use tcl_compiler::cfg_builder::prepare_cfg_context_with_registry;
-use tcl_compiler::lowering::lower_to_ir;
-use tcl_compiler::ssa::SsaFunction; // p10-parent-use
-use tcl_compiler::ssa::build_ssa;
-use tcl_compiler::var_escape::cfg_propagation::known_names::*;
+use tcl_lowering::cfg_builder::build_cfg_function_with_upvars_and_config;
+use tcl_lowering::cfg_builder::prepare_cfg_context_with_registry;
+use tcl_lowering::lowering::lower_to_ir;
+use tcl_lowering::ssa::SsaFunction; // p10-parent-use
+use tcl_lowering::ssa::build_ssa;
 use tcl_registry::CommandRegistry;
+use tcl_unit::var_escape::cfg_propagation::known_names::*;
 
 fn ssa_of(src: &str) -> SsaFunction {
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let m = lower_to_ir(src, &registry);
-    let context = prepare_cfg_context_with_registry(&m, &registry);
+    let m = lower_to_ir(src, registry.facts());
+    let context = prepare_cfg_context_with_registry(&m, registry.facts());
     let cfg = build_cfg_function_with_upvars_and_config(
         "::top",
         &m.top_level,
         true,
-        &registry,
+        registry.facts(),
         m.plain_command_dispatch,
         context,
         tcl_lexer::LexerConfig::default(),
     );
-    build_ssa(&cfg, &registry)
+    build_ssa(&cfg, registry.facts())
 }
 
 #[test]

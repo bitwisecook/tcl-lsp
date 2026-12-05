@@ -165,6 +165,21 @@ fn run(gate: Gate, report: bool) -> Result<ExitCode> {
             collect(&root.join("rust").join(crate_name).join("src"), &mut paths)?;
         }
     }
+    if matches!(gate, Gate::Grammar | Gate::Memo) {
+        // The registry's surface crates hold the rows and hooks that left
+        // `tcl-registry`; the gates that scan the registry scan them too.
+        for entry in fs::read_dir(root.join("rust"))? {
+            let entry = entry?;
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            if name.starts_with("tcl-dialect-")
+                || name.starts_with("tcl-lib-")
+                || name == "tcl-catalogue"
+            {
+                collect(&entry.path().join("src"), &mut paths)?;
+            }
+        }
+    }
     paths.sort_unstable();
 
     let mut actual: BTreeMap<String, Vec<usize>> = BTreeMap::new();
@@ -326,8 +341,13 @@ pub(crate) enum Command {
         #[arg(long)]
         report: bool,
     },
-    /// Enforce the workspace layering in deny.toml.
-    CrateLayer,
+    /// Enforce the workspace layering in deny.toml and the crate roles of
+    /// `ownership/crate-roles.tsv`.
+    CrateLayer {
+        /// Regenerate deny.toml's crate-layer block from the crate roles.
+        #[arg(long)]
+        write: bool,
+    },
     /// Report the module-to-crate map's back-edges for the compiler split,
     /// and check upward dev-dependencies and test bodies behind
     /// `test-support`.
@@ -365,7 +385,7 @@ impl Command {
                 &GATES.iter().map(ToString::to_string).collect::<Vec<_>>(),
             )),
             Self::WalkerOwnership { report } => run(Gate::Walker, report),
-            Self::CrateLayer => layering::run(&repo_root()),
+            Self::CrateLayer { write } => layering::run(&repo_root(), write),
             Self::ModuleLayers { write } => module_layers::run(&repo_root(), write),
             Self::MemoType { report } => run(Gate::Memo, report),
             Self::ReleaseTable { report } => run(Gate::Release, report),

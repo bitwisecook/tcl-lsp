@@ -30,8 +30,13 @@ fn configured_taint_checks_consume_the_solve_original_module_owner() {
     let db = TclDatabase::default();
     let file = SourceFile::new(&db, source.to_owned(), dialect.to_owned(), None);
     let policy = cfg(&db);
-    let expected =
-        compiler_check_diagnostics_uncached(source, db.registry(dialect), dialect, None, None);
+    let expected = compiler_check_diagnostics_uncached(
+        source,
+        db.registry(dialect).facts(),
+        dialect,
+        None,
+        None,
+    );
     assert!(
         expected
             .checks
@@ -99,7 +104,7 @@ pub(super) fn taint_cascade_matches_uncached_under_edits() {
                 Vec::new(),
             ),
         );
-        let want = compiler_check_diagnostics_uncached(src, registry, dialect, None, None);
+        let want = compiler_check_diagnostics_uncached(src, registry.facts(), dialect, None, None);
         assert_eq!(
             got.checks, want.checks,
             "cascade checks diverge after edit to:\n{src}"

@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/handlers/tests/ensembles.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/handlers/tests/ensembles.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 // The tk-shaped ensemble's *call-site* half.  Everything above pins the
 // ensemble's own declaration (where the `-map`/`-subcommands` targets
@@ -51,7 +51,7 @@ const VIAPROC_SRC: &str = "namespace eval ::app::widget {\n    \
 /// Every `(written name, resolved name)` pair recorded as an
 /// existence-probed reference — the shape
 /// `record_ensemble_subcommand_invocation` gives a subcommand word.
-fn probe_refs(r: &tcl_compiler::analyser::types::AnalysisResult) -> Vec<(String, String)> {
+fn probe_refs(r: &tcl_diagnostics::analyser::types::AnalysisResult) -> Vec<(String, String)> {
     r.command_invocations
         .iter()
         .filter(|i| i.existence_probe)
@@ -66,7 +66,8 @@ fn probe_refs(r: &tcl_compiler::analyser::types::AnalysisResult) -> Vec<(String,
 
 #[test]
 fn handle_namespace_ensemble_command_option_recorded() {
-    use tcl_compiler::analyser::types::{Scope, ScopeKind};
+    use tcl_diagnostics::analyser::types::Scope;
+    use tcl_model::scope::ScopeKind;
     crate::install_surfaces();
     let mut a = Analyser::new();
     // `-command` recognition is registry-driven (`ENSEMBLE_CREATE_OPTIONS`).
@@ -94,7 +95,8 @@ fn handle_namespace_ensemble_command_option_recorded() {
 
 #[test]
 fn handle_namespace_ensemble_command_option_qualifies_relative_name() {
-    use tcl_compiler::analyser::types::{Scope, ScopeKind};
+    use tcl_diagnostics::analyser::types::Scope;
+    use tcl_model::scope::ScopeKind;
     crate::install_surfaces();
     let mut a = Analyser::new();
     // `-command` recognition is registry-driven (`ENSEMBLE_CREATE_OPTIONS`).
@@ -551,7 +553,7 @@ fn ensemble_subcommand_targets_record_which_option_declared_them() {
     // arbitrary; with `-subcommands {alpha}` the ensemble derives
     // `::app::widget::alpha` from the entry, and a `-subcommands {alpha}`
     // whose proc is named `beta` is `invalid command name "alpha"`.
-    use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
+    use tcl_binding::signature_scan::types::EnsembleSubcommandProvenance;
     crate::install_surfaces();
 
     let mut a = Analyser::new();
@@ -600,7 +602,7 @@ fn ensemble_dispatch_call_sites_carry_their_mapping_provenance() {
     // happens to equal the target's tail is textually indistinguishable
     // from an ordinary bare call to the target, so a consumer that
     // re-derived the fact by name would gate the wrong spans.
-    use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
+    use tcl_binding::signature_scan::types::EnsembleSubcommandProvenance;
     crate::install_surfaces();
 
     let mut a = Analyser::new();
@@ -659,7 +661,8 @@ fn handle_namespace_ensemble_other_options_value_word_is_not_mistaken_for_comman
     // by each option's declared value arity instead correctly skips
     // `-map`'s whole value before ever looking for `-command` again,
     // so only the genuine `-command ::real::target` is recorded.
-    use tcl_compiler::analyser::types::{Scope, ScopeKind};
+    use tcl_diagnostics::analyser::types::Scope;
+    use tcl_model::scope::ScopeKind;
     crate::install_surfaces();
     let mut a = Analyser::new();
     a.registry = Some(std::sync::Arc::clone(

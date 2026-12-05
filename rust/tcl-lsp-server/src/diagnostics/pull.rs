@@ -21,29 +21,19 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::compiler_checks::DiagCode;
+use tcl_lsp_diagnostics::command_refinement::{
+    cross_file_arity_diagnostics, refine_workspace_index_w123, refine_workspace_w123,
+};
+use tcl_lsp_diagnostics::package_refinement::{SourceInheritance, refine_workspace_w120};
+use tcl_lsp_documents::provider_source;
+use tcl_lsp_workspace::command_resolution::{CrossFileCalls, settle_cross_file_calls};
 use tower_lsp_server::ls_types::Uri;
 
-use crate::{Backend, provider_source};
+use crate::Backend;
 
-use super::command_refinement::{
-    cross_file_arity_diagnostics, refine_workspace_index_w123, refine_workspace_w123,
-    settle_cross_file_calls,
-};
-
-use super::package_refinement::refine_workspace_w120;
-use super::{CrossFileCalls, PullRefinementInputs, SourceInheritance};
-
-/// Monotonic `result_id` for the pull-diagnostic cache.  A fresh id each time a
-/// document's diagnostics change lets a client's `previousResultId` be compared
-/// for the `Unchanged` short-circuit.
-pub(in super::super) fn next_pull_diag_result_id() -> String {
-    use std::sync::atomic::{AtomicU64, Ordering};
-    static COUNTER: AtomicU64 = AtomicU64::new(1);
-    let id = COUNTER.fetch_add(1, Ordering::Relaxed);
-    format!("pd-{id}")
-}
+use super::PullRefinementInputs;
 
 impl Backend {
     /// Project callback signature advice for this exact supplied source and
@@ -58,55 +48,27 @@ impl Backend {
         source: &str,
         analysis: &Arc<AnalysisResult>,
         disabled: &HashSet<String>,
-    ) -> Option<Vec<tcl_compiler::analyser::Diagnostic>> {
+    ) -> Option<Vec<tcl_diagnostics::analyser::Diagnostic>> {
         // naming.database.original-project-callback-projection
         // docs/design/analysis/name-resolution-proofs/database-original-project-callback-projection.md
         if !cross_file_on {
             return None;
         }
         let sidecar_revision = self
+            .session
             .fresh_analysis_cache
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .published_revision()?;
-        // Resolve everything else *before* cloning the database, and clone it
-        // only on the branch that immediately hands it to a worker.
-        //
-        // A salsa snapshot is not an ordinary handle. `set_text` (and creating a
-        // `SourceFile`) goes through `Storage::cancel_others`, which parks on a
-        // condvar until every **other** clone has been dropped — a blocking
-        // wait, taken on a Tokio worker. Deferred publication waits for the
-        // tracked census to become empty first, so a clone retained past its
-        // query holds publication back and can stall every request handler in
-        // the server.
-        //
-        // Holding one across an unrelated `.await` — the `db_project` lock, or
-        // the whole function on the `None` branch — widens that window for no
-        // benefit. Cloning last keeps the snapshot's life exactly the worker's.
-        let project = *self.db_project.lock().await;
-        let project = project?;
-        let source = source.to_owned();
-        let analysis = Arc::clone(analysis);
-        let disabled = disabled.clone();
-        let db = self.db.snapshot("project_callback_diagnostics_if").await;
-        crate::rt::spawn_blocking(move || {
-            // The snapshot and retained analysis are read-only. Cancellation
-            // discards this projection before any diagnostics are published.
-            salsa::Cancelled::catch(std::panic::AssertUnwindSafe(|| {
-                tcl_lsp_db::project_callback_diagnostics_for_analysis_with_inputs(
-                    &*db,
-                    project,
-                    &source,
-                    &analysis,
-                    |code| disabled.contains(code),
-                )
-            }))
-            .ok()
-        })
-        .await
-        .ok()
-        .flatten()
-        .filter(|_| sidecar_revision.is_published_current())
+        self.session
+            .database
+            .project_callback_diagnostics(
+                source,
+                analysis,
+                disabled.iter().cloned(),
+                &sidecar_revision,
+            )
+            .await
     }
 
     /// Apply the workspace refinements the push path's
@@ -127,10 +89,10 @@ impl Backend {
     async fn refine_pull_analyser_diagnostics(
         &self,
         uri: &Uri,
-        analyser_diags: Vec<tcl_compiler::analyser::Diagnostic>,
+        analyser_diags: Vec<tcl_diagnostics::analyser::Diagnostic>,
         analysis: &AnalysisResult,
         inputs: &PullRefinementInputs<'_>,
-    ) -> Vec<tcl_compiler::analyser::Diagnostic> {
+    ) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
         let inheritance = if analyser_diags
             .iter()
             .any(|d| d.code == DiagCode::W120 || d.code == DiagCode::W123)
@@ -152,23 +114,26 @@ impl Backend {
         let settled_calls = if analysis.unresolved_command_sites.is_empty() && !has_math_w123 {
             CrossFileCalls::default()
         } else {
-            let index = self.workspace_index.read().await;
-            let registry = self.registry_for_dialect(inputs.dialect.name).await;
+            let index = self.session.workspace.workspace_index.read().await;
+            let registry =
+                crate::registry_for_dialect(&self.session.packs, inputs.dialect.name).await;
             settle_cross_file_calls(&index, analysis, &registry, uri.as_str())
         };
-        let dialects = provider_source::ProviderDialectSources::of(self);
+        let dialects = self.provider_dialect_sources();
         let provider_sources = provider_source::ProviderCaptureInputs {
-            db: &self.db,
-            files: &self.db_files,
-            global: &self.db_config,
-            folders: &self.folder_db_configs,
-            store: &self.store,
+            database: tcl_lsp_session::provider_sources::ProviderDbSources {
+                db: &self.session.database.db,
+                files: &self.session.database.db_files,
+                global: &self.session.database.db_config,
+                folders: &self.session.database.folder_db_configs,
+            },
+            store: &self.session.store,
             source_path_admissions: &self.source_path_admissions,
             dialects: &dialects,
             proposal: None,
         }
         .capture(
-            &self.package_resolver,
+            &self.session.workspace.package_resolver,
             analyser_diags
                 .iter()
                 .any(|diagnostic| matches!(diagnostic.code, DiagCode::W120 | DiagCode::W123)),
@@ -179,7 +144,7 @@ impl Backend {
             analyser_diags,
             analysis,
             &inheritance,
-            &self.package_resolver,
+            self.session.workspace.package_resolver.read(),
             &provider_access,
         )
         .await;
@@ -187,7 +152,7 @@ impl Backend {
             analyser_diags,
             analysis,
             &inheritance,
-            &self.package_resolver,
+            &self.session.workspace.package_resolver,
             &provider_access,
             inputs.dialect,
         )
@@ -221,7 +186,7 @@ impl Backend {
         analysis: &Arc<AnalysisResult>,
         dialect: &'static tcl_dialect::DialectProfile,
         disabled: &HashSet<String>,
-    ) -> Vec<tcl_compiler::analyser::Diagnostic> {
+    ) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
         // Opt-in project callback arity: direct cross-file calls are settled
         // below against the workspace index for either toggle state. This pass
         // remains for callback metadata, which has no direct-call site to

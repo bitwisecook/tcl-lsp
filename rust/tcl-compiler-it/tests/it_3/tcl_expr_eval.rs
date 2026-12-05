@@ -20,7 +20,7 @@
 //!
 //! These exercise the compiler's **compile-time constant folder** — the
 //! [`eval_tcl_expr`] tree-walk over a parsed `[expr]` body
-//! ([`tcl_compiler::expr_parser::parse_expr`]). Because that folder drives
+//! ([`tcl_expr::expr::parser::parse_expr`]). Because that folder drives
 //! O101 expr-folding, every disagreement with real C Tcl is a **miscompile**,
 //! so each expected value below is pinned to `tclsh8.6`/`tclsh9.0`
 //! (`scripts/dev/tclsh_check.sh 'expr {<expr>}'`) and the value is cited
@@ -57,14 +57,13 @@
 // would mis-flag them, so it is disabled for this expression-folding port.
 #![allow(clippy::approx_constant)]
 
-use tcl_compiler::expr_parser::parse_expr;
-use tcl_compiler::tcl_expr_eval::{
-    FoldPolicy, analyse_tcl_expr_with_resolved_math_bindings, eval_tcl_expr,
-    eval_tcl_expr_in_dialect, leading_zero_is_octal,
+use tcl_expr::expr::parser::parse_expr;
+use tcl_values::expr::{
+    Env, EnvValue, FoldPolicy, TclValue, analyse_tcl_expr_with_resolved_math_bindings,
+    eval_tcl_expr, eval_tcl_expr_in_dialect, format_tcl_value, leading_zero_is_octal,
 };
-use tcl_compiler::{Env, EnvValue, TclValue, format_tcl_value};
 
-// Helpers, mirroring `src/tcl_expr_eval.rs`'s `#[cfg(test)] mod tests`.
+// Helpers, mirroring `tcl-values`' `expr` unit tests.
 
 /// Fold a default-dialect expression over an empty environment.
 fn eval_str(expr: &str) -> Option<TclValue> {
@@ -107,7 +106,6 @@ fn value_env(expr: &str, env: &Env, dialect: &str) -> Option<TclValue> {
         env,
         FoldPolicy::for_profile(leading_zero_is_octal(profile), Some(profile)),
         &|_, _| None,
-        None,
     )
     .map(|evaluation| evaluation.value)
 }

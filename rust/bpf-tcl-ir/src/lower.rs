@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Typed lowering: a Tcl front-end CFG ([`tcl_compiler::cfg::Function`]) → typed
+//! Typed lowering: a Tcl front-end CFG ([`tcl_binding::command_binding::cfg::Function`]) → typed
 //! [`BpfProgram`], rejecting anything outside the DSL subset with span-anchored
 //! diagnostics. This is where "typed Tcl, not dynamic Tcl" is *enforced*.
 //!
@@ -29,8 +29,10 @@
 
 use std::collections::HashMap;
 
-use tcl_compiler::cfg::{Block as CfgBlock, Function, Terminator};
-use tcl_compiler::{BinOp, ExprNode, Statement, UnaryOp, parse_expr};
+use tcl_binding::command_binding::cfg::{Block as CfgBlock, Function, Terminator};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_expr::ast::{BinOp, ExprNode, UnaryOp};
+use tcl_expr::expr::parser::parse_expr;
 use tcl_lexer::{LexerConfig, Span};
 use tcl_registry::Traits;
 use tcl_registry::bpf_op::{
@@ -1166,7 +1168,7 @@ fn framework_in_handler_message(cmd: &str, decl: BpfDeclKind) -> String {
 
 /// The primary span of any statement variant.
 fn statement_span(s: &Statement) -> Span {
-    use Statement::{
+    use tcl_ir::Statement::{
         AssignConst, AssignExpr, AssignValue, Barrier, Block, Call, Catch, ExprEval, For, Foreach,
         If, Incr, NativeCall, Return, Switch, Try, UpFrame, While,
     };
@@ -1449,7 +1451,7 @@ mod tests {
             let exit = func.intern_block(format!("exit_{index}"));
             func.loop_nodes.insert(
                 exit,
-                tcl_compiler::cfg::LoopNode {
+                tcl_binding::command_binding::cfg::LoopNode {
                     executed_source: None,
                     entry_block: entry,
                     start: entry,

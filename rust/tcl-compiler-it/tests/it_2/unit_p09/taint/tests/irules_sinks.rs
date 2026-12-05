@@ -23,14 +23,14 @@ use super::*;
 // IRULE3001–3004 sink classifier + end-to-end detection
 
 fn irules_warnings_for(source: &str) -> Vec<TaintWarning> {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     let mut registry = CommandRegistry::build_default();
     registry.load_surface(SurfaceLayer::Core(Family::F5Irules, ""));
     let profile = tcl_dialect::DialectProfile::irules();
     let registry = registry.project_for_profile(profile);
-    let cu = CompilationUnit::build_for_profile(source, &registry, false, profile)
-        .with_interprocedural(&registry, Some(profile));
-    tcl_compiler::taint::find_taint_warnings_for_cu(&cu, &registry, Some(profile))
+    let cu = CompilationUnit::build_for_profile(source, registry.facts(), false, profile)
+        .with_interprocedural(registry.facts(), Some(profile));
+    tcl_unit::taint::find_taint_warnings_for_cu(&cu, registry.facts(), Some(profile))
 }
 
 #[test]
@@ -110,14 +110,14 @@ fn irule3004_fires_on_tainted_redirect() {
 
 #[test]
 fn irule_sinks_do_not_fire_without_dialect() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     // Without `with_interprocedural(Some(tcl_dialect::DialectProfile::irules()))`, no dialect
     // is active, and HTTP commands aren't sinks.
     let cu = CompilationUnit::build_for(
         "set u [HTTP::uri]\nHTTP::respond 200 content $u",
-        &registry,
+        registry.facts(),
         false,
     );
     let fu = cu.function("::top").unwrap();
@@ -126,7 +126,7 @@ fn irule_sinks_do_not_fire_without_dialect() {
         &fu.ssa,
         &fu.taints,
         &fu.sccp.executable_blocks,
-        &registry,
+        registry.facts(),
         None,
         &HashSet::new(),
     );

@@ -23,7 +23,7 @@
 
 use std::str::FromStr;
 
-use tcl_lsp_core::diagnostic_policy::truth_table::{
+use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{
     ActionView, Observed, ObservedState, ROWS, Row, Surface, check, offered,
 };
 use tower_lsp_server::LanguageServer;
@@ -55,6 +55,7 @@ async fn backend_holding(row: &Row, layers: &PolicyLayers) -> (Backend, Uri, Str
     let mut doc = DocumentState::new(text.clone(), row.dialect.to_owned());
     doc.decode_report = decode;
     backend
+        .session
         .documents
         .lock("truth-table")
         .await

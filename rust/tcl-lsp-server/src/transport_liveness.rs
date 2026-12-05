@@ -29,7 +29,7 @@
 //! ordinary request-handler futures at a time, while every JSON-RPC
 //! notification bypasses that limit. A notification is protocol progress or
 //! state, not work a later request may overtake: in particular, a queued
-//! `didChange` must be polled soon enough to draw its [`crate::EditOrder`]
+//! `didChange` must be polled soon enough to draw its [`tcl_lsp_session::edit_order::EditOrder`]
 //! ticket before a following read snapshots that barrier. Input routing is
 //! effectively unbounded, while ordinary request work retains the upstream
 //! default concurrency.
@@ -39,91 +39,11 @@ use std::pin::Pin;
 use std::sync::Arc;
 use std::task::{Context, Poll};
 
+pub(crate) use tcl_lsp_session::request_admission::await_outside_request_admission;
+use tcl_lsp_session::request_admission::run_with_request_admission;
 use tokio::sync::Semaphore;
 use tower::Service;
 use tower_lsp_server::jsonrpc::Request;
-
-#[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
-tokio::task_local! {
-    static REQUEST_ADMISSION: std::cell::RefCell<Option<RequestAdmission>>;
-}
-
-#[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
-struct RequestAdmission {
-    permits: Arc<Semaphore>,
-    permit: Option<tokio::sync::OwnedSemaphorePermit>,
-}
-
-/// Await a dependency that does not consume request work capacity.
-///
-/// A same-document publication wait can otherwise occupy every ordinary
-/// request permit and stop an unrelated request from starting. The caller
-/// gives its permit back while parked and reacquires one before resuming its
-/// handler. Calls outside the production admission scope behave like a plain
-/// await, which keeps direct backend tests and notification handlers simple.
-#[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
-pub(crate) async fn await_outside_request_admission<F: Future>(future: F) -> F::Output {
-    let admission = REQUEST_ADMISSION
-        .try_with(|state| {
-            let mut state = state.borrow_mut();
-            state.as_mut().and_then(|state| {
-                let permit = state.permit.take()?;
-                let permits = Arc::clone(&state.permits);
-                drop(permit);
-                Some(permits)
-            })
-        })
-        .ok()
-        .flatten();
-    let output = future.await;
-    if let Some(permits) = admission {
-        let permit = permits
-            .acquire_owned()
-            .await
-            .expect("handler semaphore is owned by the queued futures");
-        REQUEST_ADMISSION.with(|state| {
-            state
-                .borrow_mut()
-                .as_mut()
-                .expect("request admission remains scoped to the handler")
-                .permit = Some(permit);
-        });
-    }
-    output
-}
-
-#[cfg(all(target_family = "wasm", target_os = "unknown"))]
-pub(crate) async fn await_outside_request_admission<F: Future>(future: F) -> F::Output {
-    future.await
-}
-
-#[cfg(not(all(target_family = "wasm", target_os = "unknown")))]
-async fn run_with_request_admission<F: Future>(
-    permits: Arc<Semaphore>,
-    permit: tokio::sync::OwnedSemaphorePermit,
-    future: F,
-) -> F::Output {
-    REQUEST_ADMISSION
-        .scope(
-            std::cell::RefCell::new(Some(RequestAdmission {
-                permits,
-                permit: Some(permit),
-            })),
-            future,
-        )
-        .await
-}
-
-#[cfg(all(target_family = "wasm", target_os = "unknown"))]
-async fn run_with_request_admission<F: Future>(
-    _permits: Arc<Semaphore>,
-    _permit: tokio::sync::OwnedSemaphorePermit,
-    future: F,
-) -> F::Output {
-    // The browser driver owns its request queue and does not use this native
-    // transport wrapper. Keep the shared server library runtime-free here.
-    future.await
-}
 
 /// Makes `buffer_unordered` absorb every queued future rather than waiting for
 /// a handler to complete before it reads another item from the input queue.
@@ -154,7 +74,7 @@ pub const DEFAULT_HANDLER_CONCURRENCY: usize = 4;
 /// This intentionally permits an unbounded burst of notification futures, just
 /// as the surrounding transport intentionally keeps an unbounded pending set
 /// so stdin cannot wedge. The local editor is the only producer. Document-sync
-/// mutations serialise through [`crate::EditOrder`]; other notification paths
+/// mutations serialise through [`tcl_lsp_session::edit_order::EditOrder`]; other notification paths
 /// must coalesce or bound their own expensive follow-on work rather than relying
 /// on this transport admission limit.
 #[derive(Debug)]
@@ -397,8 +317,8 @@ mod tests {
 
         let backend = Arc::new(crate::tests::test_backend());
         let uri = "file:///barrier.tcl".parse().unwrap();
-        let ticket = backend.edit_order.take_ticket("didChange", &uri);
-        let turn = backend.edit_order.wait_turn(ticket).await;
+        let ticket = backend.session.edit_order.take_ticket("didChange", &uri);
+        let turn = backend.session.edit_order.wait_turn(ticket).await;
         let started = Arc::new(Semaphore::new(0));
         let mut service = DeferredConcurrency::new(
             BarrierService {
@@ -462,7 +382,8 @@ mod tests {
         }
 
         let backend = Arc::new(crate::tests::test_backend());
-        *backend.workspace_folders.lock().await = vec!["file:///workspace".parse().unwrap()];
+        *backend.session.workspace.workspace_folders.lock().await =
+            vec!["file:///workspace".parse().unwrap()];
         let started = Arc::new(Semaphore::new(0));
         let mut service = DeferredConcurrency::new(
             ScanService {
@@ -491,7 +412,11 @@ mod tests {
         let cancelled = waiters.pop().unwrap();
         cancelled.abort();
         assert!(cancelled.await.unwrap_err().is_cancelled());
-        backend.workspace_scan_ready.mark_complete();
+        backend
+            .session
+            .workspace
+            .workspace_scan_ready
+            .mark_complete();
         for waiter in waiters {
             tokio::time::timeout(Duration::from_secs(5), waiter)
                 .await

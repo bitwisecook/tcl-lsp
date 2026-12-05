@@ -18,6 +18,8 @@
 
 //! Tcl bundled library command specifications.
 
+mod reference_safe_helpers;
+
 #[path = "safe__interpaddtoaccesspath.rs"]
 mod safe_interpaddtoaccesspath;
 #[path = "safe__interpconfigure.rs"]
@@ -40,16 +42,16 @@ use tcl_registry::spec::CommandSpec;
 /// Return the command specifications for this surface.
 #[must_use]
 pub fn command_specs() -> Vec<CommandSpec> {
-    vec![
-        safe_interpaddtoaccesspath::spec(),
-        safe_interpconfigure::spec(),
-        safe_interpcreate::spec(),
-        safe_interpdelete::spec(),
-        safe_interpfindinaccesspath::spec(),
-        safe_interpinit::spec(),
-        safe_setlogcmd::spec(),
-        safe_setsyncmode::spec(),
-    ]
+    let mut specs = reference_safe_helpers::specs();
+    specs.push(safe_interpaddtoaccesspath::spec());
+    specs.push(safe_interpconfigure::spec());
+    specs.push(safe_interpcreate::spec());
+    specs.push(safe_interpdelete::spec());
+    specs.push(safe_interpfindinaccesspath::spec());
+    specs.push(safe_interpinit::spec());
+    specs.push(safe_setlogcmd::spec());
+    specs.push(safe_setsyncmode::spec());
+    specs
 }
 
 /// The bundled library surface.

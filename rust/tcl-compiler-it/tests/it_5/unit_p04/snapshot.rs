@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/snapshot.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/snapshot.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 
 #[test]
 fn restoring_an_empty_snapshot_withdraws_the_previous_temporal_world() {
@@ -29,12 +29,12 @@ fn restoring_an_empty_snapshot_withdraws_the_previous_temporal_world() {
     restored.analyse("proc decoy {} {}", "tcl9.0");
     assert_ne!(
         restored.head_identities,
-        tcl_compiler::realm::CommandBindingRealm::default()
+        tcl_binding::realm::CommandBindingRealm::default()
     );
     restored.restore(empty);
     assert_eq!(
         restored.head_identities,
-        tcl_compiler::realm::CommandBindingRealm::default()
+        tcl_binding::realm::CommandBindingRealm::default()
     );
     assert!(restored.result.retained_command_realm().is_none());
 }

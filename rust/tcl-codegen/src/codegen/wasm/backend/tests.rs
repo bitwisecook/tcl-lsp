@@ -21,12 +21,14 @@ use crate::codegen::wasm::backend::function_facts::function_facts;
 use crate::codegen::wasm::backend::imports::add_codegen_import;
 use crate::codegen::wasm::backend::imports::add_general_imports;
 use crate::codegen::wasm::native_emit;
-use tcl_compiler::command_binding::analyse_command_binding;
-use tcl_compiler::compilation_unit::FunctionUnit;
-use tcl_compiler::ir::Statement;
-use tcl_compiler::registry_invocation::RegistryInvocationResolution;
-use tcl_compiler::registry_invocation::resolve_command_tokens_with_metadata_context;
+use tcl_binding::command_binding::analyse_command_binding;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::native::resolve_command_tokens_with_metadata_context;
+use tcl_binding::registry_invocation::RegistryInvocationResolution;
 use tcl_lexer::Span;
+use tcl_registry::facts::FactView;
+use tcl_unit::compilation_unit::FunctionUnit;
 #[test]
 fn condition_argv_and_native_emitters_share_actual_abi_import_indices() {
     let mut module = WasmModule::new();
@@ -69,7 +71,7 @@ fn top_level_facts(source: &str) -> FunctionFacts {
     function_facts(
         &unit.top_level,
         &unit.ir_module,
-        context.commands(),
+        context.commands().facts(),
         &unit.command_mutations,
         true,
     )
@@ -106,16 +108,16 @@ fn native_source_unit_borrowed(
     profile: &'static tcl_dialect::DialectProfile,
 ) -> crate::test_support::RetainedNativeUnit {
     let (owner, captured) = crate::test_support::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(captured)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let unit = CompilationUnit::build_with_context_registry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -131,7 +133,7 @@ fn native_source_unit_borrowed(
 fn assignment_facts(
     function: &FunctionUnit,
     unit: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> FunctionFacts {
     function_facts(
         function,
@@ -145,7 +147,7 @@ fn assignment_facts(
 fn original_assignment_diagnostics(
     function: &FunctionUnit,
     unit: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> String {
     let metadata = function.invocation_metadata_context_for_module(registry, &unit.ir_module);
     let initial = procedure_shadow_obligations(&unit.ir_module, registry, true)
@@ -160,7 +162,7 @@ fn original_assignment_diagnostics(
             ) {
                 continue;
             }
-            let tokens = tcl_compiler::ir::CommandBindingSites::unanimous_statement_source_tokens(
+            let tokens = tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
                 &function.cfg.command_binding_sites,
                 statement,
             );
@@ -169,12 +171,12 @@ fn original_assignment_diagnostics(
                 tokens.is_some()
             ));
             if let Some(tokens) = tokens {
-                let target = tokens.source_binding.as_ref().and_then(|binding| {
+                let target = tokens.source_binding().and_then(|binding| {
                     binding
                         .proved_execution_target()
                         .map(|target| (&target.command, target.kind, target.registry_backed))
                 });
-                let handler = tokens.source_binding.as_ref().and_then(|binding| {
+                let handler = tokens.source_binding().and_then(|binding| {
                     binding
                         .proved_handler_target()
                         .map(|target| (&target.command, target.kind, target.registry_backed))
@@ -197,7 +199,7 @@ fn original_assignment_diagnostics(
                         tokens.argv_texts,
                         tokens.words_align_with_argv_text(),
                         bindings.binding_at(block, index, tokens.argv_texts.first().map_or("", String::as_str)),
-                        tcl_compiler::registry_invocation::effective_command_words(tokens),
+                        tcl_binding::registry_invocation::effective_command_words(tokens),
                     ));
             }
         }
@@ -212,7 +214,9 @@ fn only_decline(facts: &FunctionFacts) -> WasmLeafInvokeDecline {
 }
 
 /// The `proc` statement inside `unit`, with the tokens the front end kept.
-fn proc_statement_tokens(unit: &FunctionUnit) -> Vec<(Span, &tcl_compiler::ir::CommandTokens)> {
+fn proc_statement_tokens(
+    unit: &FunctionUnit,
+) -> Vec<(Span, &tcl_binding::command_binding::ir::CommandTokens)> {
     let mut found = Vec::new();
     for block in unit.cfg.reverse_postorder() {
         let Some(cfg_block) = unit.cfg.blocks.get(&block) else {

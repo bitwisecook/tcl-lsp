@@ -76,7 +76,7 @@ pub fn license_banner(line_comment: &str) -> String {
 
 /// Whether `attribute` gates its item to test code: `#[cfg(test)]`, or
 /// `#[cfg(feature = "test-support")]`, under which a crate keeps the bodies
-/// of tests that another crate runs (`tcl-compiler-it` runs `tcl-compiler`'s
+/// of tests that another crate runs (`tcl-compiler-it` runs `tcl-unit`'s
 /// tests that need `tcl-spectcl`).
 pub fn is_test_gate(attribute: &str) -> bool {
     let attribute = attribute.trim_start();
@@ -310,9 +310,30 @@ pub fn is_safe_command_name(name: &str) -> bool {
 /// that drift.
 pub const ANALYSIS_TIER_ROOTS: &[&str] = &[
     "rust/tcl-source/src",
-    "rust/tcl-compiler/src",
+    "rust/tcl-source-store/src",
+    "rust/tcl-unit/src",
+    "rust/tcl-diagnostics/src",
+    "rust/tcl-ir/src",
+    "rust/tcl-binding/src",
+    "rust/tcl-lowering/src",
+    "rust/tcl-analysis/src",
+    "rust/tcl-native-plan/src",
+    "rust/tcl-optimiser/src",
     "rust/tcl-codegen/src",
-    "rust/tcl-lsp-core/src",
+    "rust/tcl-compile/src",
+    "rust/tcl-ide-model/src",
+    "rust/tcl-ide-names/src",
+    "rust/tcl-ide-diagnostics/src",
+    "rust/tcl-ide-workspace/src",
+    "rust/tcl-ide-symbols/src",
+    "rust/tcl-ide-format/src",
+    "rust/tcl-ide-nav/src",
+    "rust/tcl-ide-assist/src",
+    "rust/tcl-ide-tokens/src",
+    "rust/tcl-ide-views/src",
+    "rust/tcl-ide-edit/src",
+    "rust/tcl-ide-f5/src",
+    "rust/tcl-ide-sslictcl/src",
     "rust/tcl-mcp/src",
     "rust/tcl-cli/src",
     "rust/tcl-diagram/src",

@@ -17,23 +17,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use self::src_scope::*;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 mod src_scope {
     pub use std::collections::{HashMap, HashSet};
-    pub use tcl_compiler::cfg::Terminator;
+    pub use tcl_binding::command_binding::cfg::Terminator;
 
-    pub use tcl_compiler::ir::ProcedureId;
+    pub use tcl_binding::command_binding::ir::ProcedureId;
 
-    pub use tcl_compiler::taint::TaintLattice;
-    pub use tcl_compiler::taint_interproc::*;
+    pub use tcl_unit::taint::TaintLattice;
+    pub use tcl_unit::taint_interproc::*;
 }
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
-fn warnings(src: &str) -> Vec<tcl_compiler::taint::TaintWarning> {
+fn warnings(src: &str) -> Vec<tcl_unit::taint::TaintWarning> {
     let reg = CommandRegistry::build_default();
-    let cu = CompilationUnit::build_for(src, &reg, false).with_interprocedural(&reg, None);
-    tcl_compiler::taint::find_taint_warnings_for_cu(&cu, &reg, None)
+    let cu =
+        CompilationUnit::build_for(src, reg.facts(), false).with_interprocedural(reg.facts(), None);
+    tcl_unit::taint::find_taint_warnings_for_cu(&cu, reg.facts(), None)
 }
 
 #[test]
@@ -43,7 +45,7 @@ fn dynamic_original_head_retains_all_actual_summary_dependencies() {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = context.commands().profile().unwrap();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
@@ -52,8 +54,8 @@ fn dynamic_original_head_retains_all_actual_summary_dependencies() {
     let source = "proc target {} {return VALUE}\nproc other {} {return OTHER}\nproc caller {command x} {$command $x}\n";
     let cu = CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -63,7 +65,7 @@ fn dynamic_original_head_retains_all_actual_summary_dependencies() {
         None,
         &input,
     );
-    assert!(cu.ir_module.source_entry.native_entry.is_none());
+    assert!(cu.ir_module.source_entry().native_entry.is_none());
     let known = cu
         .ir_module
         .original_source_procedure_bodies()
@@ -87,7 +89,7 @@ fn dynamic_original_head_retains_all_actual_summary_dependencies() {
                 })
             })
     );
-    let actual = resolved_callees(&cu, Some(caller), &known, context.commands())
+    let actual = resolved_callees(&cu, Some(caller), &known, context.commands().facts())
         .into_iter()
         .collect::<HashSet<_>>();
     assert_eq!(actual, known);
@@ -191,9 +193,32 @@ fn cross_proc_entry_taint_into_sink_warns() {
 #[test]
 fn clean_argument_into_proc_does_not_warn() {
     crate::install_surfaces();
-    // A clean (literal) argument flowing into the same proc must NOT warn.
+    // A clean (literal) argument flowing into the same proc must NOT warn,
+    // with or without a release profile; a tainted one must.
     let src = "proc s {v} { eval $v }\ns hello\n";
-    assert_eq!(warnings(src), [] as [tcl_compiler::taint::TaintWarning; 0]);
+    assert_eq!(warnings(src), [] as [tcl_unit::taint::TaintWarning; 0]);
+    let tainted = "proc s {v} { eval $v }\ns [gets stdin]\n";
+    for release in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        assert_eq!(
+            versioned_warnings(src, release),
+            [] as [tcl_unit::taint::TaintWarning; 0],
+            "{release}"
+        );
+        assert!(
+            versioned_warnings(tainted, release)
+                .iter()
+                .any(|finding| finding.code == DiagCode::T100 && finding.variable == "v"),
+            "{release}"
+        );
+    }
+}
+
+fn versioned_warnings(src: &str, release: &str) -> Vec<tcl_unit::taint::TaintWarning> {
+    let registry = tcl_registry::model::ingress::static_context_for(release).commands();
+    let profile = tcl_registry::model::ingress::resolve_environment(release).analyser_profile();
+    let cu = CompilationUnit::build_for_dialect(src, registry.facts(), false, release)
+        .with_interprocedural(registry.facts(), Some(profile));
+    tcl_unit::taint::find_taint_warnings_for_cu(&cu, registry.facts(), Some(profile))
 }
 
 #[test]
@@ -248,7 +273,7 @@ fn original_return_lookup_without_a_target_cannot_supply_a_clean_summary() {
     let summary = infer_proc_summary(
         &cu,
         body,
-        context.commands(),
+        context.commands().facts(),
         cu.interproc.as_ref(),
         None,
         &HashSet::from([body]),
@@ -270,7 +295,7 @@ fn source_summary_reborrows_formals_from_its_actual_module_body() {
     let summary = infer_proc_summary(
         &cu,
         body,
-        registry,
+        registry.facts(),
         cu.interproc.as_ref(),
         None,
         &HashSet::from([body]),
@@ -282,7 +307,7 @@ fn source_summary_reborrows_formals_from_its_actual_module_body() {
         .clone()
         .expect("the exact retained source procedure supplies its selected ParamList");
     assert_eq!(formals.len(), 2);
-    let tcl_compiler::signature_scan::formal_parameters::SourceProcedureFormalTopology::Logical(
+    let tcl_binding::signature_scan::formal_parameters::SourceProcedureFormalTopology::Logical(
         logical,
     ) = &formals
     else {
@@ -314,9 +339,10 @@ fn self_recursive_proc_taint_summary_converges() {
     // change is what lets the fixpoint settle and the guard hold.
     let reg = CommandRegistry::build_default();
     let src = "proc fib {n} {\n    if {$n < 2} { return $n }\n    return [expr {[fib [expr {$n - 1}]] + [fib [expr {$n - 2}]]}]\n}\nputs \"fib(10) = [fib 10]\"\n";
-    let cu = CompilationUnit::build_for(src, &reg, false).with_interprocedural(&reg, None);
+    let cu =
+        CompilationUnit::build_for(src, reg.facts(), false).with_interprocedural(reg.facts(), None);
     // Exercises `converge_summaries_with` and its debug fixpoint guard.
-    let _ = solve_interprocedural_taints(&cu, &reg, None);
+    let _ = solve_interprocedural_taints(&cu, reg.facts(), None);
     // The full taint pass over the same source must also complete cleanly.
     let _ = warnings(src);
 }
@@ -335,12 +361,20 @@ fn summaries_for_unit(
 ) -> HashMap<ProcedureId, ProcTaintSummary> {
     converge_summaries_with(
         cu,
-        registry,
+        registry.facts(),
         cu.interproc.as_ref(),
         None,
         &mut |unit, id, interproc, known, summaries| {
-            infer_proc_summary(unit, id, registry, interproc, None, known, summaries)
-                .expect("actual fixture body")
+            infer_proc_summary(
+                unit,
+                id,
+                registry.facts(),
+                interproc,
+                None,
+                known,
+                summaries,
+            )
+            .expect("actual fixture body")
         },
     )
 }
@@ -360,7 +394,7 @@ fn command_subst_callees_with_config(
     }
     let _ = writeln!(source, "proc {caller} {{}} {{{body}}}");
     let registry = CommandRegistry::build_default();
-    let cu = CompilationUnit::build_for_with_config(&source, &registry, false, config);
+    let cu = CompilationUnit::build_for_with_config(&source, registry.facts(), false, config);
     let known_ids: HashSet<_> = known
         .iter()
         .filter_map(|name| {
@@ -376,7 +410,7 @@ fn command_subst_callees_with_config(
         "every dependency fixture retains its actual declaration"
     );
     let ids = if let Some((id, _)) = cu.ir_module.procedures.unique_display(caller) {
-        command_subst_callees(&cu, *id, &known_ids, &registry)
+        command_subst_callees(&cu, *id, &known_ids, registry.facts())
     } else {
         known_ids.iter().copied().collect()
     };
@@ -399,7 +433,8 @@ fn command_subst_callees_with_config(
 /// can compare summaries rather than only the diagnostics they produce.
 fn summaries_for(src: &str) -> HashMap<String, ProcTaintSummary> {
     let reg = CommandRegistry::build_default();
-    let cu = CompilationUnit::build_for(src, &reg, false).with_interprocedural(&reg, None);
+    let cu =
+        CompilationUnit::build_for(src, reg.facts(), false).with_interprocedural(reg.facts(), None);
     let mut shown = HashMap::new();
     for (id, summary) in summaries_for_unit(&cu, &reg) {
         let body = cu
@@ -419,9 +454,9 @@ fn summaries_for(src: &str) -> HashMap<String, ProcTaintSummary> {
 fn opaque_native_call_cannot_produce_a_clean_constant_return_summary() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let mut unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let mut unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc p {value} {return LITERAL}",
-        registry,
+        registry.facts(),
         false,
     );
     let id = fixture_body(&unit, "::p");
@@ -432,11 +467,13 @@ fn opaque_native_call_cannot_produce_a_clean_constant_return_summary() {
         .get_mut(&function.cfg.entry)
         .unwrap()
         .statements
-        .push(tcl_compiler::ir::native_call_for_test(b"opaque \xff"));
+        .push(tcl_binding::command_binding::ir::native_call_for_test(
+            b"opaque \xff",
+        ));
     let summary = infer_proc_summary(
         &unit,
         id,
-        registry,
+        registry.facts(),
         None,
         registry.profile(),
         &HashSet::from([id]),

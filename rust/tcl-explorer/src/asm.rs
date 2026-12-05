@@ -46,9 +46,9 @@ use std::collections::HashMap;
 
 use serde_json::{Value, json};
 
+use tcl_binding::command_binding::ir::Module;
 use tcl_codegen::codegen::format::{format_function_asm, instruction_operand_text};
 use tcl_codegen::codegen::{FunctionAsm, Op, Operand, codegen_module_with_command_mutations};
-use tcl_compiler::ir::Module;
 use tcl_lexer::LineIndex;
 // The pack-carrying registry, not the plain one: since the EDA vendor
 // libraries became `.tclspec` loadables they exist nowhere else, so an
@@ -73,15 +73,15 @@ pub fn serialise_asm(result: &ExplorerResult, li: &LineIndex, source: &str) -> V
     // all-exit-switch terminators, opaque-switch loop-jump edges,
     // guaranteed-iteration loop rotation) that must not reach codegen.  Rebuild
     // a `faithful_exceptions`-off CFG from the same IR for the disassembly view.
-    let codegen_cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(
+    let codegen_cfg = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(
         &result.unit.ir_module,
         false,
-        registry,
+        registry.facts(),
     );
     let Ok(module) = codegen_module_with_command_mutations(
         &codegen_cfg,
         &result.unit.ir_module,
-        registry,
+        registry.facts(),
         &result.unit.command_mutations,
     ) else {
         return Value::Null;

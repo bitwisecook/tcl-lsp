@@ -73,7 +73,7 @@ pub(super) mod irules_checks {
             ds,
             [] as [(
                 std::string::String,
-                tcl_compiler::analyser::Severity,
+                tcl_diagnostics::analyser::Severity,
                 std::vec::Vec<std::string::String>
             ); 0]
         );

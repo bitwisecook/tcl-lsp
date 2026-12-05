@@ -24,8 +24,8 @@
 //! `tcl_spectcl::core_surfaces::JIM` with the shipped list, so they run here
 //! rather than beside the analyser.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 
 /// The diagnostics a document draws on the head `word`: its code and message.
 fn on_head(dialect: &str, word: &str, body: &str) -> Vec<(DiagCode, String)> {

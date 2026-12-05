@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/class_lattice.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/class_lattice.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::class_lattice::{
+use tcl_diagnostics::analyser::class_lattice::{
     AblationConfig, DispatchVerdict, NsContext, SiteReport, analyse_dispatch,
 };
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// The dispatch verdicts for `src`'s `$obj method` sites against the file's
 /// own class index, as `tcl-compiler-it`'s `mro_lattice_adversarial` does.
@@ -31,10 +31,11 @@ fn resolve(src: &str) -> Vec<SiteReport> {
     let reg = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let mut a = Analyser::new();
     let result = a.analyse(src, "tcl8.6");
-    let cu = CompilationUnit::build_for_dialect(src, reg, false, "tcl8.6").with_interprocedural(
-        reg,
-        Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
-    );
+    let cu = CompilationUnit::build_for_dialect(src, reg.facts(), false, "tcl8.6")
+        .with_interprocedural(
+            reg.facts(),
+            Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
+        );
     let ns = NsContext::from_result(&result);
     analyse_dispatch(
         &cu,

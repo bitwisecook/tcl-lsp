@@ -1075,6 +1075,31 @@ fn clientssl_clienthello_omits_persist_helper_profile() {
 }
 
 #[test]
+fn irules_object_tokens_agree_in_full_and_range_requests() {
+    let mut lsp = Lsp::irules();
+    let uri = open_irule(
+        &mut lsp,
+        "when HTTP_REQUEST {\n    pool /Common/web_pool\n}\n",
+    );
+    let legend =
+        lsp.initialize_result()["capabilities"]["semanticTokensProvider"]["legend"]["tokenTypes"]
+            .as_array()
+            .unwrap();
+    let object = i64::try_from(legend.iter().position(|kind| kind == "object").unwrap()).unwrap();
+    let objects = |result: &Value| {
+        decode_semantic_tokens(result)
+            .into_iter()
+            .filter(|token| token.ttype == object)
+            .map(|token| (token.line, token.char, token.length))
+            .collect::<Vec<_>>()
+    };
+    let full = lsp.semantic_tokens_settled(&uri);
+    let range = lsp.semantic_tokens_range_settled(&uri, (1, 0), (2, 0));
+    assert_eq!(objects(&full), [(1, 9, 16)]);
+    assert_eq!(objects(&range), objects(&full));
+}
+
+#[test]
 fn comment_with_namespace_qualifiers_stays_one_comment() {
     let source = "# TCP::collect / TCP::payload / TCP::release\n";
     let mut lsp = Lsp::irules();
@@ -1370,7 +1395,7 @@ fn recollect_inside_http_data_event_reports_irule1007_end_to_end() {
 /// opaque expression the fold cannot evaluate, so I230 would not fire here
 /// even with the iRules dialect selected.
 /// The plain-Tcl control (the same text must draw no I230, only W003) lives in
-/// `tcl-compiler`'s `dialect_threading` suite: this server is iRules-dedicated,
+/// `tcl-unit`'s `dialect_threading` suite: this server is iRules-dedicated,
 /// so opening a plain Tcl document on it would switch its dialect.
 #[test]
 fn i230_fires_on_irules_word_operator_condition() {

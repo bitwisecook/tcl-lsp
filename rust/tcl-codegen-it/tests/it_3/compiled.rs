@@ -20,7 +20,7 @@
 //! that observe codegen through what it compiles.
 
 use tcl_bytecode::{FunctionAsm, ModuleAsm, Op};
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_runtime_api::{CommandEvaluation, CompileService, ScriptCompileTarget};
 
 fn profile(name: &str) -> &'static tcl_dialect::DialectProfile {

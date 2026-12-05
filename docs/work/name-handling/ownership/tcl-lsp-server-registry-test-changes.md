@@ -29,7 +29,7 @@ Deleted and publicly rewritten:
 - `publish_closed_is_noop_for_open_document` — removed direct sentinel result-ID/cache assertion for an internal race where a closed publish meets an open document. There is no public request to trigger this exact internal timing.
 - `reschedule_closed_file_diagnostics_clears_badge_when_master_off` — replaced by `turning_diagnostics_off_clears_a_closed_file_badge`, which toggles the diagnostics master setting over LSP and checks the subsequent closed-file `publishDiagnostics` notification is empty.
 
-Retained registry-free tests: `closed_diag_badge_cache_is_capped`, `closed_diag_badge_cap_spares_reopened_documents`, and `superseded_closed_run_does_not_publish`.
+`closed_diag_badge_cache_is_capped` and `closed_diag_badge_cap_spares_reopened_documents` exercise the public badge API in `rust/tcl-lsp-diagnostics/tests/closed_badges.rs`. `superseded_closed_run_does_not_publish` remains in the server and checks the delivery acknowledgement.
 
 ## `src/tests/diagnostics/publication.rs`
 
@@ -64,7 +64,7 @@ All four tests were surveyed registry readers; the file and private harness were
 - `the_pass_count_follows_the_profile_in_force`: exact private pass-count behavior and O126/O100 relationship; not retained because pass counts are implementation detail and not exposed by the public command result.
 - `xc_translate_document_uses_the_current_open_document`: current document source metadata, translation parity to standalone source, and stale version unavailable; public test preserves all three through executeCommand.
 
-Removed source test modules: `document_views.rs`, `fix_all.rs`, and `xc_translate.rs` (each contained only the moved test(s)). `catalogue_queries.rs` retains the four registry-independent tests; `source_transforms.rs` retains both registry-independent unminify tests.
+Removed source test modules: `document_views.rs`, `fix_all.rs`, and `xc_translate.rs` (each contained only the moved test(s)). `catalogue_queries.rs` retains the four registry-independent tests. Both registry-independent unminify tests live in `rust/tcl-lsp-commands/tests/source_transforms.rs`.
 
 ## conditional currency
 
@@ -1037,7 +1037,7 @@ A subsequent fallback-disabled generic server run reported no missing-surface pa
 
 A later full run again completed 44 integration binaries with 239 passes and 38 failures. Compared with the previous run, 36 failing names matched, two previous failures passed, and two previously passing tests failed: `a_pack_declared_configuration_member_declares_no_method` and `watched_create_does_not_replace_a_live_buffer_with_disk_text`. The workspace-path test now waits for watched deletion and recreation to withdraw and restore its live-buffer symbol; its four-test target passed. Pack isolation experiments did not preserve the configuration control and were discarded; that intermittent failure remains unresolved. The full suite has not been rerun after the workspace-path fixture change.
 
-The pack configuration failure also reproduced in a focused experiment using a unique single-definer pack: the outline contained `Dog` and a `greet` method for a member whose effect was `configuration`. Source review points to `tcl-compiler/src/analyser/original_members.rs` routing an unhandled member to `ordinary_member`, which records method metadata from Name and Body roles; the server projects that metadata into document symbols. The experiment changed only fixture identities and was discarded. The compiler-side cause requires confirmation and belongs to the separately owned compiler migration. The existing pack-loaded check can also precede completed overlay installation, so an earlier empty outline is not proof that configuration members were handled correctly.
+The pack configuration failure also reproduced in a focused experiment using a unique single-definer pack: the outline contained `Dog` and a `greet` method for a member whose effect was `configuration`. Source review points to `tcl-diagnostics/src/analyser/original_members.rs` routing an unhandled member to `ordinary_member`, which records method metadata from Name and Body roles; the server projects that metadata into document symbols. The experiment changed only fixture identities and was discarded. The compiler-side cause requires confirmation and belongs to the separately owned compiler migration. The existing pack-loaded check can also precede completed overlay installation, so an earlier empty outline is not proof that configuration members were handled correctly.
 
 Follow-up routing verification added the two empty core/server integration-crate library harnesses required by the binary shard runner and updated moved heavy and smoke target IDs. The shard metadata proof and LSP/Python path contract tests passed. The full smoke ownership check first failed in its proc-macro self-test; the ownership-only listing then reported stale codegen and VM entries outside this migration's assigned scope. Heavy binary IDs and the core test names were checked against the shard manifest and cached test listings; a full nextest listing comparison was not run because nextest was unavailable.
 

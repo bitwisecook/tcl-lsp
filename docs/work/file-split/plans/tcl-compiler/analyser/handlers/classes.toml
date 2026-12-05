@@ -5,7 +5,7 @@
 # `definition_grammar` and the shared statement readers
 # (`retained_static_source_context`, `direct_statements_in_span`,
 # `statements_in_span`, `collect_script_blocks`).
-file = "rust/tcl-compiler/src/analyser/handlers/classes.rs"
+file = "rust/tcl-diagnostics/src/analyser/handlers/classes.rs"
 
 [[module]]
 name = "object_definitions"

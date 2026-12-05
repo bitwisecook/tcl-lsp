@@ -601,8 +601,10 @@ impl Interp {
             self.no_such_variable(root, selected.capture.element.as_deref());
         }
         let empty =
-            tcl_registry::native_instruction_plan::native_list_append_empty_publication(protocol)
-                .ok_or_else(|| {
+            tcl_native_model::native_instruction_plan::native_list_append_empty_publication(
+                protocol,
+            )
+            .ok_or_else(|| {
                 self.report_cmd_error(
                     original.refuse(unavailable("native List append instruction")),
                 )

@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/conditional_source/region/closed_publication.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/conditional_source/region/closed_publication.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 
 fn with_cut(
     source: &str,
@@ -30,11 +30,10 @@ fn with_cut(
 ) {
     let prefix = Analyser::new().analyse(source, "tcl8.6");
     let offset = u32::try_from(source.find("source child").unwrap()).unwrap();
-    let load =
-        tcl_compiler::registry_invocation::source_structure::original_project_source_load_at(
-            source, &prefix, offset,
-        )
-        .unwrap();
+    let load = tcl_binding::registry_invocation::source_structure::original_project_source_load_at(
+        source, &prefix, offset,
+    )
+    .unwrap();
     let point = load.source_point_entry(&prefix).unwrap();
     let child = Analyser::new()
         .analyse_with_source_point_entry(child_source, "tcl8.6", &point)
@@ -130,11 +129,10 @@ fn direct_source_procedure_calls_do_not_gain_a_closed_cut() {
     let source = "source child.tcl; helper";
     let child_source = "proc helper {} {return VALUE}; helper";
     let prefix = Analyser::new().analyse(source, "tcl8.6");
-    let load =
-        tcl_compiler::registry_invocation::source_structure::original_project_source_load_at(
-            source, &prefix, 0,
-        )
-        .unwrap();
+    let load = tcl_binding::registry_invocation::source_structure::original_project_source_load_at(
+        source, &prefix, 0,
+    )
+    .unwrap();
     let point = load.source_point_entry(&prefix).unwrap();
     let child = Analyser::new()
         .analyse_with_source_point_entry(child_source, "tcl8.6", &point)

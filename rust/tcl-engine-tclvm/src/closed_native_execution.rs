@@ -24,8 +24,8 @@ use std::io::{self, Write};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::optimiser::closed_consumer::{
+use tcl_compile::compile_service::BytecodeCompileService;
+use tcl_optimiser::closed_consumer::{
     ClosedSourcePlan, MAX_CLOSED_OUTPUT_BYTES, MIN_CLOSED_STACK_BYTES, optimise_closed_source,
     prepare_closed_source,
 };
@@ -122,12 +122,12 @@ fn execute_worker(
                 tcl_runtime_api::diagnostic_output::note_closed_native_refusal(5, 0, 0);
             })?;
     let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let plan = prepare_closed_source(source, &registry, profile)?;
+    let plan = prepare_closed_source(source, registry.facts(), profile)?;
     let output = {
         let backend = PrivateBackend::new(&plan, &registry, profile)?;
         let owner = ClosedNativeConsumerOwner::new(backend)?;
         let scope = owner.scope()?;
-        let rewrite = optimise_closed_source(&plan, &registry, &scope)?;
+        let rewrite = optimise_closed_source(&plan, registry.facts(), &scope)?;
         owner.execute(rewrite)?
     };
     // The scope and kernel's retained entry metadata have also retired here.
@@ -229,7 +229,7 @@ impl ClosedNativeBackend for PrivateBackend<'_> {
             !sinks.refused && sinks.stdout.is_empty() && sinks.stderr.is_empty()
         };
         if !tcl_registry::pack_hooks::private_thread_evaluators_are_closed()
-            || !self.plan.matches_registry(self.registry)
+            || !self.plan.matches_registry(self.registry.facts())
             || !quiet
             || !self.vm.closed_native_preparation_is_current(
                 &self.original,
@@ -268,7 +268,10 @@ impl ClosedNativeBackend for PrivateBackend<'_> {
     }
 
     fn validate_rewrite(&self, candidate: &str) -> Result<(), ClosedSourceRefusal> {
-        if self.plan.accepts_candidate(candidate, self.registry) {
+        if self
+            .plan
+            .accepts_candidate(candidate, self.registry.facts())
+        {
             Ok(())
         } else {
             Err(ClosedSourceRefusal::Source)

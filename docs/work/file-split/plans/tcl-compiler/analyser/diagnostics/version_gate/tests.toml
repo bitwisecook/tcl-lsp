@@ -1,7 +1,7 @@
 # The parent keeps the shared diagnostic collectors (`version_diags`, `fires`,
 # `count`, `version_diags_for`) and the two inline modules
 # `gated_option_conflict` and `range_targeting`, which a plan cannot move.
-file = "rust/tcl-compiler/src/analyser/diagnostics/version_gate/tests.rs"
+file = "rust/tcl-diagnostics/src/analyser/diagnostics/version_gate/tests.rs"
 
 [[module]]
 name = "command_and_option_gates"

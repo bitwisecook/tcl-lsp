@@ -40,7 +40,7 @@ use std::path::{Path, PathBuf};
 
 use tcl_lexer::{LexerConfig, SourceMap, Span, Token, TokenType};
 
-use tcl_compiler::ir::CommandTokens;
+use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::WordFragment;
 use tcl_source::segment::segment_commands_with_offset_and_config;

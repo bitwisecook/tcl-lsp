@@ -21,10 +21,10 @@
 use super::super::documents::DocumentSourceResult;
 use super::super::{Backend, DocumentState};
 use super::{FamilyClasses, FamilySpanScan, MethodFamily};
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::{
-    references as core_references, rename as core_rename, workspace_index as core_workspace_index,
-};
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_ide_edit::rename as core_rename;
+use tcl_ide_nav::references as core_references;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::ls_types::{Position, Uri};
 
 /// Which span set a **definer** in this document contributes — the one place
@@ -116,7 +116,7 @@ impl Backend {
             .resolve_method_target(
                 uri,
                 &doc.text,
-                tcl_lsp_core::profile_for_dialect(&doc.dialect),
+                tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
                 analysis,
                 pos,
             )
@@ -147,7 +147,7 @@ impl Backend {
         // class-side member table, which no reanalysis of *this* document can
         // produce — a pure consumer never mentions the class's body.  Handing
         // the index in lets the classmethod arm ask the one tier that knows.
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         Ok(core_rename::method_target_with_access_in_workspace(
             source,
             pos.line,
@@ -249,7 +249,7 @@ impl Backend {
         method: &str,
         is_classmethod: bool,
     ) -> MethodFamily {
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         let definers = index.method_override_family(seed_class, method);
         let inheritors = index.method_inheritor_classes(seed_class, method);
         let classmethod_cmd_names = Self::classmethod_dispatch_names(

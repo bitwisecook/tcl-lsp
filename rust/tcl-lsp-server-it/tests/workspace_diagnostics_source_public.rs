@@ -1,5 +1,19 @@
 // tcl-lsp — a language server and toolchain for Tcl
 // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #![recursion_limit = "256"]
@@ -59,6 +73,36 @@ async fn workspace_bigip_configs_promote_only_current_data_group_keys() {
     fs::remove_dir_all(root).ok();
 }
 
+/// Poll the public current-diagnostics command until the W156 row shows
+/// the wanted severity (2 warning, 4 hint) and message.
+async fn expect_w156(session: &mut Session, uri: &str, text: &str, severity: u64, step: &str) {
+    let warning = severity == 2;
+    tokio::time::timeout(std::time::Duration::from_secs(15), async {
+        loop {
+            let reply = session
+                .request(
+                    "workspace/executeCommand",
+                    json!({"command":"tcl-lsp.currentDiagnostics","arguments":[{"uri":uri,"version":1,"source":text}]}),
+                )
+                .await;
+            let row = reply["result"]["diagnostics"]
+                .as_array()
+                .and_then(|rows| rows.iter().find(|row| row["code"] == "W156"));
+            if let Some(row) = row
+                && row["severity"] == severity
+                && row["message"]
+                    .as_str()
+                    .is_some_and(|message| message.contains("Configured key 129") == warning)
+            {
+                break;
+            }
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap_or_else(|_| panic!("W156 never reached severity {severity}: {step}"));
+}
+
 /// Item 142: the W156 finding for a signed byte scan compared with an
 /// integer data group follows the workspace's declarations. Opening,
 /// editing, closing and conflicting declarations of the group move the
@@ -94,36 +138,6 @@ async fn a_workspace_data_group_promotes_a_standalone_irule_signed_scan_hint() {
         )
         .await;
     session.open(&rule, rule_text, "f5-irules").await;
-
-    // Poll the public current-diagnostics command until the W156 row shows
-    // the wanted severity (2 warning, 4 hint) and message.
-    async fn expect_w156(session: &mut Session, uri: &str, text: &str, severity: u64, step: &str) {
-        let warning = severity == 2;
-        tokio::time::timeout(std::time::Duration::from_secs(15), async {
-            loop {
-                let reply = session
-                    .request(
-                        "workspace/executeCommand",
-                        json!({"command":"tcl-lsp.currentDiagnostics","arguments":[{"uri":uri,"version":1,"source":text}]}),
-                    )
-                    .await;
-                let row = reply["result"]["diagnostics"]
-                    .as_array()
-                    .and_then(|rows| rows.iter().find(|row| row["code"] == "W156"));
-                if let Some(row) = row
-                    && row["severity"] == severity
-                    && row["message"]
-                        .as_str()
-                        .is_some_and(|message| message.contains("Configured key 129") == warning)
-                {
-                    break;
-                }
-                tokio::task::yield_now().await;
-            }
-        })
-        .await
-        .unwrap_or_else(|_| panic!("W156 never reached severity {severity}: {step}"));
-    }
 
     expect_w156(&mut session, &rule, rule_text, 4, "no declaration").await;
     session.open(&config, &configuration(129), "f5-bigip").await;

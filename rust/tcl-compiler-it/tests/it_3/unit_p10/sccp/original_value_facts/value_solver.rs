@@ -19,8 +19,8 @@
 //! The solver end to end: φ joins, barriers, executable edges, constant branches, loop summaries and widening across opaque effects.
 
 use super::*;
-use tcl_compiler::Statement;
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_values::expr::FoldPolicy;
 
 #[test]
 fn sccp_marks_entry_executable_and_propagates_const() {
@@ -256,7 +256,7 @@ fn barrier_own_defs_become_overdefined() {
     crate::install_surfaces();
     let mut ssa = bare_ssa();
     let x = ssa.intern_var("x");
-    let mut defs: HashMap<Symbol, tcl_compiler::ssa::Version> = HashMap::new();
+    let mut defs: HashMap<Symbol, tcl_lowering::ssa::Version> = HashMap::new();
     defs.insert(x, 2);
     let barrier = SsaStatement {
         statement: Statement::Barrier {
@@ -289,7 +289,7 @@ fn barrier_own_defs_become_overdefined() {
 /// The semantic decision of every CFG branch of `function` whose condition's
 /// debug form contains each of `needles`.
 fn semantic_decisions(
-    function: &tcl_compiler::compilation_unit::FunctionUnit,
+    function: &tcl_unit::compilation_unit::FunctionUnit,
     needles: &[&str],
 ) -> Vec<Option<bool>> {
     let facts = function.semantic_values().expect("semantic facts");

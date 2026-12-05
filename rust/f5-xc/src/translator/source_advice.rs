@@ -19,13 +19,13 @@
 //! Whether the source spelling of an expression operand may drive XC advice.
 
 use super::TranslationContext;
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::ir::Module;
-use tcl_compiler::registry_invocation::source_structure::{
+use tcl_binding::command_binding::ir::Module;
+use tcl_binding::registry_invocation::source_structure::{
     OriginalRegistryWords, original_single_source_command_substitution,
 };
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{NativeWord, Span, native_script_words_in};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_syntax::expr::ast::ExprNode;
 
 pub(super) fn source_xc_advice_allowed(
@@ -50,7 +50,7 @@ pub(super) struct SourceExpressionAdvice<'a> {
     pub(super) source: &'a str,
     pub(super) analysis: &'a AnalysisResult,
     pub(super) module: &'a Module,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     base: Option<u32>,
 }
 
@@ -97,12 +97,12 @@ impl<'a> SourceExpressionAdvice<'a> {
         &self,
         operand: &NativeWord,
     ) -> Option<OriginalRegistryWords> {
-        let selected = tcl_compiler::source_graph::registry_words_for_original_substitution(
+        let selected = tcl_unit::source_graph::registry_words_for_original_substitution(
             self.source,
             self.analysis,
             self.module,
             operand,
-            self.registry,
+            self.registry.facts(),
         )?;
         source_xc_advice_allowed(&selected, self.analysis).then_some(selected)
     }

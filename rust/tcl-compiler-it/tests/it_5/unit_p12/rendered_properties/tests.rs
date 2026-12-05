@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/rendered_properties.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/rendered_properties.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::rendered_properties::*;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::rendered_properties::*;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default()
@@ -30,7 +30,7 @@ fn registry() -> CommandRegistry {
 #[test]
 fn const_with_slash_gets_starts_with_slash() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("set path /etc/hosts", &registry(), false);
+    let cu = CompilationUnit::build_for("set path /etc/hosts", registry().facts(), false);
     let fu = cu.function("::top").unwrap();
     let p = fu
         .rendered_props
@@ -44,7 +44,7 @@ fn const_with_slash_gets_starts_with_slash() {
 #[test]
 fn const_with_dash_gets_starts_with_dash() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("set flag -x", &registry(), false);
+    let cu = CompilationUnit::build_for("set flag -x", registry().facts(), false);
     let fu = cu.function("::top").unwrap();
     let p = fu
         .rendered_props
@@ -57,7 +57,11 @@ fn const_with_dash_gets_starts_with_dash() {
 #[test]
 fn pure_var_ref_inherits_props() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("set path /etc/hosts\nset copy $path", &registry(), false);
+    let cu = CompilationUnit::build_for(
+        "set path /etc/hosts\nset copy $path",
+        registry().facts(),
+        false,
+    );
     let fu = cu.function("::top").unwrap();
     let copy = fu
         .rendered_props
@@ -71,7 +75,7 @@ fn pure_var_ref_inherits_props() {
 #[test]
 fn expr_result_is_numeric_no_props() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("set n [expr {1 + 2}]", &registry(), false);
+    let cu = CompilationUnit::build_for("set n [expr {1 + 2}]", registry().facts(), false);
     let fu = cu.function("::top").unwrap();
     // n should have neither forward slash nor starts-with bits.
     if let Some(((_, _), p)) = fu
@@ -121,7 +125,7 @@ fn phi_join_of_const_slash_and_const_other() {
     // if { ... } { set x /abs } else { set x notslash }
     let cu = CompilationUnit::build_for(
         "if { $::flag } { set x /abs } else { set x notslash }\nputs $x",
-        &registry(),
+        registry().facts(),
         false,
     );
     let fu = cu.function("::top").unwrap();
@@ -143,7 +147,7 @@ fn source_result_hints_use_actual_whole_words_per_dialect() {
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
         let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
         for (source, unescaped) in source_result_hint_cases() {
-            let cu = CompilationUnit::build_for(source, registry, false);
+            let cu = CompilationUnit::build_for(source, registry.facts(), false);
             let fu = cu.function("::top").unwrap();
             let (_, inferred) = fu
                 .rendered_props

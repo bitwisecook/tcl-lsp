@@ -36,11 +36,11 @@
 //! there are no back-edges to detect, no reconvergence joins to compute, and
 //! the backend retains the active loop targets for actual completion codes.
 
-pub(crate) use tcl_compiler::codegen_helpers::command_text;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
+pub(crate) use tcl_native_plan::codegen_helpers::command_text;
 
 use crate::codegen::emit::Emit;
-use tcl_compiler::ir::{IfClause, Script, Statement};
+use tcl_binding::command_binding::ir::{IfClause, Script, Statement};
 
 /// Depth cap for this walk's recursion over nested `if`/`while`/`for`.
 /// This counts every structurally-recursive level so purely `if`-nested input is
@@ -50,7 +50,7 @@ use tcl_compiler::ir::{IfClause, Script, Statement};
 /// is guarded the same way as every other recursive-descent walker in this
 /// crate. 256 matches the convention used elsewhere in
 /// this crate (`analyser::commands::MAX_BODY_DEPTH`,
-/// `lowering::MAX_LOWER_NEST_DEPTH`, `optimiser::MAX_OPTIMISER_WALK_DEPTH`):
+/// `lowering::MAX_LOWER_NEST_DEPTH`, `tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH`):
 /// this runs on the native compiler's side (emitting WASM, not executing
 /// inside it), so the same big-stack entry points apply.
 const MAX_STRUCTURED_DEPTH: tcl_core_types::RecursionLimit = tcl_core_types::RecursionLimit(256);
@@ -103,7 +103,7 @@ impl<'a> WalkSource<'a> {
 /// Emit each statement of `script` in order, stopping after one diverges (its
 /// successors are dead code). `depth` is this script's structural nesting level.
 fn walk_script<E: Emit>(emit: &mut E, script: &Script, source: WalkSource<'_>, depth: u32) {
-    use tcl_compiler::native_compilation_admission::{
+    use tcl_binding::native_compilation_admission::{
         NativeCompilationAdmissionPlan, NativeCompilationAdmissionScope, script_admission_plan,
     };
     match script_admission_plan(script, NativeCompilationAdmissionScope::Script) {
@@ -344,8 +344,8 @@ fn emit_loop<E: Emit>(
 /// did, because its start half skipped only `{` / `"` while its end half
 /// resolved those closers too — the two halves disagreed.
 ///
-/// `base` is the lowerer's [`tcl_compiler::ir::IfClause::condition_base`], from
-/// [`tcl_compiler::lowering_hooks::word_content_base`]. It is consulted only for the
+/// `base` is the lowerer's [`tcl_binding::command_binding::ir::IfClause::condition_base`], from
+/// [`tcl_binding::word_subst::word_content_base`]. It is consulted only for the
 /// classes whose value *excludes* the opener (braced and bare), and only when
 /// it lands inside the word — for every other class it is `None` by
 /// construction anyway, since the segmenter reconstructs those words' text.
@@ -550,7 +550,7 @@ mod original_configured_span_tests {
             command_text(source, span, &SourceImage::document("foreign"), config),
             "puts \"x"
         );
-        let jim = tcl_compiler::environment_ingress::resolve_environment("jim");
+        let jim = tcl_registry::model::ingress::resolve_environment("jim");
         let unavailable = LexerConfig {
             braced_var: tcl_lexer::BracedVarStyle::Tcl9Nesting,
             ..LexerConfig::for_file_grammar(jim.grammar())

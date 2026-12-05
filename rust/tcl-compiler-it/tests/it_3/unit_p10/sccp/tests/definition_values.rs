@@ -19,8 +19,8 @@
 //! The value one definition takes: constants, expressions and fused expressions, route explanations and variable references.
 
 use super::*;
-use tcl_compiler::Statement;
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_values::expr::FoldPolicy;
 
 #[test]
 fn evaluate_def_assign_expr_folds_with_lattice() {
@@ -49,7 +49,7 @@ fn fused_expr_stmt(
             span: Span::new(0, 0),
             name: "r".into(),
             name_braced: false,
-            expr: tcl_compiler::expr_parser::parse_expr_for_profile(text, profile),
+            expr: tcl_expr::expr::parser::parse_expr_for_profile(text, profile),
             command_binding: Some(tcl_runtime_api::CommandBindingIdentity::new("expr", "expr")),
             expr_base: None,
             fallback_value: format!("[expr {{{text}}}]"),
@@ -82,7 +82,7 @@ fn a_fused_expression_answers_its_full_value() {
         (
             Some(profile),
             FoldPolicy::for_profile(
-                tcl_compiler::tcl_expr_eval::leading_zero_is_octal(profile),
+                tcl_values::expr::leading_zero_is_octal(profile),
                 Some(profile),
             ),
         )
@@ -161,9 +161,9 @@ fn a_wide_shift_settles_what_each_release_prints() {
 fn sccp_records_a_route_explanation_per_statement() {
     crate::install_surfaces();
     let registry = registry();
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc p {} {\n    set n 1\n    incr n\n    append s x\n    set r [string range abc 0 1]\n    return $n\n}\n",
-        &registry,
+        registry.facts(),
         false,
     );
     let fu = fixture_id_if_present(&cu.procedures, "::p")
@@ -202,8 +202,11 @@ fn sccp_records_a_route_explanation_per_statement() {
 /// which rewrites read with no further check, holds a constant there.
 fn value_and_constant(dialect: &str, source: &str, name: &str) -> (LatticeValue, bool) {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, dialect,
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        dialect,
     );
     let function = unit.function("::p").expect("::p is analysed");
     let symbol = function

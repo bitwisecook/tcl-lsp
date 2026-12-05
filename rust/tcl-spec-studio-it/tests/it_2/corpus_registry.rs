@@ -14,12 +14,13 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! What the corpus scanner recovers from a procedure body: options, mode-word
 //! subcommands, dispatch values and callbacks, through its public `scan`.
 
 use serde_json::json;
-use tcl_compiler::signature_scan::types::ParamDef;
+use tcl_model::procedure::ParamDef;
 use tcl_spec_studio::corpus::{Appended, Callback, DispatchValues, OptionShape, scan};
 use tcl_spec_studio::draft;
 

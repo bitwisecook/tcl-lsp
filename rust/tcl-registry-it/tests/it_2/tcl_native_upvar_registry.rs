@@ -18,6 +18,7 @@
 
 use tcl_dialect::TclVersion;
 use tcl_lexer::{LexerConfig, SourceImage, Span, native_script_words_in};
+use tcl_registry::NativeWordSelection;
 use tcl_registry::native_compilation::{
     NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
     NativeCompilationSelection,
@@ -25,6 +26,7 @@ use tcl_registry::native_compilation::{
 use tcl_registry::native_compiler_words::NativeCompilerWords;
 use tcl_registry::native_upvar_compilation::compile_native_upvar;
 use tcl_syntax::native_string::NativeStringProtocol;
+// tcl-lsp-no-smoke-include
 include!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../tcl-registry/tests/data/native_upvar_info_exists/cases.rs"

@@ -17,11 +17,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::interprocedural::test_body_identity::edge_labels;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::interprocedural::test_body_identity::fixture_proc;
-use tcl_compiler::side_effects::EffectRegion; // p10-parent-use
+use tcl_model::side_effects::EffectRegion;
+use tcl_unit::interprocedural::test_body_identity::edge_labels;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
+use tcl_unit::interprocedural::test_body_identity::fixture_proc; // p10-parent-use
 // p10-parent-use
 use tcl_registry::Arity; // p10-parent-use
 // p10-parent-use
@@ -52,9 +52,9 @@ fn fixture_method<'a>(
     );
     Some(first)
 }
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::interprocedural::*;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::interprocedural::*;
 
 fn build(source: &str) -> InterproceduralAnalysis {
     // The fixture's identity surface is explicitly C Tcl 8.6.
@@ -64,13 +64,13 @@ fn build(source: &str) -> InterproceduralAnalysis {
 fn build_in(source: &str, dialect: &str) -> InterproceduralAnalysis {
     let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
     let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let cu = CompilationUnit::build_for_profile(source, &registry, false, profile);
+    let cu = CompilationUnit::build_for_profile(source, registry.facts(), false, profile);
     let identities =
-        tcl_compiler::realm::document_realm_bindings_for_module(&cu.ir_module, &registry)
+        tcl_binding::realm::document_realm_bindings_for_module(&cu.ir_module, registry.facts())
             .expect("fixture's retained Module source owner");
     build_interprocedural_analysis(
         &cu.ir_module,
-        &registry,
+        registry.facts(),
         Some(profile),
         ObjectTypeMap::none(),
         &identities,
@@ -94,8 +94,8 @@ fn original_reference_unit(
     // build, still profiled through its Registry and grammar.
     let unit = CompilationUnit::build_with_options(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: context.commands().facts(),
             dialect: None,
             config: tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
             defer_top_level: false,

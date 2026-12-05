@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/logical_definition.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/logical_definition.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::ResolvedAnalysisInput;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn formal_source_input() -> ResolvedAnalysisInput {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
@@ -46,7 +46,7 @@ fn logical_formal_source_geometry_survives_same_labels_and_missing_reports() {
     let registry = context.commands();
     let source = r#"proc p {first {"as" ""} {third value}} {return FIRST}
 proc p "other {last default}" {return SECOND}"#;
-    let mut analysis = tcl_compiler::analyser::Analyser::new()
+    let mut analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input.clone())
         .analyse(source, input.analyser_profile().name);
     let declarations = analysis
@@ -62,18 +62,16 @@ proc p "other {last default}" {return SECOND}"#;
     {
         assert!(
             analysis
-                .original_procedure_formals(declaration, registry)
+                .original_procedure_formals(declaration, registry.facts())
                 .is_none()
         );
         let fields = analysis
-            .original_procedure_formal_name_sources(declaration, registry)
+            .original_procedure_formal_name_sources(declaration, registry.facts())
             .expect("independent actual Logical source recipe");
         assert_eq!(
             fields
                 .iter()
-                .map(
-                    tcl_compiler::signature_scan::formal_parameters::OriginalSourceFormalName::name
-                )
+                .map(tcl_binding::signature_scan::formal_parameters::OriginalSourceFormalName::name)
                 .collect::<Vec<_>>(),
             expected
                 .iter()
@@ -91,13 +89,13 @@ proc p "other {last default}" {return SECOND}"#;
     foreign.insert(added);
     assert!(
         analysis
-            .original_procedure_formal_name_sources(&declarations[0], &foreign)
+            .original_procedure_formal_name_sources(&declarations[0], foreign.facts())
             .is_none()
     );
     analysis.resolved_input = None;
     assert!(
         analysis
-            .original_procedure_formal_name_sources(&declarations[0], registry)
+            .original_procedure_formal_name_sources(&declarations[0], registry.facts())
             .is_none()
     );
 }
@@ -109,24 +107,24 @@ fn escaped_logical_formal_parent_keeps_names_without_fabricating_spans() {
     let context = input.context_registry();
     let registry = context.commands();
     let source = r#"proc p "first\x20second" {return VALUE}"#;
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input.clone())
         .analyse(source, input.analyser_profile().name);
     let declaration = analysis.original_procedure_declarations().next().unwrap();
     let fields = analysis
-        .original_procedure_formal_name_sources(declaration, registry)
+        .original_procedure_formal_name_sources(declaration, registry.facts())
         .unwrap();
     assert_eq!(
         fields
             .iter()
-            .map(tcl_compiler::signature_scan::formal_parameters::OriginalSourceFormalName::name)
+            .map(tcl_binding::signature_scan::formal_parameters::OriginalSourceFormalName::name)
             .collect::<Vec<_>>(),
         [b"first".as_slice(), b"second".as_slice()]
     );
     assert!(fields.iter().all(|field| field.source_span().is_none()));
     assert!(
         analysis
-            .original_procedure_formals(declaration, registry)
+            .original_procedure_formals(declaration, registry.facts())
             .is_none()
     );
 }

@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/var_escape/walker.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/var_escape/walker.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::Statement;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::lowering::lower_to_ir;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_lowering::lowering::lower_to_ir;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
@@ -29,22 +29,22 @@ use tcl_compiler::lowering::lower_to_ir;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::var_escape::types::ProcEscapeSummary; // p10-parent-use
-use tcl_compiler::var_escape::walker::*;
 use tcl_registry::CommandRegistry;
+use tcl_unit::var_escape::types::ProcEscapeSummary; // p10-parent-use
+use tcl_unit::var_escape::walker::*;
 
 fn reg() -> CommandRegistry {
     CommandRegistry::build_default()
 }
 
 fn analyse(src: &str) -> ProcEscapeSummary {
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     let registry = m
         .registry_snapshot
         .as_ref()
         .expect("actual lowered command store")
         .registry();
-    analyse_script_with_registry(&m.top_level, std::iter::empty::<String>(), registry)
+    analyse_script_with_registry(&m.top_level, std::iter::empty::<String>(), registry.facts())
 }
 
 #[test]
@@ -90,7 +90,7 @@ fn upvar_escapes_local_alias() {
 fn global_escapes_named_var_in_an_actual_procedure_frame() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let module = lower_to_ir("proc p {} {global g}", registry);
+    let module = lower_to_ir("proc p {} {global g}", registry.facts());
     let summary = analyse_script_with_registry(
         &module
             .procedures
@@ -98,7 +98,7 @@ fn global_escapes_named_var_in_an_actual_procedure_frame() {
             .expect("authored fixture body")
             .body,
         std::iter::empty::<String>(),
-        registry,
+        registry.facts(),
     );
     assert!(summary.is_frame("g"));
     assert!(
@@ -232,7 +232,7 @@ fn uplevel_global_does_not_escape_current_frame_local() {
 
 #[test]
 fn population_info_level_records_info_barrier() {
-    use tcl_compiler::var_escape::types::BarrierKind;
+    use tcl_unit::var_escape::types::BarrierKind;
     crate::install_surfaces();
     let s = analyse("info level");
     assert!(s.dynamic_barrier());
@@ -243,7 +243,7 @@ fn population_info_level_records_info_barrier() {
 
 #[test]
 fn population_info_exists_records_per_name_reason() {
-    use tcl_compiler::var_escape::types::EscapeReasonKind;
+    use tcl_unit::var_escape::types::EscapeReasonKind;
     crate::install_surfaces();
     let s = analyse("info exists myvar");
     assert!(s.is_frame("myvar"));
@@ -255,7 +255,7 @@ fn population_info_exists_records_per_name_reason() {
 
 #[test]
 fn population_upvar_records_upvar_source_reason() {
-    use tcl_compiler::var_escape::types::EscapeReasonKind;
+    use tcl_unit::var_escape::types::EscapeReasonKind;
     crate::install_surfaces();
     let s = analyse("upvar 1 caller_x x");
     assert!(s.is_frame("x"));
@@ -270,7 +270,7 @@ fn population_upvar_records_upvar_source_reason() {
 
 #[test]
 fn population_dynamic_upvar_records_upvar_barrier() {
-    use tcl_compiler::var_escape::types::BarrierKind;
+    use tcl_unit::var_escape::types::BarrierKind;
     crate::install_surfaces();
     let s = analyse("upvar $level caller_x x");
     assert!(s.dynamic_barrier());
@@ -283,7 +283,7 @@ fn population_dynamic_upvar_records_upvar_barrier() {
 
 #[test]
 fn population_eval_dynamic_records_eval_barrier() {
-    use tcl_compiler::var_escape::types::BarrierKind;
+    use tcl_unit::var_escape::types::BarrierKind;
     crate::install_surfaces();
     let s = analyse("eval $body");
     assert!(s.dynamic_barrier());
@@ -305,9 +305,9 @@ fn original_scalar_owner_refusal_cannot_use_standalone_alias_hints() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let profile = registry.profile().unwrap();
-    let mut module = tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect(
+    let mut module = tcl_lowering::lowering::lower_to_ir_for_bytecode_with_dialect(
         "proc p {} {set selector guessed_target; set protected 1; set original 1}",
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
         Some(profile),
     );
@@ -316,7 +316,8 @@ fn original_scalar_owner_refusal_cannot_use_standalone_alias_hints() {
         panic!("actual original scalar producer");
     };
     *name = "$selector".to_owned();
-    let summary = analyse_script_with_registry(body, std::iter::empty::<String>(), registry);
+    let summary =
+        analyse_script_with_registry(body, std::iter::empty::<String>(), registry.facts());
     assert!(summary.dynamic_barrier());
     assert!(summary.tags.contains_key("protected"), "{:?}", summary.tags);
     assert!(

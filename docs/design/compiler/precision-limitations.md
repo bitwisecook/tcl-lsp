@@ -15,7 +15,7 @@ releases named where behaviour is dialect-sensitive.
 
 ## Open — the interval domain covers only additive and multiplicative operators
 
-`rust/tcl-compiler/src/intervals.rs` transfers intervals through `Add`, `Sub`,
+`rust/tcl-analysis/src/intervals.rs` transfers intervals through `Add`, `Sub`,
 `Mul`, and negation; comparisons yield the boolean interval. Division, modulo,
 shifts, bitwise operators, and exponentiation all fall through to TOP.
 
@@ -49,7 +49,7 @@ before adding a consumer that reads them.
 
 `set a($i) 1` reads `$i`, and tclsh errors when `i` is unset, so in principle the
 index variable belongs in the SSA use set and a never-set index should fire W210.
-`rust/tcl-compiler/src/place_bridge.rs` does record the index read as a place, but
+`rust/tcl-binding/src/place_bridge.rs` does record the index read as a place, but
 that recovery is used **only to suppress** dead-store and unused findings; it is
 not promoted into read-before-set or shimmer.
 
@@ -63,7 +63,7 @@ suppress-only direction is the safe one and stays.
 
 ## Accepted — class registration is not execution-aware
 
-`handle_oo_class_command` (`rust/tcl-compiler/src/analyser/handlers.rs`)
+`handle_oo_class_command` (`rust/tcl-diagnostics/src/analyser/handlers.rs`)
 registers a class from the syntactic form of its creation command, with no gate
 on whether that command can ever run. A class created inside `if {0} { … }` or
 inside a proc that is never called does not exist at runtime — tclsh errors
@@ -490,7 +490,7 @@ normalize`, which reads the host's working directory and its links, declares
 `none (platform)`. So `[file dirname C:/proj/lib]` and `[file join ~ lib]`
 fold in neither the lattice nor O129 nor codegen, though each reads one way
 on the host that runs it; the language server's own path resolution
-(`rust/tcl-compiler/src/auto_path_eval.rs`) keeps the host's reading for
+(`rust/tcl-diagnostics/src/auto_path_eval.rs`) keeps the host's reading for
 them, waived as `irreducible`.
 
 Why it has not been done: a platform axis a caller could fix — the language

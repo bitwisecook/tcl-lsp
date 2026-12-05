@@ -16,19 +16,19 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/hooks/incr.rs`'s `tests` module (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/hooks/incr.rs`'s `tests` module (item 264a, package P08).
 
 #![allow(unused_imports)]
 pub(crate) use super::*;
-pub(crate) use tcl_compiler::ir::Statement;
-pub(crate) use tcl_compiler::lowering_hooks::{ArgTokenKind, LoweringCommand};
+pub(crate) use tcl_binding::command_binding::ir::Statement;
+pub(crate) use tcl_lowering::lowering_hooks::{ArgTokenKind, LoweringCommand};
 
 mod tests {
 
     use super::*;
-    use tcl_compiler::lowering::lower_to_ir;
-    use tcl_compiler::lowering_hooks::ArgTokenKind;
     use tcl_lexer::Span;
+    use tcl_lowering::lowering::lower_to_ir;
+    use tcl_lowering::lowering_hooks::ArgTokenKind;
     use tcl_registry::CommandRegistry;
 
     fn reg() -> CommandRegistry {
@@ -40,7 +40,7 @@ mod tests {
     #[test]
     fn incr_single_arg_lowers_to_incr() {
         crate::install_surfaces();
-        let m = lower_to_ir("incr i", &reg());
+        let m = lower_to_ir("incr i", reg().facts());
         assert_eq!(m.top_level.statements.len(), 1);
         match &m.top_level.statements[0] {
             Statement::Incr { name, amount, .. } => {
@@ -54,7 +54,7 @@ mod tests {
     #[test]
     fn incr_with_amount_lowers_to_incr() {
         crate::install_surfaces();
-        let m = lower_to_ir("incr i 2", &reg());
+        let m = lower_to_ir("incr i 2", reg().facts());
         match &m.top_level.statements[0] {
             Statement::Incr { name, amount, .. } => {
                 assert_eq!(name, "i");
@@ -67,7 +67,7 @@ mod tests {
     #[test]
     fn incr_negative_amount_lowers_to_incr() {
         crate::install_surfaces();
-        let m = lower_to_ir("incr counter -5", &reg());
+        let m = lower_to_ir("incr counter -5", reg().facts());
         match &m.top_level.statements[0] {
             Statement::Incr { name, amount, .. } => {
                 assert_eq!(name, "counter");
@@ -80,7 +80,7 @@ mod tests {
     #[test]
     fn incr_no_args_falls_back_to_call() {
         crate::install_surfaces();
-        let m = lower_to_ir("incr", &reg());
+        let m = lower_to_ir("incr", reg().facts());
         assert!(matches!(
             &m.top_level.statements[0],
             Statement::Call { command, .. } if command == "incr"
@@ -90,7 +90,7 @@ mod tests {
     #[test]
     fn incr_too_many_args_falls_back_to_call() {
         crate::install_surfaces();
-        let m = lower_to_ir("incr i 1 2", &reg());
+        let m = lower_to_ir("incr i 1 2", reg().facts());
         assert!(matches!(
             &m.top_level.statements[0],
             Statement::Call { command, .. } if command == "incr"
@@ -102,7 +102,7 @@ mod tests {
         crate::install_surfaces();
         // {*} expansion hides the real arg count — must not take
         // the specialised Statement::Incr path.
-        let m = lower_to_ir("incr {*}$args", &reg());
+        let m = lower_to_ir("incr {*}$args", reg().facts());
         assert!(matches!(
             &m.top_level.statements[0],
             Statement::Call { command, .. } if command == "incr"
@@ -116,9 +116,9 @@ mod tests {
         dialect: &'static tcl_dialect::DialectProfile,
     ) -> Statement {
         let registry = tcl_registry::model::ingress::static_context_for_profile(dialect).commands();
-        let m = tcl_compiler::lowering::lower_to_ir_with_config(
+        let m = tcl_lowering::lowering::lower_to_ir_with_config(
             src,
-            registry,
+            registry.facts(),
             tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
         );
         m.top_level.statements[0].clone()
@@ -210,7 +210,7 @@ mod tests {
         crate::install_surfaces();
         // The shared dispatcher in ``lowering_hooks::try_lower_hook``
         // must route ``incr`` to this module.
-        let m = lower_to_ir("set a 1\nincr a\nputs $a", &reg());
+        let m = lower_to_ir("set a 1\nincr a\nputs $a", reg().facts());
         let stmts = &m.top_level.statements;
         assert_eq!(stmts.len(), 3);
         assert!(matches!(stmts[0], Statement::AssignConst { .. }));

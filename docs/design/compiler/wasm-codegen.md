@@ -203,7 +203,7 @@ package-driven extension selection or linking.
 `WasmCompileOptions::native_tier()` enables four semantic passes together —
 `NativeLowering`, `RepresentationInference`, `TraceBarrierElision`,
 `CellDemotion` — and routes general mode through
-`tcl_compiler::native_lowering` and `codegen::wasm::native_emit` instead of the
+`tcl_native_plan::native_lowering` and `codegen::wasm::native_emit` instead of the
 structured walk. It supersedes the leaf-command path below for every function
 the lowering accepts; the structured walk remains the path for a function the
 lowering declines, with the typed `FunctionDecline` recorded.
@@ -543,9 +543,9 @@ representation, materialisation, reload, or deoptimisation path exists yet.
 
 Relevant modules:
 
-- `tcl-compiler/src/mixed_region_plan.rs` — target-neutral NodeId-keyed
+- `tcl-native-plan/src/mixed_region_plan.rs` — target-neutral NodeId-keyed
   generic/guarded/lowered/opaque region evidence and exact slow paths;
-- `tcl-compiler/src/common_aot_plan.rs` and `native_integer_proof.rs` — common
+- `tcl-native-plan/src/common_aot_plan.rs` and `native_integer_proof.rs` — common
   direct-call, slot, frame, boundary, closed-coverage, and numeric proofs;
 - `tcl-codegen/src/codegen/wasm/pipeline.rs` — sole entry and plan evidence;
 - `tcl-codegen/src/codegen/wasm/semantic_plan.rs` — non-emitting executable-IR

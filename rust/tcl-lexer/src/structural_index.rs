@@ -31,7 +31,7 @@
 //!
 //! Two of those dimensions are live in production. [`BracketIndex`] is
 //! built by the analyser's E201 path
-//! (`tcl-compiler/src/analyser/syntax_checks.rs::detect_e201`), whose
+//! (`tcl-diagnostics/src/analyser/syntax_checks.rs::detect_e201`), whose
 //! [`BracketIndex::is_inert`] check vetoes any proposed `]` insertion
 //! that would land in a literal span; [`BracketIndex`] and
 //! [`BraceIndex`] also back the compiler explorer's `structuralIndex`

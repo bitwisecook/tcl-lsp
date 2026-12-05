@@ -19,9 +19,9 @@
 # The `tcl-vm` executable: a thin CLI/REPL driver around the `tcl-vm` library.
 #
 # The VM library stays compiler-optional (the `CompileService` injection point
-# keeps it off `tcl-compiler`); this binary crate supplies the concrete
+# keeps it off `tcl-unit`); this binary crate supplies the concrete
 # compiler-backed `CompileService` and the host wiring, so the lib itself never
-# grows a `tcl-compiler` dependency. Its examples (`eval` / `run_test`) are
+# grows a `tcl-unit` dependency. Its examples (`eval` / `run_test`) are
 # the single-purpose drivers it grew from; the `tclvm` binary runs script files,
 # evaluates inline scripts, pipes stdin, and offers an interactive REPL.
 [package]
@@ -43,8 +43,7 @@ path = "src/main.rs"
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-vm = { path = "../tcl-vm" }
 tcl-bytecode = { path = "../tcl-bytecode" }
-tcl-compiler = { path = "../tcl-compiler" }
-tcl-codegen = { path = "../tcl-codegen" }
+tcl-compile = { path = "../tcl-compile" }
 tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-lexer = { path = "../tcl-lexer" }
@@ -64,8 +63,10 @@ tcl-engine-tclvm = { path = "../tcl-engine-tclvm", optional = true }
 static-extensions = ["dep:tcl-cshim", "dep:tcl-engine-tclvm"]
 
 [dev-dependencies]
+tcl-lowering = { path = "../tcl-lowering" }
 tcl-test-support = { path = "../tcl-test-support" }
 # The `eval` and `run_test` examples.
+tcl-codegen = { path = "../tcl-codegen" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }
 tcl-syntax = { path = "../tcl-syntax" }
 

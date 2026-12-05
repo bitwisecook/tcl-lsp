@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_representation.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_representation.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceAnalysisOptions;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceCommandBindings;
 use tcl_syntax::value::ValueRepresentation;
 
 fn analyse(source: &str) -> SourceCommandBindings {
@@ -38,7 +38,9 @@ fn analyse_entered(source: &str, host_extensible_command_table: bool) -> SourceC
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        tcl_registry::model::ingress::static_context_for("tcl8.6").commands(),
+        tcl_registry::model::ingress::static_context_for("tcl8.6")
+            .commands()
+            .facts(),
         SourceAnalysisOptions {
             host_extensible_command_table,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
@@ -74,10 +76,10 @@ fn normal_procedure_results_preserve_only_current_representation_receipts() {
         let reads = bindings.variable_accesses_in_span(tcl_lexer::Span::new(offset, offset + 2));
         assert_eq!(reads.len(), 1, "{source}");
         for context in reads[0].context_alternatives() {
-            let place = tcl_compiler::var_resolve::resolve_substitution_access(
+            let place = tcl_binding::var_resolve::resolve_substitution_access(
                 &reads[0].original_spelling,
                 context,
-                registry,
+                registry.facts(),
                 tcl_registry::TraceOperation::Read,
             );
             assert_eq!(
@@ -101,11 +103,11 @@ fn unknown_outer_iteration_objects_keep_a_callback_residual() {
         "llength",
         u32::try_from(source.rfind("llength").unwrap()).unwrap(),
     );
-    let target = tcl_compiler::var_resolve::resolve_literal_access(
+    let target = tcl_binding::var_resolve::resolve_literal_access(
         "d",
         &point.variable_context,
         false,
-        registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Read,
     );
     assert_eq!(
@@ -115,7 +117,7 @@ fn unknown_outer_iteration_objects_keep_a_callback_residual() {
     assert!(
         !point
             .variable_context
-            .read_produces_value(&target, registry)
+            .read_produces_value(&target, registry.facts())
     );
 }
 
@@ -132,17 +134,17 @@ fn an_entered_loop_constructor_retains_unknown_bytes_with_its_actual_representat
         "llength",
         u32::try_from(source.rfind("llength").unwrap()).unwrap(),
     );
-    let target = tcl_compiler::var_resolve::resolve_literal_access(
+    let target = tcl_binding::var_resolve::resolve_literal_access(
         "d",
         &point.variable_context,
         false,
-        registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Read,
     );
     assert!(
         point
             .variable_context
-            .literal_contents_at(&target, registry)
+            .literal_contents_at(&target, registry.facts())
             .is_none()
     );
     assert_eq!(
@@ -166,11 +168,11 @@ fn callback_container_conversion_reaches_the_retained_caller_alias() {
         "llength",
         u32::try_from(source.rfind("llength").unwrap()).unwrap(),
     );
-    let target = tcl_compiler::var_resolve::resolve_literal_access(
+    let target = tcl_binding::var_resolve::resolve_literal_access(
         "view",
         &point.variable_context,
         false,
-        registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Read,
     );
     let callback_offset = u32::try_from(source.find("$destination").unwrap()).unwrap();
@@ -180,17 +182,17 @@ fn callback_container_conversion_reaches_the_retained_caller_alias() {
         .iter()
         .flat_map(|read| {
             read.context_alternatives().iter().map(|context| {
-                let place = tcl_compiler::var_resolve::resolve_substitution_access(
+                let place = tcl_binding::var_resolve::resolve_substitution_access(
                     &read.original_spelling,
                     context,
-                    registry,
+                    registry.facts(),
                     tcl_registry::TraceOperation::Read,
                 );
                 (
                     place.clone(),
-                    context.read_produces_value(&place, registry),
+                    context.read_produces_value(&place, registry.facts()),
                     context
-                        .literal_contents_at(&place, registry)
+                        .literal_contents_at(&place, registry.facts())
                         .map(str::to_owned),
                     context.contents_representation_at(&place),
                 )
@@ -225,11 +227,11 @@ fn ordinary_list_length_completion_does_not_rejoin_a_pending_return_world() {
             "puts",
             u32::try_from(source.rfind("puts").unwrap()).unwrap(),
         );
-        let receiver = tcl_compiler::var_resolve::resolve_literal_access(
+        let receiver = tcl_binding::var_resolve::resolve_literal_access(
             "d",
             &point.variable_context,
             false,
-            registry,
+            registry.facts(),
             tcl_registry::TraceOperation::Read,
         );
         assert_eq!(
@@ -257,11 +259,11 @@ fn list_range_shape_requires_a_current_ordinary_nonempty_selection() {
             "puts",
             u32::try_from(source.rfind("puts").unwrap()).unwrap(),
         );
-        let place = tcl_compiler::var_resolve::resolve_literal_access(
+        let place = tcl_binding::var_resolve::resolve_literal_access(
             "x",
             &point.variable_context,
             false,
-            registry,
+            registry.facts(),
             tcl_registry::TraceOperation::Read,
         );
         assert_eq!(
@@ -282,11 +284,13 @@ fn unknown_constructor_bytes_retain_the_actual_result_representation() {
             "llength",
             u32::try_from(source.rfind("llength").unwrap()).unwrap(),
         );
-        let target = tcl_compiler::var_resolve::resolve_literal_access(
+        let target = tcl_binding::var_resolve::resolve_literal_access(
             "d",
             &point.variable_context,
             false,
-            tcl_registry::model::ingress::static_context_for("tcl8.6").commands(),
+            tcl_registry::model::ingress::static_context_for("tcl8.6")
+                .commands()
+                .facts(),
             tcl_registry::TraceOperation::Read,
         );
         let expected = if constructor.starts_with("dict") {
@@ -299,7 +303,9 @@ fn unknown_constructor_bytes_retain_the_actual_result_representation() {
                 .variable_context
                 .literal_contents_at(
                     &target,
-                    tcl_registry::model::ingress::static_context_for("tcl8.6").commands()
+                    tcl_registry::model::ingress::static_context_for("tcl8.6")
+                        .commands()
+                        .facts()
                 )
                 .is_none()
         );
@@ -325,11 +331,11 @@ fn compiled_list_representation_requires_the_original_construction_recipe() {
             "llength",
             u32::try_from(source.rfind("llength").unwrap()).unwrap(),
         );
-        let target = tcl_compiler::var_resolve::resolve_literal_access(
+        let target = tcl_binding::var_resolve::resolve_literal_access(
             "d",
             &point.variable_context,
             false,
-            registry,
+            registry.facts(),
             tcl_registry::TraceOperation::Read,
         );
         assert_eq!(
@@ -349,11 +355,13 @@ fn a_command_leave_coercion_cannot_publish_a_stale_rhs_representation() {
         "llength",
         u32::try_from(source.rfind("llength").unwrap()).unwrap(),
     );
-    let target = tcl_compiler::var_resolve::resolve_literal_access(
+    let target = tcl_binding::var_resolve::resolve_literal_access(
         "d",
         &point.variable_context,
         false,
-        tcl_registry::model::ingress::static_context_for("tcl8.6").commands(),
+        tcl_registry::model::ingress::static_context_for("tcl8.6")
+            .commands()
+            .facts(),
         tcl_registry::TraceOperation::Read,
     );
     assert_eq!(
@@ -386,7 +394,7 @@ fn a_frozen_constructor_representation_survives_only_unchanged_store_callbacks()
         let bindings = SourceCommandBindings::analyse_with_options(
             &source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -400,11 +408,11 @@ fn a_frozen_constructor_representation_survives_only_unchanged_store_callbacks()
             "llength",
             u32::try_from(source.rfind("llength $d").unwrap()).unwrap(),
         );
-        let target = tcl_compiler::var_resolve::resolve_literal_access(
+        let target = tcl_binding::var_resolve::resolve_literal_access(
             "d",
             &point.variable_context,
             false,
-            registry,
+            registry.facts(),
             tcl_registry::TraceOperation::Read,
         );
         assert_eq!(
@@ -415,7 +423,7 @@ fn a_frozen_constructor_representation_survives_only_unchanged_store_callbacks()
         assert_eq!(
             point
                 .variable_context
-                .literal_contents_at(&target, registry),
+                .literal_contents_at(&target, registry.facts()),
             Some(contents),
             "callback {callback:?}",
         );
@@ -432,7 +440,7 @@ fn a_range_after_literal_indices_retains_its_actual_normal_list_result() {
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -446,11 +454,11 @@ fn a_range_after_literal_indices_retains_its_actual_normal_list_result() {
             "expr",
             u32::try_from(source.rfind("expr").unwrap()).unwrap(),
         );
-        let _target = tcl_compiler::var_resolve::resolve_literal_access(
+        let _target = tcl_binding::var_resolve::resolve_literal_access(
             "x",
             &point.variable_context,
             false,
-            registry,
+            registry.facts(),
             tcl_registry::TraceOperation::Read,
         );
     }
@@ -487,13 +495,13 @@ fn scalar_math_results_preserve_only_authenticated_numeric_categories() {
             let bindings = SourceCommandBindings::analyse_with_options(
                 source,
                 tcl_lexer::LexerConfig::for_profile(registry.profile()),
-                registry,
+                registry.facts(),
                 SourceAnalysisOptions {
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         registry.profile().unwrap(),
                     )),
                     native_compilation:
-                        tcl_compiler::environment_ingress::authoring_native_compilation(),
+                        tcl_model::environment_ingress::authoring_native_compilation(),
                     ..SourceAnalysisOptions::default()
                 },
             );
@@ -502,14 +510,14 @@ fn scalar_math_results_preserve_only_authenticated_numeric_categories() {
                 bindings.variable_accesses_in_span(tcl_lexer::Span::new(offset, offset + 2));
             assert_eq!(reads.len(), 1, "{profile}: {source}");
             for context in reads[0].context_alternatives() {
-                let place = tcl_compiler::var_resolve::resolve_literal_place(
+                let place = tcl_binding::var_resolve::resolve_literal_place(
                     reads[0].original_spelling.trim_start_matches('$'),
                     context,
                     false,
-                    registry,
+                    registry.facts(),
                 );
                 assert_eq!(
-                    context.contents_native_numeric_category_at(&place, registry),
+                    context.contents_native_numeric_category_at(&place, registry.facts()),
                     expected,
                     "{profile}: {source}"
                 );
@@ -529,12 +537,12 @@ fn jim_math_weakens_only_the_actual_integer_operand_category() {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                 registry.profile().unwrap(),
             )),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             native_entry: Some(&entry),
             ..SourceAnalysisOptions::default()
         },
@@ -550,20 +558,20 @@ fn jim_math_weakens_only_the_actual_integer_operand_category() {
         ));
         assert_eq!(reads.len(), 1);
         for context in reads[0].context_alternatives() {
-            let place = tcl_compiler::var_resolve::resolve_literal_place(
+            let place = tcl_binding::var_resolve::resolve_literal_place(
                 reads[0].original_spelling.trim_start_matches('$'),
                 context,
                 false,
-                registry,
+                registry.facts(),
             );
             assert_eq!(
-                context.contents_native_numeric_category_at(&place, registry),
+                context.contents_native_numeric_category_at(&place, registry.facts()),
                 Some(category),
                 "{spelling}"
             );
             assert!(
                 context
-                    .contents_native_numeric_at(&place, registry)
+                    .contents_native_numeric_at(&place, registry.facts())
                     .is_none()
             );
         }
@@ -581,13 +589,13 @@ fn jim_math_without_a_retained_table_cannot_publish_a_category() {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: registry
                 .profile()
                 .map(tcl_native_model::InvocationDialect::of_profile),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..SourceAnalysisOptions::default()
         },
     );
@@ -595,14 +603,14 @@ fn jim_math_without_a_retained_table_cannot_publish_a_category() {
     let reads = bindings.variable_accesses_in_span(tcl_lexer::Span::new(offset, offset + 2));
     assert_eq!(reads.len(), 1);
     for context in reads[0].context_alternatives() {
-        let place = tcl_compiler::var_resolve::resolve_literal_place(
+        let place = tcl_binding::var_resolve::resolve_literal_place(
             reads[0].original_spelling.trim_start_matches('$'),
             context,
             false,
-            registry,
+            registry.facts(),
         );
         assert_eq!(
-            context.contents_native_numeric_category_at(&place, registry),
+            context.contents_native_numeric_category_at(&place, registry.facts()),
             None
         );
     }
@@ -628,11 +636,11 @@ fn range_bytes_are_independent_of_its_normal_list_shape() {
         let reads = bindings.variable_accesses_in_span(tcl_lexer::Span::new(offset, offset + 2));
         assert_eq!(reads.len(), 1, "{source}");
         for context in reads[0].context_alternatives() {
-            let place = tcl_compiler::var_resolve::resolve_literal_place(
+            let place = tcl_binding::var_resolve::resolve_literal_place(
                 reads[0].original_spelling.trim_start_matches('$'),
                 context,
                 false,
-                registry,
+                registry.facts(),
             );
             assert_eq!(
                 context.contents_representation_at(&place),
@@ -640,7 +648,7 @@ fn range_bytes_are_independent_of_its_normal_list_shape() {
                 "{source}"
             );
             assert_eq!(
-                context.literal_contents_at(&place, registry),
+                context.literal_contents_at(&place, registry.facts()),
                 expected,
                 "{source}"
             );

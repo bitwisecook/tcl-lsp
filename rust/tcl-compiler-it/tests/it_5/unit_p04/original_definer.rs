@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/original_definer.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/original_definer.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn counted_class_nonempty_original_bodies_retain_only_source_geometry() {
@@ -119,8 +119,8 @@ fn counted_class_metadata_declines_unowned_or_computed_bodies() {
     let analysis = Analyser::new().analyse("oo::class create C {}", "tcl8.6");
     assert_eq!(
         analysis.original_counted_class_metadata,
-        [] as [tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-            tcl_compiler::analyser::types::OriginalCountedClass,
+        [] as [tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_diagnostics::analyser::types::OriginalCountedClass,
         >; 0]
     );
     assert_eq!(analysis.original_class_declarations().count(), 1);
@@ -140,7 +140,7 @@ fn original_class_definers_preserve_moves_captured_prefixes_and_declaration_site
         let analysis = Analyser::new().analyse(source, "tcl8.6");
         let offset = u32::try_from(source.rfind("Maker").unwrap()).unwrap();
         let receipt =
-            tcl_compiler::registry_invocation::source_structure::source_class_declaration_at(
+            tcl_binding::registry_invocation::source_structure::source_class_declaration_at(
                 source, &analysis, offset,
             )
             .unwrap();
@@ -156,7 +156,7 @@ fn original_class_definers_preserve_moves_captured_prefixes_and_declaration_site
             receipt.name_input().original_word().unwrap()
         );
         assert!(receipt.factory().obligations().contains(
-                &tcl_compiler::command_binding::SourceCommandTransitionObligation::RegisteredFactoryApplicability));
+                &tcl_binding::command_binding::SourceCommandTransitionObligation::RegisteredFactoryApplicability));
     }
 }
 
@@ -190,13 +190,13 @@ fn original_class_member_metadata_refuses_known_source_command_barriers() {
 fn original_oo_configuration_updates_the_canonical_member_ledger() {
     // naming.source.original-class-constructor-call
     // docs/design/analysis/name-resolution-proofs/source-original-class-constructor-call.md
-    use tcl_compiler::analyser::types::MemberSide;
+    use tcl_model::class_members::MemberSide;
     crate::install_surfaces();
     let source =
         "oo::class create C {}; oo::define C method first {} {}; oo::define C method second {} {}";
     let mut analysis = Analyser::new().analyse(source, "tcl8.6");
     let declaration =
-        tcl_compiler::registry_invocation::source_structure::source_class_declaration_at(
+        tcl_binding::registry_invocation::source_structure::source_class_declaration_at(
             source, &analysis, 0,
         )
         .unwrap();

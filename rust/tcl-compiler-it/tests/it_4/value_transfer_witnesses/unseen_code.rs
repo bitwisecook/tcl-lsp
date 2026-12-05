@@ -411,7 +411,7 @@ fn a_stub_that_states_its_frame_effect_is_a_named_head() {
         }
     }
     let barrier_of = |source: &str, head: &str| {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let registry = analysis
             .resolved_input
             .as_ref()
@@ -419,11 +419,11 @@ fn a_stub_that_states_its_frame_effect_is_a_named_head() {
             .borrowed_context_registry()
             .commands();
         let unit = analysis
-            .original_optimiser_source_unit(source, registry, None)
+            .original_optimiser_source_unit(source, registry.facts(), None)
             .expect("authored source unit");
         let module = &unit.ir_module;
         let mut reasons = Vec::new();
-        tcl_compiler::ir::for_each_statement(
+        tcl_binding::command_binding::ir::for_each_statement(
             &module
                 .procedures
                 .get(&fixture_id(&module.procedures, "::p"))

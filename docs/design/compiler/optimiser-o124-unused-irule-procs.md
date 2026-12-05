@@ -152,7 +152,7 @@ O124's category is `OptCategory::Dce`
 `readability`, which enables only `OptCategory::Readability` — so **O124 does
 not surface under the default configuration**.  It needs
 `tclLsp.optimiser.profile` set to `full` or `aggressive`; `profile_to_disabled`
-(`rust/tcl-compiler/src/optimiser/profiles.rs`) computes the disabled set from
+(`rust/tcl-optimiser/src/profiles.rs`) computes the disabled set from
 the profile's enabled categories.
 
 Once the profile enables it, O124 can be turned back off per-editor or via
@@ -166,13 +166,13 @@ LSP settings:
 | Inline | `# noqa: O124` comment on the line **before** the `proc` |
 
 The inline form must be a *preceding* comment: `apply_preceding_noqa`
-(`rust/tcl-compiler/src/analyser/utils.rs`) attaches a comment's codes to the
+(`rust/tcl-diagnostics/src/analyser/utils.rs`) attaches a comment's codes to the
 command that follows it, so a trailing `;# noqa: O124` suppresses the next
 command instead.
 
 The master optimiser toggle (`tclLsp.optimiser.enabled` / `optimiser.enabled`)
 also controls O124.  Every one of these routes is decided in one place, the
-diagnostic policy step (`rust/tcl-lsp-core/src/diagnostic_policy.rs`): the
+diagnostic policy step (`rust/tcl-ide-diagnostics/src/diagnostic_policy.rs`): the
 settings as its per-code decision (`OptimiserPolicy::disabled`), the inline
 comment as its directive step, and the master toggle as its optimiser gate.
 
@@ -199,21 +199,21 @@ comment as its directive step, and the master toggle as its optimiser gate.
 
 ## File-path anchors
 
-- `rust/tcl-compiler/src/optimiser/unused_procs.rs` — pass implementation and unit tests
-- `rust/tcl-compiler/src/optimiser/mod.rs` — `PassId::UnusedProcs` dispatch, and
+- `rust/tcl-optimiser/src/unused_procs.rs` — pass implementation and unit tests
+- `rust/tcl-optimiser/src/lib.rs` — `PassId::UnusedProcs` dispatch, and
   `opt_priority` (O124 has priority 10, joint highest with O126)
-- `rust/tcl-compiler/src/optimiser/manager.rs` — the `optimise_*` façades that run `PassId::all()`
-- `rust/tcl-compiler/src/optimiser/profiles.rs` — profile → disabled-code set
+- `rust/tcl-optimiser/src/manager.rs` — the `optimise_*` façades that run `PassId::all()`
+- `rust/tcl-optimiser/src/profiles.rs` — profile → disabled-code set
 - `rust/tcl-core-types/src/diag_code.rs` — the `O124` row and its `Dce` category
-- `rust/tcl-compiler/src/interprocedural.rs` — the `ProcSummary` call graph the pass walks
-- `rust/tcl-compiler/src/optimiser/helpers/spans.rs` — `full_rewrite_span`
-- `rust/tcl-lsp-core/src/diagnostic_policy.rs` — `PolicyBuilder` and `apply` (per-code and master toggles)
+- `rust/tcl-unit/src/interprocedural.rs` — the `ProcSummary` call graph the pass walks
+- `rust/tcl-optimiser/src/helpers/spans.rs` — `full_rewrite_span`
+- `rust/tcl-ide-diagnostics/src/diagnostic_policy.rs` — `PolicyBuilder` and `apply` (per-code and master toggles)
 - `editors/vscode/package.json` — VS Code toggle
 - `editors/jetbrains/src/main/kotlin/com/tcllsp/jetbrains/settings/` — JetBrains toggle (`optimiserO124`)
 
 ## Tests
 
-- `rust/tcl-compiler/src/optimiser/unused_procs.rs` unit tests
+- `rust/tcl-optimiser/src/unused_procs.rs` unit tests
 
 ## Failure modes
 

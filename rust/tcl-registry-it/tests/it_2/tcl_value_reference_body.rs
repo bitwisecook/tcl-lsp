@@ -23,7 +23,9 @@ use tcl_registry::value_transfer::reference_body::{Inexpressible, SANDBOX_WORDS,
 fn derived(
     definition: &str,
 ) -> Result<tcl_registry::value_transfer::reference_body::ReferenceHook, Inexpressible> {
-    hook_of("vendor::f", definition)
+    hook_of("vendor::f", definition, &|name| {
+        tcl_registry::default_registry().get(name)
+    })
 }
 
 /// A subcommand and a switch are read as the command reads them, so an

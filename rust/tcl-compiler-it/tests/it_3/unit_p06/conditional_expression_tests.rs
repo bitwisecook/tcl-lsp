@@ -15,12 +15,14 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 //
 //
 //
 //
-use tcl_compiler::command_binding::compiler_inventory::SourceRuntimeReachability;
+use tcl_binding::command_binding::SourceRuntimeReachability;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 fn inspect_native_root_model(
     source: &str,
@@ -33,11 +35,11 @@ fn inspect_native_root_model(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..Default::default()
         },
     );
@@ -48,7 +50,7 @@ fn inspect_native_root_model(
 fn completed_command_values_preserve_short_circuit_mutation_order() {
     crate::install_surfaces();
     let fixtures: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../tcl-compiler/tests/data/w210-short-circuit.json"
+        "../../../../tcl-unit/tests/data/w210-short-circuit.json"
     ))
     .unwrap();
     for case in fixtures["mutations"].as_array().unwrap() {
@@ -72,17 +74,20 @@ fn original(
     source: &str,
     command: &str,
     offset: usize,
-) -> (SourceCommandBindings, tcl_compiler::ir::CommandTokens) {
+) -> (
+    SourceCommandBindings,
+    tcl_binding::command_binding::ir::CommandTokens,
+) {
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
     let profile = registry.profile().unwrap();
     let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         config,
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..Default::default()
         },
     );
@@ -92,7 +97,7 @@ fn original(
         u32::try_from(offset).unwrap(),
         config,
     );
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &segments[0],
@@ -103,8 +108,8 @@ fn original(
 
 #[test]
 fn completed_source_values_keep_expression_and_admission_owners() {
-    use tcl_compiler::analyser::Analyser;
-    use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+    use tcl_diagnostics::analyser::Analyser;
+    use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
     crate::install_surfaces();
 
     let cases = [
@@ -125,7 +130,7 @@ fn completed_source_values_keep_expression_and_admission_owners() {
             let unit = CompilationUnit::build_with_analysis_input_and_source_settings(
                 source,
                 UnitBuildOptions {
-                    registry,
+                    registry: registry.facts(),
                     defer_top_level: false,
                     config: input.lexer_config(),
                     dialect: Some(input.unit_profile()),
@@ -140,20 +145,20 @@ fn completed_source_values_keep_expression_and_admission_owners() {
             let tokens = body
                 .retained_source_tokens_for_statement(body.statements.last().unwrap())
                 .unwrap();
-            let binding = tokens.source_binding.as_ref().unwrap();
+            let binding = tokens.source_binding().unwrap();
             let value = binding
                 .original_normal_result(tokens)
                 .map(SourceNormalResult::text);
             assert_eq!(
                 unit.ir_module
-                    .source_entry
+                    .source_entry()
                     .execution_name_policy
                     .and_then(tcl_syntax::naming::ExecutionNamePolicy::native_recipe)
                     .map(tcl_syntax::naming::NamePolicyProtocol::authority),
                 Some(tcl_syntax::naming::NamePolicyAuthority::AuthoredSimulation)
             );
-            assert!(unit.ir_module.source_entry.native_entry.is_none());
-            assert!(unit.ir_module.source_entry.source_point_entry.is_none());
+            assert!(unit.ir_module.source_entry().native_entry.is_none());
+            assert!(unit.ir_module.source_entry().source_point_entry.is_none());
             assert!(binding.admitted_inline_invocation().is_none());
             assert!(binding.admitted_named_invocation().is_none());
             assert!(
@@ -178,7 +183,7 @@ fn conditional_expression_template_retains_grammar_without_actual_entry() {
     crate::install_surfaces();
     let source = "proc f {} {expr {7 << 1}}";
     let (_bindings, tokens) = original(source, "expr {7 << 1}", source.find("expr").unwrap());
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert_eq!(
         binding.runtime_reachability(),
         SourceRuntimeReachability::Reached

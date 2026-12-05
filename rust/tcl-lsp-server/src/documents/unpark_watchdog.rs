@@ -19,9 +19,10 @@
 //! The opt-in watchdog that nudges a waiter parked on a free document map.
 
 #[cfg(not(target_family = "wasm"))]
-use super::store::DocumentStore;
+use tcl_lsp_session::document_store::{DocumentsContention, WaiterSnapshot};
+
 #[cfg(not(target_family = "wasm"))]
-use super::{DocumentsContention, WaiterSnapshot};
+use super::DocumentStore;
 #[cfg(not(target_family = "wasm"))]
 use crate::{Arc, Backend};
 
@@ -220,7 +221,7 @@ fn try_taskdump(
 /// progressed.
 #[cfg(not(target_family = "wasm"))]
 pub fn spawn_unpark_watchdog(backend: &Backend, handle: tokio::runtime::Handle) {
-    let store = Arc::clone(&backend.documents);
+    let store = Arc::clone(&backend.session.documents);
     std::thread::Builder::new()
         .name("tcl-lsp-unpark-watchdog".into())
         .spawn(move || {

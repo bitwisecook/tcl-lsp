@@ -21,9 +21,9 @@
 //! These drive the taint pass and assert over the returned `TaintWarning` list
 //! (`.code` / `.variable` / `.sink_command` / `.message`), plus a block of
 //! pure-lattice tests over `TaintLattice` / `TaintColour` / `taint_join`. The
-//! driver is [`tcl_compiler::taint::find_taint_warnings_for_cu`] (the
+//! driver is [`tcl_unit::taint::find_taint_warnings_for_cu`] (the
 //! whole-unit taint pass that `run_all_checks` also drives), over the `pub`
-//! [`tcl_compiler::taint::TaintLattice`] / [`TaintColour`] types.
+//! [`tcl_unit::taint::TaintLattice`] / [`TaintColour`] types.
 //!
 //! ## Driving a snippet
 //!
@@ -79,9 +79,9 @@
 //! them carry a `// f5-dialect` note — there is no tclsh proof to cite for the
 //! command itself, only the policy verdict.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::taint::{TaintColour, TaintLattice, TaintWarning, find_taint_warnings_for_cu};
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::taint::{TaintColour, TaintLattice, TaintWarning, find_taint_warnings_for_cu};
 
 mod colours;
 mod lattice;
@@ -121,19 +121,19 @@ const RULE_PREFIX: &str = "when HTTP_REQUEST {\n";
 fn warns(src: &str, dialect: &str) -> Vec<TaintWarning> {
     let src = &rule_source(src, dialect);
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let dialect_opt = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    find_taint_warnings_for_cu(&cu, registry, dialect_opt)
+    find_taint_warnings_for_cu(&cu, registry.facts(), dialect_opt)
 }
 
 /// [`warns`] for a unit built with the profile's invocation dialect.
 fn dialect_warns(src: &str, dialect: &str) -> Vec<TaintWarning> {
     let src = &rule_source(src, dialect);
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for_dialect(src, registry, false, dialect);
+    let cu = CompilationUnit::build_for_dialect(src, registry.facts(), false, dialect);
     let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
-    find_taint_warnings_for_cu(&cu, registry, Some(profile))
+    find_taint_warnings_for_cu(&cu, registry.facts(), Some(profile))
 }
 
 /// [`dialect_warns`] where an undefined `$fd` gets a defined channel first.

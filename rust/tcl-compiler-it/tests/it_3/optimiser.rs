@@ -48,13 +48,13 @@
 //! soundly less aggressive in a way that looks like a shortcoming are omitted
 //! rather than `#[ignore]`-d.
 
-use tcl_compiler::analyser::{Analyser, Severity};
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
-use tcl_compiler::optimiser::manager::{
+use tcl_diagnostics::analyser::{Analyser, Severity};
+use tcl_diagnostics::compiler_checks::run_all_checks;
+use tcl_optimiser::manager::{
     apply_optimisations, optimise_source_multipass, optimise_with_dialect,
 };
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 mod code_motion;
 mod dead_code;
@@ -74,7 +74,7 @@ fn opt_codes(src: &str, dialect: &str) -> Vec<String> {
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    optimise_with_dialect(src, registry, d)
+    optimise_with_dialect(src, registry.facts(), d)
         .iter()
         .map(|o| o.code.as_str().to_owned())
         .collect()
@@ -90,7 +90,7 @@ fn optimised(src: &str, dialect: &str) -> String {
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    apply_optimisations(src, &optimise_with_dialect(src, registry, d))
+    apply_optimisations(src, &optimise_with_dialect(src, registry.facts(), d))
 }
 
 /// `(code, replacement)` pairs from the optimiser for `src`.
@@ -98,7 +98,7 @@ fn opt_rewrites(src: &str, dialect: &str) -> Vec<(String, String)> {
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    optimise_with_dialect(src, registry, d)
+    optimise_with_dialect(src, registry.facts(), d)
         .into_iter()
         .map(|o| (o.code.as_str().to_owned(), o.replacement.clone()))
         .collect()
@@ -137,10 +137,10 @@ fn reparse_errors(src: &str, dialect: &str) -> Vec<String> {
         .map(|d| d.code.to_string())
         .collect();
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    for diag in run_all_checks(&cu, registry, d) {
+    for diag in run_all_checks(&cu, registry.facts(), d) {
         if !diag.code.is_optimisation() && diag.severity == Severity::Error {
             out.push(diag.code.to_string());
         }
@@ -206,14 +206,18 @@ fn from_argv(vars: &str, body: &str) -> String {
 // `when` handlers share connection-scoped variables, so a store read in a later
 // event must survive.
 mod cross_event_dse {
-    use tcl_compiler::optimiser::manager::{apply_optimisations, optimise_with_dialect};
+    use tcl_optimiser::manager::{apply_optimisations, optimise_with_dialect};
     use tcl_registry::model::ingress::static_context_for;
 
     fn optimised(src: &str) -> String {
         let reg = static_context_for("f5-irules").commands();
         apply_optimisations(
             src,
-            &optimise_with_dialect(src, reg, Some(tcl_dialect::DialectProfile::irules())),
+            &optimise_with_dialect(
+                src,
+                reg.facts(),
+                Some(tcl_dialect::DialectProfile::irules()),
+            ),
         )
     }
 

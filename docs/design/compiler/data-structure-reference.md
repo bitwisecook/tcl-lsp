@@ -7,16 +7,16 @@ tracking a value across a stage boundary.
 Every Tcl source string passes through seven stages, each producing typed
 Rust structs and enums.  Lexer types live in `rust/tcl-lexer/`, bytecode
 types in `rust/tcl-bytecode/`, and everything from segmentation onwards in
-`rust/tcl-compiler/src/`.
+`rust/tcl-unit/src/`.
 
 Source: `rust/tcl-lexer/src/tokens.rs`,
 `rust/tcl-source/src/segment.rs`,
-`rust/tcl-compiler/src/ir.rs`,
-`rust/tcl-compiler/src/cfg.rs`,
-`rust/tcl-compiler/src/ssa.rs`,
-`rust/tcl-compiler/src/analyses.rs` / `rust/tcl-compiler/src/sccp.rs`,
+`rust/tcl-ir/src/lib.rs`,
+`rust/tcl-ir/src/cfg.rs`,
+`rust/tcl-lowering/src/ssa.rs`,
+`rust/tcl-values/src/lattice.rs`, `rust/tcl-compiler/src/analyses.rs` / `rust/tcl-analysis/src/sccp.rs`,
 `rust/tcl-codegen/src/codegen/mod.rs`, `rust/tcl-bytecode/src/lib.rs`,
-`rust/tcl-compiler/src/compilation_unit.rs`
+`rust/tcl-unit/src/compilation_unit.rs`
 
 ### Stage 1 — Lexer types (`tokens.rs`)
 
@@ -116,12 +116,12 @@ Every IR statement carries a `Span` for precise diagnostic mapping.
 |------|---------|
 | `LatticeValue` | SCCP result: `Unknown` / `Const(ConstValue)` / `ConstSet(Vec<ConstValue>)` / `Overdefined` |
 | `TypeLattice` | Type inference (`rust/tcl-compiler/src/types.rs`); its `TypeKind` reads `Unknown` / `Known` / `Shimmered` / `Overdefined` over a bounded set of `TypeShape`s |
-| `SccpResult` | What `sccp()` (`rust/tcl-compiler/src/sccp.rs`) returns and `FunctionUnit.sccp` carries: `values`, `executable_blocks`, `executable_edges`, `constant_branches` (each with its `BranchFactKind`), `selections` (one `SelectionRecord` per executable opaque `switch`), `preserved` (each definition whose statement left its place as it was, with the version it kept) and `raised` (each statement the solver proved raises where a handler is thrown to) |
+| `SccpResult` | What `sccp()` (`rust/tcl-analysis/src/sccp.rs`) returns and `FunctionUnit.sccp` carries: `values`, `executable_blocks`, `executable_edges`, `constant_branches` (each with its `BranchFactKind`), `selections` (one `SelectionRecord` per executable opaque `switch`), `preserved` (each definition whose statement left its place as it was, with the version it kept) and `raised` (each statement the solver proved raises where a handler is thrown to) |
 
 Per-function results live on `FunctionUnit` (orchestration table below):
 `sccp: SccpResult` carries the SCCP lattice and constant branches, `types`
 carries type inference, and `liveness_dead_stores()`
-(`rust/tcl-compiler/src/dead_stores.rs`) returns the `DeadStore` list.
+(`rust/tcl-diagnostics/src/dead_stores.rs`) returns the `DeadStore` list.
 
 ### Stage 7 — Codegen types (`codegen/`, `rust/tcl-bytecode/src/lib.rs`)
 
@@ -156,7 +156,7 @@ carries type inference, and `liveness_dead_stores()`
   of labels, and `definition_scope` retains the declaring source body. They are
   populated by a cache-
   independent post-pass (`Lowerer::extract_oo_methods_pass` in
-  `rust/tcl-compiler/src/lowering/mod.rs`) and consumed by
+  `rust/tcl-lowering/src/lowering/mod.rs`) and consumed by
   interprocedural method-purity and the O126 `my <method>` gate — **not** by
   codegen.
 

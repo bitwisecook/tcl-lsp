@@ -64,12 +64,12 @@
 //!     because O107 (unreachable dead code) is an *optimiser* suggestion
 //!     (copied from `fp/rch.rs`).
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
-use tcl_compiler::optimiser::manager::optimise_with_dialect;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::compiler_checks::run_all_checks;
+use tcl_optimiser::manager::optimise_with_dialect;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Default dialect for reproducers that are not dialect-sensitive.
 const D: &str = "tcl8.6";
@@ -88,10 +88,10 @@ fn codes(src: &str, dialect: &str) -> Vec<String> {
         .map(|d| d.code.to_string())
         .collect();
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let dialect_opt = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    for d in run_all_checks(&cu, registry, dialect_opt) {
+    for d in run_all_checks(&cu, registry.facts(), dialect_opt) {
         if d.code.is_optimisation() {
             continue;
         }
@@ -110,7 +110,7 @@ fn fires(src: &str, dialect: &str, code: &str) -> bool {
 /// Copied from `src/analyser/diagnostics/fp/rch.rs::all_codes`.
 fn all_codes(src: &str, dialect: &str) -> Vec<String> {
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
     let mut v: Vec<String> = Analyser::new()
@@ -120,12 +120,12 @@ fn all_codes(src: &str, dialect: &str) -> Vec<String> {
         .map(|x| x.code.to_string())
         .collect();
     v.extend(
-        run_all_checks(&cu, registry, d)
+        run_all_checks(&cu, registry.facts(), d)
             .into_iter()
             .map(|x| x.code.to_string()),
     );
     v.extend(
-        optimise_with_dialect(src, registry, d)
+        optimise_with_dialect(src, registry.facts(), d)
             .into_iter()
             .map(|o| o.code.to_string()),
     );
@@ -138,7 +138,7 @@ fn o107_fires(src: &str, dialect: &str) -> bool {
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    optimise_with_dialect(src, registry, d)
+    optimise_with_dialect(src, registry.facts(), d)
         .iter()
         .any(|o| o.code == DiagCode::O107)
 }
@@ -148,7 +148,7 @@ fn opt_fires(src: &str, dialect: &str, code: &str) -> bool {
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    optimise_with_dialect(src, registry, d)
+    optimise_with_dialect(src, registry.facts(), d)
         .iter()
         .any(|o| o.code.as_str() == code)
 }

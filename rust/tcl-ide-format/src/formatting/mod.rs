@@ -1,0 +1,430 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Formatting provider.
+//!
+//! [`formatting`] produces a single full-document `TextEdit`
+//! by running the token-aware [`engine::format_tcl`] with a
+//! default [`FormatterConfig`].  The engine is more than a
+//! whitespace pass — it normalises:
+//!
+//! * Brace placement (K&R: `{` kept on the command line, the
+//!   matching `}` re-anchored).
+//! * Indentation through selected script regions (configurable width),
+//!   including continuation lines.
+//! * Trailing-whitespace trimming and tab-to-space conversion.
+//! * Blank-line policy (collapsing runs, blank lines around
+//!   procs) and a single trailing newline.
+//! * Comment normalisation, switch-body formatting, long-line
+//!   backslash splitting, and `&&` / `||` expression wrapping.
+//!
+//! Body layout uses current Registry source roles and complete dialect grammar.
+//! Expression or keyword rewriting requires its own selected permission.
+//! Fresh-source entry points ask the host to analyse the whole LF-normalised
+//! document with the resolved input after the formatting budget check.
+//!
+//! [`range_formatting`] re-normalises just the requested line
+//! slice (extended to whole lines), selecting its script region through
+//! current body presentation and complete lexical words, so
+//! `textDocument/rangeFormatting` ("format selection") leaves
+//! the rest of the document untouched.
+//!
+//! Original-source expression bracing consumes a separate bounded literal
+//! equivalence receipt. Dynamic expressions retain their written operands.
+
+mod analysis_layout;
+pub mod config;
+pub mod docstring;
+pub mod engine;
+pub(crate) mod keywords;
+mod source_layout;
+
+pub use config::{
+    DocstringStyle, DocstringTagStyle, FormatterConfig, IndentStyle, LINE_ENDING_AUTO,
+    detect_line_ending,
+};
+pub use docstring::{
+    DocstringInfo, ParamDoc, generate_stub_for_proc, parse_docstring, render_comment_block,
+    resolve_tag_style,
+};
+pub use engine::{format_tcl, format_tcl_with_input};
+
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_ide_model::positions::{LspRange, TextEdit};
+use tcl_lexer::LineIndex;
+use tcl_model::input::ResolvedAnalysisInput;
+use tcl_registry::facts::FactView;
+
+/// Canonicalise document line endings before they reach the formatter parser.
+///
+/// Tcl reads a script channel with automatic newline translation, so both
+/// CRLF and a lone CR are parser-facing LF line endings. This boundary is for
+/// documents only: run-time string values keep raw CR / CRLF semantics.
+fn normalise_document_line_endings(source: &str) -> std::borrow::Cow<'_, str> {
+    if !source.contains('\r') {
+        return std::borrow::Cow::Borrowed(source);
+    }
+    tcl_lexer::DocumentLineEndingProjection::new(tcl_lexer::SourceImage::document(source))
+        .map_or_else(
+            || std::borrow::Cow::Borrowed(source),
+            |projection| std::borrow::Cow::Owned(projection.into_text()),
+        )
+}
+
+/// Compute formatting edits for the entire document.
+///
+/// Runs the token-aware [`engine::format_tcl`] with the documented lenient
+/// modern-Tcl context and returns a single `TextEdit` that
+/// replaces the whole document with its normalised form, or an
+/// empty `Vec` when the document is already normalised.
+#[must_use]
+pub fn formatting(
+    source: &str,
+    registry: FactView<'_>,
+    analyse_source: impl FnOnce(&str, &ResolvedAnalysisInput) -> AnalysisResult,
+) -> Vec<TextEdit> {
+    formatting_with(
+        source,
+        &FormatterConfig::default(),
+        registry,
+        analyse_source,
+    )
+}
+
+/// Compute whole-document formatting edits with an explicit
+/// [`FormatterConfig`].
+///
+/// Identical to [`formatting`] but honours a caller-supplied
+/// config so the server can map an LSP request's `tabSize` /
+/// `insertSpaces` onto the formatter's indentation (an explicit
+/// client `FormattingOptions` overrides the server default by LSP
+/// contract).
+#[must_use]
+pub fn formatting_with(
+    source: &str,
+    config: &FormatterConfig,
+    registry: FactView<'_>,
+    analyse_source: impl FnOnce(&str, &ResolvedAnalysisInput) -> AnalysisResult,
+) -> Vec<TextEdit> {
+    let formatted = engine::format_tcl(source, config, registry, analyse_source);
+    full_document_edit(source, formatted)
+}
+
+/// Format a document under its actual resolved context and full lexer rules.
+#[must_use]
+pub fn formatting_with_input(
+    source: &str,
+    config: &FormatterConfig,
+    input: &ResolvedAnalysisInput,
+    analyse_source: impl FnOnce(&str, &ResolvedAnalysisInput) -> AnalysisResult,
+) -> Vec<TextEdit> {
+    full_document_edit(
+        source,
+        engine::format_tcl_with_input(source, config, input, analyse_source),
+    )
+}
+
+/// Format a current analysed document. Unavailable, stale or incomplete source
+/// owners supply no formatting edits; style settings do not repair that owner.
+#[must_use]
+pub fn formatting_with_analysis(
+    source: &str,
+    config: &FormatterConfig,
+    analysis: &AnalysisResult,
+) -> Vec<TextEdit> {
+    let Some(input) = original_formatting_input(source, analysis) else {
+        return Vec::new();
+    };
+    let config = config.for_resolved_input(input);
+    if !engine::source_within_formatting_budget(&normalise_document_line_endings(source), &config) {
+        return Vec::new();
+    }
+    let context = input.context_registry();
+    let Some(layout) = engine::FormattingSourceLayout::with_analysis(source, analysis) else {
+        return Vec::new();
+    };
+    full_document_edit(
+        source,
+        engine::format_tcl_with_layout(source, &config, context.commands().facts(), layout),
+    )
+}
+
+fn original_formatting_input<'a>(
+    source: &str,
+    analysis: &'a AnalysisResult,
+) -> Option<&'a ResolvedAnalysisInput> {
+    // Analysis replaces lone CRs without changing source offsets. Formatter
+    // output and client edit coordinates still use the original terminators.
+    let analysis_source = tcl_lexer::normalise_lone_cr(source);
+    tcl_ide_model::original_context::CurrentSourceContext::capture(&analysis_source, analysis)?;
+    analysis.resolved_input.as_ref()
+}
+
+fn full_document_edit(source: &str, formatted: String) -> Vec<TextEdit> {
+    if formatted == source {
+        return Vec::new();
+    }
+    // The replace range is expressed in the **client's** coordinates, so it
+    // must be built on the client's EOL model (`\n`, `\r\n`, *and* a lone
+    // `\r`), not the lexer/CST `\n`-only one.  With `LineIndex::new` an
+    // old-Mac document reported an end position on line 0 and the client
+    // spliced the formatted text over only the first line, duplicating the
+    // rest of the file (and a mixed document lost its tail the same way).
+    let line_index = LineIndex::new_lsp(source);
+    let end_pos = line_index.position_at_utf16(u32::try_from(source.len()).unwrap_or(0), source);
+    vec![TextEdit {
+        range: LspRange {
+            start_line: 0,
+            start_character: 0,
+            end_line: end_pos.line,
+            end_character: end_pos.character.get(),
+        },
+        new_text: formatted,
+    }]
+}
+
+/// Compute formatting edits for a range within the
+/// document.
+///
+/// True range-aware formatting: only the line slice
+/// `[range.start_line, range.end_line]` (extended to whole
+/// lines) is re-normalised inside its selected source script region.
+/// A selection that cuts through a data word is preserved. Emits a single
+/// `TextEdit` that replaces the slice
+/// with its formatted form, or an empty `Vec` when the
+/// slice is already normalised.
+///
+/// Range-formatting only touches the line range requested;
+/// edits outside it are left untouched.  Editors that
+/// invoke `textDocument/rangeFormatting` (eg. `format
+/// selection`) only need the selected slice to change.
+///
+/// The callback analyses the whole LF-normalised document with the supplied
+/// resolved input after the formatting budget check.
+#[must_use]
+pub fn range_formatting(
+    source: &str,
+    range: LspRange,
+    config: &FormatterConfig,
+    registry: FactView<'_>,
+    analyse_source: impl FnOnce(&str, &ResolvedAnalysisInput) -> AnalysisResult,
+) -> Vec<TextEdit> {
+    range_formatting_impl(source, range, config, registry, |source| {
+        engine::FormattingSourceLayout::new(source, config, registry, analyse_source)
+    })
+}
+
+/// Format a selection using whole-document naming under the actual context.
+/// The callback receives the whole LF-normalised document and the given input.
+#[must_use]
+pub fn range_formatting_with_input(
+    source: &str,
+    range: LspRange,
+    config: &FormatterConfig,
+    input: &ResolvedAnalysisInput,
+    analyse_source: impl FnOnce(&str, &ResolvedAnalysisInput) -> AnalysisResult,
+) -> Vec<TextEdit> {
+    let config = config.for_resolved_input(input);
+    let context = input.context_registry();
+    range_formatting_impl(
+        source,
+        range,
+        &config,
+        context.commands().facts(),
+        |source| engine::FormattingSourceLayout::with_input(source, input, analyse_source),
+    )
+}
+
+/// Format a selection only when the whole original analysis is still current.
+#[must_use]
+pub fn range_formatting_with_analysis(
+    source: &str,
+    range: LspRange,
+    config: &FormatterConfig,
+    analysis: &AnalysisResult,
+) -> Vec<TextEdit> {
+    let Some(input) = original_formatting_input(source, analysis) else {
+        return Vec::new();
+    };
+    let config = config.for_resolved_input(input);
+    if !engine::source_within_formatting_budget(&normalise_document_line_endings(source), &config) {
+        return Vec::new();
+    }
+    let context = input.context_registry();
+    let Some(layout) = engine::FormattingSourceLayout::with_analysis(source, analysis) else {
+        return Vec::new();
+    };
+    range_formatting_impl(source, range, &config, context.commands().facts(), |_| {
+        layout
+    })
+}
+
+fn range_formatting_impl(
+    source: &str,
+    range: LspRange,
+    config: &FormatterConfig,
+    registry: FactView<'_>,
+    build_layout: impl FnOnce(&str) -> engine::FormattingSourceLayout,
+) -> Vec<TextEdit> {
+    // Tcl's source-channel boundary maps every document line ending to LF.
+    // The normalised text is only an internal formatter input; raw spans and
+    // client coordinates still use the LSP line index below.
+    let normalised = normalise_document_line_endings(source);
+    // Implementation contract: naming.editor.original-source-formatting-budget
+    // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting-budget.md
+    // Budget withdrawal preserves the caller's complete original document and
+    // never constructs an unavailable layout that could borrow nominal roles.
+    if !engine::source_within_formatting_budget(&normalised, config) {
+        return Vec::new();
+    }
+    let lines: Vec<&str> = normalised.split('\n').collect();
+    if lines.is_empty() {
+        return Vec::new();
+    }
+    let line_count = u32::try_from(lines.len()).unwrap_or(u32::MAX);
+    let start_line = range.start_line.min(line_count.saturating_sub(1));
+    let end_line = range
+        .end_line
+        .min(line_count.saturating_sub(1))
+        .max(start_line);
+
+    // Slice of lines we re-format, run through the same
+    // token-aware engine the full-document path uses
+    // ([`engine::format_body`]) at the selected presentation depth, so
+    // range formatting and full-document formatting share every
+    // rule (comment normalisation, switch bodies, line wrapping,
+    // configurable indent width, …).
+    let slice_end = (end_line as usize) + 1;
+    let slice_lines: Vec<&str> = lines[start_line as usize..slice_end].to_vec();
+    let slice_text = slice_lines.join("\n");
+    // The document's own line ending (or the configured one) — resolved
+    // against the whole document, not the slice, so a one-line selection in a
+    // CRLF file is not re-emitted with `\n`.
+    let line_ending = config.resolved_line_ending(source);
+    // The identity facts come from the **whole document**, not the slice: a
+    // `rename` above the selection still governs what the selected commands
+    // are.
+    let identities = build_layout(&normalised);
+    let index = LineIndex::new(&normalised);
+    let slice_source_offset = index.line_start(start_line);
+    let slice_source_end = if slice_end < lines.len() {
+        index.line_start(u32::try_from(slice_end).unwrap_or(u32::MAX))
+    } else {
+        u32::try_from(normalised.len()).unwrap_or(u32::MAX)
+    };
+    let Some(region) = engine::formatting_range_region(
+        &normalised,
+        tcl_lexer::Span::new(slice_source_offset, slice_source_end),
+        config,
+        registry,
+        &identities,
+    ) else {
+        return Vec::new();
+    };
+    let formatted_slice = finalise_slice(
+        &engine::format_body(&slice_text, config, registry, &identities, region),
+        config,
+        line_ending,
+    );
+    // Skip no-op edits: compare the formatted slice against the slice
+    // text *as it currently is in the document* (raw, untrimmed) plus
+    // the trailing newline the replacement range carries.  Finalising
+    // the original here would hide trailing-whitespace-only changes.
+    // The comparison uses the *raw* bytes of the same span so an already
+    // formatted CRLF / old-Mac slice compares equal instead of producing a
+    // spurious edit that rewrites its own terminators.
+    let raw_slice = raw_span(source, start_line, end_line, line_count);
+    let original_with_nl = if raw_slice.ends_with('\n') || raw_slice.ends_with('\r') {
+        raw_slice.to_owned()
+    } else {
+        format!("{raw_slice}{line_ending}")
+    };
+    if formatted_slice == original_with_nl {
+        return Vec::new();
+    }
+
+    // Replacement range covers the full slice, line-anchored
+    // (column 0 of `start_line` to column 0 of the line
+    // *after* `end_line`).  When `end_line` is the last line
+    // of the document, anchor the end at the post-final-char
+    // position so editors interpret the edit correctly.
+    let edit_range = if (end_line + 1) < line_count {
+        LspRange {
+            start_line,
+            start_character: 0,
+            end_line: end_line + 1,
+            end_character: 0,
+        }
+    } else {
+        // `end_line` is the document's last line, so the slice runs
+        // to EOF.  Derive the end column via `LineIndex` (the same
+        // position encoding the full-document path uses) so the
+        // range is correct for non-ASCII text rather than counting
+        // raw `char`s — on the client's EOL model, as the range is
+        // sent back to the client.
+        let line_index = LineIndex::new_lsp(source);
+        let end_pos =
+            line_index.position_at_utf16(u32::try_from(source.len()).unwrap_or(u32::MAX), source);
+        LspRange {
+            start_line,
+            start_character: 0,
+            end_line: end_pos.line,
+            end_character: end_pos.character.get(),
+        }
+    };
+    vec![TextEdit {
+        range: edit_range,
+        new_text: formatted_slice,
+    }]
+}
+
+/// The raw bytes of the document span the formatted slice replaces.
+///
+fn raw_span(source: &str, start_line: u32, end_line: u32, line_count: u32) -> &str {
+    let index = LineIndex::new_lsp(source);
+    let start = index.line_start(start_line) as usize;
+    let end = if end_line + 1 < line_count {
+        index.line_start(end_line + 1) as usize
+    } else {
+        source.len()
+    };
+    source.get(start..end).unwrap_or(source)
+}
+
+/// Apply the engine's tail post-processing to a formatted slice:
+/// trailing-whitespace trimming, a single trailing newline (the
+/// range edit replaces through the start of the following line), and
+/// the resolved `line_ending`.  Mirrors the tail of
+/// [`engine::format_tcl`] minus the document-level final-newline
+/// policy.
+fn finalise_slice(text: &str, config: &FormatterConfig, line_ending: &str) -> String {
+    let mut out = if config.trim_trailing_whitespace {
+        // Brace/quote-aware trim so a multi-line string literal's interior is
+        // preserved.
+        engine::trim_trailing_ws_preserving_literals(text, config)
+    } else {
+        text.to_owned()
+    };
+    if !out.ends_with('\n') {
+        out.push('\n');
+    }
+    if line_ending != "\n" {
+        out = out.replace('\n', line_ending);
+    }
+    out
+}

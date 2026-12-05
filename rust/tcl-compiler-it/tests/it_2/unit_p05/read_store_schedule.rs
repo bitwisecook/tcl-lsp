@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/read_store_schedule.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/read_store_schedule.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
 fn analyse(source: &str, profile: &str) -> SourceCommandBindings {
     let environment = tcl_registry::model::ingress::static_context_for(profile);
@@ -27,13 +27,13 @@ fn analyse(source: &str, profile: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        registry,
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        registry.facts(),
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: registry
                 .profile()
                 .map(tcl_native_model::InvocationDialect::of_profile),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
-            ..tcl_compiler::command_binding::SourceAnalysisOptions::default()
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
+            ..tcl_binding::command_binding::SourceAnalysisOptions::default()
         },
     )
 }
@@ -60,7 +60,7 @@ fn original_rhs_read_and_setter_retain_their_separate_contexts() {
                 .read_context()
                 .contents_native_numeric_category_at(
                     observation.read_place(),
-                    environment.commands()
+                    environment.commands().facts()
                 ),
             Some(tcl_registry::TclType::Int),
             "{profile}"
@@ -104,11 +104,11 @@ fn unknown_physical_generation_cannot_construct_a_read_store_receipt() {
     let reads = bindings.variable_accesses_in_span(tcl_lexer::Span::new(start, start + 2));
     assert_eq!(reads.len(), 1);
     assert!(reads[0].context_alternatives().iter().all(|context| {
-        tcl_compiler::var_resolve::resolve_literal_place(
+        tcl_binding::var_resolve::resolve_literal_place(
             "x",
             context,
             false,
-            environment.commands(),
+            environment.commands().facts(),
         )
         .cell
         .as_ref()

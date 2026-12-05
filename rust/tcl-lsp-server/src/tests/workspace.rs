@@ -32,8 +32,6 @@ mod project_inputs;
 mod scan_batches;
 #[path = "workspace/source_files.rs"]
 mod source_files;
-#[path = "workspace/source_graph.rs"]
-mod source_graph;
 #[path = "workspace/source_rehoming.rs"]
 mod source_rehoming;
 #[path = "workspace/watched_files.rs"]

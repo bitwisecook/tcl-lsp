@@ -544,7 +544,7 @@ impl Vm {
         self.write_scalar_resolved_raw(resolved, value);
     }
 
-    fn install_host_bootstrap_array(&mut self, name: &'static str) -> VarId {
+    fn bootstrap_host_array(&mut self, name: &'static str) -> VarId {
         let binding = VarBinding {
             owner: VarTableOwner::Namespace(ROOT_NS),
             name: NameBytes::from(name),
@@ -603,8 +603,8 @@ impl Vm {
             self.unset_global_raw(name);
         }
         if self.actual_engine_profile.is_none() && self.active_native_profile.is_none() {
-            let platform = self.install_host_bootstrap_array("tcl_platform");
-            let environment = self.install_host_bootstrap_array("env");
+            let platform = self.bootstrap_host_array("tcl_platform");
+            let environment = self.bootstrap_host_array("env");
             self.write_host_bootstrap_scalar("tcl_library", Value::string(snapshot.tcl_library()));
             self.write_host_bootstrap_scalar("auto_path", Value::list(Vec::new()));
             for (name, value) in snapshot.platform() {

@@ -20,7 +20,7 @@
 //! codegen suites
 //! (`optimiser.rs`, `optimiser_coverage.rs`, `optimiser_depth.rs`,
 //! `codegen.rs`, `codegen_depth.rs`, `compiler_residual.rs`)
-//! leave in three `tcl-compiler` source files:
+//! leave in three `tcl-unit` source files:
 //!
 //!   * `src/optimiser/propagation.rs` — the constant/copy-propagation match
 //!     arms across the *non-`Call`* statement kinds (`Return` O101/O115 value
@@ -61,7 +61,7 @@
 //!     grouped/hint-only, and the emitted *opcode shape* of a command
 //!     substitution describe the compiler IR / bytecode layout — not a Tcl
 //!     runtime value — and are asserted structurally. (`tcl-vm` is not a
-//!     `tcl-compiler` dependency, so no end-to-end VM execution is available
+//!     `tcl-unit` dependency, so no end-to-end VM execution is available
 //!     from this crate; for codegen the folded literal *is* the observable
 //!     result and is the thing pinned to tclsh.)
 //!
@@ -73,17 +73,17 @@ use tcl_codegen::codegen::cmd_subst::{
     unroll_nested_set,
 };
 
-#[path = "../../../tcl-compiler/tests/common/mod.rs"]
+#[path = "../../../tcl-unit/tests/common/mod.rs"]
 mod common;
 
 use common::command_tokens;
 
 use tcl_codegen::codegen::{CodegenCtx, Op};
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::optimiser::manager::optimise_raw_for_profile;
-use tcl_compiler::optimiser::{Optimisation, PassContext, PassId, run_passes};
+use tcl_optimiser::manager::optimise_raw_for_profile;
+use tcl_optimiser::{Optimisation, PassContext, PassId, run_passes};
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
 
 // Shared helpers.
 
@@ -99,7 +99,9 @@ fn registry() -> CommandRegistry {
 fn opts(src: &str) -> Vec<Optimisation> {
     optimise_raw_for_profile(
         src,
-        tcl_registry::model::ingress::static_context_for("tcl8.6").commands(),
+        tcl_registry::model::ingress::static_context_for("tcl8.6")
+            .commands()
+            .facts(),
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
     )
 }
@@ -125,9 +127,9 @@ fn fires(src: &str, code: &str) -> bool {
 /// sink-placement branches are reached deterministically.
 fn sink_only(src: &str) -> Vec<(bool, String)> {
     let reg = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let cu = CompilationUnit::build_for_dialect(src, reg, false, "tcl8.6");
+    let cu = CompilationUnit::build_for_dialect(src, reg.facts(), false, "tcl8.6");
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
-    ctx.registry = Some(reg);
+    ctx.registry = Some(reg.facts());
     ctx.dialect =
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile());
     ctx.ir_module = Some(&cu.ir_module);
@@ -142,7 +144,7 @@ fn sink_only(src: &str) -> Vec<(bool, String)> {
 /// Opcodes emitted by `emit_inline_cmd_subst(text)` in the given scope.
 fn inline_ops(is_proc: bool, params: &[&str], text: &str) -> Vec<Op> {
     let reg = registry();
-    let mut ctx = CodegenCtx::new(is_proc, params, &reg);
+    let mut ctx = CodegenCtx::new(is_proc, params, reg.facts());
     ctx.emit_inline_cmd_subst(text);
     ctx.instructions.iter().map(|i| i.op).collect()
 }
@@ -154,7 +156,7 @@ fn inline_ops_at_8_6(is_proc: bool, params: &[&str], text: &str) -> Vec<Op> {
     let profile =
         tcl_dialect::DialectProfile::find("tcl8.6").expect("tcl8.6 is a catalogue profile");
     let reg = registry().project_for_profile(profile);
-    let mut ctx = CodegenCtx::new(is_proc, params, &reg);
+    let mut ctx = CodegenCtx::new(is_proc, params, reg.facts());
     ctx.emit_inline_cmd_subst(text);
     ctx.instructions.iter().map(|i| i.op).collect()
 }
@@ -165,7 +167,7 @@ fn tokened_ops_at_8_6(params: &[&str], command: &str) -> Vec<Op> {
     let profile =
         tcl_dialect::DialectProfile::find("tcl8.6").expect("tcl8.6 is a catalogue profile");
     let reg = registry().project_for_profile(profile);
-    let mut ctx = CodegenCtx::new(true, params, &reg);
+    let mut ctx = CodegenCtx::new(true, params, reg.facts());
     let tokens = command_tokens(command);
     ctx.emit_inline_cmd_subst_with_tokens(&format!("[{command}]"), Some(&tokens));
     ctx.instructions.iter().map(|i| i.op).collect()
@@ -174,7 +176,7 @@ fn tokened_ops_at_8_6(params: &[&str], command: &str) -> Vec<Op> {
 /// Opcodes emitted by `emit_value(value, interpolate)`.
 fn value_ops(is_proc: bool, params: &[&str], value: &str, interpolate: bool) -> Vec<Op> {
     let reg = registry();
-    let mut ctx = CodegenCtx::new(is_proc, params, &reg);
+    let mut ctx = CodegenCtx::new(is_proc, params, reg.facts());
     ctx.emit_value(value, interpolate);
     ctx.instructions.iter().map(|i| i.op).collect()
 }
@@ -182,7 +184,7 @@ fn value_ops(is_proc: bool, params: &[&str], value: &str, interpolate: bool) -> 
 /// Opcodes emitted by `emit_cmd_subst_arg(arg, braced)`.
 fn arg_ops(is_proc: bool, params: &[&str], arg: &str, braced: bool) -> Vec<Op> {
     let reg = registry();
-    let mut ctx = CodegenCtx::new(is_proc, params, &reg);
+    let mut ctx = CodegenCtx::new(is_proc, params, reg.facts());
     ctx.emit_cmd_subst_arg(arg, braced);
     ctx.instructions.iter().map(|i| i.op).collect()
 }
@@ -721,7 +723,7 @@ fn cmd_subst_array_names_size_and_exists() {
     let profile =
         tcl_dialect::DialectProfile::find("tcl8.6").expect("tcl8.6 is a catalogue profile");
     let reg = registry().project_for_profile(profile);
-    let mut ctx = CodegenCtx::new(true, &["a"], &reg);
+    let mut ctx = CodegenCtx::new(true, &["a"], reg.facts());
     let tokens = command_tokens("array exists a");
     ctx.emit_inline_cmd_subst_with_tokens("[array exists a]", Some(&tokens));
     let exists: Vec<Op> = ctx

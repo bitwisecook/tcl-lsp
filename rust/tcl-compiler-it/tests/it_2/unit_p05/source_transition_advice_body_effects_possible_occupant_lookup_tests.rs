@@ -16,17 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::registry_invocation::source_structure::OriginalPackageIndexSourceSurvey;
-
 /// Whether the Logical source survey still advertises the
 /// `package ifneeded q5` body command. The Native (`tcl8.6`) body-region
 /// path is not used here: it issues no definite source advice for an
 /// entered body command at all, so a shadow assertion on it is vacuous.
 fn advertised(source: &str) -> bool {
     let config = tcl_lexer::LexerConfig::default();
-    let survey = OriginalPackageIndexSourceSurvey::capture(
+    let survey = tcl_diagnostics::analyser::registry_context::capture_package_index_survey(
         source,
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
         config,
     );
     let command = "package ifneeded q5 1.0 {}";

@@ -105,9 +105,9 @@ protocols instead of reconstructing qualified String keys.
 
 | File | Role |
 | --- | --- |
-| `rust/tcl-compiler/src/command_binding.rs` and `command_binding/` | Original invocation, implementation, lookup and conditional source owners. |
-| `rust/tcl-compiler/src/registry_invocation.rs` and `registry_invocation/source_structure.rs` | Purpose-specific effective words, roles and full-context source facades. |
-| `rust/tcl-compiler/src/analyser/indirection.rs` | Bounded String reporting walk and as-of comparisons. |
-| `rust/tcl-compiler/src/analyser/handlers.rs` | Mutation reporting and source/factory consumers. |
+| `rust/tcl-binding/src/command_binding.rs` and `command_binding/` | Original invocation, implementation, lookup and conditional source owners. |
+| `rust/tcl-binding/src/registry_invocation.rs` and `registry_invocation/source_structure.rs` | Purpose-specific effective words, roles and full-context source facades. |
+| `rust/tcl-diagnostics/src/analyser/indirection.rs` | Bounded String reporting walk and as-of comparisons. |
+| `rust/tcl-diagnostics/src/analyser/handlers.rs` | Mutation reporting and source/factory consumers. |
 | `rust/tcl-lsp-core/src/receiver_identity.rs` | Original receiver and source assistance joins. |
 | `runtime/rust/src/cmd_alias.rs` | Runtime alias operations and retained contexts. |

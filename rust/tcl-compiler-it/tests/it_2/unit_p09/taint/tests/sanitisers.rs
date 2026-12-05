@@ -77,16 +77,16 @@ fn inline_sanitiser_mitigation_requires_its_retained_implementation() {
         let source = format!("set x [gets stdin]; {body}");
         let (_owner, native) =
             crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-        let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+        let entry = tcl_binding::command_binding::SourceAnalysisEntry {
             native_entry: Some(std::sync::Arc::new(native)),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..Default::default()
         };
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_context_registry(
             &source,
-            tcl_compiler::compilation_unit::UnitBuildOptions {
-                registry,
+            tcl_unit::compilation_unit::UnitBuildOptions {
+                registry: registry.facts(),
                 defer_top_level: false,
                 config: tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
                 dialect: Some(profile),
@@ -96,8 +96,8 @@ fn inline_sanitiser_mitigation_requires_its_retained_implementation() {
             Some(&entry),
             std::sync::Arc::clone(&current),
         )
-        .with_interprocedural(registry, Some(profile));
-        let warnings = find_taint_warnings_for_cu(&unit, registry, Some(profile));
+        .with_interprocedural(registry.facts(), Some(profile));
+        let warnings = find_taint_warnings_for_cu(&unit, registry.facts(), Some(profile));
         assert_eq!(
             warnings
                 .iter()
@@ -117,14 +117,14 @@ fn inline_sanitiser_mitigation_requires_its_retained_implementation() {
 /// lexer's for exactly this reason; a bracket count reads a call here.
 #[test]
 fn t103_not_cleared_by_an_escaped_bracket_that_never_calls_the_quoter() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     for (release, registry) in release_registries() {
         let source = "proc f {} {\n  set p [gets stdin]\n  \
                       regexp -- \"\\[regex::quote $p]\" $line\n}\n";
-        let cu = CompilationUnit::build_for(source, &registry, false)
-            .with_interprocedural(&registry, None);
-        let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+        let cu = CompilationUnit::build_for(source, registry.facts(), false)
+            .with_interprocedural(registry.facts(), None);
+        let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
         assert!(
             warnings.iter().any(|w| w.code == DiagCode::T103),
             "{release}: an escaped bracket is not a call, so T103 must stand: {warnings:?}",
@@ -144,7 +144,7 @@ fn t103_not_cleared_by_an_escaped_bracket_that_never_calls_the_quoter() {
 /// wrapped pattern carries.
 #[test]
 fn t103_cleared_by_an_inline_regex_quote_in_the_pattern_slot() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     for (release, registry) in release_registries() {
         let cases: [(&str, bool); 5] = [
@@ -157,9 +157,9 @@ fn t103_cleared_by_an_inline_regex_quote_in_the_pattern_slot() {
         ];
         for (tail, expected) in cases {
             let source = format!("proc f {{}} {{\n  set p [gets stdin]\n  {tail}\n}}\n");
-            let cu = CompilationUnit::build_for(&source, &registry, false)
-                .with_interprocedural(&registry, None);
-            let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+            let cu = CompilationUnit::build_for(&source, registry.facts(), false)
+                .with_interprocedural(registry.facts(), None);
+            let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
             let got = warnings.iter().any(|w| w.code == DiagCode::T103);
             assert_eq!(got, expected, "{release}: for {tail:?}, got {warnings:?}");
         }
@@ -179,7 +179,7 @@ fn t103_cleared_by_an_inline_regex_quote_in_the_pattern_slot() {
 /// both, which is the half-pair case below.
 #[test]
 fn t101_cleared_only_by_a_mapping_that_deletes_crlf() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     for (release, registry) in release_registries() {
         let crlf = r#"{"\n" "" "\r" ""}"#;
@@ -211,9 +211,9 @@ fn t101_cleared_only_by_a_mapping_that_deletes_crlf() {
         ];
         for &(tail, expected) in cases {
             let source = format!("proc f {{}} {{\n  set x [gets stdin]\n  {tail}\n}}\n");
-            let cu = CompilationUnit::build_for(&source, &registry, false)
-                .with_interprocedural(&registry, None);
-            let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+            let cu = CompilationUnit::build_for(&source, registry.facts(), false)
+                .with_interprocedural(registry.facts(), None);
+            let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
             let got = warnings.iter().any(|w| w.code == DiagCode::T101);
             assert_eq!(got, expected, "{release}: for {tail:?}, got {warnings:?}");
         }

@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/signature_scan/mod.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/signature_scan/mod.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceAnalysisOptions;
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::signature_scan::types::SignatureCommandInvocation;
-use tcl_compiler::signature_scan::types::SignatureScanResult;
-use tcl_compiler::signature_scan::*;
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::signature_scan::types::SignatureCommandInvocation;
+use tcl_binding::signature_scan::types::SignatureScanResult;
+use tcl_binding::signature_scan::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationMode;
@@ -37,7 +37,7 @@ fn inventory(
     SourceCommandBindings::analyse_with_options(
         source,
         config,
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             native_compilation: NativeCompilationContext {
@@ -85,7 +85,7 @@ fn original_callback_scan_respects_selected_installer_moves_and_terminal_barrier
         let result = extract_signatures_with_original_bindings(
             source,
             config,
-            registry.commands(),
+            registry.commands().facts(),
             &bindings,
         );
         let callbacks = result
@@ -111,7 +111,7 @@ fn original_callback_header_scan_keeps_readonly_lineage_without_scope() {
         "lsort -command {::cmp fixed} {b a}",
         "trace add variable v write {::cmp fixed}",
     ] {
-        let result = extract_signatures(source, &registry);
+        let result = extract_signatures(source, registry.facts());
         let row = callback(&result);
         assert_eq!(row.original_name_input.as_ref().unwrap().bytes(), b"::cmp");
         assert!(row.original_lookup.is_none());
@@ -124,7 +124,7 @@ fn original_callback_header_scan_keeps_readonly_lineage_without_scope() {
         );
         assert!(!row.rename_safe);
     }
-    let result = extract_signatures("trace add variable v write {$head fixed}", &registry);
+    let result = extract_signatures("trace add variable v write {$head fixed}", registry.facts());
     assert!(
         result
             .command_invocations
@@ -146,7 +146,8 @@ fn original_callback_scan_borrows_only_matching_inventory_scope() {
         let config = tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar);
         let source = "lsort -command {::cmp fixed} {b a}";
         let bindings = inventory(source, config, dialect, registry);
-        let result = extract_signatures_with_original_bindings(source, config, registry, &bindings);
+        let result =
+            extract_signatures_with_original_bindings(source, config, registry.facts(), &bindings);
         let row = callback(&result);
         assert_eq!(
             row.original_name_input
@@ -167,13 +168,21 @@ fn original_callback_scan_borrows_only_matching_inventory_scope() {
         assert_eq!(row.callback_baked_args, 1);
         assert!(!row.rename_safe);
         let changed = source.replace("cmp", "bad");
-        let mismatched =
-            extract_signatures_with_original_bindings(&changed, config, registry, &bindings);
+        let mismatched = extract_signatures_with_original_bindings(
+            &changed,
+            config,
+            registry.facts(),
+            &bindings,
+        );
         assert!(callback(&mismatched).original_lookup.is_none());
         let mut other_config = config;
         other_config.expand_syntax = !other_config.expand_syntax;
-        let mismatched =
-            extract_signatures_with_original_bindings(source, other_config, registry, &bindings);
+        let mismatched = extract_signatures_with_original_bindings(
+            source,
+            other_config,
+            registry.facts(),
+            &bindings,
+        );
         assert!(callback(&mismatched).original_lookup.is_none());
     }
 }

@@ -262,13 +262,21 @@ fn an_entry_less_pipeline_is_admitted_and_an_unknown_entry_is_not() {
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
     let config = LexerConfig::default();
     let source = "set l {1 2 3}\nlassign $l a b\nlist $a $b\n";
-    let ir = tcl_compiler::lowering::lower_script_module_for_bytecode(
-        source, "", registry, config, None, false,
+    let ir = tcl_lowering::lowering::lower_script_module_for_bytecode(
+        source,
+        "",
+        registry.facts(),
+        config,
+        None,
+        false,
     );
-    let cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config(
-        &ir, false, registry, config,
+    let cfg = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry_and_config(
+        &ir,
+        false,
+        registry.facts(),
+        config,
     );
-    let module = codegen_module(&cfg, &ir, registry).expect("original source namespace");
+    let module = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
     assert_eq!(
         module.top_level.native_compilation_preflight,
         tcl_runtime_api::NativeCompilationPreflight::NotRequired
@@ -285,15 +293,14 @@ fn an_entry_less_pipeline_is_admitted_and_an_unknown_entry_is_not() {
 
     let config = LexerConfig::from_grammar(profile.grammar);
     let input = fresh_document_input(registry, config, profile).expect("fresh input");
-    let entry =
-        tcl_compiler::command_binding::SourceAnalysisEntry::unknown_history_for_test(&input);
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry::unknown_history_for_test(&input);
     let mut options = entry.options();
     options.native_compilation.mode =
         tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject;
     let ir = lower_script_module_for_bytecode_with_options(
         source,
         "",
-        registry,
+        registry.facts(),
         config,
         Some(profile),
         false,
@@ -301,6 +308,7 @@ fn an_entry_less_pipeline_is_admitted_and_an_unknown_entry_is_not() {
     );
     assert!(
         ir.top_level
+            .facts
             .native_compilation_admission
             .as_ref()
             .is_some_and(|admission| admission.provider_required),

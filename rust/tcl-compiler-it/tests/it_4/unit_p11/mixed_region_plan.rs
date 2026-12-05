@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/mixed_region_plan.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/mixed_region_plan.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::backend_registry::guard_domains_for_intrinsic;
-use tcl_compiler::executable_ir::ExecutableFunction;
-use tcl_compiler::executable_ir::ExecutableFunctionId;
-use tcl_compiler::executable_ir::ExecutableInstruction;
-use tcl_compiler::executable_ir::build_linear_executable_ir;
-use tcl_compiler::lowering::lower_to_ir;
-use tcl_compiler::mixed_region_plan::*;
+use tcl_analysis::executable_ir::ExecutableFunction;
+use tcl_analysis::executable_ir::ExecutableFunctionId;
+use tcl_analysis::executable_ir::ExecutableInstruction;
+use tcl_analysis::executable_ir::build_linear_executable_ir;
+use tcl_lowering::lowering::lower_to_ir;
+use tcl_native_plan::backend_registry::guard_domains_for_intrinsic;
+use tcl_native_plan::mixed_region_plan::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::IntrinsicId;
 use tcl_registry::SemanticOperationId;
@@ -35,9 +35,9 @@ use tcl_source::words::NodeId;
 
 fn executable(source: &str, id: usize) -> ExecutableFunction {
     let registry = CommandRegistry::build_default();
-    let module = lower_to_ir(source, &registry);
+    let module = lower_to_ir(source, registry.facts());
     build_linear_executable_ir(
-        &registry,
+        registry.facts(),
         Some(SemanticContext::for_environment("tcl9.0")),
         ExecutableFunctionId::new(id),
         &module.top_level,
@@ -130,7 +130,7 @@ fn build_rejects_duplicate_node_keys_across_regions() {
 #[test]
 fn evaluated_wrapper_declines_whole_mixed_plan_before_phase_selection() {
     crate::install_surfaces();
-    let function = tcl_compiler::execution_region::evaluated_region_test_fixture();
+    let function = tcl_analysis::executable_ir::evaluated_region_test_fixture();
     assert_eq!(
         MixedRegionPlan::build(&function),
         Err(MixedPlanBuildError::UnsupportedEvaluatedRegion)
@@ -140,17 +140,17 @@ fn evaluated_wrapper_declines_whole_mixed_plan_before_phase_selection() {
 /// The guarded plan through its public entry: semantic analysis mints the
 /// analysis provenance that guarded selection needs.
 fn guarded_plans(source: &str, environment: &str) -> (MixedRegionPlan, MixedRegionPlan) {
-    use tcl_compiler::semantic_analysis::SemanticAnalysisBundle;
-    use tcl_compiler::semantic_optimisation::{
+    use tcl_analysis::semantic_analysis::SemanticAnalysisBundle;
+    use tcl_model::semantic_optimisation::{
         SemanticOptimisationConfig, SemanticOptimisationPassId,
     };
     let registry = CommandRegistry::build_default();
-    let module = lower_to_ir(source, &registry);
+    let module = lower_to_ir(source, registry.facts());
     let bundle = SemanticAnalysisBundle::build(
-        &registry,
+        registry.facts(),
         Some(SemanticContext::for_environment(environment)),
         &module.top_level,
-        tcl_compiler::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
+        tcl_analysis::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
     );
     let off = bundle
         .mixed_plan_with_optimisations(SemanticOptimisationConfig::default())

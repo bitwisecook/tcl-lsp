@@ -16,29 +16,34 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/registry_invocation/original_word_data.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/registry_invocation/original_word_data.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_registry::CommandRegistry; // p07-parent-use
 // p07-parent-use
-use tcl_compiler::Module;
-use tcl_compiler::Statement;
-use tcl_compiler::ir::CommandTokens;
-use tcl_compiler::registry_invocation::*;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Module;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::native::{
+    original_command_words_for_module, original_literal_argument_data_for_module,
+    original_source_argument_for_script,
+};
 
 fn original_module(source: &str) -> (std::sync::Arc<tcl_registry::model::ContextRegistry>, Module) {
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let config = tcl_lexer::LexerConfig::for_dialect("tcl8.6");
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
         config,
     );
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(context.commands(), config)
-        .with_resolved_analysis_input(input);
+    let mut lowerer =
+        tcl_lowering::lowering::Lowerer::with_config(context.commands().facts(), config)
+            .with_resolved_analysis_input(input);
     lowerer.lower(source);
     let module = lowerer.finish_module(source);
     (context, module)
@@ -62,8 +67,9 @@ fn original_command_words_keep_actual_module_source_and_vector_owners() {
     crate::install_surfaces();
     let (context, module) = original_module("puts $value");
     let original = tokens(&module);
-    let (config, words) = original_command_words_for_module(context.commands(), &module, original)
-        .expect("genuine original whole command");
+    let (config, words) =
+        original_command_words_for_module(context.commands().facts(), &module, original)
+            .expect("genuine original whole command");
     assert_eq!(config, module.native_lexer_config());
     assert_eq!(words.len(), original.words().len());
     assert!(
@@ -73,17 +79,25 @@ fn original_command_words_keep_actual_module_source_and_vector_owners() {
     );
     let mut changed = original.clone();
     changed.argv_texts[1] = "$other".into();
-    assert!(original_command_words_for_module(context.commands(), &module, &changed).is_none());
+    assert!(
+        original_command_words_for_module(context.commands().facts(), &module, &changed).is_none()
+    );
     let (_, foreign) = original_module("puts $value");
-    assert!(original_command_words_for_module(context.commands(), &foreign, original).is_none());
+    assert!(
+        original_command_words_for_module(context.commands().facts(), &foreign, original).is_none()
+    );
     let mut changed = module.clone();
     changed.source = tcl_lexer::SourceImage::document("puts $other");
-    assert!(original_command_words_for_module(context.commands(), &changed, original).is_none());
+    assert!(
+        original_command_words_for_module(context.commands().facts(), &changed, original).is_none()
+    );
     let mut changed = module.clone();
     changed.lexer_config = tcl_lexer::LexerConfig::for_dialect("tcl9.1");
-    assert!(original_command_words_for_module(context.commands(), &changed, original).is_none());
+    assert!(
+        original_command_words_for_module(context.commands().facts(), &changed, original).is_none()
+    );
     let foreign = CommandRegistry::build_default();
-    assert!(original_command_words_for_module(&foreign, &module, original).is_none());
+    assert!(original_command_words_for_module(foreign.facts(), &module, original).is_none());
 }
 
 #[test]
@@ -104,13 +118,13 @@ fn original_name_data_keeps_empty_sigils_and_literal_element_keys() {
     ] {
         let (context, module) = original_module(source);
         let value = original_literal_argument_data_for_module(
-            context.commands(),
+            context.commands().facts(),
             &module,
             tokens(&module),
             0,
         );
         assert_eq!(value.as_deref(), expected, "{source}");
-        assert!(module.source_entry.native_entry.is_none());
+        assert!(module.source_entry().native_entry.is_none());
     }
 }
 
@@ -119,75 +133,44 @@ fn original_name_data_refuses_foreign_or_changed_whole_source_owners() {
     crate::install_surfaces();
     let (context, module) = original_module("set {a($key)} 1");
     let original = tokens(&module);
+    let facts = context.commands().facts();
     assert_eq!(
-        original_literal_argument_data_for_module(context.commands(), &module, original, 0,)
-            .as_deref(),
+        original_literal_argument_data_for_module(facts, &module, original, 0,).as_deref(),
         Some("a($key)")
     );
     let mut missing = module.clone();
-    missing.retained_source_bindings = None;
-    assert!(
-        original_literal_argument_data_for_module(context.commands(), &missing, original, 0)
-            .is_none()
-    );
+    missing.facts.retained_source_bindings = None;
+    assert!(original_literal_argument_data_for_module(facts, &missing, original, 0).is_none());
     let mut changed = module.clone();
     changed.source = tcl_lexer::SourceImage::document("set other 1");
-    assert!(
-        original_literal_argument_data_for_module(context.commands(), &changed, original, 0)
-            .is_none()
-    );
+    assert!(original_literal_argument_data_for_module(facts, &changed, original, 0).is_none());
     let mut grammar = module.clone();
     grammar.lexer_config.strict_quoting = !grammar.lexer_config.strict_quoting;
-    assert!(
-        original_literal_argument_data_for_module(context.commands(), &grammar, original, 0)
-            .is_none()
-    );
+    assert!(original_literal_argument_data_for_module(facts, &grammar, original, 0).is_none());
     let (_, foreign_module) = original_module("set {a($key)} 1");
     assert!(
-        original_literal_argument_data_for_module(
-            context.commands(),
-            &module,
-            tokens(&foreign_module),
-            0
-        )
-        .is_none()
+        original_literal_argument_data_for_module(facts, &module, tokens(&foreign_module), 0)
+            .is_none()
     );
     let foreign_registry = CommandRegistry::build_default();
     assert!(
-        original_literal_argument_data_for_module(&foreign_registry, &module, original, 0)
+        original_literal_argument_data_for_module(foreign_registry.facts(), &module, original, 0)
             .is_none()
     );
     let mut no_input = module.clone();
     no_input.source_metadata_input = None;
-    assert!(
-        original_literal_argument_data_for_module(context.commands(), &no_input, original, 0)
-            .is_none()
-    );
+    assert!(original_literal_argument_data_for_module(facts, &no_input, original, 0).is_none());
     let mut synthetic = original.clone();
-    synthetic.synthetic = Some(tcl_compiler::ir::SyntheticMarker::EvaluatedWrapper);
-    assert!(
-        original_literal_argument_data_for_module(context.commands(), &module, &synthetic, 0)
-            .is_none()
-    );
+    synthetic.synthetic = Some(tcl_binding::command_binding::ir::SyntheticMarker::EvaluatedWrapper);
+    assert!(original_literal_argument_data_for_module(facts, &module, &synthetic, 0).is_none());
     let mut detached = original.clone();
-    detached.source_binding = None;
-    assert!(
-        original_literal_argument_data_for_module(context.commands(), &module, &detached, 0)
-            .is_none()
-    );
+    detached.facts.source_binding = None;
+    assert!(original_literal_argument_data_for_module(facts, &module, &detached, 0).is_none());
     let mut stale = original.clone();
     stale.argv_texts[1] = "OTHER".to_owned();
+    assert!(original_literal_argument_data_for_module(facts, &module, &stale, 0).is_none());
     assert!(
-        original_literal_argument_data_for_module(context.commands(), &module, &stale, 0).is_none()
-    );
-    assert!(
-        original_literal_argument_data_for_module(
-            context.commands(),
-            &module,
-            original,
-            usize::MAX
-        )
-        .is_none()
+        original_literal_argument_data_for_module(facts, &module, original, usize::MAX).is_none()
     );
 }
 

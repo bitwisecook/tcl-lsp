@@ -28,11 +28,11 @@ use super::*;
 /// common-semantic registry facts, which has separate boundary tests in `gvn`.
 fn legacy_gvn_codes(src: &str) -> Vec<String> {
     let registry = static_context_for(TCL).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let mut v: Vec<String> = Vec::new();
     for function in cu.analysable_functions() {
         for redundancy in find_redundancies(
-            registry,
+            registry.facts(),
             &function.cfg,
             &function.ssa,
             Some(tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile()),

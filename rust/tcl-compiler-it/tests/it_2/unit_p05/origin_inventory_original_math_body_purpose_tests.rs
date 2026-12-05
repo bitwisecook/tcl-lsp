@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/origin_inventory.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/origin_inventory.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
 #[test]
 fn original_math_body_inventory_keeps_extracted_bom_and_parent_origin() {
@@ -43,8 +43,8 @@ fn original_math_body_inventory_keeps_extracted_bom_and_parent_origin() {
             let bindings = SourceCommandBindings::analyse_with_options(
                 source,
                 config,
-                registry,
-                tcl_compiler::command_binding::SourceAnalysisOptions {
+                registry.facts(),
+                tcl_binding::command_binding::SourceAnalysisOptions {
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         profile,
                     )),
@@ -62,7 +62,7 @@ fn original_math_body_inventory_keeps_extracted_bom_and_parent_origin() {
                 body.mapping,
                 tcl_names::origin::ExecutedScriptMapping::Contiguous { .. }
             ));
-            let calls = bindings.math_invocations_for_script(registry, body);
+            let calls = bindings.math_invocations_for_script(registry.facts(), body);
             assert_eq!(
                 calls.iter().any(|call| call.function == "abs"),
                 expected,

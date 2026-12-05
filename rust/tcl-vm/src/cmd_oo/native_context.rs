@@ -19,22 +19,33 @@
 //! Actual `TclOO` variable-frame and object-name ownership.
 
 use super::{
-    Code, Completion, DefTarget, NsId, OoFrame, OoId, Value, Vm, active_target, def_body_cmd,
-    display_oo_bytes, err, err_code, ok, run_define,
+    Code, Command, CommandSidecarKey, Completion, DefTarget, NsId, OoFrame, OoId, Rc, Value, Vm,
+    active_target, def_body_cmd, display_oo_bytes, err, err_code, ok, run_define,
 };
 
 mod definition_exit;
 pub(super) use definition_exit::{DefinitionUsage, OriginalDefinitionExit};
 
-pub(super) fn install_object_helpers(vm: &mut Vm, namespace: &str) -> NsId {
-    let token = vm.definition_namespace_token(namespace);
+pub(super) fn install_object_helpers(vm: &mut Vm, object: OoId) {
+    let namespace = vm.oo.objects[&object].ns.clone();
+    let token = vm.definition_namespace_token(&namespace);
     let helpers = vm.definition_namespace_token("oo::Helpers");
     let name = vm.namespace_object_bytes(token);
     vm.push_ns_token(name, token);
     let oo = vm.definition_namespace_token("::oo");
     vm.ns_path_set(vec![helpers, oo]);
     vm.pop_ns();
-    token
+
+    let slot = tcl_runtime_api::CommandSlot {
+        namespace: token,
+        simple: tcl_core_types::NameBytes::from(b"my".as_slice()),
+    };
+    let command = Command::Native(Rc::new(super::activation_commands::ObjectMy(object)));
+    let key = vm.register_command_in_slot(slot, command);
+    if let Some(generation) = vm.command_generation_for_cleanup(&CommandSidecarKey::visible(key)) {
+        vm.oo.my_commands.insert(object, generation);
+    }
+    vm.oo.objects.get_mut(&object).unwrap().namespace_token = Some(token);
 }
 
 pub(super) fn outer_namespace(vm: &Vm) -> NsId {
@@ -258,10 +269,14 @@ pub(super) fn unknown_definition(vm: &mut Vm, args: &[Value]) -> Completion<Valu
             Err(error) => return crate::command::completion_from_cmd_error(vm, error),
         };
         let Some(head) = definition_head(vm, bytes.as_ref()) else {
+            let name = tcl_core_types::c_string_extent(&bytes);
             let mut message = b"invalid command name \"".to_vec();
-            message.extend_from_slice(bytes.as_ref());
+            message.extend_from_slice(name);
             message.push(b'"');
-            return err(message);
+            let mut code = b"TCL LOOKUP COMMAND ".to_vec();
+            tcl_syntax::list::append_list_element(&mut code, name, false);
+            let error = tcl_cmd_core::CmdError::with_error_code_bytes(message, code);
+            return crate::command::completion_from_cmd_error(vm, error);
         };
         vm.invoke_command_value_at(
             vm.current_ns_id(),
@@ -420,9 +435,9 @@ pub(super) fn register_definition_workers(vm: &mut Vm) {
     let dialect = vm.actual_native_invocation_dialect();
     for layer in [ObjectDispatchLayer::Class, ObjectDispatchLayer::Object] {
         for &(member, class_handler, object_handler) in DEFINITION_WORKERS {
-            if let Some(identity) =
-                tcl_registry::native_tcloo_registration::definition_identity(member, layer, dialect)
-            {
+            if let Some(identity) = tcl_native_model::native_tcloo_registration::definition_identity(
+                member, layer, dialect,
+            ) {
                 vm.register_stock_builtin(
                     identity,
                     if layer == ObjectDispatchLayer::Class {
@@ -434,7 +449,7 @@ pub(super) fn register_definition_workers(vm: &mut Vm) {
             }
         }
     }
-    if tcl_registry::native_tcloo_registration::compilation("oo::UnknownDefinition", dialect)
+    if tcl_native_model::native_tcloo_registration::compilation("oo::UnknownDefinition", dialect)
         .is_some()
     {
         vm.register_stock_builtin("oo::UnknownDefinition", unknown_definition);

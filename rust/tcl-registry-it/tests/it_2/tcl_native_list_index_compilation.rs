@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_dialect::TclVersion;
+use tcl_registry::NativeWordSelection;
 use tcl_registry::native_compilation::{
     NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
 };
@@ -26,6 +27,7 @@ use tcl_registry::native_list_index_compilation::{
     NativeListIndexOperation, NativeListIndexUnavailable, compile_native_list_index,
 };
 
+// tcl-lsp-no-smoke-include
 include!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../tcl-registry/tests/data/native_list_index_compilation/cases.rs"

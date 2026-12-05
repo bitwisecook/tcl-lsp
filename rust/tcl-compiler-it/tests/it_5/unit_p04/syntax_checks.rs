@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/syntax_checks.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/syntax_checks.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 
 fn codes(src: &str) -> Vec<String> {
     let mut a = Analyser::new();
@@ -850,7 +850,7 @@ fn embedded_close_brace_no_fix_offered() {
         .into_iter()
         .find(|d| d.code == DiagCode::E102)
         .expect("E102 expected");
-    assert_eq!(d.fixes, [] as [tcl_compiler::irules_checks::CodeFix; 0]);
+    assert_eq!(d.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
 }
 
 // Known-name breadth: the bracket-insertion heuristic must

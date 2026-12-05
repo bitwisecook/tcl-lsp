@@ -20,11 +20,12 @@ use tcl_lexer::SourceImage;
 
 use tcl_registry::CommandRegistry;
 
-use tcl_compiler::command_binding::*;
-use tcl_compiler::ir::CommandTokens;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::*;
 
 fn receipt(source: &str, profile: &str) -> Option<OriginalLiteralExpressionBracing> {
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
     let config = analysis.body_lexer_config?;
     let commands = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
     let command = commands.last()?;
@@ -34,16 +35,15 @@ fn receipt(source: &str, profile: &str) -> Option<OriginalLiteralExpressionBraci
         .retained_command_realm()?
         .stamp_original_tokens(&mut tokens);
     tokens
-        .source_binding
-        .as_ref()?
+        .source_binding()?
         .original_literal_expression_bracing(&tokens, analysis.resolved_registry()?)
 }
 
 fn gap_receipt(source: &str, candidate: &str) -> Option<OriginalExpressionGapCompaction> {
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let config = analysis.body_lexer_config?;
     let commands = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
-    tcl_compiler::registry_invocation::source_structure::original_expression_gap_compaction(
+    tcl_binding::registry_invocation::source_structure::original_expression_gap_compaction(
         source,
         &analysis,
         commands.last()?,
@@ -55,13 +55,12 @@ fn operator_receipt(
     source: &str,
     profile: &str,
     candidate: &str,
-    kind: tcl_compiler::registry_invocation::source_structure::OriginalExpressionOperatorRewriteKind,
-) -> Option<tcl_compiler::registry_invocation::source_structure::OriginalExpressionOperatorRewrite>
-{
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
+    kind: tcl_binding::registry_invocation::source_structure::OriginalExpressionOperatorRewriteKind,
+) -> Option<tcl_binding::registry_invocation::source_structure::OriginalExpressionOperatorRewrite> {
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
     let config = analysis.body_lexer_config?;
     let commands = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
-    tcl_compiler::registry_invocation::source_structure::original_expression_operator_rewrite(
+    tcl_binding::registry_invocation::source_structure::original_expression_operator_rewrite(
         source,
         &analysis,
         commands.last()?,
@@ -75,9 +74,7 @@ fn operator_receipt(
 fn original_editor_operator_rewrite_keeps_reflection_free_bodies_and_leaf_order() {
     // naming.core.original-expression-source-selection
     // docs/design/analysis/name-resolution-proofs/original-expression-source-selection.md
-    use tcl_compiler::registry_invocation::source_structure::OriginalExpressionOperatorRewriteKind::{
-        DeMorgan, InvertComparison,
-    };
+    use tcl_binding::registry_invocation::source_structure::OriginalExpressionOperatorRewriteKind::{DeMorgan, InvertComparison};
     crate::install_surfaces();
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         for (source, candidate, kind) in [
@@ -125,9 +122,7 @@ fn original_editor_operator_rewrite_keeps_reflection_free_bodies_and_leaf_order(
 fn original_editor_operator_rewrite_refuses_reflection_effects_and_reordered_leaves() {
     // naming.core.original-expression-source-selection
     // docs/design/analysis/name-resolution-proofs/original-expression-source-selection.md
-    use tcl_compiler::registry_invocation::source_structure::OriginalExpressionOperatorRewriteKind::{
-        DeMorgan, InvertComparison,
-    };
+    use tcl_binding::registry_invocation::source_structure::OriginalExpressionOperatorRewriteKind::{DeMorgan, InvertComparison};
     crate::install_surfaces();
     for (source, candidate, kind) in [
         ("expr {!(1 && 0)}", "!0 || !1", DeMorgan),
@@ -196,11 +191,11 @@ fn original_boolean_inversion_retains_leaf_and_dispatch_owners() {
     crate::install_surfaces();
     // #2427: a bare undefined command no longer widens the command table; an autoload index entry in view keeps this device unbounded.
     let receipt = |source: &str, candidate: &str| {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let config = analysis.body_lexer_config?;
         let commands =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
-        tcl_compiler::registry_invocation::source_structure::original_expression_boolean_comparison_inversion(
+        tcl_binding::registry_invocation::source_structure::original_expression_boolean_comparison_inversion(
                 source, &analysis, commands.last()?, 0, candidate,
             )
     };
@@ -263,11 +258,11 @@ fn original_boolean_inversion_retains_leaf_and_dispatch_owners() {
 fn original_boolean_inversion_retains_selected_version_floor() {
     crate::install_surfaces();
     let receipt = |source: &str, profile: &str, candidate: &str| {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
         let config = analysis.body_lexer_config?;
         let commands =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
-        tcl_compiler::registry_invocation::source_structure::original_expression_boolean_comparison_inversion(
+        tcl_binding::registry_invocation::source_structure::original_expression_boolean_comparison_inversion(
                 source, &analysis, commands.last()?, 0, candidate,
             )
     };
@@ -292,11 +287,11 @@ fn syntax_expression_gaps_keep_token_data_and_dispatch_guards() {
     crate::install_surfaces();
     // #2427: a bare undefined command no longer widens the command table; an autoload index entry in view keeps this device unbounded.
     let receipt = |source: &str, candidate: &str| {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let config = analysis.body_lexer_config?;
         let commands =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
-        tcl_compiler::registry_invocation::source_structure::original_expression_syntax_gap_compaction(
+        tcl_binding::registry_invocation::source_structure::original_expression_syntax_gap_compaction(
             source,
             &analysis,
             commands.last()?,
@@ -348,7 +343,7 @@ fn original_expression_gaps_retain_pure_native_completion_and_exact_input() {
     assert!(!proof.matches_source(&SourceImage::document("expr {1+2*3}"), config));
     let mut changed_registry = CommandRegistry::build_default();
     changed_registry.insert_ambient_package("gap-test", "1");
-    assert!(!proof.matches_registry(&changed_registry));
+    assert!(!proof.matches_registry(changed_registry.facts()));
     for candidate in ["1+3*3", "1 + 2 * 3 + 0", "1+2*"] {
         assert!(gap_receipt(source, candidate).is_none(), "{candidate}");
     }

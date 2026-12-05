@@ -21,7 +21,7 @@
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::ssa::*;
+use tcl_lowering::ssa::*;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
@@ -44,17 +44,13 @@ fn public_ssa_reborrows_the_supplied_host_grammar_for_return_reads() {
         config.normalized(),
         tcl_lexer::LexerConfig::for_profile(registry.profile()).normalized()
     );
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
-        profile,
-        profile,
-        context.clone(),
-        config,
-    );
+    let input =
+        tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
     let source = "return $($::value)";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             config,
             dialect: Some(profile),
             defer_top_level: false,
@@ -65,16 +61,19 @@ fn public_ssa_reborrows_the_supplied_host_grammar_for_return_reads() {
         &input,
     );
     let cfg = &unit.top_level.cfg;
-    assert_eq!(cfg.metadata_context.source_analysis_input(), Some(&input));
+    assert_eq!(
+        cfg.facts.metadata_context.source_analysis_input(),
+        Some(&input)
+    );
     assert!(cfg.blocks.values().any(|block| matches!(
         &block.terminator,
-        Some(tcl_compiler::cfg::Terminator::Return { value: Some(value), .. }) if value == "$($::value)"
+        Some(tcl_binding::command_binding::cfg::Terminator::Return { value: Some(value), .. }) if value == "$($::value)"
     )));
-    let explicit = build_ssa_with_config(cfg, registry, config);
+    let explicit = build_ssa_with_config(cfg, registry.facts(), config);
     assert!(cfg.blocks.keys().any(|&block| {
         explicit
             .var_symbol_at_terminator(block, "::value")
             .is_some()
     }));
-    assert_eq!(build_ssa(cfg, registry), explicit);
+    assert_eq!(build_ssa(cfg, registry.facts()), explicit);
 }

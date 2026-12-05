@@ -30,13 +30,13 @@
 //! GAPs (assertions with no equivalent here) are flagged with
 //! `// GAP:` comments where they would otherwise appear.
 
-use tcl_compiler::signature_scan::params::parse_param_list;
-use tcl_compiler::signature_scan::{SignatureScanResult, extract_signatures};
+use tcl_binding::signature_scan::params::parse_param_list;
+use tcl_binding::signature_scan::{SignatureScanResult, extract_signatures};
 use tcl_registry::CommandRegistry;
 
 fn run(src: &str) -> SignatureScanResult {
     let registry = CommandRegistry::build_default();
-    extract_signatures(src, &registry)
+    extract_signatures(src, registry.facts())
 }
 
 // Procs
@@ -181,7 +181,7 @@ fn package_other_subcommands_ignored() {
     let r = run("package provide foo 1.0\npackage ifneeded foo 1.0 {source foo.tcl}");
     assert_eq!(
         r.package_requires,
-        [] as [tcl_compiler::signature_scan::types::SignaturePackageRequire; 0]
+        [] as [tcl_binding::signature_scan::types::SignaturePackageRequire; 0]
     );
 }
 
@@ -602,11 +602,11 @@ fn param_list_empty() {
     crate::install_surfaces();
     assert_eq!(
         parse_param_list("", tcl_syntax::word_rules::WordValueRules::TCL),
-        [] as [tcl_compiler::signature_scan::types::ParamDef; 0]
+        [] as [tcl_model::procedure::ParamDef; 0]
     );
     assert_eq!(
         parse_param_list("   \t\n ", tcl_syntax::word_rules::WordValueRules::TCL),
-        [] as [tcl_compiler::signature_scan::types::ParamDef; 0]
+        [] as [tcl_model::procedure::ParamDef; 0]
     );
 }
 
@@ -774,7 +774,7 @@ fn package_require_abbreviation_recorded() {
     let r = run("package pr Tcl");
     assert_eq!(
         r.package_requires,
-        [] as [tcl_compiler::signature_scan::types::SignaturePackageRequire; 0]
+        [] as [tcl_binding::signature_scan::types::SignaturePackageRequire; 0]
     );
 }
 
@@ -811,7 +811,7 @@ fn irules_brace_separator_body_is_scanned_for_signatures() {
         "the f5-irules grammar is the one carrying the `}}{{` break"
     );
 
-    let irules_result = extract_signatures(src, &irules);
+    let irules_result = extract_signatures(src, irules.facts());
     assert!(
         irules_result.procs.contains_key("::inner"),
         "f5-irules `}}{{` splits the body word, so `proc inner` is recorded: {:?}",

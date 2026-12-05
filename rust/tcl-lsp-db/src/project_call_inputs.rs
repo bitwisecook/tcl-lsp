@@ -41,7 +41,7 @@ pub(super) struct FileProjectSourceFacts {
     structure: Arc<FileSourceStructure>,
     pub tokens: Arc<super::FileTokenFacts>,
     pub roles: Option<
-        Arc<tcl_compiler::registry_invocation::source_structure::OriginalProjectProcedureRoles>,
+        Arc<tcl_binding::registry_invocation::source_structure::OriginalProjectProcedureRoles>,
     >,
 }
 
@@ -82,12 +82,12 @@ pub(super) fn file_project_source_facts(
                 })
                 .collect(),
         ),
-        declared: Arc::new(tcl_compiler::analyser::types::build_declared_surface(
+        declared: Arc::new(tcl_binding::stubs::build_declared_surface(
             &result.stub_commands,
         )),
     });
     let roles =
-        tcl_compiler::registry_invocation::source_structure::OriginalProjectProcedureRoles::capture(
+        tcl_binding::registry_invocation::source_structure::OriginalProjectProcedureRoles::capture(
             &result,
         )
         .map(Arc::new);
@@ -196,13 +196,13 @@ fn file_call_site_evidence_for_inputs(
         .position(|&member| member == file)?;
     let reach = components.reach(index)?.iter().cloned().collect::<Vec<_>>();
     let context = input.context_registry();
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
-        context.commands(),
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
+        context.commands().facts(),
         &input,
         input.lexer_config(),
         Some(input.unit_profile()),
     );
-    let scanned = tcl_compiler::unit_scope::scan_source_call_sites_with_source_input(
+    let scanned = tcl_unit::unit_scope::scan_source_call_sites_with_source_input(
         file.text(db),
         Some(&structure.declared),
         &known,

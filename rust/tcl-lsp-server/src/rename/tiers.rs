@@ -16,23 +16,19 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The order rename tiers are tried in, against one workspace source plan.
+//! Execute the rename tier plan against a workspace source snapshot.
+
+use tcl_session::rename::{CursorRenameGate, GuardedRenameTier, RenameTier, RenameTierDecision};
 
 use super::{RenameContext, WorkspaceRenameCaller, WorkspaceSourcePlanToken, rename_refusal_error};
-use crate::uri_norm::DocumentPath as _;
 use crate::{
     AnalysisResult, Arc, Backend, CommandRegistry, ControlFlow, DocumentSourceResult,
-    DocumentState, Position, RenameParams, TextEdit, Uri, WorkspaceEdit, core_definition,
-    core_rename, core_rename_safety, jsonrpc, lift_lsp_range, vfs,
+    DocumentState, Position, RenameParams, TextEdit, Uri, WorkspaceEdit, core_rename,
+    core_rename_safety, jsonrpc, lift_lsp_range, vfs,
 };
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 impl Backend {
-    /// The two rename tiers that answer *before* the ordinary in-document /
-    /// cross-document path, or `None` when neither applies.
-    ///
-    /// `Some(Err(..))` is a **refusal** carrying its own reason; `Some(Ok(..))`
-    /// is a complete namespace-variable edit set.  Split out of
-    /// [`Backend::rename`] so that handler stays inside the line budget.
     /// The in-document rename tiers, run on the blocking pool with the
     /// request's whole-program export view attached.
     ///
@@ -64,7 +60,7 @@ impl Backend {
         let dialect = doc.dialect.clone();
         let analysis_for_worker = analysis.clone();
         let new_name_worker = new_name.to_owned();
-        let exports = self.export_snapshot().await;
+        let exports = self.session.workspace.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
         // The worker owns a clone of the handle: it outlives this frame, and
         // the generation it names must outlive the worker.
@@ -72,14 +68,14 @@ impl Backend {
         crate::rt::spawn_blocking(move || {
             core_rename::rename_in_program(
                 &text,
-                tcl_lsp_core::profile_for_dialect(&dialect),
+                tcl_registry::model::ingress::profile_for_dialect(&dialect),
                 pos.line,
                 pos.character,
                 &new_name_worker,
-                &analysis_for_worker,
-                core_definition::CallResolution {
-                    registry: Some(&registry_worker),
-                    program: Some(core_definition::ProgramExports {
+                super::rename_analysis(&analysis_for_worker),
+                tcl_ide_names::call_resolution::CallResolution {
+                    registry: Some(registry_worker.facts()),
+                    program: Some(tcl_ide_names::call_resolution::ProgramExports {
                         uri: &uri_key,
                         oracle: exports.as_ref(),
                     }),
@@ -95,6 +91,8 @@ impl Backend {
         .map_err(|refusal| rename_refusal_error(&refusal))
     }
 
+    /// Outer `None` leaves the cursor available to subsequent tiers.
+    /// `Some` is terminal, including an empty edit result or an explicit refusal.
     pub(in super::super) async fn gated_rename_tiers(
         &self,
         uri: &Uri,
@@ -103,88 +101,80 @@ impl Backend {
         pos: Position,
         new_name: &str,
     ) -> DocumentSourceResult<Option<jsonrpc::Result<Option<WorkspaceEdit>>>> {
-        // Namespace tier: the cursor names a namespace, so
-        // rename it across the whole workspace or refuse with the reason.
-        // Either answer is returned from here and never falls through: an
-        // empty edit set would reach the ordinary and workspace-resolved
-        // rename tiers, which resolve the cursor **word** as a command — so
-        // `namespace children widget` beside a `proc widget` would rename the
-        // proc instead.
-        if Self::original_namespace_symbol(&doc.text, analysis, pos).is_some()
-            || Self::namespace_cell(&doc.text, analysis, pos).is_some()
-        {
-            return Ok(Some(
-                match self
-                    .cross_document_namespace_rename(uri, doc, analysis, pos, new_name)
-                    .await
-                {
-                    Err(refusal) => Err(rename_refusal_error(&refusal)),
-                    Ok(changes) if changes.is_empty() => Ok(None),
-                    Ok(changes) => Ok(Some(WorkspaceEdit {
-                        changes: Some(changes),
-                        document_changes: None,
-                        change_annotations: None,
-                    })),
-                },
-            ));
-        }
-        if Self::original_namespace_cursor_retained(&doc.text, analysis, pos) {
-            return Ok(Some(Err(rename_refusal_error(
-                &core_rename_safety::RenameRefusal {
-                    reason: "cannot prove the original namespace selected by this occurrence"
-                        .into(),
-                    range: None,
-                },
-            ))));
-        }
-        if let std::ops::ControlFlow::Break(selected) =
-            tcl_lsp_core::variable_symbol::select(&doc.text, analysis, pos.line, pos.character)
-        {
-            let Some(occurrence) = selected else {
-                return Ok(Some(Err(rename_refusal_error(
-                    &core_rename_safety::RenameRefusal {
-                        reason: "cannot prove the original variable selected by this occurrence"
-                            .into(),
-                        range: None,
-                    },
-                ))));
-            };
-            return Ok(Some(
-                match self
-                    .cross_document_original_variable_rename(
-                        uri,
-                        doc,
+        for gate in CursorRenameGate::ORDER {
+            let changes = match gate {
+                CursorRenameGate::Namespace => {
+                    // A namespace owns the cursor even if there are no edits.
+                    // Otherwise `namespace children widget` could rename a `proc widget`.
+                    if Self::original_namespace_symbol(&doc.text, analysis, pos).is_some()
+                        || Self::namespace_cell(&doc.text, analysis, pos).is_some()
+                    {
+                        self.cross_document_namespace_rename(uri, doc, analysis, pos, new_name)
+                            .await
+                    } else if Self::original_namespace_cursor_retained(&doc.text, analysis, pos) {
+                        Err(core_rename_safety::RenameRefusal {
+                            reason:
+                                "cannot prove the original namespace selected by this occurrence"
+                                    .into(),
+                            range: None,
+                        })
+                    } else {
+                        continue;
+                    }
+                }
+                CursorRenameGate::OriginalVariable => {
+                    // Original variable selection owns the cursor even when
+                    // it cannot prove the occurrence's symbol.
+                    let ControlFlow::Break(selected) = tcl_ide_names::variable_symbol::select(
+                        &doc.text,
                         analysis,
-                        occurrence.symbol(),
-                        new_name,
-                    )
-                    .await
-                {
-                    Err(refusal) => Err(rename_refusal_error(&refusal)),
-                    Ok(changes) if changes.is_empty() => Ok(None),
-                    Ok(changes) => Ok(Some(WorkspaceEdit {
-                        changes: Some(changes),
-                        document_changes: None,
-                        change_annotations: None,
-                    })),
-                },
-            ));
+                        pos.line,
+                        pos.character,
+                    ) else {
+                        continue;
+                    };
+                    if let Some(occurrence) = selected {
+                        self.cross_document_original_variable_rename(
+                            uri,
+                            doc,
+                            analysis,
+                            occurrence.symbol(),
+                            new_name,
+                        )
+                        .await
+                    } else {
+                        Err(core_rename_safety::RenameRefusal {
+                            reason:
+                                "cannot prove the original variable selected by this occurrence"
+                                    .into(),
+                            range: None,
+                        })
+                    }
+                }
+                CursorRenameGate::MethodSafety => {
+                    // Refuse a partial rename when TclOO dispatch is unaccounted for.
+                    if analysis.allows_lexical_declaration_advice()
+                        && core_rename::is_safe_symbol_name(new_name)
+                        && let Some(refusal) = self
+                            .method_rename_refusal(uri, doc, analysis, pos, new_name)
+                            .await?
+                    {
+                        Err(refusal)
+                    } else {
+                        continue;
+                    }
+                }
+            };
+            return Ok(Some(match changes {
+                Err(refusal) => Err(rename_refusal_error(&refusal)),
+                Ok(changes) if changes.is_empty() => Ok(None),
+                Ok(changes) => Ok(Some(WorkspaceEdit {
+                    changes: Some(changes),
+                    document_changes: None,
+                    change_annotations: None,
+                })),
+            }));
         }
-        // Safety gate: when the cursor names a `TclOO` member whose dispatch
-        // this rename cannot account for anywhere in the workspace, refuse
-        // with a precise reason instead of emitting a partial edit set that
-        // breaks the program once applied.
-        if analysis.allows_lexical_declaration_advice()
-            && core_rename::is_safe_symbol_name(new_name)
-            && let Some(refusal) = self
-                .method_rename_refusal(uri, doc, analysis, pos, new_name)
-                .await?
-        {
-            return Ok(Some(Err(rename_refusal_error(&refusal))));
-        }
-        // Original variable selection above is terminal. A readonly Logical
-        // coordinate without an original cursor symbol cannot issue edits in
-        // sibling documents; the local fallback retains its own source gates.
         Ok(None)
     }
 
@@ -195,7 +185,7 @@ impl Backend {
     /// previous index. A known incomplete server scan is left refused rather
     /// than retried on every rename.
     async fn refresh_stale_complete_host_inventory_for_rename(&self) -> DocumentSourceResult<()> {
-        let provider = self.store.workspace_source_inventory_provider();
+        let provider = self.session.store.workspace_source_inventory_provider();
         if provider != vfs::WorkspaceSourceInventoryProvider::HostReported {
             return Ok(());
         }
@@ -212,7 +202,7 @@ impl Backend {
         }
         let observations = roots
             .iter()
-            .map(|root| self.store.workspace_source_inventory(root))
+            .map(|root| self.session.store.workspace_source_inventory(root))
             .collect::<Vec<_>>();
         if observations.is_empty()
             || !observations
@@ -221,14 +211,14 @@ impl Backend {
         {
             return Ok(());
         }
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         if index.source_inventory_scan_complete() == Some(false)
             && index.source_inventory_observations_match(provider, &observations)
         {
             return Ok(());
         }
         let already_current = index.source_inventory_is_current(provider, &observations)
-            && index.source_inventory_matches_store(self.store.as_ref());
+            && index.source_inventory_matches_store(self.session.store.as_ref());
         drop(index);
         if !already_current {
             self.scan_workspace_folders().await?;
@@ -237,7 +227,7 @@ impl Backend {
     }
 
     pub(super) async fn capture_workspace_source_plan(&self) -> WorkspaceSourcePlanToken {
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         WorkspaceSourcePlanToken {
             index_generation: index.generation(),
             inventory_revision: index.source_inventory_revision(),
@@ -250,11 +240,11 @@ impl Backend {
         &self,
         token: WorkspaceSourcePlanToken,
     ) -> bool {
-        let provider = self.store.workspace_source_inventory_provider();
+        let provider = self.session.store.workspace_source_inventory_provider();
         // Hold the active-root owner through the index/store comparison so a
         // folder change cannot occur between reading the root set and
         // validating the exact index snapshot.
-        let folders = self.workspace_folders.lock().await;
+        let folders = self.session.workspace.workspace_folders.lock().await;
         let Some(mut current_roots) = folders
             .iter()
             .map(|folder| folder.document_path().map(std::borrow::Cow::into_owned))
@@ -264,7 +254,7 @@ impl Backend {
         };
         current_roots.sort();
         current_roots.dedup();
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         let mut indexed_roots = index.source_inventory_roots();
         indexed_roots.sort();
         indexed_roots.dedup();
@@ -272,7 +262,7 @@ impl Backend {
             && index.source_inventory_revision() == token.inventory_revision
             && (provider == vfs::WorkspaceSourceInventoryProvider::Filesystem
                 || current_roots == indexed_roots)
-            && index.source_inventory_matches_store(self.store.as_ref())
+            && index.source_inventory_matches_store(self.session.store.as_ref())
     }
 }
 
@@ -302,7 +292,7 @@ impl Backend {
         };
         // Per-dialect cached registry for safety gating — proc renames
         // refuse to overwrite built-in command names.
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = crate::registry_for_dialect(&self.session.packs, &doc.dialect).await;
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await?;
@@ -318,59 +308,62 @@ impl Backend {
         self.refresh_source_rehoming().await?;
         let source_plan = self.capture_workspace_source_plan().await;
         *plan = Some(source_plan);
-        if let ControlFlow::Break(result) = self
-            .conditional_variable_rename_tier(
-                WorkspaceRenameCaller {
-                    uri: &uri,
-                    source: &doc.text,
-                    analysis: &analysis,
-                    position: pos,
-                },
-                &doc,
-                &new_name,
-                source_plan,
-                conditional_uri_generation,
-            )
-            .await?
-        {
-            return Ok(result);
-        }
-        // The gated tiers, before any ordinary edit is built: the `TclOO`
-        // member safety gate and the workspace namespace-variable rename.
-        if let std::ops::ControlFlow::Break(result) = self
-            .guarded_rename_source_tiers(&uri, &doc, &analysis, pos, &new_name, source_plan)
-            .await?
-        {
-            return result;
-        }
-        // Method rename → cross-file override-family path.
-        if let Some(changes) = self
-            .method_family_rename_tier(&uri, &doc, &analysis, pos, &new_name)
-            .await?
-        {
-            if !self.workspace_source_plan_is_current(source_plan).await {
-                return Ok(None);
+        let ctx = RenameContext {
+            uri: &uri,
+            source: &doc.text,
+            analysis: &analysis,
+            pos,
+            new_name: &new_name,
+            registry: &registry,
+        };
+        for tier in RenameTier::ORDER {
+            let decision = match tier {
+                RenameTier::ConditionalVariable => self
+                    .conditional_variable_rename_tier(
+                        WorkspaceRenameCaller {
+                            uri: &uri,
+                            source: &doc.text,
+                            analysis: &analysis,
+                            position: pos,
+                        },
+                        &doc,
+                        &new_name,
+                        source_plan,
+                        conditional_uri_generation,
+                    )
+                    .await?
+                    .map_break(Ok),
+                RenameTier::Guarded(tier) => {
+                    self.guarded_rename_source_tiers(tier, &doc, &ctx, source_plan)
+                        .await?
+                }
+                RenameTier::MethodFamily => {
+                    let Some(changes) = self
+                        .method_family_rename_tier(&uri, &doc, &analysis, pos, &new_name)
+                        .await?
+                    else {
+                        continue;
+                    };
+                    if !self.workspace_source_plan_is_current(source_plan).await {
+                        return Ok(None);
+                    }
+                    ControlFlow::Break(Ok(Some(WorkspaceEdit {
+                        changes: Some(changes),
+                        document_changes: None,
+                        change_annotations: None,
+                    })))
+                }
+                RenameTier::Ordinary => {
+                    return self
+                        .ordinary_rename_edit(&doc, &registry, ctx, source_plan)
+                        .await;
+                }
+            };
+            if let ControlFlow::Break(result) = decision {
+                return result;
             }
-            return Ok(Some(WorkspaceEdit {
-                changes: Some(changes),
-                document_changes: None,
-                change_annotations: None,
-            }));
         }
-        self.ordinary_rename_edit(
-            &doc,
-            &registry,
-            RenameContext {
-                uri: &uri,
-                source: &doc.text,
-                analysis: &analysis,
-                pos,
-                new_name: &new_name,
-                registry: &registry,
-            },
-            source_plan,
-        )
-        .await
+        Ok(None)
     }
 }
 
@@ -387,36 +380,27 @@ impl Backend {
 
     async fn guarded_rename_source_tiers(
         &self,
-        uri: &Uri,
+        tier: GuardedRenameTier,
         doc: &DocumentState,
-        analysis: &AnalysisResult,
-        pos: Position,
-        new_name: &str,
+        ctx: &RenameContext<'_>,
         source_plan: WorkspaceSourcePlanToken,
-    ) -> DocumentSourceResult<std::ops::ControlFlow<jsonrpc::Result<Option<WorkspaceEdit>>>> {
-        if let Some(gated) = self
-            .gated_rename_tiers(uri, doc, analysis, pos, new_name)
-            .await?
-        {
-            if matches!(&gated, Ok(Some(_)))
-                && !self.workspace_source_plan_is_current(source_plan).await
-            {
-                return Ok(std::ops::ControlFlow::Break(Ok(None)));
+    ) -> DocumentSourceResult<RenameTierDecision<WorkspaceEdit, jsonrpc::Error>> {
+        let decision = match tier {
+            GuardedRenameTier::Cursor => self
+                .gated_rename_tiers(ctx.uri, doc, ctx.analysis, ctx.pos, ctx.new_name)
+                .await?
+                .map_or(ControlFlow::Continue(()), ControlFlow::Break),
+            GuardedRenameTier::OriginalCommand => {
+                self.original_command_rename_tier(ctx.uri, doc, ctx.analysis, ctx.pos, ctx.new_name)
+                    .await?
             }
-            return Ok(std::ops::ControlFlow::Break(gated));
-        }
-        if let std::ops::ControlFlow::Break(result) = self
-            .original_command_rename_tier(uri, doc, analysis, pos, new_name)
-            .await?
+        };
+        if matches!(&decision, ControlFlow::Break(Ok(Some(_))))
+            && !self.workspace_source_plan_is_current(source_plan).await
         {
-            if matches!(&result, Ok(Some(_)))
-                && !self.workspace_source_plan_is_current(source_plan).await
-            {
-                return Ok(std::ops::ControlFlow::Break(Ok(None)));
-            }
-            return Ok(std::ops::ControlFlow::Break(result));
+            return Ok(ControlFlow::Break(Ok(None)));
         }
-        Ok(std::ops::ControlFlow::Continue(()))
+        Ok(decision)
     }
 }
 
@@ -463,7 +447,7 @@ impl Backend {
         // focused replacement or final publication check.
         if local_rejected
             && core_rename::is_safe_symbol_name(new_name)
-            && !core_rename::is_builtin_command_name(new_name, registry)
+            && !core_rename::is_builtin_command_name(new_name, registry.facts())
         {
             let _ = self
                 .resolve_workspace_symbols_for_binding(uri, &doc.text, analysis, pos)

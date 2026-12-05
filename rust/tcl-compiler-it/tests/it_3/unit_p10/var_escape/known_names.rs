@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/var_escape/known_names.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/var_escape/known_names.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p10-parent-use
-use tcl_compiler::Script;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::lowering::lower_to_ir;
-use tcl_compiler::var_escape::known_names::*;
+use tcl_binding::command_binding::ir::Script;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
+use tcl_unit::var_escape::known_names::*;
 
 fn reg() -> std::sync::Arc<CommandRegistry> {
     tcl_registry::model::ingress::static_context_for("tcl8.6")
@@ -34,7 +34,7 @@ fn reg() -> std::sync::Arc<CommandRegistry> {
 }
 
 fn body_of(src: &str) -> Script {
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     m.top_level
 }
 
@@ -61,7 +61,7 @@ fn descends_into_if_body() {
     crate::install_surfaces();
     let module = lower_to_ir(
         "proc f {condition} {if {$condition} {set inside_if 1} else {set inside_else 2}}",
-        &reg(),
+        reg().facts(),
     );
     let body = &module
         .procedures
@@ -133,7 +133,7 @@ fn descends_into_block_body() {
     crate::install_surfaces();
     // ``eval {set y 5}`` lowers to a Statement::Block in a proc
     // context — collect_known_names should descend into it.
-    let m = lower_to_ir("proc f {} { eval {set y 5} }", &reg());
+    let m = lower_to_ir("proc f {} { eval {set y 5} }", reg().facts());
     let proc = fixture_id_if_present(&m.procedures, "::f")
         .and_then(|id| m.procedures.get(&id))
         .unwrap();

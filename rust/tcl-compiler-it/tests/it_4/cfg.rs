@@ -63,12 +63,12 @@
 use crate::body_identity;
 use body_identity::fixture_id;
 
-use tcl_compiler::cfg::{CfgModule, Function, Terminator};
-use tcl_compiler::cfg_builder::{build_cfg, build_cfg_codegen};
-use tcl_compiler::cfg_layout::{EdgeKind, assign_lanes, build_cfg_edges, ordered_block_names};
-use tcl_compiler::expr_ast::render_expr;
-use tcl_compiler::ir::Statement;
-use tcl_compiler::lowering::lower_to_ir;
+use tcl_binding::command_binding::cfg::{CfgModule, Function, Terminator};
+use tcl_binding::command_binding::ir::Statement;
+use tcl_expr::ast::render_expr;
+use tcl_lowering::cfg_builder::{build_cfg, build_cfg_codegen};
+use tcl_lowering::cfg_layout::{EdgeKind, assign_lanes, build_cfg_edges, ordered_block_names};
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 
@@ -83,7 +83,7 @@ fn registry() -> &'static CommandRegistry {
 /// `source → CfgModule` via the analysis (faithful) builder.
 /// `defer_top_level = false` so the top-level script CFG is built eagerly.
 fn cfg(source: &str) -> CfgModule {
-    build_cfg(&lower_to_ir(source, registry()), false)
+    build_cfg(&lower_to_ir(source, registry().facts()), false)
 }
 
 /// The top-level (`::top`) script [`Function`].
@@ -673,7 +673,10 @@ fn block_ordering_follows_creation_order() {
 fn codegen_for_loop_is_header_tested() {
     crate::install_surfaces();
     let module = build_cfg_codegen(
-        &lower_to_ir("for {set i 0} {$i < 3} {incr i} {set sum 1}", registry()),
+        &lower_to_ir(
+            "for {set i 0} {$i < 3} {incr i} {set sum 1}",
+            registry().facts(),
+        ),
         false,
     );
     let func = &module.top_level;
@@ -826,7 +829,7 @@ fn a_try_handler_walk_reads_timing_not_keywords() {
     let shipped = "try {set a 1} on ok {r o} - trap {POSIX ENOENT} {m o} {set b 2} \
                    on error {m o} {set c 3} finally {set d 4}";
 
-    let module = lower_to_ir(respelt, &registry);
+    let module = lower_to_ir(respelt, registry.facts());
     let Statement::Try {
         handlers,
         finally_body,
@@ -851,14 +854,18 @@ fn a_try_handler_walk_reads_timing_not_keywords() {
     assert_eq!(
         handler_shape,
         [
-            (tcl_compiler::ir::HandlerMatch::CompletionCode, "ok", true),
             (
-                tcl_compiler::ir::HandlerMatch::ErrorCodePrefix,
+                tcl_binding::command_binding::ir::HandlerMatch::CompletionCode,
+                "ok",
+                true
+            ),
+            (
+                tcl_binding::command_binding::ir::HandlerMatch::ErrorCodePrefix,
                 "POSIX ENOENT",
                 false
             ),
             (
-                tcl_compiler::ir::HandlerMatch::CompletionCode,
+                tcl_binding::command_binding::ir::HandlerMatch::CompletionCode,
                 "error",
                 false
             ),
@@ -874,7 +881,7 @@ fn a_try_handler_walk_reads_timing_not_keywords() {
     );
 
     let respelt_cfg = build_cfg(&module, false);
-    let shipped_cfg = build_cfg(&lower_to_ir(shipped, &registry), false);
+    let shipped_cfg = build_cfg(&lower_to_ir(shipped, registry.facts()), false);
     assert_eq!(
         cfg_shape(top(&respelt_cfg)),
         cfg_shape(top(&shipped_cfg)),
@@ -885,7 +892,7 @@ fn a_try_handler_walk_reads_timing_not_keywords() {
     // statement and the CFG holds no `try` region.
     let packs = attempt_pack("");
     let registry = tcl_spectcl::install::registry_for_dialect_with_packs(TCL, &packs);
-    let module = lower_to_ir(respelt, &registry);
+    let module = lower_to_ir(respelt, registry.facts());
     assert_eq!(module.top_level.statements.len(), 1);
     assert!(
         matches!(
@@ -991,7 +998,7 @@ fn a_flattened_catch_body_ends_a_block_at_each_statement() {
     );
 
     // Codegen: one body block, as before.
-    let codegen = build_cfg_codegen(&lower_to_ir(source, registry()), false);
+    let codegen = build_cfg_codegen(&lower_to_ir(source, registry().facts()), false);
     let plain = proc(&codegen, "::p");
     assert_eq!(plain.catch_ends.len(), 0);
     let in_body: Vec<String> = blocks_named(plain, "catch_body")

@@ -241,7 +241,7 @@ enum Command {
     },
 
     /// Verify every non-internal, non-reserved `DiagCode` has at least one
-    /// real construction site under `rust/tcl-compiler/src`.
+    /// real construction site under `rust/tcl-unit/src`.
     #[command(name = "diag-emission-check")]
     DiagEmissionCheck,
 
@@ -850,7 +850,7 @@ fn conformance(update: bool, harness: &[String]) -> anyhow::Result<ExitCode> {
             "test",
             "--locked",
             "-p",
-            "tcl-lsp-core-it",
+            "tcl-lsp-it",
             "--test",
             "conformance",
             "--",
@@ -886,7 +886,7 @@ fn definitions_gate() -> anyhow::Result<ExitCode> {
             "test",
             "--locked",
             "-p",
-            "tcl-compiler",
+            "tcl-compiler-it",
             "--test",
             "command_definitions",
             "--",

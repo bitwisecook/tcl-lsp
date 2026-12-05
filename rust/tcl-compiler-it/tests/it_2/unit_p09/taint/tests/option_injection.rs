@@ -19,6 +19,7 @@
 //! T102: option positions, `--` terminators, tight spans, fixes, and calls reached through aliases and renames.
 
 use super::*;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 fn source_option_context() -> std::sync::Arc<tcl_registry::model::ContextRegistry> {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
@@ -54,7 +55,7 @@ fn actual_option_advice_keeps_selected_terminator_availability_and_source_vector
         "set payload [gets stdin]\nregexp $payload haystack",
         &current,
     );
-    let warnings = find_taint_warnings_for_cu(&unit, registry, None);
+    let warnings = find_taint_warnings_for_cu(&unit, registry.facts(), None);
     assert!(
         warnings
             .iter()
@@ -74,7 +75,7 @@ fn actual_option_terminator_withdraws_possible_source_positions() {
         "set payload [gets stdin]\nregexp -- $payload haystack",
         &current,
     );
-    let warnings = find_taint_warnings_for_cu(&terminated, registry, None);
+    let warnings = find_taint_warnings_for_cu(&terminated, registry.facts(), None);
     assert!(
         warnings
             .iter()
@@ -93,7 +94,7 @@ fn t102_emitted_for_tainted_regexp_pattern() {
         "set pattern [gets stdin]\nregexp $pattern haystack_value",
         &current,
     );
-    let warnings = find_taint_warnings_for_cu(&unit, current.commands(), None);
+    let warnings = find_taint_warnings_for_cu(&unit, current.commands().facts(), None);
     assert!(
         warnings
             .iter()
@@ -120,7 +121,7 @@ fn t102_suppressed_with_terminator() {
 
 #[test]
 fn t102_uses_ensemble_subcommand_label_and_t103_for_regexp() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     for (release, registry) in release_registries() {
         // `file delete $u` → T102 labelled "file delete" (ensemble
@@ -128,7 +129,7 @@ fn t102_uses_ensemble_subcommand_label_and_t103_for_regexp() {
         // T103 (regex injection) then T102 (regexp also takes `--`).
         let cu = CompilationUnit::build_for(
             "set u [gets stdin]\nfile delete $u\nregexp $u \"abc\"",
-            &registry,
+            registry.facts(),
             false,
         );
         let fu = cu.function("::top").unwrap();
@@ -137,7 +138,7 @@ fn t102_uses_ensemble_subcommand_label_and_t103_for_regexp() {
             &fu.ssa,
             &fu.taints,
             &fu.sccp.executable_blocks,
-            &registry,
+            registry.facts(),
             Some(tcl_registry::model::ingress::resolve_environment(release).analyser_profile()),
             &HashSet::new(),
         );
@@ -169,19 +170,23 @@ fn t102_uses_ensemble_subcommand_label_and_t103_for_regexp() {
 
 #[test]
 fn t102_suppressed_after_double_dash_terminator() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     // `file delete -- $u`: the `--` terminator protects the path
     // position, so no T102 (W313 still fires elsewhere).
-    let cu = CompilationUnit::build_for("set u [gets stdin]\nfile delete -- $u", &registry, false);
+    let cu = CompilationUnit::build_for(
+        "set u [gets stdin]\nfile delete -- $u",
+        registry.facts(),
+        false,
+    );
     let fu = cu.function("::top").unwrap();
     let warnings = find_taint_warnings(
         &fu.cfg,
         &fu.ssa,
         &fu.taints,
         &fu.sccp.executable_blocks,
-        &registry,
+        registry.facts(),
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
         &HashSet::new(),
     );
@@ -198,14 +203,14 @@ fn t102_suppressed_after_double_dash_terminator() {
 /// skipping the (dominant, in real Tcl) `set x [cmd ...]` idiom.
 #[test]
 fn t102_fires_for_assign_value_wrapped_call() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
     let cu = CompilationUnit::build_for(
         "set haystack text\nset pattern [gets stdin]\nset result [regexp $pattern $haystack]",
-        &registry,
+        registry.facts(),
         false,
     );
     let fu = cu.function("::top").unwrap();
@@ -214,7 +219,7 @@ fn t102_fires_for_assign_value_wrapped_call() {
         &fu.ssa,
         &fu.taints,
         &fu.sccp.executable_blocks,
-        &registry,
+        registry.facts(),
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
         &HashSet::new(),
     );
@@ -232,18 +237,18 @@ fn t102_fires_for_assign_value_wrapped_call() {
 /// already does for the same position.
 #[test]
 fn t102_span_is_tight_around_the_tainted_argument_bare_call() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let src = "set pattern [gets stdin]\nregexp $pattern $haystack";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let fu = cu.function("::top").unwrap();
     let warnings = find_taint_warnings(
         &fu.cfg,
         &fu.ssa,
         &fu.taints,
         &fu.sccp.executable_blocks,
-        &registry,
+        registry.facts(),
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
         &HashSet::new(),
     );
@@ -265,20 +270,20 @@ fn t102_span_is_tight_around_the_tainted_argument_bare_call() {
 /// same byte range as the bare-call case above.
 #[test]
 fn t102_span_is_tight_around_the_tainted_argument_assign_value() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
     let src = "set haystack text\nset pattern [gets stdin]\nset result [regexp $pattern $haystack]";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let fu = cu.function("::top").unwrap();
     let warnings = find_taint_warnings(
         &fu.cfg,
         &fu.ssa,
         &fu.taints,
         &fu.sccp.executable_blocks,
-        &registry,
+        registry.facts(),
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
         &HashSet::new(),
     );
@@ -298,18 +303,18 @@ fn t102_span_is_tight_around_the_tainted_argument_assign_value() {
 /// the documented safe form (`regexp -- $pattern ...`).
 #[test]
 fn t102_carries_insert_terminator_fix_at_the_argument_start() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let src = "set pattern [gets stdin]\nregexp $pattern $haystack";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let fu = cu.function("::top").unwrap();
     let warnings = find_taint_warnings(
         &fu.cfg,
         &fu.ssa,
         &fu.taints,
         &fu.sccp.executable_blocks,
-        &registry,
+        registry.facts(),
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
         &HashSet::new(),
     );
@@ -345,19 +350,19 @@ fn t102_carries_insert_terminator_fix_at_the_argument_start() {
 /// actually wrote.
 #[test]
 fn t102_fires_through_an_interp_alias() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let src =
         "interp alias {} myregexp {} regexp\nset pattern [gets stdin]\nmyregexp $pattern $haystack";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let fu = cu.function("::top").unwrap();
     let warnings = find_taint_warnings(
         &fu.cfg,
         &fu.ssa,
         &fu.taints,
         &fu.sccp.executable_blocks,
-        &registry,
+        registry.facts(),
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
         &HashSet::new(),
     );
@@ -390,18 +395,18 @@ fn t102_fires_through_an_interp_alias() {
 /// fire through a renamed command name, not just an `interp alias`.
 #[test]
 fn t102_fires_through_a_rename() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let src = "rename regexp myregexp\nset pattern [gets stdin]\nmyregexp $pattern $haystack";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let fu = cu.function("::top").unwrap();
     let warnings = find_taint_warnings(
         &fu.cfg,
         &fu.ssa,
         &fu.taints,
         &fu.sccp.executable_blocks,
-        &registry,
+        registry.facts(),
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
         &HashSet::new(),
     );
@@ -417,11 +422,11 @@ fn t102_fires_through_a_rename() {
 fn native_source_option_warnings_keep_original_schema_and_terminator() {
     crate::install_surfaces();
     let context =
-        tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = context.commands();
     let profile = registry.profile().unwrap();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
@@ -434,10 +439,10 @@ fn native_source_option_warnings_keep_original_schema_and_terminator() {
         ("exec {*}$value", false),
     ] {
         let source = format!("proc run {{value}} {{{command}}}");
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
             &source,
-            tcl_compiler::compilation_unit::UnitBuildOptions {
-                registry,
+            tcl_unit::compilation_unit::UnitBuildOptions {
+                registry: registry.facts(),
                 defer_top_level: false,
                 config,
                 dialect: Some(profile),
@@ -447,13 +452,16 @@ fn native_source_option_warnings_keep_original_schema_and_terminator() {
             None,
             &input,
         )
-        .with_interprocedural(registry, Some(profile));
-        assert!(unit.ir_module.source_entry.native_entry.is_none());
+        .with_interprocedural(registry.facts(), Some(profile));
+        assert!(unit.ir_module.source_entry().native_entry.is_none());
         assert_eq!(
-            unit.ir_module.original_native_declaration_body_units.len(),
+            unit.ir_module
+                .facts
+                .original_native_declaration_body_units
+                .len(),
             1
         );
-        let warnings = find_taint_warnings_for_cu(&unit, registry, Some(profile));
+        let warnings = find_taint_warnings_for_cu(&unit, registry.facts(), Some(profile));
         assert_eq!(
             warnings.iter().any(|warning| warning.code == DiagCode::T102
                 && warning.variable == "value"
@@ -463,16 +471,16 @@ fn native_source_option_warnings_keep_original_schema_and_terminator() {
         );
         if expected {
             let mut missing = unit.clone();
-            missing.ir_module.retained_source_bindings = None;
+            missing.ir_module.facts.retained_source_bindings = None;
             assert!(
-                find_taint_warnings_for_cu(&missing, registry, Some(profile))
+                find_taint_warnings_for_cu(&missing, registry.facts(), Some(profile))
                     .iter()
                     .all(|warning| warning.code != DiagCode::T102)
             );
-            let foreign = tcl_compiler::environment_ingress::resolve_environment("tcl9.0")
+            let foreign = tcl_registry::model::ingress::resolve_environment("tcl9.0")
                 .default_context_registry();
             assert!(
-                find_taint_warnings_for_cu(&unit, foreign.commands(), Some(profile))
+                find_taint_warnings_for_cu(&unit, foreign.commands().facts(), Some(profile))
                     .iter()
                     .all(|warning| warning.code != DiagCode::T102)
             );

@@ -1,6 +1,6 @@
 # The parent keeps the family's module doc and its `use super::{D, codes,
 # fires}`; every catalogue entry moves with its reproducer constant.
-file = "rust/tcl-compiler/src/analyser/diagnostics/fp/rbs.rs"
+file = "rust/tcl-diagnostics/src/analyser/diagnostics/fp/rbs.rs"
 
 [[module]]
 name = "guards_and_output_variables"

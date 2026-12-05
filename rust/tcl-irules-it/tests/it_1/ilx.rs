@@ -30,7 +30,7 @@ mod tests {
     }
 
     fn calls(source: &str) -> Vec<(String, Option<IlxExtension>, RemoteDispatch)> {
-        ilx_method_calls(source, &irules_registry())
+        ilx_method_calls(source, irules_registry().facts())
             .into_iter()
             .map(|call| (call.method, call.target, call.dispatch))
             .collect()
@@ -209,7 +209,7 @@ mod tests {
         crate::support::install_surfaces();
         // ILX command specs are available only in an iRules registry.
         let registry = CommandRegistry::build_default();
-        let got = ilx_method_calls("set h [ILX::init p e]\nILX::call $h m\n", &registry);
+        let got = ilx_method_calls("set h [ILX::init p e]\nILX::call $h m\n", registry.facts());
         assert!(got.is_empty(), "{got:?}");
     }
 
@@ -218,7 +218,8 @@ mod tests {
         crate::support::install_surfaces();
         let registry = irules_registry();
         let source = "when HTTP_REQUEST { ILX::call [ILX::init p e] -timeout 3000 -- m }";
-        let context = tcl_irules::OriginalIrulesSourceContext::capture(source, &registry).unwrap();
+        let context =
+            tcl_irules::OriginalIrulesSourceContext::capture(source, registry.facts()).unwrap();
         let got = tcl_irules::ilx::ilx_method_calls_from_source_context(source, &context);
         assert_eq!(got.len(), 1);
         assert_eq!(got[0].method, "m");
@@ -249,7 +250,7 @@ mod tests {
             "when HTTP_REQUEST {set h [ILX::init p e]; unknown; ILX::call $h m}",
             "when HTTP_REQUEST { ILX::call [unknown p e] m }",
         ] {
-            let got = ilx_method_calls(source, &irules_registry());
+            let got = ilx_method_calls(source, irules_registry().facts());
             assert_eq!(got.len(), 1, "{source}");
             assert_eq!(got[0].target, None);
             assert_eq!(got[0].source_target, None);
@@ -257,14 +258,14 @@ mod tests {
         assert_eq!(
             ilx_method_calls(
                 "when HTTP_REQUEST {ILX::call $h $method}",
-                &irules_registry()
+                irules_registry().facts()
             ),
             [] as [tcl_irules::IlxMethodCall; 0]
         );
         assert_eq!(
             ilx_method_calls(
                 "when HTTP_REQUEST {ILX::call $h m}",
-                &CommandRegistry::build_default()
+                CommandRegistry::build_default().facts()
             ),
             [] as [tcl_irules::IlxMethodCall; 0]
         );
@@ -274,7 +275,7 @@ mod tests {
     fn hosted_handle_candidates_retain_the_compiler_owner_and_all_obligations() {
         crate::support::install_surfaces();
         let source = "when HTTP_REQUEST {set h [ILX::init p e]; ILX::call $h m; ILX::notify $h n}";
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
         let calls = tcl_irules::ilx::ilx_method_calls_from_analysis(source, &analysis);
         assert_eq!(calls.len(), 2);
         assert_eq!(
@@ -288,7 +289,7 @@ mod tests {
         assert_eq!(calls[0].obligations.len(), 5);
         let association = calls[0].source_association().unwrap();
         assert!(association.matches_source_analysis(source, &analysis));
-        let fresh = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules");
+        let fresh = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
         assert!(!association.matches_source_analysis(source, &fresh));
         assert_eq!(calls[1].source_target, None);
         assert_eq!(calls[1].source_association(), None);
@@ -315,7 +316,7 @@ mod tests {
             "when HTTP_REQUEST {set h [ILX::init p e]; if {1} {ILX::call $h m}}",
             "when HTTP_REQUEST {if {1} {set h [ILX::init p e]; ILX::notify $h m}}",
         ] {
-            let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules");
+            let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
             let calls = tcl_irules::ilx::ilx_method_calls_from_analysis(source, &analysis);
             assert_eq!(calls.len(), 1, "{source}");
             assert!(calls[0].source_target.is_some(), "{source}");
@@ -328,7 +329,7 @@ mod tests {
             "when RULE_INIT {set h [ILX::init p e]}; when HTTP_REQUEST {ILX::call $h m}",
             "set h [ILX::init p e]; when HTTP_REQUEST {ILX::call $h m}",
         ] {
-            let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules");
+            let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
             let calls = tcl_irules::ilx::ilx_method_calls_from_analysis(source, &analysis);
             assert_eq!(calls.len(), 1, "{source}");
             assert_eq!(calls[0].source_target, None, "{source}");

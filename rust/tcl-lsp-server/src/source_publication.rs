@@ -19,12 +19,15 @@
 //! Publishing sources to the query database and the workspace index: lock bundles, live buffers and disk files.
 
 use super::diagnostics::DiagSlot;
-use super::documents::DocumentPathAdmission;
 use super::method_families::WorkspaceClassAnalysis;
-use super::tracked_locks::{TrackedMutexGuard, TrackedWriteGuard};
-use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
-use tcl_lsp_core::workspace_index as core_workspace_index;
+use super::tracked_locks::TrackedWriteGuard;
+use std::collections::HashMap;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_documents::disk_publication::DiskPublicationLocks;
+use tcl_lsp_documents::live_source_publication::LiveSourceLocks;
+use tcl_lsp_documents::path_admission::DocumentPathAdmission;
+#[cfg(test)]
+use tcl_lsp_documents::path_admission::project_source_admission;
 use tower_lsp_server::ls_types::Uri;
 
 mod db_sources;
@@ -38,55 +41,10 @@ mod lock_bundles;
 pub(super) use dependency_waits::{LivePublicationRetry, LivePublicationWait};
 pub(super) use disk_files::{AdmittedDiskBatch, DiskPublicationInputs, DiskPublicationOutcome};
 
-#[derive(Clone)]
-pub(super) struct PublishedSourcePath {
-    pub(super) file: tcl_lsp_db::SourceFile,
-    pub(super) admission: Arc<DocumentPathAdmission>,
-}
-
-pub(super) type PublishedSourcePaths = std::sync::Mutex<HashMap<Uri, PublishedSourcePath>>;
-
-#[derive(Clone, Copy)]
-pub(super) struct LiveSourceContents<'a> {
-    pub(super) admission: &'a DocumentPathAdmission,
-    pub(super) text: &'a str,
-    pub(super) dialect: &'a str,
-    pub(super) project_member: bool,
-}
-
-/// Every mutable store a source publication changes, acquired as one
-/// optimistic bundle before it inspects the open-document map.
-///
-/// The bundle is deliberately built with `try_*` calls: no publisher queues
-/// for one lock while retaining another. That makes foreground document sync
-/// the priority path and keeps each final no-`await` commit small.
-struct PublicationLocks<'a> {
-    pub(super) db: TrackedMutexGuard<'a, tcl_lsp_db::TclDatabase>,
-    pub(super) files: TrackedMutexGuard<'a, HashMap<Uri, tcl_lsp_db::SourceFile>>,
-    tombstones: tokio::sync::MutexGuard<'a, HashMap<Uri, tcl_lsp_db::SourceFile>>,
-    project_members: tokio::sync::MutexGuard<'a, HashSet<Uri>>,
-    pub(super) project: tokio::sync::MutexGuard<'a, Option<tcl_lsp_db::Project>>,
-    pub(super) index: TrackedWriteGuard<'a, core_workspace_index::WorkspaceIndex>,
-    seeds: tokio::sync::MutexGuard<'a, HashMap<String, Vec<String>>>,
-    pub(super) global_config: tokio::sync::MutexGuard<'a, tcl_lsp_db::AnalyserConfig>,
-    pub(super) folder_configs: tokio::sync::MutexGuard<'a, Vec<(Uri, tcl_lsp_db::AnalyserConfig)>>,
-}
-
-/// The smaller write set an editor-opened buffer needs for its deferred Salsa
-/// and workspace-index publication.
-///
-/// `rehomed_source_seeds` is intentionally absent: opening a live buffer does
-/// not read or mutate that map, so retaining its guard would only widen the
-/// foreground contention surface.
-pub(super) struct LiveSourceLocks<'a> {
-    pub(super) db: TrackedMutexGuard<'a, tcl_lsp_db::TclDatabase>,
-    pub(super) files: TrackedMutexGuard<'a, HashMap<Uri, tcl_lsp_db::SourceFile>>,
-    tombstones: tokio::sync::MutexGuard<'a, HashMap<Uri, tcl_lsp_db::SourceFile>>,
-    project_members: tokio::sync::MutexGuard<'a, HashSet<Uri>>,
-    pub(super) project: tokio::sync::MutexGuard<'a, Option<tcl_lsp_db::Project>>,
-    pub(super) global_config: tokio::sync::MutexGuard<'a, tcl_lsp_db::AnalyserConfig>,
-    pub(super) folder_configs: tokio::sync::MutexGuard<'a, Vec<(Uri, tcl_lsp_db::AnalyserConfig)>>,
-}
+pub(super) type PublishedSourcePath =
+    tcl_lsp_session::source_inputs::PublishedSourcePath<DocumentPathAdmission>;
+pub(super) type PublishedSourcePaths =
+    tcl_lsp_session::source_inputs::PublishedSourcePaths<DocumentPathAdmission>;
 
 struct OpenPublicationLocks<'a> {
     pub(super) source: LiveSourceLocks<'a>,

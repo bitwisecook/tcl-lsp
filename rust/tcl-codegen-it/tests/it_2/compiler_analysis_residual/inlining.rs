@@ -272,7 +272,7 @@ fn inline_idempotent_on_clean_module() {
     // (inline_module's early-return when the inlinable map is empty).
     let src = "proc ::p {a} { upvar 1 $a v; set v 1 }\np x";
     let once = inlined(src);
-    let twice = inline_module(once.clone(), &reg());
+    let twice = inline_module(once.clone(), reg().facts());
     assert_eq!(once, twice, "no inlinable site → unchanged module");
 }
 

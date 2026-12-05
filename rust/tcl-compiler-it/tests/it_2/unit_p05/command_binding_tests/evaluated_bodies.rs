@@ -23,7 +23,7 @@
 //! method) through the module's command-trust summary (`mutations`).
 
 use super::*;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
 
 #[test]
 fn static_apply_replays_binding_changes_in_default_and_explicit_namespaces() {
@@ -95,8 +95,8 @@ fn empty_namespace_eval_prefix_enters_the_global_body() {
         for (body, moved) in [("rename set saved_set", true), ("\"unterminated", false)] {
             let source =
                 format!("interp alias {{}} in_empty {{}} namespace eval {{}}\nin_empty {{{body}}}");
-            let cu = CompilationUnit::build_for_profile(&source, &reg, false, profile);
-            let mutations = scan_module_command_mutations(&cu.ir_module, &reg);
+            let cu = CompilationUnit::build_for_profile(&source, reg.facts(), false, profile);
+            let mutations = scan_module_command_mutations(&cu.ir_module, reg.facts());
             assert!(
                 !mutations.has_dynamic_mutation(),
                 "{}: {body}",
@@ -180,7 +180,7 @@ fn uplevel_global_proc_body_is_recovered_in_its_runtime_namespace() {
             cu.ir_module.redefined_procedures.contains("::p"),
             "the #0 body is lowered in the same global namespace Tcl selects"
         );
-        let mutations = scan_module_command_mutations(&cu.ir_module, &reg);
+        let mutations = scan_module_command_mutations(&cu.ir_module, reg.facts());
         assert!(
             !mutations.trusts("expr"),
             "the recovered body must mutate global expr, not ::n::expr: {wrapper}"
@@ -267,7 +267,7 @@ fn constructed_namespaced_tcloo_method_uses_runtime_receiver_namespace() {
             .get(&fixture_id(&cu.ir_module.methods, "::n::C::mutate"))
             .expect("authored fixture body")
             .execution_namespace,
-        tcl_compiler::ir::ExecutionNamespace::RuntimeSelected
+        tcl_binding::command_binding::ir::ExecutionNamespace::RuntimeSelected
     );
     assert!(
         mutations(source).has_runtime_selected_frames(),

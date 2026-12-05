@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/dynamic_names/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/dynamic_names/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::dynamic_names::*;
+use tcl_binding::dynamic_names::*;
 use tcl_lexer::LexerConfig;
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 
@@ -38,11 +38,18 @@ fn barrier_for_dialect(
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> DynamicNameBarrier {
     let registry = tcl_registry::model::ingress::static_context_for_profile(dialect).commands();
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-        src, registry, false, dialect,
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
+        src,
+        registry.facts(),
+        false,
+        dialect,
     );
     let fu = cu.procedures.values().next().unwrap_or(&cu.top_level);
-    dynamic_name_barrier(&fu.cfg, registry, lexer_config_for(registry))
+    dynamic_name_barrier(
+        &fu.cfg,
+        registry.facts(),
+        lexer_config_for(registry.facts()),
+    )
 }
 
 #[test]
@@ -485,8 +492,8 @@ fn substituted_command_head_raises_no_flag() {
 fn supplied_logical_name_patterns_require_an_actual_authored_c_policy() {
     // naming.core.original-dynamic-name-value-purpose
     // docs/design/analysis/name-resolution-proofs/core-original-dynamic-name-value-purpose.md
-    use tcl_compiler::analyser::ResolvedAnalysisInput;
-    use tcl_compiler::registry_invocation::InvocationMetadataContext;
+    use tcl_binding::registry_invocation::InvocationMetadataContext;
+    use tcl_model::input::ResolvedAnalysisInput;
     crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::projected_from_point(
         "explicit-pattern-logical-grammar",
@@ -508,7 +515,7 @@ fn supplied_logical_name_patterns_require_an_actual_authored_c_policy() {
             .is_none()
     );
     let metadata = InvocationMetadataContext::for_source_input(
-        input.borrowed_context_registry().commands(),
+        input.borrowed_context_registry().commands().facts(),
         &input,
         input.lexer_config(),
         Some(profile),
@@ -529,8 +536,8 @@ fn supplied_logical_name_patterns_require_an_actual_authored_c_policy() {
 fn supplied_name_patterns_do_not_borrow_native_hosted_or_display_identity() {
     // naming.core.original-dynamic-name-value-purpose
     // docs/design/analysis/name-resolution-proofs/core-original-dynamic-name-value-purpose.md
-    use tcl_compiler::analyser::Analyser;
-    use tcl_compiler::registry_invocation::InvocationMetadataContext;
+    use tcl_binding::registry_invocation::InvocationMetadataContext;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_registry::model::semantic::SemanticContext;
     crate::install_surfaces();
     let purpose = SourceNamePatternPurpose::VariableRoot;
@@ -546,7 +553,7 @@ fn supplied_name_patterns_do_not_borrow_native_hosted_or_display_identity() {
         let analysis = Analyser::new().analyse("set value 1", dialect);
         let input = analysis.resolved_input.as_ref().unwrap();
         let metadata = InvocationMetadataContext::for_source_input(
-            input.borrowed_context_registry().commands(),
+            input.borrowed_context_registry().commands().facts(),
             input,
             input.lexer_config(),
             Some(input.unit_profile()),
@@ -587,7 +594,7 @@ fn supplied_name_patterns_do_not_borrow_native_hosted_or_display_identity() {
     let foreign = tcl_registry::CommandRegistry::build_default();
     assert!(
         InvocationMetadataContext::for_source_input(
-            &foreign,
+            foreign.facts(),
             input,
             input.lexer_config(),
             Some(input.unit_profile()),
@@ -602,13 +609,13 @@ fn supplied_name_patterns_keep_variable_root_and_namespace_name_purposes() {
     // docs/design/analysis/name-resolution-proofs/core-original-dynamic-name-value-purpose.md
     // Conditional Logical source coordinates, independent of target/edit identity.
     use SourceNamePatternPurpose::{NamespaceName, VariableRoot};
-    use tcl_compiler::analyser::Analyser;
-    use tcl_compiler::registry_invocation::InvocationMetadataContext;
+    use tcl_binding::registry_invocation::InvocationMetadataContext;
+    use tcl_diagnostics::analyser::Analyser;
     crate::install_surfaces();
     let analysis = Analyser::new().analyse("set value 1", "tcl");
     let input = analysis.resolved_input.as_ref().unwrap();
     let metadata = InvocationMetadataContext::for_source_input(
-        input.borrowed_context_registry().commands(),
+        input.borrowed_context_registry().commands().facts(),
         input,
         input.lexer_config(),
         Some(input.unit_profile()),

@@ -20,19 +20,20 @@
 mod tests {
     use std::sync::Arc;
 
-    use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
-    use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-    use tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords;
+    use tcl_binding::registry_invocation::source_structure::OriginalRegistryWords;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_irules::*;
     use tcl_lexer::{LexerConfig, SourceImage};
+    use tcl_model::input::ResolvedAnalysisInput;
     use tcl_registry::{CommandRegistry, Traits};
+    use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
 
     #[test]
     fn original_irules_source_context_keeps_event_receipts_and_handler_barriers() {
         crate::support::install_surfaces();
         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
         let source = "proc helper {} {pool from_helper}\nproc dormant {} {pool dormant}\nwhen HTTP_REQUEST {call helper; pool direct; snatpool source_snat}";
-        let inventory = OriginalIrulesSourceContext::capture(source, registry).unwrap();
+        let inventory = OriginalIrulesSourceContext::capture(source, registry.facts()).unwrap();
         assert_eq!(inventory.events().len(), 1);
         assert!(inventory.commands().iter().any(|command| {
             command
@@ -62,7 +63,7 @@ mod tests {
             "proc pool args {}; when HTTP_REQUEST {pool bad}",
             "proc ::pool args {}; when HTTP_REQUEST {::pool bad}",
         ] {
-            let inventory = OriginalIrulesSourceContext::capture(source, registry).unwrap();
+            let inventory = OriginalIrulesSourceContext::capture(source, registry.facts()).unwrap();
             assert!(
                 !inventory
                     .commands()
@@ -81,13 +82,13 @@ mod tests {
         // The remaining source path grants no accepted rule or event execution.
         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
         let source = "rename pool moved; when HTTP_REQUEST {pool conditional}";
-        let inventory = OriginalIrulesSourceContext::capture(source, registry).unwrap();
+        let inventory = OriginalIrulesSourceContext::capture(source, registry.facts()).unwrap();
         let pool = inventory
             .commands()
             .iter()
             .find(|command| command.words().command() == "pool")
             .expect("conditional source schema remains separate from loader admission");
-        let tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource::Vendor(
+        let tcl_binding::registry_invocation::source_structure::OriginalRegistrySource::Vendor(
             metadata,
         ) = pool.words().source()
         else {
@@ -124,7 +125,7 @@ mod tests {
                 script_timing_resolver: reference_only.then_some(reference_only_script),
                 ..tcl_registry::CommandSpec::DEFAULT
             });
-            let inventory = OriginalIrulesSourceContext::capture(source, &registry).unwrap();
+            let inventory = OriginalIrulesSourceContext::capture(source, registry.facts()).unwrap();
             let is_pool = |words: &OriginalRegistryWords, name: &[u8]| {
                 words.command() == "pool"
                     && words
@@ -184,7 +185,7 @@ mod tests {
             let unit = Arc::new(CompilationUnit::build_with_context_registry(
                 source,
                 UnitBuildOptions {
-                    registry,
+                    registry: registry.facts(),
                     defer_top_level: false,
                     config,
                     dialect: Some(profile),
@@ -206,11 +207,11 @@ mod tests {
             );
             assert!(
                 unit.ir_module.procedures.iter().any(|(id, procedure)| {
-                    tcl_compiler::source_graph::event_body_for_procedure(
+                    tcl_unit::source_graph::event_body_for_procedure(
                         &unit.ir_module,
                         id,
                         procedure,
-                        registry,
+                        registry.facts(),
                     )
                     .is_some_and(|event| event.event() == "HTTP_REQUEST")
                 }),
@@ -240,7 +241,7 @@ mod tests {
             );
             let bodies = declaration.source_script_bodies_for(
                 &context,
-                tcl_compiler::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation,
+                tcl_binding::registry_invocation::OriginalSourceScriptPurpose::PotentialEvaluation,
             );
             assert_eq!(
                 bodies.len(),
@@ -267,7 +268,7 @@ mod tests {
             let image = SourceImage::document(source);
             assert!(http_event.matches_source(&image, config));
             let event_word = http_event
-                .event_word(&image, config, registry)
+                .event_word(&image, config, registry.facts())
                 .expect("the original Hosted event operand retains its own source naming purpose");
             assert_eq!(
                 source.get(event_word.span().as_range()),
@@ -279,7 +280,7 @@ mod tests {
                     .event_word(
                         &SourceImage::document(&format!("#{source}")),
                         config,
-                        registry
+                        registry.facts()
                     )
                     .is_none()
             );
@@ -287,7 +288,11 @@ mod tests {
                 strict_quoting: !config.strict_quoting,
                 ..config
             };
-            assert!(http_event.event_word(&image, changed, registry).is_none());
+            assert!(
+                http_event
+                    .event_word(&image, changed, registry.facts())
+                    .is_none()
+            );
             let http_commands = inventory
                 .commands()
                 .iter()
@@ -372,7 +377,7 @@ mod tests {
         let unit = Arc::new(CompilationUnit::build_with_context_registry(
             source,
             UnitBuildOptions {
-                registry,
+                registry: registry.facts(),
                 defer_top_level: false,
                 config,
                 dialect: Some(profile),

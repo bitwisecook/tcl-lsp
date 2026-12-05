@@ -21,7 +21,8 @@
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::ssa::*;
+use tcl_lowering::ssa::*;
+use tcl_unit::ssa_source_view::*;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
@@ -36,25 +37,25 @@ use tcl_registry::CommandRegistry; // p10-parent-use
 fn unit(
     source: &str,
 ) -> (
-    tcl_compiler::compilation_unit::CompilationUnit,
+    tcl_unit::compilation_unit::CompilationUnit,
     std::sync::Arc<tcl_registry::model::ContextRegistry>,
 ) {
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
         config,
     );
     let entry =
-        tcl_compiler::command_binding::SourceAnalysisEntry::for_logical_source(&input).unwrap();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+        tcl_binding::command_binding::SourceAnalysisEntry::for_logical_source(&input).unwrap();
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: context.commands().facts(),
             config,
             dialect: Some(profile),
             defer_top_level: false,
@@ -81,13 +82,13 @@ fn definition_receiver_retains_literal_sigil_and_complete_braced_word() {
     let left = original_analysis_definition_at_unit(
         &unit,
         plan.commands[1].words[1].span(),
-        context.commands(),
+        context.commands().facts(),
     )
     .unwrap();
     let right = original_analysis_definition_at_unit(
         &unit,
         plan.commands[3].words[1].span(),
-        context.commands(),
+        context.commands().facts(),
     )
     .unwrap();
     assert_eq!(left.source_name_bytes(), b"$x");
@@ -98,7 +99,7 @@ fn definition_receiver_retains_literal_sigil_and_complete_braced_word() {
         original_analysis_definition_at_unit(
             &unit,
             tcl_lexer::Span::new(left.span().start(), left.span().end() - 1),
-            context.commands()
+            context.commands().facts()
         )
         .is_none()
     );
@@ -116,7 +117,7 @@ fn original_analysis_definitions_preserve_occurrence_versions_and_current_body_o
                 u32::try_from(offset).expect("fixture source offset fits u32") + 4,
                 u32::try_from(offset).expect("fixture source offset fits u32") + 9,
             );
-            original_analysis_definition_at_unit(&unit, span, context.commands())
+            original_analysis_definition_at_unit(&unit, span, context.commands().facts())
                 .expect("exact genuine source definition")
         })
         .collect::<Vec<_>>();
@@ -140,7 +141,7 @@ fn original_analysis_definitions_preserve_occurrence_versions_and_current_body_o
         original_analysis_definition_at_unit(
             &unit,
             tcl_lexer::Span::new(span.start() + 1, span.end()),
-            context.commands()
+            context.commands().facts()
         )
         .is_none()
     );
@@ -158,7 +159,10 @@ fn original_analysis_definitions_preserve_occurrence_versions_and_current_body_o
         } else {
             procedure.body_source = Some("return OTHER".into());
         }
-        assert!(original_analysis_definition_at_unit(&changed, span, context.commands()).is_none());
+        assert!(
+            original_analysis_definition_at_unit(&changed, span, context.commands().facts())
+                .is_none()
+        );
     }
     let mut missing = unit.clone();
     missing
@@ -167,10 +171,14 @@ fn original_analysis_definitions_preserve_occurrence_versions_and_current_body_o
         .or_else(|| missing.body_units.get_mut(&body))
         .unwrap()
         .source_metadata_input = None;
-    assert!(original_analysis_definition_at_unit(&missing, span, context.commands()).is_none());
+    assert!(
+        original_analysis_definition_at_unit(&missing, span, context.commands().facts()).is_none()
+    );
     let mut stale = unit.clone();
     stale.source.push(' ');
-    assert!(original_analysis_definition_at_unit(&stale, span, context.commands()).is_none());
+    assert!(
+        original_analysis_definition_at_unit(&stale, span, context.commands().facts()).is_none()
+    );
 }
 
 #[test]
@@ -192,9 +200,14 @@ fn original_analysis_word_geometry_keeps_current_input_vector_and_owner() {
             })
         })
         .expect("genuine original source operation");
-    let original =
-        original_analysis_words_for_statement(&unit, function, block, index, context.commands())
-            .expect("genuine current original word geometry");
+    let original = original_analysis_words_for_statement(
+        &unit,
+        function,
+        block,
+        index,
+        context.commands().facts(),
+    )
+    .expect("genuine current original word geometry");
     assert_eq!(
         original
             .words()
@@ -217,7 +230,7 @@ fn original_analysis_word_geometry_keeps_current_input_vector_and_owner() {
             function,
             block,
             usize::MAX,
-            context.commands()
+            context.commands().facts()
         )
         .is_none()
     );
@@ -227,7 +240,7 @@ fn original_analysis_word_geometry_keeps_current_input_vector_and_owner() {
             function,
             block,
             index,
-            &CommandRegistry::build_default()
+            CommandRegistry::build_default().facts()
         )
         .is_none()
     );
@@ -239,7 +252,7 @@ fn original_analysis_word_geometry_keeps_current_input_vector_and_owner() {
             &missing.top_level,
             block,
             index,
-            context.commands()
+            context.commands().facts()
         )
         .is_none()
     );
@@ -251,7 +264,7 @@ fn original_analysis_word_geometry_keeps_current_input_vector_and_owner() {
             &stale.top_level,
             block,
             index,
-            context.commands()
+            context.commands().facts()
         )
         .is_none()
     );
@@ -267,7 +280,7 @@ fn readonly_source_reads_withhold_unrepresented_contents_versions() {
     let read = original_source_read_at_unit(
         &unit,
         tcl_lexer::Span::new(offset, offset + 6),
-        context.commands(),
+        context.commands().facts(),
     )
     .expect("genuine readonly source read occurrence");
     assert!(read.function().body_id.is_some());

@@ -42,7 +42,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use tcl_codegen::codegen::ModuleAsm;
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_dialect::DialectProfile;
 use tcl_dialect::model::DependencyTier;
 use tcl_registry::CommandRegistry;
@@ -463,7 +463,7 @@ fn bundled_source(name: &str, source: &str) -> (PackSet, Arc<CommandRegistry>) {
 /// The facts a VM holds for `set`, under this thread's evaluator revision —
 /// the one the compiling thread's sites recorded.
 fn facts(set: &PackSet) -> Vec<PackFactStamp> {
-    set.fact_stamps(tcl_compiler::site_claims::evaluator_revision())
+    set.fact_stamps(tcl_binding::site_claims::evaluator_revision())
 }
 
 /// Compile this whole-document fixture through the production service, which
@@ -582,9 +582,9 @@ fn bodies_pack(commands: &[(&str, usize, &str)]) -> String {
 }
 
 /// `n` splices where the VM's own compile splices pack bodies, and none while
-/// it does not ([`tcl_codegen::compile_service::LIVE_REFERENCE_INLINING`]).
+/// it does not ([`tcl_compile::compile_service::LIVE_REFERENCE_INLINING`]).
 const fn live_splices(n: usize) -> usize {
-    if tcl_codegen::compile_service::LIVE_REFERENCE_INLINING {
+    if tcl_compile::compile_service::LIVE_REFERENCE_INLINING {
         n
     } else {
         0

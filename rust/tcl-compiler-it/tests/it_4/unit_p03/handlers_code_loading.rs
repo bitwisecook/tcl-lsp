@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/handlers/tests/code_loading.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/handlers/tests/code_loading.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 // handle_source_command
 
@@ -107,7 +107,7 @@ fn handle_source_command_leaves_a_bracket_wrapped_variable_dynamic() {
 fn package_require_conditionality_follows_the_branch_selected_body_trait() {
     crate::install_surfaces();
     let conditional_flags = |src: &str| -> Vec<bool> {
-        let mut a = tcl_compiler::analyser::Analyser::new();
+        let mut a = tcl_diagnostics::analyser::Analyser::new();
         a.analyse(src, "tcl8.6")
             .package_requires
             .iter()
@@ -145,7 +145,7 @@ fn package_require_conditionality_follows_the_branch_selected_body_trait() {
 fn package_require_conditionality_per_try_clause_kind() {
     crate::install_surfaces();
     let conditional_flags = |src: &str| -> Vec<bool> {
-        let mut a = tcl_compiler::analyser::Analyser::new();
+        let mut a = tcl_diagnostics::analyser::Analyser::new();
         a.analyse(src, "tcl8.6")
             .package_requires
             .iter()
@@ -203,7 +203,7 @@ fn package_require_conditionality_per_try_clause_kind() {
 #[test]
 fn analyse_records_package_require() {
     crate::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse("package require Tcl 8.6", "tcl");
     assert_eq!(r.package_requires.len(), 1);
     let p = &r.package_requires[0];
@@ -218,7 +218,7 @@ fn analyse_records_package_require() {
 #[test]
 fn analyse_records_every_package_requirement_alternative() {
     crate::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse("package require Foo 1.0 2.0-2.5", "tcl8.6");
     let p = &r.package_requires[0];
     assert_eq!(p.version.as_deref(), Some("1.0"));
@@ -276,7 +276,7 @@ fn analyse_marks_package_requires_in_control_flow() {
         ),
     ];
     for (source, dialect, name) in cases {
-        let mut a = tcl_compiler::analyser::Analyser::new();
+        let mut a = tcl_diagnostics::analyser::Analyser::new();
         let r = a.analyse(source, dialect);
         let p = r
             .package_requires
@@ -293,7 +293,7 @@ fn analyse_marks_package_requires_in_control_flow() {
 #[test]
 fn analyse_marks_only_the_repeatable_for_scripts_as_control_flow() {
     crate::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
         "for {package require InitDep 1.0} {$enabled} \
              {package require NextDep 1.0} {package require BodyDep 1.0}\n\
@@ -319,7 +319,7 @@ fn analyse_marks_only_the_repeatable_for_scripts_as_control_flow() {
 #[test]
 fn analyse_records_package_require_exact_flag() {
     crate::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse("package require -exact Tcl 8.6", "tcl");
     let p = &r.package_requires[0];
     assert_eq!(p.name, "Tcl");
@@ -350,7 +350,7 @@ fn analyse_records_package_require_exact_flag() {
 #[test]
 fn analyse_records_package_ifneeded_registrations_only() {
     crate::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     // TP — the setter form, the shape every `pkgIndex.tcl` writes.
     let r = a.analyse(
         "package ifneeded base64 2.5 [list source [file join $dir base64.tcl]]",
@@ -368,7 +368,7 @@ fn analyse_records_package_ifneeded_registrations_only() {
     let r = a.analyse("package ifneeded base64 2.5", "tcl");
     assert_eq!(
         r.package_ifneededs,
-        [] as [tcl_compiler::analyser::types::PackageIfneeded; 0]
+        [] as [tcl_binding::declarations::PackageIfneeded; 0]
     );
 }
 
@@ -377,7 +377,7 @@ fn analyse_records_package_ifneeded_registrations_only() {
 #[test]
 fn analyse_records_package_prefer_latest() {
     crate::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     // TP — the one transition that exists.
     let r = a.analyse("package prefer latest", "tcl");
     assert_eq!(r.package_prefer_latest.len(), 1);

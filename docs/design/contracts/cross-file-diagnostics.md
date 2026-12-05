@@ -23,8 +23,11 @@ declaration while an unresolved-call diagnostic remains valid.
 compatibility domain. Its shared input classifier also recognises retained
 hosted policies and contexts when the occurrence inventory is empty; changing
 a reporting label cannot enable the Logical branch. In that branch,
-`settle_call_against_workspace` (`tcl-lsp-server/src/lib.rs`) is the common
-report-index settlement used by workspace diagnostic and navigation helpers.
+`tcl-lsp-session::source_inputs` checks the retained reporting context
+for both surfaces. Navigation uses `workspace_calls::settle_call_against_workspace` to select
+its reporting candidate. The diagnostics path uses the settled source
+candidates from Workspace to refine W123 and arity diagnostics in
+`tcl-lsp-diagnostics::command_refinement`.
 Original declaration navigation uses current source/URI/configuration/Registry
 owners separately. Reporting arity and candidate sets cannot replace an absent
 Original callable receipt.
@@ -74,7 +77,7 @@ own codes, message shape, severity and disable filter — a cross-file arity
 problem is the same defect as a same-file one and is classified identically.
 
 The envelope comes from `WorkspaceProc::arity`, which is
-`tcl_compiler::analyser::ProcDef::arity` — so `args` tails, defaults, and
+`tcl_binding::declarations::ProcDef::arity` — so `args` tails, defaults, and
 computed parameter lists are represented by that reporting schema. Original
 formal topology and effective original argv retain their separate purpose; an
 index envelope supplies no entered binder, frame or native compilation fact.
@@ -112,7 +115,7 @@ symmetric:
   `package require Tk`, contributes positioned `Tk` requirement advice in the sourcing file.
   Actual provision and loader completion remain separate. This one **is** positioned.
 
-Both live in [`tcl_lsp_core::source_graph`](../../../rust/tcl-lsp-core/src/source_graph.rs).
+Both live in [`tcl_ide_workspace::source_graph`](../../../rust/tcl-ide-workspace/src/source_graph.rs).
 `OriginalSourceInheritance` retains `PackageRequirementAdvice`, including the
 original package key, requirements and package preference. W120 refinement
 uses those keys; Original W123 refinement consumes the structured unresolved
@@ -136,7 +139,7 @@ puts [package present msgcat]                                ;# 1.7.1 — presen
 
 So a `winfo` written *above* the `source` still draws W120, and one written
 below it does not. Order-gating uses
-`tcl_compiler::analyser::indirection::in_effect_within`, the same primitive
+`tcl_diagnostics::analyser::indirection::in_effect_within`, the same primitive
 the single-document tiers use, which also gets the proc-body case right: a
 load-level `source` contributes advice for a call written inside a proc body
 under the reporting model that the module loads before those bodies run. A future source header or a

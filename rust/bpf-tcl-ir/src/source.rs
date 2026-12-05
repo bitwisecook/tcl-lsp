@@ -18,10 +18,13 @@
 
 //! BPF-profile-pinned Tcl source lowering.
 
-use tcl_compiler::ir::IfClause;
-use tcl_compiler::lowering::{lower_to_ir_with_dialect, source_nesting_limit};
-use tcl_compiler::{Module, Script, Statement, parse_expr_for_profile, rebase_script};
+use tcl_binding::command_binding::SourceBpfModuleBinding;
+use tcl_binding::command_binding::ir::IfClause;
+use tcl_binding::command_binding::ir::{Module, Script, Statement};
+use tcl_expr::expr::parser::parse_expr_for_profile;
+use tcl_ir::rebase::rebase_script;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage, Span};
+use tcl_lowering::lowering::{lower_to_ir_with_dialect, source_nesting_limit};
 use tcl_registry::registry::CommandRegistry;
 use tcl_source::words::WordExpr;
 
@@ -37,7 +40,7 @@ pub struct OriginalBpfSource {
     region: Span,
     purpose: tcl_lexer::SourceSegmentationPurpose,
     registry: Option<tcl_registry::RegistrySnapshot>,
-    module_context: Option<tcl_compiler::ir::SourceBpfModuleContext>,
+    module_context: Option<tcl_binding::command_binding::ir::SourceBpfModuleContext>,
 }
 
 impl OriginalBpfSource {
@@ -51,7 +54,7 @@ impl OriginalBpfSource {
             module_context: module
                 .registry_snapshot
                 .as_ref()
-                .and_then(|snapshot| module.source_bpf_module_context(snapshot.registry())),
+                .and_then(|snapshot| module.source_bpf_module_context(snapshot.registry().facts())),
             purpose: tcl_lexer::SourceSegmentationPurpose::WholeInput,
             region: Span::new(
                 0,
@@ -63,7 +66,7 @@ impl OriginalBpfSource {
     fn from_body(
         word: &NativeWord,
         registry: Option<tcl_registry::RegistrySnapshot>,
-        module_context: Option<tcl_compiler::ir::SourceBpfModuleContext>,
+        module_context: Option<tcl_binding::command_binding::ir::SourceBpfModuleContext>,
     ) -> Option<Self> {
         let value = tcl_syntax::word_rules::original_static_word_source_bytes(word)?;
         let region = word.content_span().ok()?;
@@ -88,7 +91,7 @@ impl OriginalBpfSource {
 
     fn command_words(
         &self,
-        tokens: Option<&tcl_compiler::ir::CommandTokens>,
+        tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
         args: &[String],
     ) -> Option<Vec<NativeWord>> {
         tokens?.original_configured_command_words(
@@ -102,7 +105,7 @@ impl OriginalBpfSource {
 
     pub(crate) fn argument(
         &self,
-        tokens: Option<&tcl_compiler::ir::CommandTokens>,
+        tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
         args: &[String],
         index: usize,
     ) -> Option<NativeWord> {
@@ -244,7 +247,7 @@ impl OriginalBpfSource {
     /// This is Unicode source data, independent of affine script-body geometry.
     pub(crate) fn scalar(
         &self,
-        tokens: Option<&tcl_compiler::ir::CommandTokens>,
+        tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
         args: &[String],
         index: usize,
     ) -> Option<String> {
@@ -257,7 +260,7 @@ impl OriginalBpfSource {
 
     pub(crate) fn body(
         &self,
-        tokens: Option<&tcl_compiler::ir::CommandTokens>,
+        tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
         args: &[String],
         index: usize,
     ) -> Option<Self> {
@@ -329,7 +332,7 @@ pub(crate) fn selected_command(
     tokens
         .source_bpf_command
         .as_ref()
-        .and_then(|binding| binding.descriptor(tokens, args, registry))
+        .and_then(|binding| binding.descriptor(tokens, args, registry.facts()))
         .ok_or_else(|| missing_selection(statement.span()))
 }
 
@@ -341,13 +344,13 @@ pub(crate) fn selected_head<'a>(
     tokens
         .source_bpf_command
         .as_ref()
-        .and_then(|binding| binding.head(tokens, args, registry))
+        .and_then(|binding| binding.head(tokens, args, registry.facts()))
         .ok_or_else(|| missing_selection(statement.span()))
 }
 
 fn selected_tokens(
     statement: &Statement,
-) -> Result<(&[String], &tcl_compiler::ir::CommandTokens), crate::diag::BpfError> {
+) -> Result<(&[String], &tcl_binding::command_binding::ir::CommandTokens), crate::diag::BpfError> {
     match statement {
         Statement::Call {
             args,
@@ -373,9 +376,9 @@ pub(crate) fn selected_original_words<'a>(
         .as_ref()
         .ok_or_else(|| missing_selection(statement.span()))?;
     let _ = binding
-        .descriptor(tokens, args, registry)
+        .descriptor(tokens, args, registry.facts())
         .ok_or_else(|| missing_selection(statement.span()))?;
-    Ok(binding.original_words(tokens, args, registry))
+    Ok(binding.original_words(tokens, args, registry.facts()))
 }
 
 pub(crate) fn selected_argument(
@@ -487,9 +490,13 @@ pub(crate) fn synthetic_operation_call(
             format!("Registry has no BPF operation {operation:?}"),
         )
     })?;
-    let tokens =
-        tcl_compiler::ir::CommandTokens::generated_bpf_operation(operation, &args, span, registry)
-            .ok_or_else(|| missing_selection(span))?;
+    let tokens = tcl_binding::command_binding::ir::CommandTokens::generated_bpf_operation(
+        operation,
+        &args,
+        span,
+        registry.facts(),
+    )
+    .ok_or_else(|| missing_selection(span))?;
     Ok(Statement::Call {
         span,
         command: command.to_owned(),
@@ -521,7 +528,7 @@ fn lower_bpf_source_with_config(
 ) -> Module {
     let mut module = lower_to_ir_with_dialect(
         source,
-        registry,
+        registry.facts(),
         // The same profile the lowering is given, so the re-segmentation
         // grammar and the dialect axis can never disagree.
         config,
@@ -609,7 +616,8 @@ fn conditional_statement(
         let (body_text, body_base, body_span) =
             original_literal(body_word, &args[body_index], source)?;
         let mut body =
-            lower_to_ir_with_dialect(body_text, registry, config, registry.profile()).top_level;
+            lower_to_ir_with_dialect(body_text, registry.facts(), config, registry.profile())
+                .top_level;
         discard_execution_proofs(&mut body);
         rebase_script(&mut body, i64::from(body_base));
         if let Some(condition_index) = condition {
@@ -663,22 +671,23 @@ fn original_literal<'a>(
 /// Keep their syntax and spans, never import those execution permissions into
 /// a BPF-derived control region.
 fn discard_execution_proofs(script: &mut Script) {
-    tcl_compiler::ir::for_each_script_mut(script, &mut |script| {
+    tcl_binding::command_binding::ir::for_each_script_mut(script, &mut |script| {
         script.namespace_context = None;
         script.executed_source = None;
-        script.implicit_math_invocations.clear();
-        script.expression_preparations.clear();
-        script.command_binding_sites = tcl_compiler::ir::CommandBindingSites::default();
+        script.facts.implicit_math_invocations.clear();
+        script.facts.expression_preparations.clear();
+        script.command_binding_sites =
+            tcl_binding::command_binding::ir::CommandBindingSites::default();
         script.procedure_binding_requirements =
-            tcl_compiler::ir::ProcedureBindingRequirements::default();
-        script.native_compilation_failure = None;
-        script.native_compilation_admission = None;
+            tcl_binding::command_binding::ir::ProcedureBindingRequirements::default();
+        script.facts.native_compilation_failure = None;
+        script.facts.native_compilation_admission = None;
         for statement in &mut script.statements {
             if let Some(tokens) = statement.tokens_mut() {
-                tokens.source_binding = None;
-                tokens.nested_bindings = std::sync::Arc::default();
-                tokens.variable_accesses.clear();
-                tokens.evaluated_body = None;
+                tokens.facts.source_binding = None;
+                tokens.facts.nested_bindings = std::sync::Arc::default();
+                tokens.facts.variable_accesses.clear();
+                tokens.facts.evaluated_body = None;
             }
         }
     });

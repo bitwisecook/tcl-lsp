@@ -21,7 +21,7 @@
 // TclOO class definition extraction.
 mod tcloo_classes {
     use super::super::*;
-    use tcl_compiler::analyser::ClassDef;
+    use tcl_binding::declarations::ClassDef;
 
     fn class(src: &str, qn: &str) -> ClassDef {
         class_in(src, qn, D)
@@ -492,7 +492,7 @@ mod tcloo_classes {
 // tcl-lsp-core; this module is about `collect_oo_links` itself.
 mod oo_link {
     use super::super::*;
-    use tcl_compiler::analyser::ClassDef;
+    use tcl_binding::declarations::ClassDef;
 
     fn class(src: &str, qn: &str) -> ClassDef {
         Analyser::new()
@@ -872,7 +872,7 @@ mod oo_helpers_scoping {
     /// method frame".
     #[test]
     fn init_body_is_not_a_method_frame_but_still_reaches_oo_helpers() {
-        use tcl_compiler::analyser::{
+        use tcl_diagnostics::analyser::{
             innermost_scope_is_oo_method_frame, innermost_scope_reaches_oo_helpers,
         };
         crate::install_surfaces();

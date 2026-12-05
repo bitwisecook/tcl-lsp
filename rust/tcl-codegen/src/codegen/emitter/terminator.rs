@@ -28,8 +28,8 @@
     clippy::doc_markdown
 )]
 
-use tcl_compiler::cfg::{Function as CfgFunction, Terminator};
-use tcl_compiler::expr_ast::ExprNode;
+use tcl_binding::command_binding::cfg::{Function as CfgFunction, Terminator};
+use tcl_expr::ast::ExprNode;
 
 use super::super::cmd_subst::is_pure_cmd_subst_with_config;
 use super::super::{CodegenCtx, Op, Operand};
@@ -404,11 +404,11 @@ impl CodegenCtx<'_> {
     pub fn try_emit_jump_table(
         &mut self,
         cfg: &CfgFunction,
-        blk: &tcl_compiler::cfg::Block,
+        blk: &tcl_binding::command_binding::cfg::Block,
         next_block: Option<&str>,
         skip_blocks: &mut std::collections::HashSet<String>,
     ) -> bool {
-        use tcl_compiler::expr_ast::{BinOp, ExprNode, render_expr};
+        use tcl_expr::ast::{BinOp, ExprNode, render_expr};
 
         let Some(Terminator::Branch { .. }) = &blk.terminator else {
             return false;
@@ -489,7 +489,7 @@ impl CodegenCtx<'_> {
         self.emit_expr(&subject_expr);
 
         // Tcl 9.0's jumpTable entries appear in hash-table iteration order.
-        let ordered = super::super::helpers::tcl_hash_table_order(&cases);
+        let ordered = tcl_native_plan::codegen_helpers::tcl_hash_table_order(&cases);
         let jt: std::collections::HashMap<String, String> = ordered.into_iter().collect();
         let idx = self.emit(Op::JUMP_TABLE, vec![Operand::Imm(0)]);
         self.mark_completion_option_scope(

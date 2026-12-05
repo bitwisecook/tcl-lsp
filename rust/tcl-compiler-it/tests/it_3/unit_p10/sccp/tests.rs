@@ -18,21 +18,21 @@
 use std::collections::BTreeSet; // p10-parent-use
 use std::collections::HashMap; // p10-parent-use
 use std::collections::HashSet; // p10-parent-use
-use tcl_compiler::analyses::ConstValue; // p10-parent-use
-use tcl_compiler::analyses::LatticeValue; // p10-parent-use
+use tcl_values::lattice::ConstValue; // p10-parent-use
+use tcl_values::lattice::LatticeValue; // p10-parent-use
 // p10-parent-use
-use tcl_compiler::cfg::BlockId; // p10-parent-use
-use tcl_compiler::cfg::Function as CfgFunction; // p10-parent-use
-use tcl_compiler::cfg::Terminator; // p10-parent-use
-use tcl_compiler::expr_ast::ExprNode; // p10-parent-use
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::sccp::*;
-use tcl_compiler::ssa::SsaBlock; // p10-parent-use
-use tcl_compiler::ssa::SsaFunction; // p10-parent-use
-use tcl_compiler::ssa::Symbol; // p10-parent-use
-use tcl_compiler::ssa::ValueKey; // p10-parent-use
+use tcl_analysis::sccp::*;
+use tcl_binding::command_binding::cfg::BlockId; // p10-parent-use
+use tcl_binding::command_binding::cfg::Function as CfgFunction; // p10-parent-use
+use tcl_binding::command_binding::cfg::Terminator; // p10-parent-use
+use tcl_expr::ast::ExprNode; // p10-parent-use
+use tcl_lowering::ssa::SsaBlock; // p10-parent-use
+use tcl_lowering::ssa::SsaFunction; // p10-parent-use
+use tcl_lowering::ssa::Symbol; // p10-parent-use
+use tcl_lowering::ssa::ValueKey; // p10-parent-use
 use tcl_registry::CommandRegistry; // p10-parent-use
-use tcl_registry::value_transfer::BindingKind; // p10-parent-use
+use tcl_registry::value_transfer::BindingKind;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present; // p10-parent-use
 // p10-parent-use
 use tcl_registry::value_transfer::DomainFact; // p10-parent-use
 use tcl_registry::value_transfer::ExactValue; // p10-parent-use
@@ -50,8 +50,8 @@ mod foreach_lists;
 mod refinements;
 mod solver;
 mod statements;
-use tcl_compiler::cfg::Block;
-use tcl_compiler::cfg::Function;
+use tcl_binding::command_binding::cfg::Block;
+use tcl_binding::command_binding::cfg::Function;
 
 /// The Tcl 8.6 registry: a fixture here is release-invariant unless it
 /// names another release.
@@ -66,7 +66,7 @@ fn registry() -> CommandRegistry {
 fn sccp_no_traces(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
-    param_constants: Option<&HashMap<(String, tcl_compiler::ssa::Version), LatticeValue>>,
+    param_constants: Option<&HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     policy: FoldPolicy,
 ) -> SccpResult {
     sccp(
@@ -76,10 +76,10 @@ fn sccp_no_traces(
         policy,
         TraceInputs {
             source_metadata_input: None,
-            registry: &registry(),
+            registry: registry().facts(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
-            deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_binding::command_binding::ir::NO_DEFERRED_WRITES,
             analysis_context: None,
             existence: None,
         },
@@ -117,7 +117,7 @@ fn literal(text: &str) -> ExprNode {
 
 /// The existence facts each `puts` reading `name` finds, in source
 /// order.
-fn puts_reads(f: &tcl_compiler::compilation_unit::FunctionUnit, name: &str) -> Vec<Existence> {
+fn puts_reads(f: &tcl_unit::compilation_unit::FunctionUnit, name: &str) -> Vec<Existence> {
     let symbol = f.ssa.var_symbol(name).expect("the place is an SSA symbol");
     let mut reads: Vec<(u32, Existence)> = f
         .sccp
@@ -139,10 +139,10 @@ fn puts_reads(f: &tcl_compiler::compilation_unit::FunctionUnit, name: &str) -> V
     reads.sort_by_key(|&(start, _)| start);
     reads.into_iter().map(|(_, fact)| fact).collect()
 }
-use tcl_compiler::Statement;
-use tcl_compiler::ssa::SsaStatement;
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_lexer::Span;
+use tcl_lowering::ssa::SsaStatement;
+use tcl_values::expr::FoldPolicy;
 
 /// A block-less SSA function used purely as a variable-name interner for
 /// the hand-built statement / lattice tests.
@@ -200,12 +200,14 @@ fn make_ssa(f: &Function, named: Vec<(&str, SsaBlock)>) -> SsaFunction {
 
 fn folds_for(dialect: &str) -> BuiltinFoldInputs<'static> {
     use std::sync::OnceLock;
-    static MUTATIONS: OnceLock<tcl_compiler::command_binding::ModuleCommandMutations> =
+    static MUTATIONS: OnceLock<tcl_binding::command_binding::ModuleCommandMutations> =
         OnceLock::new();
     let environment = tcl_registry::model::ingress::resolve_environment(dialect);
     BuiltinFoldInputs {
         source_metadata_input: None,
-        registry: tcl_registry::model::ingress::static_context_for(dialect).commands(),
+        registry: tcl_registry::model::ingress::static_context_for(dialect)
+            .commands()
+            .facts(),
         mutations: MUTATIONS.get_or_init(Default::default),
         dialect: Some(environment.analyser_profile()),
         defining_class: None,
@@ -238,12 +240,12 @@ fn assign_value_stmt(ssa: &mut SsaFunction, name: &str, value: &str, ver: u32) -
     }
 }
 
-fn cu(src: &str) -> tcl_compiler::compilation_unit::CompilationUnit {
-    tcl_compiler::compilation_unit::CompilationUnit::build_for(src, &registry(), false)
+fn cu(src: &str) -> tcl_unit::compilation_unit::CompilationUnit {
+    tcl_unit::compilation_unit::CompilationUnit::build_for(src, registry().facts(), false)
 }
 
 /// The value the solver gives the last definition of `name` in `f`.
-fn last_value(f: &tcl_compiler::compilation_unit::FunctionUnit, name: &str) -> LatticeValue {
+fn last_value(f: &tcl_unit::compilation_unit::FunctionUnit, name: &str) -> LatticeValue {
     let symbol = f
         .ssa
         .var_symbol(name)
@@ -264,8 +266,11 @@ fn last_value(f: &tcl_compiler::compilation_unit::FunctionUnit, name: &str) -> L
 /// metadata, so these read the value a real unit settles.
 fn settled(dialect: &str, source: &str, name: &str) -> LatticeValue {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, dialect,
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        dialect,
     );
     last_value(unit.function("::p").expect("::p is analysed"), name)
 }
@@ -274,8 +279,11 @@ fn settled(dialect: &str, source: &str, name: &str) -> LatticeValue {
 /// under `dialect`, for a name a later arm or merge defines again.
 fn settled_at(dialect: &str, source: &str, name: &str, version: u32) -> LatticeValue {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, dialect,
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        dialect,
     );
     let function = unit.function("::p").expect("::p is analysed");
     let symbol = function
@@ -298,8 +306,11 @@ fn settled_body(dialect: &str, body: &str, name: &str) -> LatticeValue {
     }
     let source = format!("when RULE_INIT {{{body}}}");
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        &source, registry, false, dialect,
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        &source,
+        registry.facts(),
+        false,
+        dialect,
     );
     last_value(
         unit.function("::when::RULE_INIT")
@@ -310,7 +321,7 @@ fn settled_body(dialect: &str, body: &str, name: &str) -> LatticeValue {
 
 /// The statement's settled lattice value under a module that mutates no
 /// command binding ([`FoldTrust::ObservedBindings`] over the `Default`
-/// [`tcl_compiler::command_binding::ModuleCommandMutations`]): the public
+/// [`tcl_binding::command_binding::ModuleCommandMutations`]): the public
 /// [`sccp_with_builtin_folds`] runs over a one-block function holding just
 /// `stmt`, with `values` seeded as the incoming constants. (The `src`
 /// original called the private per-statement evaluator directly.)
@@ -339,7 +350,7 @@ fn evaluate_pristine<S: std::hash::BuildHasher>(
     let mut ssa_block = empty_ssa_block("entry");
     ssa_block.statements.push(stmt.clone());
     run.blocks.insert(entry, ssa_block);
-    let seeds: HashMap<(String, tcl_compiler::ssa::Version), LatticeValue> = values
+    let seeds: HashMap<(String, tcl_lowering::ssa::Version), LatticeValue> = values
         .iter()
         .map(|((symbol, version), value)| {
             ((run.var_name(*symbol).to_owned(), *version), value.clone())
@@ -354,17 +365,17 @@ fn evaluate_pristine<S: std::hash::BuildHasher>(
         &HashSet::new(),
         TraceInputs {
             source_metadata_input: None,
-            registry: &registry,
+            registry: registry.facts(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
-            deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_binding::command_binding::ir::NO_DEFERRED_WRITES,
             analysis_context: None,
             existence: None,
         },
         Some(BuiltinFoldInputs {
             source_metadata_input: None,
-            registry: &registry,
-            mutations: &tcl_compiler::command_binding::ModuleCommandMutations::default(),
+            registry: registry.facts(),
+            mutations: &tcl_binding::command_binding::ModuleCommandMutations::default(),
             dialect: None,
             defining_class: None,
             registry_engine: false,
@@ -398,17 +409,17 @@ fn sccp_pristine(cfg: &CfgFunction, ssa: &SsaFunction, policy: FoldPolicy) -> Sc
         &HashSet::new(),
         TraceInputs {
             source_metadata_input: None,
-            registry: &registry,
+            registry: registry.facts(),
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
-            deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_binding::command_binding::ir::NO_DEFERRED_WRITES,
             analysis_context: None,
             existence: None,
         },
         Some(BuiltinFoldInputs {
             source_metadata_input: None,
-            registry: &registry,
-            mutations: &tcl_compiler::command_binding::ModuleCommandMutations::default(),
+            registry: registry.facts(),
+            mutations: &tcl_binding::command_binding::ModuleCommandMutations::default(),
             dialect: None,
             defining_class: None,
             registry_engine: false,
@@ -448,7 +459,7 @@ fn settle_statement<S: std::hash::BuildHasher>(
     let mut ssa_block = empty_ssa_block("entry");
     ssa_block.statements.push(stmt.clone());
     run.blocks.insert(entry, ssa_block);
-    let seeds: HashMap<(String, tcl_compiler::ssa::Version), LatticeValue> = values
+    let seeds: HashMap<(String, tcl_lowering::ssa::Version), LatticeValue> = values
         .iter()
         .map(|((symbol, version), value)| {
             ((run.var_name(*symbol).to_owned(), *version), value.clone())
@@ -465,7 +476,7 @@ fn settle_statement<S: std::hash::BuildHasher>(
             registry: folds.registry,
             traced_variables: &BTreeSet::new(),
             has_dynamic_variable_trace: false,
-            deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_binding::command_binding::ir::NO_DEFERRED_WRITES,
             analysis_context: None,
             existence: None,
         },

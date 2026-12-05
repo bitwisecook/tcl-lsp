@@ -23,7 +23,7 @@ use super::super::{ReadonlySourceState, WorkspaceSymbolRow};
 use super::{
     Arc, Backend, OriginalSourceViewAttempt, OriginalSourceViewTable, PublishedOriginalSourceView,
 };
-use tcl_lsp_core::workspace_symbols::IndexedWorkspaceSymbol;
+use tcl_ide_workspace::workspace_symbols::IndexedWorkspaceSymbol;
 
 /// Ownership captured from the current index/table, not a lasting lease.
 /// The final source transaction rejoins every owner and ancestor atomically.
@@ -99,7 +99,7 @@ impl WorkspaceSymbolViewGuards<'_> {
         proof: &WorkspaceSymbolSourceView,
         row: &WorkspaceSymbolRow,
         state: &ReadonlySourceState<'_>,
-        index: &tcl_lsp_core::workspace_index::WorkspaceIndex,
+        index: &tcl_ide_workspace::workspace_index::WorkspaceIndex,
         epochs: (u64, u64),
     ) -> bool {
         let Some(table) = &self.table else {
@@ -196,7 +196,7 @@ impl Backend {
         let Ok(table) = self.original_source_views.try_lock() else {
             return OriginalSourceViewAttempt::RetryCapture;
         };
-        let Ok(index) = self.workspace_index.try_read() else {
+        let Ok(index) = self.session.workspace.workspace_index.try_read() else {
             return OriginalSourceViewAttempt::RetryCapture;
         };
         let indexed = index.original_source_views(&hit.uri);
@@ -243,7 +243,7 @@ impl Backend {
                 table: None,
             });
         }
-        let rehoming = self.rehoming_gate.try_lock().ok()?;
+        let rehoming = self.session.workspace.rehoming_gate.try_lock().ok()?;
         let table = self.original_source_views.try_lock().ok()?;
         Some(WorkspaceSymbolViewGuards {
             _rehoming: Some(rehoming),

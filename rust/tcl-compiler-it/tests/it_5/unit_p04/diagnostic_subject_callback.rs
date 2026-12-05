@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostic_subject/callback.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostic_subject/callback.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
 
-use tcl_compiler::analyser::*;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::*;
 use tcl_lexer::Span;
 
-use tcl_compiler::analyser::{Analyser, ItemTree};
+use tcl_diagnostics::analyser::{Analyser, ItemTree};
 
 #[test]
 fn package_callback_source_counts_follow_selected_positional_and_instance_grammar() {
@@ -66,12 +66,15 @@ fn package_callback_source_counts_follow_selected_positional_and_instance_gramma
             .command_invocations
             .iter()
             .find_map(|invocation| {
-                let selected = invocation.original_callback_signature_lookup.as_ref()?;
+                let selected =
+                    tcl_diagnostics::analyser::InvocationCallbackSignature::callback_signature_lookup_arc(
+                        invocation,
+                    )?;
                 (selected.prefix().name_input().bytes() == b"::cb").then_some(selected)
             })
             .expect(&source);
         let subject =
-            SourceCallbackAritySubject::from_source_lookup(Arc::clone(selection), &headers)
+            SourceCallbackAritySubject::from_source_lookup(Arc::clone(&selection), &headers)
                 .expect(&source);
         assert_eq!(subject.issue().code(), DiagCode::E003, "{source}");
         assert_eq!(subject.argument_counts(), &expected, "{source}");
@@ -209,18 +212,18 @@ fn original_callback_subject_withdraws_unknown_counts_and_missing_frame() {
     }
 }
 fn sorting_signature_lookup(
-    analysis: &tcl_compiler::analyser::AnalysisResult,
-) -> &Arc<SourceCallbackSignatureLookup> {
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
+) -> Arc<SourceCallbackSignatureLookup> {
     analysis
         .command_invocations
         .iter()
         .find_map(|row| {
-            row.original_callback_signature_lookup
-                .as_ref()
-                .filter(|selection| {
-                    selection.prefix().appended_arity()
-                        == Some(tcl_registry::AppendedArity::Exactly(2))
-                })
+            tcl_diagnostics::analyser::InvocationCallbackSignature::callback_signature_lookup_arc(
+                row,
+            )
+            .filter(|selection| {
+                selection.prefix().appended_arity() == Some(tcl_registry::AppendedArity::Exactly(2))
+            })
         })
         .expect("authentic sorting callback source lookup")
 }
@@ -241,7 +244,7 @@ fn original_callback_alias_signature_composes_separate_capture_counts() {
         let analysis = Analyser::new().analyse(&source, dialect);
         let selection = sorting_signature_lookup(&analysis);
         let subject =
-            SourceCallbackAritySubject::from_source_lookup(Arc::clone(selection), &[]).unwrap();
+            SourceCallbackAritySubject::from_source_lookup(Arc::clone(&selection), &[]).unwrap();
         assert_eq!(
             subject.argument_counts(),
             &SourceCallbackArgumentCounts::Finite(vec![3]),
@@ -290,7 +293,7 @@ fn original_callback_alias_signature_retains_nested_and_baked_premises() {
         let analysis = Analyser::new().analyse(&source, dialect);
         let selection = sorting_signature_lookup(&analysis);
         let subject =
-            SourceCallbackAritySubject::from_source_lookup(Arc::clone(selection), &[]).unwrap();
+            SourceCallbackAritySubject::from_source_lookup(Arc::clone(&selection), &[]).unwrap();
         assert_eq!(subject.prefix().baked_argument_count(), 1);
         assert_eq!(
             subject.prefix().appended_arity(),
@@ -305,7 +308,7 @@ fn original_callback_alias_signature_retains_nested_and_baked_premises() {
         assert_eq!(target.argument_input(0).unwrap().bytes(), b"INNER");
         assert_eq!(target.argument_input(1).unwrap().bytes(), b"OUTER");
         assert_eq!(target.lineage().len(), 2);
-        assert!(target.obligations().contains(&tcl_compiler::command_binding::SourceCommandTransitionObligation::OriginalCallbackTargetApplicability));
+        assert!(target.obligations().contains(&tcl_binding::command_binding::SourceCommandTransitionObligation::OriginalCallbackTargetApplicability));
     }
 }
 
@@ -323,7 +326,7 @@ fn original_callback_alias_signature_keeps_alias_move_and_target_replacement() {
         let analysis = Analyser::new().analyse(&source, "tcl9.0");
         let selection = sorting_signature_lookup(&analysis);
         let subject =
-            SourceCallbackAritySubject::from_source_lookup(Arc::clone(selection), &[]).unwrap();
+            SourceCallbackAritySubject::from_source_lookup(Arc::clone(&selection), &[]).unwrap();
         assert_eq!(
             subject.argument_counts(),
             &SourceCallbackArgumentCounts::Finite(vec![3])
@@ -376,10 +379,10 @@ fn original_callback_source_barriers_cannot_resurrect_project_headers() {
             .filter_map(|sig| sig.original_declaration)
             .collect::<Vec<_>>();
         let selection = sorting_signature_lookup(&analysis);
-        assert_eq!(selection.original().refusal(), Some(tcl_compiler::command_binding::OriginalSourceCallbackProcedureRefusal::KnownSourceBarrier), "{source}");
+        assert_eq!(selection.original().refusal(), Some(tcl_binding::command_binding::OriginalSourceCallbackProcedureRefusal::KnownSourceBarrier), "{source}");
         assert!(!selection.original().permits_external_signature_lookup());
         assert!(
-            SourceCallbackAritySubject::from_source_lookup(Arc::clone(selection), &headers)
+            SourceCallbackAritySubject::from_source_lookup(Arc::clone(&selection), &headers)
                 .is_none()
         );
     }

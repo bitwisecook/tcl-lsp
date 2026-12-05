@@ -21,7 +21,8 @@
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::ssa::*;
+use tcl_lowering::ssa::*;
+use tcl_unit::ssa_source_view::*;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
@@ -34,7 +35,7 @@ use tcl_compiler::ssa::*;
 // p10-parent-use
 
 fn assert_source_definition_owner_withdrawals(
-    unit: &tcl_compiler::compilation_unit::CompilationUnit,
+    unit: &tcl_unit::compilation_unit::CompilationUnit,
     selected: &[OriginalSourceSsaDefinition<'_>],
     context: &tcl_registry::model::ContextRegistry,
 ) {
@@ -57,7 +58,7 @@ fn assert_source_definition_owner_withdrawals(
             original_source_definition_at_unit(
                 &changed,
                 selected[0].name().span(),
-                context.commands()
+                context.commands().facts()
             )
             .is_none()
         );
@@ -65,8 +66,12 @@ fn assert_source_definition_owner_withdrawals(
     let mut missing = unit.clone();
     missing.ir_module.source_metadata_input = None;
     assert!(
-        original_source_definition_at_unit(&missing, selected[0].name().span(), context.commands())
-            .is_none()
+        original_source_definition_at_unit(
+            &missing,
+            selected[0].name().span(),
+            context.commands().facts()
+        )
+        .is_none()
     );
 }
 
@@ -78,27 +83,25 @@ fn native_source_definitions_select_actual_body_symbols_without_physical_store_g
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = context.commands().profile().unwrap();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
         config,
     );
-    let options = tcl_compiler::compilation_unit::UnitBuildOptions {
-        registry: context.commands(),
+    let options = tcl_unit::compilation_unit::UnitBuildOptions {
+        registry: context.commands().facts(),
         defer_top_level: false,
         config,
         dialect: Some(profile),
         external_call_sites: None,
         declared_commands: None,
     };
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source, options, None, &input,
     );
-    assert_eq!(
-        unit.ir_module.original_native_declaration_body_units.len(),
-        2
-    );
+    let native_units = &unit.ir_module.facts.original_native_declaration_body_units;
+    assert_eq!(native_units.len(), 2);
     let offsets = source
         .match_indices("same ")
         .map(|(offset, _)| u32::try_from(offset).unwrap())
@@ -110,7 +113,7 @@ fn native_source_definitions_select_actual_body_symbols_without_physical_store_g
             original_source_definition_at_unit(
                 &unit,
                 tcl_lexer::Span::new(offset, offset + 4),
-                context.commands(),
+                context.commands().facts(),
             )
             .unwrap()
         })
@@ -137,7 +140,7 @@ fn native_source_definitions_select_actual_body_symbols_without_physical_store_g
                         definition.symbol(),
                         &unit,
                         body,
-                        context.commands(),
+                        context.commands().facts(),
                     )
                     .is_some()
                 {
@@ -145,9 +148,9 @@ fn native_source_definitions_select_actual_body_symbols_without_physical_store_g
                     assert!(
                         view.original_definition_name_with_metadata_context(
                             definition.symbol(),
-                            context.commands(),
+                            context.commands().facts(),
                             function.invocation_metadata_context_for_module(
-                                context.commands(),
+                                context.commands().facts(),
                                 &unit.ir_module
                             )
                         )
@@ -162,7 +165,7 @@ fn native_source_definitions_select_actual_body_symbols_without_physical_store_g
                             definition.symbol(),
                             &unit,
                             other.name().body_id(),
-                            context.commands()
+                            context.commands().facts()
                         )
                         .is_none()
                     );

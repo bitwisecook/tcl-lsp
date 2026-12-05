@@ -18,6 +18,8 @@
 
 //! The `workspace/executeCommand` request handler.
 
+use tcl_lsp_commands::{catalogue_queries, routing::CommandRoute, source_transforms};
+
 use crate::{Backend, ExecuteCommandParams, jsonrpc};
 
 impl Backend {
@@ -25,87 +27,94 @@ impl Backend {
         &self,
         params: ExecuteCommandParams,
     ) -> jsonrpc::Result<Option<serde_json::Value>> {
-        match params.command.as_str() {
-            "tcl-lsp.minifyDocument" => self.minify_document_command(&params.arguments).await,
-            "tcl-lsp.captureDocumentSourceContext" => {
-                self.capture_document_source_context_command(&params.arguments)
+        let Some(route) = CommandRoute::from_name(&params.command) else {
+            return Ok(None);
+        };
+        let arguments = &params.arguments;
+        match route {
+            CommandRoute::MinifyDocument => self.minify_document_command(arguments).await,
+            CommandRoute::CaptureDocumentSourceContext => {
+                self.capture_document_source_context_command(arguments)
                     .await
             }
-            "tcl-lsp.validateDocumentSourceContext" => {
-                self.validate_document_source_context_command(&params.arguments)
+            CommandRoute::ValidateDocumentSourceContext => {
+                self.validate_document_source_context_command(arguments)
                     .await
             }
-            "tcl-lsp.validateDocumentTransform" => {
-                self.validate_document_transform_command(&params.arguments)
-                    .await
+            CommandRoute::ValidateDocumentTransform => {
+                self.validate_document_transform_command(arguments).await
             }
-            "tcl-lsp.optimiseDocument" => self.optimise_document_command(&params.arguments).await,
-            "tcl-lsp.unminifyError" => Ok(Self::unminify_error_command(&params.arguments)),
-            "tcl-lsp.describeIruleEvent" => {
-                self.describe_irule_event_command(&params.arguments).await
-            }
-            "tcl-lsp.describeIruleCommand" => {
-                self.describe_irule_command_command(&params.arguments).await
-            }
-            "tcl-lsp.listIruleEvents" => Ok(Some(Self::list_irule_events_command())),
-            "tcl-lsp.diagramData" => Ok(self.diagram_data_command(&params.arguments).await),
-            "tcl-lsp.xcTranslate" => Ok(self.xc_translate_command(&params.arguments).await),
-            "tcl-lsp.xcTranslateDocument" => {
-                self.xc_translate_document_command(&params.arguments).await
-            }
-            "tcl-lsp.listRules" => self.list_rules_command(&params.arguments).await,
-            "tcl-lsp.extractRule" => self.extract_rule_command(&params.arguments).await,
-            "tcl-lsp.writeRuleBack" => self.write_rule_back_command(&params.arguments).await,
-            "tcl-lsp.extractLinkedObjects" => {
-                self.extract_linked_objects_command(&params.arguments).await
-            }
-            "tcl-lsp.bigipCleanup" => self.bigip_cleanup_command(&params.arguments).await,
-            "tcl-lsp.minimizeDiagnostic" => {
-                self.minimize_diagnostic_command(&params.arguments).await
-            }
-            "tcl-lsp.renamePartition" => self.rename_partition_command(&params.arguments).await,
-            "tcl-lsp.validateDiagnosticPublication" => {
-                self.validate_diagnostic_publication_command(&params.arguments)
-                    .await
-            }
-            "tcl-lsp.currentDiagnostics" => {
-                self.current_diagnostics_command(&params.arguments).await
-            }
-            "tcl-lsp.proposalDiagnostics" => {
-                self.proposal_diagnostics_command(&params.arguments).await
-            }
-            "tcl-lsp.getEffectiveConfig" => {
-                self.get_effective_config_command(&params.arguments).await
-            }
-            "tcl-lsp.fixAllSafeIssues" => self.fix_all_safe_issues_command(&params.arguments).await,
-            "tcl-lsp.listSubcommands" => Ok(self.list_subcommands_command(&params.arguments).await),
-            "tcl-lsp.insertPackageRequire" => {
-                self.insert_package_require_command(&params.arguments).await
-            }
-            "tcl-lsp.listKnownPackages" => Ok(Some(Self::list_known_packages_command())),
-            "tcl-lsp.suggestPackagesForSymbol" => Ok(Some(
-                Self::suggest_packages_for_symbol_command(&params.arguments),
+            CommandRoute::OptimiseDocument => self.optimise_document_command(arguments).await,
+            CommandRoute::UnminifyError => Ok(source_transforms::unminify_error(arguments)),
+            CommandRoute::DescribeIruleEvent => Ok(Some(
+                catalogue_queries::describe_irule_event(
+                    arguments,
+                    crate::registry_for_dialect(&self.session.packs, "f5-irules"),
+                )
+                .await,
             )),
-            "tcl-lsp.exportConfig" => Ok(Some(self.export_config_command().await)),
-            "tcl-lsp.listTclInstallations" => Ok(Some(self.list_tcl_installations_command().await)),
-            "tcl-lsp.listDialects" => Ok(Some(Self::list_dialects_command())),
-            "tcl-lsp.setDialect" => self.set_dialect_command(&params.arguments).await,
-            "tcl-lsp.setSessionDialectOverride" => {
-                self.set_session_dialect_override_command(&params.arguments)
+            CommandRoute::DescribeIruleCommand => {
+                let registry = crate::registry_for_dialect(&self.session.packs, "f5-irules").await;
+                Ok(Some(catalogue_queries::describe_irule_command(
+                    arguments, &registry,
+                )))
+            }
+            CommandRoute::ListIruleEvents => Ok(Some(catalogue_queries::list_irule_events())),
+            CommandRoute::DiagramData => Ok(self.diagram_data_command(arguments).await),
+            CommandRoute::XcTranslate => Ok(self.xc_translate_command(arguments).await),
+            CommandRoute::XcTranslateDocument => {
+                self.xc_translate_document_command(arguments).await
+            }
+            CommandRoute::ListRules => self.list_rules_command(arguments).await,
+            CommandRoute::ExtractRule => self.extract_rule_command(arguments).await,
+            CommandRoute::WriteRuleBack => self.write_rule_back_command(arguments).await,
+            CommandRoute::ExtractLinkedObjects => {
+                self.extract_linked_objects_command(arguments).await
+            }
+            CommandRoute::BigipCleanup => self.bigip_cleanup_command(arguments).await,
+            CommandRoute::MinimiseDiagnostic => self.minimize_diagnostic_command(arguments).await,
+            CommandRoute::RenamePartition => self.rename_partition_command(arguments).await,
+            CommandRoute::ValidateDiagnosticPublication => {
+                self.validate_diagnostic_publication_command(arguments)
                     .await
             }
-            "tcl-lsp.studioSource" => self.studio_source_command(&params.arguments).await,
-            "tcl-lsp.setDocumentDialectOverride" => {
-                self.set_document_dialect_override_command(&params.arguments)
-                    .await
+            CommandRoute::CurrentDiagnostics => self.current_diagnostics_command(arguments).await,
+            CommandRoute::ProposalDiagnostics => self.proposal_diagnostics_command(arguments).await,
+            CommandRoute::GetEffectiveConfig => self.get_effective_config_command(arguments).await,
+            CommandRoute::FixAllSafeIssues => self.fix_all_safe_issues_command(arguments).await,
+            CommandRoute::ListSubcommands => {
+                let dialect = self.session_dialect().await;
+                let registry = crate::registry_for_dialect(&self.session.packs, &dialect).await;
+                Ok(Some(catalogue_queries::list_subcommands(
+                    arguments, &dialect, &registry,
+                )))
             }
-            "tcl-lsp.compilerExplorer" => self.compiler_explorer_command(&params.arguments).await,
-            "tcl-lsp.compilerExplorerView" => {
-                self.compiler_explorer_view_command(&params.arguments).await
+            CommandRoute::InsertPackageRequire => {
+                self.insert_package_require_command(arguments).await
             }
-            "tcl-lsp.tkPreview" => self.tk_preview_command(&params.arguments).await,
-            "tcl-lsp.ilxReferences" => Ok(self.ilx_references_command(&params.arguments).await),
-            _ => Ok(None),
+            CommandRoute::ListKnownPackages => Ok(Some(catalogue_queries::list_known_packages())),
+            CommandRoute::SuggestPackagesForSymbol => Ok(Some(
+                catalogue_queries::suggest_packages_for_symbol(arguments),
+            )),
+            CommandRoute::ExportConfig => Ok(Some(self.export_config_command().await)),
+            CommandRoute::ListTclInstallations => {
+                Ok(Some(self.list_tcl_installations_command().await))
+            }
+            CommandRoute::ListDialects => Ok(Some(Self::list_dialects_command())),
+            CommandRoute::SetDialect => self.set_dialect_command(arguments).await,
+            CommandRoute::SetSessionDialectOverride => {
+                self.set_session_dialect_override_command(arguments).await
+            }
+            CommandRoute::StudioSource => self.studio_source_command(arguments).await,
+            CommandRoute::SetDocumentDialectOverride => {
+                self.set_document_dialect_override_command(arguments).await
+            }
+            CommandRoute::CompilerExplorer => self.compiler_explorer_command(arguments).await,
+            CommandRoute::CompilerExplorerView => {
+                self.compiler_explorer_view_command(arguments).await
+            }
+            CommandRoute::TkPreview => self.tk_preview_command(arguments).await,
+            CommandRoute::IlxReferences => Ok(self.ilx_references_command(arguments).await),
         }
     }
 }

@@ -1,0 +1,800 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Original source collection associations, independently of inferred labels.
+
+use crate::compilation_unit::CompilationUnit;
+use tcl_binding::command_binding::BodyReport;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::source_structure::{self, OriginalRegistryWords};
+use tcl_binding::registry_invocation::source_structure::{
+    OriginalCollectionElementSource, OriginalCollectionReceiverPath,
+    OriginalObjectCollectionSourceCandidates,
+};
+use tcl_binding::signature_scan::variable_symbol::{
+    SignatureSourceVariableOccurrence, SignatureSourceVariableSymbol,
+};
+use tcl_lexer::{ExecutablePart, NativeWord, SourceImage};
+use tcl_model::class_members::MemberSide;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum CollectionSourcePlace {
+    Variable(SignatureSourceVariableSymbol),
+    DeclaredField {
+        class: Box<
+            tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+                tcl_binding::declarations::ClassDef,
+            >,
+        >,
+        side: MemberSide,
+        declaration: NativeWord,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct CollectionRead {
+    extraction: OriginalRegistryWords,
+    variable: SignatureSourceVariableOccurrence,
+    place: CollectionSourcePlace,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct CollectionWrite {
+    place: CollectionSourcePlace,
+    element: OriginalCollectionElementSource,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct CollectionHandle {
+    place: CollectionSourcePlace,
+    extraction: u32,
+    setter: tcl_binding::registry_invocation::OriginalSourceHandleConstruction,
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct CollectionLoop {
+    place: CollectionSourcePlace,
+    target: SignatureSourceVariableOccurrence,
+    field: tcl_syntax::word_rules::OriginalSourceListElement,
+    words: OriginalRegistryWords,
+    body: tcl_binding::registry_invocation::OriginalSourceScriptBody,
+    variable: SignatureSourceVariableOccurrence,
+}
+
+/// One immutable original CU's source collection associations. Capture runs
+/// once for a token walk; no variable/class report map supplies an association.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OriginalObjectCollectionSources {
+    input: tcl_model::input::ResolvedAnalysisInput,
+    realm: std::sync::Arc<tcl_binding::realm::CommandBindingRealm>,
+    image: SourceImage,
+    writes: Vec<CollectionWrite>,
+    handles: Vec<CollectionHandle>,
+    loops: Vec<CollectionLoop>,
+    places: Vec<(SignatureSourceVariableSymbol, CollectionSourcePlace)>,
+}
+impl OriginalObjectCollectionSources {
+    /// Capture associations from the same original source, analysis and compilation unit.
+    #[must_use]
+    pub fn capture(
+        source: &str,
+        analysis: &dyn BodyReport,
+        unit: &CompilationUnit,
+    ) -> Option<Self> {
+        let input = analysis.resolved_input()?;
+        let registry = analysis.resolved_registry()?;
+        let realm = analysis.retained_command_realm()?;
+        let image = SourceImage::document(source);
+        let module = &unit.ir_module;
+        if !realm.matches_resolved_analysis_input(input)
+            || !analysis.matches_original_source_image(&image, input.lexer_config())
+            || unit.source != source
+            || module.source != image
+            || module.source_metadata_input.as_ref() != Some(input)
+            || module.native_lexer_config() != input.lexer_config()
+            || module
+                .facts
+                .retained_source_bindings
+                .as_ref()
+                .is_none_or(|held| !held.matches_module(module, registry))
+        {
+            return None;
+        }
+        let context = input.context_registry();
+        let mut commands = Vec::new();
+        let mut pending = vec![&module.top_level];
+        pending.extend(
+            module
+                .original_source_procedure_bodies()
+                .map(|(_, procedure)| &procedure.body),
+        );
+        pending.extend(module.methods.values().map(|method| &method.body));
+        while let Some(script) = pending.pop() {
+            for statement in &script.statements {
+                pending.extend(statement.child_scripts());
+                let Some(tokens) = script.retained_source_tokens_for_statement(statement) else {
+                    continue;
+                };
+                let Some(offset) = tokens
+                    .words()
+                    .first()
+                    .map(|word| word.source().span.start())
+                else {
+                    continue;
+                };
+                let Some(words) =
+                    source_structure::source_registry_words_at(source, analysis, offset)
+                else {
+                    continue;
+                };
+                if !commands.iter().any(|(site, _)| *site == offset) {
+                    commands.push((offset, words));
+                }
+            }
+        }
+        // Original evaluated command substitutions can be represented as value
+        // words rather than standalone IR statements. Their schema remains the
+        // retained source owner's query, never a reparsed command-name switch.
+        let mut nested = Vec::new();
+        for (_, words) in &commands {
+            for argument in 0..words.arguments().len() {
+                if let Some(child) = words
+                    .original_argument_word(argument)
+                    .and_then(source_structure::original_single_source_command_substitution)
+                    && let Some(offset) = child
+                        .command()
+                        .words
+                        .first()
+                        .map(|word| word.span().start())
+                    && let Some(selected) =
+                        source_structure::source_registry_words_at(source, analysis, offset)
+                {
+                    nested.push((offset, selected));
+                }
+            }
+        }
+        for (offset, words) in nested {
+            if !commands.iter().any(|(site, _)| *site == offset) {
+                commands.push((offset, words));
+            }
+        }
+        let mut result = Self {
+            input: input.clone(),
+            realm: std::sync::Arc::clone(analysis.retained_command_realm_arc()?),
+            image,
+            writes: Vec::new(),
+            handles: Vec::new(),
+            loops: Vec::new(),
+            places: Vec::new(),
+        };
+        let owners = super::OwnerIndex::build(unit, super::FactMode::Full);
+        result.retain_collection_places(analysis, unit, &owners);
+        for (offset, words) in &commands {
+            if !collection_lookup_is_available(words) {
+                continue;
+            }
+            result.retain_collection_writes(words, analysis, &context);
+            result.retain_collection_handle(source, analysis, *offset);
+            result.retain_collection_loops(words, analysis, input, &context);
+        }
+        Some(result)
+    }
+
+    fn retain_collection_writes(
+        &mut self,
+        words: &OriginalRegistryWords,
+        analysis: &dyn BodyReport,
+        context: &tcl_registry::model::ContextRegistry,
+    ) {
+        if let Some((target, values, effect)) = words
+            .with_source_schema(context, |schema| {
+                let base = schema.semantics.argument_offset;
+                if !schema
+                    .authored_source_variable_name_arguments()
+                    .contains(&(base, tcl_registry::ArgRole::VarWrite))
+                {
+                    return None;
+                }
+                let length = schema.words.arguments().exact_argv_len()?;
+                let effect = schema.semantics.var_elements_effect?;
+                let values =
+                    match effect {
+                        tcl_registry::VarElementsEffect::AppendsListElements { values_from } => {
+                            (base + usize::from(values_from)..length).collect::<Vec<_>>()
+                        }
+                        tcl_registry::VarElementsEffect::SetsDictValue if length == base + 3 => {
+                            vec![length - 1]
+                        }
+                        tcl_registry::VarElementsEffect::ExtendsDictValuesByName {
+                            values_from,
+                        } if length == base + usize::from(values_from) + 1 => vec![length - 1],
+                        _ => return None,
+                    };
+                Some((base, values, effect))
+            })
+            .flatten()
+            && let Some(variable) = words
+                .original_argument_word(target)
+                .and_then(|word| operand_occurrence(analysis, word))
+            && let Some(place) = self.place_for(&variable)
+        {
+            for value in values {
+                let Some(value) = words.original_argument_word(value) else {
+                    continue;
+                };
+                let Some(child) =
+                    source_structure::original_single_source_command_substitution(value)
+                else {
+                    continue;
+                };
+                self.writes.push(CollectionWrite {
+                    place: place.clone(),
+                    element: OriginalCollectionElementSource::new(
+                        words.clone(),
+                        variable.clone(),
+                        value.clone(),
+                        child.command().clone(),
+                        effect,
+                    ),
+                });
+            }
+        }
+    }
+
+    fn retain_collection_handle(&mut self, source: &str, analysis: &dyn BodyReport, offset: u32) {
+        if let Some(setter) =
+            source_structure::source_handle_construction_at(source, analysis, offset)
+            && let Some(variable) = operand_occurrence(analysis, setter.original_variable_word())
+            && let Some(place) = self.place_for(&variable)
+            && let Some(extraction) = setter
+                .construction()
+                .words
+                .first()
+                .map(|word| word.span().start())
+        {
+            self.handles.push(CollectionHandle {
+                place,
+                extraction,
+                setter,
+            });
+        }
+    }
+
+    fn retain_collection_loops(
+        &mut self,
+        words: &OriginalRegistryWords,
+        analysis: &dyn BodyReport,
+        input: &tcl_model::input::ResolvedAnalysisInput,
+        context: &tcl_registry::model::ContextRegistry,
+    ) {
+        let Some(roles) = words.roles() else {
+            return;
+        };
+        for &(ordinal, role) in roles {
+            if role != tcl_registry::ArgRole::LoopVarList {
+                continue;
+            }
+            let Some(container) = words
+                .original_argument_word(ordinal + 1)
+                .and_then(|word| scalar_occurrence(analysis, word))
+            else {
+                continue;
+            };
+            let Some(place) = self.place_for(&container) else {
+                continue;
+            };
+            let Some(fields) = words
+                .original_argument_word(ordinal)
+                .and_then(tcl_syntax::word_rules::original_static_word_list_elements)
+            else {
+                continue;
+            };
+            let keyed = words.with_source_schema(context, |schema| {
+                schema
+                    .facts()
+                    .argument_type_hint(ordinal + 1)
+                    .is_some_and(|hint| hint.expected == Some(tcl_registry::TclType::Dict))
+            }) == Some(true);
+            for (index, field) in fields.into_iter().enumerate() {
+                if keyed && index != 1 {
+                    continue;
+                }
+                let Some(span) = field.source_span() else {
+                    continue;
+                };
+                let Some(target) = analysis.original_variable_symbol_in_source(
+                    &self.image,
+                    input.lexer_config(),
+                    span.start(),
+                ) else {
+                    continue;
+                };
+                for body in words.source_script_bodies(context) {
+                    if body.inherits_immediate_caller_source_context(context) {
+                        self.loops.push(CollectionLoop {
+                            place: place.clone(),
+                            target: target.clone(),
+                            field: field.clone(),
+                            words: words.clone(),
+                            body,
+                            variable: container.clone(),
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    fn retain_collection_places(
+        &mut self,
+        analysis: &dyn BodyReport,
+        unit: &CompilationUnit,
+        owners: &super::OwnerIndex,
+    ) {
+        for occurrence in analysis.original_variable_symbols() {
+            if self
+                .places
+                .iter()
+                .any(|(symbol, _)| symbol == occurrence.symbol())
+            {
+                continue;
+            }
+            if let Some(place) = collection_place(
+                analysis,
+                unit,
+                owners,
+                occurrence,
+                occurrence.span().start(),
+            ) {
+                self.places.push((occurrence.symbol().clone(), place));
+            }
+        }
+    }
+
+    fn place_for(
+        &self,
+        variable: &SignatureSourceVariableOccurrence,
+    ) -> Option<CollectionSourcePlace> {
+        self.places
+            .iter()
+            .find(|(symbol, _)| symbol == variable.symbol())
+            .map(|(_, place)| place.clone())
+    }
+
+    fn current(&self, source: &str, analysis: &dyn BodyReport) -> bool {
+        self.image.bytes() == source.as_bytes()
+            && analysis.resolved_input() == Some(&self.input)
+            && analysis.matches_original_source_image(&self.image, self.input.lexer_config())
+            && self.realm.matches_resolved_analysis_input(&self.input)
+            && analysis.retained_command_realm().is_some_and(|realm| {
+                std::ptr::eq(realm, self.realm.as_ref()) || realm == self.realm.as_ref()
+            })
+    }
+
+    fn read_at(
+        &self,
+        source: &str,
+        analysis: &dyn BodyReport,
+        offset: u32,
+    ) -> Option<CollectionRead> {
+        let extraction = source_structure::source_registry_words_at(source, analysis, offset)?;
+        collection_lookup_is_available(&extraction).then_some(())?;
+        let context = self.input.context_registry();
+        let container = extraction
+            .with_source_schema(&context, |schema| {
+                let tcl_registry::ReturnElements::ElementOf { container_arg } =
+                    schema.semantics.return_elements?
+                else {
+                    return None;
+                };
+                let ordinal = schema
+                    .semantics
+                    .argument_offset
+                    .checked_add(usize::from(container_arg))?;
+                (schema.words.arguments().exact_argv_len() == Some(ordinal + 2)).then_some(ordinal)
+            })
+            .flatten()?;
+        let variable = scalar_occurrence(analysis, extraction.original_argument_word(container)?)?;
+        let place = self.place_for(&variable)?;
+        Some(CollectionRead {
+            extraction,
+            variable,
+            place,
+        })
+    }
+
+    fn project_read(
+        &self,
+        read: &CollectionRead,
+        path: OriginalCollectionReceiverPath,
+    ) -> OriginalObjectCollectionSourceCandidates {
+        OriginalObjectCollectionSourceCandidates::new(
+            read.extraction.clone(),
+            read.variable.clone(),
+            self.writes
+                .iter()
+                .filter(|writer| writer.place == read.place)
+                .map(|writer| writer.element.clone())
+                .collect(),
+            path,
+        )
+    }
+
+    /// Source constructor associations for one genuine whole receiver word.
+    /// Alternatives retain unknown contents; a read is never a selected value.
+    #[must_use]
+    pub fn for_receiver(
+        &self,
+        source: &str,
+        analysis: &dyn BodyReport,
+        receiver: &NativeWord,
+        offset: u32,
+    ) -> Option<OriginalObjectCollectionSourceCandidates> {
+        self.current(source, analysis).then_some(())?;
+        (receiver.image() == &self.image).then_some(())?;
+        if let Some(child) = source_structure::original_single_source_command_substitution(receiver)
+        {
+            let offset = child.command().words.first()?.span().start();
+            let read = self.read_at(source, analysis, offset)?;
+            return Some(self.project_read(&read, OriginalCollectionReceiverPath::ElementRead));
+        }
+        let variable = scalar_occurrence(analysis, receiver)?;
+        let place = self.place_for(&variable)?;
+        let handles = self
+            .handles
+            .iter()
+            .filter(|handle| handle.place == place)
+            .filter_map(|handle| {
+                self.read_at(source, analysis, handle.extraction)
+                    .map(|read| (read, &handle.setter))
+            })
+            .collect::<Vec<_>>();
+        if let Some((read, setter)) = handles.first() {
+            if handles.iter().any(|(other, _)| other.place != read.place) {
+                return None;
+            }
+            return Some(self.project_read(
+                read,
+                OriginalCollectionReceiverPath::HandleAssignment((*setter).clone()),
+            ));
+        }
+        let loops = self
+            .loops
+            .iter()
+            .filter(|binding| {
+                binding.target.symbol() == variable.symbol()
+                    && binding.body.content_span().start() <= offset
+                    && offset < binding.body.content_span().end()
+            })
+            .collect::<Vec<_>>();
+        let binding = loops.first()?;
+        if loops.iter().any(|other| other.place != binding.place) {
+            return None;
+        }
+        Some(OriginalObjectCollectionSourceCandidates::new(
+            binding.words.clone(),
+            binding.variable.clone(),
+            self.writes
+                .iter()
+                .filter(|writer| writer.place == binding.place)
+                .map(|writer| writer.element.clone())
+                .collect(),
+            OriginalCollectionReceiverPath::LoopBinding {
+                words: binding.words.clone(),
+                field: binding.field.clone(),
+                body: binding.body.clone(),
+            },
+        ))
+    }
+}
+
+// A genuine source constructor does not establish an unchanged extractor or
+// writer. Keep unknown lookup/earlier mutation terminal on the actual schema.
+fn collection_lookup_is_available(words: &OriginalRegistryWords) -> bool {
+    use source_structure::OriginalRegistrySource;
+    use tcl_binding::command_binding::{
+        OriginalCatalogueSourceObligation as O, SourceCommandTransitionObligation as T,
+    };
+    match words.source() {
+        OriginalRegistrySource::Selected | OriginalRegistrySource::Scoped(_) => true,
+        OriginalRegistrySource::SourceTransitions(advice) => {
+            advice.uncertain_operations().is_empty()
+                && !advice.obligations().contains(&T::UnknownEarlierMutation)
+        }
+        OriginalRegistrySource::Conditional(schema) => {
+            !schema.obligations().iter().any(|obligation| {
+                matches!(
+                    obligation,
+                    O::UnknownCurrentLookup
+                        | O::UnknownLookupCoordinates
+                        | O::UnretainedHolder(_)
+                        | O::EarlierBindingAlternative(_)
+                        | O::SelectedBindingAlternative(_)
+                )
+            })
+        }
+        OriginalRegistrySource::DefinitionMember(_)
+        | OriginalRegistrySource::ProducedPrefix(_)
+        | OriginalRegistrySource::ConditionalNativeSource(_)
+        | OriginalRegistrySource::Vendor(_) => false,
+    }
+}
+
+fn scalar_occurrence(
+    analysis: &dyn BodyReport,
+    word: &NativeWord,
+) -> Option<SignatureSourceVariableOccurrence> {
+    if word.group().expand {
+        return None;
+    }
+    let arena = word.executable_parts();
+    let [part] = arena.list(arena.root()) else {
+        return None;
+    };
+    let ExecutablePart::Variable { name, index: None } = part.part else {
+        return None;
+    };
+    analysis
+        .original_variable_symbol_in_source(
+            word.image(),
+            analysis.resolved_input()?.lexer_config(),
+            name.start(),
+        )
+        .cloned()
+}
+fn operand_occurrence(
+    analysis: &dyn BodyReport,
+    word: &NativeWord,
+) -> Option<SignatureSourceVariableOccurrence> {
+    if word.group().expand {
+        return None;
+    }
+    tcl_syntax::word_rules::original_static_word_unicode_value(word)?;
+    analysis
+        .original_variable_symbol_in_source(
+            word.image(),
+            analysis.resolved_input()?.lexer_config(),
+            word.tokens().first()?.span.start(),
+        )
+        .cloned()
+}
+/// One-shot adapter for callers that already hold an exact original getter.
+#[must_use]
+pub fn original_object_collection_sources_at(
+    source: &str,
+    analysis: &dyn BodyReport,
+    unit: &CompilationUnit,
+    offset: u32,
+) -> Option<OriginalObjectCollectionSourceCandidates> {
+    let sources = OriginalObjectCollectionSources::capture(source, analysis, unit)?;
+    let read = sources.read_at(source, analysis, offset)?;
+    Some(sources.project_read(&read, OriginalCollectionReceiverPath::ElementRead))
+}
+fn collection_class_is_lexical(
+    analysis: &dyn BodyReport,
+    input: &tcl_model::input::ResolvedAnalysisInput,
+    class: &tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+        tcl_binding::declarations::ClassDef,
+    >,
+    method: &tcl_binding::command_binding::ir::MethodDef,
+    side: MemberSide,
+    method_span: tcl_lexer::Span,
+    offset: u32,
+) -> Option<bool> {
+    Some(
+        if matches!(
+            method.kind,
+            tcl_binding::command_binding::ir::MethodKind::Constructor
+                | tcl_binding::command_binding::ir::MethodKind::Destructor
+        ) {
+            class
+                .metadata()
+                .original_special_members
+                .declarations()
+                .any(|candidate| {
+                    candidate.side() == side
+                        && candidate.site().offset == method_span.start()
+                        && candidate.metadata().body_span.start() <= offset
+                        && offset < candidate.metadata().body_span.end()
+                })
+        } else if input.has_logical_source_name_context() {
+            analysis
+                .logical_source_class_declaration(class.metadata())
+                .is_some_and(|declaration| {
+                    let methods = match side {
+                        MemberSide::Instance => &class.metadata().methods,
+                        MemberSide::ClassObject => &class.metadata().class_methods,
+                    };
+                    methods.values().any(|candidate| {
+                        method_span.start() <= candidate.name_span.start()
+                            && candidate.name_span.end() <= method_span.end()
+                            && candidate.body_span.start() <= offset
+                            && offset < candidate.body_span.end()
+                            && declaration.member(side, candidate).is_some()
+                    })
+                })
+        } else {
+            class
+                .metadata()
+                .original_members
+                .methods(side)?
+                .iter()
+                .any(|candidate| {
+                    candidate.declaration().site().offset == method_span.start()
+                        && candidate.metadata().body_span.start() <= offset
+                        && offset < candidate.metadata().body_span.end()
+                })
+        },
+    )
+}
+
+fn collection_declaration_matches(
+    input: &tcl_model::input::ResolvedAnalysisInput,
+    occurrence: &SignatureSourceVariableOccurrence,
+    declaration: &NativeWord,
+    simple: &tcl_core_types::NameBytes,
+) -> Option<bool> {
+    Some(if input.has_logical_source_name_context() {
+        let name = tcl_syntax::word_rules::original_static_word_unicode_value(declaration)?;
+        name.is_ascii() && name == simple.as_bytes()
+    } else {
+        let policy = occurrence.symbol().policy();
+        let name = tcl_names::word::SignatureSourceNameKey::from_original_native_word(
+            declaration,
+            tcl_syntax::word_rules::WordValueRules::from_config(&declaration.config()),
+            policy,
+        )?;
+        let projection = policy.recipe().combined_variable_input(name.bytes());
+        projection.element().is_none()
+            && projection.root().qualification()
+                == tcl_syntax::naming::NativeNameQualification::Unqualified
+            && projection.root().selected() == simple.as_bytes()
+    })
+}
+
+fn collection_place(
+    analysis: &dyn BodyReport,
+    unit: &CompilationUnit,
+    owners: &super::OwnerIndex,
+    occurrence: &SignatureSourceVariableOccurrence,
+    offset: u32,
+) -> Option<CollectionSourcePlace> {
+    use tcl_binding::signature_scan::variable_symbol::{
+        OriginalVariableSymbolReceiver, SignatureSourceVariableSlot,
+    };
+    let input = analysis.resolved_input()?;
+    // An actual formal declaration remains a stronger local owner.
+    if analysis
+        .original_variable_symbols()
+        .iter()
+        .any(|candidate| {
+            candidate.receiver() == OriginalVariableSymbolReceiver::FormalDeclaration
+                && candidate.symbol() == occurrence.symbol()
+        })
+    {
+        return Some(CollectionSourcePlace::Variable(occurrence.symbol().clone()));
+    }
+    let SignatureSourceVariableSlot::Local { simple, .. } = occurrence.symbol().slot() else {
+        return Some(CollectionSourcePlace::Variable(occurrence.symbol().clone()));
+    };
+    let scope = owners
+        .spans
+        .iter()
+        .filter(|scope| scope.span.start() <= offset && offset < scope.span.end())
+        .min_by_key(|scope| scope.span.end() - scope.span.start())?;
+    let tcl_core_types::BodyFrameId::Body(id) = scope.frame else {
+        return Some(CollectionSourcePlace::Variable(occurrence.symbol().clone()));
+    };
+    let Some(method) = unit.ir_module.methods.get(&id) else {
+        return Some(CollectionSourcePlace::Variable(occurrence.symbol().clone()));
+    };
+    let side = if method.kind == tcl_binding::command_binding::ir::MethodKind::ClassMethod {
+        MemberSide::ClassObject
+    } else {
+        MemberSide::Instance
+    };
+    let method_span = method.span?;
+    let context = input.context_registry();
+    for class in analysis.original_class_declarations() {
+        let lexical =
+            collection_class_is_lexical(analysis, input, class, method, side, method_span, offset)?;
+        if !lexical {
+            continue;
+        }
+        let factory = source_structure::source_registry_words_at(
+            &unit.source,
+            analysis,
+            class.declaration_site().offset,
+        )?;
+        let grammar = factory.with_source_schema(&context, |schema| {
+            schema.authored_source_definition_body_grammar()
+        })??;
+        for body in factory.source_script_bodies(&context) {
+            let Some(region) = body.definition_member_region(&context, body.content_span()) else {
+                continue;
+            };
+            for command in region.original_commands() {
+                let values = command
+                    .iter()
+                    .map(tcl_syntax::word_rules::original_static_word_unicode_value)
+                    .collect::<Option<Vec<_>>>()?;
+                let words = values
+                    .iter()
+                    .map(|value| tcl_registry::InvocationWord::KnownBytes(value))
+                    .collect::<Vec<_>>();
+                let row = grammar.member_row(
+                    0,
+                    tcl_registry::InvocationArguments::structured(&words),
+                    Some(context.context().authoring_query()),
+                )?;
+                let compatible = match row.receiver {
+                    tcl_registry::definer::MemberReceiver::Both => true,
+                    tcl_registry::definer::MemberReceiver::Instance => side == MemberSide::Instance,
+                    tcl_registry::definer::MemberReceiver::TypeObject => {
+                        side == MemberSide::ClassObject
+                    }
+                };
+                if !compatible {
+                    continue;
+                }
+                for declaration in region.variable_argument_words(command)? {
+                    let matches =
+                        collection_declaration_matches(input, occurrence, declaration, simple)?;
+                    if matches {
+                        return Some(CollectionSourcePlace::DeclaredField {
+                            class: Box::new(class.clone()),
+                            side,
+                            declaration: declaration.clone(),
+                        });
+                    }
+                }
+            }
+        }
+    }
+    Some(CollectionSourcePlace::Variable(occurrence.symbol().clone()))
+}
+
+impl source_structure::OriginalCollectionReceiverSources for OriginalObjectCollectionSources {
+    fn for_receiver(
+        &self,
+        source: &str,
+        analysis: &dyn BodyReport,
+        receiver: &NativeWord,
+        offset: u32,
+    ) -> Option<OriginalObjectCollectionSourceCandidates> {
+        Self::for_receiver(self, source, analysis, receiver, offset)
+    }
+}
+
+/// Source display with an independently retained original CU for collection
+/// insertion/extraction associations. Missing CU supplies no element hint.
+#[must_use]
+pub fn original_project_receiver_class_in_unit(
+    source: &str,
+    analysis: &dyn BodyReport,
+    segment: &tcl_source::segment::SegmentedCommand,
+    providers: &[source_structure::OriginalProjectClassCards],
+    unit: Option<&CompilationUnit>,
+) -> Option<source_structure::OriginalProjectReceiverClass> {
+    let sources =
+        unit.and_then(|unit| OriginalObjectCollectionSources::capture(source, analysis, unit));
+    source_structure::original_project_receiver_class_with_sources(
+        source,
+        analysis,
+        segment,
+        providers,
+        sources.as_ref(),
+    )
+}

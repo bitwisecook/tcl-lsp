@@ -1,0 +1,37 @@
+# tcl-lsp — a language server and toolchain for Tcl
+# Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+[package]
+name = "tcl-ir"
+description = "The structured IR and its control-flow graph: data types generic over the binding facts they carry, with span rebasing and statement walks"
+publish.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+rustc-hash = { workspace = true }
+tcl-core-types = { path = "../tcl-core-types" }
+tcl-dialect = { path = "../tcl-dialect" }
+tcl-expr = { path = "../tcl-expr" }
+tcl-lexer = { path = "../tcl-lexer" }
+tcl-model = { path = "../tcl-model" }
+tcl-names = { path = "../tcl-names" }
+tcl-native-model = { path = "../tcl-native-model" }
+tcl-registry = { path = "../tcl-registry" }
+tcl-runtime-api = { path = "../tcl-runtime-api" }
+tcl-source = { path = "../tcl-source" }
+tcl-syntax = { path = "../tcl-syntax" }
+
+[features]
+# Fixture accessors (`#[cfg(any(test, feature = "test-support"))]`) for the
+# integration crates that inspect IR by hand, through `tcl-unit`'s own
+# `test-support`. Never a production dependency.
+test-support = []
+
+[lints]
+workspace = true

@@ -19,7 +19,7 @@
 //! Actual native compilation entry and command-selection timing, through the VM.
 
 use std::path::Path;
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_dialect::DialectProfile;
 use tcl_test_support::{available_tclshs, locate_jimsh, require_jimsh, run_script};
 
@@ -191,13 +191,17 @@ fn reused_handles_preserve_native_compiler_invalidation_policy() {
             let handle = vm.try_compile_function(body).unwrap();
             let first = vm.try_invoke_function(&handle).unwrap();
             assert!(first.code.is_ok());
+            // The reference stores each result in a Tcl variable before the
+            // next evaluation, retaining a native reference to the object.
+            let first_result = first.result.clone();
             assert!(vm.try_eval_source(mutation).unwrap().code.is_ok());
             let second = vm.try_invoke_function(&handle).unwrap();
+            let second_result = second.result.clone();
             let count = vm.try_eval_source("set ::count").unwrap();
             let observed = tcl_syntax::list::join_list([
-                first.result.to_str().as_ref(),
+                first_result.to_str().as_ref(),
                 &second.code.as_int().to_string(),
-                second.result.to_str().as_ref(),
+                second_result.to_str().as_ref(),
                 count.result.to_str().as_ref(),
             ]);
             assert_eq!(observed, native, "{} {setup} / {mutation}", profile.name);

@@ -16,7 +16,7 @@ itself, and §7 is the `package require` half that reuses it.
 ## 1. What the order settles
 
 Within one document the tiers order import-lifecycle events by **byte offset**,
-via `tcl_compiler::analyser::indirection::in_effect_within`. Nothing in a Tcl
+via `tcl_diagnostics::analyser::indirection::in_effect_within`. Nothing in a Tcl
 source tree says which *file* runs first in general, so across documents the
 order comes from the `source` / `package require` graph:
 
@@ -39,7 +39,7 @@ revokes nothing.
 
 ### 2.1 `source`
 
-`tcl_compiler::signature_scan::types::SignatureSource` — one row per `source`
+`tcl_binding::signature_scan::types::SignatureSource` — one row per `source`
 statement, surfaced in the index as `WorkspaceSource`:
 
 | Field | Meaning | Enough for load order? |
@@ -171,9 +171,10 @@ argument. The second is the smaller change and matches `live_command_links`'s
 existing pattern.
 
 The resolver is held *on the index* as a plain `fn` pointer
-(`WorkspaceIndex::set_source_resolver`, installed by the server's
-`new_workspace_index`), and the order is a `Derived<RunOrder>` view like the
-rest. A per-call argument would have to be threaded through every caller of
+(`WorkspaceIndex::set_source_resolver`, installed by
+`tcl_lsp_workspace::source_graph::new_workspace_index`), and the order is a
+`Derived<RunOrder>` view like the rest. A per-call argument would have to be
+threaded through every caller of
 `resolve_wildcard_import` and every derived view that builds a
 `WildcardImportIndex`, because the order is consulted *inside* the per-call
 import walk, not at its entry point. A `fn` pointer rather than a boxed

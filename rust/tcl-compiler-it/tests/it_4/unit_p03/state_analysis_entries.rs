@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/state/tests/analysis_entries.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/state/tests/analysis_entries.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::*;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::types::*;
 use tcl_lexer::Span;
 
 // Incremental analysis differential oracle
@@ -72,7 +72,7 @@ fn a_source_shell_keeps_the_document_and_interprets_nothing() {
     assert!(shell.resolved_input.is_some());
     let image = shell
         .retained_command_realm()
-        .and_then(tcl_compiler::realm::CommandBindingRealm::original_source_image)
+        .and_then(tcl_binding::realm::CommandBindingRealm::original_source_image)
         .expect("the shell retains the document");
     assert_eq!(image.bytes(), source.as_bytes());
 
@@ -88,7 +88,7 @@ fn original_incremental_completeness_retains_the_supplied_parser_configuration()
     // naming.source.original-configured-script-completeness
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Incremental source analysis must converge; this grants no entry.
-    let environment = tcl_compiler::environment_ingress::resolve_environment("tcl9.1");
+    let environment = tcl_registry::model::ingress::resolve_environment("tcl9.1");
     let previous = "puts before";
     let source = "puts \"${a{}\"";
     for braced_var in [
@@ -99,7 +99,7 @@ fn original_incremental_completeness_retains_the_supplied_parser_configuration()
             braced_var,
             ..tcl_lexer::LexerConfig::for_file_grammar(environment.grammar())
         };
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             environment.analyser_profile(),
             environment.unit_profile(),
             environment.default_context_registry(),
@@ -122,7 +122,7 @@ fn original_incremental_completeness_retains_the_supplied_parser_configuration()
 fn retained_actual_input_does_not_borrow_a_presentation_overlay() {
     crate::install_surfaces();
     let environment = tcl_registry::model::ingress::resolve_environment("tcl");
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         environment.default_context_registry(),
@@ -161,7 +161,7 @@ fn analyse_empty_source_is_empty_result() {
     assert_eq!(r.all_procs.len(), 0);
     assert_eq!(
         r.diagnostics,
-        [] as [tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
 }
 
@@ -490,7 +490,7 @@ fn original_prepared_input_records_the_file_boundary_and_preserves_supplied_conf
         braced_var: tcl_lexer::BracedVarStyle::FirstClose,
         ..tcl_lexer::LexerConfig::for_file_grammar(environment.grammar())
     };
-    let supplied = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let supplied = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         environment.default_context_registry(),

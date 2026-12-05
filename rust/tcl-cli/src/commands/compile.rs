@@ -39,11 +39,11 @@ use tcl_cli_support::{
 use tcl_codegen::codegen::codegen_module;
 use tcl_codegen::codegen::format::format_module_asm_named;
 use tcl_codegen::codegen::wasm::{WasmCompileOptions, compile_wasm};
-use tcl_compiler::cfg_builder::build_cfg_codegen_with_registry;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect;
-use tcl_compiler::optimiser::{apply_optimisations, optimise_with_dialect};
+use tcl_lowering::cfg_builder::build_cfg_codegen_with_registry;
+use tcl_lowering::lowering::lower_to_ir_for_bytecode_with_dialect;
+use tcl_optimiser::{apply_optimisations, optimise_with_dialect};
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 use crate::cli::InputArgs;
 
@@ -61,7 +61,7 @@ fn maybe_optimise(
         let profile = tcl_cli_support::environment::profile_for_dialect(dialect);
         apply_optimisations(
             source,
-            &optimise_with_dialect(source, registry, Some(profile)),
+            &optimise_with_dialect(source, registry.facts(), Some(profile)),
         )
     } else {
         source.to_owned()
@@ -73,10 +73,10 @@ fn lower_disassembly_document(
     source: &str,
     registry: &CommandRegistry,
     dialect: &'static tcl_dialect::DialectProfile,
-) -> tcl_compiler::ir::Module {
+) -> tcl_binding::command_binding::ir::Module {
     lower_to_ir_for_bytecode_with_dialect(
         source,
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar),
         Some(dialect),
     )
@@ -98,8 +98,8 @@ pub fn run_dis(input: &InputArgs, optimise_on: bool) -> anyhow::Result<u8> {
     );
 
     let ir = lower_disassembly_document(&source, &registry, dialect);
-    let cfg = build_cfg_codegen_with_registry(&ir, false, &registry);
-    let mut module = codegen_module(&cfg, &ir, &registry)?;
+    let cfg = build_cfg_codegen_with_registry(&ir, false, registry.facts());
+    let mut module = codegen_module(&cfg, &ir, registry.facts())?;
     tcl_explorer::live_entry::recompile_through_live_entry(&ir, &mut module);
     let wide_names = dialect
         .runtime_version()
@@ -131,9 +131,9 @@ pub fn run_compwasm(
     let registry = registry_for_dialect(dialect.name);
     let source = combine_sources(&documents);
 
-    let unit = CompilationUnit::build_for_dialect(&source, &registry, false, dialect.name);
+    let unit = CompilationUnit::build_for_dialect(&source, registry.facts(), false, dialect.name);
     let options = WasmCompileOptions::hosted().with_semantic_optimisations(optimisations);
-    let mut wasm = compile_wasm(&unit, &registry, options);
+    let mut wasm = compile_wasm(&unit, registry.facts(), options);
     let bytes = wasm.to_bytes();
 
     // Unlike the other verbs, `compwasm` defaults to a file, not stdout: a bare
@@ -170,6 +170,7 @@ pub fn run_compwasm(
 #[cfg(test)]
 mod original_disassembly_document_tests {
     use super::*;
+    use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
     #[test]
     fn document_adapter_keeps_root_and_non_root_bom_roles_for_actual_dialects() {
@@ -225,7 +226,7 @@ mod original_disassembly_document_tests {
             let later = statements[1].tokens().expect("original later command");
             assert_eq!(later.argv_texts[0], "\u{feff}probe", "{name}");
             assert_eq!(&source[later.argv[0].as_range()], "\u{feff}probe", "{name}");
-            assert!(module.source_entry.native_entry.is_none(), "{name}");
+            assert!(module.source_entry().native_entry.is_none(), "{name}");
         }
     }
 
@@ -258,6 +259,6 @@ mod original_disassembly_document_tests {
             .tokens()
             .expect("non-root mark retained");
         assert_eq!(later.argv_texts[0], "\u{feff}probe");
-        assert!(module.source_entry.native_entry.is_none());
+        assert!(module.source_entry().native_entry.is_none());
     }
 }

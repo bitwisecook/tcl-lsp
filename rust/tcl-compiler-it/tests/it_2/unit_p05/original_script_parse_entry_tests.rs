@@ -30,7 +30,7 @@ use std::sync::Arc;
 // p05-parent-use
 // p05-parent-use
 // p05-parent-use
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 // p05-parent-use
 // p05-parent-use
 // p05-parent-use
@@ -59,14 +59,14 @@ fn original_direct(
     unavailable_point: bool,
 ) -> (
     SourceCommandBindings,
-    tcl_compiler::analyser::ResolvedAnalysisInput,
+    tcl_model::input::ResolvedAnalysisInput,
     crate::unit_support::native_entry::CapturedNativeEntry,
 ) {
     let environment = tcl_registry::model::ingress::resolve_known_environment(environment).unwrap();
     let profile = environment.unit_profile();
     let context = environment.default_context_registry();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),
@@ -79,7 +79,7 @@ fn original_direct(
     }
     let entry = SourceAnalysisEntry {
         metadata_context:
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
                 Some(&input),
             ),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
@@ -95,7 +95,7 @@ fn original_direct(
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         config,
-        context.commands(),
+        context.commands().facts(),
         entry.options(),
     );
     (bindings, input, owner)

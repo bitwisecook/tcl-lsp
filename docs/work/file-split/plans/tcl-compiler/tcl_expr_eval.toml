@@ -2,7 +2,7 @@
 # types, `FoldEvaluation` and the `eval_tcl_expr*` / `analyse_tcl_expr*`
 # entry points with the query plumbing behind them, and the `FoldOps` struct,
 # whose fields the services, `native_constant` and the tests read.
-file = "rust/tcl-compiler/src/tcl_expr_eval.rs"
+file = "rust/tcl-values/src/expr.rs"
 
 [[module]]
 name = "fold_policy"

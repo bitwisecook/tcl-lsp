@@ -2,7 +2,7 @@
 
 ## Question
 
-bigip-name-checks section 6 item 18: the rule loader's treatment of top-level statements, procs named like keywords and file-level `priority`. `rule_loader_rejection` in `rust/tcl-compiler/src/command_binding/rule_declaration.rs` and its tests wait on these answers. Case: cf01-valid-proc-after-malformed
+bigip-name-checks section 6 item 18: the rule loader's treatment of top-level statements, procs named like keywords and file-level `priority`. `rule_loader_rejection` in `rust/tcl-binding/src/command_binding/rule_declaration.rs` and its tests wait on these answers. Case: cf01-valid-proc-after-malformed
 
 Filed under [rule-loader-top-level-statements](../bigip/questions/rule-loader-top-level-statements.md).
 

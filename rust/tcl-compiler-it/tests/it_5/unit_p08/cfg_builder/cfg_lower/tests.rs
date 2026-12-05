@@ -16,24 +16,26 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/cfg_builder/cfg_lower/tests.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/cfg_builder/cfg_lower/tests.rs` (item 264a, package P08).
 
 use super::*;
-use tcl_compiler::cfg_builder::build_cfg_function as build_cfg_function_for_registry;
-use tcl_compiler::ir::{ForeachIterator, Script, SwitchArm, SwitchMode, TryHandler};
+use tcl_binding::command_binding::ir::{
+    ForeachIterator, Script, SwitchArm, SwitchMode, TryHandler,
+};
 use tcl_lexer::Span;
+use tcl_lowering::cfg_builder::build_cfg_function as build_cfg_function_for_registry;
 use tcl_registry::CommandRegistry;
 
 fn build_cfg_function(
     name: &str,
     script: &Script,
     inline_loops: bool,
-) -> tcl_compiler::cfg::Function {
+) -> tcl_binding::command_binding::cfg::Function {
     build_cfg_function_for_registry(
         name,
         script,
         inline_loops,
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         false,
     )
 }
@@ -296,20 +298,26 @@ fn dispatch_operands_built(
     // A fresh interpreter has no `x`; an unread `$x` subject would only
     // ever raise, so give it a value the source does not state.
     let source = format!("set x [gets stdin]\n{source}");
-    let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+    let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
         &source,
-        registry,
+        registry.facts(),
         LexerConfig::for_profile(registry.profile()),
         Some(profile),
     );
     let config = LexerConfig::for_profile(registry.profile());
     let cfg = if faithful {
-        tcl_compiler::cfg_builder::build_cfg_with_registry_and_config(
-            &module, false, registry, config,
+        tcl_lowering::cfg_builder::build_cfg_with_registry_and_config(
+            &module,
+            false,
+            registry.facts(),
+            config,
         )
     } else {
-        tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config(
-            &module, false, registry, config,
+        tcl_lowering::cfg_builder::build_cfg_codegen_with_registry_and_config(
+            &module,
+            false,
+            registry.facts(),
+            config,
         )
     };
     let func = cfg.top_level;
@@ -469,12 +477,17 @@ fn codegen_flattens_the_switch_the_release_compiles() {
 fn a_registry_with_no_profile_reads_no_release_for_the_option_scan() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let module = tcl_compiler::lowering::lower_to_ir(
+    let module = tcl_lowering::lowering::lower_to_ir(
         "set x [gets stdin]\nswitch $x {a {puts A}}",
-        &registry,
+        registry.facts(),
     );
-    let func =
-        build_cfg_function_for_registry("::test", &module.top_level, false, &registry, false);
+    let func = build_cfg_function_for_registry(
+        "::test",
+        &module.top_level,
+        false,
+        registry.facts(),
+        false,
+    );
     assert!(matches!(
         func.blocks[&func.entry].terminator,
         Some(Terminator::Branch { .. })
@@ -523,7 +536,7 @@ fn try_with_handler() {
         body: Script::new(),
         body_span: Span::new(4, 6),
         handlers: vec![TryHandler {
-            kind: tcl_compiler::ir::HandlerMatch::CompletionCode,
+            kind: tcl_binding::command_binding::ir::HandlerMatch::CompletionCode,
             match_arg: "error".into(),
             trap_pattern: None,
             var_name: Some("e".into()),

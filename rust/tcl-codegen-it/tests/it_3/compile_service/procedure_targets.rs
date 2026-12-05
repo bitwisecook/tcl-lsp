@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn procedure_target_matches_static_proc_across_profiles_and_dispatches() {
@@ -42,7 +43,7 @@ fn procedure_target_matches_static_proc_across_profiles_and_dispatches() {
             .unwrap();
         let static_ir = lower_to_ir_for_bytecode_with_dialect(
             &static_source,
-            profile_registry(profile),
+            profile_registry(profile).facts(),
             LexerConfig::from_grammar(profile.grammar),
             Some(profile),
         );
@@ -51,7 +52,7 @@ fn procedure_target_matches_static_proc_across_profiles_and_dispatches() {
             let direct_ir = lower_proc_body_module_for_bytecode(
                 body,
                 "matrix",
-                profile_registry(profile),
+                profile_registry(profile).facts(),
                 LexerConfig::from_grammar(profile.grammar),
                 Some(profile),
                 dispatch == ProcedureDispatch::Plain,
@@ -138,8 +139,14 @@ fn procedure_target_roots_literal_colon_constructed_namespace_once() {
     let body = "namespace export exposed\n\
                     proc child {} {return [namespace current]}\n\
                     return [namespace current]";
-    let direct_ir =
-        lower_proc_body_module_for_bytecode(body, ":", registry, config, Some(profile), false);
+    let direct_ir = lower_proc_body_module_for_bytecode(
+        body,
+        ":",
+        registry.facts(),
+        config,
+        Some(profile),
+        false,
+    );
     let direct_module = service
         .compile_procedure_for_profile(
             ProcedureCompileTarget {
@@ -167,23 +174,29 @@ fn procedure_target_roots_literal_colon_constructed_namespace_once() {
                 return [namespace current]\
             }\
         }";
-    let static_ir =
-        lower_to_ir_for_bytecode_with_dialect(static_source, registry, config, Some(profile));
+    let static_ir = lower_to_ir_for_bytecode_with_dialect(
+        static_source,
+        registry.facts(),
+        config,
+        Some(profile),
+    );
     let namespace_proofs: Vec<_> = fixture_id_if_present(&static_ir.procedures, ":::::p")
         .and_then(|id| static_ir.procedures.get(&id))
         .into_iter()
         .flat_map(|procedure| &procedure.body.statements)
         .filter_map(|statement| statement.tokens())
         .map(|tokens| {
-            let binding = tokens.source_binding.as_ref();
+            let binding = tokens.source_binding();
             (
                 &tokens.argv_texts,
                 binding.map(|binding| &binding.lookup_namespace),
                 binding.and_then(|binding| binding.proved_handler_target()),
                 binding.and_then(|binding| binding.proved_execution_target()),
                 binding.map(|binding| &binding.evaluated_argument_values),
-                tcl_compiler::registry_invocation::namespace_directive_footprint(
-                    registry, None, tokens,
+                tcl_binding::registry_invocation::namespace_directive_footprint(
+                    registry.facts(),
+                    None,
+                    tokens,
                 ),
             )
         })

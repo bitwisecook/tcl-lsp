@@ -60,7 +60,7 @@ fn w144_core_subcommand_lifecycle_uses_registry_safe_fix() {
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     let src = "interp slaves\n";
     for dialect in ["tcl8.6", "tcl9.0"] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(src, dialect);
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(src, dialect);
         let diagnostic = result
             .diagnostics
             .iter()
@@ -75,13 +75,10 @@ fn w144_core_subcommand_lifecycle_uses_registry_safe_fix() {
         let fix = &diagnostic.fixes[0];
         assert_eq!(&src[fix.span.as_range()], "slaves");
         assert_eq!(fix.new_text, "children");
-        assert_eq!(
-            fix.safety,
-            tcl_compiler::irules_checks::FixSafety::RequiresReview
-        );
+        assert_eq!(fix.safety, tcl_model::diagnostic::FixSafety::RequiresReview);
     }
 
-    let legacy = tcl_compiler::analyser::Analyser::new().analyse(src, "tcl8.5");
+    let legacy = tcl_diagnostics::analyser::Analyser::new().analyse(src, "tcl8.5");
     assert!(
         !legacy
             .diagnostics
@@ -167,7 +164,7 @@ fn w123_retains_original_missing_word_and_position_independently_of_message() {
 fn w123_retains_original_math_function_context_without_command_head_authority() {
     // naming.diagnostic.original-math-function-subject
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-math-function-subject.md
-    use tcl_compiler::command_binding::SourceCommandSlotPresence;
+    use tcl_binding::command_binding::SourceCommandSlotPresence;
     use tcl_registry::mathfunc::NativeMathFunctionDispatch;
     crate::install_surfaces();
     let source = "expr {Pi()}";
@@ -241,7 +238,7 @@ fn original_option_diagnostics_share_alias_ordinals_and_stop_at_unknown_layout()
             .expect("typed disabled option subject");
         assert_eq!(
             subject.kind(),
-            tcl_compiler::analyser::RegistrySourceDiagnosticKind::DisabledOption
+            tcl_diagnostics::analyser::RegistrySourceDiagnosticKind::DisabledOption
         );
         assert_eq!(subject.argument(), Some(0));
         assert_eq!(subject.written_argument(), Some(0));
@@ -281,7 +278,7 @@ fn original_option_diagnostics_share_alias_ordinals_and_stop_at_unknown_layout()
 #[test]
 fn w100_marks_every_unbraced_expression() {
     fn w100_texts(src: &str) -> Vec<String> {
-        let mut a = tcl_compiler::analyser::Analyser::new();
+        let mut a = tcl_diagnostics::analyser::Analyser::new();
         a.analyse(src, "tcl8.6")
             .diagnostics
             .iter()
@@ -383,7 +380,7 @@ fn original_registry_diagnostics_follow_written_alias_operands() {
     let subject = diagnostic.registry_source().unwrap();
     assert_eq!(
         subject.kind(),
-        tcl_compiler::analyser::RegistrySourceDiagnosticKind::LiteralArgument
+        tcl_diagnostics::analyser::RegistrySourceDiagnosticKind::LiteralArgument
     );
     assert_eq!(subject.words().command(), "trace");
     assert_eq!(subject.argument(), Some(3));
@@ -415,7 +412,7 @@ fn original_registry_variable_role_diagnostics_keep_shadow_and_capture_boundarie
         let subject = diagnostic.registry_source().unwrap();
         assert_eq!(
             subject.kind(),
-            tcl_compiler::analyser::RegistrySourceDiagnosticKind::VariableName
+            tcl_diagnostics::analyser::RegistrySourceDiagnosticKind::VariableName
         );
         assert_eq!(subject.argument(), Some(0));
         assert_eq!(subject.written_argument(), Some(0));
@@ -455,7 +452,7 @@ fn original_selector_diagnostics_share_alias_ordinals_and_declared_default_forms
         "rename string strings\nstrings {lenght} abc",
         "::::string {lenght} abc",
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let diagnostic = result
             .diagnostics
             .iter()
@@ -488,7 +485,7 @@ fn original_selector_diagnostics_share_alias_ordinals_and_declared_default_forms
         DiagCode::W001,
         "lenght",
     );
-    let result = tcl_compiler::analyser::Analyser::new().analyse(
+    let result = tcl_diagnostics::analyser::Analyser::new().analyse(
         "interp alias {} strings {} string\nstrings {t} abc",
         "tcl8.6",
     );
@@ -506,7 +503,7 @@ fn original_deprecation_advice_preserves_whole_source_words_and_declines_capture
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     // This proves source proposal geometry, not BIG-IP command equivalence.
     let source = "when HTTP_REQUEST {\n    ::::matchclass [HTTP::uri] starts_with {paths\nmore}\n}";
-    let result = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules");
+    let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
     let diagnostic = result
         .diagnostics
         .iter()
@@ -524,21 +521,18 @@ fn original_deprecation_advice_preserves_whole_source_words_and_declines_capture
     );
     assert_eq!(
         diagnostic.fixes[0].safety,
-        tcl_compiler::irules_checks::FixSafety::RequiresReview
+        tcl_model::diagnostic::FixSafety::RequiresReview
     );
     // The default TMM source grammar does not enable {*} expansion. A single
     // opaque original operand has no declared two/three-word replacement.
-    let incomplete = tcl_compiler::analyser::Analyser::new()
+    let incomplete = tcl_diagnostics::analyser::Analyser::new()
         .analyse("when HTTP_REQUEST { matchclass $args }", "f5-irules");
     let diagnostic = incomplete
         .diagnostics
         .iter()
         .find(|d| d.code == DiagCode::Irule2001)
         .expect("advice has no incomplete-shape edit");
-    assert_eq!(
-        diagnostic.fixes,
-        [] as [tcl_compiler::irules_checks::CodeFix; 0]
-    );
+    assert_eq!(diagnostic.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
     let shadow = "proc matchclass args {}; matchclass item paths";
     assert!(!has_code(shadow, "f5-irules", "IRULE2001"));
 }
@@ -565,7 +559,7 @@ fn original_expression_diagnostics_keep_effective_roles_and_whole_written_words(
             .expect("original expression source purpose");
         assert_eq!(
             subject.kind(),
-            tcl_compiler::analyser::RegistrySourceDiagnosticKind::Expression
+            tcl_diagnostics::analyser::RegistrySourceDiagnosticKind::Expression
         );
         assert_eq!(subject.span(), diagnostic.span);
         assert_eq!(subject.written_argument(), Some(0));
@@ -575,7 +569,7 @@ fn original_expression_diagnostics_keep_effective_roles_and_whole_written_words(
         // form and raises on the braced one (`tests/it_4/fix_safety.rs`).
         assert_eq!(
             diagnostic.fixes[0].safety,
-            tcl_compiler::irules_checks::FixSafety::BehaviourHardening
+            tcl_model::diagnostic::FixSafety::BehaviourHardening
         );
     }
     for source in [
@@ -602,14 +596,14 @@ fn original_expression_diagnostics_keep_effective_roles_and_whole_written_words(
 fn original_source_arity_and_relationships_keep_effective_counts_and_written_suffixes() {
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
-    use tcl_compiler::analyser::RegistrySourceDiagnosticKind;
+    use tcl_diagnostics::analyser::RegistrySourceDiagnosticKind;
     crate::install_surfaces();
     for source in [
         "::::set a 1 {extra value}",
         "rename set assign\nassign a 1 {extra value}",
         "interp alias {} assign {} set\nassign a 1 {extra value}",
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let diagnostic = result
             .diagnostics
             .iter()
@@ -632,14 +626,14 @@ fn original_source_arity_and_relationships_keep_effective_counts_and_written_suf
         );
         assert_eq!(
             diagnostic.fixes[0].safety,
-            tcl_compiler::irules_checks::FixSafety::RequiresReview
+            tcl_model::diagnostic::FixSafety::RequiresReview
         );
     }
     for source in [
         "proc set {a b c} {}\nset a b c",
         "interp alias {} take {} string length\ntake {*}$values",
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         assert!(!result.diagnostics.iter().any(|diagnostic| {
             diagnostic
                 .registry_source()
@@ -647,7 +641,7 @@ fn original_source_arity_and_relationships_keep_effective_counts_and_written_suf
         }));
     }
     let source = "::::regexp -expanded -line {x} x";
-    let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     assert!(
         !result
             .diagnostics
@@ -658,7 +652,7 @@ fn original_source_arity_and_relationships_keep_effective_counts_and_written_suf
         "::::glob -path prefix -directory root *.tcl",
         "interp alias {} listfiles {} glob -directory root\nlistfiles -path prefix *.tcl",
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let diagnostic = result
             .diagnostics
             .iter()
@@ -672,21 +666,18 @@ fn original_source_arity_and_relationships_keep_effective_counts_and_written_suf
             RegistrySourceDiagnosticKind::ArgumentRelationship
         );
         assert_eq!(subject.span(), diagnostic.span);
-        assert_eq!(
-            diagnostic.fixes,
-            [] as [tcl_compiler::irules_checks::CodeFix; 0]
-        );
+        assert_eq!(diagnostic.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
     }
 }
 #[test]
 fn declared_source_diagnostics_use_only_the_declared_roles_and_signature() {
     // naming.source.original-declared-command-word-contract
     // docs/design/analysis/name-resolution-proofs/source-original-declared-command-word-contract.md
-    use tcl_compiler::analyser::DeclaredSourceDiagnosticKind;
+    use tcl_diagnostics::analyser::DeclaredSourceDiagnosticKind;
     crate::install_surfaces();
     for profile in ["tcl8.6", "tcl9.0", "tcl"] {
         let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub select {?kind? expression:expr}\n# tcl-lsp: stubs-end\nselect \"$value + 1\"";
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
         let diagnostic = result
             .diagnostics
             .iter()
@@ -704,11 +695,11 @@ fn declared_source_diagnostics_use_only_the_declared_roles_and_signature() {
         );
         assert_eq!(
             diagnostic.fixes[0].safety,
-            tcl_compiler::irules_checks::FixSafety::RequiresReview
+            tcl_model::diagnostic::FixSafety::RequiresReview
         );
         assert!(diagnostic.registry_source().is_none());
         let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub select {value}\n# tcl-lsp: stubs-end\nselect one {extra value}";
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
         let diagnostic = result
             .diagnostics
             .iter()
@@ -730,7 +721,7 @@ fn declared_source_diagnostics_use_only_the_declared_roles_and_signature() {
         "# tcl-lsp: stubs-begin\n# tcl-lsp: stub select {value:expr}\n# tcl-lsp: stubs-end\nproc select {value} {}\nselect \"$value + 1\"",
         "# tcl-lsp: stubs-begin\n# tcl-lsp: stub select {value:expr}\n# tcl-lsp: stubs-end\nselect {*}$values",
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         assert!(
             !result
                 .diagnostics
@@ -750,7 +741,7 @@ fn original_lambda_and_indirect_builtin_arity_keep_value_and_operand_owners() {
         "interp alias {} invoke {} apply\ninvoke {{a b} {return ok}} 1",
         "interp alias {} invoke {} apply {{a b} {return ok}}\ninvoke 1",
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let errors = result
             .diagnostics
             .iter()
@@ -763,7 +754,7 @@ fn original_lambda_and_indirect_builtin_arity_keep_value_and_operand_owners() {
         );
         assert_eq!(
             errors[0].registry_source().unwrap().kind(),
-            tcl_compiler::analyser::RegistrySourceDiagnosticKind::Arity
+            tcl_diagnostics::analyser::RegistrySourceDiagnosticKind::Arity
         );
     }
     for source in [
@@ -771,7 +762,7 @@ fn original_lambda_and_indirect_builtin_arity_keep_value_and_operand_owners() {
         "rename set put\nput a 1 extra",
         "interp alias {} length {} string length\nlength a extra",
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let errors = result
             .diagnostics
             .iter()
@@ -792,10 +783,10 @@ fn original_lambda_and_indirect_builtin_arity_keep_value_and_operand_owners() {
         "apply {{{a b c}} {return ok}} 1",
         "interp alias {} invoke {} apply $lambda\ninvoke 1",
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         assert!(!result.diagnostics.iter().any(|diagnostic| {
             diagnostic.registry_source().is_some_and(|subject| {
-                subject.kind() == tcl_compiler::analyser::RegistrySourceDiagnosticKind::Arity
+                subject.kind() == tcl_diagnostics::analyser::RegistrySourceDiagnosticKind::Arity
             })
         }));
     }
@@ -804,7 +795,7 @@ fn original_lambda_and_indirect_builtin_arity_keep_value_and_operand_owners() {
 fn declared_variable_name_positions_keep_only_supplied_contract_roles() {
     // naming.source.original-declared-command-word-contract
     // docs/design/analysis/name-resolution-proofs/source-original-declared-command-word-contract.md
-    use tcl_compiler::analyser::DeclaredSourceDiagnosticKind;
+    use tcl_diagnostics::analyser::DeclaredSourceDiagnosticKind;
     crate::install_surfaces();
     for profile in ["tcl8.6", "tcl9.0", "tcl"] {
         let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub store {?mode? destination:var value}\n# tcl-lsp: stubs-end\nstore $name payload";
@@ -853,7 +844,7 @@ fn declared_variable_name_positions_keep_only_supplied_contract_roles() {
 fn original_shape_advice_case(
     source: &str,
     code: DiagCode,
-    kind: tcl_compiler::analyser::RegistrySourceDiagnosticKind,
+    kind: tcl_diagnostics::analyser::RegistrySourceDiagnosticKind,
     written: &str,
     fixes: usize,
 ) {
@@ -874,7 +865,7 @@ fn original_shape_advice_case(
 fn original_append_advice_keeps_effective_roles_and_whole_written_operands() {
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
-    use tcl_compiler::analyser::RegistrySourceDiagnosticKind as Kind;
+    use tcl_diagnostics::analyser::RegistrySourceDiagnosticKind as Kind;
     crate::install_surfaces();
     for (source, code, kind, written, fixes) in [
         (
@@ -906,7 +897,7 @@ fn original_append_advice_keeps_effective_roles_and_whole_written_operands() {
 fn original_case_advice_keeps_effective_roles_and_whole_written_operands() {
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
-    use tcl_compiler::analyser::RegistrySourceDiagnosticKind as Kind;
+    use tcl_diagnostics::analyser::RegistrySourceDiagnosticKind as Kind;
     crate::install_surfaces();
     for (source, code, kind, written, fixes) in [
         (
@@ -938,7 +929,7 @@ fn original_case_advice_keeps_effective_roles_and_whole_written_operands() {
 fn original_option_only_advice_keeps_effective_roles_and_whole_written_operands() {
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
-    use tcl_compiler::analyser::RegistrySourceDiagnosticKind as Kind;
+    use tcl_diagnostics::analyser::RegistrySourceDiagnosticKind as Kind;
     crate::install_surfaces();
     for (source, code, kind, written, fixes) in [
         (
@@ -1015,7 +1006,7 @@ fn original_shape_advice_withdraws_unknown_geometry_and_known_shadows() {
 fn original_pattern_advice_keeps_selected_roles_and_complete_written_spans() {
     // naming.diagnostic.registry-source-ownership
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
-    use tcl_compiler::analyser::RegistrySourceDiagnosticKind as Kind;
+    use tcl_diagnostics::analyser::RegistrySourceDiagnosticKind as Kind;
     crate::install_surfaces();
     for source in [
         "::regexp -- \"prefix$pattern\" $subject",
@@ -1089,7 +1080,7 @@ fn w216_literal_root_replacement_preserves_bytes_and_index_source() {
             );
             assert_eq!(
                 diagnostic.fixes[0].safety,
-                tcl_compiler::irules_checks::FixSafety::RequiresReview
+                tcl_model::diagnostic::FixSafety::RequiresReview
             );
             assert!(
                 diagnostic

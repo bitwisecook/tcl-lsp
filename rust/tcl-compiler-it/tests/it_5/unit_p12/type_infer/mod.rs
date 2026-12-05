@@ -16,23 +16,23 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/type_infer` (item 264a).
+//! Moved from `tcl-unit/src/type_infer` (item 264a).
 
 use std::collections::HashMap;
 use std::collections::HashSet;
-use tcl_compiler::cfg::Block;
-use tcl_compiler::cfg::Function;
-use tcl_compiler::sccp::SccpResult;
-use tcl_compiler::ssa::Phi;
-use tcl_compiler::ssa::SsaBlock;
-use tcl_compiler::ssa::SsaFunction;
-use tcl_compiler::ssa::SsaStatement;
-use tcl_compiler::type_infer::*;
-use tcl_compiler::types::Elements;
-use tcl_compiler::types::TypeKind;
-use tcl_compiler::types::TypeLattice;
-use tcl_compiler::types::type_join;
+use tcl_analysis::sccp::SccpResult;
+use tcl_analysis::type_infer::*;
+use tcl_binding::command_binding::cfg::Block;
+use tcl_binding::command_binding::cfg::Function;
 use tcl_lexer::Span;
+use tcl_lowering::ssa::Phi;
+use tcl_lowering::ssa::SsaBlock;
+use tcl_lowering::ssa::SsaFunction;
+use tcl_lowering::ssa::SsaStatement;
+use tcl_model::types::Elements;
+use tcl_model::types::TypeKind;
+use tcl_model::types::TypeLattice;
+use tcl_model::types::type_join;
 use tcl_registry::CommandRegistry;
 use tcl_registry::TclType;
 

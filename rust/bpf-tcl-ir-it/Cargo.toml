@@ -30,8 +30,10 @@ authors.workspace = true
 [dependencies]
 
 [dev-dependencies]
+tcl-lowering = { path = "../tcl-lowering" }
+tcl-binding = { path = "../tcl-binding" }
 bpf-tcl-ir = { path = "../bpf-tcl-ir" }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-analysis = { path = "../tcl-analysis" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
 # Installs the shipped command surfaces before the first registry read.

@@ -1,5 +1,19 @@
 // tcl-lsp — a language server and toolchain for Tcl
 // Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 #![recursion_limit = "256"]
@@ -308,4 +322,51 @@ async fn autoload_commands_require_a_matching_index() {
     await_codes(&mut indexed, typo, &["W123"], &[]).await;
     indexed.stop().await;
     fs::remove_dir_all(root).unwrap();
+}
+
+#[tokio::test]
+async fn a_procedure_calling_another_documents_procedure_is_declared_whatever_the_opening_order() {
+    let caller = "file:///declared-chain/caller.tcl";
+    let mut session = Session::start().await;
+    configure(
+        &mut session,
+        json!({"dialect":"tcl8.6","features":{"crossFileResolution":true}}),
+        true,
+    )
+    .await;
+    // `mid` preserves the command world only once `base` is declared to its
+    // document, and only then is `mid` declared to the caller: a call to an
+    // undeclared procedure could define `nosuch`.
+    session.open(caller, "mid a\nnosuch\n", "tcl8.6").await;
+    session
+        .open(
+            "file:///declared-chain/mid.tcl",
+            "proc mid {y} { base $y }\n",
+            "tcl8.6",
+        )
+        .await;
+    session
+        .open(
+            "file:///declared-chain/base.tcl",
+            "proc base {x} { return $x }\n",
+            "tcl8.6",
+        )
+        .await;
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(30);
+    loop {
+        let reply = report(&mut session, caller).await;
+        if reply["result"]["items"].as_array().is_some_and(|items| {
+            items
+                .iter()
+                .any(|d| d["code"] == "W123" && d["data"]["subject"]["reportingName"] == "nosuch")
+        }) {
+            break;
+        }
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "`mid` was not declared to the caller: {reply}"
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    session.stop().await;
 }

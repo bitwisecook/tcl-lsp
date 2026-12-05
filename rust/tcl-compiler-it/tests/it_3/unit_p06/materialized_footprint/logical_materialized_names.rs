@@ -19,6 +19,7 @@
 //! Materialized names under a Logical declaration: horizons, realms and refused owners.
 
 use super::*;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn original_logical_materialized_root_keeps_its_actual_source_lookup_point() {
@@ -30,10 +31,10 @@ fn original_logical_materialized_root_keeps_its_actual_source_lookup_point() {
     let context = logical_script_context();
     let source = "run-script {set x VALUE}";
     let (_analysis, tokens) = logical_original_tokens(source, &context);
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert_eq!(
         binding.runtime_reachability(),
-        tcl_compiler::command_binding::SourceRuntimeReachability::Conditional
+        tcl_binding::command_binding::SourceRuntimeReachability::Conditional
     );
     assert!(binding.proved_execution_target().is_none());
     assert!(binding.proved_handler_target().is_none());

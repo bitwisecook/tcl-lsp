@@ -16,9 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::collections::HashMap;
-use tcl_compiler::analyser::types::AutoPathEntry;
-use tcl_compiler::analyser::types::AutoPathForm;
-use tcl_compiler::auto_path_eval::*;
+use tcl_binding::declarations::AutoPathEntry;
+use tcl_binding::declarations::AutoPathForm;
+use tcl_diagnostics::auto_path_eval::*;
 
 // Absolute `info_script` keeps the fold rooted; a rootless fold result
 // is returned relative (see the module docs), never anchored on the
@@ -932,7 +932,7 @@ fn recorded_auto_path_entries_round_trip_through_the_evaluator() {
     crate::install_surfaces();
     let src = "lappend auto_path [file dirname [file dirname [info script]]]\n\
                    lappend auto_path $someVar\n";
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(src, "tcl9.0");
     let folded: Vec<Option<String>> = r
         .auto_path_entries
@@ -1010,7 +1010,7 @@ fn drive_relative_paths_abstain() {
 
 /// Fold every entry a source records, in order.
 fn fold_all(src: &str, info_script: &str) -> Vec<String> {
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(src, "tcl9.0");
     r.auto_path_entries
         .iter()

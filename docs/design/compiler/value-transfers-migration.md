@@ -58,11 +58,11 @@ what it reads.
 | `analyser/` | `const_strings` retains lexical source facts; `infer_list_length_from_recent_set` performs an innermost structural scan under retained `BoundsMetadataContext` and complete lexer configuration. W103/W300 path advice uses selected original descriptors and the complete CU written-value premise. |
 
 Three modules are the exemplars:
-`rust/tcl-compiler/src/existence_query.rs` recognises `[info exists X]`
+`rust/tcl-binding/src/existence_query.rs` recognises `[info exists X]`
 through `SemanticOperationId::Intrinsic(IntrinsicId::InfoExists)` and names
-no command; `rust/tcl-compiler/src/const_subst.rs` folds any `[cmd …]`
+no command; `rust/tcl-lowering/src/const_subst.rs` folds any `[cmd …]`
 through `CommandSpec::const_fold` and states "No command name is matched
-here"; `rust/tcl-compiler/src/world_state_ssa.rs` renames mutable
+here"; `rust/tcl-analysis/src/world_state_ssa.rs` renames mutable
 interpreter state from registry `StateTransition` facts alone.
 
 ```mermaid
@@ -91,7 +91,7 @@ arm's reachability.
 
 ## What each analysis reads
 
-Paths are relative to `rust/tcl-compiler/src/`. "Reads the lattice" means
+Paths are relative to `rust/tcl-unit/src/`. "Reads the lattice" means
 `SccpResult::values`; "reads reachability" means `executable_blocks` /
 `executable_edges` only. `folded_types` (`SccpResult::folded_types`) is the
 side map of semantic type and shape per value, distinct from
@@ -140,7 +140,7 @@ representation evidence.
 
 ## What each optimisation reads
 
-Producers are under `rust/tcl-compiler/src/optimiser/` unless named. A
+Producers are under `rust/tcl-optimiser/src/` unless named. A
 rewrite needs source-edit validity and behavioural equivalence — errors,
 effects, binding, evaluation order, implicit results, target semantics —
 and a diagnostic is never that proof.
@@ -152,7 +152,7 @@ and a diagnostic is never that proof.
 | O102 | `propagation.rs` `run_load_forwarding` | def-use chains, `UseKind::Operand`, `is_externally_mutable`, `TraceInputs`; never `values`; no word of a statement that reads a place beside a write its own substitutions make is an operand |
 | O103 | `propagation.rs` two shapes | `ProcSummary`, `trusts_proc_binding`, `evaluate_proc_with_constants`, whose re-run runs the callee's bounded loops under the call's seeds and reads each return's value at its block (`SccpResult::value_at`) |
 | O104, O130 | `chain_fold.rs` | the classifier dispatches on the resolved cell update, gated on the observed binding of the statement's own head, and a `$var` piece folds through the lattice value it holds; a piece that needs backslash substitution ends the run; an unrelated statement between the writes is tolerated, and the chain must start at a literal `set` |
-| O105, O106 | `rust/tcl-compiler/src/gvn.rs` | reachability; the same value is not the same observable computation |
+| O105, O106 | `rust/tcl-unit/src/gvn.rs` | reachability; the same value is not the same observable computation |
 | O107 | `elimination.rs` | `executable_blocks`: the blocks applied reachability drops, a flattened `switch`'s dead arms among them; a selection never drops a block, so an opaque form's arms are I231's alone; applied reachability only, never a selection fact |
 | O108 | `elimination.rs` ADCE | def-use, `assignment_safe_to_delete_with_effect`; an existence read — `[info exists x]`, `[array exists x]`, an unbind — is an SSA use of the version it observes, so the pair behind `[info exists b]` (#2132) stays; a dead `incr` is removable only when it cannot raise — a literal integer amount, a place that holds an integer wherever it is bound, and a place bound where the statement reads it unless every release the profile spans creates the absent cell — so one that may find its place absent is retained under a profile spanning 8.4 and removed under one that does not |
 | O109, O126 | `elimination.rs`, `manager.rs` coupling | def-use and the dead-store guards; a nested cell update's read is an SSA use (#2050), and a call records the names its callee's global-write summary holds as observed, so a store the callee may read stays (#2214); a read inside a braced `expr` is a use of the version it reads, and a statement's reads beside a write its own substitutions make are by name, so the store ahead of `puts [expr {$x + [set x 10] + $x}]` stays; a φ's read over the edge from the block before a `catch` or `try` body counts only where the solver opens it, a store a raise preserved is read where the preserving definition is, and a write in a `catch` or `try` body inside a substitution reads the version before it, so a store ahead of a write that may stop part-way is dead only where every path overwrites it |
@@ -526,7 +526,7 @@ family, with three parts in the shape of its neighbours:
    `cmd`, `head`, or `sub` binding, as a `match` arm on such a binding, or
    as a `&str` constant compared against one — plus a `match` arm on a
    command-specific ID (`Native(…)`, a hook variant whose handler
-   implements one command's binding rules), under `rust/tcl-compiler/src/`
+   implements one command's binding rules), under `rust/tcl-unit/src/`
    and the analysis and language-server crates named above, outside the
    registry-dispatch owners. A reviewed site carries
    `// value-transfer-ok: <axis> — <reason>`; the reason names the axis the
@@ -583,12 +583,12 @@ site.
 
 | Handler | Where | Keyed by | Why it stays | Waiver |
 |---|---|---|---|---|
-| the loop header's per-element `ConstSet` transfer over a literal, lattice, or folded list, one set per binder of the plan | `rust/tcl-compiler/src/value_transfer.rs`, `evaluate_call` | `PlanAnswer::Iterate` from the explicit `foreach` / `lmap` declaration | the bounded-loop enumeration states the exact exit state past the loop and keeps this transfer as the binders' value inside it, where the header still widens | none needed: generic over the plan |
-| the `dict with` key binder: each key of a constant dict value defined as a variable of the body's frame, for the no-path form | `rust/tcl-compiler/src/analyser/handlers.rs`, `handle_dict_with_command` | `AnalyserHookId::DictWith`, stamped on `dict`'s `with` subcommand | the analyser's variable table is not a value-transfer answer: the handler reads the dict from the analyser's constant-string map, while `DICT_WITH` (`value_transfer/body.rs`) states the same keys to the lattice | none needed: keyed by the hook identity |
-| the regex-pattern recorder: a `regexp` or `regsub` pattern word, literal or a constant variable's value, recorded for highlighting | `rust/tcl-compiler/src/analyser/handlers.rs`, `handle_regex_pattern_capture` | `AnalyserHookId::RegexPatternCapture`, stamped on `regexp` and `regsub` | a presentation record, not a value: it finds the pattern through `regex_source::regexp_pattern_index` and reads a variable through the analyser's constant-string map | none needed: keyed by the hook identity |
+| the loop header's per-element `ConstSet` transfer over a literal, lattice, or folded list, one set per binder of the plan | `rust/tcl-analysis/src/value_transfer.rs`, `evaluate_call` | `PlanAnswer::Iterate` from the explicit `foreach` / `lmap` declaration | the bounded-loop enumeration states the exact exit state past the loop and keeps this transfer as the binders' value inside it, where the header still widens | none needed: generic over the plan |
+| the `dict with` key binder: each key of a constant dict value defined as a variable of the body's frame, for the no-path form | `rust/tcl-diagnostics/src/analyser/handlers.rs`, `handle_dict_with_command` | `AnalyserHookId::DictWith`, stamped on `dict`'s `with` subcommand | the analyser's variable table is not a value-transfer answer: the handler reads the dict from the analyser's constant-string map, while `DICT_WITH` (`value_transfer/body.rs`) states the same keys to the lattice | none needed: keyed by the hook identity |
+| the regex-pattern recorder: a `regexp` or `regsub` pattern word, literal or a constant variable's value, recorded for highlighting | `rust/tcl-diagnostics/src/analyser/handlers.rs`, `handle_regex_pattern_capture` | `AnalyserHookId::RegexPatternCapture`, stamped on `regexp` and `regsub` | a presentation record, not a value: it finds the pattern through `regex_source::regexp_pattern_index` and reads a variable through the analyser's constant-string map | none needed: keyed by the hook identity |
 
 Every run consults the module's command trust, under one of two stances
-(`FoldTrust` in `rust/tcl-compiler/src/sccp.rs`). The shared per-unit
+(`FoldTrust` in `rust/tcl-analysis/src/sccp.rs`). The shared per-unit
 lattice folds under `ObservedBindings`: a head folds while the module's own
 observed bindings leave it denoting its builtin, so one unresolved head
 elsewhere in a file does not cost it every constant. The optimiser's
@@ -622,16 +622,16 @@ axes*), which waives the sites by axis.
 
 | File | Sites | Reviewed by |
 |---|---|---|
-| `rust/tcl-compiler/src/analyser/irules_event_checks.rs` | 2 | the `special_vars` and `side_effects` axes — the `static::`, `log`, and `global` checks |
+| `rust/tcl-diagnostics/src/analyser/irules_event_checks.rs` | 2 | the `special_vars` and `side_effects` axes — the `static::`, `log`, and `global` checks |
 | `rust/tcl-codegen/src/codegen/cmd_subst.rs` | 3 | the `native_lowering` axis — instruction selection for `set` and the `array` intrinsics |
 | `rust/tcl-codegen/src/codegen/emitter/bytecoded.rs` | 4 | the `native_lowering` axis — instruction selection for the `dict` and `array` ensembles |
-| `rust/tcl-compiler/src/inline_uplevel.rs` | 1 | the `native_lowering` axis — the inliner's synthesised `break` / `continue`, the expected waiver |
-| `rust/tcl-compiler/src/lowering/structured.rs` | 2 | the `native_lowering` axis — `dict for` / `dict map` lowering by subcommand |
-| `rust/tcl-compiler/src/shimmer/thunking.rs` | 1 | the `native_lowering` axis — a thunked `break` |
-| `rust/tcl-compiler/src/ssa.rs` | 1 | the `arg_roles` axis — `trace add variable` positions by name |
-| `rust/tcl-compiler/src/taint.rs` | 2 | the `side_effects` and `traits` axes — the `file` path-sink narrowing, the `string match` / `first` / `equal` guard parse, and the `interp` / `proc` rebinding order |
-| `rust/tcl-compiler/src/var_escape/handlers.rs` | 1 | the `arg_roles` and `traits` axes — `namespace upvar`'s positions and `info exists` by name; the walker still calls the file, so it is reviewed, not deleted |
-| `rust/tcl-compiler/src/var_scoping.rs` | 1 | the `arg_roles` axis — `namespace upvar` positions by name |
+| `rust/tcl-unit/src/inline_uplevel.rs` | 1 | the `native_lowering` axis — the inliner's synthesised `break` / `continue`, the expected waiver |
+| `rust/tcl-lowering/src/lowering/structured.rs` | 2 | the `native_lowering` axis — `dict for` / `dict map` lowering by subcommand |
+| `rust/tcl-unit/src/shimmer/thunking.rs` | 1 | the `native_lowering` axis — a thunked `break` |
+| `rust/tcl-lowering/src/ssa.rs` | 1 | the `arg_roles` axis — `trace add variable` positions by name |
+| `rust/tcl-unit/src/taint.rs` | 2 | the `side_effects` and `traits` axes — the `file` path-sink narrowing, the `string match` / `first` / `equal` guard parse, and the `interp` / `proc` rebinding order |
+| `rust/tcl-unit/src/var_escape/handlers.rs` | 1 | the `arg_roles` and `traits` axes — `namespace upvar`'s positions and `info exists` by name; the walker still calls the file, so it is reviewed, not deleted |
+| `rust/tcl-binding/src/var_scoping.rs` | 1 | the `arg_roles` axis — `namespace upvar` positions by name |
 | `rust/tcl-irules/src/lib.rs` | 1 | the `options` axis — the `class match` / `class search` option scan ahead of the data-group reference |
 | `rust/tcl-mcp/src/irule_gen.rs` | 1 | the `side_effects` axis — `table`'s shared-state subcommands and the terminal-action table; the `set` / `incr` recognisers read the resolved cell update |
 | `rust/tcl-mcp/src/irule_test.rs` | 1 | the `side_effects` axis — the `pool` / `node` sinks and the terminal-action table, where every listed command carries a `TaintColour` |
@@ -680,30 +680,30 @@ contract's budget section.
 
 ## File-path anchors
 
-- `rust/tcl-compiler/src/sccp.rs` — `execution_value_facts`, `semantic_value_facts`, `evaluate_defs_under`, `evaluate_def_dispatch` through the retained `LatticeDriver`, `evaluate_branch`, `enumerate_loops`, `catch_body_answer`
-- `rust/tcl-compiler/src/optimiser/propagation.rs`, `branch_folding.rs`, `structure_elimination.rs`, `elimination.rs`, `chain_fold.rs`, `end_offset.rs`, `manager.rs` — the consumers
-- `rust/tcl-compiler/src/static_loops.rs`, `intervals.rs`, `interval_bounds.rs`, `type_infer.rs`, `unit_scope.rs`, `interprocedural.rs` — the analyses § *What each analysis reads* describes
-- `rust/tcl-compiler/src/analyser/handlers.rs`, `commands.rs`, `bounds_checks.rs`, `irules_event_checks.rs`, `param_traits.rs`, `diagnostics/dataflow.rs`, `diagnostics/var_command.rs`, `diagnostics/helpers.rs` — the analyser's dataflow sites
-- `rust/tcl-compiler/src/irules_checks.rs` — the iRules flow checks, each reading applied reachability
+- `rust/tcl-analysis/src/sccp.rs` — `execution_value_facts`, `semantic_value_facts`, `evaluate_defs_under`, `evaluate_def_dispatch` through the retained `LatticeDriver`, `evaluate_branch`, `enumerate_loops`, `catch_body_answer`
+- `rust/tcl-optimiser/src/propagation.rs`, `branch_folding.rs`, `structure_elimination.rs`, `elimination.rs`, `chain_fold.rs`, `end_offset.rs`, `manager.rs` — the consumers
+- `rust/tcl-analysis/src/static_loops.rs`, `intervals.rs`, `interval_bounds.rs`, `type_infer.rs`, `unit_scope.rs`, `interprocedural.rs` — the analyses § *What each analysis reads* describes
+- `rust/tcl-diagnostics/src/analyser/handlers.rs`, `commands.rs`, `bounds_checks.rs`, `irules_event_checks.rs`, `param_traits.rs`, `diagnostics/dataflow.rs`, `diagnostics/var_command.rs`, `diagnostics/helpers.rs` — the analyser's dataflow sites
+- `rust/tcl-unit/src/irules_checks.rs` — the iRules flow checks, each reading applied reachability
 - `rust/tcl-cmd-core/src/switch.rs`, `case.rs` — the selection cores `switch` and `case` declare
-- `rust/tcl-compiler/src/existence_query.rs`, `const_subst.rs`, `world_state_ssa.rs` — the clean exemplars
-- `rust/tcl-compiler/src/subst_nocommands.rs`, `specialise_factories.rs`, `dynamic_names.rs`, `lowering/mod.rs`, `rust/tcl-lsp-core/src/refactor/` (`extract_proc.rs`, `mod.rs`) — the template-word consumers
-- `rust/tcl-compiler/src/cfg_builder/mod.rs` (`emit_opaque_catch`, `lower_try_dispatch`, `Statement::word_effects`) and `cfg_builder/cfg_lower.rs` (`push_try_handler_exception_edges`) — the default and the faithful-exceptions body builds
+- `rust/tcl-binding/src/existence_query.rs`, `const_subst.rs`, `world_state_ssa.rs` — the clean exemplars
+- `rust/tcl-lowering/src/subst_nocommands.rs`, `specialise_factories.rs`, `dynamic_names.rs`, `lowering/mod.rs`, `rust/tcl-lsp-core/src/refactor/` (`extract_proc.rs`, `mod.rs`) — the template-word consumers
+- `rust/tcl-lowering/src/cfg_builder/mod.rs` (`emit_opaque_catch`, `lower_try_dispatch`, `Statement::word_effects`) and `cfg_builder/cfg_lower.rs` (`push_try_handler_exception_edges`) — the default and the faithful-exceptions body builds
 - `rust/tcl-lsp-core/src/` (`document_links.rs`, `package_resolver.rs`, hover, inlay hints, semantic tokens), `rust/tcl-diagram/src/attach.rs`, `rust/tcl-irules/src/walker.rs` — the tooling-tier dataflow sites
 - `rust/xtask/src/callback_inventory.rs`, `number_drift.rs`, `owner_resolution.rs` — the neighbouring gates
 - `rust/xtask/src/value_transfers.rs`, `docs/generated/value-transfers.md` — the gate and the inventory it writes
 - `rust/tcl-registry/src/value_transfer/` — the interface: `CommandSemantics`, the declaration states and their resolution, the derived cell-update and unbind specialisations, the explicit iteration declaration, and the shipped value-position routes
-- `rust/tcl-compiler/src/value_transfer.rs` — the driver: the lattice-backed `AnalysisInputs`, the expression route (`ExpressionRoute::assemble` over `tcl_expr_eval::ExprServices`), and `AnalysisContextKey`
+- `rust/tcl-analysis/src/value_transfer.rs` — the driver: the lattice-backed `AnalysisInputs`, the expression route (`ExpressionRoute::assemble` over `tcl_expr_eval::ExprServices`), and `AnalysisContextKey`
 - `rust/tcl-irule-test/tcl/command_mocks.tcl`, `_mock_stubs.tcl`, `rust/xtask/src/gen_irule_test_data.rs` — the simulator's command backing
 - `docs/generated/diagnostic_codes.md`, `docs/generated/optimisation_codes.md` — the catalogues the tables above index
 
 ## Test anchors
 
-- `rust/tcl-compiler/src/sccp.rs` — the `evaluate_def_*` tests
-- `rust/tcl-compiler/src/optimiser/propagation.rs` — `o103_folds_implicit_return_proc_cmd_subst`, `o103_folds_arg_sensitive_passthrough_cmd_subst`
-- `rust/tcl-compiler/src/optimiser/branch_folding.rs` — `switch_dispatch_branches_are_skipped`
-- `rust/tcl-compiler/src/sccp.rs` — `sccp_folds_post_loop_branch_via_static_summary` and the `existence_fold_abstains_*` tests, the existence and enumeration baselines
-- `rust/tcl-compiler/src/analyser/diagnostics/tests.rs` — the `info_exists_*`, `emit_cfg_ssa_diagnostics_w210_*`, `w213_*`, and `w102_*` tests
+- `rust/tcl-analysis/src/sccp.rs` — the `evaluate_def_*` tests
+- `rust/tcl-optimiser/src/propagation.rs` — `o103_folds_implicit_return_proc_cmd_subst`, `o103_folds_arg_sensitive_passthrough_cmd_subst`
+- `rust/tcl-optimiser/src/branch_folding.rs` — `switch_dispatch_branches_are_skipped`
+- `rust/tcl-analysis/src/sccp.rs` — `sccp_folds_post_loop_branch_via_static_summary` and the `existence_fold_abstains_*` tests, the existence and enumeration baselines
+- `rust/tcl-diagnostics/src/analyser/diagnostics/tests.rs` — the `info_exists_*`, `emit_cfg_ssa_diagnostics_w210_*`, `w213_*`, and `w102_*` tests
 - `rust/tcl-compiler-it/tests/it_2/value_transfer_witnesses.rs` — `program_four_yields_o112_and_i231_for_every_form`, `the_flattened_form_yields_o107`, `a_selection_fact_folds_no_condition_beside_it` and `a_decided_loop_header_gives_w240_or_w241`
 - `rust/tcl-cli/tests/value_transfers_cli.rs` — `program_four_reaches_diag_and_opt_in_every_form`, `explore_sccp_prints_the_selection` and `diag_reads_the_decided_loop_header_and_the_dead_respond`
 - `rust/tcl-registry-it/tests/it_4/differential_fold.rs` — the oracle; `rust/tcl-spectcl-it/tests/it_4/analyser_hooks.rs` — the pinned-set shape

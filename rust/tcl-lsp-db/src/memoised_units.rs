@@ -26,15 +26,13 @@ use super::function_lattices::{
 use super::{TclDb, evaluator_epoch};
 use std::collections::HashMap;
 use std::sync::Arc;
-use tcl_compiler::body_analysis_capsule::{BodyLatticeCommandBindings, BodyLatticeInputs};
-use tcl_compiler::cfg_builder::OriginalProcedureSummaryOwners;
-use tcl_compiler::cfg_builder::global_write_info::GlobalWriteInfo;
-use tcl_compiler::cfg_builder::upvar_info::UpvarInfo;
-use tcl_compiler::compilation_unit::{
-    CompilationUnit, FunctionUnit, LatticeRequest, UnitBuildOptions,
-};
-use tcl_compiler::ir::Script;
-use tcl_registry::CommandRegistry;
+use tcl_binding::command_binding::ir::Script;
+use tcl_lowering::cfg_builder::OriginalProcedureSummaryOwners;
+use tcl_lowering::cfg_builder::global_write_info::GlobalWriteInfo;
+use tcl_lowering::cfg_builder::upvar_info::UpvarInfo;
+use tcl_registry::facts::FactView;
+use tcl_unit::body_analysis_capsule::{BodyLatticeCommandBindings, BodyLatticeInputs};
+use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit, LatticeRequest, UnitBuildOptions};
 
 /// Interned identity of one top-level `proc`'s **offset-0** static body source
 /// (incremental per-item IR *lowering*).  A `proc`
@@ -90,13 +88,13 @@ pub fn lower_proc_body<'db>(db: &'db dyn TclDb, key: ProcBodyKey<'db>) -> Arc<Sc
 pub fn original_lower_proc_body<'db>(
     db: &'db dyn TclDb,
     key: ProcBodyKey<'db>,
-) -> tcl_compiler::lowering::OriginalBodyLoweringTemplate {
+) -> tcl_lowering::lowering::OriginalBodyLoweringTemplate {
     let registry = key.snapshot(db).registry.registry();
     let profile = key.snapshot(db).profile.map(|snapshot| snapshot.profile());
-    tcl_compiler::lowering::OriginalBodyLoweringTemplate::lower(
+    tcl_lowering::lowering::OriginalBodyLoweringTemplate::lower(
         key.body_text(db),
         key.namespace(db),
-        registry,
+        registry.facts(),
         key.lexer_config(db),
         profile,
     )
@@ -106,14 +104,14 @@ pub fn original_lower_proc_body<'db>(
 #[salsa::interned]
 pub struct SourceProcBodyKey<'db> {
     #[returns(ref)]
-    pub request: tcl_compiler::lowering::SourceBodySyntaxRequest,
+    pub request: tcl_lowering::lowering::SourceBodySyntaxRequest,
 }
 
 /// The lowering inputs of one document build other than its text, by value.
 #[salsa::interned]
 pub struct ModuleLoweringKey<'db> {
     #[returns(ref)]
-    pub inputs: tcl_compiler::compilation_unit::ModuleLoweringInputs,
+    pub inputs: tcl_unit::compilation_unit::ModuleLoweringInputs,
 }
 
 /// One document's lowered module under one set of lowering inputs, shared by
@@ -134,7 +132,7 @@ pub fn lowered_document_module<'db>(
     db: &'db dyn TclDb,
     file: crate::SourceFile,
     key: ModuleLoweringKey<'db>,
-) -> Option<Arc<tcl_compiler::compilation_unit::LoweredModule>> {
+) -> Option<Arc<tcl_unit::compilation_unit::LoweredModule>> {
     let inputs = key.inputs(db).with_source(file.text(db));
     let retained = RetainedModules::try_get(db).map(|modules| Arc::clone(modules.table(db)));
     let retained_key = (salsa::plumbing::AsId::as_id(&file), key.inputs(db).clone());
@@ -152,12 +150,9 @@ pub fn lowered_document_module<'db>(
         inputs.registry(),
         inputs.config().normalized(),
     );
-    let module = tcl_compiler::compilation_unit::LoweredModule::lower(
-        &inputs,
-        &body_memo,
-        &source_body_memo,
-    )
-    .map(Arc::new)?;
+    let module =
+        tcl_unit::compilation_unit::LoweredModule::lower(&inputs, &body_memo, &source_body_memo)
+            .map(Arc::new)?;
     if let Some(table) = retained {
         table
             .lock()
@@ -167,10 +162,7 @@ pub fn lowered_document_module<'db>(
     Some(module)
 }
 
-type RetainedModuleKey = (
-    salsa::Id,
-    tcl_compiler::compilation_unit::ModuleLoweringInputs,
-);
+type RetainedModuleKey = (salsa::Id, tcl_unit::compilation_unit::ModuleLoweringInputs);
 
 /// The memo's own capacity: one entry per live (document, configuration).
 const RETAINED_MODULE_CAPACITY: usize = 512;
@@ -188,7 +180,7 @@ const RETAINED_MODULE_CAPACITY: usize = 512;
 /// one entry at a time rather than all at once.
 #[derive(Default)]
 pub struct RetainedModuleTable {
-    entries: HashMap<RetainedModuleKey, (u64, Arc<tcl_compiler::compilation_unit::LoweredModule>)>,
+    entries: HashMap<RetainedModuleKey, (u64, Arc<tcl_unit::compilation_unit::LoweredModule>)>,
     clock: u64,
 }
 
@@ -196,8 +188,8 @@ impl RetainedModuleTable {
     fn get(
         &mut self,
         key: &RetainedModuleKey,
-        inputs: &tcl_compiler::compilation_unit::ModuleLoweringInputs,
-    ) -> Option<Arc<tcl_compiler::compilation_unit::LoweredModule>> {
+        inputs: &tcl_unit::compilation_unit::ModuleLoweringInputs,
+    ) -> Option<Arc<tcl_unit::compilation_unit::LoweredModule>> {
         self.clock += 1;
         let clock = self.clock;
         let (used, module) = self.entries.get_mut(key)?;
@@ -210,7 +202,7 @@ impl RetainedModuleTable {
     fn insert(
         &mut self,
         key: RetainedModuleKey,
-        module: Arc<tcl_compiler::compilation_unit::LoweredModule>,
+        module: Arc<tcl_unit::compilation_unit::LoweredModule>,
     ) {
         self.clock += 1;
         if self.entries.len() >= RETAINED_MODULE_CAPACITY
@@ -241,7 +233,7 @@ pub struct RetainedModules {
 pub fn lower_proc_body_source<'db>(
     db: &'db dyn TclDb,
     key: SourceProcBodyKey<'db>,
-) -> tcl_compiler::lowering::SourceBodySyntaxTemplate {
+) -> tcl_lowering::lowering::SourceBodySyntaxTemplate {
     key.request(db).lower_neutral()
 }
 
@@ -285,8 +277,8 @@ pub(crate) fn memoised_compilation_unit(
 /// unit's result for checks, rewrites and the taint cascade.
 pub(super) fn memo_key<'db>(
     db: &'db dyn TclDb,
-    keys: &HashMap<tcl_compiler::ir::ProcedureId, FnLatticeKey<'db>>,
-    body_id: Option<tcl_compiler::ir::ProcedureId>,
+    keys: &HashMap<tcl_binding::command_binding::ir::ProcedureId, FnLatticeKey<'db>>,
+    body_id: Option<tcl_binding::command_binding::ir::ProcedureId>,
 ) -> Option<FnLatticeKey<'db>> {
     keys.get(&body_id?)
         .copied()
@@ -307,25 +299,28 @@ pub(super) fn build_unit_with_keys<'db>(
     options: UnitBuildOptions<'_>,
 ) -> (
     CompilationUnit,
-    HashMap<tcl_compiler::ir::ProcedureId, FnLatticeKey<'db>>,
+    HashMap<tcl_binding::command_binding::ir::ProcedureId, FnLatticeKey<'db>>,
 ) {
     build_unit_with_keys_and_input(db, document, options, None, None)
 }
 
 fn lattice_memo_context<'db>(db: &'db dyn TclDb, req: &LatticeRequest<'_>) -> CfgContext<'db> {
-    let mut upvar: Vec<(tcl_compiler::ir::ProcedureId, UpvarInfo)> = req
+    let mut upvar: Vec<(tcl_binding::command_binding::ir::ProcedureId, UpvarInfo)> = req
         .upvar_procs
         .iter()
         .map(|(id, value)| (*id, value.clone()))
         .collect();
     upvar.sort_by_key(|a| a.0);
-    let mut proc_params: Vec<(tcl_compiler::ir::ProcedureId, Vec<String>)> = req
+    let mut proc_params: Vec<(tcl_binding::command_binding::ir::ProcedureId, Vec<String>)> = req
         .proc_params
         .iter()
         .map(|(id, value)| (*id, value.clone()))
         .collect();
     proc_params.sort_by_key(|a| a.0);
-    let mut global_write: Vec<(tcl_compiler::ir::ProcedureId, GlobalWriteInfo)> = req
+    let mut global_write: Vec<(
+        tcl_binding::command_binding::ir::ProcedureId,
+        GlobalWriteInfo,
+    )> = req
         .global_write_procs
         .iter()
         .map(|(id, value)| (*id, value.clone()))
@@ -343,21 +338,21 @@ fn lattice_memo_context<'db>(db: &'db dyn TclDb, req: &LatticeRequest<'_>) -> Cf
 
 type LatticeMemoState<'a, 'db> = (
     &'a mut Option<CfgContext<'db>>,
-    &'a mut HashMap<tcl_compiler::ir::ProcedureId, FnLatticeKey<'db>>,
-    &'a mut HashMap<tcl_compiler::ir::ProcedureId, FunctionUnit>,
+    &'a mut HashMap<tcl_binding::command_binding::ir::ProcedureId, FnLatticeKey<'db>>,
+    &'a mut HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit>,
 );
 
 fn build_lattice_memo_candidate<'db>(
     db: &'db dyn TclDb,
     req: &LatticeRequest<'_>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     registry_snapshot: &tcl_registry::RegistrySnapshot,
     epoch: u64,
     state: LatticeMemoState<'_, 'db>,
 ) -> FunctionUnit {
     let (context, lattice_keys, returned_candidates) = state;
     let context = *context.get_or_insert_with(|| lattice_memo_context(db, req));
-    let template = BodyLatticeInputs::retain_original_worker_template(req, registry);
+    let template = BodyLatticeInputs::retain_original_worker_template(req, registry.facts());
     if let Some(template) = template {
         let template_context = CfgContext::new(
             db,
@@ -383,7 +378,7 @@ fn build_lattice_memo_candidate<'db>(
         }
     }
     if let Some(inputs) =
-        tcl_compiler::body_analysis_capsule::BodyLatticeInputs::retain(req, registry)
+        tcl_unit::body_analysis_capsule::BodyLatticeInputs::retain(req, registry.facts())
         && let Some(bindings) = inputs.command_bindings()
     {
         let analytical_context = CfgContext::new(
@@ -414,7 +409,7 @@ fn build_lattice_memo_candidate<'db>(
     let key = lattice_request_key(
         db,
         req,
-        BodyLatticeInputs::retain_original_worker_request(req, registry)
+        BodyLatticeInputs::retain_original_worker_request(req, registry.facts())
             .unwrap_or_else(|| BodyLatticeInputs::from(req.body.clone())),
         context,
         registry_snapshot,
@@ -436,11 +431,11 @@ fn build_lattice_memo_candidate<'db>(
 }
 
 type BodyMemos<'db> = (
-    Box<dyn Fn(&str, &str) -> tcl_compiler::lowering::OriginalBodyLoweringTemplate + 'db>,
+    Box<dyn Fn(&str, &str) -> tcl_lowering::lowering::OriginalBodyLoweringTemplate + 'db>,
     Box<
         dyn Fn(
-                &tcl_compiler::lowering::SourceBodySyntaxRequest,
-            ) -> tcl_compiler::lowering::SourceBodySyntaxTemplate
+                &tcl_lowering::lowering::SourceBodySyntaxRequest,
+            ) -> tcl_lowering::lowering::SourceBodySyntaxTemplate
             + 'db,
     >,
 );
@@ -472,7 +467,7 @@ fn lowering_body_memos<'db>(
             original_lower_proc_body(db, key)
         }),
         Box::new(
-            move |request: &tcl_compiler::lowering::SourceBodySyntaxRequest| {
+            move |request: &tcl_lowering::lowering::SourceBodySyntaxRequest| {
                 let key = SourceProcBodyKey::new(db, request.clone());
                 lower_proc_body_source(db, key)
             },
@@ -484,11 +479,11 @@ pub(super) fn build_unit_with_keys_and_input<'db>(
     db: &'db dyn TclDb,
     (document, source): (Option<crate::SourceFile>, &str),
     options: UnitBuildOptions<'_>,
-    input: Option<&tcl_compiler::analyser::ResolvedAnalysisInput>,
-    settings: Option<&Arc<tcl_compiler::analyser::OriginalAnalyserSourceSettings>>,
+    input: Option<&tcl_model::input::ResolvedAnalysisInput>,
+    settings: Option<&Arc<tcl_model::input::OriginalAnalyserSourceSettings>>,
 ) -> (
     CompilationUnit,
-    HashMap<tcl_compiler::ir::ProcedureId, FnLatticeKey<'db>>,
+    HashMap<tcl_binding::command_binding::ir::ProcedureId, FnLatticeKey<'db>>,
 ) {
     let UnitBuildOptions { registry, .. } = options;
     let dialect = options.dialect;
@@ -504,10 +499,14 @@ pub(super) fn build_unit_with_keys_and_input<'db>(
     // interprocedural taint pass below can demand the procedure's offset-0
     // baseline (`function_lattice`) again to layer the `taint_cascade` memo on
     // top — without re-deriving the offset-0 body/context.
-    let mut lattice_keys: HashMap<tcl_compiler::ir::ProcedureId, FnLatticeKey<'db>> =
-        HashMap::new();
-    let mut returned_candidates: HashMap<tcl_compiler::ir::ProcedureId, FunctionUnit> =
-        HashMap::new();
+    let mut lattice_keys: HashMap<
+        tcl_binding::command_binding::ir::ProcedureId,
+        FnLatticeKey<'db>,
+    > = HashMap::new();
+    let mut returned_candidates: HashMap<
+        tcl_binding::command_binding::ir::ProcedureId,
+        FunctionUnit,
+    > = HashMap::new();
     let mut lattice_memo = |req: &LatticeRequest<'_>| -> FunctionUnit {
         build_lattice_memo_candidate(
             db,
@@ -527,7 +526,7 @@ pub(super) fn build_unit_with_keys_and_input<'db>(
         // genuine pre-lowering request below.
         let (body_memo, source_body_memo) =
             lowering_body_memos(db, dialect, &registry_snapshot, body_config);
-        let module_memo = |inputs: &tcl_compiler::compilation_unit::ModuleLoweringInputs| {
+        let module_memo = |inputs: &tcl_unit::compilation_unit::ModuleLoweringInputs| {
             let file = document.filter(|file| file.text(db).as_str() == inputs.source())?;
             lowered_document_module(
                 db,
@@ -569,8 +568,8 @@ pub(super) fn build_unit_with_keys_and_input<'db>(
     let unit = cu.with_original_interprocedural_memoized(
         registry,
         dialect_opt,
-        &mut |request: &tcl_compiler::compilation_unit::OriginalInterproceduralTaintRequest,
-              body_id: tcl_compiler::ir::ProcedureId,
+        &mut |request: &tcl_unit::compilation_unit::OriginalInterproceduralTaintRequest,
+              body_id: tcl_binding::command_binding::ir::ProcedureId,
               _display: &str| {
             memo_key(db, &lattice_keys, Some(body_id))?;
             let capsule = request.body_capsule(body_id, registry)?;
@@ -591,7 +590,7 @@ pub(super) fn build_unit_with_keys_and_input<'db>(
 pub(super) fn lattice_request_key<'db>(
     db: &'db dyn TclDb,
     req: &LatticeRequest<'_>,
-    body: tcl_compiler::body_analysis_capsule::BodyLatticeInputs,
+    body: tcl_unit::body_analysis_capsule::BodyLatticeInputs,
     context: CfgContext<'db>,
     registry: &tcl_registry::RegistrySnapshot,
     epoch: u64,
@@ -621,13 +620,13 @@ pub(super) fn lattice_request_key<'db>(
                     req.original_source_procedure()
                         .filter(|procedure| {
                             procedure.body_kind
-                                == tcl_compiler::ir::ProcedureBodyKind::OriginalDeclaration
+                                == tcl_binding::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
                         })
                         .map(|_| req.body_id)
                 })
                 .flatten(),
             plain_command_dispatch: req.plain_command_dispatch,
-            metadata_context: req.original_metadata_context(registry.registry()),
+            metadata_context: req.original_metadata_context(registry.registry().facts()),
             source_metadata_input: req.source_metadata_input.cloned(),
             irules_event_body: req.irules_event_body.cloned(),
             command_trust: req.command_trust.snapshot(),

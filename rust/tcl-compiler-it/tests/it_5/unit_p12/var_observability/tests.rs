@@ -16,15 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/var_observability.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/var_observability.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::Statement;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::var_observability::*;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_lowering::var_observability::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::StateTransition;
 use tcl_registry::VariableAliasTarget;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn registry() -> std::sync::Arc<CommandRegistry> {
     tcl_registry::model::ingress::static_context_for("tcl8.6")
@@ -33,7 +34,7 @@ fn registry() -> std::sync::Arc<CommandRegistry> {
 }
 
 fn cu(src: &str) -> CompilationUnit {
-    CompilationUnit::build_for(src, &registry(), false)
+    CompilationUnit::build_for(src, registry().facts(), false)
 }
 
 #[test]
@@ -44,7 +45,7 @@ fn global_marks_following_accesses_only() {
     let c = cu("proc ::p {} { set x 1\nglobal g\nset g 2 }");
     let fu = c.function("::p").unwrap();
     let reg = registry();
-    let obs = analyse_var_observability(&fu.cfg, &reg);
+    let obs = analyse_var_observability(&fu.cfg, reg.facts());
     let entry = fu.cfg.entry;
     // x is never aliased.
     assert!(!obs.is_escaping_at(entry, 3, "x"));
@@ -60,7 +61,7 @@ fn variable_marks_namespace_alias() {
     let c = cu("proc ::p {} { variable v\nset v 1 }");
     let fu = c.function("::p").unwrap();
     let reg = registry();
-    let obs = analyse_var_observability(&fu.cfg, &reg);
+    let obs = analyse_var_observability(&fu.cfg, reg.facts());
     assert!(
         obs.flag_at(fu.cfg.entry, 2, "v")
             .contains(EscapeFlag::NAMESPACE)
@@ -73,7 +74,8 @@ fn a_root_my_spelling_does_not_supply_a_receiver_alias_hazard() {
     crate::install_surfaces();
     let unit = cu("proc p {} {my variable x; set x 1}");
     let registry = registry();
-    let observability = analyse_var_observability(&unit.function("::p").unwrap().cfg, &registry);
+    let observability =
+        analyse_var_observability(&unit.function("::p").unwrap().cfg, registry.facts());
     assert!(!observability.escaping_var_names().contains("x"));
 }
 
@@ -89,13 +91,17 @@ fn receiver_method_trace_is_a_may_hazard_without_normal_registration() {
         .iter()
         .find_map(Statement::tokens)
         .unwrap();
-    let footprint =
-        tcl_compiler::registry_invocation::possible_variable_trace_transitions(&reg, None, tokens)
-            .expect("retained stock trace candidate");
+    let footprint = tcl_binding::registry_invocation::possible_variable_trace_transitions(
+        reg.facts(),
+        None,
+        tokens,
+    )
+    .expect("retained stock trace candidate");
     assert!(footprint.unknown_residual());
     assert_eq!(footprint.transitions().count(), 1);
     assert!(
-        tcl_compiler::registry_invocation::normal_transfer_invocation(&reg, None, tokens).is_none()
+        tcl_binding::registry_invocation::normal_transfer_invocation(reg.facts(), None, tokens)
+            .is_none()
     );
     assert!(unit.ir_module.traced_variables.contains("v"));
 }
@@ -114,9 +120,12 @@ fn replaced_absolute_trace_cannot_donate_method_observer_metadata() {
         .iter()
         .find_map(Statement::tokens)
         .unwrap();
-    let footprint =
-        tcl_compiler::registry_invocation::possible_variable_trace_transitions(&reg, None, tokens)
-            .expect("document implementation remains an opaque candidate");
+    let footprint = tcl_binding::registry_invocation::possible_variable_trace_transitions(
+        reg.facts(),
+        None,
+        tokens,
+    )
+    .expect("document implementation remains an opaque candidate");
     assert_eq!(footprint.transitions().count(), 0);
     assert!(footprint.unknown_residual());
     assert!(!unit.ir_module.traced_variables.contains("v"));
@@ -128,7 +137,7 @@ fn trace_marks_observable() {
     let c = cu("proc ::p {} { trace add variable t write cb\nset t 1 }");
     let fu = c.function("::p").unwrap();
     let reg = registry();
-    let obs = analyse_var_observability(&fu.cfg, &reg);
+    let obs = analyse_var_observability(&fu.cfg, reg.facts());
     assert!(obs.is_traced_at(fu.cfg.entry, 2, "t"));
     assert!(obs.escaping_var_names().contains("t"));
     assert!(obs.traced_var_names().contains("t"));
@@ -143,13 +152,13 @@ fn exception_edge_join_retains_proved_alias_and_trace_transitions() {
     let origins: Vec<_> = graph.blocks.keys().copied().collect();
     graph.blocks.insert(
         handler,
-        tcl_compiler::cfg::Block::new("observer_exception_handler"),
+        tcl_binding::command_binding::cfg::Block::new("observer_exception_handler"),
     );
     graph
         .exception_edges
         .extend(origins.iter().map(|&origin| (origin, handler)));
     let reg = registry();
-    let observations = analyse_var_observability(&graph, &reg);
+    let observations = analyse_var_observability(&graph, reg.facts());
     assert!(observations.is_traced_at(handler, 0, "t"));
     assert!(
         observations
@@ -203,7 +212,7 @@ fn try_handler_joins_trace_and_alias_state_from_exception_edge() {
     );
 
     let reg = registry();
-    let obs = analyse_var_observability(&fu.cfg, &reg);
+    let obs = analyse_var_observability(&fu.cfg, reg.facts());
     assert!(
         obs.is_traced_at(handler, 0, "t"),
         "handler access must remain trace-observable"
@@ -224,7 +233,7 @@ fn traced_var_names_excludes_untraced_aliases() {
     let c = cu("proc ::p {} { global g\nset g 1\ntrace add variable t write cb\nset t 1 }");
     let fu = c.function("::p").unwrap();
     let reg = registry();
-    let obs = analyse_var_observability(&fu.cfg, &reg);
+    let obs = analyse_var_observability(&fu.cfg, reg.facts());
     assert!(obs.escaping_var_names().contains("g"));
     assert!(obs.escaping_var_names().contains("t"));
     assert!(
@@ -243,7 +252,7 @@ fn legacy_trace_variable_form_marks_observable() {
     let c = cu("proc ::p {} { trace variable t w cb\nset t 1 }");
     let fu = c.function("::p").unwrap();
     let reg = registry();
-    let obs = analyse_var_observability(&fu.cfg, &reg);
+    let obs = analyse_var_observability(&fu.cfg, reg.facts());
     assert!(obs.is_traced_at(fu.cfg.entry, 2, "t"));
     assert!(obs.escaping_var_names().contains("t"));
 }
@@ -260,7 +269,7 @@ fn trace_through_interp_alias_marks_observable() {
     );
     let fu = c.function("::p").unwrap();
     let reg = registry();
-    let obs = analyse_var_observability(&fu.cfg, &reg);
+    let obs = analyse_var_observability(&fu.cfg, reg.facts());
     assert!(obs.is_traced_at(fu.cfg.entry, 2, "t"));
     assert!(obs.escaping_var_names().contains("t"));
 }
@@ -273,7 +282,7 @@ fn trace_add_execution_does_not_mark_a_variable() {
     let c = cu("proc ::p {} { trace add execution foo enter cb\nset foo 1 }");
     let fu = c.function("::p").unwrap();
     let reg = registry();
-    let obs = analyse_var_observability(&fu.cfg, &reg);
+    let obs = analyse_var_observability(&fu.cfg, reg.facts());
     assert!(!obs.is_traced_at(fu.cfg.entry, 2, "foo"));
 }
 
@@ -283,7 +292,7 @@ fn upvar_level_zero_is_global_other_is_caller() {
     let reg = registry();
     let c0 = cu("proc ::p {} { upvar #0 g loc }");
     let f0 = c0.function("::p").unwrap();
-    let o0 = analyse_var_observability(&f0.cfg, &reg);
+    let o0 = analyse_var_observability(&f0.cfg, reg.facts());
     assert!(
         o0.flag_at(f0.cfg.entry, 1, "loc")
             .contains(EscapeFlag::GLOBAL)
@@ -291,7 +300,7 @@ fn upvar_level_zero_is_global_other_is_caller() {
 
     let c1 = cu("proc ::p {} { upvar 1 caller loc }");
     let f1 = c1.function("::p").unwrap();
-    let o1 = analyse_var_observability(&f1.cfg, &reg);
+    let o1 = analyse_var_observability(&f1.cfg, reg.facts());
     let f = o1.flag_at(f1.cfg.entry, 1, "loc");
     assert!(f.contains(EscapeFlag::UPVAR));
     assert!(f.aliased());
@@ -307,7 +316,7 @@ fn private_local_has_no_flags() {
     let c = cu("proc ::p {} { set x 1\nset y $x }");
     let fu = c.function("::p").unwrap();
     let reg = registry();
-    let obs = analyse_var_observability(&fu.cfg, &reg);
+    let obs = analyse_var_observability(&fu.cfg, reg.facts());
     assert!(obs.escaping_var_names().is_empty());
     assert!(EscapeFlag::empty().is_empty());
 }
@@ -320,16 +329,16 @@ fn module_global_advice_withholds_stale_profile_and_lexer_input() {
     let current =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&current),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         "proc writer {} {global shared; set shared VALUE}",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: current.commands(),
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: current.commands().facts(),
             defer_top_level: false,
             config: input.lexer_config(),
             dialect: Some(profile),
@@ -339,14 +348,16 @@ fn module_global_advice_withholds_stale_profile_and_lexer_input() {
         None,
         &input,
     );
-    assert!(scan_module_global_names(&unit.ir_module, current.commands()).contains("shared"));
+    assert!(
+        scan_module_global_names(&unit.ir_module, current.commands().facts()).contains("shared")
+    );
     let mut wrong_profile = unit.ir_module.clone();
     wrong_profile.dialect_profile = tcl_dialect::DialectProfile::find("tcl8.6");
     let mut wrong_config = unit.ir_module.clone();
     wrong_config.lexer_config.strict_quoting = !wrong_config.lexer_config.strict_quoting;
     for module in [wrong_profile, wrong_config] {
         assert_eq!(module.source_metadata_input.as_ref(), Some(&input));
-        assert!(scan_module_global_names(&module, current.commands()).is_empty());
+        assert!(scan_module_global_names(&module, current.commands().facts()).is_empty());
     }
 }
 
@@ -354,7 +365,7 @@ fn module_global_advice_withholds_stale_profile_and_lexer_input() {
 fn scan_module_global_names_finds_proc_body_global() {
     crate::install_surfaces();
     let c = cu("proc ::p {} { global n\nset n 2 }");
-    let names = scan_module_global_names(&c.ir_module, &registry());
+    let names = scan_module_global_names(&c.ir_module, registry().facts());
     assert!(names.contains("n"), "{names:?}");
 }
 
@@ -362,7 +373,7 @@ fn scan_module_global_names_finds_proc_body_global() {
 fn scan_module_global_names_ignores_local_and_namespace_vars() {
     crate::install_surfaces();
     let c = cu("proc ::p {} { set x 1\nvariable v\nset v 2 }");
-    let names = scan_module_global_names(&c.ir_module, &registry());
+    let names = scan_module_global_names(&c.ir_module, registry().facts());
     assert!(names.is_empty(), "{names:?}");
 }
 
@@ -372,7 +383,7 @@ fn scan_module_global_names_finds_declaration_nested_in_if() {
     // A `global` declaration buried inside a conditional body must still
     // be found — the scan is flow-insensitive (any occurrence counts).
     let c = cu("proc ::p {} { if {1} { global n\nset n 2 } }");
-    let names = scan_module_global_names(&c.ir_module, &registry());
+    let names = scan_module_global_names(&c.ir_module, registry().facts());
     assert!(names.contains("n"), "{names:?}");
 }
 
@@ -380,7 +391,7 @@ fn scan_module_global_names_finds_declaration_nested_in_if() {
 fn scan_module_global_names_finds_declaration_in_method_body() {
     crate::install_surfaces();
     let c = cu("oo::class create C {\n method m {} { global n\nset n 2 }\n}");
-    let names = scan_module_global_names(&c.ir_module, &registry());
+    let names = scan_module_global_names(&c.ir_module, registry().facts());
     assert!(
         names.contains("n"),
         "{names:?}; methods: {:?}",
@@ -396,7 +407,7 @@ fn scan_module_global_names_finds_declaration_in_method_body() {
                     .map(|statement| (
                         statement.span(),
                         statement.tokens().map(|tokens| (
-                            tokens.source_binding.as_ref().map(|binding| (
+                            tokens.source_binding().map(|binding| (
                                 binding.variable_frame.clone(),
                                 binding
                                     .execution_targets()
@@ -420,12 +431,9 @@ fn global_frame_noop_declaration_does_not_invent_a_local_alias() {
     let unit = cu(source);
     // Native global is inactive in the selected global frame. The actual
     // outward store is tracked by the canonical cell owner independently.
-    assert!(scan_module_global_names(&unit.ir_module, &registry()).is_empty());
-    let folds = tcl_compiler::optimiser::optimise_raw_for_profile(
-        source,
-        &registry(),
-        registry().profile(),
-    );
+    assert!(scan_module_global_names(&unit.ir_module, registry().facts()).is_empty());
+    let folds =
+        tcl_optimiser::optimise_raw_for_profile(source, registry().facts(), registry().profile());
     assert!(!folds.iter().any(|edit| edit.replacement.contains("puts 4")));
 }
 
@@ -512,9 +520,9 @@ fn scan_uses_the_callers_registry_not_a_default_one() {
         0x1788_0001,
         tcl_dialect::model::SpecSurface::ALL_TCL,
     );
-    let c = CompilationUnit::build_for(OVERLAY_SOURCE, &reg, false);
+    let c = CompilationUnit::build_for(OVERLAY_SOURCE, reg.facts(), false);
 
-    let names = scan_module_global_names(&c.ir_module, &reg);
+    let names = scan_module_global_names(&c.ir_module, reg.facts());
     assert!(
         names.contains("g"),
         "the caller's registry declares `bindglobal`'s global alias, so `g` \
@@ -525,7 +533,7 @@ fn scan_uses_the_callers_registry_not_a_default_one() {
     // command at all, so it answers the unsound empty set. This is the
     // difference the test turns on.
     let baseline = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let baseline_names = scan_module_global_names(&c.ir_module, baseline);
+    let baseline_names = scan_module_global_names(&c.ir_module, baseline.facts());
     assert!(
         !baseline_names.contains("g"),
         "control: a plain tcl8.6 registry must not know `bindglobal`: {baseline_names:?}",
@@ -548,15 +556,15 @@ fn scan_follows_the_resolved_release_profile() {
         tcl_dialect::model::SpecSurface::TCL90_PLUS,
     );
 
-    let on_unit = CompilationUnit::build_for(OVERLAY_SOURCE, &on, false);
-    let on_names = scan_module_global_names(&on_unit.ir_module, &on);
+    let on_unit = CompilationUnit::build_for(OVERLAY_SOURCE, on.facts(), false);
+    let on_names = scan_module_global_names(&on_unit.ir_module, on.facts());
     assert!(
         on_names.contains("g"),
         "tcl9.0 is inside the declared surface, so `g` escapes: {on_names:?}",
     );
 
-    let off_unit = CompilationUnit::build_for(OVERLAY_SOURCE, &off, false);
-    let off_names = scan_module_global_names(&off_unit.ir_module, &off);
+    let off_unit = CompilationUnit::build_for(OVERLAY_SOURCE, off.facts(), false);
+    let off_names = scan_module_global_names(&off_unit.ir_module, off.facts());
     assert!(
         !off_names.contains("g"),
         "tcl8.6 is outside the declared surface, so nothing aliases `g`: {off_names:?}",
@@ -578,8 +586,8 @@ fn scan_default_tcl9_behaviour_is_unchanged() {
         "f5-irules",
     ] {
         let reg = tcl_registry::model::ingress::static_context_for(dialect).commands();
-        let c = CompilationUnit::build_for(src, reg, false);
-        let names = scan_module_global_names(&c.ir_module, reg);
+        let c = CompilationUnit::build_for(src, reg.facts(), false);
+        let names = scan_module_global_names(&c.ir_module, reg.facts());
         assert!(names.contains("n"), "{dialect}: {names:?}");
         assert_eq!(names.len(), 1, "{dialect}: {names:?}");
     }
@@ -598,7 +606,7 @@ fn top_level_sccp_respects_a_registry_declared_alias() {
         0x1788_0001,
         tcl_dialect::model::SpecSurface::ALL_TCL,
     );
-    let cu = CompilationUnit::build_for(OVERLAY_SOURCE, &reg, false);
+    let cu = CompilationUnit::build_for(OVERLAY_SOURCE, reg.facts(), false);
     let read = cu.top_level.ssa.blocks.iter().find_map(|(&block, body)| {
         body.statements
             .iter()
@@ -615,7 +623,7 @@ fn top_level_sccp_respects_a_registry_declared_alias() {
                 if command.trim_start_matches(':') != "puts" {
                     return None;
                 }
-                tcl_compiler::ssa::SsaSourceView::at_statement(&cu.top_level.ssa, block, index)
+                tcl_lowering::ssa::SsaSourceView::at_statement(&cu.top_level.ssa, block, index)
                     .read_word(tokens.words().get(1)?)
             })
     });
@@ -624,8 +632,8 @@ fn top_level_sccp_respects_a_registry_declared_alias() {
     {
         assert_ne!(
             cu.top_level.sccp.values.get(&(reference.symbol, version)),
-            Some(&tcl_compiler::analyses::LatticeValue::Const(
-                tcl_compiler::analyses::ConstValue::int(4)
+            Some(&tcl_values::lattice::LatticeValue::Const(
+                tcl_values::lattice::ConstValue::int(4)
             )),
             "the actual callee mutation must withdraw the old global value",
         );
@@ -645,7 +653,7 @@ fn propagation_does_not_fold_a_registry_declared_alias_target() {
     );
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let folds: Vec<_> =
-        tcl_compiler::optimiser::optimise_raw_for_profile(OVERLAY_SOURCE, &reg, Some(profile))
+        tcl_optimiser::optimise_raw_for_profile(OVERLAY_SOURCE, reg.facts(), Some(profile))
             .into_iter()
             .filter(|o| matches!(o.code.as_str(), "O100" | "O102"))
             .map(|o| (o.code.to_string(), o.span.start(), o.replacement))
@@ -661,9 +669,9 @@ fn propagation_does_not_fold_a_registry_declared_alias_target() {
     // assertion above is about the registry, not about propagation
     // happening to be silent here.
     let baseline = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
-    let baseline_folds: Vec<_> = tcl_compiler::optimiser::optimise_raw_for_profile(
+    let baseline_folds: Vec<_> = tcl_optimiser::optimise_raw_for_profile(
         "set g 4; puts $g",
-        baseline,
+        baseline.facts(),
         Some(profile),
     )
     .into_iter()
@@ -685,7 +693,7 @@ fn a_global_bound_in_an_opaque_switch_arm_marks_the_name() {
         cu("proc ::p {s} { set x 1\nswitch -glob -- $s { q* { global g; set g 2 } }\nputs $g }");
     let fu = c.function("::p").unwrap();
     let reg = registry();
-    let obs = analyse_var_observability(&fu.cfg, &reg);
+    let obs = analyse_var_observability(&fu.cfg, reg.facts());
     assert!(obs.escaping_var_names().contains("g"));
     assert!(!obs.escaping_var_names().contains("x"));
 }
@@ -700,7 +708,7 @@ fn my_variable_marks_namespace_alias() {
     let (id, _) = c.ir_module.methods.unique_display("::C::p").unwrap();
     let fu = c.methods.get(&id).unwrap();
     let reg = registry();
-    let obs = analyse_var_observability(&fu.cfg, &reg);
+    let obs = analyse_var_observability(&fu.cfg, reg.facts());
     assert!(
         obs.flag_at(fu.cfg.entry, 2, "x")
             .contains(EscapeFlag::NAMESPACE),
@@ -718,7 +726,7 @@ fn a_receiver_variable_override_does_not_inherit_builtin_alias_hazards() {
     let (id, _) = unit.ir_module.methods.unique_display("::C::p").unwrap();
     let method = unit.methods.get(&id).unwrap();
     let registry = registry();
-    let observability = analyse_var_observability(&method.cfg, &registry);
+    let observability = analyse_var_observability(&method.cfg, registry.facts());
     assert!(!observability.escaping_var_names().contains("x"));
 }
 
@@ -728,7 +736,7 @@ fn literal_dollar_alias_names_remain_distinct() {
     let c = cu("proc p {} {global {$g}; set {$g} VALUE; set g LOCAL}");
     let function = c.function("::p").unwrap();
     let reg = registry();
-    let observations = analyse_var_observability(&function.cfg, &reg);
+    let observations = analyse_var_observability(&function.cfg, reg.facts());
     assert!(observations.escaping_var_names().contains("$g"));
     assert!(!observations.escaping_var_names().contains("g"));
 }
@@ -750,7 +758,7 @@ fn retained_availability_survives_observability_point_replay() {
     let registry = std::sync::Arc::new(registry);
     let compilation = CompilationUnit::build_for(
         "proc p {} {gated-global {$g}; set {$g} VALUE}",
-        &registry,
+        registry.facts(),
         false,
     );
     let function = compilation.function("::p").unwrap();
@@ -759,7 +767,7 @@ fn retained_availability_survives_observability_point_replay() {
             .with_command_store(std::sync::Arc::clone(&registry));
         let observations = analyse_var_observability_with_metadata_context(
             &function.cfg,
-            &registry,
+            registry.facts(),
             Some((&context).into()),
         );
         assert_eq!(
@@ -777,12 +785,12 @@ fn retained_availability_survives_observability_point_replay() {
         assert!(!observations.escaping_var_names().contains("g"));
     }
     let unavailable =
-        analyse_var_observability_with_metadata_context(&function.cfg, &registry, None);
+        analyse_var_observability_with_metadata_context(&function.cfg, registry.facts(), None);
     assert!(unavailable.escaping_var_names().is_empty());
     let foreign = tcl_registry::model::ingress::static_context_for("tcl9.0");
     let observations = analyse_var_observability_with_metadata_context(
         &function.cfg,
-        &registry,
+        registry.facts(),
         Some(foreign.into()),
     );
     assert!(observations.escaping_var_names().is_empty());
@@ -794,14 +802,20 @@ trait UniqueMethodDisplay {
     fn unique_display(
         &self,
         label: &str,
-    ) -> Option<(tcl_compiler::ir::ProcedureId, &tcl_compiler::ir::MethodDef)>;
+    ) -> Option<(
+        tcl_binding::command_binding::ir::ProcedureId,
+        &tcl_binding::command_binding::ir::MethodDef,
+    )>;
 }
 
-impl UniqueMethodDisplay for tcl_compiler::ir::MethodInventory {
+impl UniqueMethodDisplay for tcl_binding::command_binding::ir::MethodInventory {
     fn unique_display(
         &self,
         label: &str,
-    ) -> Option<(tcl_compiler::ir::ProcedureId, &tcl_compiler::ir::MethodDef)> {
+    ) -> Option<(
+        tcl_binding::command_binding::ir::ProcedureId,
+        &tcl_binding::command_binding::ir::MethodDef,
+    )> {
         let mut matches = self
             .into_iter()
             .filter(|(_, method)| method.reporting_label() == label);

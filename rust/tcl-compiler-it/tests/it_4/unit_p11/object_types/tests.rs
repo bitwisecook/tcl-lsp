@@ -16,10 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::collections::HashSet;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::object_types::*;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::BodyFrameId;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::object_types::*;
 
 fn provided_unit(
     source: &str,
@@ -29,13 +30,13 @@ fn provided_unit(
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let entry = crate::unit_support::provider_fixtures::entry(&registry, providers);
     let context = std::sync::Arc::new(
-        tcl_compiler::environment_ingress::context_for_profile(registry.profile().unwrap())
+        tcl_registry::model::ingress::context_for_profile(registry.profile().unwrap())
             .with_command_store(registry.snapshot().shared_registry()),
     );
     let unit = CompilationUnit::build_with_context_registry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: &registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_profile(registry.profile()),
             dialect: registry.profile(),
@@ -52,12 +53,12 @@ fn provided_unit(
 fn logical_object_class_unions_require_current_analysis_and_module_inputs() {
     crate::install_surfaces();
     let source = "oo::class create C {method m {} {}}\nset object [C new]\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
     let input = analysis.resolved_input.as_ref().unwrap();
     let registry = analysis.resolved_registry().unwrap();
     let unit = CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry,
             defer_top_level: false,
             config: input.lexer_config(),
@@ -80,10 +81,13 @@ fn logical_object_class_unions_require_current_analysis_and_module_inputs() {
     let mut changed = unit.clone();
     changed.source.push(' ');
     assert!(logical_source_object_handle_classes(&changed, registry, &analysis).is_none());
-    let foreign = tcl_compiler::analyser::Analyser::new().analyse("oo::class create D {}", "tcl");
+    let foreign =
+        tcl_diagnostics::analyser::Analyser::new().analyse("oo::class create D {}", "tcl");
     assert!(logical_source_object_handle_classes(&unit, registry, &foreign).is_none());
     let other = tcl_registry::model::ingress::static_context_for("jim");
-    assert!(logical_source_object_handle_classes(&unit, other.commands(), &analysis).is_none());
+    assert!(
+        logical_source_object_handle_classes(&unit, other.commands().facts(), &analysis).is_none()
+    );
 }
 
 #[test]
@@ -92,8 +96,8 @@ fn source_positioned_receiver_proofs_do_not_reuse_an_older_object_value() {
     let registry = release_registry();
     let source =
         "oo::class create Pin {}\nset x [Pin new]\n$x retained\nset x 0\nset y $x\n$y stale\n";
-    let cu = CompilationUnit::build_for(source, &registry, false);
-    let facts = object_handle_facts(&cu, &registry);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
+    let facts = object_handle_facts(&cu, registry.facts());
     let retained = u32::try_from(source.find("$x retained").unwrap()).unwrap();
     let stale = u32::try_from(source.find("$y stale").unwrap()).unwrap();
     assert_eq!(
@@ -132,8 +136,8 @@ fn opaque_constructor_cannot_prove_the_original_concrete_class() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "oo::class create Other {}\noo::class create C {constructor {} {oo::objdefine [self] class Other}}\nset object [C new]\n$object method\n";
-    let cu = CompilationUnit::build_for(source, &registry, false);
-    let facts = object_handle_facts(&cu, &registry);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
+    let facts = object_handle_facts(&cu, registry.facts());
     let offset = u32::try_from(source.find("$object method").unwrap()).unwrap();
     assert!(
         facts
@@ -154,8 +158,8 @@ fn same_cell_reclassification_does_not_prove_the_old_object_class() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "oo::class create C {method valid {} {return C}}\noo::class create B {method valid {} {return B}}\nset object [C new]\noo::objdefine $object class B\n$object valid\n";
-    let cu = CompilationUnit::build_for(source, &registry, false);
-    let facts = object_handle_facts(&cu, &registry);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
+    let facts = object_handle_facts(&cu, registry.facts());
     let offset = u32::try_from(source.rfind("$object valid").unwrap()).unwrap();
     assert!(
         facts
@@ -170,8 +174,8 @@ fn materialised_receiver_reads_do_not_enter_document_offset_queries() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "oo::class create C {method valid {} {return ok}}\nset object [C new]\nset body {$object valid}\neval $body\n";
-    let unit = CompilationUnit::build_for(source, registry, false);
-    let facts = object_handle_facts(&unit, registry);
+    let unit = CompilationUnit::build_for(source, registry.facts(), false);
+    let facts = object_handle_facts(&unit, registry.facts());
     assert!(
         facts
             .proven_reads
@@ -180,8 +184,8 @@ fn materialised_receiver_reads_do_not_enter_document_offset_queries() {
         "{facts:?}"
     );
     let original = source.replacen("set body", "$object valid\nset body", 1);
-    let unit = CompilationUnit::build_for(&original, registry, false);
-    let facts = object_handle_facts(&unit, registry);
+    let unit = CompilationUnit::build_for(&original, registry.facts(), false);
+    let facts = object_handle_facts(&unit, registry.facts());
     let offset = u32::try_from(original.find("$object valid").unwrap()).unwrap();
     assert!(
         facts.instance_in_scope(offset, "object").is_some(),
@@ -194,8 +198,8 @@ fn receiver_read_does_not_preserve_class_across_argument_mutation() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "oo::class create C {method valid {arg} {return C}}\noo::class create B {method valid {arg} {return B}}\nproc mutate {object} {oo::objdefine $object class B; return ARG}\nset object [C new]\n$object valid [mutate $object]\n";
-    let cu = CompilationUnit::build_for(source, &registry, false);
-    let facts = object_handle_facts(&cu, &registry);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
+    let facts = object_handle_facts(&cu, registry.facts());
     let offset = u32::try_from(source.rfind("$object valid").unwrap()).unwrap();
     assert!(
         facts.classes_in_scope(offset, "object").is_none(),
@@ -208,8 +212,8 @@ fn physical_type_receipts_do_not_close_object_method_dispatch() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "oo::class create C {method valid {} {return ORIGINAL}}\nset object [C new]\noo::objdefine $object method valid {} {return REPLACED}\n$object valid\n";
-    let cu = CompilationUnit::build_for(source, &registry, false);
-    let facts = object_handle_facts(&cu, &registry);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
+    let facts = object_handle_facts(&cu, registry.facts());
     assert!(
         facts
             .physical_type_reads
@@ -223,8 +227,8 @@ fn replaced_class_command_does_not_seed_factory_provenance() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "oo::class create Pin {}\nrename Pin {}\nproc Pin {args} {return plain}\nset receiver [Pin new]\n";
-    let cu = CompilationUnit::build_for(source, &registry, false);
-    let facts = object_handle_facts(&cu, &registry);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
+    let facts = object_handle_facts(&cu, registry.facts());
     assert!(!facts.any_scope.contains_key("receiver"), "{facts:?}");
 }
 
@@ -239,7 +243,7 @@ fn bareword_widget_path_is_a_handle() {
     let src = "package require Tk\nttk::treeview .t\n.t instate {selected} {}\n";
     let (registry, cu) =
         provided_unit(src, &[crate::unit_support::provider_fixtures::Provider::Tk]);
-    let map = object_handle_classes(&cu, &registry);
+    let map = object_handle_classes(&cu, registry.facts());
     assert_eq!(
         map.get(".t").map(|s| s.contains("ttk::treeview")),
         Some(true),
@@ -253,7 +257,7 @@ fn var_captured_widget_path_is_a_handle() {
     let src = "package require Tk\nset lb [listbox .l]\n$lb curselection\n";
     let (registry, cu) =
         provided_unit(src, &[crate::unit_support::provider_fixtures::Provider::Tk]);
-    let map = object_handle_classes(&cu, &registry);
+    let map = object_handle_classes(&cu, registry.facts());
     assert_eq!(
         map.get("lb").map(|s| s.contains("listbox")),
         Some(true),
@@ -269,8 +273,8 @@ fn unprovided_widget_and_container_catalogues_do_not_donate_handles() {
         "package require Tk\nset receiver [listbox .l]",
         "package require struct::tree\nset receiver [struct::tree]",
     ] {
-        let unit = CompilationUnit::build_for(source, &registry, false);
-        assert!(!object_handle_classes(&unit, &registry).contains_key("receiver"));
+        let unit = CompilationUnit::build_for(source, registry.facts(), false);
+        assert!(!object_handle_classes(&unit, registry.facts()).contains_key("receiver"));
     }
 }
 
@@ -279,8 +283,8 @@ fn scalar_handle_from_constructor() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let src = "oo::class create Chart {method Xaxis {args} {}}\nset chart [Chart new]\n$chart Xaxis -name x\n";
-    let cu = CompilationUnit::build_for(src, registry, false);
-    let map = object_handle_classes(&cu, registry);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
+    let map = object_handle_classes(&cu, registry.facts());
     assert_eq!(
         map.get("chart").map(|s| s.contains("::Chart")),
         Some(true),
@@ -289,10 +293,10 @@ fn scalar_handle_from_constructor() {
     let unprovided = CommandRegistry::build_default();
     let unit = CompilationUnit::build_for(
         "set chart [ticklecharts::chart new]\n$chart Xaxis -name x",
-        &unprovided,
+        unprovided.facts(),
         false,
     );
-    assert!(!object_handle_classes(&unit, &unprovided).contains_key("chart"));
+    assert!(!object_handle_classes(&unit, unprovided.facts()).contains_key("chart"));
 }
 
 #[test]
@@ -315,7 +319,7 @@ fn registry_naming_factory_handles() {
                 crate::unit_support::provider_fixtures::Provider::Tree,
             ],
         );
-        let map = object_handle_classes(&cu, &registry);
+        let map = object_handle_classes(&cu, registry.facts());
         let class = if src.contains("tree") {
             "struct::tree"
         } else {
@@ -350,7 +354,7 @@ fn normal_callable_return_types_do_not_require_a_tcloo_class() {
             "package require struct::tree\n{prelude}proc make {{}} {{return [struct::tree]}}\nmake\n"
         );
         let (registry, unit) = provided_unit(&source, &providers);
-        let facts = object_handle_facts(&unit, &registry);
+        let facts = object_handle_facts(&unit, registry.facts());
         let result = unit
             .ir_module
             .top_level
@@ -361,12 +365,12 @@ fn normal_callable_return_types_do_not_require_a_tcloo_class() {
                     .top_level
                     .retained_source_tokens_for_statement(statement)
             })
-            .and_then(|tokens| tokens.source_binding.as_ref())
+            .and_then(|tokens| tokens.source_binding())
             .and_then(
-                tcl_compiler::command_binding::SourceInvocationBinding::proved_execution_target,
+                tcl_binding::command_binding::SourceInvocationBinding::proved_execution_target,
             )
             .and_then(|target| facts.normal_procedure_result(target))
-            .and_then(tcl_compiler::types::TypeLattice::tcl_type);
+            .and_then(tcl_model::types::TypeLattice::tcl_type);
         assert_eq!(
             result,
             expected,
@@ -387,7 +391,7 @@ fn normal_callable_return_types_do_not_require_a_tcloo_class() {
         );
         assert_eq!(
             facts.proven_reads,
-            [] as [tcl_compiler::object_types::ObjectHandleRead; 0]
+            [] as [tcl_unit::object_types::ObjectHandleRead; 0]
         );
     }
 }
@@ -397,7 +401,7 @@ fn normal_return_type_receipts_do_not_follow_a_reused_proc_name() {
     crate::install_surfaces();
     let source = "proc make {} {return 1}\nmake\nproc make {} {return ordinary}\nmake\n";
     let (registry, unit) = provided_unit(source, &[]);
-    let facts = object_handle_facts(&unit, &registry);
+    let facts = object_handle_facts(&unit, registry.facts());
     let calls = unit
         .ir_module
         .top_level
@@ -408,11 +412,11 @@ fn normal_return_type_receipts_do_not_follow_a_reused_proc_name() {
                 .ir_module
                 .top_level
                 .retained_source_tokens_for_statement(statement)?;
-            let target = tokens.source_binding.as_ref()?.proved_execution_target()?;
+            let target = tokens.source_binding()?.proved_execution_target()?;
             (target.kind == tcl_names::command::BindingKind::Proc).then(|| {
                 facts
                     .normal_procedure_result(target)
-                    .and_then(tcl_compiler::types::TypeLattice::tcl_type)
+                    .and_then(tcl_model::types::TypeLattice::tcl_type)
             })
         })
         .collect::<Vec<_>>();
@@ -431,7 +435,7 @@ fn normal_naming_factory_candidates_require_the_actual_loaded_handler() {
     crate::install_surfaces();
     let create = "package require struct::graph\nstruct::graph g\n";
     let (registry, loaded) = provided_unit(create, &[Provider::Graph]);
-    let candidates = object_handle_classes(&loaded, &registry);
+    let candidates = object_handle_classes(&loaded, registry.facts());
     assert!(
         candidates
             .get("g")
@@ -439,16 +443,16 @@ fn normal_naming_factory_candidates_require_the_actual_loaded_handler() {
     );
     // Nominal candidates do not fabricate physical variable/object reads.
     assert_eq!(
-        object_handle_facts(&loaded, &registry).proven_reads,
-        [] as [tcl_compiler::object_types::ObjectHandleRead; 0]
+        object_handle_facts(&loaded, registry.facts()).proven_reads,
+        [] as [tcl_unit::object_types::ObjectHandleRead; 0]
     );
 
     let (registry, unprovided) = provided_unit(create, &[]);
-    assert!(!object_handle_classes(&unprovided, &registry).contains_key("g"));
+    assert!(!object_handle_classes(&unprovided, registry.facts()).contains_key("g"));
 
     let source = "package require struct::graph\nrename ::struct::graph ::savedGraph\nproc ::struct::graph args {return DECOY}\nstruct::graph g\n";
     let (registry, replaced) = provided_unit(source, &[Provider::Graph]);
-    assert!(!object_handle_classes(&replaced, &registry).contains_key("g"));
+    assert!(!object_handle_classes(&replaced, registry.facts()).contains_key("g"));
 }
 
 #[test]
@@ -469,13 +473,13 @@ fn retained_procedure_factory_candidates_do_not_require_an_executable_unit() {
         );
         let (registry, unit) = provided_unit(&source, &providers);
         assert_eq!(
-            object_handle_classes(&unit, &registry).contains_key("g"),
+            object_handle_classes(&unit, registry.facts()).contains_key("g"),
             expected,
             "{source}"
         );
         assert_eq!(
-            object_handle_facts(&unit, &registry).proven_reads,
-            [] as [tcl_compiler::object_types::ObjectHandleRead; 0]
+            object_handle_facts(&unit, registry.facts()).proven_reads,
+            [] as [tcl_unit::object_types::ObjectHandleRead; 0]
         );
     }
 }
@@ -491,12 +495,12 @@ fn registry_factory_operator_form_binds_nothing() {
     let registry = CommandRegistry::build_default();
     for op in ["=", ":=", "as", "deserialize"] {
         let src = format!("struct::graph {op} $serial\n");
-        let cu = CompilationUnit::build_for(&src, &registry, false);
+        let cu = CompilationUnit::build_for(&src, registry.facts(), false);
         assert!(
-            !object_handle_classes(&cu, &registry).contains_key(op),
+            !object_handle_classes(&cu, registry.facts()).contains_key(op),
             "`struct::graph {op}` must not track `{op}` as an object handle"
         );
-        let r = tcl_compiler::analyser::Analyser::new().analyse(&src, "tcl9.0");
+        let r = tcl_diagnostics::analyser::Analyser::new().analyse(&src, "tcl9.0");
         assert!(
             !r.instance_classes.contains_key(op),
             "`struct::graph {op}` must not bind `{op}` in instance_classes"
@@ -509,8 +513,8 @@ fn non_constructor_assignment_is_not_a_handle() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let src = "set x [expr {1 + 2}]\nset y hello\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
-    let map = object_handle_classes(&cu, &registry);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
+    let map = object_handle_classes(&cu, registry.facts());
     assert!(
         map.is_empty(),
         "no object handles expected for non-constructor assignments; got {map:?}"
@@ -528,8 +532,8 @@ fn interproc_param_from_object_arg_is_a_handle() {
                    proc connect {dev} { $dev cfg }\n\
                    set p [Pin new]\n\
                    connect $p\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
-    let map = object_handle_classes(&cu, &registry);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
+    let map = object_handle_classes(&cu, registry.facts());
     assert_eq!(
         map.get("dev").map(|s| s.contains("::Pin")),
         Some(true),
@@ -548,8 +552,8 @@ fn interproc_param_flows_through_call_chain() {
                    proc b {y} { $y cfg }\n\
                    set p [Pin new]\n\
                    a $p\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
-    let map = object_handle_classes(&cu, &registry);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
+    let map = object_handle_classes(&cu, registry.facts());
     assert_eq!(
         map.get("y").map(|s| s.contains("::Pin")),
         Some(true),
@@ -567,8 +571,8 @@ fn aliasing_copies_handle_class() {
                    set a [Pin new]\n\
                    set b $a\n\
                    $b cfg\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
-    let map = object_handle_classes(&cu, &registry);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
+    let map = object_handle_classes(&cu, registry.facts());
     assert_eq!(
         map.get("b").map(|s| s.contains("::Pin")),
         Some(true),
@@ -589,8 +593,8 @@ fn child_constructor_arguments_do_not_require_the_parent_assignment_handler() {
         let source = format!(
             "oo::class create Pin {{method cfg {{}} {{}}}}; oo::class create Wrap {{constructor {{inner}} {{$inner cfg}}}}; proc outer args {{return CUSTOM}}; set p [Pin new]; {parent}"
         );
-        let cu = CompilationUnit::build_for_profile(&source, &registry, false, profile);
-        let map = object_handle_classes(&cu, &registry);
+        let cu = CompilationUnit::build_for_profile(&source, registry.facts(), false, profile);
+        let map = object_handle_classes(&cu, registry.facts());
         assert_eq!(
             map.get("inner")
                 .is_some_and(|classes| classes.contains("::Pin")),
@@ -614,8 +618,8 @@ fn constructor_param_typed_from_object_arg() {
                    }\n\
                    set p [Pin new]\n\
                    set w [Wrap new $p]\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
-    let map = object_handle_classes(&cu, &registry);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
+    let map = object_handle_classes(&cu, registry.facts());
     assert_eq!(
         map.get("inner").map(|s| s.contains("::Pin")),
         Some(true),
@@ -645,8 +649,8 @@ fn instance_var_from_constructor_param_bridges_methods() {
                    }\n\
                    set m [Motor new]\n\
                    set c [Car new $m]\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
-    let map = object_handle_classes(&cu, &registry);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
+    let map = object_handle_classes(&cu, registry.facts());
     assert_eq!(
         map.get("engine").map(|s| s.contains("::Motor")),
         Some(true),
@@ -663,8 +667,10 @@ fn a_factory_result_held_in_a_variable_is_a_handle_of_the_published_class() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
     let class_of = |source: &str| {
-        let cu = CompilationUnit::build_for(source, registry, false);
-        let mut classes: Vec<_> = object_handle_classes(&cu, registry).into_iter().collect();
+        let cu = CompilationUnit::build_for(source, registry.facts(), false);
+        let mut classes: Vec<_> = object_handle_classes(&cu, registry.facts())
+            .into_iter()
+            .collect();
         classes.sort_by(|left, right| left.0.cmp(&right.0));
         classes
     };
@@ -687,7 +693,7 @@ fn snit_named_constructor_has_nominal_name_without_a_physical_class() {
         source,
         &[crate::unit_support::provider_fixtures::Provider::Snit],
     );
-    let facts = object_handle_facts(&cu, &registry);
+    let facts = object_handle_facts(&cu, registry.facts());
     let read = u32::try_from(source.find("$o smeth").unwrap()).unwrap();
     assert!(facts.classes_in_scope(read, "o").is_none());
     assert!(facts.proven_reads.iter().all(|proof| proof.variable != "o"));
@@ -697,24 +703,27 @@ fn snit_named_constructor_has_nominal_name_without_a_physical_class() {
         &registry,
         &[crate::unit_support::provider_fixtures::Provider::Snit],
     );
-    let selected = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    let selected = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
-        &registry,
+        registry.facts(),
         entry.options(),
     );
     assert!(
         selected
             .invocation_at_source("::foo", create)
-            .nominal_definition_name_result(&registry)
+            .nominal_definition_name_result(registry.facts())
             .is_some()
     );
-    let unprovided =
-        tcl_compiler::command_binding::SourceCommandBindings::analyse(source, config, &registry);
+    let unprovided = tcl_binding::command_binding::SourceCommandBindings::analyse(
+        source,
+        config,
+        registry.facts(),
+    );
     assert!(
         unprovided
             .invocation_at_source("::foo", create)
-            .nominal_definition_name_result(&registry)
+            .nominal_definition_name_result(registry.facts())
             .is_none()
     );
 }
@@ -725,7 +734,7 @@ fn collection_of_objects_is_tracked() {
     let registry = CommandRegistry::build_default();
     let src = "oo::class create Pin {}\n\
                    dict set pins a [Pin new]\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let map = object_collection_classes(&cu);
     assert_eq!(
         map.get("pins").map(|s| s.contains("::Pin")),
@@ -747,7 +756,7 @@ fn collection_class_bridges_across_methods() {
                      method add {k} { ::dict set pins $k [::Pin new] }\n\
                      method use {k} { [::dict get $pins $k] cfg -node 1 }\n\
                    }\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let map = object_collection_classes(&cu);
     assert_eq!(
         map.get("pins").map(|s| s.contains("::Pin")),
@@ -777,7 +786,7 @@ fn spicegentcl_configurable_device_shape_resolves() {
                        }\n\
                      }\n\
                    }\n";
-    let cu = CompilationUnit::build_for(src, &registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let map = object_collection_classes(&cu);
     assert_eq!(
         map.get("Pins").map(|s| s.contains("::SpiceGenTcl::Pin")),
@@ -797,8 +806,8 @@ fn release_registry() -> CommandRegistry {
 
 fn facts_for(src: &str) -> (CommandRegistry, ObjectHandleFacts) {
     let registry = release_registry();
-    let cu = CompilationUnit::build_for(src, &registry, false);
-    let facts = object_handle_facts(&cu, &registry);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
+    let facts = object_handle_facts(&cu, registry.facts());
     (registry, facts)
 }
 
@@ -839,8 +848,8 @@ fn colliding_method_reports_have_distinct_scoped_object_candidates() {
     crate::install_surfaces();
     let source = "namespace eval A {}\noo::class create A::B {method c {} {set handle [Pin new]}}\noo::class create A {method B::c {} {set handle 0}}\n";
     let registry = release_registry();
-    let unit = CompilationUnit::build_for(source, &registry, false);
-    let facts = object_handle_facts(&unit, &registry);
+    let unit = CompilationUnit::build_for(source, registry.facts(), false);
+    let facts = object_handle_facts(&unit, registry.facts());
     let scopes = facts
         .owner_spans
         .iter()
@@ -865,10 +874,10 @@ fn any_scope_is_verbatim_object_handle_classes() {
         "",
     ] {
         let registry = CommandRegistry::build_default();
-        let cu = CompilationUnit::build_for(src, &registry, false);
+        let cu = CompilationUnit::build_for(src, registry.facts(), false);
         assert_eq!(
-            object_handle_facts(&cu, &registry).any_scope,
-            object_handle_classes(&cu, &registry),
+            object_handle_facts(&cu, registry.facts()).any_scope,
+            object_handle_classes(&cu, registry.facts()),
             "any_scope must equal object_handle_classes for `{src}`"
         );
     }
@@ -902,10 +911,10 @@ fn empty_seed_fast_path_is_behaviour_preserving() {
              set w [Wrap new [listbox .l]]\n",
     ] {
         let registry = CommandRegistry::build_default();
-        let cu = CompilationUnit::build_for(src, &registry, false);
+        let cu = CompilationUnit::build_for(src, registry.facts(), false);
         assert_eq!(
-            object_handle_classes(&cu, &registry),
-            object_handle_classes_full_walk(&cu, &registry),
+            object_handle_classes(&cu, registry.facts()),
+            object_handle_classes_full_walk(&cu, registry.facts()),
             "the empty-seed fast path changed the map for `{src}`"
         );
     }
@@ -946,7 +955,7 @@ fn generic_factory_return_candidates_flow_without_a_return_type_receipt() {
         );
         let mut unit = CompilationUnit::build_for_profile(
             &source,
-            registry,
+            registry.facts(),
             false,
             registry.profile().unwrap(),
         );
@@ -964,7 +973,7 @@ fn generic_factory_return_candidates_flow_without_a_return_type_receipt() {
                 .unwrap()
                 .0,
         );
-        let facts = object_handle_facts(&unit, registry);
+        let facts = object_handle_facts(&unit, registry.facts());
         assert_eq!(
             facts
                 .any_scope
@@ -993,10 +1002,10 @@ fn owner_attribution_return_edge_binds_in_the_assigning_unit() {
         "oo::class create Pin { method cfg {args} {} }\n\
              proc make {} { set p [Pin new]\n return $p }\n\
              proc use {} { set q [make]\n $q cfg }\n",
-        &registry,
+        registry.facts(),
         false,
     );
-    let facts = object_handle_facts(&unit, &registry);
+    let facts = object_handle_facts(&unit, registry.facts());
     assert_eq!(scoped(&facts, "::use", "q"), vec!["::Pin".to_owned()]);
     assert_eq!(
         facts
@@ -1134,8 +1143,8 @@ fn registry_factory_operator_form_binds_nothing_by_scope() {
     let registry = CommandRegistry::build_default();
     for op in ["=", ":=", "as", "deserialize"] {
         let src = format!("struct::graph {op} $serial\n");
-        let cu = CompilationUnit::build_for(&src, &registry, false);
-        let facts = object_handle_facts(&cu, &registry);
+        let cu = CompilationUnit::build_for(&src, registry.facts(), false);
+        let facts = object_handle_facts(&cu, registry.facts());
         assert!(
             !facts.any_scope.contains_key(op),
             "`struct::graph {op}` must not track `{op}` in any_scope"

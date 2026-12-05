@@ -313,7 +313,7 @@ impl Vm {
     /// [`Self::project_native_compilation_commands`], reused while no command
     /// table, binding, trace, policy or surface change has advanced the epochs
     /// that guard command resolution.
-    fn native_compilation_commands(
+    pub(super) fn native_compilation_commands(
         &self,
         interpreter: tcl_runtime_api::native_compilation::NativeInterpreterIdentity,
     ) -> (

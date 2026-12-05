@@ -22,7 +22,7 @@ use tcl_runtime_api::{CommandBindingIdentity, PackFactStamp, SiteClaim};
 
 use crate::body_identity::fixture_id;
 
-use tcl_compiler::site_claims::*;
+use tcl_binding::site_claims::*;
 use tcl_registry::CommandSpec;
 use tcl_registry::hooks::InlineCodegenHookId;
 
@@ -44,13 +44,22 @@ fn install(registry: &mut CommandRegistry, spec: CommandSpec) {
 
 fn compile(source: &str, registry: &CommandRegistry) -> tcl_bytecode::ModuleAsm {
     let config = tcl_lexer::LexerConfig::default();
-    let ir = tcl_compiler::lowering::lower_script_module_for_bytecode(
-        source, "", registry, config, None, false,
+    let ir = tcl_lowering::lowering::lower_script_module_for_bytecode(
+        source,
+        "",
+        registry.facts(),
+        config,
+        None,
+        false,
     );
-    let cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry_and_config(
-        &ir, false, registry, config,
+    let cfg = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry_and_config(
+        &ir,
+        false,
+        registry.facts(),
+        config,
     );
-    tcl_codegen::codegen::codegen_module(&cfg, &ir, registry).expect("original source namespace")
+    tcl_codegen::codegen::codegen_module(&cfg, &ir, registry.facts())
+        .expect("original source namespace")
 }
 
 fn stamp(registry: &CommandRegistry) -> PackFactStamp {
@@ -81,8 +90,8 @@ fn binding() -> tcl_runtime_api::ProcedureBindingIdentity {
     tcl_runtime_api::ProcedureBindingIdentity::new("vdouble", "::vdouble", "x", "expr {$x * 2}")
 }
 
-fn service_over(registry: CommandRegistry) -> tcl_codegen::compile_service::BytecodeCompileService {
-    tcl_codegen::compile_service::BytecodeCompileService::new(registry)
+fn service_over(registry: CommandRegistry) -> tcl_compile::compile_service::BytecodeCompileService {
+    tcl_compile::compile_service::BytecodeCompileService::new(registry)
 }
 
 fn calls_a_command(function: &tcl_bytecode::FunctionAsm) -> bool {

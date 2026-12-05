@@ -18,16 +18,16 @@
 
 //! End-to-end language semantics: procs, control flow, catch/return/error,
 //! switch, and scoping (`global`/`upvar`/local isolation).
-//! Compiles real Tcl via `tcl-compiler` (dev-dep) and runs it through `tcl-vm`.
+//! Compiles real Tcl via `tcl-unit` (dev-dep) and runs it through `tcl-vm`.
 
 use std::cell::RefCell;
 use std::io::Write;
 use std::rc::Rc;
 
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::cfg_builder::build_cfg_codegen;
-use tcl_compiler::lowering::lower_to_ir;
+use tcl_compile::compile_service::BytecodeCompileService;
+use tcl_lowering::cfg_builder::build_cfg_codegen;
+use tcl_lowering::lowering::lower_to_ir;
 
 #[derive(Clone)]
 struct Capture(Rc<RefCell<Vec<u8>>>);
@@ -46,9 +46,9 @@ fn run(src: &str) -> (bool, String, String) {
     let registry =
         tcl_registry::model::ingress::static_context_for(tcl_vm::test_support::DEFAULT_ENVIRONMENT)
             .commands();
-    let ir = lower_to_ir(src, registry);
+    let ir = lower_to_ir(src, registry.facts());
     let cfg = build_cfg_codegen(&ir, false);
-    let asm = codegen_module(&cfg, &ir, registry).expect("original source namespace");
+    let asm = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
     let buf = Rc::new(RefCell::new(Vec::new()));
     let mut vm = tcl_vm::test_support::native_vm_for(
         tcl_vm::test_support::DEFAULT_ENVIRONMENT,

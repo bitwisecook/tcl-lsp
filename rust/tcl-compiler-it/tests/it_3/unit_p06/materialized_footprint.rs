@@ -16,9 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::sync::Arc;
-use tcl_compiler::analyser::ResolvedAnalysisInput;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compilation_unit::UnitBuildOptions;
+use tcl_model::input::ResolvedAnalysisInput;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::UnitBuildOptions;
 
 mod footprint;
 mod invocation_metadata;
@@ -32,7 +32,7 @@ fn unit(source: &str, context: &Arc<tcl_registry::model::ContextRegistry>) -> Co
     CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -63,18 +63,18 @@ fn logical_original_tokens(
     source: &str,
     context: &Arc<tcl_registry::model::ContextRegistry>,
 ) -> (
-    tcl_compiler::analyser::AnalysisResult,
-    tcl_compiler::ir::CommandTokens,
+    tcl_diagnostics::analyser::AnalysisResult,
+    tcl_binding::command_binding::ir::CommandTokens,
 ) {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let input = ResolvedAnalysisInput::new(profile, profile, Arc::clone(context), config);
     assert!(input.has_logical_source_name_context());
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, "tcl");
     let segments = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         segments.last().expect("actual final original command"),

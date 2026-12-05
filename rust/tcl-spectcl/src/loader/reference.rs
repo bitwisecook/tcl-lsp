@@ -113,7 +113,9 @@ fn derive(command: &mut PackCommand) -> Option<String> {
                 .to_owned(),
         );
     }
-    let (implementation, hook) = match reference_body::derive(spec.name, text) {
+    let (implementation, hook) = match reference_body::derive(spec.name, text, &|name| {
+        tcl_registry::default_registry().get(name)
+    }) {
         Ok(derived) => derived,
         Err(why) => return Some(why.to_string()),
     };

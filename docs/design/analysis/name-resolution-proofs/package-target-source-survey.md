@@ -71,9 +71,9 @@ The general Logical source model never enters script bodies: a command that
 no Logical owner closes takes the ordinary path and makes the model opaque.
 The fixed survey amends that contract for its own interpretation only.
 
-- **Who sets it.** `OriginalPackageIndexSourceSurvey::capture` builds its realm
-  through `OriginalSourceRegistryContext::capture_package_index_survey`, which
-  calls `SourceCommandBindings::analyse_package_index_survey`. That is the only
+- **Who sets it.** `analyser::registry_context::capture_package_index_survey`
+  builds the survey's realm through `Analyser::readonly_package_index_survey_realm`,
+  which calls `SourceCommandBindings::analyse_package_index_survey`. That is the only
   writer of the interpretation's conditional-source-control flag, and it
   declines unless the options carry a positively retained Logical input (no
   Native entry, naming recipe, hosted context or vendor input).

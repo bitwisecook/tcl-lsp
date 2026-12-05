@@ -19,16 +19,16 @@
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::Statement;
-use tcl_compiler::cfg; // p10-parent-use
-use tcl_compiler::cfg::BlockId; // p10-parent-use
-use tcl_compiler::cfg::Terminator;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::ssa::*;
+use tcl_binding::command_binding::cfg; // p10-parent-use
+use tcl_binding::command_binding::cfg::BlockId; // p10-parent-use
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_lowering::ssa::*;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::var_resolve::ResolveContext; // p10-parent-use
+use tcl_binding::var_resolve::ResolveContext; // p10-parent-use
 // p10-parent-use
 use tcl_lexer::Span;
 // p10-parent-use
@@ -36,6 +36,9 @@ use tcl_registry::CommandRegistry; // p10-parent-use
 use tcl_source::words::SourceSite; // p10-parent-use
 use tcl_source::words::WordExpr; // p10-parent-use
 // p10-parent-use
+
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 
 #[test]
 fn invocation_read_projection_keeps_physical_inventory_and_root_alias_reads() {
@@ -50,8 +53,11 @@ fn invocation_read_projection_keeps_physical_inventory_and_root_alias_reads() {
             false,
         ),
     ] {
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-            source, registry, false, "tcl8.6",
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+            source,
+            registry.facts(),
+            false,
+            "tcl8.6",
         );
         let ssa = &unit.top_level.ssa;
         let mut seen = false;
@@ -60,10 +66,11 @@ fn invocation_read_projection_keeps_physical_inventory_and_root_alias_reads() {
                 let Some(tokens) = statement.statement.tokens() else {
                     continue;
                 };
-                for place in
-                    tcl_compiler::place_bridge::invocation_execution_read_places(tokens, registry)
-                {
-                    let Some(key) = tcl_compiler::var_resolve::canonical_binding_value_key(&place)
+                for place in tcl_binding::place_bridge::invocation_execution_read_places(
+                    tokens,
+                    registry.facts(),
+                ) {
+                    let Some(key) = tcl_binding::var_resolve::canonical_binding_value_key(&place)
                     else {
                         continue;
                     };
@@ -90,9 +97,9 @@ fn invocation_read_projection_keeps_physical_inventory_and_root_alias_reads() {
 fn expression_read_requires_original_spelling_as_well_as_extent() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         "proc p {x} {expr {$x + 1}}",
-        registry,
+        registry.facts(),
         false,
         "tcl8.6",
     );
@@ -109,11 +116,12 @@ fn expression_read_requires_original_spelling_as_well_as_extent() {
                 continue;
             };
             for access in tokens
+                .facts
                 .variable_accesses
                 .iter()
                 .filter(|read| read.original_spelling == "$x")
             {
-                let original = tcl_compiler::expr_ast::ExprNode::Var {
+                let original = tcl_expr::ast::ExprNode::Var {
                     text: "$x".into(),
                     name: "x".into(),
                     start: 0,
@@ -121,31 +129,34 @@ fn expression_read_requires_original_spelling_as_well_as_extent() {
                 };
                 let base = Some(access.source.span.start());
                 assert!(
-                    view.read_expression_variable_place(&original, base, registry)
+                    view.read_expression_variable_place(&original, base, registry.facts())
                         .is_some()
                 );
-                let changed = tcl_compiler::expr_ast::ExprNode::Var {
+                let changed = tcl_expr::ast::ExprNode::Var {
                     text: "$z".into(),
                     name: "z".into(),
                     start: 0,
                     end: 1,
                 };
                 assert!(
-                    view.read_expression_variable_place(&changed, base, registry)
+                    view.read_expression_variable_place(&changed, base, registry.facts())
                         .is_none()
                 );
                 assert!(
-                    view.read_expression_representation(&changed, base, None, registry)
+                    view.read_expression_representation(&changed, base, None, registry.facts())
                         .is_none()
                 );
                 assert!(
                     view.read_expression_representation_alternatives(
-                        &changed, base, None, registry
+                        &changed,
+                        base,
+                        None,
+                        registry.facts()
                     )
                     .is_none()
                 );
                 assert!(
-                    view.read_expression_variable_place(&original, None, registry)
+                    view.read_expression_variable_place(&original, None, registry.facts())
                         .is_none()
                 );
                 reached = true;
@@ -159,9 +170,9 @@ fn expression_read_requires_original_spelling_as_well_as_extent() {
 fn potential_missing_read_retains_closed_presence_alternatives() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         "proc p {flag} {if {$flag} {set x 1}; set out $x}",
-        registry,
+        registry.facts(),
         false,
         "tcl8.6",
     );
@@ -178,13 +189,18 @@ fn potential_missing_read_retains_closed_presence_alternatives() {
                 continue;
             };
             for access in tokens
+                .facts
                 .variable_accesses
                 .iter()
                 .filter(|read| read.original_spelling == "$x")
             {
                 assert!(
-                    view.read_contents_presence_alternatives_at(&access.source, "$x", registry)
-                        .is_some_and(SsaReadPresenceAlternatives::may_be_undefined),
+                    view.read_contents_presence_alternatives_at(
+                        &access.source,
+                        "$x",
+                        registry.facts()
+                    )
+                    .is_some_and(SsaReadPresenceAlternatives::may_be_undefined),
                     "source={:?}; residual={:?}; presence={:?}",
                     access.source,
                     access.context_residual(),
@@ -192,10 +208,10 @@ fn potential_missing_read_retains_closed_presence_alternatives() {
                         .context_alternatives()
                         .iter()
                         .map(|context| {
-                            let place = tcl_compiler::var_resolve::resolve_substitution_access(
+                            let place = tcl_binding::var_resolve::resolve_substitution_access(
                                 "$x",
                                 context,
-                                registry,
+                                registry.facts(),
                                 tcl_registry::TraceOperation::Read,
                             );
                             (place.observed, context.contents_presence(&place))
@@ -203,12 +219,12 @@ fn potential_missing_read_retains_closed_presence_alternatives() {
                         .collect::<Vec<_>>()
                 );
                 assert_eq!(
-                    view.read_contents_presence_at(&access.source, "$x", registry),
-                    Some(tcl_compiler::var_resolve::ContentsPresence::Unknown)
+                    view.read_contents_presence_at(&access.source, "$x", registry.facts()),
+                    Some(tcl_binding::var_resolve::ContentsPresence::Unknown)
                 );
                 assert_eq!(
-                    view.read_completion_at(&access.source, "$x", registry),
-                    Some(tcl_compiler::var_resolve::VariableReadCompletion::Unknown)
+                    view.read_completion_at(&access.source, "$x", registry.facts()),
+                    Some(tcl_binding::var_resolve::VariableReadCompletion::Unknown)
                 );
                 assert!(
                     view.read_reference(&access.source, "$x")
@@ -224,7 +240,7 @@ fn potential_missing_read_retains_closed_presence_alternatives() {
             .read_contents_presence_alternatives_at(
                 &SourceSite::source(Span::new(0, 2)),
                 "$x",
-                registry,
+                registry.facts(),
             )
             .is_none()
     );
@@ -232,13 +248,13 @@ fn potential_missing_read_retains_closed_presence_alternatives() {
 
 #[test]
 fn missing_read_completion_does_not_require_a_value_version() {
-    use tcl_compiler::var_resolve::VariableReadCompletion;
+    use tcl_binding::var_resolve::VariableReadCompletion;
     crate::install_surfaces();
 
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         "proc p {known} {set copy $known; set copy $missing}",
-        registry,
+        registry.facts(),
         false,
         "tcl8.6",
     );
@@ -255,9 +271,12 @@ fn missing_read_completion_does_not_require_a_value_version() {
             let Some(tokens) = view.source_tokens() else {
                 continue;
             };
-            for access in &tokens.variable_accesses {
-                let completion =
-                    view.read_completion_at(&access.source, &access.original_spelling, registry);
+            for access in &tokens.facts.variable_accesses {
+                let completion = view.read_completion_at(
+                    &access.source,
+                    &access.original_spelling,
+                    registry.facts(),
+                );
                 match access.original_spelling.as_str() {
                     "$missing" => {
                         assert_eq!(completion, Some(VariableReadCompletion::Error));
@@ -265,9 +284,9 @@ fn missing_read_completion_does_not_require_a_value_version() {
                             view.read_contents_presence_at(
                                 &access.source,
                                 &access.original_spelling,
-                                registry,
+                                registry.facts(),
                             ),
-                            Some(tcl_compiler::var_resolve::ContentsPresence::Undefined)
+                            Some(tcl_binding::var_resolve::ContentsPresence::Undefined)
                         );
                         assert!(
                             view.read_reference(&access.source, &access.original_spelling)
@@ -303,8 +322,11 @@ fn retained_word_read_success_is_separate_from_an_address_or_version() {
     ] {
         let registry = tcl_registry::model::ingress::static_context_for(profile).commands();
         let source = format!("proc p {{}} {{{body}}}");
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-            &source, registry, false, profile,
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+            &source,
+            registry.facts(),
+            false,
+            profile,
         );
         let ssa = &unit
             .procedures
@@ -321,7 +343,7 @@ fn retained_word_read_success_is_separate_from_an_address_or_version() {
                 for word in tokens.words() {
                     if word.sole_variable_substitution().is_some() {
                         assert_eq!(
-                            view.read_word_produces_value(word, registry),
+                            view.read_word_produces_value(word, registry.facts()),
                             expected,
                             "{profile}: {body}"
                         );
@@ -338,9 +360,9 @@ fn retained_word_read_success_is_separate_from_an_address_or_version() {
 fn scalar_read_of_an_array_is_not_a_missing_contents_proof() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         "proc p {} {array set a {k VALUE}; puts $a}",
-        registry,
+        registry.facts(),
         false,
         "tcl8.6",
     );
@@ -357,17 +379,18 @@ fn scalar_read_of_an_array_is_not_a_missing_contents_proof() {
                 continue;
             };
             for access in tokens
+                .facts
                 .variable_accesses
                 .iter()
                 .filter(|read| read.original_spelling == "$a")
             {
                 assert_eq!(
-                    view.read_completion_at(&access.source, "$a", registry),
-                    Some(tcl_compiler::var_resolve::VariableReadCompletion::Error)
+                    view.read_completion_at(&access.source, "$a", registry.facts()),
+                    Some(tcl_binding::var_resolve::VariableReadCompletion::Error)
                 );
                 assert_eq!(
-                    view.read_contents_presence_at(&access.source, "$a", registry),
-                    Some(tcl_compiler::var_resolve::ContentsPresence::Defined)
+                    view.read_contents_presence_at(&access.source, "$a", registry.facts()),
+                    Some(tcl_binding::var_resolve::ContentsPresence::Defined)
                 );
                 assert!(
                     view.read_reference(&access.source, "$a")
@@ -386,9 +409,9 @@ fn caught_missing_catalogue_command_does_not_hide_unknown_fallback_mutations() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.4").commands();
     let source = "set a old\ncatch {lassign {new second} a b} m\nputs $a\n";
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         source,
-        registry,
+        registry.facts(),
         false,
         registry.profile().unwrap(),
     );
@@ -427,9 +450,9 @@ fn caught_error_only_fallback_preserves_the_reaching_cell_contents() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.4").commands();
     let source = "proc unknown {args} {return -code error absent}\nset a old\ncatch {lassign {new second} a b} m\nputs $a\n";
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         source,
-        registry,
+        registry.facts(),
         false,
         registry.profile().unwrap(),
     );
@@ -493,7 +516,7 @@ fn relative_qualified_write_and_absolute_read_share_symbol() {
     entry.namespace_cells.present.insert("::N::R::x".to_owned());
     let ssa = build_ssa_with_context(
         &cfg,
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
         entry,
     );
@@ -516,7 +539,7 @@ fn top_level_global_and_bare_spelling_share_identity_and_keep_display_name() {
     let block = cfg.blocks.get_mut(&cfg.entry).expect("entry");
     block.statements.push(assignment("g"));
     block.terminator = Some(variable_return("::g"));
-    let ssa = build_ssa(&cfg, &registry);
+    let ssa = build_ssa(&cfg, registry.facts());
     let symbol = ssa.var_symbol("g").expect("source name");
     assert_eq!(Some(symbol), ssa.var_symbol("::g"));
     assert_eq!(ssa.var_name(symbol), "g");
@@ -527,8 +550,11 @@ fn incoming_slot_projection_keeps_distinct_call_activations() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "proc p {n} {return [expr {$n + 0}]}; p 20; p 21";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let ssa = &unit
         .procedures
@@ -541,7 +567,9 @@ fn incoming_slot_projection_keeps_distinct_call_activations() {
     for (&block, data) in &ssa.blocks {
         for index in (0..data.statements.len()).chain(std::iter::once(usize::MAX)) {
             let view = SsaSourceView::at_statement(ssa, block, index);
-            if let Some(proof) = view.read_expression_incoming_slot(&node, base, "n", registry) {
+            if let Some(proof) =
+                view.read_expression_incoming_slot(&node, base, "n", registry.facts())
+            {
                 proofs.push(proof);
             }
         }
@@ -562,8 +590,11 @@ fn terminator_read_consensus_declines_retargeted_source_spelling() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "proc p {} {set x OLD; set y NEW; upvar 0 x a; return \"$a[upvar 0 y a]$a\"}; p";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let ssa = &unit
         .procedures
@@ -577,6 +608,7 @@ fn terminator_read_consensus_declines_retargeted_source_spelling() {
             continue;
         };
         let reads: Vec<_> = tokens
+            .facts
             .variable_accesses
             .iter()
             .filter(|access| access.original_spelling == "$a")
@@ -597,9 +629,9 @@ fn terminator_read_consensus_declines_retargeted_source_spelling() {
 fn reaching_binding_resolves_contents_at_a_goto_without_inventing_a_read() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.1").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "proc a {} {set j 0; for {set k 5} {$k > 0} {incr k -1} {incr j}}",
-        registry,
+        registry.facts(),
         false,
         registry.profile().unwrap(),
     );
@@ -607,23 +639,23 @@ fn reaching_binding_resolves_contents_at_a_goto_without_inventing_a_read() {
     let node = function.cfg.loop_nodes.values().next().unwrap();
     let view = SsaSourceView::at_terminator(&function.ssa, node.entry_block);
     assert!(view.source_symbols().next().is_none());
-    let reaching = view.reaching_binding("j", registry).unwrap();
+    let reaching = view.reaching_binding("j", registry.facts()).unwrap();
     let version = reaching.version.expect("the literal store is represented");
     assert_eq!(
         function.sccp.values.get(&(reaching.symbol, version)),
-        Some(&tcl_compiler::analyses::LatticeValue::Const(
-            tcl_compiler::analyses::ConstValue::int(0)
+        Some(&tcl_values::lattice::LatticeValue::Const(
+            tcl_values::lattice::ConstValue::int(0)
         )),
     );
-    assert!(view.reaching_binding("missing", registry).is_none());
+    assert!(view.reaching_binding("missing", registry.facts()).is_none());
     assert!(
         SsaSourceView::unpositioned(&function.ssa)
-            .reaching_binding("j", registry)
+            .reaching_binding("j", registry.facts())
             .is_none()
     );
     assert!(
         SsaSourceView::at_terminator(&function.ssa, BlockId(u32::MAX))
-            .reaching_binding("j", registry)
+            .reaching_binding("j", registry.facts())
             .is_none()
     );
 }
@@ -632,9 +664,9 @@ fn reaching_binding_resolves_contents_at_a_goto_without_inventing_a_read() {
 fn reaching_binding_declines_contents_after_an_unrepresented_mutation() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.1").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "proc a {cmd} {set x OLD; $cmd}",
-        registry,
+        registry.facts(),
         false,
         registry.profile().unwrap(),
     );
@@ -658,7 +690,7 @@ fn reaching_binding_declines_contents_after_an_unrepresented_mutation() {
         .0;
     let view = SsaSourceView::at_terminator(&function.ssa, *block);
     assert!(
-        view.reaching_binding("x", registry)
+        view.reaching_binding("x", registry.facts())
             .is_none_or(|reaching| reaching.version.is_none()),
         "unknown contents cannot borrow the prior store",
     );
@@ -668,9 +700,9 @@ fn reaching_binding_declines_contents_after_an_unrepresented_mutation() {
 fn name_only_read_projection_requires_reached_consensus() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         "proc p {} {set x OLD; puts \"$x$x\"}; p",
-        registry,
+        registry.facts(),
         false,
         "tcl8.6",
     );
@@ -703,9 +735,9 @@ fn name_only_read_projection_requires_reached_consensus() {
 fn word_read_requires_original_spelling_as_well_as_site() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         "set constructor list; set x [$constructor a b]; set out $x",
-        registry,
+        registry.facts(),
         false,
         "tcl8.6",
     );
@@ -722,10 +754,10 @@ fn word_read_requires_original_spelling_as_well_as_site() {
                     .is_some_and(|(spelling, _)| spelling == "$x")
             }) {
                 assert!(view.read_word(original).is_some());
-                assert!(view.read_word_produces_value(original, registry));
-                assert!(view.read_word_place(original, registry).is_some());
+                assert!(view.read_word_produces_value(original, registry.facts()));
+                assert!(view.read_word_place(original, registry.facts()).is_some());
                 assert_eq!(
-                    view.read_word_representation(original, registry),
+                    view.read_word_representation(original, registry.facts()),
                     Some(tcl_syntax::value::ValueRepresentation::List)
                 );
                 let (_, source) = original.sole_variable_substitution().unwrap();
@@ -734,12 +766,18 @@ fn word_read_requires_original_spelling_as_well_as_site() {
                     source: source.clone(),
                 };
                 assert!(view.read_word(&changed).is_none());
-                assert!(!view.read_word_produces_value(&changed, registry));
-                assert!(view.read_word_place(&changed, registry).is_none());
-                assert!(view.read_word_contents(&changed, registry).is_none());
-                assert!(view.read_word_representation(&changed, registry).is_none());
+                assert!(!view.read_word_produces_value(&changed, registry.facts()));
+                assert!(view.read_word_place(&changed, registry.facts()).is_none());
                 assert!(
-                    view.read_word_representation_alternatives(&changed, registry)
+                    view.read_word_contents(&changed, registry.facts())
+                        .is_none()
+                );
+                assert!(
+                    view.read_word_representation(&changed, registry.facts())
+                        .is_none()
+                );
+                assert!(
+                    view.read_word_representation_alternatives(&changed, registry.facts())
                         .is_none()
                 );
                 reached = true;
@@ -754,7 +792,8 @@ fn computed_value_store_keeps_its_exact_following_read_origin() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "proc f {} {\n set b [binary format a* hello]\n set u [string toupper $b]\n}";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(source, registry, false);
+    let unit =
+        tcl_unit::compilation_unit::CompilationUnit::build_for(source, registry.facts(), false);
     let function = unit.function("::f").unwrap();
     let mut checked = 0;
     for (&block, body) in &function.ssa.blocks {
@@ -763,7 +802,7 @@ fn computed_value_store_keeps_its_exact_following_read_origin() {
             let Some(tokens) = view.source_tokens() else {
                 continue;
             };
-            for access in &tokens.variable_accesses {
+            for access in &tokens.facts.variable_accesses {
                 if access.original_spelling != "$b" && access.original_spelling != "${b}" {
                     continue;
                 }
@@ -786,8 +825,11 @@ fn scalar_alias_write_after_unset_reaches_both_spellings() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
     let source = "proc p {} {set x OLD; upvar 0 x y; unset x; set y NEW; puts $x; puts $y}; p";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl9.0",
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        "tcl9.0",
     );
     let ssa = &unit
         .procedures
@@ -838,8 +880,11 @@ fn exact_reads_keep_alias_retargeting_within_one_word_separate() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "proc p {} {set x OLD; set y NEW; upvar 0 x a; puts \"$a[upvar 0 y a]$a\"}; p";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let ssa = &unit
         .procedures
@@ -854,6 +899,7 @@ fn exact_reads_keep_alias_retargeting_within_one_word_separate() {
                 continue;
             };
             let reads: Vec<_> = tokens
+                .facts
                 .variable_accesses
                 .iter()
                 .filter(|access| access.original_spelling == "$a")
@@ -880,8 +926,11 @@ fn incoming_slot_projection_rejects_a_formal_rebound_to_global_storage() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "set n 100; proc p {n} {unset n; global n; return [expr {$n + 0}]}; p 20; p 21";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let ssa = &unit
         .procedures
@@ -895,10 +944,10 @@ fn incoming_slot_projection_rejects_a_formal_rebound_to_global_storage() {
         for index in (0..data.statements.len()).chain(std::iter::once(usize::MAX)) {
             let view = SsaSourceView::at_statement(ssa, block, index);
             reached |= view
-                .read_expression_variable_place(&node, base, registry)
+                .read_expression_variable_place(&node, base, registry.facts())
                 .is_some();
             assert!(
-                view.read_expression_incoming_slot(&node, base, "n", registry)
+                view.read_expression_incoming_slot(&node, base, "n", registry.facts())
                     .is_none()
             );
         }
@@ -910,7 +959,7 @@ fn incoming_slot_projection_rejects_a_formal_rebound_to_global_storage() {
 }
 
 fn iteration_read_summary(
-    function: &tcl_compiler::compilation_unit::FunctionUnit,
+    function: &tcl_unit::compilation_unit::FunctionUnit,
     _registry: &CommandRegistry,
 ) -> String {
     let mut original = Vec::new();
@@ -921,6 +970,7 @@ fn iteration_read_summary(
                 continue;
             };
             for access in tokens
+                .facts
                 .variable_accesses
                 .iter()
                 .filter(|access| access.original_spelling == "$l")
@@ -948,8 +998,11 @@ fn entered_iteration_store_provides_the_body_read_version() {
     // The stock outer List closes iteration callbacks without normalising
     // its unknown element before the retained original body read.
     let source = "proc p {item} {set l [list $item]; foreach x $l {set y [expr {$x + 1}]}}";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let ssa = &unit
         .procedures
@@ -968,7 +1021,7 @@ fn entered_iteration_store_provides_the_body_read_version() {
                 block,
                 index,
                 tokens.argv_texts.first().cloned(),
-                tokens.source_binding.as_ref().map(|binding| {
+                tokens.source_binding().map(|binding| {
                     (
                         binding.unknown,
                         binding.may_be_absent,
@@ -980,7 +1033,7 @@ fn entered_iteration_store_provides_the_body_read_version() {
                     )
                 }),
                 tokens
-                    .nested_bindings
+                    .nested_bindings()
                     .iter()
                     .map(|(site, binding)| {
                         (
@@ -997,12 +1050,14 @@ fn entered_iteration_store_provides_the_body_read_version() {
                     })
                     .collect::<Vec<_>>(),
                 tokens
+                    .facts
                     .variable_accesses
                     .iter()
                     .map(|access| (&access.source, &access.original_spelling))
                     .collect::<Vec<_>>(),
             ));
             for access in tokens
+                .facts
                 .variable_accesses
                 .iter()
                 .filter(|access| matches!(access.original_spelling.as_str(), "$x" | "${x}"))
@@ -1027,8 +1082,11 @@ fn iteration_input_reference_keeps_preloop_version_when_body_mutates_list() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "proc p {} {set l BEFORE; foreach x $l {set l AFTER}; return $x}; p";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let function = unit
         .procedures
@@ -1040,7 +1098,7 @@ fn iteration_input_reference_keeps_preloop_version_when_body_mutates_list() {
             if statement.statement.tokens().is_none_or(|tokens| {
                 !matches!(
                     tokens.synthetic,
-                    Some(tcl_compiler::ir::SyntheticMarker::IterationBindings(_))
+                    Some(tcl_binding::command_binding::ir::SyntheticMarker::IterationBindings(_))
                 )
             }) {
                 continue;
@@ -1051,7 +1109,7 @@ fn iteration_input_reference_keeps_preloop_version_when_body_mutates_list() {
             let view = SsaSourceView::at_statement(&function.ssa, block, index);
             cached.push(view.read_word(&input.words()[1]).unwrap_or_else(|| {
                     let accesses: Vec<_> = input
-                        .variable_accesses
+                        .facts.variable_accesses
                         .iter()
                         .map(|access| {
                             (
@@ -1084,7 +1142,7 @@ fn iteration_input_reference_keeps_preloop_version_when_body_mutates_list() {
                     .as_ref()
                     .unwrap()
                     .source_reads_at(block, usize::MAX),
-                [] as [tcl_compiler::command_binding::SourceVariableAccess; 0]
+                [] as [tcl_binding::command_binding::SourceVariableAccess; 0]
             );
         }
     }
@@ -1113,8 +1171,11 @@ fn nested_contents_store_does_not_borrow_an_earlier_ssa_version() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "proc p {} {set x OLD; puts \"$x[set x NEW]$x\"}; p";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-        source, registry, false, "tcl8.6",
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+        source,
+        registry.facts(),
+        false,
+        "tcl8.6",
     );
     let ssa = &unit
         .procedures
@@ -1129,6 +1190,7 @@ fn nested_contents_store_does_not_borrow_an_earlier_ssa_version() {
                 continue;
             };
             let reads: Vec<_> = tokens
+                .facts
                 .variable_accesses
                 .iter()
                 .filter(|access| access.original_spelling == "$x")
@@ -1150,9 +1212,9 @@ fn nested_contents_store_does_not_borrow_an_earlier_ssa_version() {
 fn computed_command_head_keeps_its_captured_read_inside_dictionary_iteration() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc demo {} {\n    set x set\n    set d [dict create a true b false c true]\n    dict for {key value} $d {\n        if {$value} {\n            $x a $key\n        }\n    }\n}\n",
-        registry,
+        registry.facts(),
         false,
     );
     let ssa = &unit.function("::demo").unwrap().ssa;
@@ -1167,12 +1229,14 @@ fn computed_command_head_keeps_its_captured_read_inside_dictionary_iteration() {
             inventory.push((
                 tokens.words().first().map(WordExpr::legacy_text),
                 tokens
+                    .facts
                     .variable_accesses
                     .iter()
                     .map(|access| access.original_spelling.clone())
                     .collect::<Vec<_>>(),
             ));
             for access in tokens
+                .facts
                 .variable_accesses
                 .iter()
                 .filter(|access| matches!(access.original_spelling.as_str(), "$x" | "${x}"))

@@ -16,30 +16,30 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_transition_advice/logical_body.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_transition_advice/logical_body.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
-use tcl_compiler::registry_invocation::source_structure::source_registry_words;
+use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
+use tcl_binding::registry_invocation::source_structure::source_registry_words;
 
-fn analyse_source(source: &str) -> tcl_compiler::analyser::AnalysisResult {
+fn analyse_source(source: &str) -> tcl_diagnostics::analyser::AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::context_for_profile(profile),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name)
 }
 
 fn words_at(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     fragment: &str,
-) -> Option<tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords> {
+) -> Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords> {
     let offset = source.find(fragment)?;
     let config = analysis.body_lexer_config?;
     let segment = tcl_source::segment::segment_commands_with_offset_and_config(
@@ -137,7 +137,7 @@ fn logical_selected_frame_children_keep_root_current_and_unknown_source_owners_d
         );
         assert_ne!(
             words.source_script_bodies(input.borrowed_context_registry()),
-            [] as [tcl_compiler::registry_invocation::OriginalSourceScriptBody; 0]
+            [] as [tcl_binding::registry_invocation::OriginalSourceScriptBody; 0]
         );
         assert!(words_at(source, &analysis, "puts $x").is_some());
         assert!(!words.operands_preserve_source_lookup());
@@ -260,7 +260,7 @@ fn logical_deferred_source_lookup_keeps_scalar_effects_and_binding_barriers_sepa
         assert_eq!(advice.logical_source_input(), Some(input));
         assert!(advice.original_head().native_input().is_none());
         assert!(advice.obligations().contains(
-            &tcl_compiler::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability
+            &tcl_binding::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability
         ));
         assert!(advice.logical_source_body().unwrap().matches_source(
             &tcl_lexer::SourceImage::document(source),
@@ -274,7 +274,7 @@ fn logical_deferred_source_lookup_keeps_scalar_effects_and_binding_barriers_sepa
         );
         assert_ne!(
             words.source_script_bodies(input.borrowed_context_registry()),
-            [] as [tcl_compiler::registry_invocation::OriginalSourceScriptBody; 0]
+            [] as [tcl_binding::registry_invocation::OriginalSourceScriptBody; 0]
         );
         assert!(!words.operands_preserve_source_lookup());
         assert!(words_at(&format!("{source} "), &analysis, fragment).is_none());
@@ -320,7 +320,7 @@ fn logical_deferred_source_body_retains_nested_schema_and_parent_geometry() {
         assert_eq!(advice.logical_source_input(), Some(input));
         assert!(advice.original_head().native_input().is_none());
         assert!(advice.obligations().contains(
-            &tcl_compiler::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability
+            &tcl_binding::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability
         ));
         let body = advice.logical_source_body().unwrap();
         assert!(body.matches_source(
@@ -368,7 +368,7 @@ fn logical_deferred_source_body_keeps_mutations_and_cooked_geometry_separate() {
                 .unwrap()
                 .context_registry()
         ),
-        [] as [tcl_compiler::registry_invocation::OriginalSourceScriptBody; 0]
+        [] as [tcl_binding::registry_invocation::OriginalSourceScriptBody; 0]
     );
     assert!(words_at(cooked, &cooked_analysis, r"puts\u0020inner").is_none());
     for source in [
@@ -398,7 +398,7 @@ fn logical_deferred_substitutions_keep_original_body_and_evaluation_order() {
         assert_eq!(advice.logical_source_input(), Some(input));
         assert!(advice.original_head().native_input().is_none());
         assert!(advice.obligations().contains(
-            &tcl_compiler::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability
+            &tcl_binding::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability
         ));
         let body = advice.logical_source_body().unwrap();
         assert!(body.matches_source(
@@ -441,7 +441,7 @@ fn logical_deferred_substitutions_withdraw_missing_and_changed_owners() {
     let context = std::sync::Arc::new(
         tcl_registry::model::ingress::context_for_profile(profile).with_command_store(commands),
     );
-    foreign.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,
@@ -485,13 +485,13 @@ fn logical_unicode_body_children_keep_exact_original_source_geometry() {
     });
     assert!(words_at(source, &changed, "string index café 99").is_none());
     assert!(words_at(&format!("{source} "), &baseline, "string index café 99").is_none());
-    let native = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let native = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     if let Some(words) = words_at(source, &native, "string index café 99")
         && let OriginalRegistrySource::SourceTransitions(advice) = words.source()
     {
         assert!(advice.logical_source_input().is_none());
         assert!(!advice.obligations().contains(
-            &tcl_compiler::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability
+            &tcl_binding::command_binding::SourceCommandTransitionObligation::DeferredLogicalBodyApplicability
         ));
     }
 }
@@ -549,7 +549,7 @@ fn logical_lambda_children_use_their_own_scope_and_keep_outer_unknown_effects() 
         assert!(advice.original_head().native_input().is_none());
         let mut foreign_config = input.lexer_config();
         foreign_config.strict_quoting = !foreign_config.strict_quoting;
-        let _foreign = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let _foreign = tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             input.context_registry(),
@@ -568,7 +568,7 @@ fn logical_lambda_children_use_their_own_scope_and_keep_outer_unknown_effects() 
         assert_eq!(write.symbol(), read.symbol());
         assert!(matches!(
             read.symbol().slot(),
-            tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSlot::Local { .. }
+            tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot::Local { .. }
         ));
         assert!(!analysis.original_variable_rename_is_complete(read.symbol()));
     }
@@ -660,14 +660,14 @@ fn uncertain_logical_parent_keeps_possible_body_syntax_without_caller_or_handler
         tcl_registry::model::ingress::context_for_profile(profile)
             .with_command_store(registry.snapshot().shared_registry()),
     );
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
     let source = "namespace eval N {proc p {} {unknown; uplevel 1 {puts $::Target::x}}}";
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, "presentation");
     let words = words_at(source, &analysis, "uplevel 1 {puts $::Target::x}").unwrap();

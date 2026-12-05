@@ -31,7 +31,8 @@ use super::*;
 /// Tcl).
 #[test]
 fn expression_assembly_follows_the_word_kinds() {
-    use tcl_registry::value_transfer::builtins::{BPF_EXPR, EXPR, ExpressionSource};
+    use tcl_dialect_tcl::value_transfer::builtins::EXPR;
+    use tcl_registry::value_transfer::builtins::{BPF_EXPR, ExpressionSource};
     crate::install_surfaces();
     let dynamic = |text| OperandView {
         text,
@@ -549,8 +550,14 @@ fn the_resolver_projects_the_declaration_state() {
 /// the cells live, and none has a route.
 #[test]
 fn the_binders_state_their_scope_alias_plan() {
-    use tcl_registry::value_transfer::scope_alias::{GLOBAL, MY_VARIABLE, SHAREDVAR, VARIABLE};
+    use tcl_dialect_tcl::value_transfer::scope_alias::{GLOBAL, MY_VARIABLE, VARIABLE};
+    use tcl_registry::value_transfer::scope_alias::ScopeAliasSemantics;
     use tcl_registry::value_transfer::{AliasFrame, ScopeAliasPlan};
+    // iRules' `sharedvar` declaration, spelled as its surface declares it.
+    const SHAREDVAR: ScopeAliasSemantics = ScopeAliasSemantics {
+        frame: AliasFrame::Connection,
+        identity: "scope-alias:connection",
+    };
     crate::install_surfaces();
     for (semantics, frame) in [
         (&GLOBAL, AliasFrame::Global),
@@ -633,7 +640,11 @@ fn a_binder_names_its_frame_and_its_level() {
             &["a", "b", "c", "d"][..],
         ),
     ] {
-        assert_eq!(upvar.resolve_in(args, registry), (level, pairs), "{args:?}");
+        assert_eq!(
+            upvar.resolve_in(args, registry.facts()),
+            (level, pairs),
+            "{args:?}"
+        );
     }
 }
 
@@ -645,7 +656,7 @@ fn a_binder_names_its_frame_and_its_level() {
 /// and the result is an unknown boolean.
 #[test]
 fn info_default_writes_the_default_the_analysis_proves() {
-    use tcl_registry::value_transfer::scope_alias::INFO_DEFAULT;
+    use tcl_dialect_tcl::value_transfer::scope_alias::INFO_DEFAULT;
     crate::install_surfaces();
     let inputs = |defaults: &[((&str, &str), ParameterDefault)]| {
         let mut inputs = TestInputs::new(

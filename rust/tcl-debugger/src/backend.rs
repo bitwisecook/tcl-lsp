@@ -33,7 +33,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_vm::{CompileService, DebugAction, DebugSnapshot, Vm};
 
 use crate::controller::DebugController;
@@ -418,7 +418,7 @@ mod tests {
     /// Asserts only that `launch` returns rather than aborting the process:
     /// 400 levels is also past `MAX_LOWER_DEPTH` (256), so lowering's own
     /// depth-cap barrier legitimately empties the debug trace past that
-    /// point (a separate, already-tested concern in `tcl_compiler::lowering`)
+    /// point (a separate, already-tested concern in `tcl_lowering::lowering`)
     /// — this test is specifically about surviving, not about what gets
     /// traced past the cap.
     #[test]

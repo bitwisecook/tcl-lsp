@@ -1064,7 +1064,7 @@ impl crate::expr::ExprCtx for InterpExprCtx<'_> {
     fn f5_string_predicate_provider(
         &self,
     ) -> Option<tcl_syntax::expr::operators::AuthoredF5StringPredicateProvider> {
-        tcl_registry::native_expression_program::authored_f5_string_predicate_provider(
+        tcl_native_model::native_expression_program::authored_f5_string_predicate_provider(
             self.interp.expression_evaluation_policy().as_ref(),
         )
     }
@@ -1174,7 +1174,7 @@ impl crate::expr::ExprCtx for InterpExprCtx<'_> {
         name: &str,
         args: &[crate::obj::Owned],
     ) -> Result<crate::obj::Owned, crate::expr_error::ExprError> {
-        tcl_registry::native_expression_program::expression_function_dispatch(
+        tcl_native_model::native_expression_program::expression_function_dispatch(
             self.interp.expression_evaluation_policy().as_ref(),
             self.interp.native_invocation_dialect(),
         )

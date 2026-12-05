@@ -23,7 +23,7 @@
 
 use std::collections::HashSet;
 use tcl_lexer::Span;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
 fn category_for_kinds(kinds: &[&str]) -> IrulesObjectReferenceCategory {
     let tables = crate::tables();
@@ -115,7 +115,7 @@ fn source_object_references(
         else {
             continue;
         };
-        if let tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource::Vendor(
+        if let tcl_binding::registry_invocation::source_structure::OriginalRegistrySource::Vendor(
             metadata,
         ) = command.words().source()
             && metadata
@@ -146,7 +146,7 @@ fn source_object_references(
                 words,
                 |schema, origins| {
                     crate::original_source_object_operands(schema, rule_module).iter().map(|operand| {
-                        let tcl_compiler::registry_invocation::NominalAliasSourceOperandOrigin::InvocationArgument(argument) = origins.get(operand.argument())? else {
+                        let tcl_binding::registry_invocation::NominalAliasSourceOperandOrigin::InvocationArgument(argument) = origins.get(operand.argument())? else {
                             return None;
                         };
                         original_projection(*argument, operand.kinds(), operand.attachment())
@@ -168,7 +168,7 @@ fn source_object_references(
                 .checked_add(1)
                 .and_then(|index| words.origins().get(index));
             let value = match origin {
-                Some(tcl_compiler::registry_invocation::InvocationWordOrigin::Written(_)) => words
+                Some(tcl_binding::registry_invocation::InvocationWordOrigin::Written(_)) => words
                     .original_argument_word(ordinal)
                     .and_then(tcl_syntax::word_rules::original_static_word_unicode_value)
                     .or_else(|| {
@@ -183,7 +183,7 @@ fn source_object_references(
                                 .to_vec(),
                         )
                     }),
-                Some(tcl_compiler::registry_invocation::InvocationWordOrigin::BindingPrefix(_)) => {
+                Some(tcl_binding::registry_invocation::InvocationWordOrigin::BindingPrefix(_)) => {
                     words
                         .arguments()
                         .get(ordinal)
@@ -198,7 +198,17 @@ fn source_object_references(
             else {
                 continue;
             };
-            let Some(range) = command.words().operands().get(ordinal).and_then(Option::as_ref).map(tcl_compiler::registry_invocation::source_structure::OriginalOperandSource::span) else { continue; };
+            let Some(range) = command
+                .words()
+                .operands()
+                .get(ordinal)
+                .and_then(Option::as_ref)
+                .map(
+                    tcl_binding::registry_invocation::source_structure::OriginalOperandSource::span,
+                )
+            else {
+                continue;
+            };
             let label = command.words().command().to_owned();
             out.push(IrulesObjectReference {
                 name,
@@ -220,7 +230,7 @@ fn source_object_references(
 
 /// Source-name ranges for presentation; no runtime object lookup is performed.
 #[must_use]
-pub fn object_ref_spans(source: &str, registry: &CommandRegistry) -> Vec<Span> {
+pub fn object_ref_spans(source: &str, registry: FactView<'_>) -> Vec<Span> {
     let mut spans = extract_irules_object_references(source, None, registry)
         .into_iter()
         .map(|reference| reference.range)
@@ -235,7 +245,7 @@ pub fn object_ref_spans(source: &str, registry: &CommandRegistry) -> Vec<Span> {
 pub fn extract_irules_object_references(
     source: &str,
     rule_module: Option<&str>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<IrulesObjectReference> {
     crate::OriginalIrulesSourceContext::capture(source, registry).map_or_else(Vec::new, |context| {
         source_object_references(source, &context, rule_module, OperandValues::Propagated)
@@ -248,7 +258,7 @@ pub fn extract_irules_event_object_references(
     source: &str,
     event: &str,
     rule_module: Option<&str>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<IrulesObjectReference> {
     let Some(context) = crate::OriginalIrulesSourceContext::capture(source, registry) else {
         return Vec::new();
@@ -275,7 +285,7 @@ pub fn extract_irules_event_object_references(
 pub fn extract_irules_object_references_in_closure(
     source: &str,
     rule_module: Option<&str>,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     executable: &[crate::IrulesExecutableCommand],
 ) -> Vec<IrulesObjectReference> {
     let Some(context) = crate::OriginalIrulesSourceContext::capture(source, registry) else {

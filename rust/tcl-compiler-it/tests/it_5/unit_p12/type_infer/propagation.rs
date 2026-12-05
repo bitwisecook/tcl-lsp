@@ -19,14 +19,14 @@
 //! The solver over hand-built SSA: constants, phi joins, folded-type refinement and parameters.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
 fn empty_sccp(f: &Function, blocks: &[&str]) -> SccpResult {
     SccpResult {
         required_math_invocations: Vec::new(),
         required_expression_preparations: Vec::new(),
         explanations: Vec::new(),
-        route_tally: tcl_compiler::value_transfer::RouteTally::default(),
+        route_tally: tcl_analysis::value_transfer::RouteTally::default(),
         folded_types: HashMap::new(),
         preserved: HashMap::new(),
         raised: HashSet::default(),
@@ -43,7 +43,7 @@ fn empty_sccp(f: &Function, blocks: &[&str]) -> SccpResult {
         existence_guards: Vec::new(),
         loop_enumerations: Vec::new(),
         reads_module: false,
-        completion: tcl_compiler::sccp::RunCompletion::default(),
+        completion: tcl_analysis::sccp::RunCompletion::default(),
         values: HashMap::new(),
         executable_blocks: blocks
             .iter()
@@ -105,10 +105,10 @@ fn integer_literal_infers_int() {
         &f,
         &ssa,
         &sccp,
-        &registry(),
+        registry().facts(),
         &HashSet::new(),
         &HashSet::new(),
-        tcl_compiler::compilation_unit::ModuleTraceFacts::none(),
+        tcl_analysis::trace_facts::ModuleTraceFacts::none(),
     );
     assert_eq!(types.get(&(x, 1)), Some(&TypeLattice::of(TclType::Int)));
 }
@@ -122,10 +122,11 @@ fn phi_joins_types_from_executable_preds() {
     let entry = cfg.entry;
     let exit = cfg.intern_block("exit");
     cfg.blocks.insert(exit, Block::new("exit"));
-    cfg.blocks.get_mut(&entry).unwrap().terminator = Some(tcl_compiler::cfg::Terminator::Goto {
-        target: exit,
-        span: None,
-    });
+    cfg.blocks.get_mut(&entry).unwrap().terminator =
+        Some(tcl_binding::command_binding::cfg::Terminator::Goto {
+            target: exit,
+            span: None,
+        });
 
     let mut ssa = SsaFunction::trivial("::top", entry, cfg.block_names().to_vec());
     let x = ssa.intern_var("x");
@@ -163,10 +164,10 @@ fn phi_joins_types_from_executable_preds() {
         &cfg,
         &ssa,
         &sccp,
-        &registry(),
+        registry().facts(),
         &HashSet::new(),
         &HashSet::new(),
-        tcl_compiler::compilation_unit::ModuleTraceFacts::none(),
+        tcl_analysis::trace_facts::ModuleTraceFacts::none(),
     );
     // x@1 (entry) should be Int.
     assert_eq!(types.get(&(x, 1)), Some(&TypeLattice::of(TclType::Int)));
@@ -176,7 +177,7 @@ fn phi_joins_types_from_executable_preds() {
 
 #[test]
 fn conditionally_assigned_param_merges_to_overdefined() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     // A parameter assigned in only one arm must NOT be
     // typed from that arm alone. The merge phi joins the live-in
@@ -184,7 +185,7 @@ fn conditionally_assigned_param_merges_to_overdefined() {
     // so the merged type is OVERDEFINED — never Known Int.
     let cu = CompilationUnit::build_for(
         "proc ::p {c x} { if {$c} { set x 5 }\n return $x }",
-        &registry(),
+        registry().facts(),
         false,
     );
     let fu = cu.function("::p").unwrap();
@@ -218,7 +219,7 @@ fn conditionally_assigned_param_merges_to_overdefined() {
 
 #[test]
 fn unconditionally_assigned_param_still_typed() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     // (FP guard): an *unconditionally* reassigned local is
     // still typed from its definition — the version-0 join only applies
@@ -226,7 +227,7 @@ fn unconditionally_assigned_param_still_typed() {
     // path, so its post-assignment type stays Known Int.
     let cu = CompilationUnit::build_for(
         "proc ::q {c} { set y 5\n if {$c} { set y 7 } else { set y 9 }\n return $y }",
-        &registry(),
+        registry().facts(),
         false,
     );
     let fu = cu.function("::q").unwrap();

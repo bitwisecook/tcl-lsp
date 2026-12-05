@@ -106,43 +106,7 @@ fn is_uri_legal(b: u8) -> bool {
         )
 }
 
-/// The canonical string form of `raw`: percent-escape hex pinned upper-case and
-/// a Windows drive letter pinned lower-case.
-///
-/// Idempotent, and a byte-for-byte no-op on a URI that is already canonical —
-/// which every URI VS Code sends is. Purely syntactic: it never touches the
-/// file system and never decodes an escape, so it cannot turn one path into
-/// another.
-#[must_use]
-pub fn canonical_uri_string(raw: &str) -> Cow<'_, str> {
-    let bytes = raw.as_bytes();
-    let needs_hex_fix = bytes.iter().enumerate().any(|(i, &b)| {
-        b == b'%'
-            && matches!(bytes.get(i + 1..i + 3), Some(h) if h.iter().any(u8::is_ascii_lowercase))
-    });
-    let drive = drive_letter_offset(raw);
-    let needs_drive_fix = drive.is_some_and(|i| bytes[i].is_ascii_uppercase());
-    if !needs_hex_fix && !needs_drive_fix {
-        return Cow::Borrowed(raw);
-    }
-    let mut out: Vec<u8> = bytes.to_vec();
-    if needs_hex_fix {
-        let mut i = 0;
-        while i + 2 < out.len() {
-            if out[i] == b'%' && out[i + 1].is_ascii_hexdigit() && out[i + 2].is_ascii_hexdigit() {
-                out[i + 1] = out[i + 1].to_ascii_uppercase();
-                out[i + 2] = out[i + 2].to_ascii_uppercase();
-                i += 3;
-            } else {
-                i += 1;
-            }
-        }
-    }
-    if let Some(i) = drive {
-        out[i] = out[i].to_ascii_lowercase();
-    }
-    Cow::Owned(String::from_utf8(out).unwrap_or_else(|_| raw.to_owned()))
-}
+pub use tcl_lsp_documents::path_admission::canonical_uri_string;
 
 /// Apply the product's VS Code authority spelling to a constructed file URI.
 /// Also accepts legacy `ls_types::Uri::from_file_path` Windows shapes.
@@ -199,28 +163,6 @@ pub(crate) fn repair_file_uri_from_path(raw: &str, windows: bool) -> Option<Stri
     }
 }
 
-/// Byte offset of the Windows drive letter in `raw`, when its path starts with
-/// one — `file:///C:/…` or `file:///C%3A/…`.
-///
-/// Only for a `file:` URI with an empty authority, which is the only shape
-/// either `URI.file()` or `Uri::from_file_path` produces for a Windows path.
-fn drive_letter_offset(raw: &str) -> Option<usize> {
-    const PREFIX: &str = "file:///";
-    let rest = raw.strip_prefix(PREFIX)?;
-    let letter = rest.as_bytes().first().copied()?;
-    if !letter.is_ascii_alphabetic() {
-        return None;
-    }
-    let tail = rest.get(1..)?;
-    // `C:/…`, `C:` at the very end, `C%3A/…`, or `C%3a` — a colon written
-    // either way, and with or without a trailing path.
-    let colon = tail == ":"
-        || tail.starts_with(":/")
-        || tail.eq_ignore_ascii_case("%3a")
-        || tail.len() > 3 && tail[..3].eq_ignore_ascii_case("%3a") && tail.as_bytes()[3] == b'/';
-    colon.then_some(PREFIX.len())
-}
-
 /// Percent-encode the characters a client left raw, so a URI string that does
 /// not parse has a chance of parsing.
 ///
@@ -270,9 +212,12 @@ pub fn repair_uri_string(raw: &str) -> Option<String> {
 #[cfg(test)]
 #[must_use]
 pub fn rooted_file_uri(path: &std::path::Path) -> Option<Uri> {
-    tcl_lsp_core::file_uri::from_path(path, tcl_lsp_core::file_uri::FileUriEscaping::Unreserved)?
-        .parse()
-        .ok()
+    tcl_source_store::file_uri::from_path(
+        path,
+        tcl_source_store::file_uri::FileUriEscaping::Unreserved,
+    )?
+    .parse()
+    .ok()
 }
 
 /// The legacy provider spelling for ingress compatibility controls.
@@ -281,69 +226,9 @@ pub(crate) fn legacy_provider_file_uri(path: impl AsRef<std::path::Path>) -> Opt
     Uri::from_file_path(path)
 }
 
-/// A document/workspace URI was unavailable under the selected native policy.
-/// The result supplies no file/provider absence, source freshness or edit grant.
-pub use tcl_lsp_core::file_uri::FileUriPathUnavailable as DocumentFilePathUnavailable;
-
-/// Decode the original parsed LSP URI using the shared native document owner.
-/// VS Code authority interoperability is explicit and distinct from host file
-/// actions; this does not widen [`file_action_path`]'s nonlocal refusal.
-pub fn document_file_path(uri: &Uri) -> Result<std::path::PathBuf, DocumentFilePathUnavailable> {
-    tcl_lsp_core::file_uri::to_path(
-        uri.as_str(),
-        tcl_lsp_core::file_uri::FileUriPathPurpose::VsCodeDocument,
-    )
-}
-
-/// The analyser path of a document or workspace-folder URI.
-///
-/// A `file:` URI keeps its native path. A hierarchical virtual-workspace URI
-/// (`vscode-vfs://github/o/r/a.tcl`) maps into the store's
-/// [`tcl_lsp_core::file_uri::VIRTUAL_URI_MOUNT`], the same path the browser
-/// `MemoryStore` files it under, and `canonical_file_uri` maps it back. An
-/// opaque URI (`untitled:Untitled-1`) has none. This grants no file action:
-/// that is [`file_action_path`].
-pub trait DocumentPath {
-    /// See [`DocumentPath`].
-    fn document_path(&self) -> Option<Cow<'_, std::path::Path>>;
-}
-
-impl DocumentPath for Uri {
-    fn document_path(&self) -> Option<Cow<'_, std::path::Path>> {
-        if self.scheme().as_str().eq_ignore_ascii_case("file") {
-            self.to_file_path()
-        } else {
-            tcl_lsp_core::file_uri::to_virtual_uri_path(self.as_str())
-                .ok()
-                .map(Cow::Owned)
-        }
-    }
-}
-
-/// Strict incoming file-URI boundary for host file actions. URI repair and
-/// display normalization cannot establish a path. Decode with the protocol
-/// provider, rejecting its lossy Unicode fallback and unsupported authorities.
-#[must_use]
-pub fn file_action_path(uri: &Uri) -> Option<std::path::PathBuf> {
-    if !uri.scheme().as_str().eq_ignore_ascii_case("file")
-        || uri.query().is_some()
-        || uri.fragment().is_some()
-    {
-        return None;
-    }
-    let authority = uri
-        .authority()
-        .map_or_default(|authority| authority.as_str());
-    if !(authority.is_empty() || cfg!(unix) && authority.eq_ignore_ascii_case("localhost")) {
-        return None;
-    }
-    let decoded = uri.path().decode().to_string().ok()?;
-    if decoded.contains('\0') {
-        return None;
-    }
-    let path = uri.to_file_path()?.into_owned();
-    (path.is_absolute() && path.to_str().is_some()).then_some(path)
-}
+pub use tcl_lsp_session::document_path::{
+    DocumentFilePathUnavailable, DocumentPath, document_file_path, file_action_path,
+};
 
 /// JSON object keys whose string value is a document / folder URI.
 ///
@@ -775,57 +660,5 @@ mod tests {
         let mut params = json!({ "rootUri": "file:///C:/Users/me/my project" });
         normalise_uris_in_params(&mut params);
         assert_eq!(params["rootUri"], json!("file:///c:/Users/me/my%20project"),);
-    }
-}
-
-#[cfg(test)]
-mod file_action_path_tests {
-    use super::*;
-
-    #[test]
-    fn incoming_file_action_paths_reject_lossy_or_unrepresented_uri_data() {
-        for raw in [
-            "file:///tmp/%FF.tcl",
-            "file:///tmp/%00.tcl",
-            "file:///tmp/x.tcl?query",
-            "file:///tmp/x.tcl#fragment",
-            "file://remote/tmp/x.tcl",
-            "untitled:buffer",
-        ] {
-            let uri: Uri = raw.parse().unwrap();
-            assert!(file_action_path(&uri).is_none(), "{raw}");
-        }
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn incoming_file_action_paths_preserve_actual_posix_path_data() {
-        for (raw, expected) in [
-            ("file:///tmp/a%20%CE%BB.tcl", "/tmp/a λ.tcl"),
-            ("file:////server/share.tcl", "//server/share.tcl"),
-            ("file:///tmp/a%5Cb.tcl", "/tmp/a\\b.tcl"),
-        ] {
-            let uri: Uri = raw.parse().unwrap();
-            assert_eq!(
-                file_action_path(&uri).as_deref(),
-                Some(std::path::Path::new(expected))
-            );
-        }
-    }
-}
-
-#[cfg(test)]
-mod document_file_path_tests {
-    use super::*;
-
-    #[cfg(unix)]
-    #[test]
-    fn document_authority_support_does_not_widen_file_action_authority() {
-        let uri: Uri = "file://srv/share/a.tcl".parse().unwrap();
-        assert_eq!(
-            document_file_path(&uri).unwrap().to_str(),
-            Some("//srv/share/a.tcl")
-        );
-        assert!(file_action_path(&uri).is_none());
     }
 }

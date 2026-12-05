@@ -46,10 +46,10 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::cfg_builder::build_cfg_codegen;
-use tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect as lower_to_ir;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_dialect::TclVersion;
+use tcl_lowering::cfg_builder::build_cfg_codegen;
+use tcl_lowering::lowering::lower_to_ir_for_bytecode_with_dialect as lower_to_ir;
 
 #[derive(Clone, Default)]
 struct Capture(Rc<RefCell<Vec<u8>>>);
@@ -76,12 +76,12 @@ fn vm_output(src: &str, version: TclVersion) -> String {
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
     let ir = lower_to_ir(
         src,
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
         Some(tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile()),
     );
     let cfg = build_cfg_codegen(&ir, false);
-    let asm = codegen_module(&cfg, &ir, registry).expect("original source namespace");
+    let asm = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
 
     let cap = Capture::default();
     let mut vm = tcl_vm::test_support::native_vm_for_release(version, Box::new(cap.clone()));

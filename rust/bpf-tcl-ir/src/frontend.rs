@@ -25,7 +25,7 @@
 //! the F5 `::when::` lowering. We recognise that call, map the event via our own
 //! table, and re-lower each handler body independently.
 
-use tcl_compiler::{Module, Statement};
+use tcl_binding::command_binding::ir::{Module, Statement};
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 use tcl_registry::bpf_op::BpfDeclKind;
@@ -245,7 +245,7 @@ pub(crate) fn select_when_declaration<'a>(
 
 fn select_when_priority(
     source: &OriginalBpfSource,
-    tokens: Option<&tcl_compiler::ir::CommandTokens>,
+    tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     args: &[String],
     call_span: Span,
     registry: &CommandRegistry,

@@ -290,3 +290,48 @@ Record:
 - The plan item says the notice types "move into `tcl-spectcl`". They move
   into the pack-source grammar module instead (see Decisions), so that
   `tcl-lsp-core` does not take the VM through `tcl-spectcl`.
+
+## As built
+
+3 December 2026. `tcl-source-store` owns the native and memory providers,
+file URI projection and decoding. `tcl_cmd_core::encoding::ScriptEncoding`
+is the script reader's encoding vocabulary. LSP core renders W107/W109
+under `source_style`. `tcl_source::spectcl` owns the pack notice subject and
+validates its exact source site against the consumer's grammar. The action
+payload and its memo stay in LSP core.
+
+The existing formatter/loader and notice-to-quick-fix tests were already in
+`tcl-spectcl-it` at the base. The loader retains its separate cold/warm
+notice geometry test. Item 315 owns the remaining LSP integration test
+partition.
+
+At base `2e1941cd54804`, the deduplicated normal tree for `tcl-spectcl` had
+141 packages (27 workspace packages) and the browser explorer had 395
+(269 workspace packages). The corresponding trees after extraction have
+79 (23) and 327 (265). Both omit `tcl-lsp-core`.
+
+4 December 2026. On verification revision `fe5044471947`, workspace
+Clippy with all targets and warnings denied passed. All 50 xtask gates
+passed. The comparison against base `2e1941cd5480` recorded four new core
+integration failures, one database integration failure and two server
+integration failures. Items 566–569 preserve the failure names and their
+reproduction evidence. The server comparison also recorded one test that
+passed only at the verification revision.
+
+The exact SpecTcl compatibility run reproduced the two existing
+`pack_source_e2e` failures recorded in the
+[change history](../../work/name-handling/current-state.md). The loader
+and golden pack targets passed.
+
+The browser release build stopped in the compiler's feature-selected
+imports before Node could run the supplied-byte pack test. Item 570
+records the compiler follow-up. The independent real-Tcl pack target
+passed. The shipped corpus target has the separate receipt failure
+described in item 571.
+
+4 December 2026. In the browser release at `144cd7f46`, the real worker
+loaded a supplied `.tclspec`, ran its hook on a cold and changed document,
+and loaded all eight shipped packs exactly once. The VS Code Chromium
+host activated, served tokens and diagnostics, and answered token requests
+again after restart. Items 586–588 track the navigation failures from the
+full host runs.

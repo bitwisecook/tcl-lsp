@@ -16,17 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/linked_definition.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/linked_definition.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceInvocationBinding;
+use tcl_binding::command_binding::SourceInvocationBinding;
 
 fn final_invocation(source: &str) -> SourceInvocationBinding {
     let registry = tcl_registry::CommandRegistry::build_default();
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::default(),
-        &registry,
+        registry.facts(),
     );
     let offset = u32::try_from(source.rfind("bridge VALUE").unwrap()).unwrap();
     bindings.invocation_at_source("", offset)
@@ -42,7 +42,7 @@ fn frozen_alias_prefix_links_to_the_actual_source_procedure() {
     let definition = binding.linked_definition("bridge").unwrap();
     assert_eq!(
         definition.kind(),
-        tcl_compiler::command_binding::SourceCommandDefinitionKind::Procedure
+        tcl_binding::command_binding::SourceCommandDefinitionKind::Procedure
     );
     assert_eq!(definition.allocation().site.offset, 0);
     assert!(binding.linked_definition("target").is_none());

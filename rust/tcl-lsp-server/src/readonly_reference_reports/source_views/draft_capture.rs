@@ -23,64 +23,8 @@ use super::{
     IncomingSourcePathAdvice, InheritedSourceView, OriginalSourceViewAttempt,
     OriginalSourceViewDraft, PublishedOriginalSourceView,
 };
-use tcl_compiler::command_binding::OriginalSourcePointEntry;
-use tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceCurrentCut;
+use tcl_binding::registry_invocation::source_structure::OriginalProjectSourceCurrentCut;
 use tower_lsp_server::ls_types::Uri;
-
-impl super::super::super::FreshAnalysisDriver {
-    pub(super) fn analyse_conditional_region(
-        mut self: Box<Self>,
-        region: &tcl_compiler::command_binding::OriginalSourceConditionalRegion,
-        parent: &tcl_compiler::analyser::AnalysisResult,
-        child_prefix: &tcl_compiler::analyser::AnalysisResult,
-    ) -> DocumentSourceResult<Option<super::super::super::FreshAnalysisSeed>> {
-        self.path_admission
-            .check_current(self.source_store.as_ref())?;
-        let analysis = self
-            .analyser
-            .analyse_source_region(region, parent, child_prefix);
-        self.path_admission
-            .check_current(self.source_store.as_ref())?;
-        let path_admission = self.path_admission;
-        let analyser_inputs_epoch = &self.analyser_inputs_epoch;
-        let class_factory_generation = &self.class_factory_generation;
-        Ok(
-            analysis.map(|analysis| super::super::super::FreshAnalysisSeed {
-                path_admission,
-                analysis: Arc::new(analysis),
-                analyser_inputs_epoch: *analyser_inputs_epoch,
-                class_factory_generation: *class_factory_generation,
-            }),
-        )
-    }
-
-    fn analyse_source_view(
-        mut self: Box<Self>,
-        source: &str,
-        dialect: &str,
-        point: &OriginalSourcePointEntry,
-    ) -> DocumentSourceResult<Option<super::super::super::FreshAnalysisSeed>> {
-        self.path_admission
-            .check_current(self.source_store.as_ref())?;
-        let source = tcl_lexer::normalise_lone_cr(source);
-        let analysis = self
-            .analyser
-            .analyse_with_source_point_entry(&source, dialect, point);
-        self.path_admission
-            .check_current(self.source_store.as_ref())?;
-        let path_admission = self.path_admission;
-        let analyser_inputs_epoch = &self.analyser_inputs_epoch;
-        let class_factory_generation = &self.class_factory_generation;
-        Ok(
-            analysis.map(|analysis| super::super::super::FreshAnalysisSeed {
-                path_admission,
-                analysis: Arc::new(analysis),
-                analyser_inputs_epoch: *analyser_inputs_epoch,
-                class_factory_generation: *class_factory_generation,
-            }),
-        )
-    }
-}
 
 impl Backend {
     /// Initial root production only. The reconciler must select this route
@@ -132,7 +76,7 @@ impl Backend {
         if self
             .with_current_original_source_view(parent.id, |current| {
                 (current.draft.same_live_producer(&parent.draft)
-                    && point.matches_parent_analysis(&current.draft.producer.seed.analysis))
+                    && point.matches_parent_analysis(current.draft.producer.seed.analysis.as_ref()))
                 .then_some(())
             })
             .await?
@@ -151,10 +95,8 @@ impl Backend {
             .await;
         // Physical child configuration is retained independently; the
         // inherited interpreter input belongs to the exact actual point.
-        driver.analyser = driver
-            .analyser
-            .with_resolved_input(parent.draft.producer.input.as_ref().clone());
-        if !point.configure_analyser(&parent.draft.producer.seed.analysis, &mut driver.analyser) {
+        driver = driver.with_resolved_input(parent.draft.producer.input.as_ref().clone());
+        if !driver.configure_for_source_point(&point, &parent.draft.producer.seed.analysis) {
             return Ok(OriginalSourceViewAttempt::Unavailable);
         }
         let text = Arc::clone(&physical.source);

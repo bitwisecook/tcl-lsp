@@ -51,7 +51,7 @@ fn w146_validates_modern_trace_operation_lists_by_registry_declared_type() {
 fn w146_mixed_operation_list_fix_preserves_valid_members_and_requires_review() {
     crate::install_surfaces();
     let source = "trace add variable item {read bogus write} callback\n";
-    let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl9.0");
+    let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl9.0");
     let diagnostic = result
         .diagnostics
         .iter()
@@ -63,7 +63,7 @@ fn w146_mixed_operation_list_fix_preserves_valid_members_and_requires_review() {
     assert_eq!(diagnostic.fixes[0].new_text, "{read write}");
     assert_eq!(
         diagnostic.fixes[0].safety,
-        tcl_compiler::irules_checks::FixSafety::RequiresReview
+        tcl_model::diagnostic::FixSafety::RequiresReview
     );
     assert_eq!(
         &source[diagnostic.fixes[0].span.as_range()],
@@ -92,7 +92,7 @@ fn w146_abstains_when_a_modern_operation_list_is_not_safely_fixable() {
         "trace add command worker {} callback\n",
         "trace add command worker {enter write} callback\n",
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl9.0");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl9.0");
         let diagnostic = result
             .diagnostics
             .iter()
@@ -536,12 +536,12 @@ fn w147_requires_two_distinct_canonical_options() {
     }
 }
 fn w146_messages(source: &str, dialect: &str) -> Vec<String> {
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .analyse(source, dialect)
         .diagnostics
         .into_iter()
         .filter(|diagnostic| diagnostic.code == tcl_core_types::DiagCode::W146)
-        .map(|diagnostic| diagnostic.message)
+        .map(|diagnostic| diagnostic.diagnostic.message)
         .collect()
 }
 
@@ -631,7 +631,7 @@ fn a_write_to_a_constant_reports_e007_on_the_selected_cell() {
     ] {
         let source = format!("const PI 3\n{command}\n");
         for profile in ["tcl9.0", "tcl9.1"] {
-            let result = tcl_compiler::analyser::Analyser::new().analyse(&source, profile);
+            let result = tcl_diagnostics::analyser::Analyser::new().analyse(&source, profile);
             let reports = result
                 .diagnostics
                 .iter()
@@ -654,7 +654,7 @@ fn a_write_to_a_constant_reports_e007_on_the_selected_cell() {
         "const PI \\{; lappend PI y",
         "const PI 3; proc inspect args {}; trace add variable PI read inspect; lappend PI y",
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl9.0");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl9.0");
         assert!(
             result
                 .diagnostics
@@ -678,7 +678,7 @@ fn every_caught_write_to_a_constant_in_a_sequence_is_reported() {
         .map(|head| source.find(&format!("{{{head}c")).unwrap() + head.len() + 1)
         .collect::<Vec<_>>();
     for profile in ["tcl9.0", "tcl9.1"] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
         let starts = result
             .diagnostics
             .iter()
@@ -691,7 +691,7 @@ fn every_caught_write_to_a_constant_in_a_sequence_is_reported() {
         "const c 1\ncatch {lappend c y}\ncatch {lappend c y}\ncatch {lappend c y}\n",
         "const c 1\ncatch {append c x}\ncatch {lappend c y}\ncatch {set c 2}\n",
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl9.0");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl9.0");
         let count = result
             .diagnostics
             .iter()
@@ -708,7 +708,7 @@ fn caught_constant_store_after_stdout_reports_at_the_written_target() {
         "/../../docs/work/name-handling/handover/oo-dispatch-probe/tcl9-changes/t13-const.tcl"
     ));
     for profile in ["tcl9.0", "tcl9.1"] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
         let reports: Vec<_> = result
             .diagnostics
             .iter()

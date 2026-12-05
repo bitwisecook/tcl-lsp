@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 
 fn analyse(source: &str) -> SourceCommandBindings {
     let context = tcl_registry::model::ingress::static_context_for("jim");
@@ -24,7 +24,7 @@ fn analyse(source: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: registry
                 .profile()

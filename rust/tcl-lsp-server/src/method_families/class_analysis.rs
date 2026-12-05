@@ -23,7 +23,7 @@ use super::super::configuration::ResourceAnalyserInputs;
 use super::super::documents::DocumentSourceResult;
 use std::collections::HashSet;
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tower_lsp_server::ls_types::Uri;
 
 /// One memoised workspace-class-oracle analysis — see
@@ -68,7 +68,9 @@ fn class_set_fingerprint(classes: &std::collections::HashSet<String>) -> u64 {
 /// Deterministic hash of the registry-derived class-factory oracle, for
 /// [`WorkspaceClassAnalysis::fingerprint`].  The oracle is a `BTreeMap`, so
 /// its iteration order is part of its stable representation.
-fn class_factory_fingerprint(factories: Option<&tcl_compiler::analyser::ClassFactoryIndex>) -> u64 {
+fn class_factory_fingerprint(
+    factories: Option<&tcl_model::class_factories::ClassFactoryIndex>,
+) -> u64 {
     use std::hash::{Hash as _, Hasher as _};
     let mut hasher = std::hash::DefaultHasher::new();
     factories.hash(&mut hasher);
@@ -80,7 +82,7 @@ pub(in super::super) fn workspace_class_analysis_fingerprint(
     dialect: &'static tcl_dialect::DialectProfile,
     classes: &HashSet<String>,
     bare_word_classes: &HashSet<String>,
-    factories: Option<&tcl_compiler::analyser::ClassFactoryIndex>,
+    factories: Option<&tcl_model::class_factories::ClassFactoryIndex>,
 ) -> (u64, u64, u64, u64) {
     (
         document_fingerprint(source, dialect.name),
@@ -116,14 +118,14 @@ impl Backend {
         resource: &ResourceAnalyserInputs,
         classes: std::collections::HashSet<String>,
         bare_classes: std::collections::HashSet<String>,
-        factories: Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
+        factories: Option<Arc<tcl_model::class_factories::ClassFactoryIndex>>,
     ) -> Option<Box<Analyser>> {
         let input = base.resolved_input.as_ref()?;
         let registry = input.borrowed_context_registry().commands();
-        let entry = base.original_source_analysis_entry(source, registry, None)?;
+        let entry = base.original_source_analysis_entry(source, registry.facts(), None)?;
         let inherited = entry.options().source_point_entry.is_some();
         let mut analyser = resource.clone().apply(Analyser::new());
-        if !base.configure_source_analyser(source, registry, &mut analyser) {
+        if !base.configure_source_analyser(source, registry.facts(), &mut analyser) {
             return None;
         }
         let analyser = analyser
@@ -132,7 +134,8 @@ impl Backend {
             .with_workspace_classes(classes)
             .with_workspace_bare_word_classes(bare_classes)
             .with_workspace_class_factories(factories);
-        if inherited && !base.accepts_source_analyser_settings(source, registry, &analyser) {
+        if inherited && !base.accepts_source_analyser_settings(source, registry.facts(), &analyser)
+        {
             return None;
         }
         Some(Box::new(analyser))
@@ -147,7 +150,9 @@ impl Backend {
     ) -> Arc<AnalysisResult> {
         // Typed unavailable status and missing/stale source ownership are
         // terminal before either a cache hit or a secondary source walk.
-        if tcl_compiler::source_graph::current_analysis(source, &base).is_none() {
+        if tcl_binding::command_binding::body_report::current_analysis(source, base.as_ref())
+            .is_none()
+        {
             return base;
         }
         let Some(input) = base.resolved_input.clone() else {
@@ -155,7 +160,7 @@ impl Backend {
         };
         let resource = self.resource_analyser_inputs(Some(uri)).await;
         let (workspace_classes, workspace_bare_word_classes) = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             (
                 index.all_class_qnames(),
                 index.bare_word_construction_class_qnames(),
@@ -165,7 +170,7 @@ impl Backend {
         // without it this tier would not see a class the document
         // manufactures through a cross-file metaclass at all, and a method
         // lookup on one would miss where the cached tier resolves it.
-        let workspace_class_factories = self.class_factories_for(uri).await;
+        let workspace_class_factories = self.session.database.class_factories_for(uri).await;
         let fingerprint = workspace_class_analysis_fingerprint(
             source,
             dialect,
@@ -196,12 +201,15 @@ impl Backend {
                         .is_some_and(|owner| Arc::ptr_eq(owner, &base))
                     && entry.analysis.accepts_source_analyser_settings(
                         source,
-                        input.borrowed_context_registry().commands(),
+                        input.borrowed_context_registry().commands().facts(),
                         &analyser,
                     )
                     && entry.resource_inputs.as_ref() == Some(&resource)
-                    && tcl_compiler::source_graph::current_analysis(source, &entry.analysis)
-                        .is_some()
+                    && tcl_binding::command_binding::body_report::current_analysis(
+                        source,
+                        entry.analysis.as_ref(),
+                    )
+                    .is_some()
             })
         {
             return Arc::clone(&hit.analysis);
@@ -216,7 +224,9 @@ impl Backend {
         if Arc::ptr_eq(&analysis, &base) {
             return base;
         }
-        if tcl_compiler::source_graph::current_analysis(source, &analysis).is_none() {
+        if tcl_binding::command_binding::body_report::current_analysis(source, analysis.as_ref())
+            .is_none()
+        {
             return analysis;
         }
         self.workspace_class_analyses.lock().await.insert(

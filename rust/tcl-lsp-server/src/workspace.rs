@@ -19,43 +19,31 @@
 //! The workspace beyond open documents: folder scans, disk reindexing, watched files, libraries and project-wide facts.
 
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::workspace_index as core_workspace_index;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tokio::sync::Mutex;
 use tower_lsp_server::ls_types::Uri;
 
-use super::analysis::FreshAnalysisSeed;
 use super::diagnostics::DiagSlot;
 use super::tracked_locks::{TrackedMutex, TrackedRwLock};
-use crate::analysis::FreshAnalysisDriver;
 use crate::documents::DocumentStore;
-use crate::source_publication::AdmittedDiskBatch;
-use crate::vfs;
 
 mod class_factories;
 mod disk_reindex;
 mod folder_scan;
 mod folders;
 mod library_indexing;
-mod package_database;
 mod project_inputs;
 mod requests;
 mod scan_batches;
 mod source_files;
-mod source_graph;
 mod source_rehoming;
 mod warm;
 mod watched_files;
 
-pub(super) use class_factories::CLASS_FACTORY_SYNC_ROUNDS;
-pub(super) use folder_scan::{WorkspaceScanReadiness, WorkspaceStartupGuard};
-pub(super) use library_indexing::LibraryPublicationSource;
-pub(super) use package_database::effective_auto_path;
 pub(super) use project_inputs::{
-    CrossFileEvidenceSnapshot, capture_cross_file_evidence_snapshot, refresh_cross_file_evidence,
+    capture_cross_file_evidence_snapshot, refresh_cross_file_evidence,
 };
 #[cfg(test)]
 pub(super) use source_files::collect_tcl_files;
@@ -63,19 +51,10 @@ pub(super) use source_files::collect_tcl_files;
 pub(super) use source_files::is_skipped_scan_dir;
 #[cfg(test)]
 pub(super) use source_files::tcl_source_watch_glob;
-pub(super) use source_files::{
-    WORKSPACE_SCAN_FILE_CAP, is_tcl_source, tcl_source_glob, uri_under_folder,
-};
-#[cfg(test)]
-pub(super) use source_graph::resolve_source_uri;
-pub(super) use source_graph::{entry_point_uri, new_workspace_index, resolve_source_edge};
+pub(super) use source_files::{is_tcl_source, tcl_source_glob, uri_under_folder};
 pub(super) use source_rehoming::RehomingDocumentSnapshot;
 #[cfg(test)]
-pub(super) use watched_files::{
-    PACKAGE_LOCKFILE_GLOB, PROJECT_CONFIG_GLOB, is_config_file, is_package_metadata_file,
-    is_spec_pack_file,
-};
-pub(super) use watched_files::{WatchedFileChanges, partition_watched_file_changes};
+pub(super) use watched_files::{PACKAGE_LOCKFILE_GLOB, PROJECT_CONFIG_GLOB};
 
 pub(super) struct ScanAnalysisInputs {
     pub(super) analyser_inputs_epoch: u64,
@@ -83,30 +62,6 @@ pub(super) struct ScanAnalysisInputs {
     pub(super) document_dialect_overrides: Arc<HashMap<String, String>>,
     pub(super) folder_dialects: Vec<(Uri, String)>,
     pub(super) default_dialect: String,
-}
-
-pub(super) struct ScannedDocument {
-    pub(super) uri: Uri,
-    pub(super) text: String,
-    pub(super) dialect: String,
-    pub(super) expected_analyser_inputs_epoch: Option<u64>,
-    pub(super) expected_class_factory_generation: Option<u64>,
-    pub(super) seed: FreshAnalysisSeed,
-}
-
-impl ScannedDocument {
-    fn into_index_row(self) -> (Uri, String, String, AnalysisResult) {
-        let analysis = match self.seed.analysis.analysis_context_unavailable.as_ref() {
-            Some(miss) => {
-                let mut result = AnalysisResult::default();
-                result.dialect.clone_from(&self.dialect);
-                result.analysis_context_unavailable = Some(miss.clone());
-                result
-            }
-            None => self.seed.analysis.as_ref().clone(),
-        };
-        (self.uri, self.text, self.dialect, analysis)
-    }
 }
 
 /// The handles [`sync_cross_file_evidence`] needs, cloned off a [`DiagInputs`]
@@ -150,24 +105,4 @@ pub(super) struct RoundReschedule<'a> {
     /// The document driving this pass; [`reschedule_peers`] skips it, because
     /// its own worker decides separately whether to re-run it.
     self_uri: &'a Uri,
-}
-
-struct WorkspaceScanWorker {
-    pub(super) permit: tokio::sync::OwnedSemaphorePermit,
-    pub(super) open: Arc<HashSet<Uri>>,
-    pub(super) uri: Uri,
-    pub(super) driver: Box<FreshAnalysisDriver>,
-    pub(super) store: Arc<dyn vfs::SourceStore>,
-    pub(super) path: PathBuf,
-    scan_analyser_inputs_epoch: u64,
-    scan_class_factory_generation: u64,
-    pub(super) document_dialect_overrides: Arc<HashMap<String, String>>,
-    pub(super) folder_dialects: Arc<Vec<(Uri, String)>>,
-    pub(super) default_dialect: String,
-}
-
-struct PublishedWorkspaceScanBatch {
-    batch: AdmittedDiskBatch,
-    published: HashSet<Uri>,
-    pub(super) rows: Vec<(Uri, String, String, AnalysisResult)>,
 }

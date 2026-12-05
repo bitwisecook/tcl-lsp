@@ -16,21 +16,20 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
-use tcl_compiler::registry_invocation::source_structure::OriginalSourceRegistryContext;
+use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
 
 /// Whether the clause body's `set y 1` inherits an unknown earlier mutation.
 fn body_inherits_unknown_mutation(source: &str) -> bool {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let context =
-        tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    let syntax = OriginalSourceRegistryContext::capture(source, input.clone());
+    let syntax = tcl_diagnostics::analyser::registry_context::capture(source, input.clone());
     let body = "set y 1";
     let start = source.find(body).unwrap();
     let children = tcl_source::segment::segment_commands_with_offset_and_config(
@@ -46,7 +45,7 @@ fn body_inherits_unknown_mutation(source: &str) -> bool {
         panic!("original transition advice: {source}")
     };
     advice.obligations().contains(
-        &tcl_compiler::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation,
+        &tcl_binding::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation,
     )
 }
 

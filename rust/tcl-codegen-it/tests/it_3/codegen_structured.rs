@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use tcl_binding::command_binding::ir::Statement;
 use tcl_codegen::codegen::emit::Emit;
-use tcl_compiler::ir::Statement;
 
 use tcl_codegen::codegen::structured::*;
-use tcl_compiler::lowering::{Lowerer, lower_to_ir_with};
+use tcl_lowering::lowering::{Lowerer, lower_to_ir_with};
 use tcl_registry::CommandRegistry;
 
 /// A backend-free [`Emit`] that records each call as a string, so the
@@ -77,19 +77,19 @@ impl Emit for Recorder {
 
 fn original_module(
     src: &str,
-) -> crate::test_support::RetainedNativeFixture<tcl_compiler::ir::Module> {
+) -> crate::test_support::RetainedNativeFixture<tcl_binding::command_binding::ir::Module> {
     let profile = tcl_dialect::DialectProfile::find("tcl9.0")
         .expect("selected native structured-walk fixture");
     let registry =
         std::sync::Arc::new(CommandRegistry::build_default().project_for_profile(profile));
-    let mut prepared = tcl_compiler::analyser::Analyser::new();
+    let mut prepared = tcl_diagnostics::analyser::Analyser::new();
     let prepared_input = prepared.prepare_analysis_input(profile.name).unwrap();
     let context = std::sync::Arc::new(
         prepared_input
             .context_registry()
             .with_command_store(registry.clone()),
     );
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         prepared_input.analyser_profile(),
         prepared_input.unit_profile(),
         context,
@@ -97,13 +97,13 @@ fn original_module(
     );
     let entry = crate::test_support::captured_native_entry(profile);
     // Native entry and complete conditional metadata retain their own owners.
-    let mut lowerer = Lowerer::with_config(&registry, input.lexer_config())
+    let mut lowerer = Lowerer::with_config(registry.facts(), input.lexer_config())
         .with_dialect(Some(profile))
         .with_resolved_analysis_input(input);
-    lowerer.set_source_analysis_options(tcl_compiler::command_binding::SourceAnalysisOptions {
+    lowerer.set_source_analysis_options(tcl_binding::command_binding::SourceAnalysisOptions {
         native_entry: Some(entry.as_entry()),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     });
     let module = lower_to_ir_with(lowerer, src);

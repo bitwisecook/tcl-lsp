@@ -26,7 +26,7 @@ pub(super) fn validate_f5_string_predicate_consumers(root: &Path) -> Result<Vec<
     let mut problems = Vec::new();
     for (path, owners) in [
         (
-            "rust/tcl-compiler/src/tcl_expr_eval.rs",
+            "rust/tcl-values/src/expr.rs",
             &[
                 "f5_predicates:Option<",
                 "provider.predicate(op)",
@@ -581,7 +581,7 @@ pub(super) fn validate_native_coroutine_consumers(root: &Path) -> Result<Vec<Str
             "NativeCoroutineStep::",
         ),
         (
-            "rust/tcl-compiler/src/command_binding/compiled_preflight/original_preparation.rs",
+            "rust/tcl-binding/src/command_binding/compiled_preflight/original_preparation.rs",
             "NativeInstructionPlan::Coroutine(",
         ),
         (
@@ -690,7 +690,7 @@ pub(super) fn validate_execution_name_policy_consumers(root: &Path) -> Result<Ve
         "rust/tcl-codegen/src/codegen/values.rs",
         "rust/tcl-codegen/src/codegen/native_control.rs",
         "rust/tcl-codegen/src/codegen/statements.rs",
-        "rust/tcl-compiler/src/command_binding/native_variable_tables.rs",
+        "rust/tcl-binding/src/command_binding/native_variable_tables.rs",
     ] {
         let source = read(root, path)?;
         if source.contains("entry.name_protocol") || !source.contains("entry.command_name_policy()")
@@ -712,7 +712,7 @@ pub(super) fn validate_execution_name_policy_consumers(root: &Path) -> Result<Ve
             ));
         }
     }
-    let class_queries = read(root, "rust/tcl-compiler/src/analyser/class_hierarchy.rs")?;
+    let class_queries = read(root, "rust/tcl-diagnostics/src/analyser/class_hierarchy.rs")?;
     let written_query = class_queries
         .split_once("pub fn resolve_written_class_name_in_context(")
         .or_else(|| class_queries.split_once("pub fn resolve_written_class_name_in_context<"));

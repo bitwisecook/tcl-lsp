@@ -42,17 +42,17 @@
 use super::encoding::{leb128_signed, leb128_unsigned};
 use super::ir::{ValType, WasmData, WasmFunction, WasmInstruction, WasmModule, WasmOp};
 use std::collections::{HashMap, HashSet};
+use tcl_registry::facts::FactView;
 
-use tcl_registry::CommandRegistry;
 use tcl_syntax::expr::{BinOp, ExprNode};
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::ir::Procedure;
-use tcl_compiler::mixed_region_plan::GuardedSelectionEvidence;
-use tcl_compiler::native_lowering::NativeTierReport;
+use tcl_binding::command_binding::ir::Procedure;
+use tcl_native_plan::mixed_region_plan::GuardedSelectionEvidence;
+use tcl_native_plan::native_lowering::NativeTierReport;
 use tcl_runtime_api::codegen_abi::{
     CodegenAbiImportId, WASM32_CODEGEN_DATA_START, WASM32_COMPLETION_SIZE, WASM32_POINTER_BYTES,
 };
+use tcl_unit::compilation_unit::CompilationUnit;
 
 use super::leaf_invoke::{WasmLeafInvokeDecline, WasmLeafInvokePlan};
 use super::pipeline::{WasmCompileOptions, WasmNativeI64AddSelection};
@@ -295,9 +295,9 @@ struct WasmEmitter {
     frame_local: u64,
     mode: FunctionMode,
     local_slots: HashMap<String, u32>,
-    proc_indices: HashMap<tcl_compiler::ir::ProcedureId, u32>,
-    procedure_arity: HashMap<tcl_compiler::ir::ProcedureId, usize>,
-    direct_procs: HashSet<tcl_compiler::ir::ProcedureId>,
+    proc_indices: HashMap<tcl_binding::command_binding::ir::ProcedureId, u32>,
+    procedure_arity: HashMap<tcl_binding::command_binding::ir::ProcedureId, usize>,
+    direct_procs: HashSet<tcl_binding::command_binding::ir::ProcedureId>,
     facts: FunctionFacts,
     retained_i64: Option<super::native_add::retained_publication::RetainedI64Publication>,
     retained_i64_import: Option<u32>,
@@ -756,11 +756,11 @@ pub(super) enum WasmEmissionMode<'a> {
 /// unsupported statements always fall back inside this emitter.
 pub(super) fn emit_wasm(
     unit: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
     options: WasmCompileOptions,
     mode: WasmEmissionMode<'_>,
 ) -> (WasmModule, NativeTierReport) {
-    use tcl_compiler::native_compilation_admission::{
+    use tcl_binding::native_compilation_admission::{
         NativeCompilationAdmissionPlan, NativeCompilationAdmissionScope, script_admission_plan,
     };
     let mode = match script_admission_plan(

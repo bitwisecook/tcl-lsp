@@ -29,8 +29,8 @@ fn branch_nested_sink_uses_retained_expression_and_read_owners() {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let source = "proc f {} { set x [gets stdin]; if {[exec $x] eq \"ok\"} { return 1 } }";
     let (_, unit) = retained_warning_unit(source, &context);
-    let unit = unit.with_interprocedural(registry, Some(profile));
-    let warnings = find_taint_warnings_for_cu(&unit, registry, Some(profile));
+    let unit = unit.with_interprocedural(registry.facts(), Some(profile));
+    let warnings = find_taint_warnings_for_cu(&unit, registry.facts(), Some(profile));
     assert!(
         warnings
             .iter()
@@ -39,8 +39,8 @@ fn branch_nested_sink_uses_retained_expression_and_read_owners() {
     );
 
     let mut detached = unit.clone();
-    detached.ir_module.retained_source_bindings = None;
-    let warnings = find_taint_warnings_for_cu(&detached, registry, Some(profile));
+    detached.ir_module.facts.retained_source_bindings = None;
+    let warnings = find_taint_warnings_for_cu(&detached, registry.facts(), Some(profile));
     assert!(
         warnings
             .iter()
@@ -50,8 +50,8 @@ fn branch_nested_sink_uses_retained_expression_and_read_owners() {
 
     let clean_source = "proc f {} { set x [gets stdin]; if {[string length $x] > 0} { return 1 } }";
     let (_, clean_unit) = retained_warning_unit(clean_source, &context);
-    let clean_unit = clean_unit.with_interprocedural(registry, Some(profile));
-    let warnings = find_taint_warnings_for_cu(&clean_unit, registry, Some(profile));
+    let clean_unit = clean_unit.with_interprocedural(registry.facts(), Some(profile));
+    let warnings = find_taint_warnings_for_cu(&clean_unit, registry.facts(), Some(profile));
     assert!(
         warnings
             .iter()
@@ -67,13 +67,13 @@ fn branch_nested_sink_uses_retained_expression_and_read_owners() {
 /// `emit_branch_condition_warnings` is what covers them.
 #[test]
 fn t100_fires_for_tainted_if_condition() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "proc f {} {\n  set x [gets stdin]\n  if {$x + 1 > 5} {\n    puts big\n  }\n}\n";
-    let cu =
-        CompilationUnit::build_for(source, &registry, false).with_interprocedural(&registry, None);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     let hit = warnings
         .iter()
         .find(|w| w.code == DiagCode::T100)
@@ -90,16 +90,16 @@ fn t100_fires_for_tainted_if_condition() {
 /// TP: the same hazard through `while` and `for` conditions.
 #[test]
 fn t100_fires_for_tainted_while_and_for_conditions() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     for (release, registry) in release_registries() {
         for source in [
             "proc f {} {\n  set x [gets stdin]\n  while {$x < 10} {\n    incr x\n  }\n}\n",
             "proc f {} {\n  set x [gets stdin]\n  for {set i 0} {$i < $x} {incr i} {\n    puts $i\n  }\n}\n",
         ] {
-            let cu = CompilationUnit::build_for(source, &registry, false)
-                .with_interprocedural(&registry, None);
-            let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+            let cu = CompilationUnit::build_for(source, registry.facts(), false)
+                .with_interprocedural(registry.facts(), None);
+            let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
             assert!(
                 warnings.iter().any(|w| w.code == DiagCode::T100),
                 "{release}: expected T100 for tainted loop condition in {source:?}, got {warnings:?}",
@@ -117,14 +117,14 @@ fn t100_fires_for_tainted_while_and_for_conditions() {
 /// every variable indiscriminately.
 #[test]
 fn t100_silent_for_string_only_if_condition() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source =
         "proc f {} {\n  set x [gets stdin]\n  if {$x eq \"admin\"} {\n    puts ok\n  }\n}\n";
-    let cu =
-        CompilationUnit::build_for(source, &registry, false).with_interprocedural(&registry, None);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     assert!(
         warnings.iter().all(|w| w.code != DiagCode::T100),
         "eq is a pure string compare, expected no T100, got {warnings:?}",
@@ -150,7 +150,7 @@ fn t100_silent_for_string_only_if_condition() {
 /// string `0x10`, never coerced to 16.
 #[test]
 fn t100_silent_for_switch_arms_on_a_tainted_subject() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     for mode in ["--", "-exact --", "-glob --", "-regexp --"] {
@@ -159,9 +159,9 @@ fn t100_silent_for_switch_arms_on_a_tainted_subject() {
                  status {{ puts ok }}\n    version {{ puts 1 }}\n    \
                  default {{ puts none }}\n  }}\n}}\n"
         );
-        let cu = CompilationUnit::build_for(&source, &registry, false)
-            .with_interprocedural(&registry, None);
-        let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+        let cu = CompilationUnit::build_for(&source, registry.facts(), false)
+            .with_interprocedural(registry.facts(), None);
+        let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
         assert!(
             warnings.iter().all(|w| w.code != DiagCode::T100),
             "`switch {mode}` matches as a string, expected no T100, got {warnings:?}",
@@ -170,13 +170,13 @@ fn t100_silent_for_switch_arms_on_a_tainted_subject() {
 }
 
 fn switch_integer_t100s(release: &str, body: &str) -> Vec<TaintWarning> {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     let registry = tcl_registry::model::ingress::static_context_for(release).commands();
     let profile = tcl_dialect::DialectProfile::find(release).expect("catalogue profile");
     let source = format!("proc f {{}} {{\n  set cmd [gets stdin]\n  set ok 5\n  {body}\n}}\n");
-    let cu = CompilationUnit::build_for_profile(&source, registry, false, profile)
-        .with_interprocedural(registry, Some(profile));
-    find_taint_warnings_for_cu(&cu, registry, Some(profile))
+    let cu = CompilationUnit::build_for_profile(&source, registry.facts(), false, profile)
+        .with_interprocedural(registry.facts(), Some(profile));
+    find_taint_warnings_for_cu(&cu, registry.facts(), Some(profile))
         .into_iter()
         .filter(|w| w.code == DiagCode::T100)
         .collect()
@@ -261,15 +261,15 @@ fn t100_silent_for_switch_integer_without_a_coerced_tainted_word() {
 /// whole answer here too.
 #[test]
 fn t100_silent_for_a_switch_on_a_tainted_array_element() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "proc f {} {\n  array set a [list k [gets stdin]]\n  \
                       switch -- $a(k) {\n    status { puts ok }\n    \
                       default { puts none }\n  }\n}\n";
-    let cu =
-        CompilationUnit::build_for(source, &registry, false).with_interprocedural(&registry, None);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     assert!(
         warnings.iter().all(|w| w.code != DiagCode::T100),
         "an array-element switch subject matches as a string too, got {warnings:?}",
@@ -281,14 +281,14 @@ fn t100_silent_for_a_switch_on_a_tainted_array_element() {
 /// coercing operator inside it.
 #[test]
 fn t100_still_fires_for_a_tainted_operand_in_an_unparsed_expr() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let source = "proc f {} {\n  set x [gets stdin]\n  expr {$x + 1}\n}\n";
-    let cu =
-        CompilationUnit::build_for(source, &registry, false).with_interprocedural(&registry, None);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     assert!(
         warnings.iter().any(|w| w.code == DiagCode::T100),
         "expected T100 for a numeric-coercing operand, got {warnings:?}",
@@ -303,16 +303,16 @@ fn t100_still_fires_for_a_tainted_operand_in_an_unparsed_expr() {
 /// call's own sink classification already covers independently.
 #[test]
 fn t100_expr_operand_message_not_raised_for_var_only_in_nested_command_sub() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     // `string length` is a sanitiser (fixed numeric return) and not a
     // sink, so the nested call itself raises nothing either — isolating
     // the "expr operand" false positive this test targets.
     let source = "proc f {} {\n  set x [gets stdin]\n  if {[string length $x] > 5} {\n    puts big\n  }\n}\n";
-    let cu =
-        CompilationUnit::build_for(source, &registry, false).with_interprocedural(&registry, None);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     assert!(
         warnings.iter().all(|w| w.code != DiagCode::T100),
         "$x only reaches a nested command-sub argument, not a direct \
@@ -324,13 +324,13 @@ fn t100_expr_operand_message_not_raised_for_var_only_in_nested_command_sub() {
 /// raises T100 when that nested command is *itself* a sink.
 #[test]
 fn t100_fires_when_nested_command_sub_is_itself_a_sink() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     for (release, registry) in release_registries() {
         let source = "proc f {} {\n  set x [gets stdin]\n  if {[exec $x] eq \"ok\"} {\n    puts ok\n  }\n}\n";
-        let cu = CompilationUnit::build_for(source, &registry, false)
-            .with_interprocedural(&registry, None);
-        let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+        let cu = CompilationUnit::build_for(source, registry.facts(), false)
+            .with_interprocedural(registry.facts(), None);
+        let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
         assert!(
             warnings.iter().any(|w| w.code == DiagCode::T100),
             "{release}: expected T100 from the nested `exec $x`, got {warnings:?}",
@@ -343,13 +343,13 @@ fn t100_fires_when_nested_command_sub_is_itself_a_sink() {
 /// stands in for the ternary as a whole in the parent operator.
 #[test]
 fn t100_fires_for_tainted_var_through_ternary_branch_in_coercing_context() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "proc f {c} {\n  set x [gets stdin]\n  if {($c ? $x : 0) + 1 > 5} {\n    puts big\n  }\n}\n";
-    let cu =
-        CompilationUnit::build_for(source, &registry, false).with_interprocedural(&registry, None);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     assert!(
         warnings.iter().any(|w| w.code == DiagCode::T100),
         "expected T100 for $x flowing through a coerced ternary branch, got {warnings:?}",
@@ -360,14 +360,14 @@ fn t100_fires_for_tainted_var_through_ternary_branch_in_coercing_context() {
 /// the ternary's own surrounding context.
 #[test]
 fn t100_fires_for_tainted_var_in_ternary_condition() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source =
         "proc f {} {\n  set x [gets stdin]\n  if {$x ? \"a\" : \"b\"} {\n    puts ok\n  }\n}\n";
-    let cu =
-        CompilationUnit::build_for(source, &registry, false).with_interprocedural(&registry, None);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     assert!(
         warnings.iter().any(|w| w.code == DiagCode::T100),
         "expected T100 for tainted ternary condition, got {warnings:?}",

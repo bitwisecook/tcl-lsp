@@ -22,18 +22,18 @@ use super::declarations::{
     accessible, declaration, declaration_for_self_method, declaration_in_mode, visibility_name,
 };
 use super::{
-    ConsumerReferences, CrateModules, Declaration, FieldTypeReferences, Row, SourceModule,
-    TypedReference,
+    ConsumerReferences, CrateModules, Declaration, EXTERN_CALLER, FieldTypeReferences, Row,
+    SourceModule, TypedReference,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use syn::visit::Visit;
 
 impl CrateModules {
     fn supports_row_route(row: &Row) -> bool {
-        !(!matches!(
+        matches!(
             row.route.as_str(),
             "static" | "type" | "signature-type" | "self"
-        ) && ![
+        ) || [
             "parameter:",
             "producer:",
             "field:self.",
@@ -41,7 +41,7 @@ impl CrateModules {
             "parameter-field:",
         ]
         .iter()
-        .any(|prefix| row.route.starts_with(prefix)))
+        .any(|prefix| row.route.starts_with(prefix))
     }
 
     fn owner_is_accessible(
@@ -70,13 +70,23 @@ impl CrateModules {
             let Some((module, name)) = identity.rsplit_once("::") else {
                 return false;
             };
-            let Some(type_module) = self.modules.get(module) else {
+            // An extension trait may name another crate's type; that type
+            // must then be public in a public module of its own crate.
+            let Some((krate, local, prefix)) = self.module_context(module) else {
+                return false;
+            };
+            let Some(type_module) = krate.modules.get(local) else {
                 return false;
             };
             let Some(ty) = declaration(&type_module.file, name) else {
                 return false;
             };
-            if !accessible(ty.visibility, module, &row.consumer_module) {
+            let caller = if prefix.is_some() {
+                EXTERN_CALLER
+            } else {
+                &row.consumer_module
+            };
+            if !accessible(ty.visibility, local, caller) {
                 return false;
             }
         }
@@ -102,7 +112,9 @@ impl CrateModules {
                 }
                 if let syn::Pat::Ident(name) = parameter.pat.as_ref() {
                     calls.shadowed.insert(name.ident.to_string());
-                    if let Some(ty) = calls.type_identity(&parameter.ty) {
+                    if calls.tracks_binding(name)
+                        && let Some(ty) = calls.type_identity(&parameter.ty)
+                    {
                         calls.locals.insert(
                             name.ident.to_string(),
                             TypedReference {
@@ -134,58 +146,75 @@ impl CrateModules {
         Some(owner)
     }
 
-    /// The consumer half of a foreign static route: some call in the consumer
-    /// body resolves, through the consumer crate's paths, to `target`.
-    pub(super) fn check_foreign_static_row(&self, row: &Row, target: &str) -> bool {
-        let Some(consumer_module) = self.modules.get(&row.consumer_module) else {
-            return false;
+    fn owner_target(&self, row: &Row, owner: &Declaration<'_>) -> Option<String> {
+        let Some(ty) = owner.owner_type else {
+            return Some(format!("{}::{}", row.module, row.entry));
         };
-        if !super::super::file_attrs_preserve_routes(&consumer_module.file.attrs) {
+        let identity = self.resolve(&row.module, ty, 0)?;
+        Some(format!("{identity}::{}", row.entry.rsplit_once("::")?.1))
+    }
+
+    pub(super) fn check_foreign_row(
+        &self,
+        row: &Row,
+        owner_crate: &Self,
+        extern_name: &str,
+    ) -> bool {
+        if !Self::supports_row_route(row)
+            || row.route == "self"
+            || row.route.starts_with("field:self.")
+        {
             return false;
         }
-        let Some(consumer) = declaration_in_mode(
-            &consumer_module.file,
-            &row.consumer_entry,
-            true,
-            false,
-            false,
-        ) else {
+        let Some(module) = owner_crate.modules.get(&row.module) else {
             return false;
         };
-        if consumer.impl_generics.is_some_and(|generics| {
-            generics
-                .params
-                .iter()
-                .any(|parameter| !matches!(parameter, syn::GenericParam::Lifetime(_)))
-        }) {
+        let Some(owner) = declaration(&module.file, &row.entry) else {
+            return false;
+        };
+        if visibility_name(owner.visibility) != row.visibility
+            || !accessible(owner.visibility, &row.module, EXTERN_CALLER)
+            || owner.trait_impl
+            || !match row.route.as_str() {
+                "type" | "signature-type" => owner.signature.is_none(),
+                "static" => owner.signature.is_some(),
+                _ => owner
+                    .signature
+                    .is_some_and(|signature| signature.receiver().is_some()),
+            }
+        {
             return false;
         }
-        let (Some(signature), Some(body)) = (consumer.signature, consumer.body) else {
+        let Some(target) = owner_crate.owner_target(row, &owner) else {
             return false;
         };
-        let mut calls = ConsumerReferences {
-            modules: self,
-            row,
-            target: target.to_owned(),
-            consumer,
-            locals: BTreeMap::new(),
-            shadowed: BTreeSet::new(),
-            type_import_shadows: BTreeSet::new(),
-            matched: false,
-            invalid: false,
-        };
-        if !Self::initialise_consumer_parameters(&mut calls, signature) {
+        if owner.owner_type.is_some()
+            && owner_crate
+                .foreign_method(&target)
+                .is_none_or(|(module, _)| module != row.module)
+        {
             return false;
         }
-        calls.visit_signature(signature);
-        calls.visit_block(body);
-        calls.matched && !calls.invalid
+        self.check_consumer_row(row, &owner, format!("{extern_name}::{target}"), true)
     }
 
     pub(super) fn check_row(&self, row: &Row) -> bool {
         let Some(owner) = self.row_owner_declaration(row) else {
             return false;
         };
+        let Some(target) = self.owner_target(row, &owner) else {
+            return false;
+        };
+        self.check_consumer_row(row, &owner, target, false)
+    }
+
+    fn check_consumer_row(
+        &self,
+        row: &Row,
+        owner: &Declaration<'_>,
+        target: String,
+        foreign: bool,
+    ) -> bool {
         let Some(consumer_module) = self.modules.get(&row.consumer_module) else {
             return false;
         };
@@ -216,7 +245,7 @@ impl CrateModules {
             if owner.signature.is_some() || owner.owner_type.is_some() {
                 return false;
             }
-            return self.field_type_reference(row, &consumer_module.file);
+            return self.field_type_reference(row, &consumer_module.file, target);
         }
         let Some(signature) = consumer.signature else {
             return false;
@@ -229,18 +258,6 @@ impl CrateModules {
             return false;
         }
 
-        let target = match owner.owner_type {
-            Some(ty) => {
-                let Some(identity) = self.resolve(&row.module, ty, 0) else {
-                    return false;
-                };
-                format!(
-                    "{identity}::{}",
-                    row.entry.rsplit("::").next().unwrap_or_default()
-                )
-            }
-            None => format!("{}::{}", row.module, row.entry),
-        };
         if row.route == "signature-type" {
             if owner.signature.is_some()
                 || owner.owner_type.is_some()
@@ -272,6 +289,7 @@ impl CrateModules {
             row,
             target,
             consumer,
+            foreign,
             locals: BTreeMap::new(),
             shadowed: BTreeSet::new(),
             type_import_shadows: BTreeSet::new(),

@@ -82,7 +82,7 @@ fn selected_source_write_keeps_empty_scalar_and_array_names_but_refuses_dynamic_
             let arguments = [word, tcl_registry::InvocationWord::Literal("VALUE")];
             let selected =
                 tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-                    context.commands(),
+                    context.commands().facts(),
                     Some(context.context()),
                     tcl_registry::InvocationWords::structured(
                         tcl_registry::InvocationWord::Literal("set"),

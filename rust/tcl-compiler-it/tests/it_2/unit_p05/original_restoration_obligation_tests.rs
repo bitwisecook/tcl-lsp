@@ -18,11 +18,11 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::Module;
-use tcl_compiler::analyser::ResolvedAnalysisInput;
-use tcl_compiler::command_binding::*;
-use tcl_compiler::native_compilation_admission::NativeCompilationAdmissionPlan;
-use tcl_compiler::native_compilation_admission::script_admission_plan;
+use tcl_binding::command_binding::ir::Module;
+use tcl_binding::command_binding::*;
+use tcl_binding::native_compilation_admission::NativeCompilationAdmissionPlan;
+use tcl_binding::native_compilation_admission::script_admission_plan;
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_runtime_api::NativeCompilationAdmissionScope;
 
 fn native_module(
@@ -42,8 +42,8 @@ fn native_module(
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
     let held = crate::unit_support::native_entry::captured_native_entry(profile);
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(
-        input.borrowed_context_registry().commands(),
+    let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(
+        input.borrowed_context_registry().commands().facts(),
         input.lexer_config(),
     )
     .with_resolved_analysis_input(input.clone());
@@ -65,10 +65,11 @@ fn native_module(
 
 fn positioned<'a>(module: &'a Module, input: &ResolvedAnalysisInput) -> &'a SourceCommandBindings {
     module
+        .facts
         .retained_source_bindings
         .as_ref()
         .unwrap()
-        .positioned_for_module(module, input.borrowed_context_registry().commands())
+        .positioned_for_module(module, input.borrowed_context_registry().commands().facts())
         .unwrap()
 }
 
@@ -83,6 +84,7 @@ fn original_native_restoration_retains_required_script_and_procedure_provider_pl
     let owner = positioned(&module, &input);
     let mut restored = module.top_level.clone();
     let original = restored
+        .facts
         .native_compilation_admission
         .as_ref()
         .unwrap()
@@ -91,7 +93,11 @@ fn original_native_restoration_retains_required_script_and_procedure_provider_pl
     let source = original.source.as_ref().unwrap();
     assert!(owner.restore_script_bindings(&mut restored));
     assert!(Arc::ptr_eq(
-        restored.native_compilation_admission.as_ref().unwrap(),
+        restored
+            .facts
+            .native_compilation_admission
+            .as_ref()
+            .unwrap(),
         &original
     ));
     assert_eq!(restored.executed_source.as_deref(), Some(source));
@@ -103,9 +109,9 @@ fn original_native_restoration_retains_required_script_and_procedure_provider_pl
         script_admission_plan(&restored, NativeCompilationAdmissionScope::ProcedureBody),
         NativeCompilationAdmissionPlan::HostProcedure(source),
     );
-    assert!(tcl_compiler::native_compilation_admission::script_requires_admission(&restored));
+    assert!(tcl_binding::native_compilation_admission::script_requires_admission(&restored));
     assert!(Arc::ptr_eq(
-        &tcl_compiler::native_compilation_admission::retained_script_admission(&restored).unwrap(),
+        &tcl_binding::native_compilation_admission::retained_script_admission(&restored).unwrap(),
         &original,
     ));
 }
@@ -125,29 +131,48 @@ fn original_native_restoration_refuses_missing_changed_and_foreign_obligations_w
     for axis in 0..4 {
         let mut restored = module.top_level.clone();
         match axis {
-            0 => restored.native_compilation_admission = None,
+            0 => restored.facts.native_compilation_admission = None,
             1 => {
-                Arc::make_mut(restored.native_compilation_admission.as_mut().unwrap()).source =
-                    None;
+                Arc::make_mut(
+                    restored
+                        .facts
+                        .native_compilation_admission
+                        .as_mut()
+                        .unwrap(),
+                )
+                .source = None;
             }
             2 => {
-                Arc::make_mut(restored.native_compilation_admission.as_mut().unwrap())
-                    .provider_required = false;
+                Arc::make_mut(
+                    restored
+                        .facts
+                        .native_compilation_admission
+                        .as_mut()
+                        .unwrap(),
+                )
+                .provider_required = false;
             }
             3 => {
-                Arc::make_mut(restored.native_compilation_admission.as_mut().unwrap()).source =
-                    foreign
-                        .top_level
+                Arc::make_mut(
+                    restored
+                        .facts
                         .native_compilation_admission
-                        .as_ref()
-                        .and_then(|admission| admission.source.clone());
+                        .as_mut()
+                        .unwrap(),
+                )
+                .source = foreign
+                    .top_level
+                    .facts
+                    .native_compilation_admission
+                    .as_ref()
+                    .and_then(|admission| admission.source.clone());
             }
             _ => unreachable!(),
         }
-        let obligation = restored.native_compilation_admission.clone();
+        let obligation = restored.facts.native_compilation_admission.clone();
         assert!(!owner.restore_script_bindings(&mut restored), "axis {axis}");
         assert_eq!(
-            restored.native_compilation_admission, obligation,
+            restored.facts.native_compilation_admission, obligation,
             "axis {axis}"
         );
     }
@@ -164,29 +189,35 @@ fn original_native_restoration_requires_full_failure_contexts_and_dependency_gen
     let owner = positioned(&module, &input);
     let original = module
         .top_level
+        .facts
         .native_compilation_admission
         .as_ref()
         .unwrap();
     let failure = original.failure.as_ref().unwrap();
     assert_ne!(
         failure.dependencies,
-        [] as [tcl_compiler::command_binding::compiled_preflight::SourceNativeCompilationDependency; 0]
+        [] as [tcl_binding::command_binding::SourceNativeCompilationDependency; 0]
     );
     assert_ne!(
         failure.contexts,
-        [] as [tcl_compiler::command_binding::compiled_preflight::SourceNativeCompilationContext;
-            0]
+        [] as [tcl_binding::command_binding::SourceNativeCompilationContext; 0]
     );
     let mut unchanged = module.top_level.clone();
     assert!(owner.restore_script_bindings(&mut unchanged));
     assert_eq!(
-        unchanged.native_compilation_admission.as_ref(),
+        unchanged.facts.native_compilation_admission.as_ref(),
         Some(original)
     );
-    assert!(tcl_compiler::native_compilation_admission::script_requires_admission(&unchanged));
+    assert!(tcl_binding::native_compilation_admission::script_requires_admission(&unchanged));
     for axis in 0..4 {
         let mut restored = module.top_level.clone();
-        let admission = Arc::make_mut(restored.native_compilation_admission.as_mut().unwrap());
+        let admission = Arc::make_mut(
+            restored
+                .facts
+                .native_compilation_admission
+                .as_mut()
+                .unwrap(),
+        );
         match axis {
             0 => admission.failure = None,
             1 => Arc::make_mut(admission.failure.as_mut().unwrap())
@@ -196,13 +227,13 @@ fn original_native_restoration_requires_full_failure_contexts_and_dependency_gen
                 Arc::make_mut(admission.failure.as_mut().unwrap()).contexts[0].line_in_chunk =
                     Some(u32::MAX);
             }
-            3 => restored.native_compilation_failure = None,
+            3 => restored.facts.native_compilation_failure = None,
             _ => unreachable!(),
         }
-        let obligation = restored.native_compilation_admission.clone();
-        let old_failure = restored.native_compilation_failure.clone();
+        let obligation = restored.facts.native_compilation_admission.clone();
+        let old_failure = restored.facts.native_compilation_failure.clone();
         assert!(!owner.restore_script_bindings(&mut restored), "axis {axis}");
-        assert_eq!(restored.native_compilation_admission, obligation);
-        assert_eq!(restored.native_compilation_failure, old_failure);
+        assert_eq!(restored.facts.native_compilation_admission, obligation);
+        assert_eq!(restored.facts.native_compilation_failure, old_failure);
     }
 }

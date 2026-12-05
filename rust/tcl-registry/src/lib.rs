@@ -107,6 +107,7 @@ pub mod expr_surface;
 pub mod extension_default;
 pub mod extension_host;
 pub mod f5;
+pub mod facts;
 pub mod forms;
 pub mod frame_effect;
 pub mod handle_binding;
@@ -132,18 +133,20 @@ pub mod native_channel_options;
 pub use tcl_native_model::native_command_literal;
 pub mod native_compilation;
 pub use tcl_native_model::native_control_compilation;
+pub use tcl_native_model::native_control_instructions;
+pub use tcl_native_model::native_coroutine_compilation;
 pub use tcl_native_model::{native_compiler_word_projection, native_compiler_words};
-pub mod native_control_instructions;
-pub mod native_coroutine_compilation;
+#[cfg(test)]
+mod native_coroutine_compilation_tests;
 pub mod native_dictionary;
-pub mod native_dictionary_compilation;
-pub mod native_dictionary_scope_compilation;
+pub use tcl_native_model::native_dictionary_compilation;
+pub use tcl_native_model::native_dictionary_scope_compilation;
 pub use tcl_native_model::native_each_compilation;
 #[cfg(test)]
 mod native_each_try_compilation_tests;
 pub use tcl_native_model::native_error_compilation;
 pub mod native_exec_options;
-pub mod native_expression_program;
+pub use tcl_native_model::native_expression_program;
 mod native_format_compilation;
 pub use tcl_native_model::native_introspection_compilation;
 pub use tcl_native_model::native_jim_exists;
@@ -152,22 +155,26 @@ pub use tcl_native_model::native_mathop_compilation;
 pub use tcl_native_model::native_namespace_binding_compilation;
 pub use tcl_native_model::native_namespace_string_compilation;
 pub use tcl_native_model::native_namespace_upvar_compilation;
-pub mod native_regexp_compilation;
+pub use tcl_native_model::native_regexp_compilation;
 pub mod native_scalar_compilation;
 pub mod native_string_compilation;
-pub mod native_string_insert_compilation;
+pub use tcl_native_model::native_string_insert_compilation;
 pub mod native_string_is_compilation;
-pub mod native_string_map_compilation;
-pub mod native_string_operand_compilation;
-pub mod native_string_range_compilation;
-pub mod native_string_replace_compilation;
-pub mod native_string_trim_compilation;
+pub use tcl_native_model::native_string_map_compilation;
+#[cfg(test)]
+mod native_string_map_compilation_tests;
+pub use tcl_native_model::native_string_operand_compilation;
+pub use tcl_native_model::native_string_range_compilation;
+#[cfg(test)]
+mod native_string_range_compilation_tests;
+pub use tcl_native_model::native_string_replace_compilation;
+pub use tcl_native_model::native_string_trim_compilation;
 pub use tcl_native_model::native_switch_compilation;
 pub mod native_tcloo_bootstrap;
-pub mod native_tcloo_compilation;
+pub use tcl_native_model::native_tcloo_compilation;
 pub mod native_tcloo_info;
-pub mod native_tcloo_registration;
-pub mod native_try_compilation;
+pub use tcl_native_model::native_tcloo_registration;
+pub use tcl_native_model::native_try_compilation;
 pub mod normal_source_case;
 pub mod purity;
 
@@ -179,7 +186,7 @@ pub mod native_instruction_plan;
 mod native_list_assignment;
 pub use tcl_native_model::native_list_index_compilation;
 pub use tcl_native_model::native_list_operations_compilation;
-pub mod native_list_replace_compilation;
+pub use tcl_native_model::native_list_replace_compilation;
 pub mod native_lowering;
 pub mod native_numeric_conversion;
 pub use tcl_native_model::native_package;
@@ -191,17 +198,27 @@ pub mod native_selected_worker;
 pub mod native_stock_list;
 mod native_try;
 pub use tcl_native_model::native_unset_compilation;
-pub mod native_upvar_compilation;
+pub use tcl_native_model::native_upvar_compilation;
 pub mod native_vwait;
 pub use native_channel_options::resolve_fconfigure_option;
 pub use native_compilation::{
     NativeCompilationGrammar, NativeCompilationSelection, NativeCompilationSpec,
+    NativeCompiledBodySelection, NativeCompilerNameEffectSelection, NativeOperandSelection,
+    NativeSuccessfulHandlerSelection, NativeWordSelection,
 };
 pub use native_exec_options::resolve_exec_switch;
+pub use native_instruction_plan::{
+    NativeInstructionPlan, NativeInstructionPlanUnavailable, NativeInstructionPlanning,
+    original_dictionary_preparations,
+};
 pub use native_jim_info::{
     JimInfoDialect, NativeJimInfoDispatch, NativeJimInfoProtocol, NativeJimInfoReport,
 };
 pub use native_procedure::{NativeProcedureDefinitionGrammar, select_procedure_header};
+pub use native_selected_worker::{
+    OriginalSelectedWorkerCompilation, OriginalSelectedWorkerInvocation,
+    OriginalSelectedWorkerPathCompilation, compile_original_selected_worker_path,
+};
 pub use native_tcloo_info::info_oo_subcommands;
 pub use native_try::{JimTryDialect, NativeTryClauseArgument, NativeTryClauseFailure};
 mod command_descriptor_key;
@@ -248,6 +265,7 @@ pub mod string_is;
 pub mod substitution;
 pub mod symbol_def;
 pub mod taint;
+pub mod testing;
 pub mod tk_geometry;
 pub mod traits;
 pub mod types;
@@ -335,7 +353,14 @@ pub mod prelude {
         LiteralArgumentIssue, LiteralArgumentIssueReason, LiteralArgumentValidation,
         LiteralValidationDecline,
     };
+    pub use crate::native_compilation::{
+        NativeCompiledBodySelection, NativeCompilerNameEffectSelection, NativeOperandSelection,
+        NativeSuccessfulHandlerSelection, NativeWordSelection,
+    };
+    pub use crate::native_dictionary::NativeDictionarySelection;
+    pub use crate::native_instruction_plan::NativeInstructionPlanning;
     pub use crate::native_lowering::{ArityRule, CellUpdate, NativeLowering, ScopeKind};
+    pub use crate::native_scalar_compilation::NativeScalarCompiledConstant;
     pub use crate::option_effect::{
         EffectAxis, FamilyBase, FamilyCombine, OptionEffect, OptionEffectFamily, OptionEffectKind,
         OptionEffects, SubstitutionKind,

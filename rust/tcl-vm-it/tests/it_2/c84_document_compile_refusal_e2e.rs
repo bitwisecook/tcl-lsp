@@ -30,10 +30,10 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::cfg_builder::build_cfg_codegen_with_registry;
-use tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_dialect::TclVersion;
+use tcl_lowering::cfg_builder::build_cfg_codegen_with_registry;
+use tcl_lowering::lowering::lower_to_ir_for_bytecode_with_dialect;
 use tcl_vm::Code;
 
 #[derive(Clone, Default)]
@@ -66,12 +66,12 @@ fn compiled_run(src: &str, version: TclVersion) -> Run {
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
     let ir = lower_to_ir_for_bytecode_with_dialect(
         src,
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
         Some(profile),
     );
-    let cfg = build_cfg_codegen_with_registry(&ir, false, registry);
-    let asm = codegen_module(&cfg, &ir, registry).expect("original source namespace");
+    let cfg = build_cfg_codegen_with_registry(&ir, false, registry.facts());
+    let asm = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
     assert!(
         asm.top_level.native_compilation_failure.is_none(),
         "{version:?}: {src:?} compiled to a refusal of the whole unit"

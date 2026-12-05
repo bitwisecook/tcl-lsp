@@ -92,7 +92,7 @@ impl Backend {
         self.resolve_dirty_open_document_dialect(&document.uri, "coarse_recompute_resolve")
             .await?;
         let epoch = self.diag_inputs_epoch();
-        let generation = *self.class_factory_generation.read().await;
+        let generation = *self.session.workspace.class_factory_generation.read().await;
         let admissions = [source.analysis.admission()];
         self.with_current_readonly_source_state(
             epoch,

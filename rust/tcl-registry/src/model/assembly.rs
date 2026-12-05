@@ -131,7 +131,7 @@ impl ContextRegistry {
         super::NamespacePackageOwnership::from_selected_specs(
             self.commands
                 .command_names_in_any_dialect()
-                .filter_map(|name| self.context.resolve_spec(&self.commands, name)),
+                .filter_map(|name| self.context.resolve_spec(self.commands.facts(), name)),
         )
     }
 
@@ -703,15 +703,19 @@ fn prune_overlaid_generations(
 ///   environment (the context's authoring mask), so a gate-excluded
 ///   subcommand or form cannot specialise either;
 /// - no context means the caller carries no environment (a unit harness,
-///   a shape-only query) — the obligation is `NotRequired` and the
-///   dialect-blind store selection stands, exactly as before.
+///   a shape-only query) — the obligation is `NotRequired`. Selection uses
+///   the registry's own surface query when it carries a profile.
 #[must_use]
 pub fn resolve_invocation_in_context<'r, 'w>(
-    commands: &'r CommandRegistry,
+    commands: crate::facts::FactView<'r>,
     context: Option<&'w ResolvedContext>,
     name: &'w str,
     args: &'w [&'w str],
-) -> Option<ResolvedInvocation<'r, 'w>> {
+) -> Option<ResolvedInvocation<'r, 'w>>
+where
+    'r: 'w,
+{
+    let commands = commands.registry();
     let Some(context) = context else {
         return commands.resolve_invocation(name, args, None);
     };
@@ -719,7 +723,7 @@ pub fn resolve_invocation_in_context<'r, 'w>(
     // resolution below share one selection (`get_for_surface` under the
     // authoring mask), so the proved spec IS the selected spec; the
     // proof adds the full availability conjunct the mask alone lacks.
-    context.resolve_spec(commands, name)?;
+    context.resolve_spec(commands.facts(), name)?;
     commands.resolve_invocation(name, args, Some(context.authoring_query()))
 }
 
@@ -728,11 +732,12 @@ pub fn resolve_invocation_in_context<'r, 'w>(
 /// supplies no runtime command identity or native compilation admission.
 #[must_use]
 pub fn resolve_structured_invocation_in_resolved_context<'r, 'w>(
-    commands: &'r CommandRegistry,
+    commands: crate::facts::FactView<'r>,
     context: Option<&'w ResolvedContext>,
     words: crate::InvocationWords<'w>,
     realm: tcl_dialect::model::InvocationRealm,
 ) -> crate::StructuredInvocationResolution<'r, 'w> {
+    let commands = commands.registry();
     // Implementation contract: naming.vendor.original-registry-metadata
     // docs/design/analysis/name-resolution-proofs/vendor-original-registry-metadata.md
     let Some(context) = context else {
@@ -752,7 +757,7 @@ pub fn resolve_structured_invocation_in_resolved_context<'r, 'w>(
         return commands.resolve_structured_invocation(words, Some(query));
     };
     if context
-        .resolve_spec_in_realm(commands, name, realm)
+        .resolve_spec_in_realm(commands.facts(), name, realm)
         .is_none()
     {
         return crate::StructuredInvocationResolution::from_unresolved(
@@ -766,14 +771,16 @@ pub fn resolve_structured_invocation_in_resolved_context<'r, 'w>(
 /// Unknown values retain their kinds and select no literal command.
 #[must_use]
 pub fn resolve_invocation_words_in_context<'r, 'w>(
-    commands: &'r CommandRegistry,
+    commands: crate::facts::FactView<'r>,
     context: Option<&'w ResolvedContext>,
     words: crate::InvocationWords<'w>,
 ) -> Option<ResolvedInvocation<'r, 'w>> {
+    let commands = commands.registry();
     let realm = context.map_or(tcl_dialect::model::InvocationRealm::RuleLoader, |context| {
         context.authoring_query().realm
     });
-    resolve_structured_invocation_in_resolved_context(commands, context, words, realm).resolved()
+    resolve_structured_invocation_in_resolved_context(commands.facts(), context, words, realm)
+        .resolved()
 }
 
 /// The legacy-selection twin of [`resolve_invocation_in_context`] for the
@@ -795,7 +802,7 @@ pub fn resolve_call_in_context<'r>(
     let Some(context) = context else {
         return commands.resolve_call(name, args, None);
     };
-    let proved = context.resolve_spec(commands, name)?;
+    let proved = context.resolve_spec(commands.facts(), name)?;
     let resolved = commands.resolve_call(name, args, Some(context.authoring_query()))?;
     // `Unavailable ≠ permission`: only the proved binding may specialise.
     std::ptr::eq(resolved.spec, proved).then_some(resolved)
@@ -828,15 +835,16 @@ pub fn resolve_call_in_context<'r>(
 /// winning specs.
 #[must_use]
 pub fn side_effect_hints_in_context<'r>(
-    commands: &'r CommandRegistry,
+    commands: crate::facts::FactView<'r>,
     context: Option<&ResolvedContext>,
     command: &str,
     subcommand: Option<&str>,
 ) -> Option<&'r [crate::side_effects::SideEffect]> {
+    let commands = commands.registry();
     if let Some(context) = context {
         // Binding proof (I4): a head the environment does not provide
         // has no hints here — the caller widens to unknown.
-        context.resolve_spec(commands, command)?;
+        context.resolve_spec(commands.facts(), command)?;
     }
     for spec in commands.specs(command).iter().rev() {
         if let Some(context) = context

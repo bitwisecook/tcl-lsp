@@ -18,6 +18,7 @@
 
 use tcl_dialect::TclVersion;
 use tcl_lexer::{LexerConfig, SourceImage, Span, native_script_words_in};
+use tcl_registry::NativeWordSelection;
 use tcl_registry::native_compilation::{
     NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
     NativeCompilationSelection,
@@ -27,6 +28,7 @@ use tcl_registry::native_scalar_compilation::{
 };
 use tcl_registry::{SemanticOperationId, native_compiler_words::NativeCompilerWords};
 
+// tcl-lsp-no-smoke-include
 include!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../tcl-registry/tests/data/native_scalar_compilation/cases.rs"

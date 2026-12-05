@@ -17,11 +17,11 @@ file-order tie-break.
 
 ## Data model
 
-### `Procedure::base_priority` (`rust/tcl-compiler/src/ir.rs`)
+### `Procedure::base_priority` (`rust/tcl-ir/src/definitions.rs`)
 
 `pub base_priority: u32` — the declared priority from
 `when EVENT priority N { body }`, defaulting to 500. Set during lowering
-(`rust/tcl-compiler/src/lowering/`). Does **not** carry an offset — a single
+(`rust/tcl-lowering/src/lowering/`). Does **not** carry an offset — a single
 `Procedure` does not know about sibling handlers.
 
 ### Event-order entries (`rust/tcl-explorer/src/serialise.rs`)
@@ -49,7 +49,7 @@ block are collected.
 `RULE_INIT` variable tracking is per-document only. `Procedure::base_priority`
 (above) carries the declared priority for each `when` handler, and
 `static::` variables written by `when RULE_INIT` are tracked by
-`ConnectionScope` (`rust/tcl-compiler/src/connection_scope.rs`), built by
+`ConnectionScope` (`rust/tcl-unit/src/connection_scope.rs`), built by
 `build_connection_scope()` from the `::when::*` procedures of a single
 `CompilationUnit` — its `racy_static_defs` is the RULE_INIT-aware half, and it
 never spans files.
@@ -85,8 +85,8 @@ Two paths read the `when` header; both parse it through
 
 ## File-path anchors
 
-- `rust/tcl-compiler/src/ir.rs` — `Procedure::base_priority`
-- `rust/tcl-compiler/src/lowering/` — priority extraction during lowering
+- `rust/tcl-ir/src/definitions.rs` — `Procedure::base_priority`
+- `rust/tcl-lowering/src/lowering/` — priority extraction during lowering
 - `rust/tcl-diagram/src/data.rs` — diagram consumer
 - `rust/tcl-explorer/src/serialise.rs` — `serialise_event_order`, and its
   unit tests covering priority and offset

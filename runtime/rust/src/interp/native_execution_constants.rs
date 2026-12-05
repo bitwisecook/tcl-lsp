@@ -28,7 +28,7 @@ impl Interp {
         pattern: obj::Owned,
         matched: bool,
         version: tcl_dialect::TclVersion,
-        operation: tcl_registry::native_string_compilation::NativeStringMatchOperation,
+        operation: tcl_native_model::native_string_compilation::NativeStringMatchOperation,
     ) -> Result<obj::Owned, ValueError> {
         let dialect = self.native_invocation_dialect();
         if dialect.native_error_log_protocol().is_none() || dialect.tcl_version != Some(version) {
@@ -36,7 +36,7 @@ impl Interp {
                 "native compiled match result",
             ));
         }
-        if tcl_registry::native_string_compilation::uses_execution_constant(version) {
+        if tcl_native_model::native_string_compilation::uses_execution_constant(version) {
             return self
                 .native_execution_boolean_constant(matched)
                 .map(obj::Owned::retain);

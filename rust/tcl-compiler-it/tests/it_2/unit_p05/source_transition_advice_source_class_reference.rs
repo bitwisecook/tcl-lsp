@@ -16,17 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_transition_advice/source_class_reference.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_transition_advice/source_class_reference.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_lexer::LexerConfig;
 use tcl_lexer::SourceImage;
 
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::command_binding::*;
-use tcl_compiler::registry_invocation::source_structure::source_class_declaration_at;
-use tcl_compiler::registry_invocation::source_structure::source_class_reference_at;
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
+use tcl_binding::command_binding::*;
+use tcl_binding::registry_invocation::source_structure::source_class_declaration_at;
+use tcl_binding::registry_invocation::source_structure::source_class_reference_at;
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
+use tcl_diagnostics::analyser::state::Analyser;
 
 fn at(source: &str, marker: &str) -> u32 {
     u32::try_from(source.find(marker).unwrap()).unwrap()
@@ -195,7 +195,7 @@ fn original_class_factory_initialisers_withdraw_earlier_members_and_callback_hea
         assert!(
             !class
                 .original_members
-                .methods(tcl_compiler::analyser::MemberSide::Instance)
+                .methods(tcl_model::class_members::MemberSide::Instance)
                 .unwrap()
                 .iter()
                 .any(|method| method.original_name_input().bytes() == member.as_bytes()),
@@ -208,7 +208,7 @@ fn original_class_factory_initialisers_withdraw_earlier_members_and_callback_hea
             .find(|prefix| prefix.name_input().bytes() == format!("C {member}").as_bytes())
             .unwrap();
         let lookup =
-            tcl_compiler::registry_invocation::source_structure::source_callback_procedure_target_at(
+            tcl_binding::registry_invocation::source_structure::source_callback_procedure_target_at(
                 &source,
                 &analysis,
                 at(&source, "lsort -command"),
@@ -217,7 +217,7 @@ fn original_class_factory_initialisers_withdraw_earlier_members_and_callback_hea
             .unwrap();
         assert_eq!(
             lookup.refusal(),
-            Some(tcl_compiler::command_binding::OriginalSourceCallbackProcedureRefusal::KnownSourceBarrier)
+            Some(tcl_binding::command_binding::OriginalSourceCallbackProcedureRefusal::KnownSourceBarrier)
         );
         assert!(!lookup.permits_external_signature_lookup());
     }
@@ -246,7 +246,7 @@ fn original_class_factory_initialisers_withdraw_earlier_members_and_callback_hea
             .unwrap()
             .metadata()
             .original_members
-            .methods(tcl_compiler::analyser::MemberSide::Instance)
+            .methods(tcl_model::class_members::MemberSide::Instance)
             .unwrap()
             .iter()
             .any(|method| method.original_name_input().bytes() == b"get")

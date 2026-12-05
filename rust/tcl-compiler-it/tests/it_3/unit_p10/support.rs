@@ -18,51 +18,55 @@
 
 //! Public-API observations shared by package P10's rewritten tests.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::lowering::lower_to_ir;
-use tcl_compiler::var_escape::cfg_propagation::state::CfgEscapeResult;
-use tcl_compiler::var_escape::cfg_propagation::walker::analyse_cfg_function_with_registry;
-use tcl_compiler::var_escape::types::{EscapeTag, ProcEscapeSummary};
-use tcl_compiler::var_escape::walker::analyse_script_with_registry;
+use tcl_lowering::lowering::lower_to_ir;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
+use tcl_unit::var_escape::cfg_propagation::state::CfgEscapeResult;
+use tcl_unit::var_escape::cfg_propagation::walker::analyse_cfg_function_with_registry;
+use tcl_unit::var_escape::types::{EscapeTag, ProcEscapeSummary};
+use tcl_unit::var_escape::walker::analyse_script_with_registry;
 
 /// The intra-procedural escape summary of `source`'s top level, lowered
 /// and analysed under `dialect`'s shipped registry.
 pub fn top_level_escape(source: &str, dialect: &str) -> ProcEscapeSummary {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    let module = lower_to_ir(source, registry);
-    analyse_script_with_registry(&module.top_level, std::iter::empty::<String>(), registry)
+    let module = lower_to_ir(source, registry.facts());
+    analyse_script_with_registry(
+        &module.top_level,
+        std::iter::empty::<String>(),
+        registry.facts(),
+    )
 }
 
 /// The intra-procedural escape summary of procedure `name`'s body in
 /// `source`, lowered and analysed under `dialect`'s shipped registry.
 pub fn procedure_escape(source: &str, dialect: &str, name: &str) -> ProcEscapeSummary {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    let module = lower_to_ir(source, registry);
+    let module = lower_to_ir(source, registry.facts());
     let procedure = module
         .procedures
         .get(&fixture_id(&module.procedures, name))
         .expect("authored fixture body");
-    analyse_script_with_registry(&procedure.body, procedure.params.clone(), registry)
+    analyse_script_with_registry(&procedure.body, procedure.params.clone(), registry.facts())
 }
 
 /// The flow-sensitive (CFG + SSA) escape result of `source`'s top level, from
 /// the compilation unit `dialect`'s shipped registry builds.
 pub fn cfg_top_level_escape(source: &str, dialect: &str) -> CfgEscapeResult {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    let unit = CompilationUnit::build_for(source, registry, false);
+    let unit = CompilationUnit::build_for(source, registry.facts(), false);
     analyse_cfg_function_with_registry(
         &unit.top_level.cfg,
         &unit.top_level.ssa,
         std::iter::empty::<String>(),
-        registry,
+        registry.facts(),
     )
 }
 
 /// The flow-sensitive escape result of procedure `name`'s body in `source`.
 pub fn cfg_procedure_escape(source: &str, dialect: &str, name: &str) -> CfgEscapeResult {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    let unit = CompilationUnit::build_for(source, registry, false);
+    let unit = CompilationUnit::build_for(source, registry.facts(), false);
     let params = unit
         .ir_module
         .procedures
@@ -71,7 +75,7 @@ pub fn cfg_procedure_escape(source: &str, dialect: &str, name: &str) -> CfgEscap
         .params
         .clone();
     let function = unit.function(name).expect("procedure unit");
-    analyse_cfg_function_with_registry(&function.cfg, &function.ssa, params, registry)
+    analyse_cfg_function_with_registry(&function.cfg, &function.ssa, params, registry.facts())
 }
 
 /// True when some SSA version of `name` is tagged `Frame`.

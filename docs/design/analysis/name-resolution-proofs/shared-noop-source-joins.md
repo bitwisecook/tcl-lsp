@@ -28,12 +28,12 @@ This is a Rust immutable-storage join contract; no external interpreter ran in t
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/command_binding.rs](../../../../rust/tcl-compiler/src/command_binding.rs), `ModuleCommandBindings::join_activation_values`: Preserve exact shared pure collection owners while keeping independent literal-pool currency and complete distinct-owner object/observer/class/construction joins.
-- [rust/tcl-compiler/src/command_binding.rs](../../../../rust/tcl-compiler/src/command_binding.rs), `ModuleCommandBindings::join_lookup_support`: Preserve exact shared namespace/set owners; distinct original owners retain all existing namespace/default/unknown/provider joins.
-- [rust/tcl-compiler/src/command_binding.rs](../../../../rust/tcl-compiler/src/command_binding.rs), `command_binding::shared_noop_source_join_tests::actual_same_owner_join_keeps_shared_storage_and_complete_semantics` (linked): The actual C8.6 source-model self-join retains the same original baseline and current source owner, returns no semantic change, and preserves complete equality plus thirteen exact immutable collection Arcs. This definition grants no external interpreter or current Native authority.
-- [rust/tcl-compiler/src/command_binding.rs](../../../../rust/tcl-compiler/src/command_binding.rs), `command_binding::shared_noop_source_join_tests::genuine_different_observer_and_namespace_owners_still_join_without_mutating_snapshots` (linked): Genuine before/after observer and namespace snapshots with distinct collection owners retain complete original semantic joins. A repeated observer join is idempotent; the independently retained snapshots remain unchanged. This is a source-model control definition, without an attached assertion result.
+- [rust/tcl-binding/src/command_binding.rs](../../../../rust/tcl-binding/src/command_binding.rs), `ModuleCommandBindings::join_activation_values`: Preserve exact shared pure collection owners while keeping independent literal-pool currency and complete distinct-owner object/observer/class/construction joins.
+- [rust/tcl-binding/src/command_binding.rs](../../../../rust/tcl-binding/src/command_binding.rs), `ModuleCommandBindings::join_lookup_support`: Preserve exact shared namespace/set owners; distinct original owners retain all existing namespace/default/unknown/provider joins.
+- [rust/tcl-binding/src/command_binding.rs](../../../../rust/tcl-binding/src/command_binding.rs), `command_binding::shared_noop_source_join_tests::actual_same_owner_join_keeps_shared_storage_and_complete_semantics` (linked): The actual C8.6 source-model self-join retains the same original baseline and current source owner, returns no semantic change, and preserves complete equality plus thirteen exact immutable collection Arcs. This definition grants no external interpreter or current Native authority.
+- [rust/tcl-binding/src/command_binding.rs](../../../../rust/tcl-binding/src/command_binding.rs), `command_binding::shared_noop_source_join_tests::genuine_different_observer_and_namespace_owners_still_join_without_mutating_snapshots` (linked): Genuine before/after observer and namespace snapshots with distinct collection owners retain complete original semantic joins. A repeated observer join is idempotent; the independently retained snapshots remain unchanged. This is a source-model control definition, without an attached assertion result.
 
 ## Evidence
 
-- [rust/tcl-compiler/src/command_binding.rs](../../../../rust/tcl-compiler/src/command_binding.rs)
-- [rust/tcl-compiler/src/lib.rs](../../../../rust/tcl-compiler/src/lib.rs)
+- [rust/tcl-binding/src/command_binding.rs](../../../../rust/tcl-binding/src/command_binding.rs)
+- [rust/tcl-unit/src/lib.rs](../../../../rust/tcl-unit/src/lib.rs)

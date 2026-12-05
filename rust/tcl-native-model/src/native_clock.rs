@@ -21,29 +21,64 @@
 
 use tcl_dialect::TclVersion;
 
+/// The private `::tcl::clock` workers C 8.5 and 8.6 register for the
+/// script `clock.tcl` (`clockCommands` in `generic/tclClock.c`).
+const LIBRARY_WORKERS: &[&str] = &[
+    "::tcl::clock::getenv",
+    "::tcl::clock::Oldscan",
+    "::tcl::clock::ConvertLocalToUTC",
+    "::tcl::clock::GetDateFields",
+    "::tcl::clock::GetJulianDayFromEraYearMonthDay",
+    "::tcl::clock::GetJulianDayFromEraYearWeekDay",
+    "::tcl::clock::ParseFormatArgs",
+];
+
 impl crate::InvocationDialect {
-    /// Measured C8.6 transition-table worker, independent of its effects.
+    /// Julian-day workers registered directly by the Tcl 9 clock engine.
+    #[must_use]
+    pub fn clock_native_julian_workers(self) -> &'static [&'static str] {
+        if self.family() == Some(tcl_dialect::model::Family::Tcl)
+            && matches!(self.tcl_version, Some(TclVersion::V9_0 | TclVersion::V9_1))
+        {
+            &LIBRARY_WORKERS[4..6]
+        } else {
+            &[]
+        }
+    }
+
+    /// The private workers C registers for the script clock library, in
+    /// registration order; none where `clock` is wholly native or absent.
+    #[must_use]
+    pub fn clock_library_workers(self) -> &'static [&'static str] {
+        if self.family() == Some(tcl_dialect::model::Family::Tcl)
+            && matches!(self.tcl_version, Some(TclVersion::V8_5 | TclVersion::V8_6))
+        {
+            LIBRARY_WORKERS
+        } else {
+            &[]
+        }
+    }
+
+    fn clock_library_worker(self, name: &'static str) -> Option<&'static str> {
+        self.clock_library_workers().contains(&name).then_some(name)
+    }
+
+    /// Measured transition-table worker, independent of its effects.
     #[must_use]
     pub fn clock_get_date_fields_registration(self) -> Option<&'static str> {
-        (self.family() == Some(tcl_dialect::model::Family::Tcl)
-            && self.tcl_version == Some(TclVersion::V8_6))
-        .then_some("::tcl::clock::GetDateFields")
+        self.clock_library_worker("::tcl::clock::GetDateFields")
     }
 
-    /// Measured C8.6 process-environment worker constructor.
+    /// Measured process-environment worker constructor.
     #[must_use]
     pub fn clock_getenv_registration(self) -> Option<&'static str> {
-        (self.family() == Some(tcl_dialect::model::Family::Tcl)
-            && self.tcl_version == Some(TclVersion::V8_6))
-        .then_some("::tcl::clock::getenv")
+        self.clock_library_worker("::tcl::clock::getenv")
     }
 
-    /// Measured C8.6 private worker constructor, separate from handler effects.
+    /// Measured private worker constructor, separate from handler effects.
     #[must_use]
     pub fn clock_parse_format_args_registration(self) -> Option<&'static str> {
-        (self.family() == Some(tcl_dialect::model::Family::Tcl)
-            && self.tcl_version == Some(TclVersion::V8_6))
-        .then_some("::tcl::clock::ParseFormatArgs")
+        self.clock_library_worker("::tcl::clock::ParseFormatArgs")
     }
 
     /// Measured clock constructor geometry, independent of handler effects.
@@ -63,19 +98,33 @@ impl crate::InvocationDialect {
         })
     }
 
-    /// Complete initial public clock map measured on C Tcl 9.0.4.
+    /// Complete initial public clock map measured on C Tcl 9.0.4 and 9.1.0.
     #[must_use]
     pub fn clock_complete_stock_ensemble_members(self) -> Option<&'static [&'static str]> {
-        (self.family() == Some(tcl_dialect::model::Family::Tcl)
-            && self.tcl_version == Some(TclVersion::V9_0))
-        .then_some(&[
-            "add",
-            "clicks",
-            "format",
-            "microseconds",
-            "milliseconds",
-            "scan",
-            "seconds",
-        ])
+        if self.family() != Some(tcl_dialect::model::Family::Tcl) {
+            return None;
+        }
+        match self.tcl_version? {
+            TclVersion::V9_0 => Some(&[
+                "add",
+                "clicks",
+                "format",
+                "microseconds",
+                "milliseconds",
+                "scan",
+                "seconds",
+            ]),
+            TclVersion::V9_1 => Some(&[
+                "add",
+                "clicks",
+                "format",
+                "microseconds",
+                "milliseconds",
+                "monotonic",
+                "scan",
+                "seconds",
+            ]),
+            _ => None,
+        }
     }
 }

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/cfg_builder/tests/embedded_substitutions.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/cfg_builder/tests/embedded_substitutions.rs` (item 264a, package P08).
 
 //! Effects of `[…]` substitutions in values, arguments, `return`, `switch` words and conditions.
 
@@ -33,7 +33,7 @@ fn cfg_condition_possible_writes_keep_original_aliases_and_replacements() {
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry();
     let registry = context.commands();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),
@@ -53,10 +53,10 @@ fn cfg_condition_possible_writes_keep_original_aliases_and_replacements() {
             None,
         ),
     ] {
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
             source,
-            tcl_compiler::compilation_unit::UnitBuildOptions {
-                registry,
+            tcl_unit::compilation_unit::UnitBuildOptions {
+                registry: registry.facts(),
                 defer_top_level: false,
                 config,
                 dialect: Some(profile),
@@ -90,8 +90,9 @@ fn condition_var_writes_use_the_exact_custom_registry_roles() {
     custom.arg_role_resolver = None;
     registry.insert(custom);
 
-    let module = tcl_compiler::lowering::lower_to_ir("if {[list slot]} {puts yes}", &registry);
-    let cfg = build_cfg_with_registry(&module, false, &registry);
+    let module =
+        tcl_lowering::lowering::lower_to_ir("if {[list slot]} {puts yes}", registry.facts());
+    let cfg = build_cfg_with_registry(&module, false, registry.facts());
     let condition_defs = cfg
         .top_level
         .blocks
@@ -272,7 +273,7 @@ fn switch_word_substitutions_invalidate_before_dispatch() {
         assert!(tokens.words()[2].sole_command_substitution().is_some());
         assert_eq!(outer.blocks.values().flat_map(|block| &block.statements)
                 .filter(|statement| matches!(statement, Statement::Call {command, tokens, ..}
-                    if command == "switch" && tokens.as_ref().is_none_or(tcl_compiler::ir::CommandTokens::evaluates_words)))
+                    if command == "switch" && tokens.as_ref().is_none_or(tcl_binding::command_binding::ir::CommandTokens::evaluates_words)))
                 .count(), 1, "original invocation must execute once");
     } else {
         assert!(boundary.synthetic_marker().is_some());
@@ -479,7 +480,9 @@ fn embedded_subst_synthetic_appears_before_host_assign() {
     let mut assign_idx = None;
     for (i, stmt) in entry.statements.iter().enumerate() {
         match stmt {
-            _ if stmt.word_effects_host() == Some(tcl_compiler::ir::WordEffectsHost::Statement) => {
+            _ if stmt.word_effects_host()
+                == Some(tcl_binding::command_binding::ir::WordEffectsHost::Statement) =>
+            {
                 synthetic_idx = Some(i);
             }
             Statement::AssignValue { name, .. } if name == "foo" => {

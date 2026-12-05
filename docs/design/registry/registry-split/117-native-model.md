@@ -1,5 +1,7 @@
 # Item 117: the native model out of the registry
 
+**State, 4 December 2026:** 117a and 117b are both complete. The as-built sections are below, and the handovers are [117a](../../../work/name-handling/handover/117a/README.md) and [117b](../../../work/name-handling/handover/117b/README.md).
+
 Plan item 117, split here into 117a (the native-model crate) and 117b (the
 evaluation move). 117a can start at any time and runs beside the registry
 split's steps 1–4. 117b follows the compiler split's step 10 (item 255,
@@ -372,6 +374,70 @@ the compile recipes (`native_compilation` and the 40 modules that read
 it, the compile vocabulary of work-list step 5) and the coupled modules the
 engines name most (`native_procedure`, `native_package`,
 `native_scripted_distribution`, `native_dictionary`, `native_rmw`).
+
+## As built: 117a, second part (2 December 2026)
+
+**Landed.** The engines' `tcl_registry::native_` lines fall from 535 to 103. The first part's 496 was counted before item 264's surface moves; 535 is the recount at `5d1d52f97e`. `cargo tree -p tcl-native-model -e all` names neither `tcl-registry` nor `tcl-catalogue`. Into the model:
+
+- **Whole modules:** `native_event`, `native_jim_exists`, `native_compiler_words`, `native_compiler_word_projection`, `native_package`, `native_scripted_distribution` (with the Jim dictionary and ensemble bodies and `dictionary_scope`'s scripted wrappers), sixteen compile recipes (control, error, info exists, introspection, list index, list operations, mathop, namespace string, namespace binding, namespace upvar, return, switch, unset, array, each, dict each), and `InvocationWord`/`InvocationWordKind` as `invocation_word`.
+- **Runtime halves:** `native_vwait`, `native_list_assignment`, `native_tcloo_bootstrap` (with `DefinitionReceiver`), `native_jim_info`, `native_tcloo_info`, `native_channel_options` and `native_exec_options` (the typed `ConfigOption`/`ExecSwitch` mappings), `native_procedure`, `native_rmw`, `native_stock_list` and `native_dictionary`. The selectors over compiler words that the first part left in `native_ensemble` and `native_command_literal` now join their protocol halves.
+- **The plain compile vocabulary** (`native_compilation`): modes, frames, guards, contexts, failures, the append, array and body enums, the compiled-body traversal, expression compilation and `NativeCompilerImplementationLookup`.
+
+**Departures from the design.**
+
+1. *Extension traits folded.* Every extension trait whose types moved (`NativeEventDialect`, `JimExistsDialect`, `ListAssignmentDialect`, `NativePackageDialect`, `ScriptedHelperDialect`, `LegacyIncrementDialect`, `NativeRmwDialect`, `ObjectLengthDialect`, `NativeDictionaryDialect`) is now inherent `InvocationDialect` methods.
+2. *Core re-exports.* A moved module stays reachable at its core path, through `pub use tcl_native_model::native_x;` or a split core half's glob. The surface crates and the compiler are therefore unchanged while item 264 lands. Repointing them, and dropping the re-exports, follows item 264.
+3. *Readers of core types stay as core extension traits:* `NativeVwaitDialect::source_roles`, `NativeClassFactoryGrammar`, `NativeProcedureDefinitionGrammar`, `NativeIncrementAmountEmbedding` and `NativeStockListCompletion`.
+4. *Spec readers through the crate root.* The engines reach the installed-spec readers that stay in the core (Jim info's member table, `info_oo_subcommands`, the `fconfigure` and `exec` option resolvers) through the crate root until item 291, as they already reached `JimTryDialect`.
+5. *`NativeCompilationSpec`, `NativeCompilationGrammar` and `NativeCompilationSelection` stayed in the core in this part.* They name `SemanticOperationId` and `Arity`, so moving them means moving those types (and `IntrinsicId` and the typed hook IDs) below the core. That was an owner decision, [answered on 2 December 2026](#owner-decision-the-vocabulary-moves-down-2-december-2026) (and recorded in [the handover](../../../work/name-handling/handover/117a/README.md#owner-decision-2-december-2026)). The remaining 103 engine lines are the recipes that read these types, plus `native_expression_program`, which reads `mathfunc`.
+
+**Tests.** No test was deleted. Unit tests moved with their modules: the model runs 181 and the registry lib 780. Tests that read core types stayed in the core halves. `tcl-vm-it` fails the same 56 tests at base and at head.
+
+**Open.** The first done-when check is not met: 103 lines remain. The handover lists them by blocker.
+
+## Owner decision: the vocabulary moves down (2 December 2026)
+
+`SemanticOperationId`, `IntrinsicId` (with `IntrinsicFamily` and `intrinsic_table_hash`), `Arity` and `ArityCount`, and the typed hook IDs `LoweringHookId`, `CodegenHookId` and `InlineCodegenHookId` move into `tcl-native-model`, as its `semantic_operation`, `intrinsic`, `arity` and `hooks` modules. `tcl-registry` re-exports each at its old path (`crate::hooks`, `crate::intrinsic`, `crate::semantic_operation`, `crate::arity` and the crate root), so specs, surface crates and the compiler are unchanged. `ArityWindow` stays in the core, because it names `Lifecycle`, and so do `AnalyserHookId` and `ReturnTypeHookId`, which the engines never read. `AGENTS.md`'s registry rule names the new owner and the re-export. This answers the handover's open choice with its option 1, and unblocks moving the three compile types.
+
+## As built: 117a, third part (2 December 2026)
+
+**Landed. 117a is complete.** `rg 'tcl_registry::native_' rust/tcl-vm runtime/rust` returns zero lines (103 at the start of this part), and `cargo tree -p tcl-native-model -e all` names neither `tcl-registry` nor `tcl-catalogue`. The part ran as three packages after the owner decision above:
+
+- **The identifiers** (`01a811a25c`): `semantic_operation`, `intrinsic`, `arity` (`Arity`, `ArityCount`) and `hooks` (the three typed hook IDs and the `source_catalogue_enum` macro) moved down. The model gained a `sha2` dependency for the intrinsic table hash.
+- **The compile spec** (`a954616c8f`): `NativeCompilationSpec`, `NativeCompilationGrammar`, `NativeCompilationSelection`, `SuccessfulHandlerSpec` and their data methods joined the model's `native_compilation`. `NativeCompilationSpec::select` is generic over a new model trait, `NativeCompilationWords`, which the core implements for `InvocationWords`, so callers that name `select` need no import. The selectors that read specs or the core's word view stay in the core as public traits (`NativeCompiledBodySelection`, `NativeCompilerNameEffectSelection`, `NativeSuccessfulHandlerSelection`, `NativeWordSelection`, `NativeOperandSelection`, `NativeDictionarySelection`, `NativeScalarCompiledConstant`), re-exported at the crate root and in `tcl_registry::prelude`. `NativeDictionaryCommand` moved to the model's `native_dictionary`. The dictionary, dictionary scope, string operand, string trim and TclOO compile recipes moved whole; the scalar, string, string-is and instruction-plan modules split.
+- **The remaining recipes** (`7fb2b7e34b`): upvar (with the two level-word helpers from `variable_and_list_grammars`), TclOO registration (with `ObjectDispatchLayer`, which `state_transition` re-exports), coroutine, control instructions, try, list replace, regexp and `native_expression_program` moved whole; string range, insert, replace and map joined their model halves.
+
+**`mathfunc`, as the design specifies.** `native_expression_program` read `mathfunc` for dispatch only. `NativeMathFunctionDispatch`, `native_function_dispatch`, `jim_fixed_math_function_names` and `native_math_protocol` are pure dialect selection, so they moved to a new model module, `native_mathfunc`, and the core's `mathfunc` re-exports them; the function table stays in the core. `authored_math_functions::provider` moved with the expression program as `authored_math_function_provider`, because `expression_program_emission_for_policy` needs it, and the core re-exports it under its old name.
+
+**Departures from the design.**
+
+1. *Instruction planning stays in the core.* `native_instruction_plan` dispatches on every recipe and reads the spec, `substitution` and the core's selections, so the plan function, `NativeInstructionPlan` and `original_dictionary_preparations` stay. The instruction data types the engines read (argument-list steps, uplevel, concat, format, named-invocation and append instructions) moved to the model's half. The engines call the plan through a new core trait, `NativeInstructionPlanning::instruction_plan`, at the crate root.
+2. *Spec readers that stay in the core* (`native_selected_worker`, `native_format_compilation`, `native_string_is_compilation`'s selection, `native_try`, `native_result`, `native_lowering`, `native_numeric_conversion`) each have a `tcl-registry` row in the ledger with the reason. Only the compiler names the last three.
+3. *Tests that select through a core trait stay in the core*, as `native_coroutine_compilation_tests`, `native_string_map_compilation_tests` and `native_string_range_compilation_tests`, and the dictionary-scope shared-receipt test in `native_dictionary`'s compiler tests. No test was deleted: the model runs 258 unit tests and the registry lib 696, which is 954, as before the part.
+4. *A release-table pin.* `native_tcloo_registration`'s `DEFINITIONS` table is a release fact. The `release-table` gate exempts `tcl-registry`, but not the model, so the moved table has a pin row in `release-tables.tsv`.
+5. *Some public items.* Items that a moved module and the core both read became `pub` with documentation (the regexp option and pattern helpers, `native_control_body`, `visit_body`, the string-map selectors, `authored_source_policy` and `intrinsic::from_descriptors`). No item became public only for a test.
+
+**Steps 6 and 7.** The ledger has no `pending` row. The shared-utility manifest names the model's file wherever an owner moved, and `xtask-owner-resolution` finds every entry point that this work moved. The `xtask` paths the work list names (`catalogue_callers.rs:124`, `owner_resolution/interpreter_consumers.rs:572` and `670`) already name files that exist: `native_argument_role_hook` and `native_instruction_plan` stay in the core, and `native_string_materialization` moved in the first part. `project-layout.md`'s rule (now rule 4, "The registry is data, over the interpreter model") names `tcl-native-model`, and `cargo xtask crate-layer` checks its foundation owners (OK, 7 protected crates).
+
+**Item 291 debt.** The engines reach these core spec readers through the crate root: `NativeInstructionPlan`, `NativeInstructionPlanning`, `original_dictionary_preparations`, `compile_original_selected_worker_path` and the `OriginalSelectedWorker*` types; the selection traits listed above; and, from the second part, `JimInfoDialect`, `NativeJimInfoProtocol`/`Dispatch`/`Report`, `info_oo_subcommands`, `resolve_fconfigure_option`, `resolve_exec_switch`, `NativeProcedureDefinitionGrammar` and `select_procedure_header`. Item 291 removes the engines' core edge, so it owes a way to hand them these answers without naming the core.
+
+## As built: 117b (4 December 2026)
+
+**Landed.** The driver's items (`evaluate_lifted`, `finite_inputs`, `validate_outcome`, `LiftedAnswer`, `PinnedInputs`) are defined only in `tcl_analysis::value_transfer` (`lift.rs`). Per-command semantics are in `tcl_dialect_tcl::value_transfer`, `tcl-lib-tk`, `tcl-lib-thread` and `tcl-lib-irules`. The trait and its vocabulary stay in the registry core. The ledger is [`native-model-117b.tsv`](../../../work/name-handling/ownership/native-model-117b.tsv), and every row is at its destination.
+
+- **Driver** (`4f8a349f63`): `lift.rs` and `validate_outcome` moved to `tcl-analysis`. Item 255 had already moved the fixpoint, the `AnalysisInputs` implementations and the partial answers.
+- **Per-command** (`69a42e0b91`): `body`, `template`, `keyed_update`, `list_update`, `destructure`, `regex` and `selection` moved whole to `tcl-dialect-tcl`. So did the Tcl statics from `builtins`, `completion`, `iteration`, `scope_alias`, `unbind` and `cell_write`. `TK_OPTION_MENU`, `THREAD_RESULT` and `SHAREDVAR` moved to their library crates.
+- **Vocabulary** (`32083d5e07`): `reference_body::derive` takes a `CommandLookup` from its caller, as the test-partition note below decides.
+- **Gate.** `project-layout.md` rule 4 and the manifest's `tcl-registry` section name `tcl_analysis::value_transfer` as the driver owner. `cargo xtask crate-layer` (`layering/value_driver.rs`) rejects a definition of a driver item in any other crate and checks that both documents name the owner.
+
+**Departures from the design.**
+
+1. *`path` stays in the core for now.* `tcl-compiler`'s `auto_path_eval` names `FILE_JOIN` and `FILE_DIRNAME`, and a generic crate may not depend on a surface. Item 641 moves the statics once the compiler reads them through the spec.
+2. *The pack-available direct evaluators stay* (`LIST_OF_ARGS`, `LIST_LENGTH`, `SPLIT`, `FORMAT_TEMPLATE`, `BINARY_FORMAT`). The core's `pack_direct_evaluator` and `native_format_compilation` name them, so by the widened test they are vocabulary. `ExpressionRoute`/`BPF_EXPR` stay because `tcl-analysis` builds the route by language.
+3. *Semantics types shared by several surfaces stay in the core* (`ScopeAliasSemantics`, `Base32Semantics`, `NoRouteSemantics`, `MayWriteSemantics`). Only the statics moved.
+4. *The loader passes the default registry as `reference_body`'s lookup*, because the pack loader holds no `SurfaceSet`. The lookup is a parameter, so item 642 changes only the callers.
+5. *`resolved_invocation` stays whole in the core.* No part of it computes over abstract values.
+6. *Public items.* Moved production modules call these core items, so they became `pub` with documentation: the `publication` module, `ConstValue::as_bytes`, `ConstOps::logical_append`, `builtins::run_core`, `CellWriteSemantics::type_of` and `patterns::resolve_available_option_prefix_with`. The new public items are `IterationSemantics::{over_lists, counted, conditional}`, `completion::decode_return_in_context` and `CommandLookup`. No item became public for a test. The one test that read a test-only helper (`LiteralInputs::with_dynamic`) moved to `tcl-registry-it` and uses the public `TestInputs`.
 
 ## Risks
 

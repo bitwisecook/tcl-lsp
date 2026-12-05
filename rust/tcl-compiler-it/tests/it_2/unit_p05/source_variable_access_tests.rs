@@ -20,7 +20,7 @@ use std::sync::Arc;
 
 use tcl_registry::CommandRegistry;
 
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 
 fn analyse(source: &str) -> (SourceCommandBindings, Arc<CommandRegistry>) {
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
@@ -28,9 +28,9 @@ fn analyse(source: &str) -> (SourceCommandBindings, Arc<CommandRegistry>) {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions {
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
                 tcl_dialect::TclVersion::V8_6,
             )),
@@ -59,7 +59,7 @@ fn word_variable_sites_equal_the_native_read_inventory_on_every_c_release() {
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             config,
-            registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(release)),
                 ..SourceAnalysisOptions::default()
@@ -71,7 +71,9 @@ fn word_variable_sites_equal_the_native_read_inventory_on_every_c_release() {
         for segment in
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
         {
-            let tokens = tcl_compiler::ir::CommandTokens::from_segmented(&map, config, &segment);
+            let tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
+                &map, config, &segment,
+            );
             for word in tokens.words() {
                 let Some((_, site)) = word.sole_variable_substitution() else {
                     continue;
@@ -172,10 +174,10 @@ fn reads_in_one_word_keep_their_actual_alias_selection() {
     let places: Vec<_> = accesses
         .iter()
         .map(|access| {
-            tcl_compiler::var_resolve::resolve_substitution_access(
+            tcl_binding::var_resolve::resolve_substitution_access(
                 &access.original_spelling,
                 &access.variable_context,
-                &registry,
+                registry.facts(),
                 tcl_registry::TraceOperation::Read,
             )
         })
@@ -223,7 +225,7 @@ fn array_read_context_follows_index_effects_and_records_nested_reads() {
         assert_eq!(
             access
                 .variable_context
-                .substitution_literal_value("$k", &registry),
+                .substitution_literal_value("$k", registry.facts()),
             Some(wanted)
         );
         let start = usize::try_from(access.source.span.start()).unwrap();
@@ -250,10 +252,10 @@ fn read_snapshot_precedes_its_own_observer_effect() {
     assert_eq!(accesses.len(), 1);
     let access = &accesses[0];
     assert!(!access.variable_context.dynamic_bindings);
-    let place = tcl_compiler::var_resolve::resolve_substitution_access(
+    let place = tcl_binding::var_resolve::resolve_substitution_access(
         &access.original_spelling,
         &access.variable_context,
-        &registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Read,
     );
     assert!(place.observed);

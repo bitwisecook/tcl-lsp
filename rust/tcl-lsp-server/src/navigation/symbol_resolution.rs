@@ -18,13 +18,16 @@
 
 //! Resolving the symbol at a cursor against the workspace index.
 
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::{hover as core_hover, workspace_index as core_workspace_index};
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_ide_assist::hover as core_hover;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::ls_types::{Position, Uri};
 
-use crate::diagnostics::{settle_call_against_workspace, workspace_reporting_context};
 use crate::documents::{DocumentSourceResult, DocumentSourceUnavailable};
-use crate::protocol::line_col_to_byte_offset;
+use tcl_lsp_navigation::workspace_calls::settle_call_against_workspace;
+use tcl_lsp_session::positions::line_col_to_byte_offset;
+use tcl_lsp_session::source_inputs::workspace_reporting_context;
+use tcl_lsp_workspace::pack_configuration::registry_for_dialect;
 
 use crate::Backend;
 
@@ -105,7 +108,7 @@ impl Backend {
         // index's procedure whose name token is the one under the cursor, so
         // the index names it — every runtime identity of a multi-seeded one.
         let indexed_procedures: Vec<String> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let mut found: Vec<String> = index
                 .live_procs()
                 .filter(|proc| proc.uri == uri.as_str() && covers(proc.name_span))
@@ -136,6 +139,8 @@ impl Backend {
                 .find(|invocation| covers(invocation.range))
         {
             names = self
+                .session
+                .workspace
                 .workspace_index
                 .read()
                 .await
@@ -187,6 +192,8 @@ impl Backend {
         let offset_u32 = u32::try_from(offset).unwrap_or(u32::MAX);
 
         if let Some(names) = self
+            .session
+            .workspace
             .workspace_index
             .read()
             .await
@@ -209,16 +216,16 @@ impl Backend {
             return Ok(WorkspaceSymbolSelection::Miss);
         };
         {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             // Pack-aware: a call site settled against the workspace index must
             // see the same command universe hover and diagnostics do.
-            let registry = self.registry_for_dialect(&analysis.dialect).await;
+            let registry = registry_for_dialect(&self.session.packs, &analysis.dialect).await;
             if workspace_reporting_context(analysis, &registry).is_none() {
                 return Ok(WorkspaceSymbolSelection::Miss);
             }
             let exports = index.export_snapshot();
             if let Some(cand) = settle_call_against_workspace(
-                &index,
+                |candidate, builtin| index.workspace_command_exists_for_call(candidate, builtin),
                 analysis,
                 &registry,
                 uri.as_str(),

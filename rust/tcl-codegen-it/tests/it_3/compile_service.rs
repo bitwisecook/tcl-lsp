@@ -20,14 +20,14 @@ use crate::body_identity::{fixture_id, fixture_id_if_present};
 
 use std::sync::Arc;
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::*;
-use tcl_compiler::cfg_builder::build_cfg_codegen_with_registry;
-use tcl_compiler::lowering::lower_script_module_for_bytecode_with_options;
-use tcl_compiler::lowering::{
-    lower_proc_body_module_for_bytecode, lower_to_ir_for_bytecode_with_dialect,
-};
+use tcl_compile::compile_service::*;
 use tcl_dialect::DialectProfile;
 use tcl_lexer::LexerConfig;
+use tcl_lowering::cfg_builder::build_cfg_codegen_with_registry;
+use tcl_lowering::lowering::lower_script_module_for_bytecode_with_options;
+use tcl_lowering::lowering::{
+    lower_proc_body_module_for_bytecode, lower_to_ir_for_bytecode_with_dialect,
+};
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::OverlayMiss;
 use tcl_runtime_api::SourceImage;
@@ -106,7 +106,7 @@ fn fresh_document_input(
     registry: &CommandRegistry,
     config: LexerConfig,
     profile: &'static DialectProfile,
-) -> Option<tcl_compiler::analyser::ResolvedAnalysisInput> {
+) -> Option<tcl_model::input::ResolvedAnalysisInput> {
     let environment = tcl_registry::model::ingress::resolve_environment(profile.name);
     let mut context = environment.default_context_registry();
     if context.commands().snapshot().semantic_key() != registry.snapshot().semantic_key() {
@@ -115,10 +115,9 @@ fn fresh_document_input(
                 .with_command_store(registry.snapshot().shared_registry()),
         );
     }
-    let input =
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
-    tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
-        registry,
+    let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
+    tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
+        registry.facts(),
         &input,
         config,
         Some(profile),

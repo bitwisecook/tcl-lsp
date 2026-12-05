@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/types/original_members.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/types/original_members.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 mod input_purpose_tests {}
 
 mod primary_source_declaration_tests {
-    use tcl_compiler::analyser::MemberSide;
+    use tcl_model::class_members::MemberSide;
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn classmethod_source_name_selects_primary_without_removing_secondary_product() {

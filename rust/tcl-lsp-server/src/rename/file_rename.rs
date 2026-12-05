@@ -18,32 +18,17 @@
 
 //! `workspace/willRenameFiles`: edits to the `source` literals that name a moved file.
 
-use super::{
-    AnalysisResult, Arc, Backend, ControlFlow, DocumentChanges, DocumentState, DocumentsGuard,
-    HashMap, OneOf, OptionalVersionedTextDocumentIdentifier, PathBuf, RenameFilesParams,
-    TextDocumentEdit, TextEdit, Uri, WorkspaceEdit, core_file_ops, core_workspace_index,
-    fresh_analysis_cache, jsonrpc, lift_span, uri_norm,
+use tcl_lsp_documents::file_rename_publication_custody::{
+    FileRenameInputSnapshot, FileRenamePublicationWait, try_file_rename_publication_guards,
+    wait_for_file_rename_publication,
 };
 
-pub(in super::super) struct FileRenameInputSnapshot {
-    pub(in super::super) analyser_inputs_epoch: u64,
-    pub(in super::super) class_factory_generation: u64,
-    pub(in super::super) sidecar_revision: Arc<fresh_analysis_cache::SidecarRevision>,
-}
-
-pub(super) struct FileRenamePublicationGuards<'a> {
-    _inputs: tokio::sync::RwLockReadGuard<'a, ()>,
-    _factory: tokio::sync::RwLockReadGuard<'a, u64>,
-    pub(in super::super) documents: DocumentsGuard<'a>,
-}
-
-pub(super) enum FileRenamePublicationWait {
-    Inputs,
-    Factory,
-    Documents,
-    IndexRead,
-    IndexWrite,
-}
+use super::{
+    AnalysisResult, Arc, Backend, ControlFlow, DocumentChanges, DocumentState, HashMap, OneOf,
+    OptionalVersionedTextDocumentIdentifier, PathBuf, RenameFilesParams, TextDocumentEdit,
+    TextEdit, Uri, WorkspaceEdit, core_file_ops, core_workspace_index, jsonrpc, lift_span,
+    uri_norm,
+};
 
 pub(in super::super) struct FileRenameSourcePublication {
     pub(in super::super) uri: Uri,
@@ -76,73 +61,6 @@ impl Backend {
                 ))
             })
             .collect::<Option<Vec<_>>>()
-    }
-
-    pub(in super::super) async fn file_rename_input_snapshot(
-        &self,
-    ) -> Option<FileRenameInputSnapshot> {
-        let _inputs = self.analyser_inputs_gate.read().await;
-        let factory_generation = self.class_factory_generation.read().await;
-        let sidecar_revision = self
-            .fresh_analysis_cache
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .published_revision()?;
-        Some(FileRenameInputSnapshot {
-            analyser_inputs_epoch: self.diag_inputs_epoch(),
-            class_factory_generation: *factory_generation,
-            sidecar_revision,
-        })
-    }
-
-    pub(super) fn try_file_rename_publication_guards<'a>(
-        &'a self,
-        snapshot: &FileRenameInputSnapshot,
-        site: &'static str,
-    ) -> Result<Option<FileRenamePublicationGuards<'a>>, FileRenamePublicationWait> {
-        let inputs = self
-            .analyser_inputs_gate
-            .try_read()
-            .map_err(|_| FileRenamePublicationWait::Inputs)?;
-        let factory = self
-            .class_factory_generation
-            .try_read()
-            .map_err(|_| FileRenamePublicationWait::Factory)?;
-        let sidecar_current = self
-            .fresh_analysis_cache
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .published_revision_is_current(&snapshot.sidecar_revision);
-        if self.diag_inputs_epoch() != snapshot.analyser_inputs_epoch
-            || *factory != snapshot.class_factory_generation
-            || !sidecar_current
-        {
-            return Ok(None);
-        }
-        let documents = self
-            .documents
-            .try_lock(site)
-            .ok_or(FileRenamePublicationWait::Documents)?;
-        Ok(Some(FileRenamePublicationGuards {
-            _inputs: inputs,
-            _factory: factory,
-            documents,
-        }))
-    }
-
-    pub(super) async fn wait_for_file_rename_publication(
-        &self,
-        wait: FileRenamePublicationWait,
-        site: &'static str,
-    ) {
-        match wait {
-            FileRenamePublicationWait::Inputs => drop(self.analyser_inputs_gate.read().await),
-            FileRenamePublicationWait::Factory => drop(self.class_factory_generation.read().await),
-            FileRenamePublicationWait::Documents => drop(self.documents.lock(site).await),
-            FileRenamePublicationWait::IndexRead => drop(self.workspace_index.read().await),
-            FileRenamePublicationWait::IndexWrite => drop(self.workspace_index.write().await),
-        }
-        crate::rt::yield_now().await;
     }
 
     pub(in super::super) async fn refresh_file_rename_source(
@@ -210,11 +128,16 @@ impl Backend {
         } = source;
         let site = "will_rename_source_refresh";
         loop {
-            let guards = match self.try_file_rename_publication_guards(inputs, site) {
+            let guards = match try_file_rename_publication_guards(
+                &self.session,
+                inputs,
+                &self.diag_inputs_epoch,
+                site,
+            ) {
                 Ok(Some(guards)) => guards,
                 Ok(None) => return Ok(ControlFlow::Break(())),
                 Err(wait) => {
-                    self.wait_for_file_rename_publication(wait, site).await;
+                    wait_for_file_rename_publication(&self.session, wait, site).await;
                     continue;
                 }
             };
@@ -232,10 +155,14 @@ impl Backend {
             {
                 return Ok(ControlFlow::Break(()));
             }
-            let Ok(mut index) = self.workspace_index.try_write() else {
+            let Ok(mut index) = self.session.workspace.workspace_index.try_write() else {
                 drop(guards);
-                self.wait_for_file_rename_publication(FileRenamePublicationWait::IndexWrite, site)
-                    .await;
+                wait_for_file_rename_publication(
+                    &self.session,
+                    FileRenamePublicationWait::IndexWrite,
+                    site,
+                )
+                .await;
                 continue;
             };
             if index.generation() != *generation {
@@ -267,7 +194,7 @@ impl Backend {
                 return Ok(None);
             };
             {
-                let index = self.workspace_index.read().await;
+                let index = self.session.workspace.workspace_index.read().await;
                 if !edits.iter().all(|edit| {
                     uri_norm::file_action_path(&uri)
                         .is_some_and(|path| edit.matches_current(&index, &analysis, &path))
@@ -310,18 +237,27 @@ impl Backend {
     ) -> Option<WorkspaceEdit> {
         let site = "will_rename_source_currency";
         loop {
-            let guards = match self.try_file_rename_publication_guards(inputs, site) {
+            let guards = match try_file_rename_publication_guards(
+                &self.session,
+                inputs,
+                &self.diag_inputs_epoch,
+                site,
+            ) {
                 Ok(Some(guards)) => guards,
                 Ok(None) => return None,
                 Err(wait) => {
-                    self.wait_for_file_rename_publication(wait, site).await;
+                    wait_for_file_rename_publication(&self.session, wait, site).await;
                     continue;
                 }
             };
-            let Ok(index) = self.workspace_index.try_read() else {
+            let Ok(index) = self.session.workspace.workspace_index.try_read() else {
                 drop(guards);
-                self.wait_for_file_rename_publication(FileRenamePublicationWait::IndexRead, site)
-                    .await;
+                wait_for_file_rename_publication(
+                    &self.session,
+                    FileRenamePublicationWait::IndexRead,
+                    site,
+                )
+                .await;
                 continue;
             };
             if index.generation() != generation

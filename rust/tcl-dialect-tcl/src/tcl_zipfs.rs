@@ -69,7 +69,7 @@ const FORMS: &[FormSpec] = &[FormSpec {
 const SIDE_EFFECTS: &[SideEffect] = &[SideEffect {
     // Command-level fallback only — every subcommand below declares its
     // own more precise `side_effects`, which `dialect_side_effect_hints`
-    // (`tcl-compiler/src/side_effects.rs`) prefers whenever the
+    // (`tcl-unit/src/side_effects.rs`) prefers whenever the
     // subcommand is known. `FileIo` covers every subcommand's actual
     // target: the archive files, the files inside them, and the mount
     // table, never a Tcl variable or generic interpreter state.

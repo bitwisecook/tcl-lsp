@@ -1,0 +1,226 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Complete-word metadata for explicitly selected Logical authoring passes.
+
+use super::{MAX_MINIFY_DEPTH, MinifyEnv};
+use tcl_ide_model::{SourceSyntaxCoverage, SourceSyntaxCoverageApplicability};
+use tcl_lexer::{NativeScriptCommandWords, NativeWord, SourceImage};
+use tcl_registry::ResolvedInvocation;
+
+/// Same complete words and original before-argv Realm, without Native grants.
+pub(super) fn with_command_schema<T>(
+    env: MinifyEnv<'_>,
+    command: &NativeScriptCommandWords,
+    project: impl FnOnce(&ResolvedInvocation<'_, '_>) -> T,
+) -> Option<T> {
+    // naming.minifier.complete-logical-metadata
+    // docs/design/analysis/name-resolution-proofs/minifier-complete-logical-metadata.md
+    let words = tcl_binding::registry_invocation::source_structure::original_logical_registry_words_for_command(
+        env.identities, env.input, command,
+    )?;
+    // The present lexical editing loops address complete written ordinals.
+    // Captured alias prefixes require their own effective-origin mapping.
+    if words.origins().iter().enumerate().any(|(ordinal, origin)| {
+        origin != &tcl_binding::registry_invocation::InvocationWordOrigin::Written(ordinal)
+    }) {
+        return None;
+    }
+    words.with_source_schema(env.context, project)
+}
+
+/// Editing needs its own closed source-transition applicability. Readonly
+/// roles remain available when an earlier callback or operation is unknown.
+pub(super) fn with_editable_command_schema<T>(
+    env: MinifyEnv<'_>,
+    command: &NativeScriptCommandWords,
+    project: impl FnOnce(&ResolvedInvocation<'_, '_>) -> T,
+) -> Option<T> {
+    // naming.minifier.complete-logical-metadata
+    // docs/design/analysis/name-resolution-proofs/minifier-complete-logical-metadata.md
+    let words = tcl_binding::registry_invocation::source_structure::original_logical_registry_words_for_command(
+        env.identities, env.input, command,
+    )?;
+    let tcl_binding::registry_invocation::source_structure::OriginalRegistrySource::SourceTransitions(advice) = words.source() else {
+        return None;
+    };
+    if advice.logical_source_input() != Some(env.input)
+        || advice.obligations().contains(
+            &tcl_binding::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation,
+        )
+        || !advice.uncertain_operations().is_empty()
+    {
+        return None;
+    }
+    with_command_schema(env, command, project)
+}
+
+/// Tight original name fields from the actual Logical procedure header/body.
+/// The caller's rename barriers, reference coverage and collision checks retain
+/// the transformation purpose; these readonly rows grant geometry only.
+pub(super) fn parameter_name_sources(
+    source: &str,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
+    procedure: &tcl_binding::declarations::ProcDef,
+) -> Option<Vec<tcl_binding::signature_scan::formal_parameters::OriginalSourceFormalName>> {
+    let input = analysis.resolved_input.as_ref()?;
+    let config = analysis.body_lexer_config?;
+    let image = SourceImage::document(source);
+    let registry = analysis.resolved_registry()?;
+    let realm = analysis.retained_command_realm()?;
+    if !analysis.allows_lexical_declaration_advice()
+        || config != input.lexer_config()
+        || config != tcl_lexer::LexerConfig::for_profile(Some(input.analyser_profile()))
+        || !analysis.matches_original_source_image(&image, config)
+        || !realm.matches_resolved_analysis_input(input)
+        || registry.snapshot().semantic_key()
+            != input
+                .borrowed_context_registry()
+                .commands()
+                .snapshot()
+                .semantic_key()
+        || procedure.params_computed
+    {
+        return None;
+    }
+    // A reporting body span cannot replace the retained declaration/body card.
+    analysis
+        .logical_source_procedure_declaration(procedure)?
+        .original_body_word(&image, input)?;
+    let mut declarations = analysis
+        .original_procedure_declarations()
+        .filter(|declaration| declaration.metadata() == procedure);
+    let declaration = declarations.next()?;
+    declarations.next().is_none().then_some(())?;
+    let names = analysis.original_procedure_formal_name_sources(declaration, registry)?;
+    if names.len() != procedure.params.len() {
+        return None;
+    }
+    let mut seen = rustc_hash::FxHashSet::default();
+    let mut previous_end = procedure.name_span.end();
+    for (name, parameter) in names.iter().zip(&procedure.params) {
+        let span = name.source_span()?;
+        if name.name() != parameter.name.as_bytes()
+            || !seen.insert(name.name())
+            || span.is_empty()
+            || span.start() < previous_end
+            || span.end() > procedure.body_span.start()
+            || image.bytes().get(span.as_range()) != Some(name.name())
+        {
+            return None;
+        }
+        previous_end = span.end();
+    }
+    Some(names)
+}
+
+pub(super) fn ascii_value(word: &NativeWord) -> Option<String> {
+    String::from_utf8(tcl_syntax::word_rules::original_static_word_ascii_presentation(word)?).ok()
+}
+
+/// Original selected source commands with independent completeness. Observed
+/// candidates are useful on partial input; absence/barrier users need complete.
+pub(super) struct CommandCensus<'a> {
+    analysis: &'a tcl_diagnostics::analyser::AnalysisResult,
+    coverage: SourceSyntaxCoverage,
+    commands: Vec<NativeScriptCommandWords>,
+    original_vectors_complete: bool,
+}
+
+impl CommandCensus<'_> {
+    pub(super) fn observed_commands(&self) -> &[NativeScriptCommandWords] {
+        &self.commands
+    }
+
+    pub(super) fn is_complete(
+        &self,
+        source: &str,
+        analysis: &tcl_diagnostics::analyser::AnalysisResult,
+    ) -> bool {
+        std::ptr::eq(self.analysis, analysis)
+            && self.original_vectors_complete
+            && self.coverage.applicability(source, analysis)
+                == Some(SourceSyntaxCoverageApplicability::Complete)
+    }
+}
+
+/// Reborrow the shared configured syntax census and each actual Logical whole
+/// vector. Missing schema/body/vector ownership remains explicit incomplete
+/// coverage; no local body/case/Expr/lambda walker infers missing regions.
+pub(super) fn command_census<'a>(source: &str, env: MinifyEnv<'a>) -> Option<CommandCensus<'a>> {
+    // naming.minifier.complete-logical-metadata
+    // docs/design/analysis/name-resolution-proofs/minifier-complete-logical-metadata.md
+    let analysis = env.analysis;
+    let image = SourceImage::document(source);
+    if !analysis.allows_lexical_declaration_advice()
+        || source != env.original_source
+        || analysis.resolved_input.as_ref() != Some(env.input)
+        || analysis.body_lexer_config != Some(env.config)
+        || env.config != env.input.lexer_config()
+        || !std::ptr::eq(analysis.retained_command_realm()?, env.identities)
+        || !std::ptr::eq(env.input.borrowed_context_registry(), env.context)
+        || env.registry.snapshot().semantic_key()
+            != env.context.commands().snapshot().semantic_key()
+        || env.dialect.cache_key() != env.input.unit_profile().cache_key()
+    {
+        return None;
+    }
+    let coverage = SourceSyntaxCoverage::capture(source, analysis)?;
+    if coverage
+        .script_regions(source, analysis)?
+        .iter()
+        .any(|(_, depth)| MAX_MINIFY_DEPTH.exceeded(*depth))
+    {
+        return None;
+    }
+    let selected = coverage.commands(source, analysis)?;
+    let mut commands = Vec::with_capacity(selected.len());
+    let mut original_vectors_complete = true;
+    for command in selected {
+        let Some(original) = command.argv.first().and_then(|head| {
+            tcl_binding::registry_invocation::source_structure::original_logical_source_words_at(
+                source,
+                analysis,
+                head.span.start(),
+            )
+        }) else {
+            original_vectors_complete = false;
+            continue;
+        };
+        if original.is_empty()
+            || original
+                .iter()
+                .any(|word| word.config() != env.config || word.image() != &image)
+        {
+            original_vectors_complete = false;
+            continue;
+        }
+        commands.push(NativeScriptCommandWords {
+            span: command.span,
+            source_extent: None,
+            terminator: None,
+            words: original,
+        });
+    }
+    Some(CommandCensus {
+        analysis,
+        coverage,
+        commands,
+        original_vectors_complete,
+    })
+}

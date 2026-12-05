@@ -79,14 +79,17 @@ and the workspace lints `unsafe_code = "forbid"`.
 | Command registry & lookups | `tcl-registry` | `registry` / `commands/` |
 | Typed hook IDs, command forms, taint facts | `tcl-registry` | `hooks` / `forms` / `taint` |
 | Lowering / codegen hook dispatch | `tcl-compiler` | `lowering_hooks`, `codegen::emitter::bytecoded` |
-| IR / CFG / SSA / dataflow | `tcl-compiler` | `ir` / `cfg` / `ssa` / `sccp` / `memory_ssa` |
+| IR / CFG / SSA | `tcl-ir`, `tcl-lowering` | `ir` / `cfg` / `ssa` / `memory_ssa` |
+| Per-function dataflow, executable IR | `tcl-analysis` | `sccp` / `value_transfer` / `type_infer` / `executable_ir` / `semantic_analysis` |
+| Native lowering, AOT plans, backend selection | `tcl-native-plan` | `native_lowering` / `common_aot_plan` / `backend_registry` / `mixed_region_plan` |
 | Analyser + diagnostics | `tcl-compiler` | `analyser`, `compiler_checks` |
 
 The `tcl-compiler` rows are the state today. That crate is being split into
 layered crates ([splitting tcl-compiler](../compiler/crate-split-design.md),
 plan item 90). The CST and segmenter move to `tcl-source`, the IR types to
 `tcl-ir`, lowering, CFG building and SSA to `tcl-lowering`, dataflow to
-`tcl-analysis`, and the analyser and checks to `tcl-diagnostics`. Each row
+`tcl-analysis`, the native plan to `tcl-native-plan`, and the analyser and
+checks to `tcl-diagnostics`. Each row
 changes in the step that moves its module.
 | LSP feature providers | `tcl-lsp-core` | `folding`, `document_symbols`, `hover`, … |
 | Incremental query graph | `tcl-lsp-db` | `lib` |
@@ -149,7 +152,7 @@ server links:
 | `tcl-bigip-query` | the jq-flavoured `f5 query` DSL: front-end, value model, evaluator, builtins, projection over the typed BIG-IP model, edit plans, renderers |
 
 Where a pure core already exists (`tcl_lsp_core::{minify,formatting}`,
-`tcl_compiler::optimiser`, `tcl_registry`), a verb calls it rather than
+`tcl_optimiser`, `tcl_registry`), a verb calls it rather than
 duplicating it. Engine crates stay I/O-free: typed in → typed out, with file and
 stdout handling confined to the binary.
 
@@ -171,7 +174,7 @@ built binary and assert its output.
 | Fact | Home |
 |---|---|
 | New command | `tcl-registry/src/commands/<dialect>/<name>.rs` |
-| Lowering specialisation | new `LoweringHookId` variant + arm in `tcl_compiler::lowering_hooks::dispatch_lowering_hook` |
+| Lowering specialisation | new `LoweringHookId` variant + arm in `tcl_lowering::lowering_hooks::dispatch_lowering_hook` |
 | Codegen specialisation | new `CodegenHookId` variant + arm in `tcl_compiler::codegen::emitter::bytecoded::dispatch_codegen_hook` |
 | Taint source (top-level command) | stamp `Traits::TAINT_SOURCE` on the matching `CommandSpec` |
 | Taint source (subcommand-shaped, e.g. `chan gets`) | stamp `Traits::TAINT_SOURCE` on the matching `SubCommand` |

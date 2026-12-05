@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The helpers `tcl-compiler/src/gvn/tests.rs` shared with its test modules.
+//! The helpers `tcl-unit/src/gvn/tests.rs` shared with its test modules.
 
 use std::collections::HashMap as Map;
-use tcl_compiler::cfg::{BlockId, Function};
-use tcl_compiler::ir::Statement;
-use tcl_compiler::ssa::{SsaBlock, SsaFunction, SsaStatement};
+use tcl_binding::command_binding::cfg::{BlockId, Function};
+use tcl_binding::command_binding::ir::Statement;
 use tcl_lexer::Span;
+use tcl_lowering::ssa::{SsaBlock, SsaFunction, SsaStatement};
 use tcl_registry::CommandRegistry;
 
 /// The catalogue a document under `environment` is analysed against: the

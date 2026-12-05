@@ -59,7 +59,7 @@ pub(super) fn command_info(args: &Value) -> Value {
     let reg = registry(IRULES_DIALECT);
     // Query availability through the fixed iRules context over this store.
     let irules = crate::environment::context_for_dialect(IRULES_DIALECT);
-    let Some(spec) = irules.resolve_spec(&reg, command) else {
+    let Some(spec) = irules.resolve_spec(reg.facts(), command) else {
         return json!({ "command": command, "found": false });
     };
     // Optional BIG-IP target release: report the declared version range
@@ -115,14 +115,14 @@ pub(super) fn hover(args: &Value) -> Value {
     let context = analysis
         .resolved_input
         .as_ref()
-        .map(tcl_compiler::analyser::ResolvedAnalysisInput::context_registry);
+        .map(tcl_model::input::ResolvedAnalysisInput::context_registry);
     let commands = context.as_ref().map(|context| context.commands().as_ref());
-    match tcl_lsp_core::hover::hover(
+    match tcl_ide_assist::hover::hover(
         source,
         arg_u32(args, "line"),
         arg_u32(args, "character"),
         &analysis,
-        commands,
+        commands.map(tcl_registry::CommandRegistry::facts),
     ) {
         Some(h) => json!({ "contents": h.value }),
         None => refused("No hover information at the requested position"),
@@ -136,16 +136,16 @@ pub(super) fn complete(args: &Value) -> Value {
     let context = analysis
         .resolved_input
         .as_ref()
-        .map(tcl_compiler::analyser::ResolvedAnalysisInput::context_registry);
+        .map(tcl_model::input::ResolvedAnalysisInput::context_registry);
     let commands = context.as_ref().map(|context| context.commands().as_ref());
-    let items = tcl_lsp_core::completion::completions(
+    let items = tcl_ide_assist::completion::completions(
         source,
         arg_u32(args, "line"),
         arg_u32(args, "character"),
         &analysis,
-        commands,
+        commands.map(tcl_registry::CommandRegistry::facts),
         None,
-        tcl_lsp_core::profile_for_dialect(&dialect),
+        tcl_catalogue::profile_for_dialect(&dialect),
     );
     let items_json: Vec<Value> = items
         .iter()
@@ -167,8 +167,8 @@ pub(super) fn complete(args: &Value) -> Value {
     json!({ "items": items_json, "total": items_json.len() })
 }
 
-fn completion_kind_str(k: tcl_lsp_core::completion::CompletionKind) -> &'static str {
-    use tcl_lsp_core::completion::CompletionKind::{EnumValue, Function, Snippet, Variable};
+fn completion_kind_str(k: tcl_ide_assist::completion::CompletionKind) -> &'static str {
+    use tcl_ide_assist::completion::CompletionKind::{EnumValue, Function, Snippet, Variable};
     match k {
         Variable => "variable",
         Function => "function",
@@ -181,7 +181,7 @@ pub(super) fn goto_definition(args: &Value) -> Value {
     let source = &analysis_source(args);
     let dialect = resolve_dialect(args, source);
     let analysis = analyse(source, &dialect);
-    let ranges = tcl_lsp_core::definition::definition(
+    let ranges = tcl_ide_nav::definition::definition(
         source,
         arg_u32(args, "line"),
         arg_u32(args, "character"),
@@ -198,9 +198,9 @@ pub(super) fn find_references(args: &Value) -> Value {
     let source = &analysis_source(args);
     let dialect = resolve_dialect(args, source);
     let analysis = analyse(source, &dialect);
-    let ranges = tcl_lsp_core::references::references(
+    let ranges = tcl_ide_nav::references::references(
         source,
-        tcl_lsp_core::profile_for_dialect(&dialect),
+        tcl_catalogue::profile_for_dialect(&dialect),
         arg_u32(args, "line"),
         arg_u32(args, "character"),
         &analysis,
@@ -220,16 +220,19 @@ pub(super) fn rename(args: &Value) -> Value {
     let context = analysis
         .resolved_input
         .as_ref()
-        .map(tcl_compiler::analyser::ResolvedAnalysisInput::context_registry);
+        .map(tcl_model::input::ResolvedAnalysisInput::context_registry);
     let commands = context.as_ref().map(|context| context.commands().as_ref());
-    let outcome = tcl_lsp_core::rename::rename_outcome(
+    let outcome = tcl_ide_edit::rename::rename_outcome(
         source,
-        tcl_lsp_core::profile_for_dialect(&dialect),
+        tcl_catalogue::profile_for_dialect(&dialect),
         arg_u32(args, "line"),
         arg_u32(args, "character"),
         arg_str(args, "new_name"),
-        &analysis,
-        commands,
+        tcl_ide_edit::rename::RenameAnalysis {
+            current: &analysis,
+            analyse: &tcl_cli_support::environment::analyse_with_input,
+        },
+        commands.map(tcl_registry::CommandRegistry::facts),
     );
     let edits = match outcome {
         Ok(edits) => edits,

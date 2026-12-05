@@ -18,49 +18,18 @@
 
 //! On-demand indexing of library and package files a query reaches.
 
-use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::{definition as core_definition, workspace_index as core_workspace_index};
+use crate::LibraryPublicationSource;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_workspace::package_database::{document_auto_path_dirs, document_module_paths};
 use tower_lsp_server::ls_types::{Position, Uri};
 
-use super::package_database::{document_auto_path_dirs, document_module_paths};
-use crate::documents::{DocumentPublication, DocumentSourceResult, canonical_file_uri};
-use crate::uri_norm::DocumentPath as _;
+use crate::documents::{DocumentSourceResult, canonical_file_uri};
 use crate::{Backend, DocumentState};
-
-pub(in super::super) struct LibraryPublicationSource {
-    pub(in super::super) uri: Uri,
-    pub(in super::super) document: DocumentState,
-    pub(in super::super) open_revision: Option<u64>,
-    pub(in super::super) uri_generation: u64,
-}
-
-impl LibraryPublicationSource {
-    pub(in super::super) fn matches_open_documents(
-        &self,
-        documents: &HashMap<Uri, DocumentState>,
-    ) -> bool {
-        match self.open_revision {
-            Some(revision) => documents.get(&self.uri).is_some_and(|current| {
-                let current = current.clone().normalised_for_analysis();
-                current.publication == DocumentPublication::Indexed
-                    && !current.backing_file_deleted
-                    && current.revision == revision
-                    && current.version == self.document.version
-                    && current.text == self.document.text
-                    && current.dialect == self.document.dialect
-                    && current.dialect_resolution_generation
-                        == self.document.dialect_resolution_generation
-                    && current.resolved_dialect_generation
-                        == self.document.resolved_dialect_generation
-            }),
-            None => !documents.contains_key(&self.uri),
-        }
-    }
-}
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 impl Backend {
     /// Index library providers only after the checked Logical source owner has
@@ -82,7 +51,7 @@ impl Backend {
         let index = tcl_lexer::LineIndex::new(source);
         let offset =
             index.offset_at_utf16(pos.line, tcl_lexer::Utf16Col::new(pos.character), source);
-        let Some(request) = tcl_compiler::registry_invocation::source_structure::
+        let Some(request) = tcl_binding::registry_invocation::source_structure::
             source_logical_command_candidates_at(source, analysis, offset)
         else {
             return Ok(None);
@@ -94,7 +63,7 @@ impl Backend {
             return Ok(None);
         };
 
-        drop(self.workspace_scan_gate.lock().await);
+        drop(self.session.workspace.workspace_scan_gate.lock().await);
         let (mut files, mut resolver_revision) =
             self.logical_library_files_for_headers(coordinates).await;
         if files.is_empty() {
@@ -102,12 +71,11 @@ impl Backend {
                 .required_library_files(uri, source, analysis, offset)
                 .await;
             let inheritance = self.source_inheritance_for(uri, analysis).await;
-            if let Some(original) = inheritance.original.as_ref() {
-                let available = original.available_at(offset, None);
+            if let Some(available) = inheritance.original_requirements_at(offset) {
                 let target = analysis.resolved_profile().and_then(|profile| {
                     tcl_native_model::InvocationDialect::of_profile(profile).tcl_version
                 });
-                let resolver = self.package_resolver.read().await;
+                let resolver = self.session.workspace.package_resolver.read().await;
                 for requirement in &available {
                     for file in resolver.resolve_requirement_advice(requirement, target) {
                         if !files.contains(&file) {
@@ -135,21 +103,29 @@ impl Backend {
         if current.text.as_ref() != source {
             return Ok(None);
         }
-        if self.package_resolver.read().await.revision() != resolver_revision {
+        if self
+            .session
+            .workspace
+            .package_resolver
+            .read()
+            .await
+            .revision()
+            != resolver_revision
+        {
             return Ok(None);
         }
         let current_analysis = self
             .analysis_for(uri, current.text.clone(), current.dialect.clone())
             .await?;
-        let Some(current_request) = tcl_compiler::registry_invocation::source_structure::
-            source_logical_command_candidates_at(source, &current_analysis, offset)
+        let Some(current_request) = tcl_binding::registry_invocation::source_structure::
+            source_logical_command_candidates_at(source, current_analysis.as_ref(), offset)
         else {
             return Ok(None);
         };
         if current_request != request {
             return Ok(None);
         }
-        let index = self.workspace_index.read().await;
+        let index = self.session.workspace.workspace_index.read().await;
         Ok(Some((
             index
                 .logical_command_candidates(&request, uri.as_str())
@@ -164,7 +140,7 @@ impl Backend {
         &self,
         coordinates: &[tcl_core_types::ByteCommandSlot],
     ) -> (Vec<PathBuf>, u64) {
-        let resolver = self.package_resolver.read().await;
+        let resolver = self.session.workspace.package_resolver.read().await;
         let files = coordinates
             .iter()
             .find_map(|coordinate| {
@@ -193,13 +169,21 @@ impl Backend {
                     && analysis
                         .innermost_definition_body_span(start)
                         .is_none_or(|span| Some(span) == body)
-                    && tcl_compiler::analyser::indirection::in_effect_within(start, offset, body)
+                    && tcl_diagnostics::analyser::indirection::in_effect_within(start, offset, body)
             })
             .collect::<Vec<_>>();
         if requirements.is_empty() {
-            return (Vec::new(), self.package_resolver.read().await.revision());
+            return (
+                Vec::new(),
+                self.session
+                    .workspace
+                    .package_resolver
+                    .read()
+                    .await
+                    .revision(),
+            );
         }
-        drop(self.workspace_scan_gate.lock().await);
+        drop(self.session.workspace.workspace_scan_gate.lock().await);
         // This document's own `auto_path` mutations, folded in first: the
         // workspace scan already did this for every file it read from disk,
         // but an **open** document is deliberately skipped by that scan (its
@@ -212,13 +196,18 @@ impl Backend {
             let dirs = document_auto_path_dirs(uri, analysis);
             let modules = document_module_paths(uri, source, analysis);
             if !dirs.is_empty() || modules.as_ref().is_some_and(|(_, roots)| !roots.is_empty()) {
-                let mut resolver = self.package_resolver.write().await;
+                let mut resolver = self.session.workspace.package_resolver.write().await;
                 for dir in &dirs {
-                    resolver.scan_path_in(self.store.as_ref(), dir);
+                    resolver.scan_path_in(self.session.store.as_ref(), dir);
                 }
                 if let Some((release, roots)) = modules {
                     for root in roots {
-                        resolver.prepend_module_path_in(self.store.as_ref(), &root, release, 256);
+                        resolver.prepend_module_path_in(
+                            self.session.store.as_ref(),
+                            &root,
+                            release,
+                            256,
+                        );
                     }
                 }
             }
@@ -229,18 +218,20 @@ impl Backend {
         // first" is a static fact, so a `package prefer latest` in the entry
         // file really is in force here.
         let inherited_prefer = if self
+            .session
+            .workspace
             .workspace_index
             .read()
             .await
             .source_ancestor_prefers_latest_from_resolved(uri.as_str())
         {
-            tcl_lsp_core::package_resolver::PackagePrefer::Latest
+            tcl_ide_workspace::package_resolver::PackagePrefer::Latest
         } else {
             self.default_package_prefer().await
         };
 
         {
-            let resolver = self.package_resolver.read().await;
+            let resolver = self.session.workspace.package_resolver.read().await;
             let mut files: Vec<PathBuf> = Vec::new();
             for req in requirements {
                 // The document's own constraint decides which release is
@@ -255,12 +246,12 @@ impl Backend {
                 // position**, so a document that raised the interpreter to
                 // `latest` above it navigates into the prerelease it really
                 // loads.
-                let prefer = tcl_lsp_core::package_resolver::package_prefer_at(
+                let prefer = tcl_ide_workspace::package_resolver::package_prefer_at(
                     analysis,
                     req.range.start(),
                     inherited_prefer,
                 );
-                let requirement = tcl_lsp_core::package_resolver::PackageRequirementAdvice::from_source_requirement(req, prefer);
+                let requirement = tcl_ide_workspace::package_resolver::PackageRequirementAdvice::from_source_requirement(req, prefer);
                 let target = analysis.resolved_profile().and_then(|profile| {
                     tcl_native_model::InvocationDialect::of_profile(profile).tcl_version
                 });
@@ -279,7 +270,7 @@ impl Backend {
         uri: &Uri,
         document: DocumentState,
     ) -> Option<LibraryPublicationSource> {
-        let documents = self.documents.lock("library_source_capture").await;
+        let documents = self.session.documents.lock("library_source_capture").await;
         let source = LibraryPublicationSource {
             uri: uri.clone(),
             open_revision: documents.get(uri).map(|current| current.revision),
@@ -295,8 +286,8 @@ impl Backend {
         caller: &LibraryPublicationSource,
         analysed: &[(LibraryPublicationSource, Arc<AnalysisResult>)],
     ) -> bool {
-        let _inputs = self.analyser_inputs_gate.read().await;
-        let _rehoming = self.rehoming_gate.lock().await;
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
+        let _rehoming = self.session.workspace.rehoming_gate.lock().await;
         loop {
             if self.diag_inputs_epoch() != epoch {
                 return false;
@@ -307,7 +298,7 @@ impl Backend {
                     else {
                         return false;
                     };
-                    let store = Arc::clone(&self.store);
+                    let store = Arc::clone(&self.session.store);
                     let encoding = self.declared_script_encoding();
                     let Ok(Ok((text, _))) =
                         crate::rt::spawn_blocking(move || store.read_source_as(&path, encoding))
@@ -321,7 +312,11 @@ impl Backend {
                     }
                 }
             }
-            let documents = self.documents.lock("original_library_publication").await;
+            let documents = self
+                .session
+                .documents
+                .lock("original_library_publication")
+                .await;
             if self.diag_inputs_epoch() != epoch
                 || std::iter::once(caller)
                     .chain(analysed.iter().map(|(source, _)| source))
@@ -333,9 +328,9 @@ impl Backend {
             {
                 return false;
             }
-            let Ok(mut index) = self.workspace_index.try_write() else {
+            let Ok(mut index) = self.session.workspace.workspace_index.try_write() else {
                 drop(documents);
-                drop(self.workspace_index.write().await);
+                drop(self.session.workspace.workspace_index.write().await);
                 continue;
             };
             for (source, analysis) in analysed {
@@ -354,8 +349,8 @@ impl Backend {
             }
             drop(index);
             drop(documents);
-            let mut seeds = self.rehomed_source_seeds.lock().await;
-            let mut autoloaded = self.autoloaded_library_uris.lock().await;
+            let mut seeds = self.session.workspace.rehomed_source_seeds.lock().await;
+            let mut autoloaded = self.session.workspace.autoloaded_library_uris.lock().await;
             for (source, _) in analysed {
                 seeds.remove(source.uri.as_str());
                 autoloaded.insert(source.uri.as_str().to_owned());
@@ -371,7 +366,7 @@ impl Backend {
         analysis: &AnalysisResult,
         pos: Position,
     ) -> DocumentSourceResult<bool> {
-        let Some(request) = core_definition::original_autoload_request_at(
+        let Some(request) = tcl_ide_workspace::package_resolver::original_autoload_request_at(
             source,
             analysis,
             pos.line,
@@ -380,8 +375,8 @@ impl Backend {
             return Ok(false);
         };
         let epoch = self.diag_inputs_epoch();
-        drop(self.workspace_scan_gate.lock().await);
-        let mut files = request.files(&*self.package_resolver.read().await);
+        drop(self.session.workspace.workspace_scan_gate.lock().await);
+        let mut files = request.files(&*self.session.workspace.package_resolver.read().await);
         let (required, _) = self
             .required_library_files(uri, source, analysis, request.head_offset())
             .await;
@@ -423,7 +418,7 @@ impl Backend {
             .await?;
         if document.text.as_ref() != source
             || self.diag_inputs_epoch() != epoch
-            || core_definition::original_autoload_request_at(
+            || tcl_ide_workspace::package_resolver::original_autoload_request_at(
                 &document.text,
                 &current,
                 pos.line,

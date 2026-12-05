@@ -19,8 +19,8 @@
 //! `incr`, `append`, `lappend` and `dict incr`: the value a cell update leaves, and the trust and plan it needs.
 
 use super::*;
-use tcl_compiler::Statement;
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_values::expr::FoldPolicy;
 
 // evaluate_fixture_def for Incr.
 

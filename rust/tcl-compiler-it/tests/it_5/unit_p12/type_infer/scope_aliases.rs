@@ -19,49 +19,53 @@
 //! Scope-alias commands and what an aliased store still proves about a variable's type.
 
 use super::*;
-use tcl_compiler::Statement;
-use tcl_compiler::var_scoping::is_scope_alias_call;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::var_scoping::is_scope_alias_call;
 
 #[test]
 fn scope_alias_commands_detected() {
     crate::install_surfaces();
     let reg = registry();
     let one = |s: &str| vec![s.to_owned()];
-    assert!(is_scope_alias_call(&reg, "global", &one("g")));
-    assert!(is_scope_alias_call(&reg, "variable", &one("v")));
+    assert!(is_scope_alias_call(reg.facts(), "global", &one("g")));
+    assert!(is_scope_alias_call(reg.facts(), "variable", &one("v")));
     assert!(is_scope_alias_call(
-        &reg,
+        reg.facts(),
         "upvar",
         &["0".into(), "x".into(), "y".into()]
     ));
     assert!(is_scope_alias_call(
-        &reg,
+        reg.facts(),
         "namespace",
         &["upvar".into(), "ns".into(), "x".into(), "y".into()]
     ));
     assert!(is_scope_alias_call(
-        &reg,
+        reg.facts(),
         "my",
         &["variable".into(), "count".into()]
     ));
     // A plain command (and `namespace eval`) is not a scope alias.
-    assert!(!is_scope_alias_call(&reg, "set", &["x".into(), "1".into()]));
     assert!(!is_scope_alias_call(
-        &reg,
+        reg.facts(),
+        "set",
+        &["x".into(), "1".into()]
+    ));
+    assert!(!is_scope_alias_call(
+        reg.facts(),
         "namespace",
         &["eval".into(), "ns".into(), "body".into()]
     ));
     // `my`'s other subcommands (an arbitrary method name) are not scope
     // aliases — only the reserved `variable` word is.
-    assert!(!is_scope_alias_call(&reg, "my", &["touch".into()]));
+    assert!(!is_scope_alias_call(reg.facts(), "my", &["touch".into()]));
 }
 
 #[test]
 fn scope_alias_declaration_preserves_unknown_contents() {
     crate::install_surfaces();
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc ::f {} { variable counter; set observed $counter; return $observed }",
-        &registry(),
+        registry().facts(),
         false,
     );
     let fu = cu.function("::f").unwrap();
@@ -97,8 +101,11 @@ fn actual_traced_alias_store_preserves_only_a_closed_unchanged_value() {
         let source = format!(
             "proc observe args {{{callback}}}; proc f {{}} {{set dictionary [dict create k 1]; upvar 0 dictionary view; trace add variable view write observe; set dictionary [dict create k 2]; llength $view}}"
         );
-        let unit =
-            tcl_compiler::compilation_unit::CompilationUnit::build_for(&source, registry, false);
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
+            &source,
+            registry.facts(),
+            false,
+        );
         let function = unit.function("::f").unwrap();
         let mut writes = Vec::new();
         for (&block, body) in &function.ssa.blocks {
@@ -109,12 +116,12 @@ fn actual_traced_alias_store_preserves_only_a_closed_unchanged_value() {
                         writes.push((
                             statement.statement.span().start(),
                             function.types.get(&(symbol, version)),
-                            tcl_compiler::ssa::SsaSourceView::at_statement(
+                            tcl_lowering::ssa::SsaSourceView::at_statement(
                                 &function.ssa,
                                 block,
                                 index,
                             )
-                            .normal_store_contents_preserved(symbol, registry),
+                            .normal_store_contents_preserved(symbol, registry.facts()),
                         ));
                     }
                 }
@@ -136,9 +143,9 @@ fn actual_traced_alias_store_preserves_only_a_closed_unchanged_value() {
 fn expression_types_follow_actual_alias_spellings_at_each_read() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc f {} {set original [expr {3.5}]; upvar 0 original view; set result [expr {$original}]; return [expr {$view}]}",
-        registry,
+        registry.facts(),
         false,
     );
     let function = unit.function("::f").unwrap();

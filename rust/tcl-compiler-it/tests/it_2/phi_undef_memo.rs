@@ -37,10 +37,10 @@
 
 use std::fmt::Write as _;
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 const D: &str = "tcl8.6";
 
@@ -55,10 +55,10 @@ fn codes(src: &str, dialect: &str) -> Vec<String> {
         .map(|d| d.code.to_string())
         .collect();
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let dialect_opt = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    for d in run_all_checks(&cu, registry, dialect_opt) {
+    for d in run_all_checks(&cu, registry.facts(), dialect_opt) {
         if d.code.is_optimisation() {
             continue;
         }
@@ -74,11 +74,11 @@ fn fires(src: &str, dialect: &str, code: &str) -> bool {
 
 /// The codes `src` yields and the phi-from-undef walk's work units it took.
 fn codes_and_phi_steps(src: &str) -> (Vec<String>, u64) {
-    let before = tcl_compiler::analyser::diagnostics::phi_undef_trace_steps();
+    let before = tcl_diagnostics::analyser::diagnostics::phi_undef_trace_steps();
     let found = codes(src, D);
     (
         found,
-        tcl_compiler::analyser::diagnostics::phi_undef_trace_steps() - before,
+        tcl_diagnostics::analyser::diagnostics::phi_undef_trace_steps() - before,
     )
 }
 

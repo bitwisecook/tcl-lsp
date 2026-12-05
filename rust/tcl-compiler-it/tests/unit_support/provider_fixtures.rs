@@ -20,7 +20,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use tcl_compiler::command_binding::{SourceAnalysisEntry, TrustedPackageLoader};
+use tcl_binding::command_binding::{SourceAnalysisEntry, TrustedPackageLoader};
 use tcl_registry::CommandRegistry;
 
 mod itcl;
@@ -58,7 +58,7 @@ pub fn entry(registry: &CommandRegistry, providers: &[Provider]) -> Arc<SourceAn
                 let version = profile
                     .effective_tcl_version(None)
                     .map(tcl_test_support::tcltest_reference_package_version);
-                return tcl_compiler::lowering::stock_body_provider_loader(
+                return tcl_lowering::lowering::stock_body_provider_loader(
                     tcl_registry::body_execution::TCLTEST_STOCK_PROVIDER,
                     version,
                 )
@@ -142,7 +142,7 @@ pub fn entry(registry: &CommandRegistry, providers: &[Provider]) -> Arc<SourceAn
     Arc::from(SourceAnalysisEntry {
         trusted_package_loaders: loaders,
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..SourceAnalysisEntry::default()
     })
 }
@@ -152,15 +152,15 @@ pub fn analyse(
     source: &str,
     dialect: &str,
     providers: &[Provider],
-) -> tcl_compiler::analyser::types::AnalysisResult {
-    let mut analyser = tcl_compiler::analyser::Analyser::new();
+) -> tcl_diagnostics::analyser::types::AnalysisResult {
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new();
     let input = analyser
         .prepare_analysis_input(dialect)
         .expect("available provider fixture environment");
     let context = input.context_registry();
     let mut selected = (*entry(context.commands(), providers)).clone();
     selected.metadata_context =
-        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
+        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
             &input,
         ));
     analyser
@@ -171,7 +171,7 @@ pub fn analyse(
 
 pub type OriginalNativeModuleFixture = super::native_entry::RetainedNativeFixture<(
     Arc<tcl_registry::model::ContextRegistry>,
-    tcl_compiler::ir::Module,
+    tcl_binding::command_binding::ir::Module,
 )>;
 
 /// Retain a genuine interpreter registration/frame entry and its exact source
@@ -182,7 +182,7 @@ pub fn original_native_module(source: &str, dialect: &str) -> OriginalNativeModu
     let context = environment.default_context_registry();
     let profile = environment.unit_profile();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),
@@ -211,16 +211,17 @@ pub fn original_native_module(source: &str, dialect: &str) -> OriginalNativeModu
     }
     let entry = SourceAnalysisEntry {
         metadata_context:
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
                 Some(&input),
             ),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         native_entry: Some(Arc::new(capture.as_entry().clone())),
         ..SourceAnalysisEntry::default()
     };
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(context.commands(), config)
-        .with_resolved_analysis_input(input);
+    let mut lowerer =
+        tcl_lowering::lowering::Lowerer::with_config(context.commands().facts(), config)
+            .with_resolved_analysis_input(input);
     lowerer.set_source_analysis_options(entry.options());
     lowerer.lower(source);
     let module = lowerer.finish_module(source);

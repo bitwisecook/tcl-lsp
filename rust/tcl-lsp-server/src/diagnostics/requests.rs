@@ -16,102 +16,84 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The pull-diagnostics request handlers.
+//! Transport wiring for pull-diagnostic requests.
 
-use crate::{
-    Backend, DocumentDiagnosticParams, DocumentDiagnosticReport, DocumentDiagnosticReportResult,
-    FullDocumentDiagnosticReport, HashMap, RelatedFullDocumentDiagnosticReport,
-    RelatedUnchangedDocumentDiagnosticReport, UnchangedDocumentDiagnosticReport, Uri,
-    WorkspaceDiagnosticParams, WorkspaceDiagnosticReport, WorkspaceDiagnosticReportResult,
-    WorkspaceDocumentDiagnosticReport, WorkspaceFullDocumentDiagnosticReport,
-    WorkspaceUnchangedDocumentDiagnosticReport, jsonrpc,
+use ls_types::{
+    DocumentDiagnosticParams, DocumentDiagnosticReportResult, Uri, WorkspaceDiagnosticParams,
+    WorkspaceDiagnosticReportResult,
 };
+use tcl_lsp_diagnostics::DiagnosticUnavailable;
+use tcl_lsp_diagnostics::pull::{
+    self, DirectDiagnosticProductionFailure, PullDiagnosticHost, PullDiagnosticReport,
+};
+use tcl_lsp_session::serve_error::ServeError;
+
+use crate::current_diagnostics::ProducedDirectDiagnosticReport;
+use crate::{Backend, jsonrpc};
+
+struct BackendPullHost<'a>(&'a Backend);
+
+impl PullDiagnosticHost for BackendPullHost<'_> {
+    type ProducedReport = ProducedDirectDiagnosticReport;
+    type RequestError = jsonrpc::Error;
+
+    fn encode_error(error: ServeError) -> Self::RequestError {
+        crate::service::error::encode(error)
+    }
+
+    async fn participant_uris(&self) -> Vec<Uri> {
+        self.0
+            .pull_diag_cache
+            .lock()
+            .await
+            .keys()
+            .cloned()
+            .collect()
+    }
+
+    async fn current_reports(
+        &self,
+        uris: &[Uri],
+    ) -> jsonrpc::Result<Result<Vec<PullDiagnosticReport>, DiagnosticUnavailable>> {
+        self.0
+            .current_cached_diagnostic_reports(uris)
+            .await
+            .map(|result| {
+                result.map(|reports| reports.into_iter().map(|report| report.wire).collect())
+            })
+    }
+
+    async fn produce_report(
+        &self,
+        uri: &Uri,
+    ) -> Result<Self::ProducedReport, DirectDiagnosticProductionFailure> {
+        self.0.produce_direct_diagnostic_report(uri).await
+    }
+
+    async fn publish_report(
+        &self,
+        uri: &Uri,
+        report: Self::ProducedReport,
+    ) -> jsonrpc::Result<Result<PullDiagnosticReport, DiagnosticUnavailable>> {
+        self.0
+            .publish_direct_diagnostic_report(uri, report)
+            .await
+            .map(|result| result.map(|report| report.wire))
+    }
+}
 
 impl Backend {
     pub(crate) async fn serve_diagnostic(
         &self,
         params: DocumentDiagnosticParams,
     ) -> jsonrpc::Result<DocumentDiagnosticReportResult> {
-        let uri = params.text_document.uri;
-        let report = self.ensure_current_diagnostic_report(&uri).await?;
-        if params.previous_result_id.as_deref() == Some(report.result_id.as_str()) {
-            return Ok(DocumentDiagnosticReportResult::Report(
-                DocumentDiagnosticReport::Unchanged(RelatedUnchangedDocumentDiagnosticReport {
-                    related_documents: None,
-                    unchanged_document_diagnostic_report: UnchangedDocumentDiagnosticReport {
-                        result_id: report.result_id,
-                    },
-                }),
-            ));
-        }
-        Ok(DocumentDiagnosticReportResult::Report(
-            DocumentDiagnosticReport::Full(RelatedFullDocumentDiagnosticReport {
-                related_documents: None,
-                full_document_diagnostic_report: FullDocumentDiagnosticReport {
-                    result_id: Some(report.result_id),
-                    items: report.diagnostics,
-                },
-            }),
-        ))
+        pull::serve_document_diagnostic(&BackendPullHost(self), params).await
     }
 
     pub(crate) async fn serve_workspace_diagnostic(
         &self,
         params: WorkspaceDiagnosticParams,
     ) -> jsonrpc::Result<WorkspaceDiagnosticReportResult> {
-        let previous: HashMap<Uri, String> = params
-            .previous_result_ids
-            .into_iter()
-            .map(|p| (p.uri, p.value))
-            .collect();
-        // The cache key set identifies requested participants, not completion.
-        // Each payload must reborrow its own acknowledged original publisher.
-        let uris = self
-            .pull_diag_cache
-            .lock()
-            .await
-            .keys()
-            .cloned()
-            .collect::<Vec<_>>();
-        for uri in &uris {
-            self.ensure_current_diagnostic_report(uri).await?;
-        }
-        let reports = self
-            .current_cached_diagnostic_reports(&uris)
-            .await?
-            .map_err(Self::diagnostic_report_unavailable)?;
-        // No await separates the jointly current source/input snapshot from
-        // wire projection. Versions belong to those actual original reports.
-        let items = reports
-            .into_iter()
-            .map(|report| {
-                let uri = report.uri;
-                let version = report.version.map(i64::from);
-                if previous.get(&uri).map(String::as_str) == Some(report.result_id.as_str()) {
-                    WorkspaceDocumentDiagnosticReport::Unchanged(
-                        WorkspaceUnchangedDocumentDiagnosticReport {
-                            uri,
-                            version,
-                            unchanged_document_diagnostic_report:
-                                UnchangedDocumentDiagnosticReport {
-                                    result_id: report.result_id,
-                                },
-                        },
-                    )
-                } else {
-                    WorkspaceDocumentDiagnosticReport::Full(WorkspaceFullDocumentDiagnosticReport {
-                        uri,
-                        version,
-                        full_document_diagnostic_report: FullDocumentDiagnosticReport {
-                            result_id: Some(report.result_id),
-                            items: report.diagnostics,
-                        },
-                    })
-                }
-            })
-            .collect();
-        Ok(WorkspaceDiagnosticReportResult::Report(
-            WorkspaceDiagnosticReport { items },
-        ))
+        pull::serve_workspace_diagnostic(&BackendPullHost(self), params).await
     }
 }

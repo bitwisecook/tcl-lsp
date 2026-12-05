@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/connection_scope.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/connection_scope.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::HashMap;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compilation_unit::FunctionUnit;
-use tcl_compiler::connection_scope::*;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::FunctionUnit;
+use tcl_unit::connection_scope::*;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
 
 fn cu(source: &str) -> CompilationUnit {
     // `when` is registry-resolved.  This
@@ -36,10 +36,13 @@ fn cu(source: &str) -> CompilationUnit {
     // be registered for the connection-scope builder to walk.
     let registry =
         CommandRegistry::build_default().project_for_profile(tcl_dialect::DialectProfile::irules());
-    CompilationUnit::build_for(source, &registry, false)
+    CompilationUnit::build_for(source, registry.facts(), false)
 }
 
-fn fixture_id(module: &tcl_compiler::ir::Module, label: &str) -> tcl_compiler::ir::ProcedureId {
+fn fixture_id(
+    module: &tcl_binding::command_binding::ir::Module,
+    label: &str,
+) -> tcl_binding::command_binding::ir::ProcedureId {
     let ids = module
         .procedures
         .iter()
@@ -50,7 +53,9 @@ fn fixture_id(module: &tcl_compiler::ir::Module, label: &str) -> tcl_compiler::i
     ids[0]
 }
 
-fn when_procs(cu: &CompilationUnit) -> HashMap<tcl_compiler::ir::ProcedureId, FunctionUnit> {
+fn when_procs(
+    cu: &CompilationUnit,
+) -> HashMap<tcl_binding::command_binding::ir::ProcedureId, FunctionUnit> {
     cu.procedures
         .iter()
         .filter(|(_, unit)| unit.irules_event_body.is_some())
@@ -65,7 +70,7 @@ fn supplied_unit(
     native: bool,
 ) -> (CompilationUnit, Option<tcl_vm::Vm>) {
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(context),
@@ -76,11 +81,10 @@ fn supplied_unit(
             crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
         (
             Some(owner),
-            Some(tcl_compiler::command_binding::SourceAnalysisEntry {
+            Some(tcl_binding::command_binding::SourceAnalysisEntry {
                 native_entry: Some(std::sync::Arc::new(entry)),
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-                native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(
-                ),
+                native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
                 ..Default::default()
             }),
         )
@@ -89,8 +93,8 @@ fn supplied_unit(
     };
     let unit = CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -119,15 +123,19 @@ fn original_event_bodies_with_equal_reporting_labels_remain_independent() {
     for function in handlers.values_mut() {
         function.name = "equal display label".to_owned();
     }
-    let scope =
-        build_connection_scope_with_registry(&handlers, context.commands(), &unit.ir_module);
+    let scope = build_connection_scope_with_registry(
+        &handlers,
+        context.commands().facts(),
+        &unit.ir_module,
+    );
     assert_eq!(scope.handlers.len(), 2);
     for id in handlers.keys() {
         assert!(scope.handlers.contains_key(id));
     }
     assert_eq!(scope.summaries.len(), 1);
     assert!(scope.summaries.contains_key("HTTP_REQUEST"));
-    let foreign = tcl_compiler::lowering::lower_to_ir("proc other {} {}", context.commands());
+    let foreign =
+        tcl_lowering::lowering::lower_to_ir("proc other {} {}", context.commands().facts());
     let foreign_id = *foreign.procedures.keys().next().unwrap();
     let mut moved = handlers.clone();
     let actual_id = *moved.keys().next().unwrap();
@@ -135,7 +143,7 @@ fn original_event_bodies_with_equal_reporting_labels_remain_independent() {
     function.body_id = Some(foreign_id);
     moved.insert(foreign_id, function);
     let rejected =
-        build_connection_scope_with_registry(&moved, context.commands(), &unit.ir_module);
+        build_connection_scope_with_registry(&moved, context.commands().facts(), &unit.ir_module);
     assert_eq!(rejected.handlers.len(), 1);
     assert!(!rejected.handlers.contains_key(&foreign_id));
     assert!(!rejected.handlers.contains_key(&actual_id));
@@ -314,7 +322,7 @@ fn original_event_frames_require_the_selected_body_and_not_function_labels() {
     let registry =
         CommandRegistry::build_default().project_for_profile(tcl_dialect::DialectProfile::irules());
     let source = "when HTTP_REQUEST {set local 1}";
-    let unit = CompilationUnit::build_for(source, &registry, false);
+    let unit = CompilationUnit::build_for(source, registry.facts(), false);
     let event = fixture_id_if_present(&unit.procedures, "::when::HTTP_REQUEST")
         .and_then(|id| unit.procedures.get(&id))
         .unwrap();
@@ -348,7 +356,7 @@ fn original_event_frames_require_the_selected_body_and_not_function_labels() {
     let actual_entry = points.context_before(first, 0).unwrap();
     assert_eq!(
         actual_entry.frame_kind,
-        tcl_compiler::var_resolve::VariableFrameKind::Local
+        tcl_binding::var_resolve::VariableFrameKind::Local
     );
     assert_eq!(
         actual_entry.hosted_execution_context,
@@ -359,7 +367,7 @@ fn original_event_frames_require_the_selected_body_and_not_function_labels() {
     renamed.name = "report label unrelated to event".to_owned();
     let id = fixture_id(&unit.ir_module, "::when::HTTP_REQUEST");
     let handlers = HashMap::from([(id, renamed)]);
-    let scope = build_connection_scope_with_registry(&handlers, &registry, &unit.ir_module);
+    let scope = build_connection_scope_with_registry(&handlers, registry.facts(), &unit.ir_module);
     assert!(scope.summaries.contains_key("HTTP_REQUEST"));
     assert!(
         !scope
@@ -370,7 +378,7 @@ fn original_event_frames_require_the_selected_body_and_not_function_labels() {
     unowned.irules_event_body = None;
     let scope = build_connection_scope_with_registry(
         &HashMap::from([(id, unowned)]),
-        &registry,
+        registry.facts(),
         &unit.ir_module,
     );
     assert!(

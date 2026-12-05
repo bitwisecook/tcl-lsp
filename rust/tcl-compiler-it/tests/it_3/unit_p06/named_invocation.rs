@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/named_invocation.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/named_invocation.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceAnalysisOptions;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceCommandBindings;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationFrame;
 use tcl_registry::native_compilation::NativeCompilationMode;
@@ -33,7 +33,7 @@ fn analyse(source: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::default(),
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
                 tcl_dialect::TclVersion::V8_6,
@@ -67,7 +67,7 @@ fn named_private_invocation_resolves_after_argument_mutations() {
     );
     assert_eq!(
         binding.compiled_candidates,
-        [] as [tcl_compiler::command_binding::SourceCompiledInvocationProof; 0]
+        [] as [tcl_binding::command_binding::SourceCompiledInvocationProof; 0]
     );
     let final_at = u32::try_from(source.rfind("saved final").unwrap()).unwrap();
     assert!(
@@ -134,7 +134,7 @@ fn no_body_handler_preserves_completion_without_selected_frame() {
         SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 native_entry: Some(&entry),
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),

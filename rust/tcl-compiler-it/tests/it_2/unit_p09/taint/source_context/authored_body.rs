@@ -18,8 +18,9 @@
 
 mod controls {
     use self::src_scope::*;
+    use tcl_binding::command_binding::ir_facts::ModuleBinding;
     mod src_scope {
-        pub use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+        pub use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit};
 
         pub use tcl_registry::CommandRegistry;
     }
@@ -27,12 +28,13 @@ mod controls {
     const SOURCE: &str = "proc do_eval {x} { eval $x }\nset data [read $fd]\ndo_eval $data\n";
 
     fn fixture(source: &str, registry: &CommandRegistry) -> CompilationUnit {
-        CompilationUnit::build_standalone_for(source, registry, false)
+        CompilationUnit::build_standalone_for(source, registry.facts(), false)
     }
 
     fn function(unit: &CompilationUnit) -> &FunctionUnit {
         let body = *unit
             .ir_module
+            .facts
             .original_authored_declaration_body_units
             .keys()
             .next()
@@ -45,15 +47,15 @@ mod controls {
         crate::install_surfaces();
         let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
         let unit = fixture(SOURCE, registry);
-        assert!(unit.ir_module.source_entry.native_entry.is_none());
+        assert!(unit.ir_module.source_entry().native_entry.is_none());
         assert!(function(&unit).body_id.is_some());
         let dialect =
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         let channel = format!("set fd stdin\n{SOURCE}");
-        let unit = CompilationUnit::build_for_dialect(&channel, registry, false, "tcl8.6");
+        let unit = CompilationUnit::build_for_dialect(&channel, registry.facts(), false, "tcl8.6");
         let warnings =
-            tcl_compiler::taint::find_taint_warnings_for_cu(&unit, registry, Some(dialect));
+            tcl_unit::taint::find_taint_warnings_for_cu(&unit, registry.facts(), Some(dialect));
         assert!(
             warnings
                 .iter()

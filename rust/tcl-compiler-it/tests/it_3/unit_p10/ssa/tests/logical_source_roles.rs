@@ -19,6 +19,7 @@
 //! Reads and stores under logical source metadata: literal names, quiet scalar mutations, dictionary scopes and conditional store symbols.
 
 use super::*;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn quiet_logical_scalar_mutation_withdraws_prior_literal_contents() {
@@ -32,21 +33,26 @@ fn quiet_logical_scalar_mutation_withdraws_prior_literal_contents() {
         .top_level
         .retained_source_tokens_for_statement(&statements[1])
         .expect("original scalar update source words")
-        .source_binding
-        .as_ref()
+        .source_binding()
         .unwrap()
         .variable_context;
-    assert_eq!(before_update.literal_value("counter", registry), Some("9"));
+    assert_eq!(
+        before_update.literal_value("counter", registry.facts()),
+        Some("9")
+    );
     let after_update = &unit
         .ir_module
         .top_level
         .retained_source_tokens_for_statement(&statements[2])
         .expect("original post-update source words")
-        .source_binding
-        .as_ref()
+        .source_binding()
         .unwrap()
         .variable_context;
-    assert!(after_update.literal_value("counter", registry).is_none());
+    assert!(
+        after_update
+            .literal_value("counter", registry.facts())
+            .is_none()
+    );
     assert!(!after_update.dynamic_bindings);
     assert!(!after_update.dynamic_traces);
 }
@@ -61,7 +67,7 @@ fn quiet_logical_scalar_mutation_withdraws_prior_literal_contents() {
 /// non-synthetic statements that start where `needle` first occurs in
 /// `source`.
 fn reads_at(
-    unit: &tcl_compiler::compilation_unit::CompilationUnit,
+    unit: &tcl_unit::compilation_unit::CompilationUnit,
     source: &str,
     needle: &str,
 ) -> BTreeSet<String> {
@@ -82,7 +88,7 @@ fn reads_at(
 /// Every name the built top-level SSA defines at the non-synthetic statements
 /// that start where `needle` first occurs in `source`.
 fn defs_at(
-    unit: &tcl_compiler::compilation_unit::CompilationUnit,
+    unit: &tcl_unit::compilation_unit::CompilationUnit,
     source: &str,
     needle: &str,
 ) -> BTreeSet<String> {
@@ -116,7 +122,7 @@ fn readonly_logical_roles_retain_source_reads_without_normal_or_native_ownership
     let (_context, unit) = logical_metadata_fixture("info exists {}; info exists {$name}");
     for statement in &unit.ir_module.top_level.statements {
         let tokens = statement.tokens().unwrap();
-        let variables = &tokens.source_binding.as_ref().unwrap().variable_context;
+        let variables = &tokens.source_binding().unwrap().variable_context;
         assert!(variables.interpreter.is_none());
         assert!(variables.execution.is_none());
     }
@@ -138,10 +144,14 @@ fn quiet_logical_scalar_mutations_keep_original_names_without_numeric_or_normal_
         let tokens = script
             .retained_source_tokens_for_statement(statement)
             .expect("original consumed or direct source words");
-        let variables = &tokens.source_binding.as_ref().unwrap().variable_context;
+        let variables = &tokens.source_binding().unwrap().variable_context;
         assert!(variables.interpreter.is_none());
         assert!(variables.execution.is_none());
-        assert!(variables.literal_value(expected, registry).is_none());
+        assert!(
+            variables
+                .literal_value(expected, registry.facts())
+                .is_none()
+        );
         let reads = reads_at(&unit, source, needle);
         assert!(reads.contains(expected), "{needle}: {reads:?}");
         assert!(!reads.contains("counter"), "{needle}: {reads:?}");
@@ -160,11 +170,10 @@ fn empty_dictionary_scope_source_phases_keep_original_names_and_unknown_alias_co
         .unwrap();
     assert_eq!(
         before
-            .source_binding
-            .as_ref()
+            .source_binding()
             .unwrap()
             .variable_context
-            .literal_value("protected", registry),
+            .literal_value("protected", registry.facts()),
         Some("VALUE")
     );
     for (needle, expected) in [
@@ -179,8 +188,12 @@ fn empty_dictionary_scope_source_phases_keep_original_names_and_unknown_alias_co
     let tokens = script
         .retained_source_tokens_for_statement(script.statements.last().unwrap())
         .unwrap();
-    let variables = &tokens.source_binding.as_ref().unwrap().variable_context;
-    assert!(variables.literal_value("protected", registry).is_none());
+    let variables = &tokens.source_binding().unwrap().variable_context;
+    assert!(
+        variables
+            .literal_value("protected", registry.facts())
+            .is_none()
+    );
     assert!(!variables.dynamic_bindings);
     assert!(!variables.dynamic_traces);
     assert!(variables.interpreter.is_none());
@@ -270,7 +283,7 @@ fn original_literal_empty_reads_and_mutations_keep_name_data() {
 /// `source` is followed by the caller-frame-opaque marker: the built SSA's
 /// record that the command's variable lookups can no longer be resolved.
 fn caller_frame_opaque_at(
-    unit: &tcl_compiler::compilation_unit::CompilationUnit,
+    unit: &tcl_unit::compilation_unit::CompilationUnit,
     source: &str,
     needle: &str,
 ) -> bool {
@@ -279,7 +292,7 @@ fn caller_frame_opaque_at(
         block.statements.iter().any(|statement| {
             statement.statement.span().start() == start
                 && statement.statement.synthetic_marker()
-                    == Some(tcl_compiler::ir::SyntheticMarker::CallerFrameOpaque)
+                    == Some(tcl_binding::command_binding::ir::SyntheticMarker::CallerFrameOpaque)
         })
     })
 }

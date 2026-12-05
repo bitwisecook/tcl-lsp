@@ -63,7 +63,7 @@ fn overlay_config(db: &TclDatabase, overlay: u64) -> AnalyserConfig {
     AnalyserConfig::new(
         db,
         Vec::new(),
-        tcl_compiler::analyser::NonAsciiMode::Default,
+        tcl_diagnostics::analyser::NonAsciiMode::Default,
         Vec::new(),
         None,
         None,
@@ -154,7 +154,7 @@ fn an_abstention_runs_again_once_the_overlay_is_installed() {
     assert!(document_compilation_unit_for(&db, file, config).is_none());
     assert_eq!(
         compiler_check_diagnostics(&db, file, config).optimisations,
-        [] as [tcl_compiler::optimiser::Optimisation; 0]
+        [] as [tcl_optimiser::Optimisation; 0]
     );
 
     let _installed = install(LATER);

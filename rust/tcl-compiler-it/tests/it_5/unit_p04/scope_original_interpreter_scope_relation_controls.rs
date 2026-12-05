@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/scope/original_interpreter_scope_relation_controls.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/scope/original_interpreter_scope_relation_controls.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::scope::*;
+use tcl_diagnostics::analyser::scope::*;
 
 #[test]
 fn actual_source_body_subject_is_not_a_namespace_display_marker() {
@@ -36,7 +36,7 @@ fn actual_source_body_subject_is_not_a_namespace_display_marker() {
             SourceInterpreterScopeRelation::IsolatedBody,
         ),
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let image = tcl_lexer::SourceImage::document(source);
         let config = analysis.resolved_input.as_ref().unwrap().lexer_config();
         let offset = u32::try_from(source.find(needle).unwrap()).unwrap();

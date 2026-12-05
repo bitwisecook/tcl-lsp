@@ -674,7 +674,7 @@ fn w101_anchors_at_the_substituted_argument() {
 #[test]
 fn w301_list_built_uplevel_script_is_silent_across_lines_2505() {
     crate::install_surfaces();
-    let quoted = tcl_compiler::analyser::Analyser::new().analyse(
+    let quoted = tcl_diagnostics::analyser::Analyser::new().analyse(
         "proc f {x} {\n    uplevel #0 \"puts $x \\\n    \"\n}\n",
         "tcl8.6",
     );
@@ -690,7 +690,7 @@ fn w301_list_built_uplevel_script_is_silent_across_lines_2505() {
         "proc f {x} {\n    uplevel #0 [list \\\n        puts $x \\\n    ]\n}\n",
         "proc f {x} {\n    uplevel #0 [list puts $x \\\n    ]\n}\n",
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         assert!(
             !result.diagnostics.iter().any(|d| d.code == DiagCode::W301),
             "{source:?}: {:?}",

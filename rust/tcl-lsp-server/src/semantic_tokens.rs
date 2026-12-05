@@ -19,30 +19,26 @@
 //! Semantic tokens: the budgeted full and range requests, their convergence continuations and the refresh they ask for.
 
 use super::{Backend, readonly_reference_reports};
-use std::collections::HashMap;
+use ls_types::Uri;
 use std::sync::Arc;
-use tokio::sync::Mutex;
-use tower_lsp_server::Client;
-use tower_lsp_server::ls_types::Uri;
+
+/// iRules classifications selected for this server's direct and memoised requests.
+pub(crate) const IRULES_TOKENS: tcl_ide_tokens::semantic_tokens::TokenHighlighter<'static> =
+    tcl_ide_tokens::semantic_tokens::TokenHighlighter::new(
+        tcl_ide_f5::irules_tokens::IRULES_TOKEN_CONTRIBUTORS,
+    );
 
 mod full;
 mod range;
-mod refresh;
 mod requests;
 
-#[cfg(test)]
-pub(super) use full::EnrichedDelivery;
 use full::log_full_convergence_settled;
 pub(super) use full::{FullSettleOutcome, coarse_semantic_source_changed};
 pub(super) use range::{
     RangeConvergenceInputs, RangeSettleOutcome, core_semantic_range, log_range_convergence_settled,
     range_token_data,
 };
-pub(super) use refresh::{ConvergenceGuard, ConvergenceInFlight, SemanticTokensRefreshReason};
-#[cfg(test)]
-pub(super) use refresh::{
-    SEMANTIC_TOKENS_REFRESH_DEBOUNCE, describe_refresh_reasons, refresh_if_coalesced,
-};
+pub(super) use tcl_lsp_session::token_refresh::SemanticTokensRefreshReason;
 
 pub(super) struct SemanticTokenCoreData {
     pub(super) data: Vec<u32>,
@@ -64,7 +60,7 @@ impl From<Vec<u32>> for SemanticTokenCoreData {
 /// (segmenter + registry only — no `CompilationUnit`/analysis) and letting the
 /// enriched computation finish in the background: semantic tokens must not
 /// block indefinitely on a large/cold file's whole-file analysis.
-/// Comparable to [`DIAGNOSTICS_DEBOUNCE`]: in the common case the diagnostics
+/// Comparable to the diagnostics debounce window. In the common case the diagnostics
 /// worker has already primed the shared per-item analysis for this revision,
 /// so the enriched query is a cache hit well inside this budget and callers
 /// never see the fallback.
@@ -106,43 +102,6 @@ fn rearm_semantic_tokens_test_seam() {
     }
 }
 
-pub(super) struct SemanticTokensRefreshCtx {
-    pub(super) client: Client,
-    pub(super) last_semantic_tokens: SemanticTokensCache,
-    pub(super) refresh_pending: Arc<std::sync::atomic::AtomicU8>,
-    pub(super) refresh_asked: EnrichedRefreshAsked,
-}
-
-/// Per-URI hash of the enriched token stream a convergence continuation has
-/// already asked the client to re-pull.
-///
-/// The termination bound on the converge → refresh → re-request cycle.  A
-/// request that overruns [`SEMANTIC_TOKENS_FAST_PATH_BUDGET`] serves the coarse
-/// tier and caches *that* as the URI's last stream, so the continuation's
-/// enriched result differs from the cache and asks for a refresh.  The client
-/// re-requests — and if that request also overruns the budget (a loaded
-/// machine misses it even on a warm memo, since the budget races
-/// `spawn_blocking` dispatch and the `db` lock), the coarse tier is served and
-/// cached again, and the identical enriched stream asks for the identical
-/// refresh.  Unbounded, that cycle never breaks: the server fires a
-/// workspace-wide `workspace/semanticTokens/refresh` every debounce window,
-/// which cancels and re-issues the editor's in-flight token request forever.
-/// Recording the stream already asked about means a *repeat* ask for the same
-/// bytes is dropped: the client has been told, and telling it again cannot
-/// change the answer.  Any real change — an edit, a cross-file class landing
-/// — produces different enriched bytes and re-arms the ask.
-///
-/// Entries are dropped with the token cache on close / rename, so this is
-/// bounded by the open-document set.
-pub(super) type EnrichedRefreshAsked = Arc<Mutex<HashMap<Uri, u64>>>;
-
-/// Per-URI cache of the last semantic-token stream served: `(resultId, packed
-/// integer data)`. Shared type alias for [`crate::BackendState::last_semantic_tokens`] and
-/// [`SemanticTokensRefreshCtx::last_semantic_tokens`] — the same cache, read
-/// and written from both the request-handling and the detached-continuation
-/// side.
-pub(super) type SemanticTokensCache = Arc<Mutex<HashMap<Uri, (String, Vec<u32>)>>>;
-
 /// What a timed-out `semantic_tokens_range` request hands to its
 /// convergence continuation: the partial CU / analysis results plus their reads.
 /// Each `Option<Option<..>>` slot is `Some` iff that read landed within the
@@ -152,10 +111,10 @@ pub(super) type SemanticTokensCache = Arc<Mutex<HashMap<Uri, (String, Vec<u32>)>
 /// is what stops a CU that landed before the timeout from being lost (and its
 /// spent handle re-polled) when the analysis read is the one that overran.
 pub(super) type RangeConvergencePending = (
-    Option<Option<Arc<tcl_compiler::compilation_unit::CompilationUnit>>>,
-    Option<Option<Arc<tcl_compiler::analyser::AnalysisResult>>>,
-    crate::rt::JoinHandle<Option<Arc<tcl_compiler::compilation_unit::CompilationUnit>>>,
-    crate::rt::JoinHandle<Option<Arc<tcl_compiler::analyser::AnalysisResult>>>,
+    Option<Option<Arc<tcl_unit::compilation_unit::CompilationUnit>>>,
+    Option<Option<Arc<tcl_diagnostics::analyser::AnalysisResult>>>,
+    crate::rt::JoinHandle<Option<Arc<tcl_unit::compilation_unit::CompilationUnit>>>,
+    crate::rt::JoinHandle<Option<Arc<tcl_diagnostics::analyser::AnalysisResult>>>,
 );
 
 impl Backend {
@@ -164,7 +123,7 @@ impl Backend {
     async fn semantic_tokens_test_override(
         &self,
         uri: &Uri,
-        enriched: crate::rt::JoinHandle<Option<tcl_lsp_core::semantic_tokens::SemanticTokens>>,
+        enriched: crate::rt::JoinHandle<Option<tcl_ide_tokens::SemanticTokens>>,
     ) -> Option<Vec<u32>> {
         if take_force_semantic_tokens_coarse() {
             self.spawn_full_convergence(uri, enriched).await;
@@ -174,9 +133,9 @@ impl Backend {
         // After the first forced-coarse response, make the refresh-driven
         // re-request await the genuine enriched arm without a timing race.
         if let Ok(Some(tokens)) = enriched.await {
-            self.rearm_enriched_refresh(uri).await;
+            self.session.tokens.rearm_enriched_refresh(uri).await;
             log_full_convergence_settled(
-                &self.client,
+                self.session.client.as_ref(),
                 uri,
                 false,
                 FullSettleOutcome::ServedEnriched,
@@ -184,7 +143,13 @@ impl Backend {
             .await;
             return Some(tokens.data);
         }
-        log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::Cancelled).await;
+        log_full_convergence_settled(
+            self.session.client.as_ref(),
+            uri,
+            false,
+            FullSettleOutcome::Cancelled,
+        )
+        .await;
         None
     }
 }
@@ -194,24 +159,4 @@ fn next_semantic_tokens_id() -> String {
     static COUNTER: AtomicU64 = AtomicU64::new(1);
     let id = COUNTER.fetch_add(1, Ordering::Relaxed);
     format!("st-{id}")
-}
-
-/// Convert the core's `Vec<u32>` packed semantic-tokens
-/// stream (`[deltaLine, deltaCol, length, type, modifiers]`
-/// per token) into a `Vec<SemanticToken>` for the wire layer.
-pub(super) fn lift_semantic_token_data(
-    data: &[u32],
-) -> Vec<tower_lsp_server::ls_types::SemanticToken> {
-    let mut tokens: Vec<tower_lsp_server::ls_types::SemanticToken> =
-        Vec::with_capacity(data.len() / 5);
-    for chunk in data.as_chunks::<5>().0 {
-        tokens.push(tower_lsp_server::ls_types::SemanticToken {
-            delta_line: chunk[0],
-            delta_start: chunk[1],
-            length: chunk[2],
-            token_type: chunk[3],
-            token_modifiers_bitset: chunk[4],
-        });
-    }
-    tokens
 }

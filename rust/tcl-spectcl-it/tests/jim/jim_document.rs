@@ -21,10 +21,10 @@
 //! same registry, and the same text under another dialect keeping that
 //! dialect's answers.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_compiler::signature_scan::extract_signatures;
+use tcl_binding::signature_scan::extract_signatures;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 use tcl_registry::model::resolve_environment;
 
 /// One diagnostic: its code and the source text it covers.
@@ -222,7 +222,7 @@ fn the_signature_scan_reads_the_four_word_definition() {
     crate::install();
     let generation = resolve_environment("jim").default_context_registry();
     let source = "proc pair {a b} {{n 0}} { return $a$b$n }\nproc plain {x} { return $x }\n";
-    let scan = extract_signatures(source, generation.commands());
+    let scan = extract_signatures(source, generation.commands().facts());
 
     let pair = &scan.procs["::pair"];
     let params: Vec<&str> = pair.params.iter().map(|p| p.name.as_str()).collect();
@@ -242,7 +242,7 @@ fn the_signature_scan_reads_the_three_word_definition_under_tcl() {
     crate::install();
     let generation = resolve_environment("tcl8.6").default_context_registry();
     let source = "proc pair {a b} { return $a$b }\n";
-    let scan = extract_signatures(source, generation.commands());
+    let scan = extract_signatures(source, generation.commands().facts());
     let pair = &scan.procs["::pair"];
     assert_eq!(pair.params.len(), 2);
     let body = &source[pair.body_range.start() as usize..pair.body_range.end() as usize];
@@ -446,7 +446,7 @@ fn the_signature_scan_records_a_jim_class_with_or_without_bases() {
     crate::install();
     let generation = resolve_environment("jim").default_context_registry();
     let source = "class Point {x 0}\nclass Point3 Point {z 0}\n";
-    let scan = extract_signatures(source, generation.commands());
+    let scan = extract_signatures(source, generation.commands().facts());
     let mut classes: Vec<&str> = scan.classes.keys().map(String::as_str).collect();
     classes.sort_unstable();
     assert_eq!(classes, ["::Point", "::Point3"]);
@@ -572,13 +572,13 @@ fn a_tcl_document_has_no_jim_class() {
 }
 
 // Off-tree tests proposed for jim_document.rs; use its existing run/jim/findings_of helpers.
-use tcl_compiler::registry_invocation::source_structure::source_authored_jim_class_at;
+use tcl_binding::registry_invocation::source_structure::source_authored_jim_class_at;
 
 fn authored_class_at(
     source: &str,
     result: &AnalysisResult,
     spelling: &str,
-) -> std::sync::Arc<tcl_compiler::command_binding::OriginalAuthoredJimClass> {
+) -> std::sync::Arc<tcl_binding::command_binding::OriginalAuthoredJimClass> {
     let offset = u32::try_from(source.find(spelling).expect("original class source")).unwrap();
     source_authored_jim_class_at(source, result, offset)
         .expect("original authored Jim source receipt")
@@ -607,7 +607,7 @@ fn authored_jim_dictionary_and_odd_shape_use_the_original_list_fields() {
         assert!(!original.bases_unknown());
         assert_eq!(result.all_classes["::Point"].variables, ["x", "y"]);
         assert!(
-            tcl_compiler::registry_invocation::source_structure::source_class_declaration_at(
+            tcl_binding::registry_invocation::source_structure::source_class_declaration_at(
                 &source,
                 &result,
                 original.factory().site().offset
@@ -689,7 +689,7 @@ fn authored_jim_foreign_source_input_and_replacement_cannot_supply_a_provider() 
     );
     let mut foreign = result.clone();
     let environment = resolve_environment("tcl8.6");
-    foreign.resolved_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.resolved_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         environment.unit_profile(),
         environment.unit_profile(),
         environment.default_context_registry(),
@@ -772,11 +772,11 @@ fn authored_jim_renamed_provider_keeps_its_source_and_computed_replacement_retir
 
 #[test]
 fn older_jim_retains_positive_logical_source_purpose_without_native_promotion() {
-    use tcl_compiler::analyser::ResolvedAnalysisInput;
     use tcl_dialect::{
         DialectProfile,
         model::{DialectPoint, Release},
     };
+    use tcl_model::input::ResolvedAnalysisInput;
     crate::install();
     let profile = DialectProfile::projected_from_point(
         "jim-class-explicit-logical079",
@@ -828,11 +828,11 @@ fn older_jim_retains_positive_logical_source_purpose_without_native_promotion() 
 
 #[test]
 fn nested_jim_headers_retain_the_authentic_conditional_source_parent() {
-    use tcl_compiler::analyser::ResolvedAnalysisInput;
     use tcl_dialect::{
         DialectProfile,
         model::{DialectPoint, Release},
     };
+    use tcl_model::input::ResolvedAnalysisInput;
     crate::install();
     let profile = DialectProfile::projected_from_point(
         "jim-class-nested-logical079",
@@ -874,7 +874,7 @@ fn nested_jim_headers_retain_the_authentic_conditional_source_parent() {
             assert_eq!(class.variables, ["x", "z"], "{body}");
             assert!(class.source_name.is_none(), "no Native name/class owner");
             assert!(derived.factory().obligations().contains(
-                &tcl_compiler::command_binding::SourceCommandTransitionObligation::ConditionalOriginalBodyCatalogueApplicability));
+                &tcl_binding::command_binding::SourceCommandTransitionObligation::ConditionalOriginalBodyCatalogueApplicability));
         }
     }
 }

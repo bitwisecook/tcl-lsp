@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Behaviour-driven coverage for three `tcl-compiler` modules:
+//! Behaviour-driven coverage for three `tcl-unit` modules:
 //! `var_escape/` (variable escape analysis), `type_infer`
 //! (the SSA `TclType` lattice), and `subst_nocommands` (the compile-time
 //! `subst -nocommands` evaluator).
@@ -65,25 +65,25 @@
 //! confirmed with tclsh and cited next to the structural assertion.
 
 use crate::body_identity;
-#[path = "../../../tcl-compiler/tests/support/escape_identity.rs"]
+#[path = "../../../tcl-unit/tests/support/escape_identity.rs"]
 mod escape_identity;
 use body_identity::fixture_id;
 use escape_identity::FixtureEscapes;
 
 use std::collections::HashMap;
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::lowering::lower_to_ir;
-use tcl_compiler::types::{TclType, TypeKind, TypeLattice};
-use tcl_compiler::var_escape::types::{
+use tcl_lowering::lowering::lower_to_ir;
+use tcl_model::types::{TclType, TypeKind, TypeLattice};
+use tcl_registry::CommandRegistry;
+use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::var_escape::types::{
     Barrier, BarrierKind, EscapeFlags, EscapeReason, EscapeReasonKind,
 };
-use tcl_compiler::var_escape::{
+use tcl_unit::var_escape::{
     self, EscapeTag, LOCALS_ARRAY_CAP, ProcEscapeSummary, TOP_LEVEL_QNAME, analyse_var_escape,
     analyse_var_escape_cu, assign_local_slots, solve_interprocedural_escape,
 };
-use tcl_registry::CommandRegistry;
-use tcl_registry::model::ingress::static_context_for;
 
 // Shared helpers
 
@@ -96,7 +96,7 @@ fn registry() -> &'static CommandRegistry {
 /// IR-walk escape summaries (the inliner's path). `ipa=true` folds the
 /// interprocedural fixpoint and `pure_leaf` propagation.
 fn escape_ir(src: &str) -> FixtureEscapes {
-    let module = lower_to_ir(src, registry());
+    let module = lower_to_ir(src, registry().facts());
     let summaries = analyse_var_escape(&module, true);
     FixtureEscapes::new(module, summaries)
 }
@@ -104,14 +104,14 @@ fn escape_ir(src: &str) -> FixtureEscapes {
 /// IR-walk escape summaries with the interprocedural pass *off* — the raw
 /// per-proc intraprocedural result.
 fn escape_ir_raw(src: &str) -> FixtureEscapes {
-    let module = lower_to_ir(src, registry());
+    let module = lower_to_ir(src, registry().facts());
     let summaries = analyse_var_escape(&module, false);
     FixtureEscapes::new(module, summaries)
 }
 
 /// CFG/SSA escape summaries (codegen's frame-analysis path).
 fn escape_cu(src: &str) -> FixtureEscapes {
-    let cu = CompilationUnit::build_for(src, registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let summaries = analyse_var_escape_cu(&cu, true);
     FixtureEscapes::new(cu.ir_module, summaries)
 }
@@ -130,7 +130,7 @@ fn summary<'a>(map: &'a FixtureEscapes, qname: &str) -> &'a ProcEscapeSummary {
 /// The inferred `TclType` of `var` at its highest SSA version in `qname`
 /// (`"::top"` for the top-level script), or `None` if never typed.
 fn infer_type(src: &str, qname: &str, var: &str) -> Option<TclType> {
-    let cu = CompilationUnit::build_for(src, registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let fu = if qname == "::top" {
         &cu.top_level
     } else {
@@ -148,7 +148,7 @@ fn infer_type(src: &str, qname: &str, var: &str) -> Option<TclType> {
 /// The inferred `TypeLattice` (kind + `tcl_type`) of `var`'s highest version
 /// in the top-level script.
 fn infer_lattice(src: &str, var: &str) -> Option<TypeLattice> {
-    let cu = CompilationUnit::build_for(src, registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let fu = &cu.top_level;
     fu.types
         .iter()
@@ -177,13 +177,13 @@ fn subst(template: &str, pairs: &[(&str, &str)]) -> Option<String> {
 
 fn var_escape_subst(template: &str, m: &HashMap<String, String>) -> Option<String> {
     let registry = tcl_registry::CommandRegistry::build_default();
-    let plan = tcl_compiler::value_transfer::literal_template_plan(
-        &registry,
+    let plan = tcl_binding::command_binding::source_word_plans::literal_template_plan(
+        registry.facts(),
         "subst",
         &["-nocommands", template],
-        |index| tcl_compiler::value_transfer::SourceWord::of(None, index == 1),
+        |index| tcl_binding::command_binding::source_word_plans::SourceWord::of(None, index == 1),
     )?;
-    tcl_compiler::subst_nocommands::subst_nocommands(template, &plan, m)
+    tcl_lowering::subst_nocommands::subst_nocommands(template, &plan, m)
 }
 
 // var_escape: escape via scope-crossing constructs
@@ -360,7 +360,7 @@ fn pure_local_does_not_escape() {
     // reasons_for a Local var is always empty — it is not in the frame.
     assert_eq!(
         p.reasons_for("s"),
-        [] as [tcl_compiler::var_escape::EscapeReason; 0]
+        [] as [tcl_unit::var_escape::EscapeReason; 0]
     );
 }
 
@@ -512,7 +512,7 @@ fn solve_interprocedural_escape_on_synthetic_summaries() {
         (b, mk(&["::c"], &[])),
         (c, mk(&[], &["shared"])),
     ]);
-    let graph = tcl_compiler::var_escape::EscapeCallGraph::from_edges([(a, b), (b, c)], []);
+    let graph = tcl_unit::var_escape::EscapeCallGraph::from_edges([(a, b), (b, c)], []);
     let out = solve_interprocedural_escape(&input, &graph);
     assert!(out[&a].upvar_source_names.contains("shared"));
     assert!(out[&b].upvar_source_names.contains("shared"));
@@ -520,7 +520,7 @@ fn solve_interprocedural_escape_on_synthetic_summaries() {
     assert!(
         solve_interprocedural_escape(
             &HashMap::new(),
-            &tcl_compiler::var_escape::EscapeCallGraph::default()
+            &tcl_unit::var_escape::EscapeCallGraph::default()
         )
         .is_empty()
     );
@@ -599,7 +599,7 @@ fn assign_local_slots_direct_api() {
     crate::install_surfaces();
     // Drive `assign_local_slots` directly from the lowered proc body +
     // its summary — the public slot-resolution entry point.
-    let module = lower_to_ir("proc ::q {p1} { set m 1\n set n 2 }", registry());
+    let module = lower_to_ir("proc ::q {p1} { set m 1\n set n 2 }", registry().facts());
     let summaries = analyse_var_escape(&module, true);
     let proc = module
         .procedures
@@ -618,18 +618,18 @@ fn assign_local_slots_direct_api() {
 
 fn integration_info_invocation(
     source: &str,
-) -> Option<tcl_compiler::registry_invocation::ResolvedStatementInvocation> {
+) -> Option<tcl_binding::registry_invocation::ResolvedStatementInvocation> {
     let context = static_context_for("tcl9.0");
     let unit = CompilationUnit::build_for_profile(
         source,
-        context.commands(),
+        context.commands().facts(),
         false,
         context
             .commands()
             .profile()
             .expect("fixture context retains its selected Tcl profile"),
     );
-    tcl_compiler::registry_invocation::resolved_statement_invocation_in_context(
+    tcl_binding::registry_invocation::resolved_statement_invocation_in_context(
         context,
         unit.ir_module.top_level.statements.first()?,
     )
@@ -830,7 +830,7 @@ fn summary_explicit_reason_passthrough_and_flags() {
     // A var not tagged Frame has no reasons.
     assert_eq!(
         s.reasons_for("unknown"),
-        [] as [tcl_compiler::var_escape::EscapeReason; 0]
+        [] as [tcl_unit::var_escape::EscapeReason; 0]
     );
 }
 
@@ -1092,7 +1092,7 @@ fn scope_alias_def_widens_to_overdefined() {
     // name is whatever the namespace holds — the compiler can't know it.
     let cu = CompilationUnit::build_for(
         "proc ::f {} { variable counter\n return $counter }",
-        registry(),
+        registry().facts(),
         false,
     );
     let fu = cu
@@ -1114,7 +1114,11 @@ fn scope_alias_def_widens_to_overdefined() {
 fn global_alias_def_widens_to_overdefined() {
     crate::install_surfaces();
     // `global g` likewise imports an external intrep → Overdefined.
-    let cu = CompilationUnit::build_for("proc ::f {} { global g\n return $g }", registry(), false);
+    let cu = CompilationUnit::build_for(
+        "proc ::f {} { global g\n return $g }",
+        registry().facts(),
+        false,
+    );
     let fu = cu
         .procedures
         .get(&fixture_id(&cu.procedures, "::f"))

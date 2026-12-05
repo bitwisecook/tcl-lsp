@@ -15,13 +15,13 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
 use tcl_core_types::ByteCommandSlot;
 
 use tcl_syntax::naming::NamePolicyProtocol;
 
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 use tcl_core_types::ByteNamespacePath;
 use tcl_core_types::NameBytes;
 
@@ -29,7 +29,7 @@ fn analyse(source: &str, version: tcl_dialect::TclVersion) -> SourceCommandBindi
     analyse_with_compilation(
         source,
         version,
-        tcl_compiler::environment_ingress::authoring_native_compilation(),
+        tcl_model::environment_ingress::authoring_native_compilation(),
     )
 }
 
@@ -50,11 +50,11 @@ fn analyse_with_compilation(
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar),
-        registry,
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        registry.facts(),
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             native_compilation: compilation,
-            ..tcl_compiler::command_binding::SourceAnalysisOptions::default()
+            ..tcl_binding::command_binding::SourceAnalysisOptions::default()
         },
     )
 }
@@ -169,11 +169,11 @@ fn original_opaque_jim_callable_name_does_not_gate_ascii_static_capture() {
     let dialect = tcl_native_model::InvocationDialect::of_point(point);
     let config = tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar);
     let analyse = |source: &str| {
-        tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
             source,
             config,
-            registry,
-            tcl_compiler::command_binding::SourceAnalysisOptions {
+            registry.facts(),
+            tcl_binding::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(dialect),
                 ..Default::default()
             },
@@ -236,7 +236,7 @@ fn original_alias_prefix_inputs_follow_actual_allocations_and_held_values() {
         assert_eq!(
             inputs
                 .iter()
-                .map(tcl_compiler::signature_scan::scope::SignatureSourceNameInput::bytes)
+                .map(tcl_binding::signature_scan::scope::SignatureSourceNameInput::bytes)
                 .collect::<Vec<_>>(),
             vec![b"first".as_slice()]
         );

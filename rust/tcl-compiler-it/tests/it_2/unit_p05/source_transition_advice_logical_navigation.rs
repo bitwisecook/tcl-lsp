@@ -16,17 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_transition_advice/logical_navigation.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_transition_advice/logical_navigation.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::ResolvedAnalysisInput;
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::command_binding::*;
-use tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates_at;
+use tcl_binding::command_binding::*;
+use tcl_binding::registry_invocation::source_structure::source_logical_command_candidates_at;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn query(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     needle: &str,
 ) -> Option<OriginalLogicalCommandCandidates> {
     source_logical_command_candidates_at(
@@ -36,7 +36,7 @@ fn query(
     )
 }
 
-fn logical_variable_analysis(source: &str) -> tcl_compiler::analyser::AnalysisResult {
+fn logical_variable_analysis(source: &str) -> tcl_diagnostics::analyser::AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let input = ResolvedAnalysisInput::new(
         profile,
@@ -110,7 +110,7 @@ fn logical_variable_occurrences_keep_alias_and_local_frame_boundaries() {
 
 #[test]
 fn logical_occurrence_inventory_keeps_original_scopes_and_partial_coverage() {
-    use tcl_compiler::registry_invocation::source_structure::source_logical_command_candidates;
+    use tcl_binding::registry_invocation::source_structure::source_logical_command_candidates;
     crate::install_surfaces();
     let source = "proc caller {} {namespace eval A {helper}; namespace eval B {helper}}; oo::class create C {method m {} {relative}}";
     let mut analysis = Analyser::new().analyse(source, "tcl");
@@ -237,7 +237,7 @@ fn logical_document_candidates_keep_root_source_recipe_and_original_cardinality(
 
 #[test]
 fn logical_candidate_queries_retain_body_bounds_and_require_an_exact_original_head() {
-    use tcl_compiler::registry_invocation::source_structure::source_logical_callback_candidates_at;
+    use tcl_binding::registry_invocation::source_structure::source_logical_callback_candidates_at;
     crate::install_surfaces();
     let source = "proc caller {} {namespace eval A {helper}; after 1 {handler ARG}}";
     let analysis = Analyser::new().analyse(source, "tcl");
@@ -337,7 +337,7 @@ fn logical_navigation_candidates_use_the_original_path_and_refuse_unowned_heads(
 }
 #[test]
 fn logical_callback_candidates_retain_selected_prefix_and_source_scope() {
-    use tcl_compiler::registry_invocation::source_structure::source_logical_callback_candidates_at;
+    use tcl_binding::registry_invocation::source_structure::source_logical_callback_candidates_at;
     crate::install_surfaces();
     let source = "namespace eval A {proc caller {} {lsort -command {helper baked} {a b}}}";
     let analysis = Analyser::new().analyse(source, "tcl");
@@ -383,7 +383,7 @@ fn logical_callback_candidates_retain_selected_prefix_and_source_scope() {
 
 #[test]
 fn logical_deferred_global_script_keeps_only_single_original_static_head() {
-    use tcl_compiler::registry_invocation::source_structure::source_logical_callback_candidates_at;
+    use tcl_binding::registry_invocation::source_structure::source_logical_callback_candidates_at;
     crate::install_surfaces();
     for source in [
         "proc p {} {}; after 0 p",
@@ -429,7 +429,7 @@ fn logical_deferred_global_script_keeps_only_single_original_static_head() {
 
 #[test]
 fn logical_callback_candidates_refuse_computed_expanded_and_unowned_method_frames() {
-    use tcl_compiler::registry_invocation::source_structure::source_logical_callback_candidates_at;
+    use tcl_binding::registry_invocation::source_structure::source_logical_callback_candidates_at;
     crate::install_surfaces();
     for source in [
         "proc caller {} {lsort -command $prefix {a b}}",
@@ -475,7 +475,7 @@ fn logical_external_headers_skip_deleted_local_slots_and_refuse_unknown_paths() 
 
 #[test]
 fn logical_absolute_method_heads_keep_original_body_purpose_without_a_namespace_recipe() {
-    use tcl_compiler::registry_invocation::source_structure::source_logical_absolute_command_candidate_at;
+    use tcl_binding::registry_invocation::source_structure::source_logical_absolute_command_candidate_at;
     crate::install_surfaces();
     let source = "oo::class create C {method m {} {::helper; relative; puts {::inert}}}";
     let profile = tcl_dialect::DialectProfile::plain_tcl();

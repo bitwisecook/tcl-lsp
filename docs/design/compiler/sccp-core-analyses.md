@@ -12,9 +12,9 @@ separate passes and reach consumers through the per-function `FunctionUnit`
 or a pass-local return value such as `liveness_dead_stores()`'s
 `Vec<DeadStore>`.
 
-Source: `rust/tcl-compiler/src/sccp.rs` (`sccp`, `SccpResult`),
-`rust/tcl-compiler/src/analyses.rs` (the lattice types),
-`rust/tcl-compiler/src/compilation_unit.rs` (`FunctionUnit`),
+Source: `rust/tcl-analysis/src/sccp.rs` (`sccp`, `SccpResult`),
+`rust/tcl-values/src/lattice.rs` (the lattice types),
+`rust/tcl-unit/src/compilation_unit.rs` (`FunctionUnit`),
 `rust/tcl-compiler/src/types.rs`
 
 ### SCCP — constant propagation
@@ -49,7 +49,7 @@ Only executable predecessors feed a phi (`sccp_process_phis` consults
 supplies `BuiltinFoldInputs` (`sccp_with_builtin_folds`), a
 `Statement::AssignValue` whose RHS is a `[cmd args…]` command substitution is also
 evaluated through the shared constant-substitution engine
-(`rust/tcl-compiler/src/const_subst.rs`) — the registry `const_fold`
+(`rust/tcl-lowering/src/const_subst.rs`) — the registry `const_fold`
 callbacks plus, when the caller proved a `TclOO` method frame, the
 `[self class]` frame fact. The folded value re-enters the lattice at this
 statement's use versions, so multi-statement chains
@@ -68,7 +68,7 @@ A name that is not a private local of the frame is forced `OVERDEFINED`
 regardless of what is assigned to it, so anything derived from it is
 `OVERDEFINED` too. Four sources feed the escaping set:
 
-- the per-function [`var_observability`](../../../rust/tcl-compiler/src/var_observability.rs)
+- the per-function [`var_observability`](../../../rust/tcl-lowering/src/var_observability.rs)
   alias/trace lattice — `global`, `variable`, `my variable`, `upvar`,
   `namespace upvar`, and any name under a `trace`;
 - whole-module facts the caller supplies (`extra_global_escaping`): for the
@@ -131,7 +131,7 @@ barrier is answered from whole-module evidence, under one governing rule:
 **when the evidence is incomplete, the barrier widens to abstention.**
 
 The barrier is **per-method**
-(`rust/tcl-compiler/src/optimiser/method_barrier.rs`), keyed by actual
+(`rust/tcl-unit/src/method_barrier.rs`), keyed by actual
 reachability of the invalidating fact:
 
 - A **bad** class is one defining a method — primary body, or any retained
@@ -691,7 +691,7 @@ Blocks that are never reached (due to constant branches, code after
 `return`/`break`, etc.) are the complement of `SccpResult.executable_blocks`
 — `FunctionUnit.sccp`, the return value of `sccp()`.  The optimiser derives
 the set with `unreachable_blocks(&fu.cfg, &fu.sccp)`
-(`rust/tcl-compiler/src/optimiser/elimination.rs`).  Taint analysis and
+(`rust/tcl-optimiser/src/elimination.rs`).  Taint analysis and
 optimisation passes skip unreachable blocks.
 
 ### Type lattice
@@ -731,9 +731,9 @@ vocabulary, which is what command specs are written against.
 `live_in[block]` / `live_out[block]` — the values that may still be read at
 each block boundary.  There is no stored per-function liveness map: each
 consumer computes what it needs from the `FunctionUnit`, via
-`live_out_by_name()` (`rust/tcl-compiler/src/slot_allocation.rs`) for slot
+`live_out_by_name()` (`rust/tcl-lowering/src/slot_allocation.rs`) for slot
 interference and `liveness_dead_stores()`
-(`rust/tcl-compiler/src/dead_stores.rs`) for dead stores.
+(`rust/tcl-diagnostics/src/dead_stores.rs`) for dead stores.
 
 `live_out_by_name` is keyed by variable **name**, not by `ValueKey`: slots
 are per-name, so dropping SSA versions makes phi renaming across an edge a
@@ -751,22 +751,22 @@ Dead values trigger:
 
 If `x₁ = "42"` and `x₁` never appears in any `uses` dict, it is a dead
 store.  `liveness_dead_stores(fu, registry)`
-(`rust/tcl-compiler/src/dead_stores.rs`) returns the `Vec<DeadStore>`
+(`rust/tcl-diagnostics/src/dead_stores.rs`) returns the `Vec<DeadStore>`
 directly from the `FunctionUnit`; the diagnostics layer consumes it in
 `emit_dead_store_diagnostics`
-(`rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs`).
+(`rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs`).
 
 ### Read-before-set
 
 If a variable is read at version 0 (never defined before use),
 `emit_read_before_set_diagnostics`
-(`rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs`) reports it
+(`rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs`) reports it
 straight off the `FunctionUnit`'s SSA and def-use facts → diagnostic **W210**.
 
 Existence checks are excluded: `info exists X` / `array exists X` test a
 variable rather than reading its value, so the check reference itself is never
 a read-before-set.  `existence_query_vars`
-(`rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs`) recognises both the
+(`rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs`) recognises both the
 bare-call form (`info exists X`) and the command-substitution form
 (`set y [info exists X]`, `puts [array exists X]`).
 
@@ -800,7 +800,7 @@ idioms (`[info vars X]` / `[info locals X]` compared with `""`, `[llength
 
 Variables that are defined but never read (across all versions) are reported
 by `emit_unused_variable_diagnostics`
-(`rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs`), again from the
+(`rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs`), again from the
 `FunctionUnit` → diagnostic **W211**.
 
 ### Worked example — `set x 5; if {$x < 0} {…} elseif {$x > 0} {…} else {…}`

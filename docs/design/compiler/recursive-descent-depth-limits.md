@@ -177,7 +177,7 @@ defence in depth against a scope tree built some other way.
 | `references` (`scan_my_method_region`, `scan_obj_method_region`, `scan_next_dispatch_region_with_target`) | `MAX_DISPATCH_SCAN_DEPTH` = 256 | |
 | `folding` | `MAX_FOLD_DEPTH` = 256 | |
 | `declaration` | `MAX_BODY_DEPTH` = 256 (local) | not tied to the compiler's derived cap; defence in depth |
-| `refactor` | `MAX_COMMAND_SEARCH_DEPTH` = 256 | |
+| `tcl_ide_model::source_command`, `tcl_ide_edit::refactor::source_rewrite` | `MAX_COMMAND_SEARCH_DEPTH` = 256 | Shared by standalone command selection and source recipe traversal |
 | `semantic_tokens` (`collect_lambda_literal` family) | `MAX_TOKEN_RECURSION` = 32 | |
 | `formatting::engine::format_body` / `format_case_list_body` | `MAX_FORMAT_DEPTH` = 128 | **conservative cap** — reachable from the `bigip-query-wasm` host; 2 MiB crash floor measured at depth 800–1200 |
 | `minify::minify_body` and siblings | `MAX_MINIFY_DEPTH` = 128 | same reasoning |
@@ -235,11 +235,11 @@ follow the sibling in the same file that already does this.
 
 Standout tests:
 
-- `tcl_compiler::analyser::commands::tests` — TP/FP/TN coverage for `E207`
+- `tcl_diagnostics::analyser::commands::tests` — TP/FP/TN coverage for `E207`
   at the exact `MAX_BODY_DEPTH` boundary.
 - `tcl_compiler::depth_guard::tests::the_source_walk_cap_fits_its_stack_budget`
   — the derived cap fits its stated budget.
-- `tcl_compiler::optimiser::manager::tests::deeply_nested_if_survives_full_optimiser_pipeline`
+- `tcl_optimiser::manager::tests::deeply_nested_if_survives_full_optimiser_pipeline`
   — source → lowering → every optimiser pass, on its own 64 MiB thread.
 - `tcl_compiler::codegen::structured::tests::deeply_nested_if_survives_structured_walk`
   / `very_long_elseif_chain_survives_structured_walk` — nested-body depth and

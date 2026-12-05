@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/signature_scan/handlers.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/signature_scan/handlers.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_lexer::Span;
@@ -27,16 +27,20 @@ use tcl_lexer::Span;
 #[test]
 fn handle_namespace_import_records_the_force_flag() {
     crate::install_surfaces();
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "namespace import -force ::foo::*",
-        tcl_registry::model::ingress::static_context_for("tcl8.6").commands(),
+        tcl_registry::model::ingress::static_context_for("tcl8.6")
+            .commands()
+            .facts(),
     );
     assert_eq!(result.namespace_imports.len(), 1);
     assert!(result.namespace_imports[0].forced);
 
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "namespace import ::foo::*",
-        tcl_registry::model::ingress::static_context_for("tcl8.6").commands(),
+        tcl_registry::model::ingress::static_context_for("tcl8.6")
+            .commands()
+            .facts(),
     );
     assert_eq!(result.namespace_imports.len(), 1);
     assert!(!result.namespace_imports[0].forced);
@@ -47,9 +51,11 @@ fn handle_namespace_import_records_the_force_flag() {
 fn handle_namespace_forget_records_both_pattern_shapes() {
     crate::install_surfaces();
     // Qualified: names the source namespace.
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "namespace eval ::dst {namespace forget ::src::p}",
-        tcl_registry::model::ingress::static_context_for("tcl8.6").commands(),
+        tcl_registry::model::ingress::static_context_for("tcl8.6")
+            .commands()
+            .facts(),
     );
     assert_eq!(result.namespace_forgets.len(), 1);
     let fgt = &result.namespace_forgets[0];
@@ -58,9 +64,11 @@ fn handle_namespace_forget_records_both_pattern_shapes() {
     assert_eq!(fgt.pattern, "p");
 
     // Simple: matches this namespace's own imported names, any origin.
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "namespace eval ::dst {namespace forget p*}",
-        tcl_registry::model::ingress::static_context_for("tcl8.6").commands(),
+        tcl_registry::model::ingress::static_context_for("tcl8.6")
+            .commands()
+            .facts(),
     );
     assert_eq!(result.namespace_forgets.len(), 1);
     assert!(result.namespace_forgets[0].source_ns.is_none());
@@ -72,22 +80,26 @@ fn handle_namespace_forget_records_both_pattern_shapes() {
 #[test]
 fn handle_namespace_forget_skips_dynamic_patterns() {
     crate::install_surfaces();
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "namespace forget ${ns}::*",
-        tcl_registry::model::ingress::static_context_for("tcl8.6").commands(),
+        tcl_registry::model::ingress::static_context_for("tcl8.6")
+            .commands()
+            .facts(),
     );
     assert_eq!(
         result.namespace_forgets,
-        [] as [tcl_compiler::signature_scan::types::SignatureNamespaceForget; 0]
+        [] as [tcl_model::declaration_records::SignatureNamespaceForget; 0]
     );
 }
 
 #[test]
 fn handle_package_with_version() {
     crate::install_surfaces();
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "package require Tcl 8.6",
-        tcl_registry::model::ingress::static_context_for("tcl8.6").commands(),
+        tcl_registry::model::ingress::static_context_for("tcl8.6")
+            .commands()
+            .facts(),
     );
     assert_eq!(result.package_requires.len(), 1);
     let req = &result.package_requires[0];
@@ -103,9 +115,11 @@ fn handle_package_with_version() {
 #[test]
 fn handle_package_without_version() {
     crate::install_surfaces();
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "catch {package require Tcl}",
-        tcl_registry::model::ingress::static_context_for("tcl8.6").commands(),
+        tcl_registry::model::ingress::static_context_for("tcl8.6")
+            .commands()
+            .facts(),
     );
     assert_eq!(result.package_requires.len(), 1);
     let req = &result.package_requires[0];
@@ -118,9 +132,11 @@ fn handle_package_without_version() {
 #[test]
 fn handle_package_with_exact_flag() {
     crate::install_surfaces();
-    let result = tcl_compiler::signature_scan::extract_signatures(
+    let result = tcl_binding::signature_scan::extract_signatures(
         "package require -exact Tcl 8.6",
-        tcl_registry::model::ingress::static_context_for("tcl8.6").commands(),
+        tcl_registry::model::ingress::static_context_for("tcl8.6")
+            .commands()
+            .facts(),
     );
     assert_eq!(result.package_requires.len(), 1);
     let req = &result.package_requires[0];

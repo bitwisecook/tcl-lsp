@@ -51,7 +51,7 @@ mod tests {
             )
             .unwrap();
             vm.set_compiler(Box::new(
-                tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile),
+                tcl_compile::compile_service::BytecodeCompileService::for_profile(profile),
             ));
             let body = Value::new_native_string_bytes(bytes(fields[2]));
             assert_eq!(
@@ -120,7 +120,7 @@ mod tests {
             )
             .unwrap();
             vm.set_compiler(Box::new(
-                tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile),
+                tcl_compile::compile_service::BytecodeCompileService::for_profile(profile),
             ));
             assert_eq!(
                 vm.invoke_command(

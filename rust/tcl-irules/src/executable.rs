@@ -21,8 +21,8 @@
 #[cfg(feature = "test-instrumentation")]
 use std::cell::Cell;
 use std::collections::{HashSet, VecDeque};
-use tcl_registry::CommandRegistry;
 use tcl_registry::events::EventEmissionCertainty;
+use tcl_registry::facts::FactView;
 
 /// Presentation-only source-candidate fields. Command/argument/event strings
 /// grant no identity, runtime effects, entered frame or worker reachability.
@@ -69,7 +69,7 @@ pub(crate) fn record_source_capture() {
 #[must_use]
 pub fn irules_executable_commands(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<IrulesExecutableCommand> {
     crate::OriginalIrulesSourceContext::capture(source, registry)
         .map_or_else(Vec::new, |context| context.presentation_commands(source))
@@ -81,7 +81,7 @@ pub fn irules_executable_commands(
 pub fn irules_event_executable_closure(
     source: &str,
     event: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<IrulesExecutableCommand> {
     once_per_span(
         irules_executable_commands(source, registry)
@@ -171,7 +171,7 @@ fn source_emission_edges(
 #[must_use]
 pub fn irules_event_emission_edges(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<IrulesEventEmissionEdge> {
     crate::OriginalIrulesSourceContext::capture(source, registry)
         .map_or_else(Vec::new, |context| source_emission_edges(&context))
@@ -183,7 +183,7 @@ pub fn irules_event_emission_edges(
 pub fn irules_event_reachable_closure(
     source: &str,
     event: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Vec<IrulesExecutableCommand> {
     let Some(context) = crate::OriginalIrulesSourceContext::capture(source, registry) else {
         return Vec::new();

@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/uri_split.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/uri_split.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::taint::TaintWarning;
-use tcl_compiler::uri_split::*;
 use tcl_core_types::DiagCode;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::taint::TaintWarning;
+use tcl_unit::uri_split::*;
 
 fn registry() -> CommandRegistry {
     let mut r = CommandRegistry::build_default();
@@ -50,7 +50,7 @@ fn warnings_for_dialect(
     } else {
         format!("when HTTP_REQUEST {{\n{source}\n}}")
     };
-    let cu = CompilationUnit::build_for(&source, r, false);
+    let cu = CompilationUnit::build_for(&source, r.facts(), false);
     let mut out: Vec<TaintWarning> = Vec::new();
     for fu in cu.analysable_functions() {
         out.extend(find_uri_split_suggestions(
@@ -58,7 +58,7 @@ fn warnings_for_dialect(
             &fu.ssa,
             Some(&fu.sccp.values),
             &fu.sccp.executable_blocks,
-            r,
+            r.facts(),
             dialect,
         ));
     }
@@ -244,7 +244,7 @@ fn split_under_no_dialect_clean() {
 set parts [split $uri "?"]"#,
         None,
     );
-    assert_eq!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+    assert_eq!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
 }
 
 #[test]
@@ -255,7 +255,7 @@ fn split_under_tcl_dialect_clean() {
 set parts [split $x "?"]"#,
         Some(tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile()),
     );
-    assert_eq!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+    assert_eq!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
 }
 
 #[test]
@@ -479,14 +479,14 @@ fn uri_families_empty_under_tcl_dialect() {
     crate::install_surfaces();
     // Plain Tcl registry — no iRules commands loaded.
     let r = CommandRegistry::build_default();
-    assert_eq!(uri_families(&r).len(), 0);
+    assert_eq!(uri_families(r.facts()).len(), 0);
 }
 
 #[test]
 fn uri_families_includes_http() {
     crate::install_surfaces();
     let r = registry();
-    let families = uri_families(&r);
+    let families = uri_families(r.facts());
     let http = families.get("HTTP::uri").expect("HTTP::uri family");
     assert_eq!(http.0.as_deref(), Some("HTTP::path"));
     assert_eq!(http.1.as_deref(), Some("HTTP::query"));

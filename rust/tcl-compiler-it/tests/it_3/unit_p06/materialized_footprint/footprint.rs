@@ -19,7 +19,8 @@
 //! Materialized footprints and installer projections: aliases, availability and stale owners.
 
 use super::*;
-use tcl_compiler::analyser::ResolvedAnalysisInput;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_model::input::ResolvedAnalysisInput;
 
 #[test]
 fn materialized_bodies_keep_the_original_entry_availability_phase() {
@@ -35,11 +36,20 @@ fn materialized_bodies_keep_the_original_entry_availability_phase() {
     let profile = tcl_dialect::DialectProfile::find("f5-irules").unwrap();
     let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
     let input = ResolvedAnalysisInput::new(profile, profile, Arc::clone(&context), config);
-    assert!(context.context().resolve_spec(registry, "time").is_none());
     assert!(
         context
             .context()
-            .resolve_spec_in_realm(registry, "time", InvocationRealm::InterpreterRuntime,)
+            .resolve_spec(registry.facts(), "time")
+            .is_none()
+    );
+    assert!(
+        context
+            .context()
+            .resolve_spec_in_realm(
+                registry.facts(),
+                "time",
+                InvocationRealm::InterpreterRuntime,
+            )
             .is_some()
     );
     let source = "eval time {set output VALUE}";
@@ -47,7 +57,7 @@ fn materialized_bodies_keep_the_original_entry_availability_phase() {
         (InvocationRealm::RuleLoader, false),
         (InvocationRealm::InterpreterRuntime, true),
     ] {
-        let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+        let entry = tcl_binding::command_binding::SourceAnalysisEntry {
             invocation_realm: realm,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             ..Default::default()
@@ -55,7 +65,7 @@ fn materialized_bodies_keep_the_original_entry_availability_phase() {
         let unit = CompilationUnit::build_with_analysis_input(
             source,
             UnitBuildOptions {
-                registry,
+                registry: registry.facts(),
                 defer_top_level: false,
                 config,
                 dialect: Some(profile),
@@ -70,7 +80,7 @@ fn materialized_bodies_keep_the_original_entry_availability_phase() {
         let tokens = script
             .retained_source_tokens_for_statement(script.statements.last().unwrap())
             .unwrap();
-        let binding = tokens.source_binding.as_ref().unwrap();
+        let binding = tokens.source_binding().unwrap();
         assert_eq!(binding.invocation_realm(), Some(realm));
     }
 }

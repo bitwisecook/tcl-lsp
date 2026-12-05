@@ -19,7 +19,7 @@
 //! Existence folds: the inventory of names a body defines or destroys, up-frame bodies and the entry and query they require.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
 /// A literal body resolves its actual selected-frame mutation; a dynamic
 /// body retains unknown contents and presence on its reached continuation.
@@ -30,19 +30,19 @@ fn native_existence_unit(
     let profile = registry.profile().expect("selected native fixture profile");
     let (owner, captured) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(captured)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
             mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
             ..Default::default()
         },
-        ..tcl_compiler::command_binding::SourceAnalysisEntry::default()
+        ..tcl_binding::command_binding::SourceAnalysisEntry::default()
     };
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_source_entry(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_source_entry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             dialect: Some(profile),
@@ -154,9 +154,9 @@ fn upframe_body_models_upvar_alias_unset_in_the_caller_frame() {
     // carries a real caller-frame mutation, not merely a control-flow
     // wrapper, and is a separate vector from the nested local-frame test.
     let registry = CommandRegistry::build_default();
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc f {} { uplevel 1 { upvar 0 caller_value alias; unset alias } }",
-        &registry,
+        registry.facts(),
         false,
     );
     let f = cu.function("::f").expect("procedure analysed");
@@ -184,17 +184,17 @@ fn existence_folding_requires_actual_entry_and_selected_query() {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let registry = CommandRegistry::build_default().project_for_profile(profile);
     let declaration = "proc f {local} {if {[info exists local]} {return yes} else {return no}}";
-    let missing_entry = tcl_compiler::compilation_unit::CompilationUnit::build_with_source_entry(
+    let missing_entry = tcl_unit::compilation_unit::CompilationUnit::build_with_source_entry(
         &format!("{declaration}; f VALUE"),
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: &registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             dialect: Some(profile),
             external_call_sites: None,
             declared_commands: None,
         },
-        &tcl_compiler::command_binding::SourceAnalysisEntry {
+        &tcl_binding::command_binding::SourceAnalysisEntry {
             unknown_entry: true,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             ..Default::default()

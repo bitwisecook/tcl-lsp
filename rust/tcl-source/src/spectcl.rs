@@ -21,10 +21,12 @@
 //! This module owns no loader, filesystem access, registration or execution facts.
 
 mod original_word;
+mod spec_notice;
 pub use original_word::{
     LocalPackSourceWord, OriginalPackSourceStatement, OriginalPackSourceWord,
     original_pack_source_statements,
 };
+pub use spec_notice::{SpecPackNoticeKind, SpecPackNoticeSubject};
 
 use std::ops::Range;
 use std::path::{Path, PathBuf};

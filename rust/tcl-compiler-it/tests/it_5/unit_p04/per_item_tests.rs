@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/per_item/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/per_item/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::per_item::*;
+use tcl_diagnostics::analyser::per_item::*;
 
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 
 #[test]
 fn counted_class_metadata_requires_original_owner_in_per_item_body() {
@@ -86,7 +86,7 @@ fn original_incremental_callbacks_retain_full_source_targets_and_barriers() {
     // Incremental and full consumers share the genuine registration-horizon
     // issuer. Empty bodies keep this control on the incremental fast path;
     // no isolated fragment can donate a target or suppress a known barrier.
-    use tcl_compiler::command_binding::OriginalSourceCallbackProcedureRefusal::KnownSourceBarrier;
+    use tcl_binding::command_binding::OriginalSourceCallbackProcedureRefusal::KnownSourceBarrier;
     crate::install_surfaces();
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         for (source, local, barrier) in [
@@ -120,7 +120,11 @@ fn original_incremental_callbacks_retain_full_source_targets_and_barriers() {
             let lookup = incremental
                 .command_invocations
                 .iter()
-                .filter_map(|row| row.original_callback_signature_lookup.as_ref())
+                .filter_map(|row| {
+                    tcl_diagnostics::analyser::InvocationCallbackSignature::callback_signature_lookup(
+                        row,
+                    )
+                })
                 .find(|lookup| lookup.prefix().name_input().bytes() == b"cb")
                 .unwrap_or_else(|| panic!("{dialect}: missing original callback lookup: {source}"));
             assert_eq!(lookup.declaration().is_some(), local, "{dialect}: {source}");
@@ -144,7 +148,11 @@ fn original_incremental_callbacks_retain_full_source_targets_and_barriers() {
             let complete_lookup = complete
                 .command_invocations
                 .iter()
-                .filter_map(|row| row.original_callback_signature_lookup.as_ref())
+                .filter_map(|row| {
+                    tcl_diagnostics::analyser::InvocationCallbackSignature::callback_signature_lookup(
+                        row,
+                    )
+                })
                 .find(|lookup| lookup.prefix().name_input().bytes() == b"cb")
                 .expect("full source owner supplies the same target/refusal");
             assert_eq!(lookup, complete_lookup, "{dialect}: {source}");
@@ -401,7 +409,7 @@ fn nested_opaque_declarations_use_full_original_source_owner() {
         .collect::<std::collections::HashSet<_>>();
     assert!(names.contains(b"p\xed\xa0\x80".as_slice()));
     assert!(names.contains(b"p\xed\xa0\x81".as_slice()));
-    let tree = tcl_compiler::analyser::item_tree::ItemTree::from_analysis(
+    let tree = tcl_diagnostics::analyser::item_tree::ItemTree::from_analysis(
         &result,
         &std::collections::HashSet::new(),
     );
@@ -454,17 +462,17 @@ fn original_next_advice_reconstructs_whole_source_after_preceding_edits() {
             .find(|diagnostic| {
                 matches!(
                     diagnostic.subject(),
-                    Some(tcl_compiler::analyser::DiagnosticSubject::ObjectSourceArity(_))
+                    Some(tcl_diagnostics::analyser::DiagnosticSubject::ObjectSourceArity(_))
                 )
             })
             .expect("original next signature advice");
         assert_eq!(&source[diagnostic.span.as_range()], "next 1 2 3");
-        let Some(tcl_compiler::analyser::DiagnosticSubject::ObjectSourceArity(subject)) =
+        let Some(tcl_diagnostics::analyser::DiagnosticSubject::ObjectSourceArity(subject)) =
             diagnostic.subject()
         else {
             unreachable!()
         };
-        let tcl_compiler::analyser::ObjectSourceAritySubject::LexicalNext(original) =
+        let tcl_diagnostics::analyser::ObjectSourceAritySubject::LexicalNext(original) =
             subject.as_ref()
         else {
             panic!("next source purpose")
@@ -952,8 +960,8 @@ fn param_list_with_backslash_continuation_no_spurious_w215() {
 /// Two analyses of the same source must agree field for field.
 #[track_caller]
 fn assert_analysis_results_eq(
-    left: &tcl_compiler::analyser::AnalysisResult,
-    right: &tcl_compiler::analyser::AnalysisResult,
+    left: &tcl_diagnostics::analyser::AnalysisResult,
+    right: &tcl_diagnostics::analyser::AnalysisResult,
     context: &str,
 ) {
     assert!(left == right, "analysis results differ ({context})");

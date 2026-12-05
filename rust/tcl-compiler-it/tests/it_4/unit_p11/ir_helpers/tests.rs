@@ -15,8 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::ir_helpers::*;
+use tcl_binding::ir_helpers::*;
+use tcl_expr::ast::ExprNode;
 use tcl_registry::CommandRegistry;
 
 #[test]
@@ -33,7 +33,7 @@ fn standalone_expression_write_names_preserve_literal_operand_data() {
             start: 0,
             end: u32::try_from(source.len()).unwrap(),
         };
-        let names = defs_from_expr(&expression, &registry);
+        let names = defs_from_expr(&expression, registry.facts());
         assert!(
             names.iter().any(|name| name == expected),
             "{source}: {names:?}"
@@ -46,7 +46,7 @@ fn standalone_expression_write_names_preserve_literal_operand_data() {
         end: 17,
     };
     assert!(
-        !defs_from_expr(&expression, &registry)
+        !defs_from_expr(&expression, registry.facts())
             .iter()
             .any(|name| name == "selector")
     );
@@ -61,7 +61,7 @@ fn defs_from_expr_set_command() {
         start: 0,
         end: 9,
     };
-    let d = defs_from_expr(&expr, &reg);
+    let d = defs_from_expr(&expr, reg.facts());
     assert!(
         d.contains(&"x".to_string()),
         "should find set's VarWrite; got {d:?}"
@@ -73,12 +73,12 @@ fn defs_from_expr_set_command() {
 /// `condition_command_out_vars` it replaces has no production caller).
 fn cond_out_vars(cmd_text: &str) -> Vec<String> {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let expr = tcl_compiler::ExprNode::Command {
+    let expr = tcl_expr::ast::ExprNode::Command {
         text: format!("[{cmd_text}]"),
         start: 0,
         end: 0,
     };
-    tcl_compiler::ir_helpers::defs_from_expr(&expr, registry)
+    tcl_binding::ir_helpers::defs_from_expr(&expr, registry.facts())
 }
 
 /// The registry's `ArgRole::VarWrite` query must answer for every command
@@ -194,12 +194,12 @@ fn compiled_word_surfaces_only_execute_when_unbraced() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let defs = |braced| {
-        tcl_compiler::ir_helpers::defs_from_expr(
-            &tcl_compiler::ExprNode::CompiledWord {
+        tcl_binding::ir_helpers::defs_from_expr(
+            &tcl_expr::ast::ExprNode::CompiledWord {
                 text: "prefix[set x 1]".into(),
                 braced,
             },
-            &registry,
+            registry.facts(),
         )
     };
     assert_eq!(defs(false), ["x"]);

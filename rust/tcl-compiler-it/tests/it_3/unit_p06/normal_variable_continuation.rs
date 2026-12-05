@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/normal_variable_continuation.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/normal_variable_continuation.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 #[test]
@@ -37,14 +37,13 @@ fn quiet_normal_store_continuation_requires_actual_write_and_handler_closure() {
             false,
         ),
     ] {
-        let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
             source,
             config,
-            registry,
-            tcl_compiler::command_binding::SourceAnalysisOptions {
+            registry.facts(),
+            tcl_binding::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(dialect),
-                native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(
-                ),
+                native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
                 unknown_entry,
                 ..Default::default()
             },
@@ -57,7 +56,10 @@ fn quiet_normal_store_continuation_requires_actual_write_and_handler_closure() {
             "{source}"
         );
         if let Some(normal) = binding.normal_variable_continuation() {
-            assert_eq!(normal.literal_value("fresh", registry), Some("VALUE"));
+            assert_eq!(
+                normal.literal_value("fresh", registry.facts()),
+                Some("VALUE")
+            );
         }
     }
 }
@@ -81,11 +83,11 @@ fn captured_normal_store_continuation_requires_closed_command_boundary() {
         let source = format!(
             "proc observe args {{}}; set x before; {variable_trace}{execution_trace}set x after; list READY"
         );
-        let analysed = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        let analysed = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
             &source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
-            tcl_compiler::command_binding::SourceAnalysisOptions {
+            registry.facts(),
+            tcl_binding::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
                 native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
                     mode: tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject,
@@ -105,7 +107,7 @@ fn captured_normal_store_continuation_requires_closed_command_boundary() {
             "{source}"
         );
         if let Some(context) = binding.normal_variable_continuation() {
-            assert_eq!(context.literal_value("x", &registry), Some("after"));
+            assert_eq!(context.literal_value("x", registry.facts()), Some("after"));
         }
     }
 }

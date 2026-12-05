@@ -48,7 +48,7 @@ pub struct Notice {
     /// blocks, where every word is semantic by construction.
     pub class: VocabularyClass,
     /// Typed literal source position of a rejected property/flag, when known.
-    pub subject: Option<tcl_lsp_core::code_actions::SpecPackNoticeSubject>,
+    pub subject: Option<tcl_source::spectcl::SpecPackNoticeSubject>,
     /// Present exactly when the notice reports a word newer than the pack's
     /// declared vocabulary.
     pub newer_vocabulary: Option<NewerVocabulary>,
@@ -209,7 +209,7 @@ impl Log {
                 .first()
                 .and_then(|word| word.original_source.clone()),
             word: raw.to_owned(),
-            kind: tcl_lsp_core::code_actions::SpecPackNoticeKind::Property,
+            kind: tcl_source::spectcl::SpecPackNoticeKind::Property,
         });
     }
 
@@ -217,11 +217,11 @@ impl Log {
     pub(super) fn row_subject(
         &mut self,
         line: u32,
-    ) -> Option<tcl_lsp_core::code_actions::SpecPackNoticeSubject> {
+    ) -> Option<tcl_source::spectcl::SpecPackNoticeSubject> {
         let source = self.source.as_deref()?;
         self.rows
             .get_or_insert_with(|| {
-                tcl_lsp_core::code_actions::SpecPackNoticeSubject::for_rows(
+                tcl_source::spectcl::SpecPackNoticeSubject::for_rows(
                     source,
                     super::source_config(super::FileBom::Skip),
                 )
@@ -240,7 +240,7 @@ impl Log {
         else {
             return;
         };
-        let geometry = tcl_lsp_core::code_actions::SpecPackNoticeSubject::from_original_word(
+        let geometry = tcl_source::spectcl::SpecPackNoticeSubject::from_original_word(
             original,
             &subject.word,
             subject.kind,
@@ -262,7 +262,7 @@ impl Log {
         self.attach_subject(RejectedWordSubject {
             original: flag.original_source.clone(),
             word: flag.text.clone(),
-            kind: tcl_lsp_core::code_actions::SpecPackNoticeKind::Flag {
+            kind: tcl_source::spectcl::SpecPackNoticeKind::Flag {
                 row: row.to_owned(),
             },
         });

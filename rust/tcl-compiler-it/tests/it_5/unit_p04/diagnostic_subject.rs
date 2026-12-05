@@ -16,14 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostic_subject.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostic_subject.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 mod tests {}
 
 mod user_source_call_controls {
 
-    use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
+    use tcl_diagnostics::analyser::Analyser;
+    use tcl_model::input::ResolvedAnalysisInput;
 
     #[test]
     fn conditional_user_signature_keeps_real_alias_prefix_and_written_extents() {
@@ -58,7 +59,7 @@ mod user_source_call_controls {
             assert!(subject.matches_source(source, &result));
             assert!(!subject.matches_source(&format!("{source} changed"), &result));
             assert!(subject.obligations().contains(
-                &tcl_compiler::command_binding::SourceCommandTransitionObligation::UnavailableActualLookup
+                &tcl_binding::command_binding::SourceCommandTransitionObligation::UnavailableActualLookup
             ));
             let complete = Analyser::new()
                 .with_resolved_input(input)

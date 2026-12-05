@@ -49,7 +49,7 @@
 //! warning instead (and is excluded from "Unknown command" claims),
 //! and the §4c lexical-scan mirroring recurses the load-time checks
 //! through braced `eval`/`uplevel` literals while a variable-held
-//! script widens the realm state (`tcl-compiler`'s
+//! script widens the realm state (`tcl-unit`'s
 //! `analyser::diagnostics::validity` / `analyser::commands`).
 
 /// Per-surface iRules facts consumed by registry queries.

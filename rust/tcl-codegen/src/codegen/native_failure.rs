@@ -23,7 +23,7 @@
 //! sites would let a cached error survive replacement of its native handler.
 
 use super::CodegenCtx;
-use tcl_compiler::command_binding::SourceNativeCompilationFailure;
+use tcl_binding::command_binding::SourceNativeCompilationFailure;
 use tcl_runtime_api::{NativeCompilationError, NativeCompilationErrorCommand};
 
 /// Project exact presentation without guessing missing source information.
@@ -54,7 +54,7 @@ pub(super) fn error(failure: &SourceNativeCompilationFailure) -> Option<NativeCo
 pub(super) fn retain_dependencies(ctx: &mut CodegenCtx, failure: &SourceNativeCompilationFailure) {
     for dependency in &failure.dependencies {
         ctx.retain_native_compilation_dependency(
-            tcl_compiler::registry_invocation::native_compilation_dependency(dependency),
+            tcl_binding::native::native_compilation_dependency(dependency),
         );
     }
 }

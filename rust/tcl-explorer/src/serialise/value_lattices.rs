@@ -24,9 +24,9 @@ use crate::formatters::{
     format_lattice, format_taint, format_type, preview, range_dict, type_kind_name,
 };
 use serde_json::{Value, json};
-use tcl_compiler::intervals::compute_intervals;
-use tcl_compiler::shimmer::type_name;
+use tcl_analysis::intervals::compute_intervals;
 use tcl_lexer::LineIndex;
+use tcl_model::types::type_name;
 
 /// Serialise the `renderedProperties` view: each SSA value's `may` / `must`
 /// rendered-property flag names, per function. Values with no flags are
@@ -53,7 +53,7 @@ pub fn serialise_rendered_properties(result: &ExplorerResult) -> Value {
                     Some(json!({ "variable": ssa.var_name(key.0), "version": key.1, "may": may, "must": must }))
                 })
                 .collect();
-            (!entries.is_empty()).then(|| json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "entries": entries }))
+            (!entries.is_empty()).then(|| json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_binding::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "entries": entries }))
         })
         .collect();
     Value::Array(funcs)
@@ -82,7 +82,7 @@ pub fn serialise_intervals(result: &ExplorerResult) -> Value {
                     Some(json!({ "variable": ssa.var_name(key.0), "version": key.1, "lo": iv.lo, "hi": iv.hi }))
                 })
                 .collect();
-            json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "entries": entries })
+            json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_binding::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "entries": entries })
         })
         .collect();
     Value::Array(funcs)
@@ -107,7 +107,7 @@ pub fn serialise_taint_tracking(result: &ExplorerResult) -> Value {
                     json!({ "variable": ssa.var_name(key.0), "version": key.1, "taint": format_taint(tl) })
                 })
                 .collect();
-            (!entries.is_empty()).then(|| json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "entries": entries }))
+            (!entries.is_empty()).then(|| json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_binding::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "entries": entries }))
         })
         .collect();
     Value::Array(funcs)
@@ -117,7 +117,7 @@ pub fn serialise_taint_tracking(result: &ExplorerResult) -> Value {
 /// invocation declared, how it answered, and what it stores on each
 /// completion path.
 fn route_json(
-    explanation: &tcl_compiler::value_transfer::RouteExplanation,
+    explanation: &tcl_analysis::value_transfer::RouteExplanation,
     li: &LineIndex,
     source: &str,
 ) -> Value {
@@ -142,7 +142,7 @@ fn route_json(
 /// arm whose body runs — the final `default` pair by that name, since the
 /// statement keeps it as its default body — with the count of its writes.
 fn selection_json(
-    record: &tcl_compiler::sccp::SelectionRecord,
+    record: &tcl_analysis::sccp::SelectionRecord,
     li: &LineIndex,
     source: &str,
 ) -> Value {
@@ -167,8 +167,8 @@ fn selection_json(
 /// One loop the solver ran to its exit: where it leaves to, its passes, how
 /// it left, and the value it published for each place it wrote.
 fn enumerated_loop_json(
-    record: &tcl_compiler::sccp::EnumeratedLoop,
-    ssa: &tcl_compiler::ssa::SsaFunction,
+    record: &tcl_analysis::sccp::EnumeratedLoop,
+    ssa: &tcl_lowering::ssa::SsaFunction,
     (li, source): (&LineIndex, &str),
 ) -> Value {
     use tcl_registry::value_transfer::ExitRule;
@@ -197,9 +197,9 @@ fn enumerated_loop_json(
 /// constant is (`'a'`), a finite set as its members, an existence, a type
 /// or a range by name.
 fn refinement_json(
-    refinement: &tcl_compiler::sccp::EdgeRefinement,
-    sccp: &tcl_compiler::sccp::SccpResult,
-    ssa: &tcl_compiler::ssa::SsaFunction,
+    refinement: &tcl_analysis::sccp::EdgeRefinement,
+    sccp: &tcl_analysis::sccp::SccpResult,
+    ssa: &tcl_lowering::ssa::SsaFunction,
 ) -> Value {
     use tcl_registry::value_transfer::{BindingKind, DomainFact, Existence, FactDomain, FactView};
     let text = |bytes: &[u8]| crate::formatters::py_repr_str(&String::from_utf8_lossy(bytes));
@@ -255,7 +255,7 @@ fn refinement_json(
 /// version's lattice value, with the folded type the producing evaluation
 /// states when it states one — the type with how the route built the value
 /// (`bytearray (constructed)`).
-fn lattice_values_json(unit: &tcl_compiler::compilation_unit::FunctionUnit) -> Vec<Value> {
+fn lattice_values_json(unit: &tcl_unit::compilation_unit::FunctionUnit) -> Vec<Value> {
     let ssa = &unit.ssa;
     let mut values: Vec<_> = unit.sccp.values.iter().collect();
     values.sort_by(|(a, _), (b, _)| ssa.var_name(a.0).cmp(ssa.var_name(b.0)).then(a.1.cmp(&b.1)));
@@ -358,7 +358,7 @@ pub fn serialise_sccp(result: &ExplorerResult, li: &LineIndex, source: &str) -> 
                     .collect();
                 let tally = &snap.unit.sccp.route_tally;
                 json!({
-                    "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
+                    "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_binding::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap),
                     "kind": snap.kind.as_str(),
                     "values": values,
                     "executableBlocks": executable_blocks,
@@ -408,7 +408,7 @@ pub fn serialise_types(result: &ExplorerResult) -> Value {
                 }));
             }
             (!entries.is_empty()).then(
-                || json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_compiler::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "entries": entries }),
+                || json!({ "name": snap.name, "bodyId": snap.unit.body_id.map(tcl_binding::command_binding::ir::ProcedureId::ordinal), "bodyKey": snapshot_body_key(result, snap), "kind": snap.kind.as_str(), "entries": entries }),
             )
         })
         .collect();

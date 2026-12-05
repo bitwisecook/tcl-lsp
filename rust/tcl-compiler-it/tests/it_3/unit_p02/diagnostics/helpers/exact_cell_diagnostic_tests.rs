@@ -16,13 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/helpers/exact_cell_diagnostic_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/helpers/exact_cell_diagnostic_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use super::super::support::{code_spans, reports};
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, ResolvedAnalysisInput};
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_model::input::ResolvedAnalysisInput;
 
 /// The source text of every read-before-set report in `source`.
 fn w210(source: &str) -> Vec<&str> {
@@ -272,10 +273,10 @@ fn killed_values_supersede_exists_guards_for_scalar_element_and_return() {
         "proc f {x} {if {[info exists x]} {unset x; return $x}}",
         "proc f {flag x} {if {$flag && [info exists x]} {unset x}; return $x}",
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         assert!(
             result.diagnostics.iter().any(|diagnostic| {
-                diagnostic.code == tcl_compiler::analyser::types::DiagCode::W210
+                diagnostic.code == tcl_diagnostics::analyser::types::DiagCode::W210
             }),
             "{source}: {:?}",
             result.diagnostics
@@ -286,10 +287,10 @@ fn killed_values_supersede_exists_guards_for_scalar_element_and_return() {
         "proc f {x} {if {[info exists x]} {return $x}}",
         "proc f {} {set a(k) 1; if {[info exists a(k)]} {puts $a(k)}}",
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         assert!(
             result.diagnostics.iter().all(|diagnostic| {
-                diagnostic.code != tcl_compiler::analyser::types::DiagCode::W210
+                diagnostic.code != tcl_diagnostics::analyser::types::DiagCode::W210
             }),
             "{source}: {:?}",
             result.diagnostics
@@ -301,10 +302,10 @@ fn killed_values_supersede_exists_guards_for_scalar_element_and_return() {
 fn namespace_read_advice_does_not_suppress_a_same_named_local() {
     crate::install_surfaces();
     let source = "proc reader {} {return $::counter}\nproc local {} {set counter FIRST; set counter SECOND}\n";
-    let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     assert!(
         result.diagnostics.iter().any(|diagnostic| {
-            diagnostic.code == tcl_compiler::analyser::types::DiagCode::W211
+            diagnostic.code == tcl_diagnostics::analyser::types::DiagCode::W211
                 && diagnostic.message.contains("counter")
         }),
         "{:?}",
@@ -319,10 +320,10 @@ fn safe_initialiser_does_not_exempt_its_substituted_operand() {
         ("proc f {} {lappend x item; puts $x}", false),
         ("proc f {} {lappend x $x; puts $x}", true),
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         assert_eq!(
             result.diagnostics.iter().any(|diagnostic| {
-                diagnostic.code == tcl_compiler::analyser::types::DiagCode::W210
+                diagnostic.code == tcl_diagnostics::analyser::types::DiagCode::W210
             }),
             missing,
             "{source}: {:?}",
@@ -339,10 +340,10 @@ fn root_special_writes_do_not_suppress_same_named_locals() {
         ("proc f {} {set ::auto_path VALUE}", false),
         ("proc f {} {global auto_path; set auto_path VALUE}", false),
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         assert_eq!(
             result.diagnostics.iter().any(|diagnostic| {
-                diagnostic.code == tcl_compiler::analyser::types::DiagCode::W211
+                diagnostic.code == tcl_diagnostics::analyser::types::DiagCode::W211
             }),
             unused,
             "{source}: {:?}",

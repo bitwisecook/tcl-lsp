@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/original_alias_creation.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/original_alias_creation.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p05-parent-use
@@ -35,15 +35,15 @@
 fn analyse(
     source: &str,
     version: tcl_dialect::TclVersion,
-) -> tcl_compiler::command_binding::SourceCommandBindings {
+) -> tcl_binding::command_binding::SourceCommandBindings {
     let registry =
         tcl_registry::model::ingress::static_context_for(version.dialect_profile_name()).commands();
     let dialect = tcl_native_model::InvocationDialect::for_version(version);
-    tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(dialect.lexer_grammar),
-        registry,
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        registry.facts(),
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             ..Default::default()
         },
@@ -66,7 +66,7 @@ fn original_alias_creation_closes_only_fresh_quiet_actual_transfers() {
             let bindings = analyse(source, version);
             let world = bindings.original_completed_command_world().expect(source);
             assert!(world.declarations().any(|entry| entry.kind()
-                == tcl_compiler::command_binding::OriginalCommandPublicationKind::Alias));
+                == tcl_binding::command_binding::OriginalCommandPublicationKind::Alias));
         }
         for source in [
             "interp alias {} loop {} loop",

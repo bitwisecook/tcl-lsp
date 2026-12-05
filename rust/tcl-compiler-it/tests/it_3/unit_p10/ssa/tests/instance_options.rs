@@ -19,12 +19,13 @@
 //! Option writes linked to variables: selected, taint and instance options, and what catalogue roles may not donate.
 
 use super::*;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 fn logical_option_metadata_fixture(
     source: &str,
 ) -> (
     std::sync::Arc<tcl_registry::model::ContextRegistry>,
-    tcl_compiler::compilation_unit::CompilationUnit,
+    tcl_unit::compilation_unit::CompilationUnit,
 ) {
     static OPTIONS: &[tcl_registry::hover::OptionSpec] = &[
         tcl_registry::hover::OptionSpec {
@@ -57,18 +58,18 @@ fn logical_option_metadata_fixture(
     let context = std::sync::Arc::new(baseline.with_command_store(std::sync::Arc::new(registry)));
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
         config,
     );
     let entry =
-        tcl_compiler::command_binding::SourceAnalysisEntry::for_logical_source(&input).unwrap();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+        tcl_binding::command_binding::SourceAnalysisEntry::for_logical_source(&input).unwrap();
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: context.commands().facts(),
             config,
             dialect: Some(profile),
             defer_top_level: false,
@@ -101,9 +102,9 @@ fn catalogue_widget_option_roles_do_not_donate_physical_store_proof() {
         registry.option_variable_scope("entry", &arguments, 2, registry.own_surface_query()),
         Some(tcl_registry::VariableScope::Global)
     );
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_standalone_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_standalone_for(
         "entry .e -textvariable value",
-        registry,
+        registry.facts(),
         false,
     );
     assert!(
@@ -134,9 +135,9 @@ fn catalogue_instance_options_do_not_manufacture_live_widget_handlers() {
             .traits
             .contains(tcl_registry::Traits::CONFIGURES_INSTANCE_OPTIONS)
     );
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_standalone_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_standalone_for(
         "entry .e; .e configure -textvariable value",
-        registry,
+        registry.facts(),
         false,
     );
     assert!(
@@ -168,7 +169,7 @@ fn build_ssa_top_level_ordinary_global_set_has_no_bare_alias() {
         });
     func.blocks.get_mut(&entry).unwrap().terminator = Some(make_return());
 
-    let ssa = build_ssa(&func, &reg);
+    let ssa = build_ssa(&func, reg.facts());
     let absolute = ssa.var_symbol("::value").expect("global spelling interned");
     assert_eq!(
         ssa.blocks[&entry].statements[0].defs.get(&absolute),
@@ -186,9 +187,9 @@ fn qualified_catalogue_option_keeps_scope_assistance_without_a_store() {
         registry.option_variable_scope("entry", &arguments, 2, registry.own_surface_query()),
         Some(tcl_registry::VariableScope::Global)
     );
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_standalone_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_standalone_for(
         "namespace eval ns {}; entry .e -textvariable ::ns::value",
-        registry,
+        registry.facts(),
         false,
     );
     assert!(
@@ -216,7 +217,7 @@ fn build_ssa_global_option_without_absolute_def_has_no_bare_alias() {
     ));
     func.blocks.get_mut(&entry).unwrap().terminator = Some(make_return());
 
-    let ssa = build_ssa(&func, &reg);
+    let ssa = build_ssa(&func, reg.facts());
     assert_eq!(ssa.var_symbol("::value"), None);
     assert_eq!(ssa.var_symbol("value"), None);
 }
@@ -225,9 +226,9 @@ fn build_ssa_global_option_without_absolute_def_has_no_bare_alias() {
 fn procedure_widget_catalogue_does_not_write_global_or_local_values() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tk").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_standalone_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_standalone_for(
         "proc make_entry {} {entry .e -textvariable value; .e configure -textvariable value}",
-        registry,
+        registry.facts(),
         false,
     );
     let function = unit.function("::make_entry").unwrap();
@@ -281,7 +282,7 @@ fn logical_linked_option_unicode_nul_retains_complete_qualified_name_data() {
     ] {
         let (_context, unit) = logical_metadata_fixture(source);
         let tokens = unit.ir_module.top_level.statements[0].tokens().unwrap();
-        let binding = tokens.source_binding.as_ref().unwrap();
+        let binding = tokens.source_binding().unwrap();
         let input = binding.original_written_name_input(tokens, 2).unwrap();
         let key = input.original_word_key().unwrap();
         assert!(key.bytes().contains(&0), "{source}");

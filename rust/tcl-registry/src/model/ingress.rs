@@ -105,6 +105,75 @@ pub fn resolve_environment(name: &str) -> DocumentEnvironment {
     }
 }
 
+/// The interned profile a document of `name` threads.
+///
+/// The environment-model face of the old ingress
+/// (`resolve_known(name).unwrap_or_else(|| by_name(name))`): the resolved
+/// environment's [`unit_profile`], which is its same-named catalogue
+/// profile, the typed additive `tk` profile for the `tk` environment, and
+/// the permissive fallback for the model-only and unknown names. Pinned to
+/// the old answer for every catalogue name, alias, `tk`, and the
+/// unknown-name sink by `tcl_registry::model::ingress`'s
+/// `unit_profile_reproduces_the_old_lsp_ingress`.
+///
+/// The name validators are already gone; the profile itself is retiring in
+/// turn, with consumers moving to the environment and its
+/// [`ResolvedContext`](ResolvedContext) queries.
+///
+/// [`unit_profile`]: tcl_registry::model::DocumentEnvironment::unit_profile
+#[must_use]
+pub fn profile_for_dialect(name: &str) -> &'static tcl_dialect::DialectProfile {
+    resolve_environment(name).unit_profile()
+}
+
+/// [`profile_for_dialect`] for the inputs where an *empty* name means "this
+/// build named no dialect", which is not the same as naming plain Tcl.
+///
+/// The compiler's `UnitBuildOptions::dialect` and the lowering entry points
+/// draw that distinction: an unstated dialect selects no semantic dialect bit
+/// at all, while plain Tcl is a real profile. Salsa stores the document's
+/// dialect as a `String` (it is an input, so it must own its value and hash),
+/// so this is the conversion at every read of one.
+#[must_use]
+pub fn optional_profile_for_dialect(name: &str) -> Option<&'static tcl_dialect::DialectProfile> {
+    (!name.is_empty()).then(|| profile_for_dialect(name))
+}
+
+/// The profile a **stated** dialect names — `None` when `name` states no
+/// dialect at all (empty, unknown, or the lenient `tcl` spelling).
+///
+/// The environment-derived replacement for `DialectProfile::resolve_known`:
+/// the consumers passing an `Option<&DialectProfile>` that
+/// means "the dialect this build selected, if any" — the compiler's
+/// interprocedural, compiler-checks and optimiser entry points — read it
+/// here. Distinct from [`optional_profile_for_dialect`], which answers
+/// `Some(fallback)` for an unknown name because *its* `None` means only
+/// "the caller stated no name at all".
+#[must_use]
+pub fn stated_profile_for_dialect(name: &str) -> Option<&'static tcl_dialect::DialectProfile> {
+    resolve_environment(name).stated_profile()
+}
+
+/// The command **store** a document of `dialect` is analysed against —
+/// [`static_context_for`]'s spec content, for the consumers that read raw
+/// spec data (name sets, ensemble tables, hover text) rather than asking
+/// availability questions.
+#[must_use]
+pub fn registry_for_dialect(dialect: &str) -> &'static crate::CommandRegistry {
+    static_context_for(dialect).commands()
+}
+
+/// The command **store** a document of `dialect`'s profile is analysed
+/// against — [`static_context_for_profile`]'s spec content, for the
+/// consumers that read raw spec data (name sets, ensemble tables, hover
+/// text) rather than asking availability questions.
+#[must_use]
+pub fn registry_for_dialect_profile(
+    dialect: &tcl_dialect::DialectProfile,
+) -> &'static crate::CommandRegistry {
+    static_context_for_profile(dialect).commands()
+}
+
 /// Whether `name` resolves to a real environment — the one name
 /// *validator* for the settings, `setDialect`, and CLI ingresses that must
 /// reject an unknown spelling rather than silently serve the lenient

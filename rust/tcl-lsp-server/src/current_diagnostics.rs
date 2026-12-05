@@ -17,15 +17,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Source-associated completion of the existing push diagnostic pipeline.
 
+use tcl_lsp_diagnostics::pull::PullDiagnosticReport;
+use tcl_lsp_session::db_state::DatabaseRevision;
+
 use super::{
-    Arc, Backend, DiagSlot, DocumentPathAdmission, DocumentPublication, DocumentState, HashMap,
-    Mutex, PublishedSourcePath, PullDiagEntry, Uri, WorkspaceDiagnosticSources, is_apl_source,
-    jsonrpc,
+    Arc, Backend, DiagSlot, DiagnosticUnavailable, DocumentPathAdmission, DocumentPublication,
+    DocumentState, HashMap, Mutex, PublishedSourcePath, PullDiagEntry, Uri,
+    WorkspaceDiagnosticSources, is_apl_source, jsonrpc,
 };
 use serde::{Deserialize, Serialize};
 
 mod diagnostic_pass;
 mod direct_report;
+pub(super) use direct_report::ProducedDirectDiagnosticReport;
 mod proposal;
 mod published_reports;
 
@@ -45,24 +49,12 @@ pub(super) struct DiagnosticPass {
     source_factory_generation: Arc<tokio::sync::RwLock<u64>>,
     slot_generation: Option<u64>,
     class_factory_generation: u64,
-    input: Option<Arc<tcl_compiler::analyser::ResolvedAnalysisInput>>,
+    input: Option<Arc<tcl_model::input::ResolvedAnalysisInput>>,
     registry: tcl_registry::RegistrySnapshot,
     /// The document is an F5 model document (BIG-IP configuration or iApp
     /// APL): its report is the F5 model report, which reads no Tcl analysis
     /// input and applies the byte-integrity abstention itself.
     f5_model: bool,
-}
-
-#[derive(Debug, Clone, Copy, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub(super) enum DiagnosticUnavailable {
-    Pending,
-    Stale,
-    Context,
-    ProviderError,
-    Cancelled,
-    Unsupported,
-    NotOpen,
 }
 
 #[derive(Clone, Copy, Serialize)]
@@ -105,14 +97,11 @@ struct DiagnosticReportExpectation {
 /// A validated report for its retained direct-query or acknowledged publisher purpose.
 /// Optional version is retained source data, never filled from a later buffer.
 pub(super) struct PublishedDiagnosticReport {
-    pub(super) uri: Uri,
-    pub(super) version: Option<i32>,
+    pub(super) wire: PullDiagnosticReport,
     source: Arc<str>,
     dialect: String,
     revision: u64,
     inputs_epoch: u64,
-    pub(super) result_id: String,
-    pub(super) diagnostics: Vec<tower_lsp_server::ls_types::Diagnostic>,
     suppression: Option<DiagnosticSuppression>,
 }
 
@@ -121,8 +110,8 @@ pub(super) struct PublishedDiagnosticReport {
 /// push delivery, diagnostic suppression or the direct-report pipeline.
 pub(super) struct CurrentDiagnosticInput {
     file: tcl_lsp_db::SourceFile,
-    pub(super) input: Arc<tcl_compiler::analyser::ResolvedAnalysisInput>,
-    database_revision: salsa::Revision,
+    pub(super) input: Arc<tcl_model::input::ResolvedAnalysisInput>,
+    database_revision: DatabaseRevision,
 }
 
 impl CurrentDiagnosticInput {
@@ -134,9 +123,7 @@ impl CurrentDiagnosticInput {
         files: &HashMap<Uri, tcl_lsp_db::SourceFile>,
         published: &HashMap<Uri, PublishedSourcePath>,
     ) -> Result<(), DiagnosticUnavailable> {
-        if tcl_lsp_db::database_revision(db) != self.database_revision
-            || files.get(uri) != Some(&self.file)
-        {
+        if !self.database_revision.is_current(db) || files.get(uri) != Some(&self.file) {
             return Err(DiagnosticUnavailable::Stale);
         }
         let retained = published.get(uri).ok_or(DiagnosticUnavailable::Context)?;
@@ -246,7 +233,7 @@ impl Backend {
     ) -> Arc<tcl_registry::CommandRegistry> {
         if packs.is_empty() {
             Arc::clone(
-                tcl_lsp_core::environment_for_dialect(dialect.name)
+                tcl_registry::model::resolve_environment(dialect.name)
                     .default_context_registry()
                     .commands(),
             )
@@ -260,7 +247,11 @@ impl Backend {
         uri: &Uri,
     ) -> Result<Option<Arc<tcl_registry::CommandRegistry>>, DiagnosticUnavailable> {
         let (source, dialect) = {
-            let docs = self.documents.lock("diagnostic_registry_source").await;
+            let docs = self
+                .session
+                .documents
+                .lock("diagnostic_registry_source")
+                .await;
             let Some(doc) = docs.get(uri) else {
                 return Ok(None);
             };
@@ -279,8 +270,8 @@ impl Backend {
         let current = self
             .current_diagnostic_input_parts(uri, &source, &admission)
             .await?;
-        let db = self.db.lock().await;
-        let files = self.db_files.lock().await;
+        let db = self.session.database.db.lock().await;
+        let files = self.session.database.db_files.lock().await;
         let published = self
             .source_path_admissions
             .lock()
@@ -300,9 +291,9 @@ impl Backend {
         source: &str,
         admission: &DocumentPathAdmission,
     ) -> Result<CurrentDiagnosticInput, DiagnosticUnavailable> {
-        let config = self.resolved_db_config(uri).await;
-        let db = self.db.lock().await;
-        let files = self.db_files.lock().await;
+        let config = self.session.database.resolved_db_config(uri).await;
+        let db = self.session.database.db.lock().await;
+        let files = self.session.database.db_files.lock().await;
         let file = files
             .get(uri)
             .copied()
@@ -327,7 +318,7 @@ impl Backend {
         Ok(CurrentDiagnosticInput {
             file,
             input,
-            database_revision: tcl_lsp_db::database_revision(&db),
+            database_revision: DatabaseRevision::capture(&db),
         })
     }
 
@@ -337,7 +328,7 @@ impl Backend {
     ) -> jsonrpc::Result<CurrentDiagnostics> {
         // Workspace refinements (W120/W123 against the package database and
         // source graph) are unsettled until the startup scan has published.
-        if !self.workspace_scan_ready.is_complete() {
+        if !self.session.workspace.workspace_scan_ready.is_complete() {
             return Ok(CurrentDiagnostics::Unavailable {
                 reason: DiagnosticUnavailable::Pending,
             });
@@ -358,14 +349,14 @@ impl Backend {
                     .expect("one requested source yields one report");
                 let suppression = report.suppression;
                 let report = CurrentDiagnosticReport {
-                    uri: report.uri,
+                    uri: report.wire.uri,
                     version: expected.version,
                     source: report.source.to_string(),
                     dialect_id: report.dialect.clone(),
                     revision: report.revision.to_string(),
                     inputs_epoch: report.inputs_epoch.to_string(),
-                    result_id: report.result_id,
-                    diagnostics: report.diagnostics,
+                    result_id: report.wire.result_id,
+                    diagnostics: report.wire.diagnostics,
                 };
                 Ok(match suppression {
                     Some(reason) => CurrentDiagnostics::Suppressed { reason, report },

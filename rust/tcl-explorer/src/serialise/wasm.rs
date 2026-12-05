@@ -21,12 +21,12 @@
 use super::{retained_explorer_source, root_body_key};
 use crate::ExplorerResult;
 use serde_json::{Value, json};
-use tcl_compiler::mixed_region_plan::{
+use tcl_lexer::LineIndex;
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_native_plan::mixed_region_plan::MixedRegionPlanAvailability;
+use tcl_native_plan::mixed_region_plan::{
     GuardedCandidateDecision, GuardedCandidateDecline, RegionPlan,
 };
-use tcl_compiler::semantic_analysis::MixedRegionPlanAvailability;
-use tcl_compiler::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
-use tcl_lexer::LineIndex;
 
 /// The `aot` view's payload: the codegen plan the `wasm` view's module header
 /// carries, so the plan is serialised once and the two views cannot disagree.
@@ -56,7 +56,7 @@ pub fn serialise_semantic_optimisations(config: SemanticOptimisationConfig) -> V
             })
         })
         .collect();
-    let groups: Vec<Value> = tcl_compiler::semantic_optimisation::PASS_GROUPS
+    let groups: Vec<Value> = tcl_model::semantic_optimisation::PASS_GROUPS
         .iter()
         .map(|(id, members)| {
             serde_json::json!({
@@ -90,7 +90,7 @@ pub(super) fn serialise_wasm_with_options(
         return Value::Null;
     };
     let registry = retained.registry;
-    let mut wasm = compile_wasm(&result.unit, registry, options);
+    let mut wasm = compile_wasm(&result.unit, registry.facts(), options);
     let wat = wasm.to_wat();
 
     // Rich per-instruction entries (module header first, then functions).
@@ -196,10 +196,10 @@ pub(super) fn serialise_wasm_with_options(
 /// lowered and every cell-framing decision taken for it. Stable spellings
 /// throughout.
 fn serialise_native_tier(
-    report: &tcl_compiler::native_lowering::NativeTierReport,
+    report: &tcl_native_plan::native_lowering::NativeTierReport,
     root_key: &str,
 ) -> Value {
-    use tcl_compiler::native_lowering::{FunctionStatus, NativeFunctionId, StatementOutcome};
+    use tcl_native_plan::native_lowering::{FunctionStatus, NativeFunctionId, StatementOutcome};
     let functions: serde_json::Map<String, Value> = report
         .functions
         .iter()
@@ -272,7 +272,9 @@ fn serialise_native_tier(
 
 /// Every premise the sealed native i64 addition rejected, in evaluation
 /// order. Empty when the addition was selected.
-fn serialise_native_declines(declines: &[tcl_compiler::common_aot_plan::NativeDecline]) -> Value {
+fn serialise_native_declines(
+    declines: &[tcl_native_plan::common_aot_plan::NativeDecline],
+) -> Value {
     Value::Array(
         declines
             .iter()
@@ -289,8 +291,8 @@ fn serialise_native_declines(declines: &[tcl_compiler::common_aot_plan::NativeDe
 }
 
 /// The typed extras a decline carries beyond its premise and reason.
-fn native_decline_detail(decline: &tcl_compiler::common_aot_plan::NativeDecline) -> Value {
-    use tcl_compiler::common_aot_plan::{
+fn native_decline_detail(decline: &tcl_native_plan::common_aot_plan::NativeDecline) -> Value {
+    use tcl_native_plan::common_aot_plan::{
         DirectProcBodyDecline, DirectProcDecline, NativeDeclineReason, NativePremise,
     };
     match (&decline.premise, &decline.reason) {
@@ -299,7 +301,7 @@ fn native_decline_detail(decline: &tcl_compiler::common_aot_plan::NativeDecline)
             "surfaces": surfaces
                 .iter()
                 .copied()
-                .map(tcl_compiler::common_aot_plan::CommonAotCoverageDecline::as_str)
+                .map(tcl_native_plan::common_aot_plan::CommonAotCoverageDecline::as_str)
                 .collect::<Vec<_>>(),
         }),
         (
@@ -317,7 +319,7 @@ fn native_decline_detail(decline: &tcl_compiler::common_aot_plan::NativeDecline)
     }
 }
 
-fn direct_site_identity(site: &tcl_compiler::common_aot_plan::DirectCallSiteId) -> Value {
+fn direct_site_identity(site: &tcl_native_plan::common_aot_plan::DirectCallSiteId) -> Value {
     json!({
         "function": site.function,
         "block": site.block.0,
@@ -382,7 +384,7 @@ fn serialise_wasm_region_plan(availability: &MixedRegionPlanAvailability) -> (Va
 }
 
 fn serialise_guarded_candidate(
-    candidate: &tcl_compiler::mixed_region_plan::GuardedCandidateEvidence,
+    candidate: &tcl_native_plan::mixed_region_plan::GuardedCandidateEvidence,
 ) -> Value {
     match candidate.decision() {
         GuardedCandidateDecision::Selected(evidence) => json!({
@@ -416,7 +418,7 @@ fn serialise_guarded_candidate(
                     "proofObligations": failures
                         .iter()
                         .copied()
-                        .map(tcl_compiler::backend_registry::SelectionProofFailure::as_str)
+                        .map(tcl_native_plan::backend_registry::SelectionProofFailure::as_str)
                         .collect::<Vec<_>>(),
                 }),
                 GuardedCandidateDecline::InvocationUnresolved
@@ -445,7 +447,7 @@ fn serialise_semantic_operation(operation: Option<tcl_registry::SemanticOperatio
     })
 }
 
-fn completion_identity(completion: tcl_compiler::executable_ir::CompletionId) -> Value {
+fn completion_identity(completion: tcl_analysis::executable_ir::CompletionId) -> Value {
     json!({
         "kind": "tcl-completion",
         "function": completion.function().index(),
@@ -453,7 +455,7 @@ fn completion_identity(completion: tcl_compiler::executable_ir::CompletionId) ->
     })
 }
 
-fn argv_identity(argv: tcl_compiler::executable_ir::ExecutableArgvId) -> Value {
+fn argv_identity(argv: tcl_analysis::executable_ir::ExecutableArgvId) -> Value {
     json!({
         "kind": "prebuilt-argv",
         "function": argv.function().index(),

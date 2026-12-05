@@ -26,8 +26,8 @@ use super::document_analysis::walked_document_input;
 use super::{Project, SourceFile, TclDb, project_token_inputs};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, FileDecls};
-use tcl_compiler::unit_scope::CallSiteEvidence;
+use tcl_diagnostics::analyser::{Analyser, FileDecls};
+use tcl_unit::unit_scope::CallSiteEvidence;
 
 /// The coverage-relevant projection of one `source` site.
 ///
@@ -37,7 +37,7 @@ use tcl_compiler::unit_scope::CallSiteEvidence;
 pub struct FileSourceTarget {
     /// Genuine conditional current-interpreter path, independent of report text.
     pub original_source_load:
-        Option<Arc<tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceLoad>>,
+        Option<Arc<tcl_binding::registry_invocation::source_structure::OriginalProjectSourceLoad>>,
     /// Verbatim path text, including any substitution markers.
     pub raw_path: String,
     /// Whether the path is a plain literal known at analysis time.
@@ -89,7 +89,7 @@ pub(super) fn conditional_source_links(
         .iter()
         .map(|target| {
             let load = target.original_source_load.as_ref()?;
-            let target = tcl_lsp_core::source_graph::conditional_project_source_target(
+            let target = tcl_ide_workspace::source_graph::conditional_project_source_target(
                 std::path::Path::new(path?),
                 load,
             )?;
@@ -259,20 +259,20 @@ pub fn file_call_site_evidence(
                 let declared = declared_command_surface(
                     db,
                     file,
-                    input.borrowed_context_registry().commands(),
+                    input.borrowed_context_registry().commands().facts(),
                 );
                 let external: Vec<_> = project_original_procedure_facts(db, project)
                     .iter()
                     .filter(|(provider, _)| *provider != file)
                     .filter_map(|(_, facts)| {
-                        tcl_compiler::unit_scope::ExternalSourceProcedureFacts::capture(
+                        tcl_unit::unit_scope::ExternalSourceProcedureFacts::capture(
                             facts.input(),
                             facts.image(),
                             facts.declarations(),
                         )
                     })
                     .collect();
-                tcl_compiler::unit_scope::scan_source_call_sites_with_original_source(
+                tcl_unit::unit_scope::scan_source_call_sites_with_original_source(
                     file.text(db),
                     Some(&declared),
                     &known,
@@ -287,15 +287,15 @@ pub fn file_call_site_evidence(
                 unavailable
             }
         }
-        None => tcl_compiler::unit_scope::scan_source_call_sites(
+        None => tcl_unit::unit_scope::scan_source_call_sites(
             file.text(db),
-            db.registry(file.dialect(db)),
+            db.registry(file.dialect(db)).facts(),
             Some(&declared_command_surface(
                 db,
                 file,
-                db.registry(file.dialect(db)),
+                db.registry(file.dialect(db)).facts(),
             )),
-            tcl_lsp_core::profile_for_dialect(file.dialect(db)),
+            tcl_registry::model::ingress::profile_for_dialect(file.dialect(db)),
             &known,
             &reach,
         ),

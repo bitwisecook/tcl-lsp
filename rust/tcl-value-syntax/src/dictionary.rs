@@ -111,7 +111,7 @@ pub fn dictionary_parse_message(error: crate::list::ListError, source: &[u8]) ->
 /// Working in indices rather than values is what lets every layer share it:
 /// the runtime seam (`ValueOps::dict_pairs`) maps them back onto its own
 /// value handles, and the compile-time folders (`tcl_registry::const_fold`'s
-/// `parse_dict` / `fold_dict_create`, `tcl_compiler`'s `fold_dict_create_cmd`)
+/// `parse_dict` / `fold_dict_create`, `tcl_unit`'s `fold_dict_create_cmd`)
 /// map them onto their own strings — none of them re-derives the rule.
 ///
 /// That mattered: the rule existed in three independent copies plus one place

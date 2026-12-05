@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/handlers/tests/namespaces.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/handlers/tests/namespaces.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::signature_scan::scope::SignatureNamespaceChild;
+use tcl_binding::signature_scan::scope::SignatureNamespaceChild;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_lexer::Span;
 use tcl_lexer::Token;
 use tcl_lexer::TokenType;
@@ -344,7 +344,7 @@ fn handle_namespace_eval_creates_child_scope() {
     assert_eq!(a.result.global_scope.children[0].name, "ns1");
     assert_eq!(
         a.result.global_scope.children[0].kind,
-        tcl_compiler::analyser::types::ScopeKind::Namespace,
+        tcl_model::scope::ScopeKind::Namespace,
     );
 }
 
@@ -525,7 +525,7 @@ fn a_list_built_namespace_script_reads_its_operands_in_the_calling_frame() {
             .global_scope
             .children
             .iter()
-            .find(|scope| scope.kind == tcl_compiler::analyser::types::ScopeKind::Proc)
+            .find(|scope| scope.kind == tcl_model::scope::ScopeKind::Proc)
             .expect("procedure scope");
         let references = &procedure.variables["file"].references;
         assert!(

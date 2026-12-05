@@ -170,7 +170,7 @@ impl Vm {
             };
             vm.retain_variable_read_error_code(&options)?;
             let empty =
-                tcl_registry::native_instruction_plan::native_list_append_empty_publication(
+                tcl_native_model::native_instruction_plan::native_list_append_empty_publication(
                     protocol,
                 )
                 .ok_or_else(|| {

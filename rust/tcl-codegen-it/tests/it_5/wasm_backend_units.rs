@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::collections::HashSet;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 use tcl_codegen::codegen::wasm::*;
 
@@ -40,16 +40,16 @@ fn native_source_unit_borrowed(
     profile: &'static tcl_dialect::DialectProfile,
 ) -> crate::test_support::RetainedNativeUnit {
     let (owner, captured) = crate::test_support::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(captured)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let unit = CompilationUnit::build_with_context_registry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -67,8 +67,8 @@ fn wat_of(release: &str, source: &str) -> String {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment(release).analyser_profile(),
     );
-    let unit = CompilationUnit::build_for(source, &registry, false);
-    tcl_codegen::codegen::wasm::compile_wasm(&unit, &registry, WasmCompileOptions::hosted())
+    let unit = CompilationUnit::build_for(source, registry.facts(), false);
+    tcl_codegen::codegen::wasm::compile_wasm(&unit, registry.facts(), WasmCompileOptions::hosted())
         .into_module()
         .to_wat()
 }
@@ -107,17 +107,17 @@ fn redefined_original_procedure_versions_have_distinct_physical_exports() {
         for options in [
                 WasmCompileOptions::standalone(true),
                 WasmCompileOptions::standalone(true).with_semantic_optimisation(
-                    tcl_compiler::semantic_optimisation::SemanticOptimisationPassId::LegacyAnalysisSpecialisation),
+                    tcl_model::semantic_optimisation::SemanticOptimisationPassId::LegacyAnalysisSpecialisation),
                 WasmCompileOptions::standalone(true).native_tier(),
             ] {
                 let mut module = tcl_codegen::codegen::wasm::compile_wasm(
-                    &unit, context.commands(), options,
+                    &unit, context.commands().facts(), options,
                 ).module;
                 let exports = module.functions.iter().filter(|function| function.exported)
                     .map(|function| function.name.as_str()).collect::<Vec<_>>();
                 assert_eq!(exports.len(), exports.iter().copied().collect::<HashSet<_>>().len());
                 let versions = module.source_function_ids.values().filter(|owner|
-                    matches!(owner, tcl_compiler::native_lowering::NativeFunctionId::Procedure(_))).count();
+                    matches!(owner, tcl_native_plan::native_lowering::NativeFunctionId::Procedure(_))).count();
                 assert!(versions >= 2, "actual retained original procedure versions");
                 assert!(exports.contains(&"::top"));
                 assert!(exports.iter().any(|name| name.starts_with("__tcl_wasm_body_")),

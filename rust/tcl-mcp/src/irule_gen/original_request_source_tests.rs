@@ -51,16 +51,18 @@ fn original_request_context_keeps_retained_unit_profile_and_current_source() {
         (input.analyser_profile(), changed_unit),
         (changed_analyser, input.unit_profile()),
     ] {
-        let changed_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let changed_input = tcl_model::input::ResolvedAnalysisInput::new(
             analyser,
             unit,
             input.context_registry(),
             config,
         );
-        let changed = tcl_compiler::analyser::Analyser::new()
+        let changed = tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(changed_input)
             .analyse(source, analyser.name);
-        assert!(tcl_compiler::source_graph::current_analysis(source, &changed).is_some());
+        assert!(
+            tcl_binding::command_binding::body_report::current_analysis(source, &changed).is_some()
+        );
         assert!(!current.matches_current(source, &changed, &input.context_registry()));
     }
     let mut missing = analysis.clone();

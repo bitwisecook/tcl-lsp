@@ -16,16 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/source_graph.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/source_graph.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::ResolvedAnalysisInput;
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compilation_unit::UnitBuildOptions;
-use tcl_compiler::source_graph::*;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 use tcl_lexer::LexerConfig;
+use tcl_model::input::ResolvedAnalysisInput;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::UnitBuildOptions;
+use tcl_unit::source_graph::*;
 
 const SOURCE: &str =
     "proc absent::f {n} {for {set i 0} {$i < $n} {incr i} {set copy $i}; return $n}";
@@ -47,7 +48,7 @@ fn fixture() -> (ResolvedAnalysisInput, AnalysisResult, CompilationUnit) {
     let unit = CompilationUnit::build_with_analysis_input(
         SOURCE,
         UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config: input.lexer_config(),
             dialect: Some(input.unit_profile()),
@@ -69,18 +70,19 @@ fn logical_declaration_body_joins_its_issued_readonly_card_without_execution() {
         .next()
         .expect("original source declaration");
     let module = &unit.ir_module;
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
     let (id, body) = procedure_body_for_declaration(SOURCE, &analysis, module, declaration)
         .expect("the genuine current Logical card owns its readonly body");
     assert!(
         module
+            .facts
             .original_logical_declaration_body_units
             .contains_key(&id)
     );
     assert!(std::ptr::eq(module.body_units.get(&id).unwrap(), body));
     assert!(body.publication.is_none());
     assert!(body.body.executed_source.is_none());
-    assert!(body.body.native_compilation_admission.is_none());
+    assert!(body.body.facts.native_compilation_admission.is_none());
     assert!(
         body.body
             .namespace_context
@@ -118,7 +120,10 @@ fn logical_declaration_body_refuses_foreign_or_changed_source_owners() {
                 ));
             }
             2 => {
-                changed.original_logical_declaration_body_units.remove(&id);
+                changed
+                    .facts
+                    .original_logical_declaration_body_units
+                    .remove(&id);
             }
             3 => {
                 changed
@@ -139,7 +144,7 @@ fn logical_declaration_body_refuses_foreign_or_changed_source_owners() {
             }
             5 => {
                 changed.body_units.get_mut(&id).unwrap().body_kind =
-                    tcl_compiler::ir::ProcedureBodyKind::Named;
+                    tcl_binding::command_binding::ir::ProcedureBodyKind::Named;
             }
             6 => {
                 changed.body_units.get_mut(&id).unwrap().name = "foreign".into();

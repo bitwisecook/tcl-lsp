@@ -61,7 +61,7 @@ fn e004_extra_words_anchors_only_the_extra_word_not_the_whole_statement() {
 fn e004_leading_else_bareword_condition_is_not_flagged() {
     // `if else {a}` — "else" is a well-formed (if ill-typed) condition,
     // not a malformed `if`; see the FP fix in
-    // `tcl-compiler`'s `analyser::state::tests::fp_leading_else_is_not_malformed`.
+    // `tcl-unit`'s `analyser::state::tests::fp_leading_else_is_not_malformed`.
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
     let diags = lsp.open_ready(&uri, "if else {a}\n");

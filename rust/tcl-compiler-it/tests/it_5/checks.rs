@@ -85,10 +85,10 @@
 //!   this implementation's shape (dead-store reported as `W220` "never read"
 //!   rather than `W211` "set but never used" in structural-body cases, etc.).
 
-use tcl_compiler::analyser::{Analyser, Severity};
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
+use tcl_diagnostics::analyser::{Analyser, Severity};
+use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 mod argument_checks;
 mod commands;
@@ -116,10 +116,10 @@ fn codes(src: &str, dialect: &str) -> Vec<String> {
         .map(|d| d.code.to_string())
         .collect();
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let dialect_opt = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    for d in run_all_checks(&cu, registry, dialect_opt) {
+    for d in run_all_checks(&cu, registry.facts(), dialect_opt) {
         if d.code.is_optimisation() {
             continue;
         }
@@ -176,13 +176,13 @@ fn of_code(src: &str, dialect: &str, code: &str) -> Vec<(String, Severity, Vec<S
 /// analyser pass, so [`of_code`] cannot see them).
 fn taint_of_code(src: &str, dialect: &str, code: &str) -> Vec<(String, Severity)> {
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let dialect_opt = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    run_all_checks(&cu, registry, dialect_opt)
+    run_all_checks(&cu, registry.facts(), dialect_opt)
         .into_iter()
         .filter(|d| !d.code.is_optimisation() && d.code.to_string() == code)
-        .map(|d| (d.message, d.severity))
+        .map(|d| (d.diagnostic.message, d.diagnostic.severity))
         .collect()
 }
 

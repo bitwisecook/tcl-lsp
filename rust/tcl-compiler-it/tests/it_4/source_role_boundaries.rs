@@ -16,7 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn conditional_body_roles_publish_both_source_declarations() {
@@ -42,8 +43,8 @@ fn lambda_body_locals_do_not_become_global_declarations() {
     assert!(!result.global_scope.variables.contains_key("local"));
 }
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 #[test]
 fn proc_body_statement_spans_are_absolute() {
@@ -52,7 +53,7 @@ fn proc_body_statement_spans_are_absolute() {
     let src = "proc ::f {} { set x 1; return $x }";
     let r = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let cu = CompilationUnit::build_for(src, &r, false);
+    let cu = CompilationUnit::build_for(src, r.facts(), false);
     let mut procedures = cu.ir_module.summary_procedure_bodies();
     let (_, proc) = procedures.next().expect("one original procedure");
     assert!(procedures.next().is_none());

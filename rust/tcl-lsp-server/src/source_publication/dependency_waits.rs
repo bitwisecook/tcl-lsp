@@ -21,7 +21,6 @@
 use super::super::Backend;
 use super::super::documents::EDIT_BARRIER_STALL_WARN;
 use super::super::tracked_locks::SnapshotDrainGuard;
-use std::future::Future;
 use tower_lsp_server::ls_types::{MessageType, Uri};
 
 /// The exact dependency a deferred `didOpen` publication last failed to
@@ -92,31 +91,16 @@ impl Backend {
         &self,
         uris: impl IntoIterator<Item = &'a Uri>,
     ) {
-        let mut uri_generations = self
-            .live_publication_uri_generations
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        for uri in uris {
-            let generation = uri_generations.entry(uri.clone()).or_default();
-            *generation = generation.saturating_add(1);
+        self.session.live_publication.invalidate(uris, |uri| {
             self.original_source_views
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .retire_uri(uri);
-        }
-        drop(uri_generations);
-        self.live_publication_generation
-            .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
-        self.live_publication_invalidated.notify_waiters();
+        });
     }
 
     pub(in super::super) fn live_publication_uri_generation(&self, uri: &Uri) -> u64 {
-        self.live_publication_uri_generations
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .get(uri)
-            .copied()
-            .unwrap_or_default()
+        self.session.live_publication.uri_generation(uri)
     }
 
     /// Adopt unrelated global invalidations without acquiring `documents`.
@@ -129,9 +113,7 @@ impl Backend {
         retry: &mut LivePublicationRetry,
     ) {
         if self.live_publication_uri_generation(uri) == retry.uri_generation {
-            retry.generation = self
-                .live_publication_generation
-                .load(std::sync::atomic::Ordering::Acquire);
+            retry.generation = self.session.live_publication.epoch();
         }
     }
 
@@ -151,9 +133,9 @@ impl Backend {
         retry.retries = retry.retries.saturating_add(1);
         if !retry.reported && retry.since.elapsed() >= EDIT_BARRIER_STALL_WARN {
             retry.reported = true;
-            let db = self.db.contention();
-            let db_files = self.db_files.contention();
-            self.client
+            let db = self.session.database.db.contention();
+            let db_files = self.session.database.db_files.contention();
+            self.session.client
                 .log_message(
                     MessageType::WARNING,
                     format!(
@@ -182,7 +164,7 @@ impl Backend {
             drop(publication);
             self.join_live_publication_dependency(operation, wait, retry.generation)
                 .await;
-            self.live_publication_gate.lock().await
+            self.session.live_publication.lock().await
         } else {
             publication
         };
@@ -196,67 +178,85 @@ impl Backend {
         wait: LivePublicationWait,
         generation: u64,
     ) {
+        let publication = &self.session.live_publication;
         match wait {
             LivePublicationWait::Database => {
-                self.join_live_publication_queue(self.db.lock(), generation)
+                publication
+                    .join_queue(self.session.database.db.lock(), generation)
                     .await;
             }
             LivePublicationWait::Files => {
-                self.join_live_publication_queue(self.db_files.lock(), generation)
+                publication
+                    .join_queue(self.session.database.db_files.lock(), generation)
                     .await;
             }
             LivePublicationWait::Tombstones => {
-                self.join_live_publication_queue(self.db_tombstones.lock(), generation)
+                publication
+                    .join_queue(self.session.database.db_tombstones.lock(), generation)
                     .await;
             }
             LivePublicationWait::ProjectMembers => {
-                self.join_live_publication_queue(self.db_project_members.lock(), generation)
+                publication
+                    .join_queue(self.session.database.db_project_members.lock(), generation)
                     .await;
             }
             LivePublicationWait::Project => {
-                self.join_live_publication_queue(self.db_project.lock(), generation)
+                publication
+                    .join_queue(self.session.database.db_project.lock(), generation)
                     .await;
             }
             LivePublicationWait::GlobalConfig => {
-                self.join_live_publication_queue(self.db_config.lock(), generation)
+                publication
+                    .join_queue(self.session.database.db_config.lock(), generation)
                     .await;
             }
             LivePublicationWait::FolderConfigs => {
-                self.join_live_publication_queue(self.folder_db_configs.lock(), generation)
+                publication
+                    .join_queue(self.session.database.folder_db_configs.lock(), generation)
                     .await;
             }
             // The census is not an async lock with a queue to join. The
             // bounded sleep in the caller is its fair retry point.
             LivePublicationWait::SalsaSnapshots => {}
             LivePublicationWait::WorkspaceIndex => {
-                self.join_live_publication_queue(self.workspace_index.write(), generation)
+                publication
+                    .join_queue(self.session.workspace.workspace_index.write(), generation)
                     .await;
             }
             LivePublicationWait::RehomedSourceSeeds => {
-                self.join_live_publication_queue(self.rehomed_source_seeds.lock(), generation)
+                publication
+                    .join_queue(
+                        self.session.workspace.rehomed_source_seeds.lock(),
+                        generation,
+                    )
                     .await;
             }
             LivePublicationWait::DiagnosticsSlots => {
-                self.join_live_publication_queue(self.diag_slots.lock(), generation)
+                publication
+                    .join_queue(self.diag_slots.lock(), generation)
                     .await;
             }
             LivePublicationWait::SemanticTokens => {
-                self.join_live_publication_queue(self.last_semantic_tokens.lock(), generation)
+                publication
+                    .join_queue(self.session.tokens.last_semantic_tokens.lock(), generation)
                     .await;
             }
             LivePublicationWait::SemanticRefreshRequests => {
-                self.join_live_publication_queue(
-                    self.semantic_tokens_refresh_asked.lock(),
-                    generation,
-                )
-                .await;
+                publication
+                    .join_queue(
+                        self.session.tokens.semantic_tokens_refresh_asked.lock(),
+                        generation,
+                    )
+                    .await;
             }
             LivePublicationWait::WorkspaceClassAnalyses => {
-                self.join_live_publication_queue(self.workspace_class_analyses.lock(), generation)
+                publication
+                    .join_queue(self.workspace_class_analyses.lock(), generation)
                     .await;
             }
             LivePublicationWait::Documents => {
-                self.join_live_publication_queue(self.documents.lock(operation), generation)
+                publication
+                    .join_queue(self.session.documents.lock(operation), generation)
                     .await;
             }
         }
@@ -272,33 +272,45 @@ impl Backend {
         wait: LivePublicationWait,
     ) {
         match wait {
-            LivePublicationWait::Database => drop(self.db.lock().await),
-            LivePublicationWait::Files => drop(self.db_files.lock().await),
-            LivePublicationWait::Tombstones => drop(self.db_tombstones.lock().await),
-            LivePublicationWait::ProjectMembers => {
-                drop(self.db_project_members.lock().await);
+            LivePublicationWait::Database => drop(self.session.database.db.lock().await),
+            LivePublicationWait::Files => drop(self.session.database.db_files.lock().await),
+            LivePublicationWait::Tombstones => {
+                drop(self.session.database.db_tombstones.lock().await);
             }
-            LivePublicationWait::Project => drop(self.db_project.lock().await),
-            LivePublicationWait::GlobalConfig => drop(self.db_config.lock().await),
-            LivePublicationWait::FolderConfigs => drop(self.folder_db_configs.lock().await),
+            LivePublicationWait::ProjectMembers => {
+                drop(self.session.database.db_project_members.lock().await);
+            }
+            LivePublicationWait::Project => drop(self.session.database.db_project.lock().await),
+            LivePublicationWait::GlobalConfig => drop(self.session.database.db_config.lock().await),
+            LivePublicationWait::FolderConfigs => {
+                drop(self.session.database.folder_db_configs.lock().await);
+            }
             LivePublicationWait::SalsaSnapshots => {
                 crate::rt::sleep(std::time::Duration::from_millis(1)).await;
             }
-            LivePublicationWait::WorkspaceIndex => drop(self.workspace_index.write().await),
+            LivePublicationWait::WorkspaceIndex => {
+                drop(self.session.workspace.workspace_index.write().await);
+            }
             LivePublicationWait::DiagnosticsSlots => drop(self.diag_slots.lock().await),
             LivePublicationWait::SemanticTokens => {
-                drop(self.last_semantic_tokens.lock().await);
+                drop(self.session.tokens.last_semantic_tokens.lock().await);
             }
             LivePublicationWait::SemanticRefreshRequests => {
-                drop(self.semantic_tokens_refresh_asked.lock().await);
+                drop(
+                    self.session
+                        .tokens
+                        .semantic_tokens_refresh_asked
+                        .lock()
+                        .await,
+                );
             }
             LivePublicationWait::WorkspaceClassAnalyses => {
                 drop(self.workspace_class_analyses.lock().await);
             }
             LivePublicationWait::RehomedSourceSeeds => {
-                drop(self.rehomed_source_seeds.lock().await);
+                drop(self.session.workspace.rehomed_source_seeds.lock().await);
             }
-            LivePublicationWait::Documents => drop(self.documents.lock(site).await),
+            LivePublicationWait::Documents => drop(self.session.documents.lock(site).await),
         }
     }
 
@@ -317,25 +329,8 @@ impl Backend {
         drop(live_publication);
         drop(rehoming);
         self.wait_for_disk_publication_dependency(site, wait).await;
-        let rehoming = self.rehoming_gate.lock().await;
-        let live_publication = self.live_publication_gate.lock().await;
+        let rehoming = self.session.workspace.rehoming_gate.lock().await;
+        let live_publication = self.session.live_publication.lock().await;
         (rehoming, live_publication, snapshot_drain)
-    }
-
-    async fn join_live_publication_queue<T>(&self, lock: impl Future<Output = T>, generation: u64) {
-        let invalidated = self.live_publication_invalidated.notified();
-        tokio::pin!(invalidated);
-        invalidated.as_mut().enable();
-        if self
-            .live_publication_generation
-            .load(std::sync::atomic::Ordering::Acquire)
-            != generation
-        {
-            return;
-        }
-        tokio::select! {
-            guard = lock => drop(guard),
-            () = invalidated => {}
-        }
     }
 }

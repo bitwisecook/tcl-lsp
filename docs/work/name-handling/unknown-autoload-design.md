@@ -48,7 +48,7 @@ Navigation: definition on an `auto_index`-defined call returns nothing; definiti
 
 **Analysis and editor — W123 is decided in four places:**
 
-1. Command binding's selected-slot presence at the source point (`tcl-compiler/src/analyser/diagnostics/unresolved.rs`, 1474 lines), with `has_earlier_unknown_mutations` and the `allow_unknown_commands` escape.
+1. Command binding's selected-slot presence at the source point (`tcl-diagnostics/src/analyser/diagnostics/unresolved.rs`, 1474 lines), with `has_earlier_unknown_mutations` and the `allow_unknown_commands` escape.
 2. A second scan of a user `unknown` procedure's dispatch shape (`analyser/oo/unknown_proc.rs`, 415 lines, `UnknownProcInfo`): whether it chains the original handler, spawns processes or loads units.
 3. Workspace autoload (`unresolved.rs:193` `is_workspace_autoloaded`), from sibling files offered as autoload modules.
 4. A post-filter in the server (`tcl-lsp-server/src/diagnostics/command_refinement.rs:94`, 571 lines) that deletes W123 when the package database's `tclIndex` or a required package's files define the name, treating a guarded (`Conditional`) package as present.

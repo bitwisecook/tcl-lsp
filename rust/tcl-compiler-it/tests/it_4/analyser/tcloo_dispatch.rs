@@ -391,7 +391,8 @@ mod issue_1367_template_method_self_dispatch {
     /// abstention keys on the evidence, not the source shape.
     #[test]
     fn an_injected_workspace_subclass_view_clears_the_w308() {
-        use tcl_compiler::analyser::{Analyser, SubclassProvidedMethods};
+        use tcl_diagnostics::analyser::Analyser;
+        use tcl_model::class_factories::SubclassProvidedMethods;
         crate::install_surfaces();
         let src = "oo::class create Base {\n\
                    \x20   method run {} { my Render }\n\

@@ -190,17 +190,17 @@ jim 0.84-9-g5bac7c9, revision `5bac7c99ad65864c87da513e22e2f01703fa4e03`, `jim.c
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/command_binding/evaluated_word.rs](../../../../rust/tcl-compiler/src/command_binding/evaluated_word.rs), `command_binding::evaluated_word::tests::original_text_evaluation_matches_exact_native_source_controls` (linked): Compare current original frozen operand bytes and complete source worlds with the exact retained Direct C/Jim source result windows; negative source errors remain incomplete. No physical object or compiler equivalence is asserted.
+- [rust/tcl-binding/src/command_binding/evaluated_word.rs](../../../../rust/tcl-binding/src/command_binding/evaluated_word.rs), `command_binding::evaluated_word::tests::original_text_evaluation_matches_exact_native_source_controls` (linked): Compare current original frozen operand bytes and complete source worlds with the exact retained Direct C/Jim source result windows; negative source errors remain incomplete. No physical object or compiler equivalence is asserted.
 
 A named selector is a coverage binding, not a claim that it executed.
 
 ## Evidence
 
-- [rust/tcl-compiler/tests/data/native_original_jim_text](../../../../rust/tcl-compiler/tests/data/native_original_jim_text)
-- [rust/tcl-compiler/tests/data/native_original_jim_text/tcl8.4](../../../../rust/tcl-compiler/tests/data/native_original_jim_text/tcl8.4)
-- [rust/tcl-compiler/tests/data/native_original_jim_text/tcl8.5](../../../../rust/tcl-compiler/tests/data/native_original_jim_text/tcl8.5)
-- [rust/tcl-compiler/tests/data/native_original_jim_text/tcl8.6](../../../../rust/tcl-compiler/tests/data/native_original_jim_text/tcl8.6)
-- [rust/tcl-compiler/tests/data/native_original_jim_text/tcl9.0](../../../../rust/tcl-compiler/tests/data/native_original_jim_text/tcl9.0)
-- [rust/tcl-compiler/tests/data/native_original_jim_text/tcl9.1](../../../../rust/tcl-compiler/tests/data/native_original_jim_text/tcl9.1)
-- [rust/tcl-compiler/tests/data/native_original_jim_text/jim](../../../../rust/tcl-compiler/tests/data/native_original_jim_text/jim)
-- [rust/tcl-compiler/tests/data/native_original_jim_text/source](../../../../rust/tcl-compiler/tests/data/native_original_jim_text/source)
+- [rust/tcl-unit/tests/data/native_original_jim_text](../../../../rust/tcl-unit/tests/data/native_original_jim_text)
+- [rust/tcl-unit/tests/data/native_original_jim_text/tcl8.4](../../../../rust/tcl-unit/tests/data/native_original_jim_text/tcl8.4)
+- [rust/tcl-unit/tests/data/native_original_jim_text/tcl8.5](../../../../rust/tcl-unit/tests/data/native_original_jim_text/tcl8.5)
+- [rust/tcl-unit/tests/data/native_original_jim_text/tcl8.6](../../../../rust/tcl-unit/tests/data/native_original_jim_text/tcl8.6)
+- [rust/tcl-unit/tests/data/native_original_jim_text/tcl9.0](../../../../rust/tcl-unit/tests/data/native_original_jim_text/tcl9.0)
+- [rust/tcl-unit/tests/data/native_original_jim_text/tcl9.1](../../../../rust/tcl-unit/tests/data/native_original_jim_text/tcl9.1)
+- [rust/tcl-unit/tests/data/native_original_jim_text/jim](../../../../rust/tcl-unit/tests/data/native_original_jim_text/jim)
+- [rust/tcl-unit/tests/data/native_original_jim_text/source](../../../../rust/tcl-unit/tests/data/native_original_jim_text/source)

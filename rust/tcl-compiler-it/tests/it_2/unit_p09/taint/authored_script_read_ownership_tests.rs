@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// A root script variable read by `eval` keeps unknown contents: a
 /// standalone unit reports it, and a supplied unit reports it once a read
@@ -25,14 +25,14 @@ use tcl_compiler::compilation_unit::CompilationUnit;
 fn unknown_source_read_keeps_requested_operand_and_point_ownership() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let standalone = CompilationUnit::build_standalone_for("eval $x", registry, false);
+    let standalone = CompilationUnit::build_standalone_for("eval $x", registry.facts(), false);
     assert_ne!(
         crate::unit_p09::taint::taint_codes(&standalone, registry),
         [] as [tcl_core_types::DiagCode; 0]
     );
     let traced = CompilationUnit::build_for(
         "trace add variable x read callback\neval $x",
-        registry,
+        registry.facts(),
         false,
     );
     assert_ne!(

@@ -18,6 +18,8 @@
 
 //! Capturing what a readonly answer reads: a source document, a reference document with its analysis, a workspace-symbol analysis and a fresh-source analysis.
 
+use tcl_lsp_session::db_state::DatabaseRevision;
+
 use super::super::{Backend, DocumentSourceResult};
 use super::snapshot_currency::original_readonly_analysis_matches_input;
 use super::{
@@ -59,14 +61,14 @@ impl Backend {
             diagnostic.record("source.text_changed", &[]);
             return Ok(None);
         }
-        let config = self.resolved_db_config(&uri).await;
+        let config = self.session.database.resolved_db_config(&uri).await;
         let Some(publication) = self.library_publication_source(&uri, document).await else {
             diagnostic.record("source.publication_unavailable", &[]);
             return Ok(None);
         };
         let (file, configuration, input, external_call_sites, admission, database_revision) = {
-            let db = self.db.lock().await;
-            let files = self.db_files.lock().await;
+            let db = self.session.database.db.lock().await;
+            let files = self.session.database.db_files.lock().await;
             let Some(&file) = files.get(&uri) else {
                 diagnostic.record("source.no_db_file", &[]);
                 return Ok(None);
@@ -102,7 +104,7 @@ impl Backend {
                 input,
                 file.external_call_sites(&*db).clone(),
                 retained.admission.clone(),
-                tcl_lsp_db::database_revision(&db),
+                DatabaseRevision::capture(&db),
             )
         };
         Ok(Some(ReadonlySourceDocument {
@@ -159,8 +161,10 @@ impl Backend {
         } = retained;
         // Reissue this report's metadata from the genuine retained provider;
         // a later equal-path publication cannot relabel an old analysis.
-        let mut driver = self.fresh_analysis_driver(admission.clone()).await;
-        driver.analyser = driver.analyser.with_resolved_input(input.as_ref().clone());
+        let driver = self
+            .fresh_analysis_driver(admission.clone())
+            .await
+            .with_resolved_input(input.as_ref().clone());
         let producer_source = source.clone();
         let dialect = publication.document.dialect.clone();
         let original_uri = uri.clone();
@@ -255,7 +259,13 @@ impl Backend {
             snapshot.clone().normalised_for_analysis()
         };
         if snapshot.publication == super::super::DocumentPublication::Indexed
-            && self.db_files.lock().await.contains_key(uri)
+            && self
+                .session
+                .database
+                .db_files
+                .lock()
+                .await
+                .contains_key(uri)
         {
             let Some(document) = self
                 .capture_readonly_reference_document_diagnostic(
@@ -312,15 +322,16 @@ impl Backend {
         purpose: FreshSourceAnalysisPurpose,
         diagnostic: &super::super::WorkspaceSymbolDiagnostic,
     ) -> DocumentSourceResult<Option<WorkspaceSymbolSourceAnalysis>> {
-        let config = self.resolved_db_config(uri).await;
+        let config = self.session.database.resolved_db_config(uri).await;
         let (configuration, database_revision) = {
-            let db = self.db.lock().await;
+            let db = self.session.database.db.lock().await;
             (
                 config.diagnostic_report_configuration(&*db),
-                tcl_lsp_db::database_revision(&db),
+                DatabaseRevision::capture(&db),
             )
         };
         let was_open = self
+            .session
             .documents
             .lock("workspace_symbol_source_capture")
             .await
@@ -345,32 +356,26 @@ impl Backend {
                     return Ok(None);
                 };
 
-                admission.check_for(uri, self.store.as_ref())?;
-                let sidecar_revision = self
-                    .fresh_analysis_cache
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .revision();
+                admission.check_for(uri, self.session.store.as_ref())?;
+                let sidecar_revision = self.session.sidecar_revision();
                 let mut driver = self
                     .fresh_analysis_driver(admission)
                     .await
                     .into_source_shell();
                 // Every capture attempt of every coarse token request used to
                 // re-analyse the same text; key it exactly as the seed cache.
-                let key = super::super::fresh_analysis_cache::FreshAnalysisKey {
+                let key = tcl_lsp_session::fresh_analysis_cache::FreshAnalysisKey {
                     text: Arc::clone(&snapshot.text),
                     dialect: snapshot.dialect.clone(),
-                    path_admission: Arc::clone(&driver.path_admission),
-                    analyser_inputs_epoch: driver.analyser_inputs_epoch,
-                    class_factory_generation: driver.class_factory_generation,
-                    inputs: driver.inputs.clone(),
-                    resolved_input: driver
-                        .analyser
-                        .prepare_analysis_input(&snapshot.dialect)
-                        .ok(),
+                    path_admission: Arc::clone(driver.path_admission()),
+                    analyser_inputs_epoch: driver.analyser_inputs_epoch(),
+                    class_factory_generation: driver.class_factory_generation(),
+                    inputs: driver.inputs().clone(),
+                    resolved_input: driver.prepare_analysis_input(&snapshot.dialect).ok(),
                 };
                 let cached = key.resolved_input.as_ref().and_then(|_| {
-                    self.fresh_analysis_cache
+                    self.session
+                        .fresh_analysis_cache
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner)
                         .get_structure(uri, &key)
@@ -388,6 +393,7 @@ impl Backend {
                                 uri: original_uri,
                             })??;
                     let mut cache = self
+                        .session
                         .fresh_analysis_cache
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner);

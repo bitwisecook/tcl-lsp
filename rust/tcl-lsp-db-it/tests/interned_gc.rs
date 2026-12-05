@@ -100,7 +100,7 @@ use salsa::Setter as _;
 #[path = "common/registry.rs"]
 mod common;
 
-use tcl_compiler::analyser::NonAsciiMode;
+use tcl_diagnostics::analyser::NonAsciiMode;
 use tcl_lsp_db::{
     AnalyserConfig, EvaluatorEpoch, SourceFile, TclDatabase, compiler_check_diagnostics,
     file_analysis_incremental,

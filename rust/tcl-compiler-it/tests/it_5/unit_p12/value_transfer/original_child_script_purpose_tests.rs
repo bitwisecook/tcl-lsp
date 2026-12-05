@@ -15,12 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::analyser::ResolvedAnalysisInput;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compilation_unit::UnitBuildOptions;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::value_transfer::*;
 use tcl_lexer::LexerConfig;
+use tcl_model::input::ResolvedAnalysisInput;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::UnitBuildOptions;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
+use tcl_unit::value_queries::*;
 
 fn supplied(
     source: &str,
@@ -46,7 +46,7 @@ fn supplied(
     let unit = CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(input.unit_profile()),
@@ -85,7 +85,10 @@ fn original_return_region_keeps_bom_alias_first_close_and_whole_word_config() {
             .find(|(_, block)| {
                 matches!(
                     &block.terminator,
-                    Some(tcl_compiler::cfg::Terminator::Return { span: Some(_), .. })
+                    Some(tcl_binding::command_binding::cfg::Terminator::Return {
+                        span: Some(_),
+                        ..
+                    })
                 )
             })
             .expect("original return terminator");
@@ -102,7 +105,7 @@ fn original_return_region_keeps_bom_alias_first_close_and_whole_word_config() {
         );
         assert!(
             function
-                .invocation_metadata_context_for_module(context.commands(), &unit.ir_module)
+                .invocation_metadata_context_for_module(context.commands().facts(), &unit.ir_module)
                 .is_some()
         );
         let mut unreached = function.clone();

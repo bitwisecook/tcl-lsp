@@ -1,0 +1,356 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Native iterator entry precedes the abstract repetition join.
+
+use super::{
+    Arc, ModuleCommandBindings, SourceCommandBindings, SourceExecutionContext, SourceLoopOperands,
+    SourceOutcomes, SourceScriptOperands, select_contents_write_source, source_context_clone_boxed,
+    source_context_conditional_boxed, source_operand_truth,
+};
+use tcl_registry::{
+    completion::CompletionCode as Code, completion_route::InvocationCompletionRoute as Route,
+    iteration_entry::IterationEntry,
+};
+
+impl SourceCommandBindings {
+    pub(super) fn walk_source_loop(
+        &mut self,
+        operands: SourceLoopOperands<'_>,
+        scripts: SourceScriptOperands<'_>,
+        state: &mut ModuleCommandBindings,
+        context: &SourceExecutionContext<'_>,
+    ) -> SourceOutcomes {
+        // An outermost loop that exhausts the representation stamps resumes
+        // them, once it exits, in a domain of its own site (#2534). Its
+        // repetition, and every loop nested in it, keeps the exhausted world,
+        // so the fixpoint still converges on equal states.
+        let site = context.invocation_offset;
+        let entered = self.active_source_loops == 0
+            && state
+                .source_variables
+                .representation_epoch_high_water
+                .is_some();
+        self.active_source_loops += 1;
+        let outcomes = self.walk_source_loop_states(operands, scripts, state, context);
+        self.active_source_loops -= 1;
+        let mut outcomes = outcomes;
+        if let Some(normal) = outcomes.normal.as_mut() {
+            Arc::make_mut(&mut normal.source_variables)
+                .resume_representation_world_at(site, entered);
+        }
+        Arc::make_mut(&mut state.source_variables).resume_representation_world_at(site, entered);
+        outcomes
+    }
+
+    fn walk_source_loop_states(
+        &mut self,
+        operands: SourceLoopOperands<'_>,
+        scripts: SourceScriptOperands<'_>,
+        state: &mut ModuleCommandBindings,
+        context: &SourceExecutionContext<'_>,
+    ) -> SourceOutcomes {
+        let mut outcomes = Box::<SourceOutcomes>::default();
+        self.prepare_source_loop(operands, scripts, state, context, &mut outcomes);
+        let Some(mut head) = outcomes.normal.take() else {
+            return finish_source_loop(&mut outcomes, state);
+        };
+        if let Some(finite) = operands.finite
+            && self.admit_finite_unrolling(finite.iterations())
+        {
+            self.walk_finite_source_iterations(
+                finite,
+                operands,
+                scripts,
+                &mut head,
+                context,
+                &mut outcomes,
+            );
+            return finish_source_loop(&mut outcomes, state);
+        }
+        match operands.entry {
+            IterationEntry::Empty => join_source_loop_exit(&mut outcomes, &head),
+            IterationEntry::Invalid => outcomes.add_abrupt(Route::Tcl(Code::Error), &head),
+            IterationEntry::Required | IterationEntry::Unknown => {
+                let mut required = operands.entry == IterationEntry::Required;
+                let mut initial = true;
+                let mut loop_context = source_context_clone_boxed(context);
+                loop {
+                    let before = head.clone();
+                    let Some((mut iteration, truth)) = self.prepare_source_loop_iteration(
+                        operands,
+                        scripts,
+                        &mut head,
+                        &loop_context,
+                        &mut outcomes,
+                    ) else {
+                        break;
+                    };
+                    if !required && truth != Some(true) {
+                        join_source_loop_exit(&mut outcomes, &iteration);
+                    }
+                    if truth == Some(false) {
+                        break;
+                    }
+                    if !required && truth != Some(true) {
+                        loop_context = source_context_conditional_boxed(&loop_context);
+                    }
+                    let mut selected_context = source_context_clone_boxed(&loop_context);
+                    let next = self.walk_source_loop_iteration(
+                        operands,
+                        scripts,
+                        &mut iteration,
+                        &mut selected_context,
+                        &mut outcomes,
+                    );
+                    loop_context = selected_context;
+                    if required || (initial && truth == Some(true)) {
+                        let Some(next) = next else { break };
+                        // Only a completed first iteration can seed repetition.
+                        // Joining the initial state here would invent a skip path.
+                        head = next;
+                        // The mandatory iteration has already executed. If
+                        // its complete successor equals its input, replaying
+                        // that same abstract body cannot add a new state. A
+                        // finite native iterator can terminate here; a proved
+                        // true while/for condition still supplies no exit.
+                        if head.same_state(&before) {
+                            if required {
+                                join_source_loop_exit(&mut outcomes, &head);
+                            }
+                            break;
+                        }
+                        required = false;
+                        initial = false;
+                    } else {
+                        initial = false;
+                        if let Some(next) = next {
+                            head.join(&next);
+                        }
+                        if head.same_state(&before) {
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        finish_source_loop(&mut outcomes, state)
+    }
+
+    /// Spend `iterations` of the walk's exact-unrolling budget, if it allows.
+    fn admit_finite_unrolling(&mut self, iterations: usize) -> bool {
+        let spent = self.finite_unrolled_iterations.saturating_add(iterations);
+        if spent > super::MAX_FINITE_SOURCE_UNROLLING {
+            return false;
+        }
+        self.finite_unrolled_iterations = spent;
+        true
+    }
+
+    fn walk_finite_source_iterations(
+        &mut self,
+        finite: &tcl_registry::iteration_entry::FiniteIteration,
+        operands: SourceLoopOperands<'_>,
+        scripts: SourceScriptOperands<'_>,
+        head: &mut ModuleCommandBindings,
+        context: &SourceExecutionContext<'_>,
+        outcomes: &mut SourceOutcomes,
+    ) {
+        use crate::variable_bindings::SourceIterationBindingOutcome;
+        let mut loop_context = source_context_clone_boxed(context);
+        for iteration in 0..finite.iterations() {
+            let Some(values) = finite.bindings(iteration) else {
+                head.mark_opaque_binding_mutation();
+                outcomes.add_abrupt(Route::Unknown, head);
+                return;
+            };
+            select_contents_write_source(head);
+            let mut selected_context = source_context_clone_boxed(&loop_context);
+            match crate::variable_bindings::transfer_finite_iteration_bindings(
+                Arc::make_mut(&mut head.source_variables),
+                &values,
+                context.registry,
+                context.invocation_offset,
+            ) {
+                SourceIterationBindingOutcome::Entered => {
+                    retain_finite_element_objects(head, &values, context.registry);
+                }
+                SourceIterationBindingOutcome::StoreError => {
+                    outcomes.add_abrupt(Route::Tcl(Code::Error), head);
+                    return;
+                }
+                SourceIterationBindingOutcome::Unknown => {
+                    head.mark_opaque_binding_mutation();
+                    outcomes.add_abrupt(Route::Unknown, head);
+                    selected_context = source_context_conditional_boxed(&selected_context);
+                    loop_context = source_context_clone_boxed(&selected_context);
+                }
+            }
+            let executed =
+                self.walk_body_sequence(operands.repeated, scripts, head, &selected_context);
+            let Some(next) = self.settle_source_loop_iteration(
+                executed,
+                operands,
+                scripts,
+                &selected_context,
+                outcomes,
+            ) else {
+                return;
+            };
+            *head = *next;
+        }
+        join_source_loop_exit(outcomes, head);
+    }
+
+    /// Keep initial and completed outcome construction outside the frame that
+    /// remains live while a repeated body descends into another source loop.
+    #[inline(never)]
+    fn prepare_source_loop(
+        &mut self,
+        operands: SourceLoopOperands<'_>,
+        scripts: SourceScriptOperands<'_>,
+        state: &mut ModuleCommandBindings,
+        context: &SourceExecutionContext<'_>,
+        outcomes: &mut SourceOutcomes,
+    ) {
+        *outcomes = self.walk_body_sequence(operands.initial, scripts, state, context);
+    }
+
+    /// Finish condition evaluation before retaining the repeated-body frame.
+    #[inline(never)]
+    fn prepare_source_loop_iteration(
+        &mut self,
+        operands: SourceLoopOperands<'_>,
+        scripts: SourceScriptOperands<'_>,
+        head: &mut ModuleCommandBindings,
+        context: &SourceExecutionContext<'_>,
+        outcomes: &mut SourceOutcomes,
+    ) -> Option<(Box<ModuleCommandBindings>, Option<bool>)> {
+        let evaluated = self.walk_expression_sequence(operands.conditions, scripts, head, *context);
+        for (route, state) in &evaluated.abrupt {
+            outcomes.add_abrupt(*route, state);
+        }
+        let iteration = evaluated.normal?;
+        let truth = operands.conditions.last().and_then(|condition| {
+            source_operand_truth(*condition, scripts, &iteration, context.registry)
+        });
+        Some((iteration, truth))
+    }
+
+    fn walk_source_loop_iteration(
+        &mut self,
+        operands: SourceLoopOperands<'_>,
+        scripts: SourceScriptOperands<'_>,
+        iteration: &mut ModuleCommandBindings,
+        context: &mut SourceExecutionContext<'_>,
+        outcomes: &mut SourceOutcomes,
+    ) -> Option<Box<ModuleCommandBindings>> {
+        use crate::variable_bindings::SourceIterationBindingOutcome;
+        select_contents_write_source(iteration);
+        let mut selected_context = source_context_clone_boxed(context);
+        match crate::variable_bindings::transfer_source_iteration_bindings(
+            Arc::make_mut(&mut iteration.source_variables),
+            operands.variable_lists,
+            *scripts.arguments,
+            context.registry,
+            context.invocation_offset,
+        ) {
+            SourceIterationBindingOutcome::Entered => {}
+            SourceIterationBindingOutcome::StoreError => {
+                outcomes.add_abrupt(Route::Tcl(Code::Error), iteration);
+                return None;
+            }
+            SourceIterationBindingOutcome::Unknown => {
+                iteration.mark_opaque_binding_mutation();
+                outcomes.add_abrupt(Route::Unknown, iteration);
+                selected_context = source_context_conditional_boxed(&selected_context);
+            }
+        }
+        *context = *selected_context;
+        let executed =
+            self.walk_body_sequence(operands.repeated, scripts, iteration, &selected_context);
+        self.settle_source_loop_iteration(executed, operands, scripts, &selected_context, outcomes)
+    }
+
+    /// Process completed body routes outside the frame for its descent. The
+    /// continue step may recurse independently, without charging those owned
+    /// outcome temporaries to every ordinary repeated-body entry.
+    #[inline(never)]
+    fn settle_source_loop_iteration(
+        &mut self,
+        executed: SourceOutcomes,
+        operands: SourceLoopOperands<'_>,
+        scripts: SourceScriptOperands<'_>,
+        context: &SourceExecutionContext<'_>,
+        outcomes: &mut SourceOutcomes,
+    ) -> Option<Box<ModuleCommandBindings>> {
+        let mut back_edge = SourceOutcomes {
+            normal: executed.normal,
+            ..SourceOutcomes::default()
+        };
+        for (route, mut state) in executed.abrupt {
+            match route {
+                Route::Tcl(Code::Break) => outcomes.join(&SourceOutcomes::normal(&state)),
+                Route::Tcl(Code::Continue) => {
+                    let advanced =
+                        self.walk_body_sequence(operands.continued, scripts, &mut state, context);
+                    if let Some(normal) = advanced.normal {
+                        back_edge.join(&SourceOutcomes::normal(&normal));
+                    }
+                    for (route, abrupt) in advanced.abrupt {
+                        outcomes.add_abrupt(route, &abrupt);
+                    }
+                }
+                _ => outcomes.add_abrupt(route, &state),
+            }
+        }
+        back_edge.normal
+    }
+}
+
+/// Each bound element is a fresh object parsed from the literal list.
+fn retain_finite_element_objects(
+    head: &mut ModuleCommandBindings,
+    values: &[(&[u8], &[u8])],
+    registry: tcl_registry::facts::FactView<'_>,
+) {
+    let Some(object) = super::literal_object_pool::SourceOrdinaryLiteralObject::list_element(head)
+    else {
+        return;
+    };
+    let variables = Arc::make_mut(&mut head.source_variables);
+    for (name, _) in values {
+        if let Ok(name) = std::str::from_utf8(name) {
+            variables.retain_stock_literal_object(name, object, registry);
+        }
+    }
+}
+
+#[inline(never)]
+fn join_source_loop_exit(outcomes: &mut SourceOutcomes, state: &ModuleCommandBindings) {
+    outcomes.join(&SourceOutcomes::normal(state));
+}
+
+#[inline(never)]
+fn finish_source_loop(
+    outcomes: &mut SourceOutcomes,
+    state: &mut ModuleCommandBindings,
+) -> SourceOutcomes {
+    outcomes.publish(state);
+    std::mem::take(outcomes)
+}

@@ -49,8 +49,8 @@ fn compiled_word_emission_keeps_jim_expression_deferred_and_finished_data_exact(
     crate::install_surfaces();
     for (dialect, literal) in [("tcl8.6", true), ("tcl9.0", true), ("jim", false)] {
         let context = tcl_registry::model::ingress::static_context_for(dialect);
-        let mut ctx = CodegenCtx::new(false, &[], context.commands());
-        ctx.emit_expr(&tcl_compiler::expr_ast::ExprNode::CompiledWord {
+        let mut ctx = CodegenCtx::new(false, &[], context.commands().facts());
+        ctx.emit_expr(&tcl_expr::ast::ExprNode::CompiledWord {
             text: "$(1+2)".to_owned(),
             braced: false,
         });
@@ -80,7 +80,7 @@ fn original_c84_direct_source_preserves_words_without_compiler_pool_actions() {
     let profile = tcl_dialect::DialectProfile::find("tcl8.4").unwrap();
     let entry: crate::test_support::CapturedNativeEntry =
         crate::test_support::captured_native_entry(profile);
-    let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
+    let service = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile);
     let source =
         tcl_runtime_api::SourceImage::native(b"list [info level] [info exists local]".as_slice());
     let module = service
@@ -127,7 +127,7 @@ fn native_decoded_literals_are_exact_bytes_and_never_replayed_as_source() {
     crate::install_surfaces();
     let environment = tcl_registry::model::ingress::resolve_environment("jim");
     let context = environment.default_context_registry();
-    let mut ctx = CodegenCtx::new(false, &[], context.commands());
+    let mut ctx = CodegenCtx::new(false, &[], context.commands().facts());
     ctx.escapes = environment.analyser_profile().grammar.escapes;
     ctx.push_decoded_literal(r"\xff");
     ctx.push_decoded_literal(r"\u00ff");
@@ -148,13 +148,13 @@ fn value_fold_uses_the_owned_registry_callback_and_binding() {
     list.const_fold = Some(owned_list_fold);
     registry.insert(list.clone());
 
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     assert!(folds(&mut ctx, "[list a b]"));
     assert!(ctx.literals.entries().iter().any(|lit| lit == "a b"));
 
     list.semantics = tcl_registry::value_transfer::SemanticsDeclaration::Declined;
     registry.insert(list);
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     assert!(folds(&mut ctx, "[list a b]"));
     assert!(ctx.literals.entries().iter().any(|lit| lit == "owned:a,b"));
     assert_eq!(
@@ -198,7 +198,7 @@ fn value_fold_obeys_owned_registry_removal_for_every_old_fast_path() {
         "[format {%s} value]",
         "[dict create key value]",
     ] {
-        let mut ctx = CodegenCtx::new(false, &[], &registry);
+        let mut ctx = CodegenCtx::new(false, &[], registry.facts());
         assert!(
             !folds(&mut ctx, value),
             "owned registry disabled the fold for {value}"
@@ -210,7 +210,7 @@ fn value_fold_obeys_owned_registry_removal_for_every_old_fast_path() {
 fn nested_value_fold_retains_every_resolved_command_binding() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     assert!(folds(&mut ctx, "[llength [list a b]]"));
     for name in ["list", "llength"] {
         assert!(
@@ -226,7 +226,7 @@ fn nested_value_fold_retains_every_resolved_command_binding() {
 fn consumed_value_fold_retains_an_executable_replay_boundary() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     assert!(folds(&mut ctx, "[list a b]"));
     let ctx = ctx.into_function_asm(String::new());
 
@@ -258,7 +258,7 @@ fn consumed_value_fold_retains_an_executable_replay_boundary() {
 fn folded_dict_payload_is_verbatim_before_verification() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     assert!(folds(&mut ctx, "[dict create {[missing]} {${value}}]"));
 
     let push = ctx
@@ -285,7 +285,7 @@ fn folded_dict_payload_is_verbatim_before_verification() {
 fn dollar_equals_word_is_a_literal_not_a_variable_load() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["y"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["y"], registry.facts());
     ctx.emit_value("$={y}", true);
     assert_eq!(
         ctx.instructions.iter().map(|i| i.op).collect::<Vec<_>>(),
@@ -294,7 +294,7 @@ fn dollar_equals_word_is_a_literal_not_a_variable_load() {
     );
     assert!(ctx.literals.entries().iter().any(|l| l == "$={y}"));
     // The real braced form still loads.
-    let mut ctx = CodegenCtx::new(true, &["y"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["y"], registry.facts());
     ctx.emit_value("${y}", true);
     assert_eq!(
         ctx.instructions.iter().map(|i| i.op).collect::<Vec<_>>(),
@@ -308,7 +308,7 @@ fn dollar_equals_word_is_a_literal_not_a_variable_load() {
 fn push_lit_dedup() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.push_lit("hello");
     ctx.push_lit("hello"); // dedup
     assert_eq!(ctx.literals.len(), 1);
@@ -328,7 +328,7 @@ fn push_lit_dedup() {
 fn push_lit_no_dedup_creates_fresh_slot() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.push_lit_no_dedup("x");
     ctx.push_lit_no_dedup("x");
     assert_eq!(ctx.literals.len(), 2); // two distinct slots
@@ -339,9 +339,9 @@ fn original_variable_operands_keep_literal_keys_and_evaluate_bare_indices() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     for is_proc in [false, true] {
-        let mut literal = CodegenCtx::new(is_proc, &[], &registry);
+        let mut literal = CodegenCtx::new(is_proc, &[], registry.facts());
         literal.emit_value("${arr($i)}", true);
-        let mut dynamic = CodegenCtx::new(is_proc, &[], &registry);
+        let mut dynamic = CodegenCtx::new(is_proc, &[], registry.facts());
         dynamic.emit_value("$arr($i)", true);
         assert_eq!(
             literal
@@ -381,7 +381,7 @@ fn original_variable_operands_keep_literal_keys_and_evaluate_bare_indices() {
 fn load_var_scalar_proc() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["x"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     ctx.load_var("x");
     assert_eq!(ctx.instructions.len(), 1);
     assert_eq!(ctx.instructions[0].op, Op::LOAD_SCALAR1);
@@ -395,7 +395,7 @@ fn load_var_scalar_proc() {
 fn load_var_scalar_toplevel() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.load_var("x");
     assert_eq!(ctx.instructions.len(), 2); // push name + loadStk
     assert_eq!(ctx.instructions[0].op, Op::PUSH1); // push "x"
@@ -406,7 +406,7 @@ fn load_var_scalar_toplevel() {
 fn load_var_array_proc() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.load_var("arr(key)");
     // Should intern "arr", push_lit "key", then LOAD_ARRAY1
     assert_eq!(ctx.instructions.last().unwrap().op, Op::LOAD_ARRAY1);
@@ -416,7 +416,7 @@ fn load_var_array_proc() {
 fn load_var_array_toplevel() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.load_var("arr(key)");
     // push "arr", push "key", LOAD_ARRAY_STK
     assert_eq!(ctx.instructions.last().unwrap().op, Op::LOAD_ARRAY_STK);
@@ -426,7 +426,7 @@ fn load_var_array_toplevel() {
 fn load_var_qualified_in_proc() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.load_var("::global_var");
     // Qualified vars always use stack-based ops
     assert_eq!(ctx.instructions.last().unwrap().op, Op::LOAD_STK);
@@ -436,7 +436,7 @@ fn load_var_qualified_in_proc() {
 fn store_var_proc() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["x"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     ctx.store_var("x");
     assert_eq!(ctx.instructions[0].op, Op::STORE_SCALAR1);
 }
@@ -445,7 +445,7 @@ fn store_var_proc() {
 fn store_var_toplevel() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.store_var("x");
     assert_eq!(ctx.instructions[0].op, Op::STORE_STK);
 }
@@ -454,7 +454,7 @@ fn store_var_toplevel() {
 fn unlocated_increment_amount_is_an_evaluated_value() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["x"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     ctx.emit_incr("x", true, Some("${amount}"), false);
     assert_eq!(ctx.instructions.last().unwrap().op, Op::INCR_SCALAR1);
     assert!(ctx.instructions.iter().all(|instruction| !matches!(
@@ -473,7 +473,7 @@ fn unlocated_increment_amount_is_an_evaluated_value() {
 fn emit_incr_default_proc() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["x"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     ctx.emit_incr("x", true, None, false);
     assert_eq!(ctx.instructions[0].op, Op::INCR_SCALAR1_IMM);
     // operands: slot 0, imm 1
@@ -487,7 +487,7 @@ fn emit_incr_default_proc() {
 fn emit_incr_literal_amount_proc() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["x"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     ctx.emit_incr("x", true, Some("5"), false);
     assert_eq!(ctx.instructions[0].op, Op::INCR_SCALAR1_IMM);
     assert_eq!(
@@ -500,7 +500,7 @@ fn emit_incr_literal_amount_proc() {
 fn emit_incr_large_amount_proc() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["x"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     ctx.emit_incr("x", true, Some("999"), false);
     // Large amount → push_lit + INCR_SCALAR1
     assert_eq!(ctx.instructions[0].op, Op::PUSH1); // push "999"
@@ -511,7 +511,7 @@ fn emit_incr_large_amount_proc() {
 fn emit_incr_default_toplevel() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.emit_incr("x", true, None, false);
     // push "x" then INCR_STK_IMM
     assert_eq!(ctx.instructions[0].op, Op::PUSH1);
@@ -522,7 +522,7 @@ fn emit_incr_default_toplevel() {
 fn emit_incr_large_amount_toplevel() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.emit_incr("x", true, Some("999"), false);
     assert_eq!(
         ctx.instructions
@@ -539,7 +539,7 @@ fn emit_incr_large_amount_toplevel() {
 fn begin_end_command() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     // First command — no startCommand emitted
     ctx.begin_command(1);
     assert!(ctx.start_cmd_end_label.is_none());
@@ -588,9 +588,9 @@ fn resolved_targets_prepare_slot_and_stack_operands() {
 fn full_depth_text_indices_use_the_same_iterative_operand_emitter() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let source = include_str!("../../../tcl-compiler/tests/data/native_deep_array_source.tcl");
+    let source = include_str!("../../../tcl-unit/tests/data/native_deep_array_source.tcl");
     let operand = source.strip_prefix("set a(x) x; list ").unwrap();
-    let mut context = CodegenCtx::new(true, &[], &registry);
+    let mut context = CodegenCtx::new(true, &[], registry.facts());
     context.emit_value(operand, true);
     assert_eq!(
         context
@@ -619,7 +619,7 @@ fn a_folded_list_pushes_a_list_and_a_word_read_apart_stays_unfolded() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let pushed = |value: &str| {
-        let mut ctx = CodegenCtx::new(false, &[], &registry);
+        let mut ctx = CodegenCtx::new(false, &[], registry.facts());
         assert!(folds(&mut ctx, value), "{value}");
         ctx.instructions
             .iter()
@@ -634,11 +634,11 @@ fn a_folded_list_pushes_a_list_and_a_word_read_apart_stays_unfolded() {
         Some(tcl_registry::model::ingress::resolve_environment(name).analyser_profile())
     };
     let lrange = "[lrange {string range abc 0 end-2147483649} 0 end]";
-    let mut v86 = CodegenCtx::new(false, &[], &registry);
+    let mut v86 = CodegenCtx::new(false, &[], registry.facts());
     v86.dialect = profile("tcl8.6");
     assert!(!folds(&mut v86, lrange));
     assert!(folds(&mut v86, "[list string range abc 0 end-2147483649]"));
-    let mut v90 = CodegenCtx::new(false, &[], &registry);
+    let mut v90 = CodegenCtx::new(false, &[], registry.facts());
     v90.dialect = profile("tcl9.0");
     assert!(folds(&mut v90, lrange));
 }

@@ -21,7 +21,7 @@
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::ssa::*;
+use tcl_unit::ssa_source_view::*;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
@@ -41,18 +41,18 @@ fn source_read_selector_uses_original_occurrence_and_current_function_owner() {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
         config,
     );
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_logical_source(&input)
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_logical_source(&input)
         .expect("actual complete Logical source input");
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: context.commands().facts(),
             config,
             dialect: Some(profile),
             defer_top_level: false,
@@ -72,7 +72,7 @@ fn source_read_selector_uses_original_occurrence_and_current_function_owner() {
                     u32::try_from(offset).expect("fixture source offset fits u32"),
                     u32::try_from(offset).expect("fixture source offset fits u32") + 5,
                 ),
-                context.commands(),
+                context.commands().facts(),
             )
             .expect("actual original read has its own current source/SSA producer")
         })
@@ -97,13 +97,13 @@ fn source_read_selector_uses_original_occurrence_and_current_function_owner() {
         original_source_read_at_unit(
             &unit,
             tcl_lexer::Span::new(span.start() + 1, span.end()),
-            context.commands()
+            context.commands().facts()
         )
         .is_none()
     );
     let mut stale = unit.clone();
     stale.source.push(' ');
-    assert!(original_source_read_at_unit(&stale, span, context.commands()).is_none());
+    assert!(original_source_read_at_unit(&stale, span, context.commands().facts()).is_none());
     for formals in [false, true] {
         let mut changed = unit.clone();
         let procedure = changed
@@ -117,7 +117,7 @@ fn source_read_selector_uses_original_occurrence_and_current_function_owner() {
         } else {
             procedure.body_source = Some("return OTHER".into());
         }
-        assert!(original_source_read_at_unit(&changed, span, context.commands()).is_none());
+        assert!(original_source_read_at_unit(&changed, span, context.commands().facts()).is_none());
     }
     let mut missing = unit.clone();
     if let Some(function) = missing
@@ -129,5 +129,5 @@ fn source_read_selector_uses_original_occurrence_and_current_function_owner() {
     } else {
         panic!("actual original procedure function");
     }
-    assert!(original_source_read_at_unit(&missing, span, context.commands()).is_none());
+    assert!(original_source_read_at_unit(&missing, span, context.commands().facts()).is_none());
 }

@@ -18,11 +18,11 @@
 
 //! The command-table facts a source call establishes, read through the public
 //! analysis (`renamed_commands`, `command_aliases`), with the shipped surfaces
-//! installed. Moved from `tcl-compiler/src/alias.rs` (item 264a) and rewritten
+//! installed. Moved from `tcl-unit/src/alias.rs` (item 264a) and rewritten
 //! off the retired `command_table_transitions` bridge (item 499).
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 
 fn analyse(source: &str) -> AnalysisResult {
     crate::install_surfaces();
@@ -81,8 +81,8 @@ fn a_call_that_is_not_interp_alias_shaped_states_no_alias() {
     }
     // And a genuinely unknown head states nothing at all.
     let result = analyse("myTree {}\n");
-    assert!(renames(&result).is_empty());
-    assert!(alias_names(&result).is_empty());
+    assert_eq!(renames(&result), Vec::<(String, String)>::new());
+    assert_eq!(alias_names(&result), Vec::<String>::new());
 }
 
 #[test]

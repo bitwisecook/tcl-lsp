@@ -30,8 +30,8 @@
 
 use std::path::{Path, PathBuf};
 use std::time::Instant;
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::{AnalysisResult, Diagnostic};
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::types::{AnalysisResult, Diagnostic};
 use tcl_lexer::LexerConfig;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
@@ -281,9 +281,9 @@ fn e2_offset_invariance(files: &[PathBuf], dialect: &str) {
 /// E6/E7: `CompilationUnit` + interproc + optimiser costs (the lattice layer), and
 /// the redundant-build saving a shared `CompilationUnit` would recover.
 fn e6_e7_lattice_costs(root: &Path, dialect: &str) {
-    use tcl_compiler::compilation_unit::CompilationUnit;
-    use tcl_compiler::compiler_checks::run_all_checks;
-    use tcl_compiler::optimiser::optimise_with_dialect;
+    use tcl_diagnostics::compiler_checks::run_all_checks;
+    use tcl_optimiser::optimise_with_dialect;
+    use tcl_unit::compilation_unit::CompilationUnit;
     let practcl = root.join("tcllib-2.0/modules/practcl/practcl.tcl");
     let Ok(src) = std::fs::read_to_string(&practcl) else {
         return;
@@ -306,21 +306,21 @@ fn e6_e7_lattice_costs(root: &Path, dialect: &str) {
     let cfg = LexerConfig::for_dialect(dialect);
     let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
     let t_cu = time(&|| {
-        let _ = CompilationUnit::build_for_with_config(&src, &reg, false, cfg);
+        let _ = CompilationUnit::build_for_with_config(&src, reg.facts(), false, cfg);
     });
     let t_cu_ip = time(&|| {
-        let _ = CompilationUnit::build_for_with_config(&src, &reg, false, cfg)
-            .with_interprocedural(&reg, Some(profile));
+        let _ = CompilationUnit::build_for_with_config(&src, reg.facts(), false, cfg)
+            .with_interprocedural(reg.facts(), Some(profile));
     });
     let t_checks = time(&|| {
-        let cu = CompilationUnit::build_for_with_config(&src, &reg, false, cfg)
-            .with_interprocedural(&reg, Some(profile));
-        let _ = run_all_checks(&cu, &reg, Some(profile));
+        let cu = CompilationUnit::build_for_with_config(&src, reg.facts(), false, cfg)
+            .with_interprocedural(reg.facts(), Some(profile));
+        let _ = run_all_checks(&cu, reg.facts(), Some(profile));
     });
     let t_opt = time(&|| {
-        let _ = optimise_with_dialect(&src, &reg, Some(profile));
+        let _ = optimise_with_dialect(&src, reg.facts(), Some(profile));
     });
-    let nprocs = CompilationUnit::build_for_with_config(&src, &reg, false, cfg)
+    let nprocs = CompilationUnit::build_for_with_config(&src, reg.facts(), false, cfg)
         .procedures
         .len();
     println!("\n== E6 lattice costs (practcl, {nprocs} procs) ==");

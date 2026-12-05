@@ -33,7 +33,7 @@ fn evaluate_def_assign_expr_retains_numeric_precision_and_conversion() {
         .expect("the actual prepared expression computes 5");
     assert_ne!(
         analysis.evaluation.coercions,
-        [] as [tcl_compiler::tcl_expr_eval::NativeCoercionObligation; 0]
+        [] as [tcl_values::expr::NativeCoercionObligation; 0]
     );
     assert!(
         !unit

@@ -21,7 +21,7 @@
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::ssa::*;
+use tcl_unit::ssa_source_view::*;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
@@ -33,13 +33,10 @@ use tcl_registry::CommandRegistry; // p10-parent-use
 // p10-parent-use
 // p10-parent-use
 
-fn unit(
-    source: &str,
-    registry: &CommandRegistry,
-) -> tcl_compiler::compilation_unit::CompilationUnit {
-    tcl_compiler::compilation_unit::CompilationUnit::build_for_with_config(
+fn unit(source: &str, registry: &CommandRegistry) -> tcl_unit::compilation_unit::CompilationUnit {
+    tcl_unit::compilation_unit::CompilationUnit::build_for_with_config(
         source,
-        registry,
+        registry.facts(),
         false,
         tcl_lexer::LexerConfig::default(),
     )
@@ -59,7 +56,7 @@ fn authored_source_definitions_select_exact_represented_versions() {
                 u32::try_from(offset).expect("fixture source offset fits u32") + 4,
                 u32::try_from(offset).expect("fixture source offset fits u32") + 9,
             );
-            original_analysis_definition_at_unit(&original, span, &registry)
+            original_analysis_definition_at_unit(&original, span, registry.facts())
                 .expect("authentic represented Authored source definition")
         })
         .collect::<Vec<_>>();
@@ -75,12 +72,12 @@ fn authored_source_definitions_select_exact_represented_versions() {
         original_analysis_definition_at_unit(
             &original,
             tcl_lexer::Span::new(span.start() + 1, span.end()),
-            &registry,
+            registry.facts(),
         )
         .is_none()
     );
     let mut malformed = original.clone();
     malformed.top_level.source_config.strict_quoting =
         !malformed.top_level.source_config.strict_quoting;
-    assert!(original_analysis_definition_at_unit(&malformed, span, &registry).is_none());
+    assert!(original_analysis_definition_at_unit(&malformed, span, registry.facts()).is_none());
 }

@@ -1,6 +1,5 @@
 # TclOO, compared with tclsh 8.4.20 to 9.1.0 (8.4 and 8.5 have no TclOO, so
-# their answers are the errors those releases give). Each case is named
-# after the former tcl-vm unit test whose behaviour it observes.
+# their answers are the errors those releases give).
 
 ## original_abstract_bootstrap_surface
 list [info commands ::oo::abstract] [info commands ::oo::class] [info commands ::oo::configurable]
@@ -33,6 +32,51 @@ list [catch {namespace eval [info object namespace O] {my eval {return VALUE}}} 
 ## object_eval_concatenates_its_arguments
 oo::object create O
 list [catch {namespace eval [info object namespace O] {my eval return VALUE}} r] $r
+
+## object_my_retains_its_object_and_follows_rename
+oo::class create C {
+    method answer {} {return [self object]}
+    unexport answer
+    method invoke {command} {$command answer}
+}
+C create O
+C create P
+set ns [info object namespace O]
+set command ${ns}::my
+set r [list [namespace eval $ns {my answer}] [P invoke $command] [info commands ::my]]
+rename $command ::moved
+lappend r [::moved answer] [info commands $command]
+O destroy
+lappend r [info commands ::moved]
+
+## object_my_keeps_existing_namespaces_intact
+oo::object create First
+regexp {([0-9]+)$} [info object namespace First] -> epoch
+set reserved {}
+foreach offset {1 2 3} {
+    set ns ::oo::Obj[expr {$epoch + $offset}]
+    namespace eval $ns {proc my args {return EXISTING}}
+    lappend reserved $ns
+}
+oo::object create Second
+set ns [info object namespace Second]
+set r [list [expr {[lsearch -exact $reserved $ns] < 0}] [namespace eval $ns {my eval {set result NEW}}]]
+foreach ns $reserved {
+    lappend r [${ns}::my]
+}
+set r
+
+## class_method_inventory_honours_inherited_visibility
+oo::class create Parent {method inherited {} {}}
+oo::class create Child {superclass Parent; unexport inherited}
+set public [info class methods Child -all]
+set all [info class methods Child -all -private]
+oo::define Child export inherited
+list [lsearch -exact $public inherited] [expr {[lsearch -exact $all inherited] >= 0}] [info class methods Child -all]
+
+## unknown_definition_reports_command_word
+oo::class create C
+oo::define C {{unknown name}}
 
 ## variable_info_reports_declared_variables
 oo::class create C {variable PUBLIC}

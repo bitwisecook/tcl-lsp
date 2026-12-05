@@ -16,13 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+
 fn original_tokens(
     source: &str,
     body: &str,
     offset: usize,
 ) -> (
-    tcl_compiler::command_binding::SourceCommandBindings,
-    tcl_compiler::ir::CommandTokens,
+    tcl_binding::command_binding::SourceCommandBindings,
+    tcl_binding::command_binding::ir::CommandTokens,
 ) {
     original_tokens_in("tcl8.6", source, body, offset)
 }
@@ -33,8 +35,8 @@ fn original_tokens_in(
     body: &str,
     offset: usize,
 ) -> (
-    tcl_compiler::command_binding::SourceCommandBindings,
-    tcl_compiler::ir::CommandTokens,
+    tcl_binding::command_binding::SourceCommandBindings,
+    tcl_binding::command_binding::ir::CommandTokens,
 ) {
     original_tokens_in_image(
         profile,
@@ -50,8 +52,8 @@ fn original_tokens_in_image(
     body: &str,
     offset: usize,
 ) -> (
-    tcl_compiler::command_binding::SourceCommandBindings,
-    tcl_compiler::ir::CommandTokens,
+    tcl_binding::command_binding::SourceCommandBindings,
+    tcl_binding::command_binding::ir::CommandTokens,
 ) {
     let dialect = tcl_native_model::InvocationDialect::of_point(
         tcl_dialect::model::DialectPoint::of_dialect_name(Some(profile)).unwrap(),
@@ -72,24 +74,23 @@ fn original_tokens_in_image_with_config(
     offset: usize,
     config: tcl_lexer::LexerConfig,
 ) -> (
-    tcl_compiler::command_binding::SourceCommandBindings,
-    tcl_compiler::ir::CommandTokens,
+    tcl_binding::command_binding::SourceCommandBindings,
+    tcl_binding::command_binding::ir::CommandTokens,
 ) {
     let registry = tcl_registry::model::ingress::static_context_for(profile).commands();
     let dialect = tcl_native_model::InvocationDialect::of_point(
         tcl_dialect::model::DialectPoint::of_dialect_name(Some(profile)).unwrap(),
     );
     let bindings =
-        tcl_compiler::command_binding::SourceCommandBindings::analyse_image_in_frame_with_options(
+        tcl_binding::command_binding::SourceCommandBindings::analyse_image_in_frame_with_options(
             image,
             &tcl_names::variable::VariableExecutionFrame::Global,
             config,
-            registry,
-            tcl_compiler::command_binding::SourceAnalysisOptions {
+            registry.facts(),
+            tcl_binding::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(dialect),
-                native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(
-                ),
-                ..tcl_compiler::command_binding::SourceAnalysisOptions::default()
+                native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
+                ..tcl_binding::command_binding::SourceAnalysisOptions::default()
             },
         )
         .unwrap();
@@ -99,8 +100,11 @@ fn original_tokens_in_image_with_config(
         config,
     )
     .remove(0);
-    let mut tokens =
-        tcl_compiler::ir::CommandTokens::from_segmented(&image.source_map(), config, &segment);
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
+        &image.source_map(),
+        config,
+        &segment,
+    );
     bindings.stamp_original_tokens(&mut tokens);
     (bindings, tokens)
 }
@@ -115,7 +119,7 @@ fn original_variable_cursor_at_body_end_keeps_occurrence_membership_half_open() 
         "proc first {argument} {set local 1; global shared; upvar #0 shared link; puts $}\n",
         "proc second {argument} {set foreign 1; puts $}\n",
     );
-    let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let mut analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let image = tcl_lexer::SourceImage::document(source);
     let config = analysis.body_lexer_config.unwrap();
     analysis.global_scope.variables.clear();
@@ -159,7 +163,7 @@ fn repeated_declarations_keep_original_compilers_separate_from_body_allocations(
     let body = "expr {$n + 1}";
     let source = "foreach generation {A B} {proc p {n} {expr {$n + 1}}}; p 1; p 2";
     let (_, tokens) = original_tokens(source, body, source.find(body).unwrap());
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     let original = binding
         .admitted_inline_invocation()
         .expect("unchanged original expression compiler registration");
@@ -188,7 +192,7 @@ fn replaced_declaration_handler_withdraws_original_layout_advice() {
     let body = "expr {$n + 1}";
     let source = "proc expr args {return CUSTOM}; proc p {n} {expr {$n + 1}}; p 1; p 2";
     let (_, tokens) = original_tokens(source, body, source.find(body).unwrap());
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     let replacement = binding
         .proved_execution_target()
         .expect("known replacement procedure");
@@ -209,15 +213,9 @@ fn declaration_read_occurrences_keep_missing_reads_without_physical_ssa() {
     // installed alias, entered variable frame or successful read.
     let source = "proc p {} {namespace upvar ::ns a alias; return $missing}";
     let (_, tokens) = original_tokens(source, "return $missing", source.find("return").unwrap());
-    assert!(
-        tokens
-            .source_binding
-            .as_ref()
-            .unwrap()
-            .execution_is_unknown()
-    );
+    assert!(tokens.source_binding().unwrap().execution_is_unknown());
     let mut changed = tokens.clone();
-    changed.variable_accesses[0].original_spelling = "$different".to_owned();
+    changed.facts.variable_accesses[0].original_spelling = "$different".to_owned();
     for source in [
         "proc p {missing} {return $missing}",
         "proc p {} {global missing; return $missing}",
@@ -251,8 +249,10 @@ fn conditional_index_layout_keeps_native_compiler_capture_independent() {
         );
         let registry = tcl_registry::model::ingress::static_context_for(profile).commands();
         assert_eq!(
-            tcl_compiler::registry_invocation::normal_representation_invocation(
-                registry, None, &tokens
+            tcl_binding::registry_invocation::normal_representation_invocation(
+                registry.facts(),
+                None,
+                &tokens
             )
             .is_some(),
             normal,
@@ -269,11 +269,11 @@ fn declaration_layout_keeps_its_original_table_without_a_compiler_visit() {
     let source = "proc p {mode} {switch -- $mode {a {puts A} default {puts D}}}";
     let body = "switch -- $mode {a {puts A} default {puts D}}";
     let (_bindings, tokens) = original_tokens(source, body, source.find("switch").unwrap());
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert!(!binding.execution_is_unknown());
     assert_eq!(
         binding.runtime_reachability(),
-        tcl_compiler::command_binding::SourceRuntimeReachability::Reached
+        tcl_binding::command_binding::SourceRuntimeReachability::Reached
     );
     assert_eq!(
         binding
@@ -282,7 +282,8 @@ fn declaration_layout_keeps_its_original_table_without_a_compiler_visit() {
         Some("::switch")
     );
     let mut changed = tokens.clone();
-    changed.synthetic = Some(tcl_compiler::ir::SyntheticMarker::IterationBindings(None));
+    changed.synthetic =
+        Some(tcl_binding::command_binding::ir::SyntheticMarker::IterationBindings(None));
     let source = "proc switch args {}; proc p {mode} {switch -- $mode {a {puts A}}}";
     let (_bindings, _tokens) = original_tokens(
         source,

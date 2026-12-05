@@ -16,17 +16,18 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/value_transfer/original_diagnostic_values.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/value_transfer/original_diagnostic_values.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::Statement;
-use tcl_compiler::analyser::ResolvedAnalysisInput;
-use tcl_compiler::analyses::LatticeValue;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compilation_unit::UnitBuildOptions;
-use tcl_compiler::value_transfer::*;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 use tcl_lexer::LexerConfig;
+use tcl_model::input::ResolvedAnalysisInput;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::UnitBuildOptions;
+use tcl_unit::value_queries::*;
+use tcl_values::lattice::LatticeValue;
 
 fn input(context: Arc<tcl_registry::model::ContextRegistry>) -> ResolvedAnalysisInput {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
@@ -42,7 +43,7 @@ fn unit(source: &str, input: &ResolvedAnalysisInput) -> CompilationUnit {
     CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry: input.borrowed_context_registry().commands(),
+            registry: input.borrowed_context_registry().commands().facts(),
             defer_top_level: false,
             config: input.lexer_config(),
             dialect: Some(input.unit_profile()),
@@ -97,7 +98,7 @@ fn original_logical_diagnostic_contents_keep_executable_values_independent() {
     let values = OriginalDiagnosticValues::for_module_function(
         &unit.ir_module,
         function,
-        context.commands(),
+        context.commands().facts(),
     )
     .expect("actual Logical diagnostic projection");
     let symbol = function.ssa.var_symbol("p").unwrap();
@@ -107,7 +108,7 @@ fn original_logical_diagnostic_contents_keep_executable_values_independent() {
         Some(&LatticeValue::Overdefined)
     );
     assert!(
-        tcl_compiler::value_transfer::proven_word_value(
+        tcl_unit::value_queries::proven_word_value(
             function,
             statement,
             word,
@@ -173,7 +174,7 @@ fn original_logical_diagnostic_contents_preserve_aliases_literal_names_and_read_
         let values = OriginalDiagnosticValues::for_module_function(
             &unit.ir_module,
             function,
-            context.commands(),
+            context.commands().facts(),
         )
         .unwrap();
         assert_eq!(
@@ -194,7 +195,7 @@ fn original_logical_diagnostic_contents_preserve_aliases_literal_names_and_read_
         let values = OriginalDiagnosticValues::for_module_function(
             &unit.ir_module,
             function,
-            context.commands(),
+            context.commands().facts(),
         )
         .unwrap();
         assert!(values.word_contents(statement, word).is_none(), "{source}");

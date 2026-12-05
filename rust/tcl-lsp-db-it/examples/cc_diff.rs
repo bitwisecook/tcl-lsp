@@ -43,7 +43,7 @@ fn main() {
     let cfg = AnalyserConfig::new(
         &db,
         Vec::new(),
-        tcl_compiler::analyser::NonAsciiMode::Default,
+        tcl_diagnostics::analyser::NonAsciiMode::Default,
         Vec::new(),
         None,
         None,
@@ -53,9 +53,10 @@ fn main() {
     );
     let memo = compiler_check_diagnostics(&db, file, cfg);
     let reg = db.registry(&dialect);
-    let fresh = compiler_check_diagnostics_uncached(&src, reg, &dialect, None, None);
+    let fresh = compiler_check_diagnostics_uncached(&src, reg.facts(), &dialect, None, None);
 
-    let ck = |d: &tcl_compiler::compiler_checks::Diagnostic| (d.span.start(), d.span.end(), d.code);
+    let ck =
+        |d: &tcl_diagnostics::compiler_checks::Diagnostic| (d.span.start(), d.span.end(), d.code);
     let ms: BTreeSet<_> = memo.checks.iter().map(ck).collect();
     let fs: BTreeSet<_> = fresh.checks.iter().map(ck).collect();
     println!(
@@ -70,7 +71,7 @@ fn main() {
         println!("  fresh-only {k:?}");
     }
 
-    let ok = |o: &tcl_compiler::optimiser::Optimisation| (o.span.start(), o.span.end(), o.code);
+    let ok = |o: &tcl_optimiser::Optimisation| (o.span.start(), o.span.end(), o.code);
     let mo: BTreeSet<_> = memo.optimisations.iter().map(ok).collect();
     let fo: BTreeSet<_> = fresh.optimisations.iter().map(ok).collect();
     println!(

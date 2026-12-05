@@ -16,7 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Logical call lenses and the call hierarchy: the publication stamp a session keeps, and the prepare, walk and resolve answers.
+//! Logical call lenses and call hierarchy scheduling, inventory and host publication.
+
+use tcl_lsp_navigation::logical_calls::{LogicalCallProjection, project_logical_call_advice};
+use tcl_lsp_session::db_state::DatabaseRevision;
 
 use super::super::{Backend, DocumentPathAdmission, DocumentSourceResult};
 use super::{
@@ -25,7 +28,7 @@ use super::{
 };
 use std::ops::ControlFlow;
 use std::sync::Arc;
-use tcl_compiler::analyser::ResolvedAnalysisInput;
+use tcl_model::input::ResolvedAnalysisInput;
 use tower_lsp_server::ls_types::{Location, Position, Range, Uri};
 
 // Actual host stamps are kept session-side, beside the CALL receipt in the
@@ -46,7 +49,7 @@ pub(super) struct LogicalCallDocumentStamp {
     pub(super) config: tcl_lsp_db::AnalyserConfig,
     pub(super) input: Arc<ResolvedAnalysisInput>,
     pub(super) admission: Arc<DocumentPathAdmission>,
-    pub(super) database_revision: salsa::Revision,
+    pub(super) database_revision: DatabaseRevision,
     pub(super) open_revision: Option<u64>,
     pub(super) uri_generation: u64,
     document_revision: u64,
@@ -56,7 +59,7 @@ pub(super) struct LogicalCallDocumentStamp {
     pub(super) dialect_resolution_generation: u64,
     pub(super) resolved_dialect_generation: u64,
     index_revision: u64,
-    index_context: tcl_lsp_core::workspace_index::WorkspaceDiagnosticSourceContext,
+    index_context: tcl_ide_workspace::workspace_index::WorkspaceDiagnosticSourceContext,
 }
 
 impl std::fmt::Debug for LogicalCallDocumentStamp {
@@ -86,7 +89,7 @@ impl std::fmt::Debug for LogicalCallPublicationStamp {
 impl LogicalCallPublicationStamp {
     pub(super) fn capture(
         documents: &[OriginalReadonlyReferenceDocument],
-        workspace: &tcl_lsp_core::workspace_index::WorkspaceIndex,
+        workspace: &tcl_ide_workspace::workspace_index::WorkspaceIndex,
         inputs_epoch: u64,
         factory_generation: u64,
     ) -> Option<Self> {
@@ -95,7 +98,7 @@ impl LogicalCallPublicationStamp {
             .map(|document| {
                 let index_context = workspace.diagnostic_source_context(document.uri.as_str())?;
                 let expected =
-                    tcl_lsp_core::workspace_index::WorkspaceDiagnosticSourceContext::for_analysis(
+                    tcl_ide_workspace::workspace_index::WorkspaceDiagnosticSourceContext::for_analysis(
                         &document.analysis,
                     )?;
                 if index_context != &expected {
@@ -138,44 +141,19 @@ impl LogicalCallPublicationStamp {
     }
 }
 
-pub(super) struct LogicalCallProjection {
-    pub(super) items: Vec<tower_lsp_server::ls_types::CallHierarchyItem>,
-    pub(super) edges: Vec<(tower_lsp_server::ls_types::CallHierarchyItem, Vec<Range>)>,
-}
-
 pub(super) fn logical_call_inventory(
     documents: &[OriginalReadonlyReferenceDocument],
-) -> Vec<tcl_lsp_core::original_declaration::OriginalDeclarationDocument<'_>> {
+) -> Vec<tcl_ide_names::declarations::OriginalDeclarationDocument<'_>> {
     documents
         .iter()
         .map(
-            |document| tcl_lsp_core::original_declaration::OriginalDeclarationDocument {
+            |document| tcl_ide_names::declarations::OriginalDeclarationDocument {
                 uri: document.uri.as_str(),
                 source: &document.source,
                 analysis: &document.analysis,
             },
         )
         .collect()
-}
-
-fn lift_logical_call_item(
-    selected: &tcl_lsp_core::call_hierarchy::LogicalCallHierarchyItem,
-    registry: &mut tcl_lsp_core::original_declaration::OriginalDeclarationRegistry,
-    publication: &tcl_lsp_core::original_declaration::LogicalCallHostPublication,
-) -> Option<tower_lsp_server::ls_types::CallHierarchyItem> {
-    let identity = selected.identity();
-    let handle = registry.issue_logical_call(identity.clone(), publication.clone())?;
-    let item = selected.presentation();
-    Some(tower_lsp_server::ls_types::CallHierarchyItem {
-        name: item.name.clone(),
-        kind: tower_lsp_server::ls_types::SymbolKind::FUNCTION,
-        tags: None,
-        detail: item.detail.clone(),
-        uri: identity.uri().parse().ok()?,
-        range: super::super::lift_lsp_range(item.range),
-        selection_range: super::super::lift_lsp_range(item.selection_range),
-        data: Some(serde_json::json!({ "logicalCallHierarchy": handle })),
-    })
 }
 
 impl Backend {
@@ -212,19 +190,19 @@ impl Backend {
         selected: &Uri,
     ) -> DocumentSourceResult<ControlFlow<Option<Vec<tower_lsp_server::ls_types::CodeLens>>>> {
         let epoch = self.diag_inputs_epoch();
-        let generation = *self.class_factory_generation.read().await;
+        let generation = *self.session.workspace.class_factory_generation.read().await;
         let Some(documents) = self.logical_call_documents(selected).await? else {
             return Ok(ControlFlow::Break(None));
         };
         let Some(stamp) = LogicalCallPublicationStamp::capture(
             &documents,
-            &*self.workspace_index.read().await,
+            &*self.session.workspace.workspace_index.read().await,
             epoch,
             generation,
         ) else {
             return Ok(ControlFlow::Break(None));
         };
-        let Some(lenses) = tcl_lsp_core::code_lens::logical_source_lenses(
+        let Some(lenses) = tcl_ide_nav::code_lens::logical_source_lenses(
             selected.as_str(),
             &logical_call_inventory(&documents),
         ) else {
@@ -232,12 +210,12 @@ impl Backend {
         };
         let mut registry = self.original_declaration_registry.lock().await;
         Ok(self.readonly_documents_transaction(&documents, epoch, generation, || {
-            let workspace = self.workspace_index.try_read().ok()?;
+            let workspace = self.session.workspace.workspace_index.try_read().ok()?;
             if LogicalCallPublicationStamp::capture(&documents, &workspace, epoch, generation).as_ref() != Some(&stamp) {
                 return None;
             }
             let inventory = logical_call_inventory(&documents);
-            let publication = tcl_lsp_core::original_declaration::LogicalCallHostPublication::retain(stamp.clone());
+            let publication = tcl_ide_model::publication::LogicalCallHostPublication::retain(stamp.clone());
             lenses.iter().map(|lens| {
                 lens.identity().is_current_in(&inventory).then_some(())?;
                 let handle = registry.issue_logical_lens(lens.identity().clone(), publication.clone())?;
@@ -252,7 +230,7 @@ impl Backend {
     pub(in super::super) async fn readonly_logical_lens_resolve(
         &self,
         selected: &Uri,
-        handle: tcl_lsp_core::original_declaration::OriginalDeclarationHandle,
+        handle: tcl_ide_nav::declaration_registry::OriginalDeclarationHandle,
     ) -> DocumentSourceResult<Option<tower_lsp_server::ls_types::CodeLens>> {
         retry_readonly_attempt(None, move || {
             self.readonly_logical_lens_resolve_attempt(selected, handle)
@@ -263,23 +241,23 @@ impl Backend {
     async fn readonly_logical_lens_resolve_attempt(
         &self,
         selected: &Uri,
-        handle: tcl_lsp_core::original_declaration::OriginalDeclarationHandle,
+        handle: tcl_ide_nav::declaration_registry::OriginalDeclarationHandle,
     ) -> DocumentSourceResult<ControlFlow<Option<tower_lsp_server::ls_types::CodeLens>>> {
         let epoch = self.diag_inputs_epoch();
-        let generation = *self.class_factory_generation.read().await;
+        let generation = *self.session.workspace.class_factory_generation.read().await;
         let Some(documents) = self.logical_call_documents(selected).await? else {
             return Ok(ControlFlow::Break(None));
         };
         let Some(stamp) = LogicalCallPublicationStamp::capture(
             &documents,
-            &*self.workspace_index.read().await,
+            &*self.session.workspace.workspace_index.read().await,
             epoch,
             generation,
         ) else {
             return Ok(ControlFlow::Break(None));
         };
         let publication =
-            tcl_lsp_core::original_declaration::LogicalCallHostPublication::retain(stamp.clone());
+            tcl_ide_model::publication::LogicalCallHostPublication::retain(stamp.clone());
         let Some(identity) = self
             .original_declaration_registry
             .lock()
@@ -296,12 +274,10 @@ impl Backend {
         let uri = selected.clone();
         let (documents, selection, report) = crate::rt::spawn_blocking(move || {
             let inventory = logical_call_inventory(&documents);
-            let selection =
-                tcl_lsp_core::code_lens::logical_source_lenses(uri.as_str(), &inventory).and_then(
-                    |lenses| lenses.into_iter().find(|lens| lens.identity() == &identity),
-                );
+            let selection = tcl_ide_nav::code_lens::logical_source_lenses(uri.as_str(), &inventory)
+                .and_then(|lenses| lenses.into_iter().find(|lens| lens.identity() == &identity));
             let report =
-                tcl_lsp_core::code_lens::logical_lens_reference_advice(&identity, &inventory);
+                tcl_ide_nav::code_lens::logical_lens_reference_advice(&identity, &inventory);
             (documents, selection, report)
         })
         .await
@@ -313,7 +289,7 @@ impl Backend {
         };
         Ok(self
             .readonly_documents_transaction(&documents, epoch, generation, || {
-                let workspace = self.workspace_index.try_read().ok()?;
+                let workspace = self.session.workspace.workspace_index.try_read().ok()?;
                 if LogicalCallPublicationStamp::capture(&documents, &workspace, epoch, generation)
                     .as_ref()
                     != Some(&stamp)
@@ -371,14 +347,14 @@ impl Backend {
     ) -> DocumentSourceResult<ControlFlow<Option<Vec<tower_lsp_server::ls_types::CallHierarchyItem>>>>
     {
         let epoch = self.diag_inputs_epoch();
-        let generation = *self.class_factory_generation.read().await;
+        let generation = *self.session.workspace.class_factory_generation.read().await;
         let Some(retained) = self.logical_call_documents(selected).await? else {
             return Ok(ControlFlow::Break(None));
         };
         let uri = selected.clone();
         let Some(stamp) = LogicalCallPublicationStamp::capture(
             &retained,
-            &*self.workspace_index.read().await,
+            &*self.session.workspace.workspace_index.read().await,
             epoch,
             generation,
         ) else {
@@ -386,7 +362,7 @@ impl Backend {
         };
         let (retained, advice) = crate::rt::spawn_blocking(move || {
             let inventory = logical_call_inventory(&retained);
-            let advice = tcl_lsp_core::call_hierarchy::prepare_logical_from_inventory(
+            let advice = tcl_ide_nav::call_hierarchy::prepare_logical_from_inventory(
                 uri.as_str(),
                 position.line,
                 position.character,
@@ -437,20 +413,20 @@ impl Backend {
             return Ok(ControlFlow::Break(None));
         };
         let epoch = self.diag_inputs_epoch();
-        let generation = *self.class_factory_generation.read().await;
+        let generation = *self.session.workspace.class_factory_generation.read().await;
         let Some(retained) = self.logical_call_documents(&item.uri).await? else {
             return Ok(ControlFlow::Break(None));
         };
         let Some(stamp) = LogicalCallPublicationStamp::capture(
             &retained,
-            &*self.workspace_index.read().await,
+            &*self.session.workspace.workspace_index.read().await,
             epoch,
             generation,
         ) else {
             return Ok(ControlFlow::Break(None));
         };
         let publication =
-            tcl_lsp_core::original_declaration::LogicalCallHostPublication::retain(stamp.clone());
+            tcl_ide_model::publication::LogicalCallHostPublication::retain(stamp.clone());
         let Some(identity) = self
             .original_declaration_registry
             .lock()
@@ -467,9 +443,9 @@ impl Backend {
         let (retained, advice) = crate::rt::spawn_blocking(move || {
             let inventory = logical_call_inventory(&retained);
             let advice = if incoming {
-                tcl_lsp_core::call_hierarchy::logical_incoming_from_inventory(&identity, &inventory)
+                tcl_ide_nav::call_hierarchy::logical_incoming_from_inventory(&identity, &inventory)
             } else {
-                tcl_lsp_core::call_hierarchy::logical_outgoing_from_inventory(&identity, &inventory)
+                tcl_ide_nav::call_hierarchy::logical_outgoing_from_inventory(&identity, &inventory)
             };
             (retained, advice)
         })
@@ -490,7 +466,7 @@ impl Backend {
     pub(super) async fn finish_logical_call_advice(
         &self,
         documents: &[OriginalReadonlyReferenceDocument],
-        advice: &tcl_lsp_core::call_hierarchy::LogicalCallAdvice,
+        advice: &tcl_ide_nav::call_hierarchy::LogicalCallAdvice,
         stamp: &LogicalCallPublicationStamp,
     ) -> DocumentSourceResult<ReadonlyTransaction<LogicalCallProjection>> {
         let mut registry = self.original_declaration_registry.lock().await;
@@ -502,7 +478,7 @@ impl Backend {
                 // Nonblocking acquisition inside the existing final lease preserves
                 // its lock ordering and holds the actual indexed revision through
                 // issuance. Missing/busy index is unavailable, never fresh by bytes.
-                let workspace = self.workspace_index.try_read().ok()?;
+                let workspace = self.session.workspace.workspace_index.try_read().ok()?;
                 if LogicalCallPublicationStamp::capture(
                     documents,
                     &workspace,
@@ -515,35 +491,13 @@ impl Backend {
                     return None;
                 }
                 let publication =
-                    tcl_lsp_core::original_declaration::LogicalCallHostPublication::retain(
-                        stamp.clone(),
-                    );
-                if !advice.is_current(&logical_call_inventory(documents)) {
-                    return None;
-                }
-                // Retain typed debt and every independent original source receipt
-                // through this lease. Standard LSP lists project possible positives;
-                // neither an empty list nor an item grants call-graph absence.
-                let items = advice
-                    .possible_source_items()
-                    .iter()
-                    .map(|item| lift_logical_call_item(item, &mut registry, &publication))
-                    .collect::<Option<Vec<_>>>()?;
-                let edges = advice
-                    .possible_source_edges()
-                    .iter()
-                    .map(|edge| {
-                        Some((
-                            lift_logical_call_item(edge.item(), &mut registry, &publication)?,
-                            edge.possible_source_ranges()
-                                .iter()
-                                .copied()
-                                .map(super::super::lift_lsp_range)
-                                .collect(),
-                        ))
-                    })
-                    .collect::<Option<Vec<_>>>()?;
-                Some(LogicalCallProjection { items, edges })
+                    tcl_ide_model::publication::LogicalCallHostPublication::retain(stamp.clone());
+                project_logical_call_advice(
+                    advice,
+                    &logical_call_inventory(documents),
+                    &mut registry,
+                    &publication,
+                )
             },
         )
         .await

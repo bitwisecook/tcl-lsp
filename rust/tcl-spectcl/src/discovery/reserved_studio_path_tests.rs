@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_lsp_core::vfs::MemoryStore;
+use tcl_source_store::MemoryStore;
 
 #[test]
 fn malformed_reserved_path_cannot_fall_through_as_workspace_metadata() {
@@ -44,8 +44,12 @@ fn malformed_reserved_path_cannot_fall_through_as_workspace_metadata() {
 #[cfg(unix)]
 #[test]
 fn native_symlink_workspace_quarantines_canonical_retired_studio_files() {
-    let nonce = tcl_lsp_core::wire_session::EditorWireSession::allocate().unwrap();
-    let root = std::env::temp_dir().join(format!("tcl-studio-quarantine-{nonce:?}"));
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let pid = std::process::id();
+    let root = std::env::temp_dir().join(format!("tcl-studio-quarantine-{pid}-{stamp}"));
     let real = root.join("real");
     let linked = root.join("linked");
     let reserved = real.join(WORKSPACE_PACK_DIR).join(STUDIO_OVERRIDE_DIR);

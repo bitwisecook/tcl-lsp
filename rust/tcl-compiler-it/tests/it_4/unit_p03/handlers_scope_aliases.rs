@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/handlers/tests/scope_aliases.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/handlers/tests/scope_aliases.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::*;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::types::*;
 use tcl_lexer::Span;
 use tcl_lexer::Token;
 use tcl_lexer::TokenType;
@@ -176,7 +176,7 @@ fn variable_global_upvar_skip_dynamic_names() {
     // A `variable` / `global` / `upvar` / `namespace upvar` whose name word
     // is computed (`$dyn` / `[f]`) is not a static declaration — the literal
     // substitution text must not be recorded as a variable.
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
             "namespace eval ns {\n    variable $dyn\n    variable realvar 1\n}\nproc p {} {\n    global $g\n    upvar 1 other $loc\n}\n",
             "tcl8.6",
@@ -328,7 +328,7 @@ fn proc_alias_link(src: &str, local: &str) -> Option<String> {
     a.global_scope
         .children
         .iter()
-        .find(|scope| scope.kind == tcl_compiler::analyser::types::ScopeKind::Proc)
+        .find(|scope| scope.kind == tcl_model::scope::ScopeKind::Proc)
         .and_then(|scope| scope.variables.get(local))
         .and_then(|v| v.link_target.clone())
 }

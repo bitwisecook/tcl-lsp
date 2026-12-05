@@ -48,7 +48,7 @@ fn o100_constant_propagation() {
     let registry = static_context_for(TCL).commands();
     let (reassign, _) = optimise_source_multipass(
         "set a 1\nset a 2\nset b [expr {$a + 1}]",
-        registry,
+        registry.facts(),
         Some(tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile()),
         10,
     );

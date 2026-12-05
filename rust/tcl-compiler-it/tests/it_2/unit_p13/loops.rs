@@ -16,20 +16,20 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/loops.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/loops.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::interprocedural::test_body_identity::{fixture_id, fixture_id_if_present};
-use tcl_compiler::loops::*;
+use tcl_lowering::loops::*;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::interprocedural::test_body_identity::{fixture_id, fixture_id_if_present};
 
 // The loop snippets below are real Tcl loops verified against tclsh8.6/9.0
 // (iteration counts: for→3, while→3, foreach→3, continue→4, nested 2×2→4);
 // the natural-loop forest is the compiler's CFG-derived view of them.
 fn forest_for(src: &str, qname: &str) -> LoopForest {
     let registry = static_context_for("tcl8.6").commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let fu = if qname == "::top" {
         &cu.top_level
     } else {
@@ -62,7 +62,7 @@ fn dominates_walks_the_idom_chain() {
     let registry = static_context_for("tcl8.6").commands();
     let cu = CompilationUnit::build_for(
         "proc f {} { for {set i 0} {$i < 3} {incr i} { puts $i } }",
-        registry,
+        registry.facts(),
         false,
     );
     let fu = fixture_id_if_present(&cu.procedures, "::f")

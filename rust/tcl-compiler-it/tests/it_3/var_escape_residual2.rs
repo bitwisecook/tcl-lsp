@@ -67,16 +67,16 @@
 
 use std::collections::HashMap;
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::lowering::lower_to_ir;
-use tcl_compiler::ssa::Version;
-use tcl_compiler::var_escape::cfg_propagation::state::CfgEscapeResult;
-use tcl_compiler::var_escape::{
+use tcl_lowering::lowering::lower_to_ir;
+use tcl_lowering::ssa::Version;
+use tcl_registry::CommandRegistry;
+use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::var_escape::cfg_propagation::state::CfgEscapeResult;
+use tcl_unit::var_escape::{
     BarrierKind, EscapeReasonKind, EscapeTag, ProcEscapeSummary, TOP_LEVEL_QNAME,
     analyse_cfg_function, analyse_var_escape, analyse_var_escape_cu,
 };
-use tcl_registry::CommandRegistry;
-use tcl_registry::model::ingress::static_context_for;
 
 // Shared helpers.
 
@@ -88,7 +88,7 @@ fn registry() -> &'static CommandRegistry {
 
 enum EscapeSource {
     Unit(Box<CompilationUnit>),
-    Ir(Box<tcl_compiler::Module>),
+    Ir(Box<tcl_binding::command_binding::ir::Module>),
 }
 
 /// Flow-sensitive CFG/SSA escape summaries (codegen's frame-analysis path),
@@ -99,7 +99,7 @@ struct EscapeSummaries {
 }
 
 impl EscapeSummaries {
-    fn module(&self) -> &tcl_compiler::Module {
+    fn module(&self) -> &tcl_binding::command_binding::ir::Module {
         match &self.source {
             EscapeSource::Unit(unit) => &unit.ir_module,
             EscapeSource::Ir(module) => module,
@@ -108,7 +108,7 @@ impl EscapeSummaries {
 
     fn fixture_body(&self, label: &str) -> tcl_core_types::BodyFrameId {
         let module = self.module();
-        if label == tcl_compiler::var_escape::TOP_LEVEL_QNAME {
+        if label == tcl_unit::var_escape::TOP_LEVEL_QNAME {
             return tcl_core_types::BodyFrameId::Top(module.procedure_ids.module_id());
         }
         if std::env::var_os("TCL_LSP_TRACE_VAR_ESCAPE_BODY_OWNERS").is_some() {
@@ -148,8 +148,8 @@ impl EscapeSummaries {
         if matches!(&self.source, EscapeSource::Unit(_)) {
             assert!(matches!(
                 body.body_kind,
-                tcl_compiler::ir::ProcedureBodyKind::Named
-                    | tcl_compiler::ir::ProcedureBodyKind::OriginalDeclaration
+                tcl_binding::command_binding::ir::ProcedureBodyKind::Named
+                    | tcl_binding::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
             ));
         }
         tcl_core_types::BodyFrameId::Body(*id)
@@ -157,7 +157,7 @@ impl EscapeSummaries {
 }
 
 fn escape_cu(src: &str) -> EscapeSummaries {
-    let cu = CompilationUnit::build_for(src, registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let by_body = analyse_var_escape_cu(&cu, true);
     EscapeSummaries {
         source: EscapeSource::Unit(Box::new(cu)),
@@ -167,7 +167,7 @@ fn escape_cu(src: &str) -> EscapeSummaries {
 
 /// CFG/SSA summaries with the interprocedural pass *off* — raw per-proc result.
 fn escape_cu_raw(src: &str) -> EscapeSummaries {
-    let cu = CompilationUnit::build_for(src, registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     let by_body = analyse_var_escape_cu(&cu, false);
     EscapeSummaries {
         source: EscapeSource::Unit(Box::new(cu)),
@@ -177,7 +177,7 @@ fn escape_cu_raw(src: &str) -> EscapeSummaries {
 
 /// IR-walk escape summaries (the inliner's path), interprocedural on.
 fn escape_ir(src: &str) -> EscapeSummaries {
-    let module = lower_to_ir(src, registry());
+    let module = lower_to_ir(src, registry().facts());
     let by_body = analyse_var_escape(&module, true);
     EscapeSummaries {
         source: EscapeSource::Ir(Box::new(module)),
@@ -189,7 +189,7 @@ fn escape_ir(src: &str) -> EscapeSummaries {
 /// return the raw [`CfgEscapeResult`] (the per-`(name, version)` map before it is
 /// collapsed into a `ProcEscapeSummary`).
 fn cfg_result(src: &str) -> CfgEscapeResult {
-    let cu = CompilationUnit::build_for(src, registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     analyse_cfg_function(
         &cu.top_level.cfg,
         &cu.top_level.ssa,

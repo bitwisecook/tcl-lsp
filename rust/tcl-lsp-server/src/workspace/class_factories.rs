@@ -18,14 +18,20 @@
 
 //! The workspace class-factory oracle and its fixpoint publication.
 
+use tcl_lsp_session::db_state::DatabaseRevision;
+
 use std::collections::HashSet;
 use std::str::FromStr;
 use std::sync::Arc;
+use tcl_lsp_session::analyser_inputs::configured_analyser_from_db_config;
+use tcl_lsp_session::factory_sources::CLASS_FACTORY_SYNC_ROUNDS;
+use tcl_lsp_session::tracked_locks::cancellable_catch;
+use tcl_lsp_session::workspace_evidence::replace_workspace_class_factories;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_lsp_workspace::workspace_scan_trace;
 use tower_lsp_server::ls_types::Uri;
 
-use crate::Backend;
 use crate::configuration::longest_folder_match;
 use crate::diagnostics::reschedule_peers;
 
@@ -42,7 +48,7 @@ pub(in super::super) async fn reindex_unopened_factory_consumers(
     }
     let keys: HashSet<&str> = affected_factory_names
         .iter()
-        .map(|k| tcl_compiler::naming::unroot_rooted_key(k).unwrap_or(k))
+        .map(|k| tcl_syntax::naming::unroot_rooted_key(k).unwrap_or(k))
         .collect();
     let candidates = handles
         .workspace_index
@@ -66,7 +72,8 @@ pub(in super::super) async fn reindex_unopened_factory_consumers(
     let (oracle, work) = {
         let db = handles.db.lock().await;
         let files = handles.db_files.lock().await;
-        let oracle = Backend::published_class_factories(&db, &files);
+        let oracle =
+            tcl_lsp_session::source_inputs::published_class_factories(&db, files.values().copied());
         let work = candidates
             .into_iter()
             .filter_map(|uri| {
@@ -82,7 +89,7 @@ pub(in super::super) async fn reindex_unopened_factory_consumers(
                     uri,
                     file,
                     config,
-                    Backend::configured_analyser_from_db_config(config, &*db),
+                    configured_analyser_from_db_config(config, &*db),
                 ))
             })
             .collect::<Vec<_>>();
@@ -98,17 +105,19 @@ pub(in super::super) async fn reindex_unopened_factory_consumers(
     let rows = crate::rt::spawn_blocking(move || {
         // Each analyser and partial row vector belongs to this worker and is
         // discarded on cancellation; no index publication occurs in the catch.
-        salsa::Cancelled::catch(std::panic::AssertUnwindSafe(|| {
+        cancellable_catch(&snapshot, || {
             work.into_iter()
                 .map(|(uri, file, config, analyser)| {
                     let text = file.text(&*snapshot).clone();
                     let dialect = file.dialect(&*snapshot).clone();
                     let input = tcl_lsp_db::document_analysis_input(&*snapshot, file, config);
                     let analysis = match &input {
-                        Ok(input) => analyser
-                            .with_resolved_input(input.as_ref().clone())
-                            .with_workspace_class_factories(oracle.clone())
-                            .analyse(&text, &dialect),
+                        Ok(input) => without_query_memos(
+                            analyser
+                                .with_resolved_input(input.as_ref().clone())
+                                .with_workspace_class_factories(oracle.clone())
+                                .analyse(&text, &dialect),
+                        ),
                         Err(miss) => {
                             let mut result = AnalysisResult::default();
                             result.dialect.clone_from(&dialect);
@@ -126,7 +135,7 @@ pub(in super::super) async fn reindex_unopened_factory_consumers(
                     }
                 })
                 .collect::<Vec<_>>()
-        }))
+        })
         .unwrap_or_default()
     })
     .await
@@ -134,15 +143,24 @@ pub(in super::super) async fn reindex_unopened_factory_consumers(
     publish_factory_index_seeds(handles, generation, &rows).await;
 }
 
+/// Every consumer's analysis is held until the batch publishes, and only the
+/// index reads it.
+fn without_query_memos(analysis: AnalysisResult) -> AnalysisResult {
+    if let Some(realm) =
+        tcl_binding::command_binding::body_report::BodyReport::retained_command_realm(&analysis)
+    {
+        realm.release_query_memos();
+    }
+    analysis
+}
+
 struct FactoryIndexSeed {
     pub(in super::super) uri: Uri,
     pub(in super::super) file: tcl_lsp_db::SourceFile,
     pub(in super::super) text: String,
     pub(in super::super) dialect: String,
-    pub(in super::super) input: Result<
-        Arc<tcl_compiler::analyser::ResolvedAnalysisInput>,
-        tcl_registry::model::OverlayMiss,
-    >,
+    pub(in super::super) input:
+        Result<Arc<tcl_model::input::ResolvedAnalysisInput>, tcl_registry::model::OverlayMiss>,
     pub(in super::super) analysis: AnalysisResult,
 }
 
@@ -176,8 +194,11 @@ async fn publish_factory_index_seeds(
             let source_current = match &row.input {
                 Ok(input) => {
                     row.analysis.resolved_input.as_ref() == Some(input.as_ref())
-                        && tcl_compiler::source_graph::current_analysis(&row.text, &row.analysis)
-                            .is_some()
+                        && tcl_binding::command_binding::body_report::current_analysis(
+                            &row.text,
+                            &row.analysis,
+                        )
+                        .is_some()
                 }
                 Err(miss) => {
                     row.analysis.analysis_context_unavailable.as_ref() == Some(miss)
@@ -199,20 +220,6 @@ async fn publish_factory_index_seeds(
         return;
     }
 }
-
-/// How many publish rounds [`sync_workspace_class_factories`] will run before
-/// it gives up and logs.
-///
-/// The round function only ever *adds* an entry some file proved, so it
-/// converges after one round per link of the longest metaclass chain plus one
-/// to observe the fixpoint.  Real chains are two or three links
-/// (`oo::class` → `Megawidget` → a widget's own metaclass); this leaves an
-/// order of magnitude of headroom while still making the loop provably
-/// bounded, so a pathological or half-edited workspace — one where an added
-/// entry re-shapes a body such that a previously-proved entry disappears, and
-/// the index oscillates instead of settling — costs a bounded amount of work
-/// rather than spinning the diagnostics worker forever.
-pub(in super::super) const CLASS_FACTORY_SYNC_ROUNDS: usize = 16;
 
 /// Refresh every project file's [`tcl_lsp_db::SourceFile::workspace_class_factories`]
 /// — the workspace's user-defined `TclOO` metaclasses — to a
@@ -337,7 +344,7 @@ pub(in super::super) async fn sync_workspace_class_factories(
 async fn published_factory_names(handles: &EvidenceHandles) -> HashSet<String> {
     let db = handles.db.lock().await;
     let files = handles.db_files.lock().await;
-    Backend::published_class_factories(&db, &files)
+    tcl_lsp_session::source_inputs::published_class_factories(&db, files.values().copied())
         .as_deref()
         .into_iter()
         .flat_map(|index| index.keys().cloned())
@@ -364,11 +371,22 @@ pub(in super::super) enum ClassFactoryRound {
 pub(in super::super) async fn sync_workspace_class_factories_round(
     handles: &EvidenceHandles,
 ) -> ClassFactoryRound {
+    let project = *handles.db_project.lock().await;
+    if let Some(project) = project {
+        super::project_inputs::prefetch_per_file(
+            handles,
+            "prefetch_project_source_facts",
+            move |db, file| {
+                tcl_lsp_db::file_source_targets_for_inputs(db, file, project);
+            },
+        )
+        .await;
+    }
     let (snapshot, files, project, revision) = loop {
         // Register before the admission check so a concurrent publisher cannot
         // retire between refusal and waiting. No snapshot or publisher lock
         // survives the failed capture below.
-        let publication_advanced = handles.db.snapshots.publication_advanced.notified();
+        let publication_advanced = handles.db.publication_advanced();
         tokio::pin!(publication_advanced);
         publication_advanced.as_mut().enable();
         let captured = {
@@ -390,7 +408,7 @@ pub(in super::super) async fn sync_workspace_class_factories_round(
                     "factory.round.snapshot_wait sync={handles:p} reason=snapshot_unavailable"
                 );
             }
-            snapshot.map(|snapshot| (snapshot, files, project, tcl_lsp_db::database_revision(&db)))
+            snapshot.map(|snapshot| (snapshot, files, project, DatabaseRevision::capture(&db)))
         };
         if let Some(captured) = captured {
             break captured;
@@ -401,7 +419,7 @@ pub(in super::super) async fn sync_workspace_class_factories_round(
     // cancellation unwind discards the whole `pending` list without applying
     // anything, so no torn state can be observed afterwards.
     let computed = crate::rt::spawn_blocking(move || {
-        salsa::Cancelled::catch(std::panic::AssertUnwindSafe(|| {
+        cancellable_catch(&snapshot, || {
             let index = tcl_lsp_db::project_class_factories_for_inputs(&*snapshot, project);
             let want = (!index.is_empty()).then_some(index);
             let pending: Vec<(Uri, tcl_lsp_db::SourceFile)> = files
@@ -411,7 +429,7 @@ pub(in super::super) async fn sync_workspace_class_factories_round(
                 })
                 .collect();
             (want, pending)
-        }))
+        })
         .ok()
     })
     .await;
@@ -426,31 +444,22 @@ pub(in super::super) async fn sync_workspace_class_factories_round(
 
 pub(in super::super) async fn apply_workspace_class_factories_if_current(
     handles: &EvidenceHandles,
-    revision: salsa::Revision,
-    want: Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
+    revision: DatabaseRevision,
+    want: Option<Arc<tcl_model::class_factories::ClassFactoryIndex>>,
     pending: Vec<(Uri, tcl_lsp_db::SourceFile)>,
 ) -> ClassFactoryRound {
-    use salsa::Setter as _;
     // Keep the existing generation-writer/database ordering. A source,
     // configuration, project mapping or oracle edit invalidates the captured
     // revision before any snapshot-derived hint can be published.
     let mut class_factory_generation = handles.class_factory_generation.write().await;
     let mut db = handles.db.lock().await;
-    if tcl_lsp_db::database_revision(&db) != revision {
+    if !revision.is_current(&db) {
         workspace_scan_trace!(
             "factory.round.cancelled_reason sync={handles:p} reason=revision_changed captured={revision:?}"
         );
         return ClassFactoryRound::Cancelled;
     }
-    let mut changed = Vec::with_capacity(pending.len());
-    for (uri, file) in pending {
-        if file.workspace_class_factories(&*db).as_deref() == want.as_deref() {
-            continue;
-        }
-        file.set_workspace_class_factories(&mut *db)
-            .to(want.clone());
-        changed.push(uri);
-    }
+    let changed = replace_workspace_class_factories(&mut db, pending, want.as_ref());
     if changed.is_empty() {
         ClassFactoryRound::Settled
     } else {

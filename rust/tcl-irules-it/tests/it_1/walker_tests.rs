@@ -27,7 +27,7 @@ mod tests {
             tcl_dialect::DialectProfile::irules(),
         )
         .commands();
-        extract_irules_object_references(source, None, registry)
+        extract_irules_object_references(source, None, registry.facts())
     }
 
     #[test]

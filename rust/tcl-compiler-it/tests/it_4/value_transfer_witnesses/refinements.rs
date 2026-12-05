@@ -21,12 +21,15 @@
 use super::*;
 
 /// The blocks of `proc`'s `puts` statements, in source order.
-fn puts_blocks(unit: &CompilationUnit, proc: &str) -> Vec<tcl_compiler::cfg::BlockId> {
+fn puts_blocks(
+    unit: &CompilationUnit,
+    proc: &str,
+) -> Vec<tcl_binding::command_binding::cfg::BlockId> {
     let function = unit
         .procedures
         .get(&fixture_id(&unit.procedures, proc))
         .expect("the procedure");
-    let mut found: Vec<(u32, tcl_compiler::cfg::BlockId)> = function
+    let mut found: Vec<(u32, tcl_binding::command_binding::cfg::BlockId)> = function
         .cfg
         .blocks
         .iter()
@@ -49,7 +52,7 @@ fn puts_blocks(unit: &CompilationUnit, proc: &str) -> Vec<tcl_compiler::cfg::Blo
 fn value_in(
     unit: &CompilationUnit,
     proc: &str,
-    block: tcl_compiler::cfg::BlockId,
+    block: tcl_binding::command_binding::cfg::BlockId,
     var: &str,
     version: u32,
 ) -> Option<LatticeValue> {
@@ -268,9 +271,9 @@ fn the_twelve_refinement_witnesses() {
 /// `dialect`, in order.
 pub(super) fn shimmer_lines(source: &str, dialect: &str) -> Vec<usize> {
     let registry = static_context_for(dialect).commands();
-    let unit = CompilationUnit::build_for_dialect(source, registry, false, dialect);
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, dialect);
     let mut lines: Vec<usize> =
-        tcl_compiler::shimmer::find_shimmer_warnings_for_cu(&unit, registry)
+        tcl_unit::shimmer::find_shimmer_warnings_for_cu(&unit, registry.facts())
             .iter()
             .filter(|warning| warning.code == DiagCode::S100)
             .map(|warning| {

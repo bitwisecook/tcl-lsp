@@ -150,7 +150,7 @@ pub fn spec() -> CommandSpec {
         forms: FORMS,
         side_effects: tcl_registry::knowledge::Knowledge::declared(SIDE_EFFECTS),
         analyser_hook: Some(tcl_registry::hooks::AnalyserHookId::Catch),
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::completion::CATCH),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::completion::CATCH),
         ..CommandSpec::DEFAULT
     }
 }

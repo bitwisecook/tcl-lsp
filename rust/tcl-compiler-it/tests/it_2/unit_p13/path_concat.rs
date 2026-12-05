@@ -16,20 +16,20 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/path_concat.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/path_concat.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::path_concat::*;
 use tcl_core_types::DiagCode;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::path_concat::*;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default()
 }
 
 fn warnings_for(source: &str) -> Vec<PathConcatWarning> {
-    let cu = CompilationUnit::build_for(source, &registry(), false);
+    let cu = CompilationUnit::build_for(source, registry().facts(), false);
     let fu = cu.function("::top").unwrap();
     find_path_concat_warnings(
         &fu.cfg,

@@ -71,19 +71,19 @@
 //! command-substitution RHS ⇒ kept because of its side effect) are the
 //! tclsh-anchored ones.
 
-#[path = "../../../tcl-compiler/tests/support/function_identity.rs"]
+#[path = "../../../tcl-unit/tests/support/function_identity.rs"]
 mod function_identity;
 use function_identity::OriginalFixtureFunctions;
 
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::dataflow_graph::{
+use tcl_analysis::dataflow_graph::{
     DataFlowGraph, EdgeKind, FunctionInputs, extract_dataflow_graph, extract_function_dataflow,
 };
-use tcl_compiler::dead_stores::liveness_dead_stores;
-use tcl_compiler::def_use::{DefKind, DefUseChain, UseKind};
-use tcl_compiler::ssa::Version;
+use tcl_diagnostics::dead_stores::liveness_dead_stores;
+use tcl_lowering::def_use::{DefKind, DefUseChain, UseKind};
+use tcl_lowering::ssa::Version;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit};
 
 // Shared helpers
 
@@ -95,7 +95,7 @@ fn registry() -> &'static CommandRegistry {
 
 /// `source → CompilationUnit` (lower → CFG → SSA → def-use → SCCP).
 fn build_cu(source: &str) -> CompilationUnit {
-    CompilationUnit::build_for(source, registry(), false)
+    CompilationUnit::build_for(source, registry().facts(), false)
 }
 
 /// The top-level `FunctionUnit` (`::top`).
@@ -154,7 +154,7 @@ fn build_graph(cu: &CompilationUnit) -> DataFlowGraph {
 
 /// Build the data-flow graph for `source`, with memory-SSA populated.
 fn graph_for(source: &str) -> DataFlowGraph {
-    let cu = build_cu(source).with_retained_memory_ssa(registry());
+    let cu = build_cu(source).with_retained_memory_ssa(registry().facts());
     build_graph(&cu)
 }
 
@@ -415,7 +415,7 @@ fn dataflow_simple_linear() {
     let g = graph_for("set x 1\nset y [expr {$x + 1}]");
     assert_ne!(
         g.functions,
-        [] as [tcl_compiler::dataflow_graph::FunctionDataFlowGraph; 0]
+        [] as [tcl_analysis::dataflow_graph::FunctionDataFlowGraph; 0]
     );
     assert!(g.total_defs() >= 2);
     assert!(g.total_uses() >= 1);
@@ -491,7 +491,7 @@ fn dataflow_alias_info_present() {
         .expect("bar function present");
     assert_ne!(
         bar.aliases,
-        [] as [tcl_compiler::dataflow_graph::AliasInfo; 0]
+        [] as [tcl_analysis::dataflow_graph::AliasInfo; 0]
     );
     let alias = &bar.aliases[0];
     assert_ne!(alias.local_kind, "");
@@ -541,7 +541,7 @@ fn dataflow_prebuilt_cu() {
     // the same ≥2 defs. The API *only* consumes pre-built per-function inputs,
     // so this is the same path as `build_graph` but spelled out: reuse one
     // `CompilationUnit`.
-    let cu = build_cu("set x 1\nset y $x").with_retained_memory_ssa(registry());
+    let cu = build_cu("set x 1\nset y $x").with_retained_memory_ssa(registry().facts());
     let g = build_graph(&cu);
     assert!(g.total_defs() >= 2);
 }
@@ -563,7 +563,7 @@ fn dataflow_graph_has_nodes_and_edges() {
     assert!(func.nodes.len() >= 2);
     assert_ne!(
         func.edges,
-        [] as [tcl_compiler::dataflow_graph::DataFlowEdge; 0]
+        [] as [tcl_analysis::dataflow_graph::DataFlowEdge; 0]
     );
     // Every node carries a name and a (u32) version field.
     assert!(func.nodes.iter().all(|n| !n.name.is_empty()));
@@ -592,7 +592,7 @@ fn dataflow_empty_source() {
 fn dead_store_vars(source: &str, qname: &str) -> Vec<String> {
     let cu = build_cu(source);
     let fu = proc_fu(&cu, qname);
-    liveness_dead_stores(fu, registry())
+    liveness_dead_stores(fu, registry().facts())
         .into_iter()
         .map(|d| d.variable)
         .collect()
@@ -735,7 +735,7 @@ fn dce_top_level_unused_is_dead() {
     // The top-level analogue of an unused store: `set unused 42` at module level
     // is flagged dead by the liveness pass.
     let cu = build_cu("set unused 42");
-    let dead: Vec<String> = liveness_dead_stores(top_fu(&cu), registry())
+    let dead: Vec<String> = liveness_dead_stores(top_fu(&cu), registry().facts())
         .into_iter()
         .map(|d| d.variable)
         .collect();

@@ -25,9 +25,8 @@ use crate::dialects::{DEFAULT_SESSION_DIALECT, is_known_dialect_name, selectable
 use crate::documents::DocumentSourceResult;
 
 #[cfg(test)]
-use super::PolicyLayers;
-use super::folder_settings::signature_help_disabled_commands;
-use super::setting_parsers::{
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
+use tcl_lsp_session::setting_parsers::{
     BigipVersionSetting, parse_bigip_version, parse_declared_targets, parse_package_provides,
     settings_environment_kind_enabled, settings_non_ascii_mode,
 };
@@ -71,9 +70,9 @@ impl Backend {
         if !cfg.is_object() {
             return Ok(());
         }
-        let analyser_inputs_guard = self.analyser_inputs_gate.write().await;
+        let analyser_inputs_guard = self.session.database.analyser_inputs_gate.write().await;
         if let Some(features) = cfg.get("features").and_then(serde_json::Value::as_object) {
-            self.feature_toggles.lock().await.apply(features);
+            self.session.feature_toggles.apply(features).await;
         }
         let mut rescan_workspace = self.apply_global_library_paths(cfg).await;
         rescan_workspace |= self.apply_workspace_scan_budget(cfg).await;
@@ -82,7 +81,7 @@ impl Backend {
         self.apply_global_analyser_knobs(cfg).await;
         // Mirror the applied analyser knobs onto the salsa config input so the
         // query graph recomputes against the latest settings.
-        self.sync_db_config().await;
+        self.sync_db_config(self.spec_packs().await.key).await;
         // Everything above is an input to `diag_inputs`, so no diagnostics run
         // scheduled before this point may keep its cached copy — including one
         // an edit schedules between here and the reload's own reschedule.
@@ -111,7 +110,7 @@ impl Backend {
                 .map(str::to_owned)
                 .collect();
             let changed = {
-                let mut guard = self.editor_library_paths.lock().await;
+                let mut guard = self.session.workspace.editor_library_paths.lock().await;
                 if *guard == libs {
                     false
                 } else {
@@ -164,7 +163,7 @@ impl Backend {
         if let Some(encoding) = cfg
             .get("sourceEncoding")
             .and_then(serde_json::Value::as_str)
-            .and_then(tcl_registry::value_transfer::ScriptEncoding::parse)
+            .and_then(tcl_cmd_core::encoding::ScriptEncoding::parse)
         {
             let mut guard = self
                 .script_encoding
@@ -201,23 +200,23 @@ impl Backend {
         };
         let max = usize::try_from(max).unwrap_or(usize::MAX);
         let changed = {
-            let mut guard = self.workspace_scan_max_files.lock().await;
+            let mut guard = self.session.workspace.workspace_scan_max_files.lock().await;
             let changed = *guard != max;
             *guard = max;
             changed
         };
-        changed && self.workspace_scan_ready.is_complete()
+        changed && self.session.workspace.workspace_scan_ready.is_complete()
     }
 
     /// The interpreter's **starting** `package prefer` mode — the base
     /// `package_prefer_at` latches up from.
     pub(in super::super) async fn default_package_prefer(
         &self,
-    ) -> tcl_lsp_core::package_resolver::PackagePrefer {
+    ) -> tcl_ide_workspace::package_resolver::PackagePrefer {
         if *self.package_prefer_latest_default.lock().await {
-            tcl_lsp_core::package_resolver::PackagePrefer::Latest
+            tcl_ide_workspace::package_resolver::PackagePrefer::Latest
         } else {
-            tcl_lsp_core::package_resolver::PackagePrefer::Stable
+            tcl_ide_workspace::package_resolver::PackagePrefer::Stable
         }
     }
 
@@ -230,13 +229,9 @@ impl Backend {
         cfg: &serde_json::Value,
         signature_fallback_cfg: &serde_json::Value,
     ) {
-        // This fallback contains only the user-config and editor layers. Each
-        // project INI is represented by its FolderConfig, so the primary
-        // project's exclusions cannot bleed into a sibling root. An absent
-        // section means the list was removed from every fallback layer; reset
-        // unconditionally rather than latching stale exclusions after an edit.
-        *self.signature_help_disabled_commands.lock().await =
-            signature_help_disabled_commands(signature_fallback_cfg).unwrap_or_default();
+        self.session
+            .apply_signature_help_fallback(signature_fallback_cfg)
+            .await;
         // `tclLsp.xcDiagnostics.enabled` is a dedicated config section (the
         // shipped VS Code setting "XC Migration: Enabled"), not a `features.*`
         // key, so it must be mapped onto the `xcDiagnostics` feature toggle
@@ -246,10 +241,10 @@ impl Backend {
             .and_then(|x| x.get("enabled"))
             .and_then(serde_json::Value::as_bool)
         {
-            self.feature_toggles
-                .lock()
-                .await
-                .set_flag("xcDiagnostics", flag);
+            self.session
+                .feature_toggles
+                .set_flag("xcDiagnostics", flag)
+                .await;
         }
         if let Some(flag) = cfg
             .get("optimiser")
@@ -262,7 +257,7 @@ impl Backend {
         // explanation may be shown. Read when a notice is about to go out, so
         // a change applies to the next one without a restart.
         if let Some(flag) = settings_environment_kind_enabled(cfg) {
-            self.environment_notice.set_enabled(flag);
+            self.session.environment_notice.set_enabled(flag);
         }
         if let Some(profile) = cfg
             .get("optimiser")
@@ -270,7 +265,7 @@ impl Backend {
             .and_then(serde_json::Value::as_str)
         {
             *self.optimiser_profile.lock().await =
-                tcl_compiler::optimiser::profiles::OptimisationProfile::parse(profile);
+                tcl_optimiser::profiles::OptimisationProfile::parse(profile);
         }
     }
 
@@ -281,30 +276,7 @@ impl Backend {
         &self,
         cfg: &serde_json::Value,
     ) -> Option<String> {
-        if let Some(len) = cfg
-            .get("formatting")
-            .and_then(|f| f.get("lineLength"))
-            .or_else(|| cfg.get("formatting").and_then(|f| f.get("maxLineLength")))
-            .or_else(|| cfg.get("lineLength"))
-            .and_then(serde_json::Value::as_u64)
-        {
-            *self.line_length.lock().await = u32::try_from(len).unwrap_or(80);
-        }
-        // The whole `tclLsp.formatting` section drives the formatter config
-        // (indent size/style, brace/line-length, blank-line policy, …).
-        if let Some(formatting) = cfg.get("formatting") {
-            *self.formatting_settings.lock().await = formatting.clone();
-        }
-        // `tclLsp.style.lineLength` — the W111 threshold (distinct from the
-        // formatter width above). A positive value replaces the default 120.
-        if let Some(len) = cfg
-            .get("style")
-            .and_then(|s| s.get("lineLength"))
-            .and_then(serde_json::Value::as_u64)
-            .filter(|&len| len > 0)
-        {
-            *self.style_line_length.lock().await = u32::try_from(len).unwrap_or(120);
-        }
+        self.session.apply_formatting_and_style(cfg).await;
         match cfg.get("dialect").and_then(serde_json::Value::as_str) {
             Some(dialect) => self.apply_configured_session_dialect(dialect).await,
             None => None,
@@ -324,15 +296,16 @@ impl Backend {
         &self,
         dialect: &str,
     ) -> Option<String> {
-        let mut warned = self.warned_session_dialect.lock().await;
+        let mut warned = self.session.dialects.warned_session_dialect.lock().await;
         if is_known_dialect_name(dialect) {
-            *self.default_dialect.lock().await = dialect.to_owned();
-            *self.default_dialect_explicit.lock().await = true;
+            *self.session.dialects.default_dialect.lock().await = dialect.to_owned();
+            *self.session.dialects.default_dialect_explicit.lock().await = true;
             *warned = None;
             return None;
         }
-        DEFAULT_SESSION_DIALECT.clone_into(&mut *self.default_dialect.lock().await);
-        *self.default_dialect_explicit.lock().await = false;
+        DEFAULT_SESSION_DIALECT
+            .clone_into(&mut *self.session.dialects.default_dialect.lock().await);
+        *self.session.dialects.default_dialect_explicit.lock().await = false;
         if dialect.trim().is_empty() {
             *warned = None;
             return None;
@@ -352,7 +325,10 @@ impl Backend {
     /// there is one, on the client's log channel.
     pub(in super::super) async fn warn_configured_dialect(&self, warning: Option<String>) {
         if let Some(message) = warning {
-            self.client.log_message(MessageType::WARNING, message).await;
+            self.session
+                .client
+                .log_message(MessageType::WARNING, message)
+                .await;
         }
     }
 

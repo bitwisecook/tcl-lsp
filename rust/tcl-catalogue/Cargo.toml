@@ -30,7 +30,7 @@ authors.workspace = true
 # Entry points, WASM hosts, xtask and the -it crates depend on this crate;
 # no generic crate does, with any dependency kind (plan item 264, owner
 # decision 2). It must never depend on tcl-spectcl, which would put
-# tcl-compiler under it: an entry point that also installs Jim's SpecTcl
+# tcl-unit under it: an entry point that also installs Jim's SpecTcl
 # surface uses `install_with!`.
 [dependencies]
 tcl-dialect-jim = { path = "../tcl-dialect-jim" }

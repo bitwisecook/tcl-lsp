@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/constructor_execution.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/constructor_execution.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::*;
 //
 //
 //
@@ -32,7 +32,7 @@ fn analyse(source: &str, profile: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -96,7 +96,7 @@ fn original_constructor_failure_runs_destructor_and_retires_named_object() {
             assert!(missing.proved_target().is_none(), "{profile}: {source}");
             assert_eq!(
                 missing.selected_slot_presence(),
-                tcl_compiler::command_binding::SourceCommandSlotPresence::absent(),
+                tcl_binding::command_binding::SourceCommandSlotPresence::absent(),
                 "{profile}: {source}"
             );
         }
@@ -160,8 +160,9 @@ fn inherited_lifecycle_uses_declaring_provider_and_actual_receiver() {
             let invocation = bindings.invocation_at_source("C", factory);
             let (provider, entry, _) = invocation
                 .constructor_entry(
-                    &tcl_registry::CommandRegistry::build_default()
-                        .project_for_profile(tcl_dialect::DialectProfile::find(profile).unwrap()),
+                    tcl_registry::CommandRegistry::build_default()
+                        .project_for_profile(tcl_dialect::DialectProfile::find(profile).unwrap())
+                        .facts(),
                 )
                 .expect(&source);
             assert_eq!(provider.command, "::B", "{profile}: {source}");

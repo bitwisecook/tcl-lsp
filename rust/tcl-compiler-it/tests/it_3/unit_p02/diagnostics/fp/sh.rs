@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/fp/sh.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/fp/sh.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 //! SH family — shimmer (S100/S101/S102) FP/TP catalogue.
@@ -411,7 +411,7 @@ fn fp_sh_08_add_still_fires() {
 /// visible `set` literals alone — the trace callback can rewrite the value
 /// (and therefore its intrep) after every write, so the compiler cannot
 /// prove the two literal types are what the variable actually holds at loop
-/// re-entry.  [`tcl_compiler::type_infer::propagate_types`] forces every def
+/// re-entry.  [`tcl_analysis::type_infer::propagate_types`] forces every def
 /// of a traced name to OVERDEFINED via the module-wide
 /// `var_observability::ModuleVariableTraces` fact — the same one SCCP's own
 /// (separate) constant-folding lattice already consumes.
@@ -963,7 +963,7 @@ proc f {} {
 /// own `global x; set x …` (reached through a call whose relative order
 /// isn't statically known) or a write trace's callback can rewrite it
 /// between any two statements here, including the loop's own. Reusing
-/// `tcl_compiler::ssa::SsaSourceView::externally_mutable_by` — the same predicate
+/// `tcl_lowering::ssa::SsaSourceView::externally_mutable_by` — the same predicate
 /// `sccp_with_extra_escaping` and O102 load-forwarding already apply to
 /// their own (separate) lattices — for the type lattice closes this: no
 /// literal-driven def of an aliased name is trusted, so S102 must not fire.
@@ -1634,14 +1634,14 @@ fn fp_sh_23_three_way_same_type_merge_silent() {
 /// The second expression's conversion still belongs to its original producer.
 #[test]
 fn fp_sh_23_bignum_folds_are_exact() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_registry::CommandRegistry;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let cu = CompilationUnit::build_for(
         "set big [expr {2**64}]\nset next [expr {$big + 1}]",
-        &registry,
+        registry.facts(),
         false,
     );
     let fu = cu.function("::top").unwrap();
@@ -1650,7 +1650,7 @@ fn fp_sh_23_bignum_folds_are_exact() {
             // registry-axis-ok: irreducible — a fixture variable named next, not the next command; until never
             fu.ssa.var_name(*sym) == "next"
                 && *ver > 0
-                && *value == tcl_compiler::analyses::LatticeValue::Overdefined
+                && *value == tcl_values::lattice::LatticeValue::Overdefined
         }),
         "known numeric contents must not erase the retained bignum conversion"
     );

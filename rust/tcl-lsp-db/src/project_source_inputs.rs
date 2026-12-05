@@ -80,7 +80,7 @@ fn checked_class_factories_for_config(
     db: &dyn TclDb,
     file: SourceFile,
     config: AnalyserConfig,
-) -> Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>> {
+) -> Option<Arc<tcl_model::class_factories::ClassFactoryIndex>> {
     project_call_inputs::file_source_structure(db, file, config)?;
     Some(Arc::clone(
         &item_tree_for_config(db, file, config).class_factories,
@@ -94,14 +94,14 @@ fn file_factory_headers(
     db: &dyn TclDb,
     file: SourceFile,
     config: AnalyserConfig,
-) -> Option<tcl_compiler::registry_invocation::source_structure::OriginalProjectFactoryHeaders> {
+) -> Option<tcl_binding::registry_invocation::source_structure::OriginalProjectFactoryHeaders> {
     let input = document_analysis_input(db, file, config).ok()?;
     let _sidecar_stubs_epoch = file.sidecar_stubs_epoch(db);
     let mut analyser = document_analyser_without_factory_oracle(db, file, config)
         .with_resolved_input((*input).clone())
         .structure_only();
     let result = analyser.analyse(file.text(db), file.dialect(db));
-    tcl_compiler::registry_invocation::source_structure::OriginalProjectFactoryHeaders::capture(
+    tcl_binding::registry_invocation::source_structure::OriginalProjectFactoryHeaders::capture(
         &result,
     )
 }
@@ -112,7 +112,7 @@ fn file_factory_headers(
 pub fn project_class_factories_for_inputs(
     db: &dyn TclDb,
     project: Project,
-) -> Arc<tcl_compiler::analyser::ClassFactoryIndex> {
+) -> Arc<tcl_model::class_factories::ClassFactoryIndex> {
     let mut providers = HashSet::new();
     let parts = project
         .files(db)
@@ -137,7 +137,7 @@ pub fn project_factory_header_census_for_inputs(
     Arc<
         Vec<(
             u64,
-            tcl_compiler::registry_invocation::source_structure::OriginalProjectFactoryHeaders,
+            tcl_binding::registry_invocation::source_structure::OriginalProjectFactoryHeaders,
         )>,
     >,
 > {
@@ -166,8 +166,8 @@ pub fn project_original_command_signatures_for_inputs(
     project: Project,
 ) -> Arc<
     HashMap<
-        tcl_compiler::signature_scan::scope::SignatureSourceCommand,
-        Vec<tcl_compiler::analyser::SourceDeclarationSignature>,
+        tcl_binding::signature_scan::scope::SignatureSourceCommand,
+        Vec<tcl_diagnostics::analyser::SourceDeclarationSignature>,
     >,
 > {
     merge_original_command_signatures(project_signatures(db, project).unwrap_or_default())
@@ -178,7 +178,7 @@ pub(super) fn original_command_signatures_for_inputs<'db>(
     db: &'db dyn TclDb,
     project: Project,
     name: OriginalCommandSlot<'db>,
-) -> Option<Arc<Vec<tcl_compiler::analyser::SourceDeclarationSignature>>> {
+) -> Option<Arc<Vec<tcl_diagnostics::analyser::SourceDeclarationSignature>>> {
     let table = project_original_command_signatures_for_inputs(db, project);
     select_original_command_signatures(db, name, &table)
 }
@@ -186,8 +186,8 @@ pub(super) fn original_command_signatures_for_inputs<'db>(
 pub(super) fn original_lookup_command_signatures_for_inputs(
     db: &dyn TclDb,
     project: Project,
-    lookup: &tcl_compiler::command_binding::OriginalCommandLookup,
-) -> Option<Arc<Vec<tcl_compiler::analyser::SourceDeclarationSignature>>> {
+    lookup: &tcl_binding::command_binding::OriginalCommandLookup,
+) -> Option<Arc<Vec<tcl_diagnostics::analyser::SourceDeclarationSignature>>> {
     original_lookup_command_signatures_using(db, lookup, |key| {
         original_command_signatures_for_inputs(db, project, key)
     })
@@ -203,7 +203,7 @@ pub fn project_callback_diagnostics_for_analysis_with_inputs(
     source: &str,
     analysis: &AnalysisResult,
     is_disabled: impl Fn(&str) -> bool,
-) -> Vec<tcl_compiler::analyser::Diagnostic> {
+) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
     project_callback_diagnostics_with_mode(
         (db, project, ProjectSourceInputMode::Supplied),
         source,
@@ -219,7 +219,7 @@ pub fn project_callback_diagnostics_for_inputs(
     file: SourceFile,
     config: AnalyserConfig,
     project: Project,
-) -> Arc<Vec<tcl_compiler::analyser::Diagnostic>> {
+) -> Arc<Vec<tcl_diagnostics::analyser::Diagnostic>> {
     let analysis = file_analysis_incremental(db, file, config);
     Arc::new(project_callback_diagnostics_for_analysis_with_inputs(
         db,

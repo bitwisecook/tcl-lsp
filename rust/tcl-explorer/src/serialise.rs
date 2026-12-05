@@ -26,22 +26,22 @@
 use serde_json::{Map, Value, json};
 
 #[cfg(test)]
-use tcl_compiler::executable_ir::InvocationResolution;
-use tcl_compiler::executable_ir::OwnedInvocationResolutionUnresolved;
-use tcl_compiler::gvn::{
+use tcl_analysis::executable_ir::InvocationResolution;
+use tcl_analysis::executable_ir::OwnedInvocationResolutionUnresolved;
+use tcl_lexer::{LexerConfig, LineIndex, Span};
+#[cfg(test)]
+use tcl_lowering::state_ssa::adapters::WorldRegionKind;
+use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
+use tcl_optimiser::{apply_optimisations, find_dead_stores, optimise_unit};
+use tcl_unit::gvn::{
     find_loop_invariants_for_cu, find_partial_redundancies_for_cu, find_redundancies_for_cu,
 };
 #[cfg(test)]
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::optimiser::{apply_optimisations, find_dead_stores, optimise_unit};
-use tcl_compiler::semantic_optimisation::SemanticOptimisationConfig;
-use tcl_compiler::shimmer::{
+use tcl_unit::interprocedural::InterproceduralAnalysis;
+use tcl_unit::shimmer::{
     find_byte_array_warnings_for_cu, find_shimmer_warnings_for_cu, find_thunking_warnings_for_cu,
 };
-#[cfg(test)]
-use tcl_compiler::state_ssa::adapters::WorldRegionKind;
-use tcl_compiler::taint::taint_warning_report_for_cu;
-use tcl_lexer::{LexerConfig, LineIndex, Span};
+use tcl_unit::taint::taint_warning_report_for_cu;
 // See the note in `lib.rs`: the explorer resolves against the active pack set.
 
 use crate::ExplorerResult;
@@ -96,10 +96,10 @@ use world_ssa::{registry_world_domain_name, world_domain_name};
 /// Display labels cannot select a command store, profile or source owner.
 pub(crate) struct RetainedExplorerSource<'a> {
     registry: &'a tcl_registry::CommandRegistry,
-    input: &'a tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &'a tcl_model::input::ResolvedAnalysisInput,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     config: LexerConfig,
-    realm: std::sync::Arc<tcl_compiler::realm::CommandBindingRealm>,
+    realm: std::sync::Arc<tcl_binding::realm::CommandBindingRealm>,
 }
 
 impl<'a> RetainedExplorerSource<'a> {
@@ -122,9 +122,12 @@ pub(crate) fn retained_explorer_source<'a>(
         return None;
     }
     let registry = module.registry_snapshot.as_ref()?.registry();
-    let realm = tcl_compiler::realm::document_realm_bindings_for_module(module, registry)?;
+    let realm = tcl_binding::realm::document_realm_bindings_for_module(module, registry.facts())?;
     let input = module.source_metadata_input.as_ref()?;
-    tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(registry, module)?;
+    tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+        registry.facts(),
+        module,
+    )?;
     if input.lexer_config() != module.lexer_config || !realm.matches_resolved_analysis_input(input)
     {
         return None;
@@ -146,12 +149,11 @@ fn rewritten_explorer_result(
     retained: &RetainedExplorerSource<'_>,
 ) -> ExplorerResult {
     let profile = retained.input.unit_profile();
-    let declared =
-        tcl_compiler::analyser::utils::document_declared_surface(source, None, profile.name);
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let declared = tcl_binding::stubs::document_declared_surface(source, None, profile.name);
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: retained.registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: retained.registry.facts(),
             defer_top_level: false,
             config: retained.config,
             dialect: Some(profile),
@@ -161,9 +163,9 @@ fn rewritten_explorer_result(
         None,
         retained.input,
     )
-    .with_interprocedural(retained.registry, Some(profile))
-    .with_retained_memory_ssa(retained.registry)
-    .with_retained_deep_semantic_analysis(retained.registry);
+    .with_interprocedural(retained.registry.facts(), Some(profile))
+    .with_retained_memory_ssa(retained.registry.facts())
+    .with_retained_deep_semantic_analysis(retained.registry.facts());
     ExplorerResult {
         source: source.to_owned(),
         dialect: dialect_label.to_owned(),
@@ -253,7 +255,7 @@ fn snapshot_body_key(
     snapshot
         .unit
         .body_id
-        .map(tcl_compiler::ir::ProcedureId::reporting_key)
+        .map(tcl_binding::command_binding::ir::ProcedureId::reporting_key)
         .or_else(|| {
             std::ptr::eq(snapshot.unit, &raw const result.unit.top_level)
                 .then(|| root_body_key(result))
@@ -284,7 +286,7 @@ fn optimised_result(result: &ExplorerResult) -> Option<(crate::ExplorerResult, S
     let retained = retained_explorer_source(result, &result.source)?;
     let optimised = apply_optimisations(
         &result.source,
-        &optimise_unit(&result.unit, retained.registry, retained.dialect),
+        &optimise_unit(&result.unit, retained.registry.facts(), retained.dialect),
     );
     if optimised == result.source {
         return None;
@@ -319,20 +321,24 @@ fn serialise_stats(result: &ExplorerResult) -> Value {
         })
         .sum();
 
-    let shimmer = find_shimmer_warnings_for_cu(&result.unit, registry).len()
-        + find_thunking_warnings_for_cu(&result.unit, registry).len()
-        + find_byte_array_warnings_for_cu(&result.unit, registry).len();
-    let mut gvn = find_redundancies_for_cu(&result.unit, registry, dialect);
+    let shimmer = find_shimmer_warnings_for_cu(&result.unit, registry.facts()).len()
+        + find_thunking_warnings_for_cu(&result.unit, registry.facts()).len()
+        + find_byte_array_warnings_for_cu(&result.unit, registry.facts()).len();
+    let mut gvn = find_redundancies_for_cu(&result.unit, registry.facts(), dialect);
     gvn.extend(find_partial_redundancies_for_cu(
         &result.unit,
-        registry,
+        registry.facts(),
         dialect,
     ));
-    gvn.extend(find_loop_invariants_for_cu(&result.unit, registry, dialect));
-    let taint = taint_warning_report_for_cu(&result.unit, registry, dialect);
-    let rewrites = optimise_unit(&result.unit, registry, dialect).len();
+    gvn.extend(find_loop_invariants_for_cu(
+        &result.unit,
+        registry.facts(),
+        dialect,
+    ));
+    let taint = taint_warning_report_for_cu(&result.unit, registry.facts(), dialect);
+    let rewrites = optimise_unit(&result.unit, registry.facts(), dialect).len();
     // Dead stores are O109 optimiser findings (no standalone liveness pass).
-    let dead_stores = find_dead_stores(&result.unit, registry, dialect).len();
+    let dead_stores = find_dead_stores(&result.unit, registry.facts(), dialect).len();
 
     json!({
         "procedures": result.unit.ir_module.procedures.len(),

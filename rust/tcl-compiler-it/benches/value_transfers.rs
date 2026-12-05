@@ -49,17 +49,17 @@ use std::fmt::Write as _;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::value_transfer::RouteTally;
+use tcl_analysis::value_transfer::RouteTally;
 use tcl_registry::CommandRegistry;
 use tcl_registry::value_transfer::{
     Budget, EvalAnswer, LiteralInputs, evaluate_literal, resolve_semantics,
 };
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// The design's executable example, a workspace pack whose `tenant::label`
 /// is a declared implementation.
 const TENANT_PACK: &str =
-    include_str!("../../tcl-compiler/tests/fixtures/value_transfers/tenant.tclspec");
+    include_str!("../../tcl-unit/tests/fixtures/value_transfers/tenant.tclspec");
 
 /// The dialect every workload is analysed under.
 const DIALECT: &str = "tcl9.0";
@@ -132,25 +132,26 @@ fn large_literals(sizes: &[usize]) {
         let interior = format!("list {}", words.join(" "));
         let source = format!("namespace eval ::x {{\nvariable m\narray set m [{interior}]\n}}\n");
         let ((), analysis) = timed(|| {
-            let unit = CompilationUnit::build_for_dialect(&source, &registry, false, DIALECT);
+            let unit =
+                CompilationUnit::build_for_dialect(&source, registry.facts(), false, DIALECT);
             drop(unit);
         });
         let ((), optimiser) = timed(|| {
             let (text, _) =
-                tcl_compiler::optimiser::optimise_source_multipass(&source, &registry, profile, 8);
+                tcl_optimiser::optimise_source_multipass(&source, registry.facts(), profile, 8);
             drop(text);
         });
         let trusts = |_: &str| true;
         let lookup = |_: &str| None;
-        let engine = tcl_compiler::const_subst::ConstSubstCtx {
-            registry: &registry,
+        let engine = tcl_lowering::const_subst::ConstSubstCtx {
+            registry: registry.facts(),
             resolution_namespace: "::",
             namespace_context: None,
             version: profile.and_then(tcl_dialect::DialectProfile::const_fold_version),
             defining_class: None,
             trusts: &trusts,
             lookup_var: &lookup,
-            script_encoding: tcl_registry::value_transfer::ScriptEncoding::Auto,
+            script_encoding: tcl_cmd_core::encoding::ScriptEncoding::Auto,
         };
         let (folded, fold) = timed(|| engine.fold_cmd_subst(&interior));
         let spec = registry.get("list").expect("list");
@@ -262,26 +263,39 @@ fn comparison(statements: usize, runs: usize) {
         let (registry, setup) = timed(|| registry_for(declared));
         let source = workload(variant, statements, None);
         let (unit, first) =
-            timed(|| CompilationUnit::build_for_dialect(&source, &registry, false, DIALECT));
+            timed(|| CompilationUnit::build_for_dialect(&source, registry.facts(), false, DIALECT));
         let routes = tally(&unit);
         drop(unit);
         let warm = median(
             (0..runs)
                 .map(|_| {
-                    timed(|| CompilationUnit::build_for_dialect(&source, &registry, false, DIALECT))
-                        .1
+                    timed(|| {
+                        CompilationUnit::build_for_dialect(
+                            &source,
+                            registry.facts(),
+                            false,
+                            DIALECT,
+                        )
+                    })
+                    .1
                 })
                 .collect(),
         );
         let ((), same) = timed(|| {
             drop(CompilationUnit::build_for_dialect(
-                &source, &registry, false, DIALECT,
+                &source,
+                registry.facts(),
+                false,
+                DIALECT,
             ));
         });
         let edited = workload(variant, statements, Some(statements / 2));
         let ((), changed) = timed(|| {
             drop(CompilationUnit::build_for_dialect(
-                &edited, &registry, false, DIALECT,
+                &edited,
+                registry.facts(),
+                false,
+                DIALECT,
             ));
         });
         let cancelled = cancelled_decline(&registry, variant);

@@ -83,7 +83,7 @@ fn full_registry() -> CommandRegistry {
 
 /// The analyser-hook stamps that replace the per-handler
 /// command-name checks in
-/// `tcl_compiler::analyser::commands::dispatch_command_handlers`.
+/// `tcl_diagnostics::analyser::commands::dispatch_command_handlers`.
 /// Keys are `(command, subcommand)`; a command-level stamp has an
 /// empty subcommand.
 #[test]
@@ -274,7 +274,7 @@ fn analyser_hook_stamps_are_disjoint_from_definer_families() {
 }
 
 /// The command-table transition declarations that
-/// `tcl_compiler::command_binding::stmt_gen` and `tcl_compiler::alias`
+/// `tcl_binding::command_binding::stmt_gen` and `tcl_model::alias`
 /// consult for `proc` / `rename` / `interp alias` / `interp eval`.
 ///
 /// `proc`, `rename` and `interp alias` name the stock descriptors

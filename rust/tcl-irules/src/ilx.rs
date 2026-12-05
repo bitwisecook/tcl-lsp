@@ -22,13 +22,13 @@
 //! constructors supply separate possible extension labels. Neither nearby set
 //! words nor control-body syntax proves an evaluated handle or current cell.
 
-use tcl_compiler::registry_invocation::source_structure::OriginalRegistryWords;
-use tcl_compiler::registry_invocation::{
+use tcl_binding::registry_invocation::source_structure::OriginalRegistryWords;
+use tcl_binding::registry_invocation::{
     OriginalSourceRemoteFirstOperandAssociation, RemoteResultSourceObligation,
     source_remote_first_operand_associations,
 };
 use tcl_lexer::{ExecutablePart, Span};
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_registry::remote_method::{MethodWord, RemoteDispatch, RemoteFamily};
 
 /// The separately retained literal plugin and extension source labels.
@@ -83,7 +83,7 @@ pub struct IlxMethodCall {
 
 /// Literal method source cards from the supplied immutable command store.
 #[must_use]
-pub fn ilx_method_calls(source: &str, registry: &CommandRegistry) -> Vec<IlxMethodCall> {
+pub fn ilx_method_calls(source: &str, registry: FactView<'_>) -> Vec<IlxMethodCall> {
     if registry.remote_method_commands().is_empty() {
         return Vec::new();
     }
@@ -98,7 +98,7 @@ pub fn ilx_method_calls(source: &str, registry: &CommandRegistry) -> Vec<IlxMeth
 #[must_use]
 pub fn ilx_method_calls_from_analysis(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
 ) -> Vec<IlxMethodCall> {
     let Some(context) = crate::OriginalIrulesSourceContext::from_source_analysis(source, analysis)
     else {

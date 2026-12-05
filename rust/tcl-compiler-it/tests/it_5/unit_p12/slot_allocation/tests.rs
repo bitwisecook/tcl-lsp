@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/slot_allocation.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/slot_allocation.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::HashSet;
-use tcl_compiler::cfg;
-use tcl_compiler::slot_allocation::*;
-use tcl_compiler::ssa::SsaFunction;
+use tcl_binding::command_binding::cfg;
+use tcl_lowering::slot_allocation::*;
+use tcl_lowering::ssa::SsaFunction;
 use tcl_registry::CommandRegistry;
 
 /// Lower `src`, build the analysis CFG for the named proc and its SSA.
@@ -45,22 +45,22 @@ fn supplied_function(
     source: &str,
 ) -> (
     std::sync::Arc<tcl_registry::model::ContextRegistry>,
-    tcl_compiler::compilation_unit::CompilationUnit,
+    tcl_unit::compilation_unit::CompilationUnit,
 ) {
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
         config,
     );
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -78,7 +78,7 @@ fn supplied_function(
 /// the return terminator reads is live out of the blocks that reach it.
 fn live_out_names(src: &str) -> HashSet<String> {
     let (cfg, ssa, registry) = function(src, "::p");
-    live_out_by_name(&cfg, &ssa, registry)
+    live_out_by_name(&cfg, &ssa, registry.facts())
         .into_values()
         .flatten()
         .collect()

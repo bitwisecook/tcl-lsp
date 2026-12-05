@@ -33,7 +33,7 @@ use std::process::ExitCode;
 use anyhow::{Context, Result};
 use tcl_core_types::{DiagCode, DocRow};
 
-use tcl_compiler::optimiser::profiles::{DEFAULT_EDITOR_PROFILE, OptimisationProfile};
+use tcl_optimiser::profiles::{DEFAULT_EDITOR_PROFILE, OptimisationProfile};
 
 use crate::util::{repo_root, write_if_changed};
 
@@ -544,7 +544,7 @@ fn verify_semantic_token_colors(root: &std::path::Path) -> Result<()> {
         std::fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))?;
 
     let mapped = quoted_keys(&source, "internal val SEMANTIC_TOKEN_COLORS", "\n)");
-    let legend: Vec<String> = tcl_lsp_core::semantic_tokens::legend_token_types()
+    let legend: Vec<String> = tcl_ide_tokens::legend_token_types()
         .into_iter()
         .map(str::to_owned)
         .collect();
@@ -560,7 +560,7 @@ fn verify_semantic_token_colors(root: &std::path::Path) -> Result<()> {
 
     // The modifier half: a rule keyed on a modifier the server cannot set is
     // dead, and reads as a colour the user will never see.
-    let modifiers = tcl_lsp_core::semantic_tokens::legend_token_modifiers();
+    let modifiers = tcl_ide_tokens::legend_token_modifiers();
     for key in quoted_keys(&source, "SEMANTIC_TOKEN_MODIFIER_COLORS", "\n)") {
         if !legend.contains(&key) && !modifiers.contains(&key.as_str()) {
             anyhow::bail!(

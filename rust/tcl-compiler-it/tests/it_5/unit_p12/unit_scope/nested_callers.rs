@@ -40,7 +40,7 @@ fn a_namespace_eval_body_resolves_against_its_own_namespace() {
     // file would be — the call inside `::a` must not reach it.
     let evidence = scan_source_call_sites(
         src,
-        &reg,
+        reg.facts(),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &known(&["::a::helper", "::a::run", "::helper"]),
@@ -52,7 +52,7 @@ fn a_namespace_eval_body_resolves_against_its_own_namespace() {
         "the call binds to ::a::helper only"
     );
     // The in-unit scan is the reference: cross-file must not see more.
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(src, &reg, false);
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(src, reg.facts(), false);
     assert_eq!(
         cu.caller_scope.call_sites.callees().collect::<Vec<_>>(),
         vec!["::a::helper"],
@@ -71,7 +71,7 @@ fn a_nested_substitution_counts_as_a_caller() {
     crate::install_surfaces();
     let reg = registry().project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let src = "proc bump {name} {\n  upvar 1 $name v\n  incr v\n}\nset n 1\nset m 10\nbump n\nset z [bump m]\n";
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(src, &reg, false);
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(src, reg.facts(), false);
     assert!(
         cu.caller_scope
             .call_sites
@@ -98,7 +98,7 @@ fn agreeing_callers_still_seed_through_a_substitution() {
     let reg = registry().project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let src =
         "proc bump {name} {\n  upvar 1 $name v\n  incr v\n}\nset n 1\nbump n\nset z [bump n]\n";
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(src, &reg, false);
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(src, reg.facts(), false);
     assert_eq!(
         cu.caller_scope
             .call_sites
@@ -116,7 +116,7 @@ fn an_uplevel_body_inside_a_catch_body_is_not_reattributed() {
     let src = "proc ::helper {mode} {return $mode}\nnamespace eval ::foo {\n    proc helper {mode} { return $mode }\n    proc runIt {} { catch { uplevel #0 { helper b } } }\n}\n";
     let evidence = scan_source_call_sites(
         src,
-        &reg,
+        reg.facts(),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &known(&["::foo::helper", "::foo::runIt", "::helper"]),
@@ -140,7 +140,7 @@ fn a_catch_body_is_still_walked_with_the_callers_namespace() {
     let reg = registry();
     let evidence = scan_source_call_sites(
         "proc helper {mode} { return $mode }\ncatch { helper prod }\n",
-        &reg,
+        reg.facts(),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &known(&["::helper"]),

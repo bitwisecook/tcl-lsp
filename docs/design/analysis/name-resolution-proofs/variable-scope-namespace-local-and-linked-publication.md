@@ -76,17 +76,17 @@ No appliance capture for this exact program is attached; C Tcl and Jim outcomes 
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/auto_path_eval/path_constants.rs](../../../../rust/tcl-compiler/src/auto_path_eval/path_constants.rs), `constant_path_assignments`: Produces dialect-selected source path assignments under their source scope and explicit receiver rules.
-- [rust/tcl-compiler/src/auto_path_eval/path_constants.rs](../../../../rust/tcl-compiler/src/auto_path_eval/path_constants.rs), `FoldedPathConstants::lookup_at`: Queries the position-selected source abstraction; its optional path value does not grant native storage or entered execution.
-- [rust/tcl-compiler/src/auto_path_eval/path_constants.rs](../../../../rust/tcl-compiler/src/auto_path_eval/path_constants.rs), `auto_path_eval::path_constants::tests::namespace_read_sites_retain_c8_c9_and_jim_receiver_channels` (linked): Checks C8 repeated-write withdrawal versus separately retained C9/Jim inside/outside source constants. This conservative projection is not a Rust reproduction of every runtime value.
+- [rust/tcl-diagnostics/src/auto_path_eval/path_constants.rs](../../../../rust/tcl-diagnostics/src/auto_path_eval/path_constants.rs), `constant_path_assignments`: Produces dialect-selected source path assignments under their source scope and explicit receiver rules.
+- [rust/tcl-diagnostics/src/auto_path_eval/path_constants.rs](../../../../rust/tcl-diagnostics/src/auto_path_eval/path_constants.rs), `FoldedPathConstants::lookup_at`: Queries the position-selected source abstraction; its optional path value does not grant native storage or entered execution.
+- [rust/tcl-diagnostics/src/auto_path_eval/path_constants.rs](../../../../rust/tcl-diagnostics/src/auto_path_eval/path_constants.rs), `auto_path_eval::path_constants::tests::namespace_read_sites_retain_c8_c9_and_jim_receiver_channels` (linked): Checks C8 repeated-write withdrawal versus separately retained C9/Jim inside/outside source constants. This conservative projection is not a Rust reproduction of every runtime value.
 
 ## Evidence
 
-- [rust/tcl-compiler/tests/data/native_path_constant_scopes/local-and-linked.tcl](../../../../rust/tcl-compiler/tests/data/native_path_constant_scopes/local-and-linked.tcl)
-- [rust/tcl-compiler/tests/data/native_path_constant_scopes/manifest.json](../../../../rust/tcl-compiler/tests/data/native_path_constant_scopes/manifest.json)
-- [rust/tcl-compiler/tests/data/native_path_constant_scopes/local-and-linked.tcl8.4.txt](../../../../rust/tcl-compiler/tests/data/native_path_constant_scopes/local-and-linked.tcl8.4.txt)
-- [rust/tcl-compiler/tests/data/native_path_constant_scopes/local-and-linked.tcl8.5.txt](../../../../rust/tcl-compiler/tests/data/native_path_constant_scopes/local-and-linked.tcl8.5.txt)
-- [rust/tcl-compiler/tests/data/native_path_constant_scopes/local-and-linked.tcl8.6.txt](../../../../rust/tcl-compiler/tests/data/native_path_constant_scopes/local-and-linked.tcl8.6.txt)
-- [rust/tcl-compiler/tests/data/native_path_constant_scopes/local-and-linked.tcl9.0.txt](../../../../rust/tcl-compiler/tests/data/native_path_constant_scopes/local-and-linked.tcl9.0.txt)
-- [rust/tcl-compiler/tests/data/native_path_constant_scopes/local-and-linked.tcl9.1.txt](../../../../rust/tcl-compiler/tests/data/native_path_constant_scopes/local-and-linked.tcl9.1.txt)
-- [rust/tcl-compiler/tests/data/native_path_constant_scopes/local-and-linked.jim.txt](../../../../rust/tcl-compiler/tests/data/native_path_constant_scopes/local-and-linked.jim.txt)
+- [rust/tcl-unit/tests/data/native_path_constant_scopes/local-and-linked.tcl](../../../../rust/tcl-unit/tests/data/native_path_constant_scopes/local-and-linked.tcl)
+- [rust/tcl-unit/tests/data/native_path_constant_scopes/manifest.json](../../../../rust/tcl-unit/tests/data/native_path_constant_scopes/manifest.json)
+- [rust/tcl-unit/tests/data/native_path_constant_scopes/local-and-linked.tcl8.4.txt](../../../../rust/tcl-unit/tests/data/native_path_constant_scopes/local-and-linked.tcl8.4.txt)
+- [rust/tcl-unit/tests/data/native_path_constant_scopes/local-and-linked.tcl8.5.txt](../../../../rust/tcl-unit/tests/data/native_path_constant_scopes/local-and-linked.tcl8.5.txt)
+- [rust/tcl-unit/tests/data/native_path_constant_scopes/local-and-linked.tcl8.6.txt](../../../../rust/tcl-unit/tests/data/native_path_constant_scopes/local-and-linked.tcl8.6.txt)
+- [rust/tcl-unit/tests/data/native_path_constant_scopes/local-and-linked.tcl9.0.txt](../../../../rust/tcl-unit/tests/data/native_path_constant_scopes/local-and-linked.tcl9.0.txt)
+- [rust/tcl-unit/tests/data/native_path_constant_scopes/local-and-linked.tcl9.1.txt](../../../../rust/tcl-unit/tests/data/native_path_constant_scopes/local-and-linked.tcl9.1.txt)
+- [rust/tcl-unit/tests/data/native_path_constant_scopes/local-and-linked.jim.txt](../../../../rust/tcl-unit/tests/data/native_path_constant_scopes/local-and-linked.jim.txt)

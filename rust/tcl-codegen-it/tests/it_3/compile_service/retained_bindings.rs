@@ -411,14 +411,14 @@ fn inlining_preserves_callee_structured_bindings_through_cfg_and_codegen() {
                       wrapped 1\n\
                       set done 1";
     let registry = CommandRegistry::build_default();
-    let lowered = tcl_compiler::lowering::lower_to_ir_for_bytecode(source, &registry);
-    let inlined = tcl_codegen::inlining::inline_module(lowered, &registry);
+    let lowered = tcl_lowering::lowering::lower_to_ir_for_bytecode(source, registry.facts());
+    let inlined = tcl_compile::inlining::inline_module(lowered, registry.facts());
 
     assert!(
         inlined.top_level.statements.iter().all(|statement| {
             !matches!(
                 statement,
-                tcl_compiler::ir::Statement::Call { command, .. }
+                tcl_binding::command_binding::ir::Statement::Call { command, .. }
                     if command == "direct" || command == "wrapped"
             )
         }),
@@ -426,8 +426,9 @@ fn inlining_preserves_callee_structured_bindings_through_cfg_and_codegen() {
         inlined.top_level.statements,
     );
 
-    let cfg = build_cfg_codegen_with_registry(&inlined, false, &registry);
-    let module = codegen_module(&cfg, &inlined, &registry).expect("original source namespace");
+    let cfg = build_cfg_codegen_with_registry(&inlined, false, registry.facts());
+    let module =
+        codegen_module(&cfg, &inlined, registry.facts()).expect("original source namespace");
     for name in ["while", "if"] {
         assert!(
             module

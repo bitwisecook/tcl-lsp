@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::support::*;
-use tcl_compiler::native_byte_compilation::*;
+use tcl_lowering::native_byte_compilation::*;
 use tcl_native_model::InvocationDialect;
 use tcl_registry::CommandRegistry;
 use tcl_registry::native_compilation::NativeCompilationContext;
@@ -51,11 +51,12 @@ fn original_generic_selection_precedes_inline_emitter_availability() {
         });
         entry.commands.push(target);
         let module = source_module(b"original_worker 1 {error BODY}", &entry);
-        let tcl_compiler::ir::Statement::NativeCall { words, .. } = &module.top_level.statements[0]
+        let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
+            &module.top_level.statements[0]
         else {
             panic!("original words");
         };
-        let selected = native_byte_command_plan(words, &entry, &registry, context);
+        let selected = native_byte_command_plan(words, &entry, registry.facts(), context);
         if version < tcl_dialect::TclVersion::V9_1 {
             assert!(
                 matches!(selected, Ok(NativeByteCommandPlan::Generic)),
@@ -102,12 +103,12 @@ fn original_generic_selection_precedes_inline_emitter_availability() {
                 ..context
             };
             assert!(matches!(
-                native_byte_command_plan(words, &entry, &registry, script_context),
+                native_byte_command_plan(words, &entry, registry.facts(), script_context),
                 Ok(NativeByteCommandPlan::Generic)
             ));
             entry.commands[0].compiler = None;
             assert!(matches!(
-                native_byte_command_plan(words, &entry, &registry, context),
+                native_byte_command_plan(words, &entry, registry.facts(), context),
                 Err(NativeByteCommandUnavailable::Registration)
             ));
         }
@@ -126,9 +127,8 @@ fn original_dynamic_expanded_head_keeps_generic_timing_and_literal_cpp_obligatio
     // Native six-engine control: tests/data/native_expanded_head/observations.tsv.
     // Modern C uses invokeExpanded for a dynamic head and storeScalar for
     // the literal parser-projected head, including command replacement.
-    let observations = include_str!(
-        "../../../../../tcl-compiler/tests/data/native_expanded_head/observations.tsv"
-    );
+    let observations =
+        include_str!("../../../../../tcl-unit/tests/data/native_expanded_head/observations.tsv");
     assert_eq!(observations.lines().count(), 6);
     assert!(
         observations
@@ -172,20 +172,20 @@ fn original_dynamic_expanded_head_keeps_generic_timing_and_literal_cpp_obligatio
         let entry = entry(version);
         for source in [b"{*}$command VALUE".as_slice(), b"{*}$command set x A"] {
             let module = source_module(source, &entry);
-            let tcl_compiler::ir::Statement::NativeCall { words, .. } =
+            let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
                 &module.top_level.statements[0]
             else {
                 panic!("original expanded command");
             };
             assert_eq!(
-                native_byte_command_plan(words, &entry, &registry, context).unwrap(),
+                native_byte_command_plan(words, &entry, registry.facts(), context).unwrap(),
                 NativeByteCommandPlan::Generic,
                 "{version:?}"
             );
             let mut missing_point = entry.clone();
             missing_point.execution_point = None;
             assert_eq!(
-                native_byte_command_plan(words, &missing_point, &registry, context),
+                native_byte_command_plan(words, &missing_point, registry.facts(), context),
                 Err(NativeByteCommandUnavailable::Entry)
             );
             let mut unsupported = entry.clone();
@@ -196,19 +196,19 @@ fn original_dynamic_expanded_head_keeps_generic_timing_and_literal_cpp_obligatio
                 unsupported.execution_point.unwrap(),
             );
             assert_eq!(
-                native_byte_command_plan(words, &unsupported, &registry, context),
+                native_byte_command_plan(words, &unsupported, registry.facts(), context),
                 Err(NativeByteCommandUnavailable::Recipe)
             );
         }
         for source in [b"{*}{set x} A".as_slice(), b"{*}{} set x A"] {
             let module = source_module(source, &entry);
-            let tcl_compiler::ir::Statement::NativeCall { words, .. } =
+            let tcl_binding::command_binding::ir::Statement::NativeCall { words, .. } =
                 &module.top_level.statements[0]
             else {
                 panic!("original projected command");
             };
             assert_eq!(
-                native_byte_command_plan(words, &entry, &registry, context),
+                native_byte_command_plan(words, &entry, registry.facts(), context),
                 Err(NativeByteCommandUnavailable::Recipe)
             );
         }

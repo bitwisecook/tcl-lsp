@@ -93,25 +93,26 @@ const AXES: &[&str] = &[
 const CLEAN_FILES: &[&str] = &[
     "rust/tcl-cli/src/commands/pkg_discover.rs",
     "rust/tcl-codegen/src/codegen/emitter/ordering.rs",
-    "rust/tcl-compiler/src/auto_path_eval.rs",
-    "rust/tcl-compiler/src/analyser/commands.rs",
-    "rust/tcl-compiler/src/analyser/param_traits.rs",
-    "rust/tcl-compiler/src/analyser/recovery.rs",
-    "rust/tcl-compiler/src/cfg_builder/cfg_lower.rs",
-    "rust/tcl-compiler/src/executable_ir.rs",
-    "rust/tcl-compiler/src/signature_scan/walker.rs",
-    "rust/tcl-compiler/src/var_escape/slot_resolution.rs",
+    "rust/tcl-diagnostics/src/auto_path_eval.rs",
+    "rust/tcl-diagnostics/src/analyser/commands.rs",
+    "rust/tcl-diagnostics/src/analyser/param_traits.rs",
+    "rust/tcl-diagnostics/src/analyser/recovery.rs",
+    "rust/tcl-lowering/src/cfg_builder/cfg_lower.rs",
+    "rust/tcl-analysis/src/executable_ir.rs",
+    "rust/tcl-analysis/src/interval_bounds.rs",
+    "rust/tcl-binding/src/signature_scan/walker.rs",
+    "rust/tcl-unit/src/var_escape/slot_resolution.rs",
     "rust/tcl-diagram/src/data.rs",
-    "rust/tcl-lsp-core/src/definition.rs",
-    "rust/tcl-lsp-core/src/formatting/config.rs",
-    "rust/tcl-lsp-core/src/formatting/docstring.rs",
-    "rust/tcl-lsp-core/src/formatting/engine.rs",
-    "rust/tcl-lsp-core/src/formatting/keywords.rs",
-    "rust/tcl-lsp-core/src/minify.rs",
-    "rust/tcl-lsp-core/src/refactor/datagroup.rs",
-    "rust/tcl-lsp-core/src/refactor/if_to_switch.rs",
-    "rust/tcl-lsp-core/src/semantic_tokens.rs",
-    "rust/tcl-lsp-core/src/workspace_index.rs",
+    "rust/tcl-ide-nav/src/definition.rs",
+    "rust/tcl-ide-format/src/formatting/config.rs",
+    "rust/tcl-ide-format/src/formatting/docstring.rs",
+    "rust/tcl-ide-format/src/formatting/engine.rs",
+    "rust/tcl-ide-format/src/formatting/keywords.rs",
+    "rust/tcl-ide-format/src/minify.rs",
+    "rust/tcl-ide-edit/src/refactor/datagroup.rs",
+    "rust/tcl-ide-edit/src/refactor/if_to_switch.rs",
+    "rust/tcl-ide-tokens/src/semantic_tokens.rs",
+    "rust/tcl-ide-workspace/src/workspace_index.rs",
     "rust/tcl-mcp/src/datagroup.rs",
 ];
 
@@ -154,55 +155,58 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-cli/src/commands/spec.rs", 1),
     ("rust/tcl-cli/src/commands/transform.rs", 2),
     ("rust/tcl-cli/src/lib.rs", 1),
-    ("rust/tcl-compiler/src/analyser/bounds_checks.rs", 4),
-    ("rust/tcl-compiler/src/analyser/class_lattice.rs", 1),
-    ("rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs", 6),
-    ("rust/tcl-compiler/src/analyser/diagnostics/validity.rs", 4),
+    ("rust/tcl-diagnostics/src/analyser/bounds_checks.rs", 3),
+    ("rust/tcl-diagnostics/src/analyser/class_lattice.rs", 1),
     (
-        "rust/tcl-compiler/src/analyser/diagnostics/var_command.rs",
-        1,
+        "rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs",
+        6,
     ),
-    ("rust/tcl-compiler/src/analyser/irules_event_checks.rs", 2),
-    ("rust/tcl-compiler/src/analyser/per_item.rs", 4),
-    ("rust/tcl-compiler/src/analyser/tk_checks.rs", 1),
+    (
+        "rust/tcl-diagnostics/src/analyser/diagnostics/validity.rs",
+        4,
+    ),
+    (
+        "rust/tcl-diagnostics/src/analyser/irules_event_checks.rs",
+        2,
+    ),
+    ("rust/tcl-diagnostics/src/analyser/per_item.rs", 4),
+    ("rust/tcl-diagnostics/src/analyser/tk_checks.rs", 1),
     ("rust/tcl-codegen/src/codegen/cmd_subst.rs", 19),
     ("rust/tcl-codegen/src/codegen/emitter/bytecoded.rs", 13),
-    ("rust/tcl-compiler/src/inline_uplevel.rs", 1),
-    ("rust/tcl-codegen/src/inlining/mod.rs", 1),
-    ("rust/tcl-compiler/src/interprocedural.rs", 1),
-    ("rust/tcl-compiler/src/ir.rs", 2),
-    ("rust/tcl-compiler/src/irules_checks.rs", 3),
-    ("rust/tcl-compiler/src/lowering/mod.rs", 9),
-    ("rust/tcl-compiler/src/lowering_hooks.rs", 2),
-    ("rust/tcl-compiler/src/object_types.rs", 2),
-    ("rust/tcl-compiler/src/optimiser/profiles.rs", 1),
-    ("rust/tcl-compiler/src/optimiser/propagation.rs", 2),
-    ("rust/tcl-compiler/src/scan_predicate.rs", 2),
+    ("rust/tcl-unit/src/inline_uplevel.rs", 1),
+    ("rust/tcl-compile/src/inlining/mod.rs", 1),
+    ("rust/tcl-unit/src/interprocedural.rs", 1),
+    ("rust/tcl-ir/src/statement.rs", 2),
+    ("rust/tcl-unit/src/irules_checks.rs", 3),
+    ("rust/tcl-lowering/src/lowering/mod.rs", 9),
+    ("rust/tcl-lowering/src/lowering_hooks.rs", 2),
+    ("rust/tcl-unit/src/object_types.rs", 2),
+    ("rust/tcl-optimiser/src/profiles.rs", 1),
+    ("rust/tcl-optimiser/src/propagation.rs", 2),
+    ("rust/tcl-analysis/src/scan_predicate.rs", 2),
     ("rust/tcl-source/src/segment.rs", 2),
-    ("rust/tcl-compiler/src/shimmer/thunking.rs", 1),
-    ("rust/tcl-compiler/src/signature_scan/ctx.rs", 1),
-    ("rust/tcl-compiler/src/signature_scan/factory.rs", 1),
-    ("rust/tcl-compiler/src/signature_scan/handlers.rs", 1),
-    ("rust/tcl-compiler/src/signature_scan/params.rs", 1),
-    ("rust/tcl-compiler/src/ssa.rs", 1),
-    ("rust/tcl-compiler/src/taint.rs", 9),
-    ("rust/tcl-compiler/src/unit_scope.rs", 1),
-    ("rust/tcl-compiler/src/uri_split.rs", 4),
-    ("rust/tcl-compiler/src/var_escape/handlers.rs", 1),
+    ("rust/tcl-unit/src/shimmer/thunking.rs", 1),
+    ("rust/tcl-binding/src/signature_scan/ctx.rs", 1),
+    ("rust/tcl-binding/src/signature_scan/factory.rs", 1),
+    ("rust/tcl-binding/src/signature_scan/handlers.rs", 1),
+    ("rust/tcl-binding/src/signature_scan/params.rs", 1),
+    ("rust/tcl-lowering/src/ssa.rs", 1),
+    ("rust/tcl-unit/src/taint.rs", 9),
+    ("rust/tcl-unit/src/unit_scope.rs", 1),
+    ("rust/tcl-unit/src/uri_split.rs", 4),
+    ("rust/tcl-unit/src/var_escape/handlers.rs", 1),
     ("rust/tcl-diagram/src/attach.rs", 2),
     ("rust/tcl-irules/src/ilx.rs", 2),
     ("rust/tcl-irules/src/lib.rs", 26),
-    ("rust/tcl-lsp-core/src/call_hierarchy.rs", 4),
-    ("rust/tcl-lsp-core/src/completion.rs", 2),
-    ("rust/tcl-lsp-core/src/config_ini.rs", 4),
-    ("rust/tcl-lsp-core/src/diagnostic_policy.rs", 1),
-    ("rust/tcl-lsp-core/src/diagnostic_policy/truth_table.rs", 2),
-    ("rust/tcl-lsp-core/src/document_symbols.rs", 1),
-    ("rust/tcl-lsp-core/src/hover.rs", 2),
-    ("rust/tcl-lsp-core/src/package_resolver.rs", 1),
-    ("rust/tcl-lsp-core/src/refactor/inline_proc.rs", 2),
-    ("rust/tcl-lsp-core/src/refactor/switch_to_dict.rs", 1),
-    ("rust/tcl-lsp-core/src/tk_preview.rs", 1),
+    ("rust/tcl-ide-nav/src/call_hierarchy.rs", 4),
+    ("rust/tcl-ide-assist/src/completion.rs", 2),
+    ("rust/tcl-ide-diagnostics/src/diagnostic_policy.rs", 3),
+    ("rust/tcl-ide-symbols/src/document_symbols.rs", 1),
+    ("rust/tcl-ide-assist/src/hover.rs", 2),
+    ("rust/tcl-ide-workspace/src/package_resolver.rs", 1),
+    ("rust/tcl-ide-edit/src/refactor/inline_proc.rs", 2),
+    ("rust/tcl-ide-edit/src/refactor/switch_to_dict.rs", 1),
+    ("rust/tcl-ide-views/src/tk_preview.rs", 1),
     ("rust/tcl-mcp/src/bigip.rs", 1),
     ("rust/tcl-mcp/src/irule_gen.rs", 10),
     ("rust/tcl-mcp/src/irule_test.rs", 20),
@@ -283,7 +287,6 @@ pub fn run(check: bool) -> Result<ExitCode> {
 }
 
 fn constant_owner_verdicts(root: &Path) -> Result<Vec<String>> {
-    const COMPILER: &str = "rust/tcl-compiler/src";
     let mut problems = Vec::new();
     for (file, name, variant, payload) in [
         (
@@ -293,55 +296,55 @@ fn constant_owner_verdicts(root: &Path) -> Result<Vec<String>> {
             "ExactValue",
         ),
         (
-            "rust/tcl-compiler/src/interprocedural.rs",
+            "rust/tcl-unit/src/interprocedural.rs",
             "ConstantReturn",
             None,
             "ExactValue",
         ),
         (
-            "rust/tcl-compiler/src/analyses.rs",
+            "rust/tcl-values/src/lattice.rs",
             "LatticeText",
             None,
             "ExactValue",
         ),
         (
-            "rust/tcl-compiler/src/analyses.rs",
+            "rust/tcl-values/src/lattice.rs",
             "ConstValue",
             Some("String"),
             "LatticeText",
         ),
         (
-            "rust/tcl-compiler/src/analyses.rs",
+            "rust/tcl-values/src/lattice.rs",
             "ConstValue",
             Some("Number"),
             "NumericValue",
         ),
         (
-            "rust/tcl-compiler/src/tcl_expr_eval.rs",
+            "rust/tcl-values/src/expr.rs",
             "EnvValue",
             Some("Str"),
             "ExactValue",
         ),
         (
-            "rust/tcl-compiler/src/tcl_expr_eval.rs",
+            "rust/tcl-values/src/expr.rs",
             "EnvValue",
             Some("Number"),
             "TclValue",
         ),
         (
-            "rust/tcl-compiler/src/tcl_expr_eval/fold_ops.rs",
+            "rust/tcl-values/src/expr/fold_ops.rs",
             "FoldValue",
             Some("Str"),
             "ExactValue",
         ),
         (
-            "rust/tcl-compiler/src/tcl_expr_eval/fold_ops.rs",
+            "rust/tcl-values/src/expr/fold_ops.rs",
             "FoldValue",
             Some("Number"),
             "TclValue",
         ),
         (
-            "rust/tcl-compiler/src/sccp/original_value_facts/math_expressions.rs",
+            "rust/tcl-analysis/src/sccp/original_value_facts/math_expressions.rs",
             "FoldedExpressionContents",
             Some("Exact"),
             "ExactValue",
@@ -356,7 +359,7 @@ fn constant_owner_verdicts(root: &Path) -> Result<Vec<String>> {
         }
     }
 
-    let file = "rust/tcl-compiler/src/const_subst.rs";
+    let file = "rust/tcl-lowering/src/const_subst.rs";
     let source = fs::read_to_string(root.join(file)).with_context(|| format!("reading {file}"))?;
     if !has_exact_substitution_result(&source) {
         problems.push(format!(
@@ -364,8 +367,24 @@ fn constant_owner_verdicts(root: &Path) -> Result<Vec<String>> {
         ));
     }
 
+    let parsers = literal_value_parsers(root)?;
+    if parsers.as_slice() != ["rust/tcl-analysis/src/sccp/evaluation.rs"] {
+        problems.push(format!(
+            "parse_literal_value belongs to SCCP, found {parsers:?}"
+        ));
+    }
+    Ok(problems)
+}
+
+fn literal_value_parsers(root: &Path) -> Result<Vec<String>> {
     let mut files = Vec::new();
-    collect_rs_files(&root.join(COMPILER), &mut files);
+    for dir in [
+        "rust/tcl-unit/src",
+        "rust/tcl-diagnostics/src",
+        "rust/tcl-analysis/src",
+    ] {
+        collect_rs_files(&root.join(dir), &mut files);
+    }
     let mut parsers = Vec::new();
     for file in files {
         let source =
@@ -378,12 +397,7 @@ fn constant_owner_verdicts(root: &Path) -> Result<Vec<String>> {
             }
         }
     }
-    if parsers.as_slice() != ["rust/tcl-compiler/src/sccp/evaluation.rs"] {
-        problems.push(format!(
-            "parse_literal_value belongs to SCCP, found {parsers:?}"
-        ));
-    }
-    Ok(problems)
+    Ok(parsers)
 }
 
 fn has_exact_substitution_result(source: &str) -> bool {
@@ -1498,12 +1512,12 @@ mod tests {
             "rust/tcl-dialect-tcl/src/if_.rs",
             "rust/tcl-catalogue/src/lib.rs",
             "rust/tcl-compiler-it/tests/it_4/analyser.rs",
-            "rust/tcl-lsp-core/src/formatting/tests.rs",
-            "rust/tcl-compiler/src/lowering/tests/structured.rs",
+            "rust/tcl-ide-format/src/formatting/tests.rs",
+            "rust/tcl-lowering/src/lowering/tests/structured.rs",
         ] {
             assert!(!is_scanned(excluded), "{excluded}");
         }
-        assert!(is_scanned("rust/tcl-compiler/src/lowering/structured.rs"));
+        assert!(is_scanned("rust/tcl-lowering/src/lowering/structured.rs"));
         assert!(is_scanned("rust/tcl-dialect/src/model.rs"));
         // A `test-support` module holds test bodies, so it is skipped too.
         let src = "#[cfg(feature = \"test-support\")]\npub mod tests {\n    fn g(w: &str) -> bool { w == \"then\" }\n}\nfn h(w: &str) -> bool { w == \"set\" }\n";

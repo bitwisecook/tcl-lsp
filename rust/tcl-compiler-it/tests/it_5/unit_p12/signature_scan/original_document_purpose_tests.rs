@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/signature_scan/mod.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/signature_scan/mod.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::signature_scan::*;
+use tcl_binding::signature_scan::*;
 
 #[test]
 fn complete_document_signature_ingress_keeps_root_and_nested_bom_roles_dialect_aware() {
@@ -44,7 +44,7 @@ fn complete_document_signature_ingress_keeps_root_and_nested_bom_roles_dialect_a
         let context = environment.default_context_registry();
         let registry = context.commands();
         let grammar = registry.profile().expect("actual selected profile").grammar;
-        let scan = extract_signatures(source, registry);
+        let scan = extract_signatures(source, registry.facts());
         assert_eq!(
             scan.procs.contains_key("::visible"),
             grammar.script_skips_leading_bom,
@@ -79,12 +79,12 @@ fn configured_signature_ingress_retains_explicit_content_and_custom_full_policy(
     };
     let source =
         "\u{feff}proc visible {} {}\nif 1 {\u{feff}proc hidden {} {}}\nif 1 {proc nested {} {}}";
-    let document = extract_signatures_with_config(source, parent, registry);
+    let document = extract_signatures_with_config(source, parent, registry.facts());
     assert!(document.procs.contains_key("::visible"));
     assert!(!document.procs.contains_key("::hidden"));
     assert!(document.procs.contains_key("::nested"));
     let child_config = tcl_lexer::SourceSegmentationPurpose::NestedScript.config(parent);
-    let script = extract_signatures_with_config(source, child_config, registry);
+    let script = extract_signatures_with_config(source, child_config, registry.facts());
     assert!(!script.procs.contains_key("::visible"));
     assert!(!script.procs.contains_key("::hidden"));
     assert!(script.procs.contains_key("::nested"));

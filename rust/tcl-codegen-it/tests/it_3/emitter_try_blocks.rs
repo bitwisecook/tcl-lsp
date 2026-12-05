@@ -22,9 +22,9 @@ use tcl_codegen::codegen::emitter::try_blocks::*;
 fn captured_outputs_retain_argument_positions_when_a_definition_is_withdrawn() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc p {} {catch {set x 1} result options; list $result $options}",
-        registry,
+        registry.facts(),
         false,
     );
     let mut cfg = unit.function("::p").unwrap().cfg.clone();
@@ -38,7 +38,7 @@ fn captured_outputs_retain_argument_positions_when_a_definition_is_withdrawn() {
     let tokens = marker.tokens().unwrap();
     assert!(!tokens.evaluates_words());
     assert_eq!(tokens.argv_texts.len(), 4);
-    if let tcl_compiler::ir::Statement::Call { defs, .. } = marker {
+    if let tcl_binding::command_binding::ir::Statement::Call { defs, .. } = marker {
         *defs = vec!["options".to_owned()];
     }
     let order: Vec<_> = cfg
@@ -46,7 +46,7 @@ fn captured_outputs_retain_argument_positions_when_a_definition_is_withdrawn() {
         .keys()
         .map(|&block| cfg.block_name(block).to_owned())
         .collect();
-    let regions = detect_catch_regions(&cfg, &order, registry);
+    let regions = detect_catch_regions(&cfg, &order, registry.facts());
     assert_eq!(regions.len(), 1);
     let region = regions.values().next().unwrap();
     assert_eq!(region.result_var.as_deref(), Some("result"));
@@ -60,11 +60,11 @@ fn captured_outputs_retain_argument_positions_when_a_definition_is_withdrawn() {
     let foreign =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     for owner in [
-        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Unavailable,
-        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Supplied(foreign),
+        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Unavailable,
+        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Supplied(foreign),
     ] {
         let mut withheld = cfg.clone();
-        withheld.metadata_context = owner;
-        assert!(detect_catch_regions(&withheld, &order, registry).is_empty());
+        withheld.facts.metadata_context = owner;
+        assert!(detect_catch_regions(&withheld, &order, registry.facts()).is_empty());
     }
 }

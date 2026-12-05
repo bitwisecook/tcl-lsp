@@ -41,17 +41,17 @@ fn monolithic_namespace_compiler_owns_original_member_coordinates() {
     let entry: crate::test_support::CapturedNativeEntry =
         crate::test_support::captured_native_entry(profile);
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
-    let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
+    let service = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile);
     for source in [
         b"namespace eval ::n {}".as_slice(),
         b"namespace eval ::n {set x \"}",
     ] {
         let image = SourceImage::native(source);
-        let analysis = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        let analysis = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
             std::str::from_utf8(source).unwrap(),
             LexerConfig::from_grammar(profile.grammar),
-            registry,
-            tcl_codegen::compile_service::BytecodeCompileService::native_entry_options(
+            registry.facts(),
+            tcl_compile::compile_service::BytecodeCompileService::native_entry_options(
                 &entry,
                 Some(profile),
             ),
@@ -195,7 +195,7 @@ fn compile_service_preserves_original_namespace_upvar_preparation() {
     for index in [3, 10, 11, 13] {
         let (label, source) = inputs::CASES[index];
         let image = SourceImage::native(source);
-        let module = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        let module = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .compile_procedure_bytes_with_entry(
                 ProcedureCompileTargetBytes {
                     source: &image,

@@ -18,66 +18,9 @@
 
 //! Per-folder configuration: parse, isolation and analyser handles.
 
+use tcl_diagnostics::analyser::Analyser;
+
 use super::*;
-
-#[test]
-fn folder_config_parses_entry_points() {
-    let cfg = serde_json::json!({
-        "entryPoints": ["main.tcl", "src/app.tcl"],
-    });
-    let fc = parse_folder_config(&cfg).unwrap();
-    assert_eq!(
-        fc.entry_points,
-        Some(vec!["main.tcl".to_owned(), "src/app.tcl".to_owned()])
-    );
-}
-
-#[test]
-fn folder_config_parses_the_iruleslx_plugin_mapping() {
-    let fc = parse_folder_config(&serde_json::json!({
-        "iruleslx": {
-            "plugins": { "prod": "workspaces/ws_alpha", "other": "/abs/ws" },
-            "rules": { "prod": ["irules/http", "irules/tcp"] },
-        }
-    }))
-    .expect("folder config");
-    // Sorted by plugin name: a JSON object has no guaranteed order, and an
-    // unstable candidate list would make an ambiguity report unstable too.
-    assert_eq!(
-        fc.iruleslx,
-        vec![
-            IlxPluginSpec {
-                plugin: "other".to_owned(),
-                workspace: "/abs/ws".to_owned(),
-                extra_rule_dirs: Vec::new(),
-            },
-            IlxPluginSpec {
-                plugin: "prod".to_owned(),
-                workspace: "workspaces/ws_alpha".to_owned(),
-                extra_rule_dirs: vec!["irules/http".to_owned(), "irules/tcp".to_owned()],
-            },
-        ]
-    );
-}
-
-#[test]
-fn an_iruleslx_rules_entry_without_a_plugin_entry_is_dropped() {
-    // Extra caller directories are only meaningful once the plugin's own
-    // workspace is known. Keeping the half-declaration would widen the
-    // search for a plugin that still resolves by the directory-name
-    // convention — an association the user never made.
-    let fc = parse_folder_config(&serde_json::json!({
-        "iruleslx": { "rules": { "prod": ["irules"] } }
-    }))
-    .expect("folder config");
-    assert_eq!(fc.iruleslx, [] as [IlxPluginSpec; 0]);
-    // …and an empty workspace path is not a declaration either.
-    let blank = parse_folder_config(&serde_json::json!({
-        "iruleslx": { "plugins": { "prod": "  " } }
-    }))
-    .expect("folder config");
-    assert_eq!(blank.iruleslx, [] as [IlxPluginSpec; 0]);
-}
 
 #[test]
 fn iruleslx_paths_resolve_against_the_folder_root() {
@@ -108,7 +51,7 @@ fn iruleslx_paths_resolve_against_the_folder_root() {
 async fn a_folder_matching_the_session_shares_its_analyser_handle() {
     let backend = test_backend();
     let folder = Uri::from_str("file:///proj-shared").unwrap();
-    *backend.workspace_folders.lock().await = vec![folder.clone()];
+    *backend.session.workspace.workspace_folders.lock().await = vec![folder.clone()];
     let session_skip = backend.disabled_diagnostics.lock().await.clone();
     backend
         .apply_folder_configs(vec![(
@@ -120,7 +63,13 @@ async fn a_folder_matching_the_session_shares_its_analyser_handle() {
         )])
         .await;
     assert!(
-        backend.folder_db_configs.lock().await.is_empty(),
+        backend
+            .session
+            .database
+            .folder_db_configs
+            .lock()
+            .await
+            .is_empty(),
         "a folder resolving to the session's inputs shares its handle",
     );
 
@@ -135,7 +84,7 @@ async fn a_folder_matching_the_session_shares_its_analyser_handle() {
             },
         )])
         .await;
-    let handles = backend.folder_db_configs.lock().await;
+    let handles = backend.session.database.folder_db_configs.lock().await;
     assert_eq!(handles.len(), 1, "a differing skip needs its own handle");
     assert_eq!(handles[0].0, folder);
 }
@@ -148,7 +97,7 @@ async fn a_configured_folder_resolves_its_own_three_layers() {
     let backend = test_backend();
     let own = Uri::from_str("file:///proj-own").unwrap();
     let bare = Uri::from_str("file:///proj-bare").unwrap();
-    *backend.folder_configs.lock().await = vec![
+    *backend.session.folder_configs.lock().await = vec![
         (
             own.clone(),
             FolderConfig {
@@ -200,7 +149,7 @@ async fn a_secondary_root_does_not_inherit_the_primary_project_file() {
     backend.policy_layers.lock().await.project =
         serde_json::json!({ "diagnostics": { "W112": false } });
     let secondary = Uri::from_str("file:///proj-secondary").unwrap();
-    *backend.folder_configs.lock().await = vec![(
+    *backend.session.folder_configs.lock().await = vec![(
         secondary,
         FolderConfig {
             line_length: Some(100),
@@ -240,7 +189,7 @@ async fn a_secondary_root_does_not_inherit_the_primary_project_file() {
 async fn folder_db_config_handle_is_retired_and_revived() {
     let backend = test_backend();
     let folder = Uri::from_str("file:///proj-a").unwrap();
-    *backend.workspace_folders.lock().await = vec![folder.clone()];
+    *backend.session.workspace.workspace_folders.lock().await = vec![folder.clone()];
     let overriding = || FolderConfig {
         disabled_diagnostics: Some(std::iter::once("W100".to_owned()).collect()),
         ..FolderConfig::default()
@@ -250,6 +199,8 @@ async fn folder_db_config_handle_is_retired_and_revived() {
         .apply_folder_configs(vec![(folder.clone(), overriding())])
         .await;
     let first = backend
+        .session
+        .database
         .folder_db_configs
         .lock()
         .await
@@ -263,12 +214,23 @@ async fn folder_db_config_handle_is_retired_and_revived() {
         .apply_folder_configs(vec![(folder.clone(), FolderConfig::default())])
         .await;
     assert!(
-        backend.folder_db_configs.lock().await.is_empty(),
+        backend
+            .session
+            .database
+            .folder_db_configs
+            .lock()
+            .await
+            .is_empty(),
         "a folder with no overrides must not keep a live handle",
     );
     {
-        let db = backend.db.lock().await;
-        let tombstones = backend.folder_db_config_tombstones.lock().await;
+        let db = backend.session.database.db.lock().await;
+        let tombstones = backend
+            .session
+            .database
+            .folder_db_config_tombstones
+            .lock()
+            .await;
         let retired = *tombstones
             .get(&folder)
             .expect("the handle must be retired, not dropped");
@@ -284,6 +246,8 @@ async fn folder_db_config_handle_is_retired_and_revived() {
         .apply_folder_configs(vec![(folder.clone(), overriding())])
         .await;
     let second = backend
+        .session
+        .database
         .folder_db_configs
         .lock()
         .await
@@ -296,7 +260,13 @@ async fn folder_db_config_handle_is_retired_and_revived() {
         "re-enabling an override must revive the retired config input",
     );
     assert!(
-        backend.folder_db_config_tombstones.lock().await.is_empty(),
+        backend
+            .session
+            .database
+            .folder_db_config_tombstones
+            .lock()
+            .await
+            .is_empty(),
         "a revived config must leave the tombstone map",
     );
 }
@@ -310,7 +280,7 @@ fn resource_analyser_inputs_apply_every_field() {
         package_provides: vec![("ext".to_owned(), vec!["Tk".to_owned()])],
         bigip_version: Some("17.1.0".to_owned()),
         declared_targets: vec![("tcl".to_owned(), "8.6-9.0".to_owned())],
-        script_encoding: tcl_registry::value_transfer::ScriptEncoding::parse("iso8859-1")
+        script_encoding: tcl_cmd_core::encoding::ScriptEncoding::parse("iso8859-1")
             .expect("a script encoding"),
     };
     let analyser = inputs.clone().apply(Analyser::new());
@@ -341,20 +311,16 @@ async fn per_folder_config_overrides_global_settings() {
     let folder_b = Uri::from_str("file:///proj-b").unwrap();
     let inside = Uri::from_str("file:///proj-a/sub/file.tcl").unwrap();
     let outside = Uri::from_str("file:///proj-b/file.tcl").unwrap();
-    *backend.workspace_folders.lock().await = vec![folder_a.clone(), folder_b.clone()];
+    *backend.session.workspace.workspace_folders.lock().await =
+        vec![folder_a.clone(), folder_b.clone()];
 
     // proj-a turns hover off and disables W100; the global state keeps both
     // on / empty.
-    let feature_toggles = {
-        let mut t = FeatureToggles::default();
-        t.set.insert("hover".to_owned(), false);
-        t
-    };
-    let fc = FolderConfig {
-        feature_toggles,
-        disabled_diagnostics: Some(std::iter::once("W100".to_owned()).collect()),
-        ..FolderConfig::default()
-    };
+    let fc = parse_folder_config(&serde_json::json!({
+        "features": { "hover": false },
+        "diagnostics": { "W100": false },
+    }))
+    .expect("folder config");
     backend
         .apply_folder_configs(vec![(folder_a.clone(), fc)])
         .await;
@@ -382,90 +348,14 @@ async fn per_folder_config_overrides_global_settings() {
     // handle, so the suppression also reaches the cached analysis.
     assert!(
         backend
+            .session
+            .database
             .folder_db_configs
             .lock()
             .await
             .iter()
             .any(|(u, _)| u == &folder_a),
         "proj-a must have a per-folder AnalyserConfig handle",
-    );
-}
-
-/// The folder-scoped `tclLsp.dialect` must survive the parse.  Without a
-/// `FolderConfig` dialect field to land in, the scoped
-/// `workspace/configuration` reply's value is silently dropped and every
-/// folder uses the session default.
-#[test]
-fn parse_folder_config_reads_and_validates_the_dialect() {
-    let fc =
-        parse_folder_config(&serde_json::json!({ "dialect": "f5-irules" })).expect("folder config");
-    assert_eq!(fc.dialect.as_deref(), Some("f5-irules"));
-    // A config-only profile (not a `SpecSurface`-parseable Tcl dialect) is
-    // accepted, matching what `initializationOptions.folderDialects` takes.
-    let bigip =
-        parse_folder_config(&serde_json::json!({ "dialect": "f5-bigip" })).expect("folder cfg");
-    assert_eq!(bigip.dialect.as_deref(), Some("f5-bigip"));
-    // An unknown name is dropped rather than pinning the folder to a
-    // dialect no provider can resolve.
-    let bogus =
-        parse_folder_config(&serde_json::json!({ "dialect": "klingon" })).expect("folder cfg");
-    assert_eq!(bogus.dialect, None);
-    // An absent key inherits the session default.
-    let absent =
-        parse_folder_config(&serde_json::json!({ "extraCommands": [] })).expect("folder cfg");
-    assert_eq!(absent.dialect, None);
-}
-
-#[test]
-fn parse_folder_config_reads_extra_library_and_generic_patterns() {
-    let cfg = serde_json::json!({
-        "extraCommands": ["mylib::send", "mylib::recv"],
-        "signatureHelp": { "disabledCommands": [" ::::set ", "incr", "set"] },
-        "libraryPaths": ["/proj/lib"],
-        "diagnostics": { "genericVariablePatterns": ["^proj_"] },
-    });
-    let fc = parse_folder_config(&cfg).expect("folder config");
-    assert_eq!(
-        fc.extra_commands.as_deref(),
-        Some(["mylib::send".to_owned(), "mylib::recv".to_owned()].as_slice()),
-    );
-    assert_eq!(
-        fc.library_paths.as_deref(),
-        Some(["/proj/lib".to_owned()].as_slice())
-    );
-    assert_eq!(
-        fc.signature_help_disabled_commands.as_deref(),
-        Some(["::incr".to_owned(), "::set".to_owned()].as_slice()),
-        "command names use the shared Tcl qualified-name canonicalisation",
-    );
-    assert_eq!(
-        fc.generic_variable_patterns,
-        FolderGenericPatterns::Replace(vec!["^proj_".to_owned()]),
-    );
-}
-
-/// An explicit `genericVariablePatterns: null` selects the analyser's
-/// built-in defaults (`BuiltinDefaults`), distinct from an absent key
-/// (`Inherit`) and from a present array (`Replace`). Pins the third state.
-#[test]
-fn parse_folder_config_generic_patterns_null_is_builtin_defaults() {
-    let with_null = serde_json::json!({
-        "diagnostics": { "genericVariablePatterns": null },
-    });
-    let fc = parse_folder_config(&with_null).expect("folder config");
-    assert_eq!(
-        fc.generic_variable_patterns,
-        FolderGenericPatterns::BuiltinDefaults,
-        "null requests the built-in defaults",
-    );
-
-    // Negative: an absent key leaves the default `Inherit` (no override).
-    let absent = serde_json::json!({ "extraCommands": ["x"] });
-    let fc_absent = parse_folder_config(&absent).expect("folder config");
-    assert_eq!(
-        fc_absent.generic_variable_patterns,
-        FolderGenericPatterns::Inherit,
-        "an absent key inherits the global value",
     );
 }
 
@@ -476,11 +366,17 @@ async fn per_folder_extra_commands_and_patterns_are_isolated() {
     let folder_b = Uri::from_str("file:///proj-b").unwrap();
     let inside = Uri::from_str("file:///proj-a/sub/file.tcl").unwrap();
     let outside = Uri::from_str("file:///proj-b/file.tcl").unwrap();
-    *backend.workspace_folders.lock().await = vec![folder_a.clone(), folder_b.clone()];
+    *backend.session.workspace.workspace_folders.lock().await =
+        vec![folder_a.clone(), folder_b.clone()];
 
     // Global sets one extra command; proj-a overrides with its own.
     *backend.extra_commands.lock().await = vec!["globalcmd".to_owned()];
-    *backend.signature_help_disabled_commands.lock().await = vec!["::set".to_owned()];
+    backend
+        .session
+        .apply_signature_help_fallback(&serde_json::json!({
+            "signatureHelp": { "disabledCommands": ["set"] }
+        }))
+        .await;
     let fc = FolderConfig {
         extra_commands: Some(vec!["projacmd".to_owned()]),
         signature_help_disabled_commands: Some(vec!["::incr".to_owned()]),
@@ -529,6 +425,8 @@ async fn per_folder_extra_commands_and_patterns_are_isolated() {
     // proj-a gets a salsa handle (it overrides analyser-config inputs).
     assert!(
         backend
+            .session
+            .database
             .folder_db_configs
             .lock()
             .await

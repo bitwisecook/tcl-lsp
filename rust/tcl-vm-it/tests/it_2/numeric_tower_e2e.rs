@@ -39,8 +39,8 @@ use std::io::Write;
 use std::rc::Rc;
 
 use tcl_codegen::codegen::codegen_module;
-use tcl_compiler::cfg_builder::build_cfg_codegen;
-use tcl_compiler::lowering::{lower_to_ir, lower_to_ir_with_dialect};
+use tcl_lowering::cfg_builder::build_cfg_codegen;
+use tcl_lowering::lowering::{lower_to_ir, lower_to_ir_with_dialect};
 use tcl_registry::CommandRegistry;
 use tcl_vm::{CompileError, CompileService};
 
@@ -55,7 +55,7 @@ impl CompileService for CompilerSvc {
         target: tcl_runtime_api::ScriptCompileTargetBytes<'_>,
         profile: &'static tcl_dialect::DialectProfile,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .compile_script_bytes_for_profile(target, profile)
     }
     fn compile_substitution_with_entry(
@@ -64,7 +64,7 @@ impl CompileService for CompilerSvc {
         profile: &'static tcl_dialect::DialectProfile,
         entry: tcl_runtime_api::native_substitution::NativeSubstitutionCompilationEntry<'_>,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .compile_substitution_with_entry(target, profile, entry)
     }
 
@@ -74,7 +74,7 @@ impl CompileService for CompilerSvc {
         profile: &'static tcl_dialect::DialectProfile,
         entry: &tcl_runtime_api::NativeCompilationEntry,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .compile_script_bytes_with_entry(target, profile, entry)
     }
     fn compile_plain_script_bytes_for_profile(
@@ -82,7 +82,7 @@ impl CompileService for CompilerSvc {
         target: tcl_runtime_api::ScriptCompileTargetBytes<'_>,
         profile: &'static tcl_dialect::DialectProfile,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .compile_plain_script_bytes_for_profile(target, profile)
     }
     fn compile_plain_script_bytes_with_entry(
@@ -91,7 +91,7 @@ impl CompileService for CompilerSvc {
         profile: &'static tcl_dialect::DialectProfile,
         entry: &tcl_runtime_api::NativeCompilationEntry,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .compile_plain_script_bytes_with_entry(target, profile, entry)
     }
     fn compile_procedure_bytes_for_profile(
@@ -100,7 +100,7 @@ impl CompileService for CompilerSvc {
         profile: &'static tcl_dialect::DialectProfile,
         dispatch: tcl_runtime_api::ProcedureDispatch,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .compile_procedure_bytes_for_profile(target, profile, dispatch)
     }
     fn compile_procedure_bytes_with_entry(
@@ -110,7 +110,7 @@ impl CompileService for CompilerSvc {
         entry: &tcl_runtime_api::NativeCompilationEntry,
         dispatch: tcl_runtime_api::ProcedureDispatch,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .compile_procedure_bytes_with_entry(target, profile, entry, dispatch)
     }
     fn script_command_plan_bytes_for_profile(
@@ -118,7 +118,7 @@ impl CompileService for CompilerSvc {
         source: &tcl_runtime_api::SourceImage,
         profile: &'static tcl_dialect::DialectProfile,
     ) -> Result<tcl_runtime_api::ScriptCommandPlan, tcl_runtime_api::CompileError> {
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .script_command_plan_bytes_for_profile(source, profile)
     }
     fn script_command_plan_bytes_with_entry(
@@ -127,7 +127,7 @@ impl CompileService for CompilerSvc {
         profile: &'static tcl_dialect::DialectProfile,
         entry: &tcl_runtime_api::NativeCompilationEntry,
     ) -> Result<tcl_runtime_api::ScriptCommandPlan, tcl_runtime_api::CompileError> {
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .script_command_plan_bytes_with_entry(source, profile, entry)
     }
 
@@ -137,7 +137,7 @@ impl CompileService for CompilerSvc {
         profile: &'static tcl_dialect::DialectProfile,
         entry: &tcl_runtime_api::NativeCompilationEntry,
     ) -> Result<Self::Module, tcl_vm::CompileError> {
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .compile_script_with_entry(target, profile, entry)
     }
 
@@ -148,17 +148,17 @@ impl CompileService for CompilerSvc {
         entry: &tcl_runtime_api::NativeCompilationEntry,
         dispatch: tcl_runtime_api::ProcedureDispatch,
     ) -> Result<Self::Module, tcl_vm::CompileError> {
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .compile_procedure_with_entry(target, profile, entry, dispatch)
     }
 
     fn compile(&self, src: &str) -> Result<tcl_bytecode::ModuleAsm, CompileError> {
-        if let Some(msg) = tcl_compiler::lowering::first_fatal_parse_error(src) {
+        if let Some(msg) = tcl_lowering::lowering::first_fatal_parse_error(src) {
             return Err(CompileError::Message(msg));
         }
-        let ir = lower_to_ir(src, &self.registry);
+        let ir = lower_to_ir(src, self.registry.facts());
         let cfg = build_cfg_codegen(&ir, false);
-        Ok(codegen_module(&cfg, &ir, &self.registry).expect("original source namespace"))
+        Ok(codegen_module(&cfg, &ir, self.registry.facts()).expect("original source namespace"))
     }
 
     /// A VM pinned to a release compiles its run-time scripts for that
@@ -170,18 +170,18 @@ impl CompileService for CompilerSvc {
     ) -> Result<tcl_bytecode::ModuleAsm, CompileError> {
         let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
         let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
-        if let Some(msg) = tcl_compiler::lowering::first_fatal_parse_error_with_config(src, config)
+        if let Some(msg) = tcl_lowering::lowering::first_fatal_parse_error_with_config(src, config)
         {
             return Err(CompileError::Message(msg));
         }
-        let ir = tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect(
+        let ir = tcl_lowering::lowering::lower_to_ir_for_bytecode_with_dialect(
             src,
-            registry,
+            registry.facts(),
             config,
             Some(profile),
         );
         let cfg = build_cfg_codegen(&ir, false);
-        Ok(codegen_module(&cfg, &ir, registry).expect("original source namespace"))
+        Ok(codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace"))
     }
 }
 
@@ -214,12 +214,12 @@ fn run_at(src: &str, version: tcl_dialect::TclVersion) -> String {
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
     let ir = lower_to_ir_with_dialect(
         src,
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
         Some(profile),
     );
     let cfg = build_cfg_codegen(&ir, false);
-    let asm = codegen_module(&cfg, &ir, registry).expect("original source namespace");
+    let asm = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
     let buf = Rc::new(RefCell::new(Vec::new()));
     let mut vm =
         tcl_vm::test_support::native_vm_for_release(version, Box::new(Capture(Rc::clone(&buf))));

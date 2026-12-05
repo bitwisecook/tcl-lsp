@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/retained_body_inventory.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/retained_body_inventory.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 // p05-parent-use
 // p05-parent-use
 use std::sync::Arc;
 // p05-parent-use
 // p05-parent-use
-use tcl_compiler::command_binding::*;
+use tcl_binding::native::RetainedSourceBodyInventory;
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_names::origin::ExecutedScriptSource;
 use tcl_names::origin::SourceOriginId;
@@ -43,7 +43,7 @@ fn original_body_projection_selects_exact_namespace_inventory_and_keeps_body_ran
     let source = "namespace eval a {set x VALUE; set y $x; expr {1 + 2}; expr {3 + 4}}; namespace eval b {expr {5 + 6}}";
     let registry = tcl_registry::CommandRegistry::build_default();
     let bindings =
-        SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), &registry);
+        SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), registry.facts());
     let whole = script(&bindings, source);
     let preparations = bindings.expression_preparations_for_script(&whole);
     assert_eq!(preparations.len(), 3, "{preparations:?}");
@@ -96,7 +96,7 @@ fn original_body_projection_children_cannot_restore_filtered_or_foreign_origins(
     let bindings = SourceCommandBindings::analyse(
         source,
         tcl_lexer::LexerConfig::default(),
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
     );
     let whole = script(&bindings, source);
     let preparations = bindings.expression_preparations_for_script(&whole);
@@ -117,7 +117,7 @@ fn original_body_projection_children_cannot_restore_filtered_or_foreign_origins(
         .unwrap();
     assert_eq!(
         child.expression_preparations_for_script(&whole),
-        [] as [tcl_compiler::command_binding::SourceExpressionPreparation; 0]
+        [] as [tcl_binding::command_binding::SourceExpressionPreparation; 0]
     );
     let foreign_text = "expr {9 + 10}";
     let foreign_origin = Arc::new(SourceOriginId::authored(&Arc::from(foreign_text)));
@@ -127,7 +127,7 @@ fn original_body_projection_children_cannot_restore_filtered_or_foreign_origins(
         .unwrap();
     assert_eq!(
         absent.expression_preparations_for_script(&foreign),
-        [] as [tcl_compiler::command_binding::SourceExpressionPreparation; 0]
+        [] as [tcl_binding::command_binding::SourceExpressionPreparation; 0]
     );
     assert_eq!(
         a.expression_preparations_for_script(&whole),
@@ -154,8 +154,8 @@ fn original_body_projection_uses_actual_native_namespace_incarnation() {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        context.commands(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        context.commands().facts(),
+        tcl_binding::command_binding::SourceAnalysisOptions {
             native_entry: Some(&first_entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             ..Default::default()
@@ -172,6 +172,6 @@ fn original_body_projection_uses_actual_native_namespace_incarnation() {
         .unwrap();
     assert_eq!(
         foreign.expression_preparations_for_script(&whole),
-        [] as [tcl_compiler::command_binding::SourceExpressionPreparation; 0]
+        [] as [tcl_binding::command_binding::SourceExpressionPreparation; 0]
     );
 }

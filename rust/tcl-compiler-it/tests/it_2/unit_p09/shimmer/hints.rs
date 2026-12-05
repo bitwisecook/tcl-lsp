@@ -20,7 +20,7 @@ mod tests {
     use self::src_scope::*;
     mod src_scope {
 
-        pub use tcl_compiler::shimmer::hints::*;
+        pub use tcl_unit::shimmer::hints::*;
 
         pub use tcl_registry::TclType;
     }
@@ -40,13 +40,13 @@ mod tests {
             let profile = tcl_dialect::DialectProfile::find(name).unwrap();
             let registry =
                 tcl_registry::model::ingress::static_context_for_profile(profile).commands();
-            let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+            let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
                 "set x 0; incr x; llength $x",
-                registry,
+                registry.facts(),
                 false,
                 profile,
             );
-            let warnings = tcl_compiler::shimmer::find_shimmer_warnings_for_cu(&unit, registry);
+            let warnings = tcl_unit::shimmer::find_shimmer_warnings_for_cu(&unit, registry.facts());
             assert_eq!(
                 warnings
                     .iter()
@@ -63,7 +63,7 @@ mod tests {
         // `incr varName` — arg 0 expects Int with shimmers=true.
         let r = registry();
         assert_eq!(
-            arg_shimmer_type(&r, "incr", &["myvar"], 0),
+            arg_shimmer_type(r.facts(), "incr", &["myvar"], 0),
             Some(TclType::Int)
         );
     }
@@ -74,7 +74,7 @@ mod tests {
         // `lindex list ?index...?` — arg 0 expects List with shimmers=true.
         let r = registry();
         assert_eq!(
-            arg_shimmer_type(&r, "lindex", &["$mylist", "0"], 0),
+            arg_shimmer_type(r.facts(), "lindex", &["$mylist", "0"], 0),
             Some(TclType::List)
         );
     }
@@ -86,7 +86,7 @@ mod tests {
         // args: ["index", "$s", "3"] → arg_index=2 → sub_idx=1 → Int
         let r = registry();
         assert_eq!(
-            arg_shimmer_type(&r, "string", &["index", "$s", "3"], 2),
+            arg_shimmer_type(r.facts(), "string", &["index", "$s", "3"], 2),
             Some(TclType::Int)
         );
     }
@@ -97,7 +97,7 @@ mod tests {
         // arg_index=0 is the subcommand word itself — should return None (sub_idx underflow).
         let r = registry();
         assert_eq!(
-            arg_shimmer_type(&r, "string", &["index", "$s", "3"], 0),
+            arg_shimmer_type(r.facts(), "string", &["index", "$s", "3"], 0),
             None
         );
     }
@@ -106,7 +106,7 @@ mod tests {
     fn arg_shimmer_type_unknown_command_is_none() {
         crate::install_surfaces();
         let r = registry();
-        assert_eq!(arg_shimmer_type(&r, "_nonexistent_", &[], 0), None);
+        assert_eq!(arg_shimmer_type(r.facts(), "_nonexistent_", &[], 0), None);
     }
 
     #[test]
@@ -119,18 +119,18 @@ mod tests {
         // `format` keyword, e.g. "hex") never carried the hint.
         let r = registry();
         assert_eq!(
-            arg_shimmer_type(&r, "binary", &["decode", "hex", "$data"], 2),
+            arg_shimmer_type(r.facts(), "binary", &["decode", "hex", "$data"], 2),
             None,
             "reading the string rep is not a shimmer (dual-porting)"
         );
         assert_eq!(
-            arg_shimmer_type(&r, "binary", &["decode", "hex", "$data"], 1),
+            arg_shimmer_type(r.facts(), "binary", &["decode", "hex", "$data"], 1),
             None,
             "the 'format' keyword slot must not carry the shimmer hint"
         );
         // `binary encode` genuinely installs the byte-array intrep on `data`.
         assert_eq!(
-            arg_shimmer_type(&r, "binary", &["encode", "hex", "$data"], 2),
+            arg_shimmer_type(r.facts(), "binary", &["encode", "hex", "$data"], 2),
             Some(TclType::ByteArray)
         );
     }
@@ -143,7 +143,7 @@ mod tests {
         // short-circuits to its byte count and keeps its rep, which the
         // registry expresses via `transparent_from`.
         let r = registry();
-        let exp = arg_shimmer_expectation(&r, "string", &["length", "$s"], 1)
+        let exp = arg_shimmer_expectation(r.facts(), "string", &["length", "$s"], 1)
             .expect("string length subject must be a shimmer position");
         assert_eq!(exp.expected, TclType::String);
         assert!(exp.is_transparent_from(TclType::ByteArray));
@@ -157,7 +157,7 @@ mod tests {
         // encoded, so it expects ByteArray (the reverse of `decode`).
         let r = registry();
         assert_eq!(
-            arg_shimmer_type(&r, "binary", &["encode", "hex", "$data"], 2),
+            arg_shimmer_type(r.facts(), "binary", &["encode", "hex", "$data"], 2),
             Some(TclType::ByteArray)
         );
     }
@@ -171,7 +171,7 @@ mod tests {
         let r = registry();
         for sub in ["getd", "getdef", "getwithdefault", "get"] {
             assert_eq!(
-                arg_shimmer_type(&r, "dict", &[sub, "$d", "k", "default"], 1),
+                arg_shimmer_type(r.facts(), "dict", &[sub, "$d", "k", "default"], 1),
                 Some(TclType::Dict),
                 "dict {sub} should shimmer its dict argument like dict get",
             );
@@ -188,8 +188,13 @@ mod tests {
         let r = registry();
         for sub in ["first", "last"] {
             for (arg_index, label) in [(1usize, "needle"), (2usize, "haystack")] {
-                let exp = arg_shimmer_expectation(&r, "string", &[sub, "$n", "$h", "1"], arg_index)
-                    .unwrap_or_else(|| panic!("string {sub} {label} must be a shimmer position"));
+                let exp = arg_shimmer_expectation(
+                    r.facts(),
+                    "string",
+                    &[sub, "$n", "$h", "1"],
+                    arg_index,
+                )
+                .unwrap_or_else(|| panic!("string {sub} {label} must be a shimmer position"));
                 assert_eq!(exp.expected, TclType::String, "string {sub} {label}");
                 // 9.0's TclStringFirst/Last keep the rep only for the
                 // both-pure-byte-array pair; the positional hint cannot see
@@ -199,7 +204,7 @@ mod tests {
                 assert!(!exp.is_transparent_from(TclType::List));
             }
             assert_eq!(
-                arg_shimmer_type(&r, "string", &[sub, "$n", "$h", "$i"], 3),
+                arg_shimmer_type(r.facts(), "string", &[sub, "$n", "$h", "$i"], 3),
                 Some(TclType::Int),
                 "string {sub} startIndex keeps its Int hint"
             );
@@ -215,7 +220,7 @@ mod tests {
     fn arg_shimmer_expectation_string_map_mapping_is_list_dict_transparent() {
         crate::install_surfaces();
         let r = registry();
-        let exp = arg_shimmer_expectation(&r, "string", &["map", "$m", "$s"], 1)
+        let exp = arg_shimmer_expectation(r.facts(), "string", &["map", "$m", "$s"], 1)
             .expect("string map mapping must be a shimmer position");
         assert_eq!(exp.expected, TclType::List);
         assert!(exp.is_transparent_from(TclType::Dict));
@@ -230,7 +235,7 @@ mod tests {
     fn arg_shimmer_expectation_string_map_subject_converts_bytearray_too() {
         crate::install_surfaces();
         let r = registry();
-        let exp = arg_shimmer_expectation(&r, "string", &["map", "$m", "$s"], 2)
+        let exp = arg_shimmer_expectation(r.facts(), "string", &["map", "$m", "$s"], 2)
             .expect("string map subject must be a shimmer position");
         assert_eq!(exp.expected, TclType::String);
         assert!(!exp.is_transparent_from(TclType::ByteArray));
@@ -248,17 +253,17 @@ mod tests {
         for opt in ["-nocase", "-noc"] {
             let args = ["map", opt, "$m", "$s"];
             assert_eq!(
-                arg_shimmer_expectation(&r, "string", &args, 1).map(|e| e.expected),
+                arg_shimmer_expectation(r.facts(), "string", &args, 1).map(|e| e.expected),
                 None,
                 "the {opt} option word must carry no hint"
             );
             assert_eq!(
-                arg_shimmer_expectation(&r, "string", &args, 2).map(|e| e.expected),
+                arg_shimmer_expectation(r.facts(), "string", &args, 2).map(|e| e.expected),
                 Some(TclType::List),
                 "mapping under {opt}"
             );
             assert_eq!(
-                arg_shimmer_expectation(&r, "string", &args, 3).map(|e| e.expected),
+                arg_shimmer_expectation(r.facts(), "string", &args, 3).map(|e| e.expected),
                 Some(TclType::String),
                 "subject under {opt}"
             );
@@ -267,8 +272,13 @@ mod tests {
         // -length $n $a $b` must not resolve $n (index 2) to any positional
         // hint (it is the option's value, not a positional argument).
         assert_eq!(
-            arg_shimmer_expectation(&r, "string", &["equal", "-length", "$n", "$a", "$b"], 2)
-                .map(|e| e.expected),
+            arg_shimmer_expectation(
+                r.facts(),
+                "string",
+                &["equal", "-length", "$n", "$a", "$b"],
+                2
+            )
+            .map(|e| e.expected),
             None,
         );
     }
@@ -298,9 +308,13 @@ mod tests {
             ("wordend", 1),
             ("wordstart", 1),
         ] {
-            let got =
-                arg_shimmer_expectation(&r, "string", &[sub, "$a", "$b", "$c"], subject_index)
-                    .map(|e| e.expected);
+            let got = arg_shimmer_expectation(
+                r.facts(),
+                "string",
+                &[sub, "$a", "$b", "$c"],
+                subject_index,
+            )
+            .map(|e| e.expected);
             assert_eq!(got, None, "string {sub} arg {subject_index}");
         }
     }

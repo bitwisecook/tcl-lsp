@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/object_types/logical_source_candidates.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/object_types/logical_source_candidates.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 use tcl_lexer::NativeWord;
 
 fn original_head(analysis: &AnalysisResult, offset: u32) -> NativeWord {
@@ -65,11 +65,11 @@ fn logical_receiver_candidates_keep_unrelated_original_procedure_scopes() {
     assert!(candidates.has_unknown_residual());
     assert_eq!(
         analysis.object_handle_facts.proven_reads,
-        [] as [tcl_compiler::object_types::ObjectHandleRead; 0]
+        [] as [tcl_unit::object_types::ObjectHandleRead; 0]
     );
     assert_eq!(
         analysis.object_handle_facts.physical_type_reads,
-        [] as [tcl_compiler::object_types::PhysicalObjectTypeReadEvidence; 0]
+        [] as [tcl_unit::object_types::PhysicalObjectTypeReadEvidence; 0]
     );
 }
 
@@ -100,11 +100,11 @@ fn logical_assignment_candidates_keep_literal_data_separate_from_reads() {
         }
         assert_eq!(
             analysis.object_handle_facts.proven_reads,
-            [] as [tcl_compiler::object_types::ObjectHandleRead; 0]
+            [] as [tcl_unit::object_types::ObjectHandleRead; 0]
         );
         assert_eq!(
             analysis.object_handle_facts.physical_type_reads,
-            [] as [tcl_compiler::object_types::PhysicalObjectTypeReadEvidence; 0]
+            [] as [tcl_unit::object_types::PhysicalObjectTypeReadEvidence; 0]
         );
     }
 }

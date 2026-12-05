@@ -19,6 +19,7 @@
 //! The memoised compiler-check diagnostics against the uncached pass, under edits and for method and body units.
 
 use super::*;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 fn public_uncached_unit(
     source: &str,
@@ -28,16 +29,16 @@ fn public_uncached_unit(
     let environment = tcl_registry::model::ingress::resolve_known_environment(dialect)
         .expect("known source environment");
     let registry = Arc::clone(context.commands());
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         context,
         tcl_lexer::LexerConfig::for_file_grammar(environment.grammar()),
     );
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, dialect);
-    compilation_unit_uncached_from_analysis(source, &registry, &analysis, None)
+    compilation_unit_uncached_from_analysis(source, registry.facts(), &analysis, None)
         .expect("current public source input")
 }
 
@@ -55,7 +56,7 @@ fn compiler_check_o122_tailrec_memo_matches_uncached() {
     let registry = db.registry(dialect);
     let file = SourceFile::new(&db, src.to_owned(), dialect.to_owned(), None);
     let got = compiler_check_diagnostics(&db, file, cfg(&db));
-    let want = compiler_check_diagnostics_uncached(src, registry, dialect, None, None);
+    let want = compiler_check_diagnostics_uncached(src, registry.facts(), dialect, None, None);
     assert!(
         got.optimisations.iter().any(|o| o.code == DiagCode::O122),
         "expected O122 to fire on the tail-recursive proc"
@@ -145,7 +146,7 @@ fn compiler_check_diagnostics_matches_uncached() {
             ),
         );
         let registry = db.registry(dialect);
-        let want = compiler_check_diagnostics_uncached(src, registry, dialect, None, None);
+        let want = compiler_check_diagnostics_uncached(src, registry.facts(), dialect, None, None);
         assert_eq!(
             got.checks, want.checks,
             "checks differ for ({dialect}):\n{src}"
@@ -205,7 +206,7 @@ fn compiler_check_memo_covers_method_and_body_unit_checks() {
     let file = SourceFile::new(&db, src.clone(), dialect.to_owned(), None);
     let got = compiler_check_diagnostics(&db, file, cfg(&db));
     let registry = db.registry(dialect);
-    let want = compiler_check_diagnostics_uncached(&src, registry, dialect, None, None);
+    let want = compiler_check_diagnostics_uncached(&src, registry.facts(), dialect, None, None);
 
     let o1xx = |ds: &[CompilerCheck]| {
         ds.iter()
@@ -262,7 +263,7 @@ fn instance_variable_existence_guard_does_not_fold_on_either_check_path() {
     let file = SourceFile::new(&db, src.to_owned(), dialect.to_owned(), None);
     let got = compiler_check_diagnostics(&db, file, cfg(&db));
     let registry = db.registry(dialect);
-    let want = compiler_check_diagnostics_uncached(src, registry, dialect, None, None);
+    let want = compiler_check_diagnostics_uncached(src, registry.facts(), dialect, None, None);
 
     // The O100 message names CFG blocks, not the source condition, so
     // identify the folded guard by slicing the span out of the source.
@@ -336,7 +337,7 @@ fn method_body_checks_invalidate_on_edit() {
     ] {
         file.set_text(&mut db).to(src.clone());
         let got = compiler_check_diagnostics(&db, file, cfg(&db));
-        let want = compiler_check_diagnostics_uncached(&src, registry, dialect, None, None);
+        let want = compiler_check_diagnostics_uncached(&src, registry.facts(), dialect, None, None);
         assert_eq!(got.checks, want.checks, "stale memo after edit to:\n{src}");
         seen.push(o100_spans(&got.checks));
     }
@@ -434,7 +435,7 @@ fn compiler_check_incremental_matches_fresh_under_edits() {
         file.set_text(&mut db).to(src.clone());
 
         let got = compiler_check_diagnostics(&db, file, cfg(&db));
-        let want = compiler_check_diagnostics_uncached(&src, registry, dialect, None, None);
+        let want = compiler_check_diagnostics_uncached(&src, registry.facts(), dialect, None, None);
         assert_eq!(
             got.checks, want.checks,
             "iter {iter}: checks diverge from fresh build for state {state:?}:\n{src}"
@@ -466,11 +467,11 @@ fn fresh_compiler_document_retains_actual_input_and_selected_registry() {
             fresh.ir_module.source_metadata_input.as_ref(),
             Some(input.as_ref())
         );
-        assert!(fresh.ir_module.source_entry.native_entry.is_none());
+        assert!(fresh.ir_module.source_entry().native_entry.is_none());
         assert!(
             !fresh
                 .ir_module
-                .source_entry
+                .source_entry()
                 .metadata_context
                 .is_standalone()
         );
@@ -527,13 +528,13 @@ fn compiler_taint_replay_status_is_retained_by_memo_and_direct_paths() {
     let file = SourceFile::new(&db, source.to_owned(), dialect.to_owned(), None);
     let memo = compiler_check_diagnostics(&db, file, cfg(&db));
     let registry = db.registry(dialect);
-    let fresh = compiler_check_diagnostics_uncached(source, registry, dialect, None, None);
+    let fresh = compiler_check_diagnostics_uncached(source, registry.facts(), dialect, None, None);
     assert_eq!(memo.checks, fresh.checks);
     assert_eq!(memo.taint_replays, fresh.taint_replays);
     let unavailable = compiler_check_diagnostics_uncached_from_analysis(
         source,
-        registry,
-        &tcl_compiler::analyser::AnalysisResult::default(),
+        registry.facts(),
+        &tcl_diagnostics::analyser::AnalysisResult::default(),
         None,
         None,
     );
@@ -541,6 +542,6 @@ fn compiler_taint_replay_status_is_retained_by_memo_and_direct_paths() {
     assert!(!unavailable.taint_replays.is_complete());
     assert!(matches!(
         unavailable.taint_replays,
-        tcl_compiler::taint::TaintReplayAnalysis::Unavailable { .. }
+        tcl_unit::taint::TaintReplayAnalysis::Unavailable { .. }
     ));
 }

@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Loading pack files into a set against the live registry: files naming one
 //! `speclib` merge, a nearer tier shadows a farther one, loader notices carry
@@ -24,7 +25,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use tcl_dialect::model::WorkspaceTrust;
-use tcl_lsp_core::vfs::{MemoryStore, SourceStore};
+use tcl_source_store::{MemoryStore, SourceStore};
 use tcl_spectcl::bundled::{
     load_discovered_configuration_with_studio_sources_and_inputs_in,
     load_discovered_with_studio_sources_and_inputs_in,

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/var_command/tk_widget_path_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/var_command/tk_widget_path_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use crate::unit_support::provider_fixtures::{Provider, analyse};
@@ -42,7 +42,7 @@ fn a_head_holding_a_created_widget_path_is_a_present_command() {
                         .invocation_at_source("", at)
                         .lookup_command_word(".e")
                         .selected_slot_presence(),
-                    tcl_compiler::command_binding::SourceCommandSlotPresence::present(),
+                    tcl_binding::command_binding::SourceCommandSlotPresence::present(),
                     "{release}: {source}"
                 );
                 assert!(
@@ -66,7 +66,7 @@ fn a_head_holding_a_created_widget_path_is_a_present_command() {
                 .invocation_at_source("", at)
                 .lookup_command_word(".e")
                 .selected_slot_presence(),
-            tcl_compiler::command_binding::SourceCommandSlotPresence::present(),
+            tcl_binding::command_binding::SourceCommandSlotPresence::present(),
             "{release}"
         );
     }
@@ -99,7 +99,7 @@ fn a_head_holding_a_constructor_result_names_the_widget() {
         let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
         let source = "package require Tk\nset e [entry .e]\nputs $e\n";
         let (optimised, _) =
-            tcl_compiler::optimiser::optimise_source_multipass(source, &registry, Some(profile), 4);
+            tcl_optimiser::optimise_source_multipass(source, registry.facts(), Some(profile), 4);
         assert!(optimised.contains("[entry .e]"), "{release}: {optimised}");
     }
 }
@@ -156,7 +156,7 @@ fn deleting_a_widget_withdraws_its_binding() {
                 .selected_slot_presence();
             assert_ne!(
                 presence,
-                tcl_compiler::command_binding::SourceCommandSlotPresence::present(),
+                tcl_binding::command_binding::SourceCommandSlotPresence::present(),
                 "{release}: {source}"
             );
         }

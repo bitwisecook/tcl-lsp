@@ -18,7 +18,7 @@
 
 //! Shared naming keys over positioned source allocations.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 use tcl_core_types::{Answer, CommandRef};
 use tcl_names::command::CommandRefInterner;
 
@@ -43,7 +43,7 @@ fn analysis_command_refs_survive_rename_and_split_on_recreation() {
         "proc p {} {return p}\np\nrename p q\nq\nproc p {} {return newp}\np; # recreated\n";
     let registry = tcl_registry::CommandRegistry::build_default();
     let bindings =
-        SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), &registry);
+        SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), registry.facts());
     let mut interner = CommandRefInterner::new(bindings.source_origin().unwrap());
     let initial = reference(&bindings, &mut interner, source, "\np\n")
         .into_proven()
@@ -67,8 +67,11 @@ fn deleted_procedure_fixture_has_a_fresh_identity_after_recreation() {
     crate::install_surfaces();
     let source = alloc_fixture();
     let registry = tcl_registry::CommandRegistry::build_default();
-    let bindings =
-        SourceCommandBindings::analyse(&source, tcl_lexer::LexerConfig::default(), &registry);
+    let bindings = SourceCommandBindings::analyse(
+        &source,
+        tcl_lexer::LexerConfig::default(),
+        registry.facts(),
+    );
     let mut interner = CommandRefInterner::new(bindings.source_origin().unwrap());
     let before = bindings
         .invocation_at_source("", u32::try_from(source.find("[f]").unwrap() + 1).unwrap())
@@ -98,7 +101,7 @@ fn rename_fixture_uses_one_identity_for_moved_command_and_another_for_new_name()
     );
     let registry = tcl_registry::CommandRegistry::build_default();
     let bindings =
-        SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), &registry);
+        SourceCommandBindings::analyse(source, tcl_lexer::LexerConfig::default(), registry.facts());
     let mut interner = CommandRefInterner::new(bindings.source_origin().unwrap());
     let before = bindings
         .invocation_at_source(

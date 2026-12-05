@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/name_producer_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/name_producer_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn original_rule_call_producer_uses_selected_option_grammar_and_complete_target_word() {
@@ -71,7 +71,7 @@ fn original_namespace_producer_preserves_alias_written_origins_and_known_shadowi
     let result = Analyser::new().analyse(shadowed, "tcl8.6");
     assert_eq!(
         result.namespace_refs,
-        [] as [tcl_compiler::analyser::types::NamespaceRef; 0]
+        [] as [tcl_binding::declarations::NamespaceRef; 0]
     );
 }
 
@@ -93,6 +93,6 @@ fn original_dynamic_variable_producer_preserves_alias_written_origins_and_known_
     let result = Analyser::new().analyse(shadowed, "tcl8.6");
     assert_eq!(
         result.dynamic_variable_names,
-        [] as [tcl_compiler::analyser::types::DynamicVariableNameSite; 0]
+        [] as [tcl_binding::declarations::DynamicVariableNameSite; 0]
     );
 }

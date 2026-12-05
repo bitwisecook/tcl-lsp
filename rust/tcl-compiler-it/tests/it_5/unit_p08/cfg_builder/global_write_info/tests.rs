@@ -16,14 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/cfg_builder/global_write_info/tests.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/cfg_builder/global_write_info/tests.rs` (item 264a, package P08).
 
 use super::*;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_registry::{ArgRole, CommandRegistry, CommandSpec, StateTransitionDescriptor};
 /// The one retained body `label` names. (The in-crate original also fell
 /// back to the private summary-owner call selection for a call head that
 /// names no body.)
-fn summary_id(module: &Module, label: &str) -> tcl_compiler::ir::ProcedureId {
+fn summary_id(module: &Module, label: &str) -> tcl_binding::command_binding::ir::ProcedureId {
     let matching: Vec<_> = module
         .original_source_procedure_bodies()
         .filter(|(_, procedure)| {
@@ -57,16 +58,16 @@ fn module_in(src: &str, registry: &CommandRegistry, environment: &str) -> Module
         .profile()
         .unwrap();
     let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::new(context),
         config,
     );
-    let lowerer = tcl_compiler::lowering::Lowerer::with_config(registry, config)
+    let lowerer = tcl_lowering::lowering::Lowerer::with_config(registry.facts(), config)
         .with_dialect(Some(profile))
         .with_resolved_analysis_input(input);
-    tcl_compiler::lowering::lower_to_ir_with(lowerer, src)
+    tcl_lowering::lowering::lower_to_ir_with(lowerer, src)
 }
 
 /// The globals a summary names, each spelling unrooted: the naming owner
@@ -115,7 +116,7 @@ fn original_global_source_write_keeps_empty_scalar_and_array_root() {
     // experiments/name-handling/results/source-empty-write-projection-20261014/oracles/observations.json
     for body in ["set {} SCALAR", "set {(key)} ARRAY"] {
         let module = module(&format!("proc p {{}} {{uplevel #0 {{{body}}}}}"));
-        assert!(module.source_entry.native_entry.is_none());
+        assert!(module.source_entry().native_entry.is_none());
         let summaries = detect_global_write_procs(&module);
         assert!(summaries[&summary_id(&module, "::p")].names.contains(""));
     }
@@ -212,7 +213,7 @@ fn supplied_global_write_metadata_keeps_alias_arguments_and_literal_names() {
         ),
     ] {
         let module = module_with_registry(source, &registry);
-        let information = detect_global_write_procs_with_registry(&module, &registry);
+        let information = detect_global_write_procs_with_registry(&module, registry.facts());
         assert!(
             information[&summary_id(&module, "::p")]
                 .names
@@ -226,7 +227,7 @@ fn supplied_global_write_metadata_keeps_alias_arguments_and_literal_names() {
     ] {
         let module = module_with_registry(source, &registry);
         assert!(
-            !detect_global_write_procs_with_registry(&module, &registry)
+            !detect_global_write_procs_with_registry(&module, registry.facts())
                 [&summary_id(&module, "::p")]
                 .names
                 .contains("hidden")
@@ -242,32 +243,36 @@ fn supplied_global_write_summary_refuses_missing_foreign_and_stale_grammar() {
     let registry = CommandRegistry::build_default();
     let module = module_with_registry("proc p {} {uplevel #0 {set g VALUE}}", &registry);
     assert!(
-        detect_global_write_procs_with_registry(&module, &registry)[&summary_id(&module, "::p")]
+        detect_global_write_procs_with_registry(&module, registry.facts())
+            [&summary_id(&module, "::p")]
             .names
             .contains("g")
     );
     let mut missing = module.clone();
     missing.source_metadata_input = None;
     assert!(
-        detect_global_write_procs_with_registry(&missing, &registry)[&summary_id(&missing, "::p")]
+        detect_global_write_procs_with_registry(&missing, registry.facts())
+            [&summary_id(&missing, "::p")]
             .opaque_global_frame
     );
     let mut foreign = module.clone();
     let input = module.source_metadata_input.as_ref().unwrap();
-    foreign.source_metadata_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.source_metadata_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry(),
         input.lexer_config(),
     ));
     assert!(
-        detect_global_write_procs_with_registry(&foreign, &registry)[&summary_id(&foreign, "::p")]
+        detect_global_write_procs_with_registry(&foreign, registry.facts())
+            [&summary_id(&foreign, "::p")]
             .opaque_global_frame
     );
     let mut stale = module;
     stale.lexer_config.expand_syntax = !stale.lexer_config.expand_syntax;
     assert!(
-        detect_global_write_procs_with_registry(&stale, &registry)[&summary_id(&stale, "::p")]
+        detect_global_write_procs_with_registry(&stale, registry.facts())
+            [&summary_id(&stale, "::p")]
             .opaque_global_frame
     );
 }
@@ -471,7 +476,7 @@ fn renamed_global_descriptor_establishes_alias_without_counting_declaration_as_w
              proc ::p {} { declare_global x; set x 1 }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -487,7 +492,7 @@ fn renamed_trace_descriptor_is_not_mistaken_for_a_value_write() {
              proc ::p {} { variable x; observe add variable x write callback }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert!(info[&summary_id(&m, "::p")].is_empty());
 }
 
@@ -515,7 +520,7 @@ fn custom_replacement_under_builtin_spelling_uses_its_own_descriptor() {
         ..CommandSpec::DEFAULT
     });
     let m = module_with_registry("proc ::p {} { variable x; global x value }", &registry);
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -527,7 +532,7 @@ fn variable_declaration_without_value_is_not_a_write() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry("proc ::p {} { variable x }", &registry);
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert!(info[&summary_id(&m, "::p")].is_empty());
 }
 
@@ -536,7 +541,7 @@ fn variable_value_form_records_the_namespace_value_write() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry("proc ::p {} { variable x 1 }", &registry);
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -548,7 +553,7 @@ fn variable_mixed_pairs_only_record_value_bearing_cells() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let m = module_with_registry("proc ::p {} { variable x 1 y }", &registry);
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -564,7 +569,7 @@ fn alias_baked_level_is_part_of_exact_transition_resolution() {
              proc ::p {} { g x local; set local 1 }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -580,7 +585,7 @@ fn alias_defined_after_the_procedure_is_live_when_the_body_runs() {
              interp alias {} g {} upvar #0",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -595,7 +600,7 @@ fn alias_established_inside_the_procedure_applies_to_later_calls() {
         "proc ::p {} { interp alias {} g {} upvar #0; g x local; set local 1 }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -614,7 +619,7 @@ fn alias_established_in_evaluated_substitution_applies_to_later_calls() {
              }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -631,7 +636,7 @@ fn late_namespaced_alias_resolves_inside_namespace_eval_block() {
              interp alias {} ::n::g {} upvar #0",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::n::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -647,7 +652,7 @@ fn alias_established_by_another_callable_procedure_is_in_the_may_state() {
              proc ::p {} { install; g x local; set local 1 }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -664,7 +669,7 @@ fn alias_created_in_namespaced_proc_is_global_in_source_interpreter() {
              proc ::p {} { g x local; set local 1 }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -679,7 +684,7 @@ fn dynamic_command_binding_transition_widens_the_global_frame_summary() {
         "proc ::p {from to} { rename $from $to; unknown_target }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert!(info[&summary_id(&m, "::p")].opaque_global_frame);
 }
 
@@ -693,7 +698,7 @@ fn canonical_alias_target_participates_in_transitive_write_closure() {
              proc ::outer {} { call_mutate }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::outer")].names,
         BTreeSet::from(["x".to_owned()])
@@ -710,7 +715,7 @@ fn late_alias_summary_is_published_under_its_source_spelling() {
              interp alias {} call_mutate {} mutate",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::mutate")].names,
         BTreeSet::from(["x".to_owned()])
@@ -733,7 +738,7 @@ fn alias_global_target_survives_same_tail_namespace_collision() {
              proc ::outer {} { call_mutate }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::mutate")].names,
         BTreeSet::from(["x".to_owned()])
@@ -755,7 +760,7 @@ fn rename_preserves_every_module_live_alias_state_with_its_baked_arguments() {
              proc ::old_name {} { g y local; set local 1 }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -782,7 +787,7 @@ fn alias_chain_composes_every_baked_argument_in_order() {
              proc ::p {} { bind_local local; set local 1 }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -797,7 +802,7 @@ fn embedded_global_alias_transition_maps_later_local_write() {
         "proc ::p {} { set _ [upvar #0 g local]; set local 1 }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["g".to_owned()])
@@ -814,7 +819,7 @@ fn embedded_alias_prefix_preserves_global_alias_arguments() {
              proc ::p {} { set _ [bind local]; set local 1 }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["g".to_owned()])
@@ -830,7 +835,7 @@ fn embedded_namespace_alias_transition_maps_later_local_write() {
         "proc ::p {} { set _ [namespace upvar ::target x local]; set local 1 }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -849,7 +854,7 @@ fn alias_target_prefix_resolves_in_the_target_interpreters_global_namespace() {
              proc ::n::p {} { g x local; set local 1 }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::n::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -867,7 +872,7 @@ fn conditional_alias_override_joins_both_live_bindings() {
              proc ::p {} { g x local; set local 1 }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -887,7 +892,7 @@ fn conditional_namespace_alias_keeps_global_fallback_live() {
              proc ::n::p {} { g x local; set local 1 }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::n::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -907,7 +912,7 @@ fn non_mutating_alias_alternative_preserves_the_incoming_binding() {
              proc ::p {} { g x local; set local 1 }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -923,7 +928,7 @@ fn alias_baked_namespace_upvar_prefix_is_part_of_exact_transition_resolution() {
              proc ::p {} { bind_ns x local; set local 1 }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -939,7 +944,7 @@ fn alias_baked_variable_name_still_records_value_write() {
              proc ::p {} { initialise 1 }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -955,7 +960,7 @@ fn alias_baked_set_target_is_a_global_value_write() {
              proc ::p {} { global x; put 1 }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -976,7 +981,7 @@ fn alias_baked_custom_varwrite_target_uses_its_registry_descriptor() {
              proc ::p {} { global x; write_x value }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -1027,7 +1032,7 @@ fn logical_nested_write_projection_requires_original_children_not_literal_bracke
         // Under the logical `tcl` environment the whole summary is opaque
         // (no native naming), so the public observation uses tcl8.6.
         let module = module_with_registry(source, &registry);
-        let rows = detect_global_write_procs_with_registry(&module, &registry);
+        let rows = detect_global_write_procs_with_registry(&module, registry.facts());
         let row = &rows[&summary_id(&module, "::p")];
         assert_eq!(row.names.contains("x"), expected, "{source}: {row:?}");
         assert!(!row.opaque_global_frame, "{source}: {row:?}");
@@ -1083,7 +1088,7 @@ fn a_recovered_procedure_body_has_a_precise_global_summary() {
                  proc ::caller {} {::n::writer}",
             &registry,
         );
-        let info = detect_global_write_procs_with_registry(&m, &registry);
+        let info = detect_global_write_procs_with_registry(&m, registry.facts());
         let caller = &info[&summary_id(&m, "::caller")];
         assert!(!caller.opaque_global_frame, "{release}");
         assert!(caller.names.contains("g"), "{release}");
@@ -1270,7 +1275,7 @@ fn uplevel_hash_zero_literal_body_resolves_late_alias_prefix_write() {
              interp alias {} put {} set x",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::setter")].names,
         BTreeSet::from(["x".to_owned()])
@@ -1291,7 +1296,7 @@ fn alias_baked_global_literal_body_resolves_late_inner_alias() {
              interp alias {} put {} set x",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::setter")].names,
         BTreeSet::from(["x".to_owned()])
@@ -1325,7 +1330,7 @@ fn late_alias_to_relative_zero_inside_global_frame_stays_global() {
              interp alias {} ::inner {} uplevel 0",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::setter")].names,
         BTreeSet::from(["g".to_owned()])
@@ -1342,7 +1347,7 @@ fn late_alias_to_eval_inside_global_frame_stays_global() {
              interp alias {} ::inner {} eval",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::setter")].names,
         BTreeSet::from(["g".to_owned()])
@@ -1362,7 +1367,7 @@ fn transparent_eval_inside_global_upframe_uses_global_command_resolution() {
              }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert!(
         info[&summary_id(&m, "::n::setter")]
             .names
@@ -1389,7 +1394,7 @@ fn transparent_eval_inside_global_upframe_resolves_a_late_global_alias() {
              interp alias {} put {} set x",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::n::setter")].names,
         BTreeSet::from(["x".to_owned()]),
@@ -1448,7 +1453,7 @@ fn alias_baked_global_uplevel_frame_is_resolved_from_invocation_facts() {
              proc ::p {} { g {set x 1} }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -1466,7 +1471,7 @@ fn constructed_global_uplevel_resolves_command_in_global_namespace() {
              proc ::n::p {} { uplevel #0 [list g x 1] }",
         &registry,
     );
-    let info = detect_global_write_procs_with_registry(&m, &registry);
+    let info = detect_global_write_procs_with_registry(&m, registry.facts());
     assert_eq!(
         info[&summary_id(&m, "::n::p")].names,
         BTreeSet::from(["x".to_owned()])
@@ -1571,10 +1576,10 @@ fn global_body_summaries_use_issued_identity_and_preserve_current_header_truth()
     assert_eq!(detect_global_write_procs(&labelled), expected);
     let mut wrong_kind = original.clone();
     if let Some(procedure) = wrong_kind.procedures.get_mut(&id) {
-        procedure.body_kind = tcl_compiler::ir::ProcedureBodyKind::Event;
+        procedure.body_kind = tcl_binding::command_binding::ir::ProcedureBodyKind::Event;
     } else {
         wrong_kind.body_units.get_mut(&id).unwrap().body_kind =
-            tcl_compiler::ir::ProcedureBodyKind::Event;
+            tcl_binding::command_binding::ir::ProcedureBodyKind::Event;
     }
     let changed = detect_global_write_procs(&wrong_kind);
     assert!(changed.get(&id).is_none_or(|info| info.opaque_global_frame));

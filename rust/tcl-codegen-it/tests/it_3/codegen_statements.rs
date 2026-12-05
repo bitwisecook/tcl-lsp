@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use tcl_binding::command_binding::ir::Statement;
 use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
-use tcl_compiler::ir::Statement;
 
-use tcl_compiler::expr_ast::ExprNode;
+use tcl_expr::ast::ExprNode;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 
@@ -94,7 +94,9 @@ fn empty_clause_call(marked: bool) -> Statement {
         reads_own_defs: false,
         safe_on_uninit: false,
         tokens: marked.then(|| {
-            tcl_compiler::ir::CommandTokens::marker(tcl_compiler::ir::SyntheticMarker::EmptyClause)
+            tcl_binding::command_binding::ir::CommandTokens::marker(
+                tcl_binding::command_binding::ir::SyntheticMarker::EmptyClause,
+            )
         }),
         foreach_groups: None,
     }
@@ -104,14 +106,15 @@ fn empty_clause_call(marked: bool) -> Statement {
 fn folded_script_without_original_words_requires_a_provider() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
-    let body = tcl_compiler::ir::Script::from_statements(vec![Statement::AssignConst {
-        span: Span::new(0, 1),
-        name: "x".to_owned(),
-        name_braced: false,
-        value: "CHILD".to_owned(),
-        value_span: None,
-    }]);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
+    let body =
+        tcl_binding::command_binding::ir::Script::from_statements(vec![Statement::AssignConst {
+            span: Span::new(0, 1),
+            name: "x".to_owned(),
+            name_braced: false,
+            value: "CHILD".to_owned(),
+            value_span: None,
+        }]);
     let statement = Statement::Block {
         span: Span::new(0, 1),
         body,
@@ -139,8 +142,8 @@ fn folded_script_without_original_words_requires_a_provider() {
 fn opaque_native_statement_emits_original_literal_bytes_and_generic_dispatch() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let statement = tcl_compiler::ir::native_call_for_test(b"opaque \xff");
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let statement = tcl_binding::command_binding::ir::native_call_for_test(b"opaque \xff");
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let mut generic = false;
     ctx.emit_stmt(&statement, &mut generic);
     assert!(generic);
@@ -166,9 +169,9 @@ fn opaque_native_statement_emits_original_literal_bytes_and_generic_dispatch() {
 fn native_array_indices_emit_iteratively_from_the_full_original_arena() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let source = include_bytes!("../../../tcl-compiler/tests/data/native_deep_array_word.tcl");
-    let statement = tcl_compiler::ir::native_call_for_test(source);
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let source = include_bytes!("../../../tcl-unit/tests/data/native_deep_array_word.tcl");
+    let statement = tcl_binding::command_binding::ir::native_call_for_test(source);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let mut generic = false;
     ctx.emit_stmt(&statement, &mut generic);
     assert!(generic);
@@ -435,7 +438,7 @@ fn literal_script_value_retains_its_word_line_separately_from_the_command() {
 fn emit_assign_const_proc() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let stmt = Statement::AssignConst {
         span: sp(),
         name: "x".into(),
@@ -453,7 +456,7 @@ fn emit_assign_const_proc() {
 fn emit_assign_const_toplevel() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let stmt = Statement::AssignConst {
         span: sp(),
         name: "x".into(),
@@ -473,7 +476,7 @@ fn emit_assign_const_toplevel() {
 fn emit_incr_stmt() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["x"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     let stmt = Statement::Incr {
         span: sp(),
         name: "x".into(),
@@ -491,7 +494,7 @@ fn emit_incr_stmt() {
 fn emit_call_generic() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let stmt = Statement::Call {
         span: sp(),
         command: "puts".into(),
@@ -514,7 +517,7 @@ fn emit_call_generic() {
 fn emit_call_break_in_loop() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     ctx.break_target = Some("loop_end_0".into());
     let stmt = Statement::Call {
         span: sp(),
@@ -539,7 +542,7 @@ fn plain_dispatch_keeps_loop_control_spellings_as_runtime_calls() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     for command in ["break", "continue"] {
-        let mut ctx = CodegenCtx::new(true, &[], &registry);
+        let mut ctx = CodegenCtx::new(true, &[], registry.facts());
         ctx.plain_command_dispatch = true;
         ctx.break_target = Some("loop_end_0".into());
         ctx.continue_target = Some("loop_next_0".into());
@@ -569,7 +572,7 @@ fn plain_dispatch_keeps_internal_dict_loops_as_runtime_calls() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     for command in ["::tcl::dict::for", "::tcl::dict::map"] {
-        let mut ctx = CodegenCtx::new(true, &[], &registry);
+        let mut ctx = CodegenCtx::new(true, &[], registry.facts());
         ctx.plain_command_dispatch = true;
         let stmt = Statement::Call {
             span: sp(),
@@ -599,7 +602,7 @@ fn plain_dispatch_keeps_internal_dict_loops_as_runtime_calls() {
 fn emit_return_empty() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let stmt = Statement::Return {
         expr_base: None,
         tokens: None,
@@ -619,7 +622,7 @@ fn emit_return_empty() {
 fn emit_stmt_with_start_cmd_numbering() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let stmt = Statement::AssignConst {
         span: sp(),
         name: "x".into(),
@@ -647,7 +650,7 @@ fn emit_stmt_with_start_cmd_numbering() {
 fn emit_empty_clause() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut ugi = false;
     ctx.emit_stmt(&empty_clause_call(true), &mut ugi);
     assert_eq!(opcodes(&ctx), vec![Op::NOP, Op::NOP, Op::NOP]);
@@ -663,7 +666,7 @@ fn emit_empty_clause() {
 fn an_unmarked_call_named_like_a_marker_is_still_dispatched() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let mut ugi = false;
     ctx.emit_stmt(&empty_clause_call(false), &mut ugi);
     let ops = opcodes(&ctx);
@@ -678,7 +681,7 @@ fn an_unmarked_call_named_like_a_marker_is_still_dispatched() {
 fn emit_barrier_with_command() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let stmt = Statement::Barrier {
         span: sp(),
         reason: "test".into(),
@@ -697,7 +700,7 @@ fn emit_barrier_with_command() {
 fn emit_barrier_without_command() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let stmt = Statement::Barrier {
         span: sp(),
         reason: "side-effect".into(),
@@ -716,7 +719,7 @@ fn emit_barrier_without_command() {
 fn the_unseen_call_marker_is_not_dispatched() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let stmt = Statement::unseen_call_marker(sp());
     let mut ugi = false;
     ctx.emit_stmt(&stmt, &mut ugi);
@@ -728,7 +731,7 @@ fn the_unseen_call_marker_is_not_dispatched() {
 fn the_unseen_call_marker_keeps_the_next_command_boundary() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let first = Statement::AssignConst {
         span: sp(),
         name: "x".into(),
@@ -764,7 +767,7 @@ fn the_unseen_call_marker_keeps_the_next_command_boundary() {
 fn the_unseen_call_marker_under_start_cmd_does_not_advance_command_index() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let first = Statement::AssignConst {
         span: sp(),
         name: "x".into(),
@@ -784,7 +787,7 @@ fn the_unseen_call_marker_under_start_cmd_does_not_advance_command_index() {
 fn emit_assign_expr() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["x"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     let stmt = Statement::AssignExpr {
         span: sp(),
         name: "x".into(),
@@ -808,8 +811,8 @@ fn emit_assign_expr() {
 fn assign_expr_with_whole_unit_mutation_retains_the_runtime_binding() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mutations = tcl_compiler::command_binding::ModuleCommandMutations::distrust_all();
-    let mut ctx = CodegenCtx::new(true, &["x"], &registry);
+    let mutations = tcl_binding::command_binding::ModuleCommandMutations::distrust_all();
+    let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     ctx.command_bindings = Some(&mutations);
     let stmt = Statement::AssignExpr {
         span: sp(),
@@ -846,8 +849,8 @@ fn assign_expr_with_whole_unit_mutation_retains_the_runtime_binding() {
 fn syntax_owned_assign_expr_ignores_command_mutation() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mutations = tcl_compiler::command_binding::ModuleCommandMutations::distrust_all();
-    let mut ctx = CodegenCtx::new(true, &["x"], &registry);
+    let mutations = tcl_binding::command_binding::ModuleCommandMutations::distrust_all();
+    let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     ctx.command_bindings = Some(&mutations);
     let stmt = Statement::AssignExpr {
         span: sp(),
@@ -878,7 +881,7 @@ fn syntax_owned_assign_expr_ignores_command_mutation() {
 fn emit_expr_eval() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let stmt = Statement::ExprEval {
         span: sp(),
         command_binding: tcl_runtime_api::CommandBindingIdentity::new("expr", "expr"),
@@ -922,7 +925,7 @@ fn original_expanded_calls_keep_complete_words_and_lexical_nul_values() {
 fn emit_expanded_call_basic() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     ctx.emit_expanded_call(
         "list head",
         &["ordinary".into(), "tail one tail two".into()],

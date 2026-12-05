@@ -19,7 +19,7 @@
 //! The existence rung: up-frame bodies, `set`/`unset` then `info exists`, and calls to unseen code.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
 /// A static-body `uplevel 0` is an `UpFrame`, not a generic
 /// barrier, and its body creates a local in the frame whose existence
@@ -31,9 +31,9 @@ use tcl_compiler::Statement;
 fn existence_fold_abstains_for_a_live_upframe() {
     crate::install_surfaces();
     let registry = registry();
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc f {} { uplevel 0 { set created 1 }; if {[info exists created]} { return yes } else { return no } }",
-        &registry,
+        registry.facts(),
         false,
     );
     let f = cu.function("::f").expect("procedure analysed");
@@ -59,9 +59,9 @@ fn existence_fold_abstains_for_a_live_upframe() {
 fn set_unset_info_exists_decides_zero() {
     crate::install_surfaces();
     let registry = registry();
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc f {} { set x 1; unset x; if {[info exists x]} { puts yes } else { puts no } }",
-        &registry,
+        registry.facts(),
         false,
     );
     let f = cu.function("::f").expect("procedure analysed");
@@ -85,9 +85,9 @@ fn existence_fold_abstains_for_nested_upframe_alias_unset_mutation() {
     // branch. The no-uplevel twin proves the branch is otherwise foldable;
     // this is a mutation test of the exact fact the fold must block.
     let registry = registry();
-    let stable = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let stable = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc f {local} { if {[info exists local]} { return yes } else { return no } }",
-        &registry,
+        registry.facts(),
         false,
     );
     assert!(
@@ -100,9 +100,9 @@ fn existence_fold_abstains_for_nested_upframe_alias_unset_mutation() {
         "the unmutated control must be foldable"
     );
 
-    let mutated = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let mutated = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc f {local} { uplevel 0 { uplevel 0 { upvar 0 local alias; unset alias } }; if {[info exists local]} { return yes } else { return no } }",
-        &registry,
+        registry.facts(),
         false,
     );
     let f = mutated.function("::f").expect("mutated procedure analysed");
@@ -140,9 +140,9 @@ fn upframe_body_models_upvar_alias_unset_in_the_caller_frame() {
     // wrapper, and is a separate vector from the nested local-frame test.
     let registry =
         registry().project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc f {} { uplevel 1 { upvar 0 caller_value alias; unset alias } }",
-        &registry,
+        registry.facts(),
         false,
     );
     let f = cu.function("::f").expect("procedure analysed");
@@ -162,6 +162,43 @@ fn upframe_body_models_upvar_alias_unset_in_the_caller_frame() {
     assert!(body.statements.iter().any(|statement| {
         matches!(statement, Statement::Call { command, .. } if command == "unset")
     }));
+}
+
+#[test]
+fn a_callees_namespace_eval_can_change_a_global_branch() {
+    crate::install_surfaces();
+    let cu = cu(
+        "set done 0\nproc p {} {namespace eval :: {set done 1}}\np\nif {$done eq 0} {puts zero} else {puts changed}",
+    );
+    assert!(
+        cu.top_level.sccp.constant_branches.is_empty(),
+        "the callee may change done"
+    );
+}
+
+#[test]
+fn a_same_frame_upvar_alias_can_change_a_branch_or_loop_condition() {
+    crate::install_surfaces();
+    let procedure = cu(
+        "proc p {} {set go 1; upvar 0 go alias; set alias 0; if {$go} {puts a} else {puts b}}\np",
+    );
+    assert!(
+        procedure
+            .function("::p")
+            .expect("procedure analysed")
+            .sccp
+            .constant_branches
+            .is_empty(),
+        "the alias may change go"
+    );
+
+    let top = cu(
+        "set go 1\nif {[gets stdin] eq \"q\"} {upvar 0 go alias; set alias 0}\nwhile {$go} {puts x}",
+    );
+    assert!(
+        top.top_level.sccp.constant_branches.is_empty(),
+        "the alias may change go"
+    );
 }
 
 /// A call to a command the module cannot see may create or destroy a plain
@@ -189,13 +226,13 @@ fn an_unseen_call_leaves_no_name_with_a_settled_existence() {
         ),
     ] {
         let cu =
-            tcl_compiler::compilation_unit::CompilationUnit::build_for(source, &registry, false);
+            tcl_unit::compilation_unit::CompilationUnit::build_for(source, registry.facts(), false);
         let f = cu.function(function).expect("function analysed");
         assert!(f.sccp.constant_branches.is_empty(), "{source}");
     }
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc foo {} { puts hi }\nproc p {} { set x 1; foo; if {[info exists x]} { puts a } else { puts b } }\n",
-        &registry,
+        registry.facts(),
         false,
     );
     let f = cu.function("::p").expect("procedure analysed");

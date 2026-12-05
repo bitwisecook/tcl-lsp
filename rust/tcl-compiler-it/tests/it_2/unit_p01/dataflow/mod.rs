@@ -78,6 +78,6 @@ fn lifecycle_findings(src: &str) -> Vec<(DiagCode, String)> {
         .diagnostics
         .into_iter()
         .filter(|d| matches!(d.code, DiagCode::W210 | DiagCode::W213))
-        .map(|d| (d.code, d.message))
+        .map(|d| (d.code, d.diagnostic.message))
         .collect()
 }

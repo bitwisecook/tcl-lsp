@@ -35,18 +35,18 @@
 //! enclosing frame (verified on tclsh 8.6 + 9.0 in the companion file), so a
 //! name the body writes is observable there.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::var_escape::cfg_propagation::state::CfgEscapeResult;
-use tcl_compiler::var_escape::{EscapeTag, analyse_cfg_function};
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::var_escape::cfg_propagation::state::CfgEscapeResult;
+use tcl_unit::var_escape::{EscapeTag, analyse_cfg_function};
 
 fn registry() -> &'static CommandRegistry {
     static_context_for("tcl8.6").commands()
 }
 
 fn cfg_result(src: &str) -> CfgEscapeResult {
-    let cu = CompilationUnit::build_for(src, registry(), false);
+    let cu = CompilationUnit::build_for(src, registry().facts(), false);
     analyse_cfg_function(
         &cu.top_level.cfg,
         &cu.top_level.ssa,

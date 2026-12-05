@@ -16,16 +16,18 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Publication of disk-backed analyses to the query database and the workspace index.
+//! Scheduling, classification and lock custody for disk source publication.
 
 use super::super::documents::{DocumentPathAdmission, DocumentSourceResult, DocumentsGuard};
-use super::super::{Backend, DocumentState, vfs};
+use super::super::{Backend, DocumentState};
 use super::dependency_waits::LivePublicationWait;
-use super::{DiskRemovalPolicy, PublicationLocks, PublishedSourcePaths};
+use super::{DiskPublicationLocks, DiskRemovalPolicy};
 use std::collections::HashMap;
 use std::sync::Arc;
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::workspace_index as core_workspace_index;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_lsp_documents::disk_publication::{
+    AdmittedDiskReplacement, DiskPublicationChanges, apply_disk_publication,
+};
 use tower_lsp_server::ls_types::Uri;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,11 +37,6 @@ pub(in super::super) enum DiskPublicationOutcome {
     SkippedOpen,
     Unavailable,
 }
-
-type AdmittedDiskReplacement<'a> = (
-    &'a (Uri, String, String, AnalysisResult),
-    &'a Arc<DocumentPathAdmission>,
-);
 
 #[derive(Clone, Copy)]
 pub(in super::super) struct DiskPublicationInputs<'a> {
@@ -68,19 +65,19 @@ impl Backend {
         removal_policy: DiskRemovalPolicy<'_>,
         site: &'static str,
     ) -> DocumentSourceResult<(Vec<Uri>, DiskPublicationOutcome)> {
-        assert_eq!(batch.rows.len(), batch.admissions.len());
+        debug_assert_eq!(batch.rows.len(), batch.admissions.len());
         for (row, admission) in batch.rows.iter().zip(&batch.admissions) {
-            admission.check_for(&row.0, self.store.as_ref())?;
+            admission.check_for(&row.0, self.session.store.as_ref())?;
         }
-        assert_eq!(removals.len(), batch.removal_admissions.len());
+        debug_assert_eq!(removals.len(), batch.removal_admissions.len());
         for (uri, admission) in removals.iter().zip(&batch.removal_admissions) {
-            admission.check_for(uri, self.store.as_ref())?;
+            admission.check_for(uri, self.session.store.as_ref())?;
         }
         if batch.rows.is_empty() && removals.is_empty() {
             return Ok((Vec::new(), DiskPublicationOutcome::NoCandidates));
         }
         let disk_publication = self.disk_publication_gate.lock().await;
-        let rehoming = self.rehoming_gate.lock().await;
+        let rehoming = self.session.workspace.rehoming_gate.lock().await;
         let (changed, _, currentness) = self
             .publish_admitted_disk_results_while_rehoming_locked(
                 &disk_publication,
@@ -128,11 +125,11 @@ impl Backend {
         // while this waits either changes the removal classification below or
         // republishes after this transaction releases the gate.
         let mut rehoming_guard = rehoming_guard;
-        let mut live_publication = self.live_publication_gate.lock().await;
+        let mut live_publication = self.session.live_publication.lock().await;
         // Claim writer intent before the first optimistic bundle attempt.
         // Otherwise sustained readers queued on Tokio's fair `db` mutex can
         // prevent `try_lock` from ever reaching the census check below.
-        let mut snapshot_drain = self.db.begin_snapshot_drain();
+        let mut snapshot_drain = self.session.database.db.begin_snapshot_drain();
         loop {
             let (locks, docs) = match self.try_disk_publication_bundle(site) {
                 Ok(bundle) => bundle,
@@ -170,7 +167,7 @@ impl Backend {
             // order. A writer in flight makes this closed batch unavailable.
             let _analyser_inputs_guard =
                 if let Some(expected_epoch) = expected_analyser_inputs_epoch {
-                    let Ok(guard) = self.analyser_inputs_gate.try_read() else {
+                    let Ok(guard) = self.session.database.analyser_inputs_gate.try_read() else {
                         return Ok(Self::unavailable_disk_publication(rehoming_guard));
                     };
                     if self.diag_inputs_epoch() != expected_epoch {
@@ -180,18 +177,19 @@ impl Backend {
                 } else {
                     None
                 };
-            let _class_factory_guard =
-                if let Some(expected_generation) = expected_class_factory_generation {
-                    let Ok(guard) = self.class_factory_generation.try_read() else {
-                        return Ok(Self::unavailable_disk_publication(rehoming_guard));
-                    };
-                    if *guard != expected_generation {
-                        return Ok(Self::unavailable_disk_publication(rehoming_guard));
-                    }
-                    Some(guard)
-                } else {
-                    None
+            let _class_factory_guard = if let Some(expected_generation) =
+                expected_class_factory_generation
+            {
+                let Ok(guard) = self.session.workspace.class_factory_generation.try_read() else {
+                    return Ok(Self::unavailable_disk_publication(rehoming_guard));
                 };
+                if *guard != expected_generation {
+                    return Ok(Self::unavailable_disk_publication(rehoming_guard));
+                }
+                Some(guard)
+            } else {
+                None
+            };
 
             if replacements.is_empty() && removals.is_empty() && index_only_removals.is_empty() {
                 let outcome = if had_replacements {
@@ -202,13 +200,15 @@ impl Backend {
                 return Ok((Vec::new(), rehoming_guard, outcome));
             }
 
-            Self::apply_disk_publication(
+            apply_disk_publication(
                 locks,
-                &removals,
-                &index_only_removals,
-                &replacements,
-                removal_admissions,
-                self.store.as_ref(),
+                DiskPublicationChanges {
+                    removals: &removals,
+                    index_only_removals: &index_only_removals,
+                    replacements: &replacements,
+                    removal_admissions,
+                },
+                self.session.store.as_ref(),
                 self.source_path_admissions.as_ref(),
             )?;
             drop(snapshot_drain);
@@ -222,95 +222,6 @@ impl Backend {
                 rehoming_guard,
                 DiskPublicationOutcome::Published,
             ));
-        }
-    }
-
-    /// Apply a fully-acquired disk publication bundle without awaiting.
-    fn apply_disk_publication(
-        locks: PublicationLocks<'_>,
-        removals: &[&Uri],
-        index_only_removals: &[&Uri],
-        replacements: &[AdmittedDiskReplacement<'_>],
-        removal_admissions: &[Arc<DocumentPathAdmission>],
-        store: &dyn vfs::SourceStore,
-        published_paths: &PublishedSourcePaths,
-    ) -> DocumentSourceResult<()> {
-        let admissions = replacements
-            .iter()
-            .map(|(_, admission)| admission.as_ref())
-            .chain(removal_admissions.iter().map(Arc::as_ref))
-            .collect::<Vec<_>>();
-        let PublicationLocks {
-            mut db,
-            mut files,
-            mut tombstones,
-            mut project_members,
-            mut project,
-            global_config,
-            folder_configs,
-            mut index,
-            mut seeds,
-        } = locks;
-        DocumentPathAdmission::with_current(&admissions, store, || {
-            let removed_members = Self::remove_db_sources_locked(
-                &mut db,
-                &mut files,
-                &mut tombstones,
-                removals.iter().copied(),
-                published_paths,
-            );
-            let added_members = Self::set_admitted_db_sources_locked(
-                &mut db,
-                &mut files,
-                &mut tombstones,
-                replacements
-                    .iter()
-                    .map(|(row, admission)| (admission.as_ref(), row.1.as_str(), row.2.as_str())),
-                published_paths,
-            );
-            Self::sync_db_project_membership_with_configurations(
-                &mut db,
-                &files,
-                &mut project_members,
-                &mut project,
-                (*global_config, &folder_configs),
-                (
-                    removals
-                        .iter()
-                        .copied()
-                        .chain(index_only_removals.iter().copied()),
-                    replacements.iter().map(|(row, _)| &row.0),
-                    removed_members || added_members,
-                ),
-            );
-            Self::sync_disk_index(
-                &mut index,
-                &mut seeds,
-                removals
-                    .iter()
-                    .copied()
-                    .chain(index_only_removals.iter().copied()),
-                replacements.iter().map(|(row, _)| (&row.0, &row.3)),
-            );
-        })?;
-        Ok(())
-    }
-
-    /// Apply one closed-file transaction to the workspace index and retire
-    /// any source-site seeds that were built from its previous contents.
-    fn sync_disk_index<'a>(
-        index: &mut core_workspace_index::WorkspaceIndex,
-        seeds: &mut HashMap<String, Vec<String>>,
-        removals: impl IntoIterator<Item = &'a Uri>,
-        replacements: impl IntoIterator<Item = (&'a Uri, &'a AnalysisResult)>,
-    ) {
-        for uri in removals {
-            index.remove_document(uri.as_str());
-            seeds.remove(uri.as_str());
-        }
-        for (uri, analysis) in replacements {
-            index.replace_document(uri.as_str(), analysis);
-            seeds.remove(uri.as_str());
         }
     }
 
@@ -340,7 +251,7 @@ impl Backend {
         removals: &[Uri],
         removal_admissions: &[Arc<DocumentPathAdmission>],
     ) -> DocumentSourceResult<()> {
-        assert_eq!(removals.len(), removal_admissions.len());
+        debug_assert_eq!(removals.len(), removal_admissions.len());
         for (uri, admission) in removals.iter().zip(removal_admissions) {
             admission.check_uri(uri)?;
         }
@@ -396,16 +307,16 @@ impl Backend {
     fn try_disk_publication_bundle(
         &self,
         site: &'static str,
-    ) -> Result<(PublicationLocks<'_>, DocumentsGuard<'_>), LivePublicationWait> {
+    ) -> Result<(DiskPublicationLocks<'_>, DocumentsGuard<'_>), LivePublicationWait> {
         let locks = self.try_publication_locks()?;
         // A salsa setter blocks the worker thread inside `cancel_others`
         // while any clone lives. Do not enter that synchronous wait from a
         // background transaction. Holding `db` makes this zero stable.
-        if self.db.snapshot_report().outstanding != 0 {
+        if self.session.database.db.snapshot_report().outstanding != 0 {
             drop(locks);
             return Err(LivePublicationWait::SalsaSnapshots);
         }
-        let Some(docs) = self.documents.try_lock(site) else {
+        let Some(docs) = self.session.documents.try_lock(site) else {
             drop(locks);
             return Err(LivePublicationWait::Documents);
         };

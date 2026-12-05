@@ -42,7 +42,8 @@ expect_invalid() {
     fi
 }
 
-expect_relevant rust/tcl-compiler/src/lib.rs
+expect_relevant rust/tcl-unit/src/lib.rs
+expect_relevant rust/tcl-lowering/src/lib.rs
 expect_relevant rust/xtask/src/main.rs
 expect_relevant Cargo.lock
 expect_relevant Makefile
@@ -163,8 +164,8 @@ set -eu
 case "${SCENARIO:-pr-negative}:$2" in
     api-fail:*) exit 1 ;;
     pr-negative:*) printf '%s\n' '[[{"filename":"README.md","status":"modified"}]]' ;;
-    pr-positive:*) printf '%s\n' '[[{"filename":"rust/tcl-compiler/src/lib.rs","status":"modified"}]]' ;;
-    pr-rename:*) printf '%s\n' '[[{"filename":"docs/moved.rs","previous_filename":"rust/tcl-compiler/tests/removed.rs","status":"renamed"}]]' ;;
+    pr-positive:*) printf '%s\n' '[[{"filename":"rust/tcl-unit/src/lib.rs","status":"modified"}]]' ;;
+    pr-rename:*) printf '%s\n' '[[{"filename":"docs/moved.rs","previous_filename":"rust/tcl-unit/tests/removed.rs","status":"renamed"}]]' ;;
     pr-empty:*) printf '%s\n' '[[]]' ;;
     pr-malformed-null:*) printf '%s\n' '[[{"filename":null,"status":"modified"}]]' ;;
     pr-malformed-empty:*) printf '%s\n' '[[{"filename":"","status":"modified"}]]' ;;
@@ -172,7 +173,7 @@ case "${SCENARIO:-pr-negative}:$2" in
     pr-malformed-previous:*) printf '%s\n' '[[{"filename":"docs/moved.rs","previous_filename":null,"status":"renamed"}]]' ;;
     pr-many:*) python3 -c 'import json; print(json.dumps([[{"filename": f"docs/file-{i}.md", "status": "modified"} for i in range(3000)]]))' ;;
     push-positive:*) printf '%s\n' '{"files":[{"filename":"rust/xtask/src/main.rs","status":"modified"}]}' ;;
-    push-rename:*) printf '%s\n' '{"files":[{"filename":"docs/moved.rs","previous_filename":"rust/tcl-compiler/tests/removed.rs","status":"renamed"}]}' ;;
+    push-rename:*) printf '%s\n' '{"files":[{"filename":"docs/moved.rs","previous_filename":"rust/tcl-unit/tests/removed.rs","status":"renamed"}]}' ;;
     push-malformed-null:*) printf '%s\n' '{"files":[{"filename":null,"status":"modified"}]}' ;;
     push-malformed-status:*) printf '%s\n' '{"files":[{"filename":"README.md","status":"moved"}]}' ;;
     push-malformed-previous:*) printf '%s\n' '{"files":[{"filename":"docs/moved.rs","previous_filename":null,"status":"renamed"}]}' ;;
@@ -190,13 +191,13 @@ expect_files() {
     [ "$actual" = "$expected" ] || fail "$scenario returned unexpected files: $actual"
 }
 expect_files pr-negative README.md pull_request '' deadbeef refs/pull/42/merge
-expect_files pr-positive rust/tcl-compiler/src/lib.rs pull_request '' deadbeef refs/pull/42/merge
+expect_files pr-positive rust/tcl-unit/src/lib.rs pull_request '' deadbeef refs/pull/42/merge
 expect_files push-positive rust/xtask/src/main.rs push 0123456789abcdef0123456789abcdef01234567 0123456789abcdef0123456789abcdef01234567 refs/heads/rust
 
 # A rename emits both API paths, while the cap still counts one file object.
 rename_paths=$(SCENARIO=pr-rename GH_BIN="$tmp/gh" PATH="$tmp:$PATH" \
     "$CHANGED_FILES" pull_request owner/repo 42 '' deadbeef refs/pull/42/merge)
-expected_rename=$(printf '%s\n%s' docs/moved.rs rust/tcl-compiler/tests/removed.rs)
+expected_rename=$(printf '%s\n%s' docs/moved.rs rust/tcl-unit/tests/removed.rs)
 [ "$rename_paths" = "$expected_rename" ] || fail "rename paths were not preserved: $rename_paths"
 rename_relevant=false
 while IFS= read -r path; do

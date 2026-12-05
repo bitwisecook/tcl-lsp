@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/dataflow/signed_scans/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/dataflow/signed_scans/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::Diagnostic;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::Diagnostic;
 
 fn w156(dialect: &str, source: &str) -> Vec<Diagnostic> {
     Analyser::new()
@@ -239,14 +239,14 @@ fn irules_follow_tmm_scan_truncation() {
     }
     assert_eq!(
         w156("f5-irules", &wrap("%ld")),
-        [] as [tcl_compiler::analyser::Diagnostic; 0]
+        [] as [tcl_diagnostics::analyser::Diagnostic; 0]
     );
     assert_eq!(
         w156(
             "tcl8.4",
             "set text x\nscan $text %lx id\nif {$id == 0xffffffff} { puts max }"
         ),
-        [] as [tcl_compiler::analyser::Diagnostic; 0]
+        [] as [tcl_diagnostics::analyser::Diagnostic; 0]
     );
 }
 
@@ -268,7 +268,7 @@ fn irules_report_the_unsigned_suffix() {
 fn located(dialect: &str, source: &str) -> Vec<(String, String)> {
     w156(dialect, source)
         .into_iter()
-        .map(|d| (source[d.span.as_range()].to_owned(), d.message))
+        .map(|d| (source[d.span.as_range()].to_owned(), d.diagnostic.message))
         .collect()
 }
 
@@ -409,7 +409,7 @@ fn interpolated_addresses_report_signed_octets() {
     let quiet = "when CLIENT_DATA {\n  binary scan [TCP::payload] cccc a b c d\n  log local0. \"$a.$b\"\n  log local0. \"v=$a.$b.$c.$d.x\"\n}";
     assert_eq!(
         w156("f5-irules", quiet),
-        [] as [tcl_compiler::analyser::Diagnostic; 0]
+        [] as [tcl_diagnostics::analyser::Diagnostic; 0]
     );
 }
 
@@ -529,7 +529,7 @@ fn comparisons_at_the_signed_bound_are_constant() {
 
 #[test]
 fn data_group_equality_on_signed_scan_hints_with_or_without_terminator() {
-    use tcl_compiler::analyser::types::Severity;
+    use tcl_diagnostics::analyser::types::Severity;
     crate::install_surfaces();
 
     for comparison in [

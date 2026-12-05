@@ -69,8 +69,8 @@ the same helper, extract it into an appropriate shared module.
   (`spec.rs` for `CommandSpec`, `commands/<dialect>/` for the per-command
   definitions).
 - Compiler-internal helpers shared across passes live in
-  `rust/tcl-compiler/src/ir_helpers.rs` and
-  `rust/tcl-compiler/src/optimiser/helpers/`.
+  `rust/tcl-binding/src/ir_helpers.rs` and
+  `rust/tcl-optimiser/src/helpers/`.
 - Before adding a private helper, grep the tree for its body.
   If it already exists elsewhere, extract it into a shared location rather than
   copying it.
@@ -172,9 +172,9 @@ The stages are:
 ```
 Source -> Lexer (rust/tcl-lexer/src/lexer.rs)
       -> CST (rust/tcl-syntax/)
-      -> IR Lowering (rust/tcl-compiler/src/lowering/)
+      -> IR Lowering (rust/tcl-lowering/src/lowering/)
       -> CFG Construction (rust/tcl-compiler/src/cfg.rs)
-      -> SSA Construction (rust/tcl-compiler/src/ssa.rs)
+      -> SSA Construction (rust/tcl-lowering/src/ssa.rs)
       -> Core Analyses: SCCP, liveness, dead stores
          (rust/tcl-compiler/src/analyses.rs, dead_stores.rs, …)
       -> Diagnostics / codegen (rust/tcl-codegen/src/codegen/)

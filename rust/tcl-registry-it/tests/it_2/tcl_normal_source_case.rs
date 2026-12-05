@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_registry::InvocationWord::{Dynamic, Expanded, Literal};
+use tcl_registry::NativeWordSelection;
 use tcl_registry::normal_source_case::*;
 
 #[test]

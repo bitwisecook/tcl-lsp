@@ -90,9 +90,10 @@ pub use tcl_spectcl::catalogue;
 pub use tcl_spectcl::loader as spectcl;
 
 use serde_json::{Value, json};
+use tcl_diagnostics::analyser::Analyser;
 use tcl_dialect::DialectProfile;
 use tcl_dialect::model::EnvironmentRegistry;
-use tcl_lsp_core::formatting::{FormatterConfig, format_tcl};
+use tcl_ide_format::formatting::{FormatterConfig, format_tcl};
 
 /// Dialects the studio offers, as `(registry name, label)`, in picker order:
 /// the selectable environments, `Language` before `Packages`, then by name.
@@ -118,7 +119,16 @@ pub fn browsable_dialects() -> impl Iterator<Item = (&'static str, &'static str)
 #[must_use]
 pub fn format_pack(source: &str) -> String {
     let config = FormatterConfig::for_dialect("spectcl");
-    format_tcl(source, &config, environment::store_for_dialect("spectcl"))
+    format_tcl(
+        source,
+        &config,
+        environment::store_for_dialect("spectcl").facts(),
+        |source, input| {
+            Analyser::new()
+                .with_resolved_input(input.clone())
+                .analyse(source, input.analyser_profile().name)
+        },
+    )
 }
 
 /// The command names available in `dialect`, sorted.

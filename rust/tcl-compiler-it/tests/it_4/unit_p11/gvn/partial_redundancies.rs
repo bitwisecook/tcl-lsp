@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::support::*;
-use tcl_compiler::cfg::Block;
-use tcl_compiler::cfg::Function;
-use tcl_compiler::cfg::Terminator;
-use tcl_compiler::compiler_checks::DiagCode;
-use tcl_compiler::gvn::*;
-use tcl_compiler::ssa::SsaFunction;
+use tcl_binding::command_binding::cfg::Block;
+use tcl_binding::command_binding::cfg::Function;
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_diagnostics::compiler_checks::DiagCode;
+use tcl_lowering::ssa::SsaFunction;
 use tcl_registry::CommandRegistry;
+use tcl_unit::gvn::*;
 
 // Partial-redundancy detection.
 
@@ -46,7 +46,7 @@ fn find_partial_redundancies_if_diamond() {
     cfg.blocks.insert(ff, Block::new("ff"));
     cfg.blocks.insert(join, Block::new("join"));
     cfg.blocks.get_mut(&entry).unwrap().terminator = Some(Terminator::Branch {
-        condition: tcl_compiler::expr_ast::ExprNode::Var {
+        condition: tcl_expr::ast::ExprNode::Var {
             text: "$c".into(),
             name: "c".into(),
             start: 0,
@@ -105,7 +105,7 @@ fn find_partial_redundancies_if_diamond() {
     ssa.blocks.insert(ff, ff_b);
     ssa.blocks.insert(join, join_b);
 
-    let results = find_partial_redundancies(&registry, &cfg, &ssa, &all_blocks(&cfg), None);
+    let results = find_partial_redundancies(registry.facts(), &cfg, &ssa, &all_blocks(&cfg), None);
     assert_eq!(results.len(), 1);
     // Canonical: partial redundancy (GVN-PRE) shares O105 with
     // full redundancy — the loop-invariant code O106 was wrong
@@ -146,7 +146,7 @@ fn find_partial_redundancies_none_on_linear_chain() {
     ssa.blocks.insert(cfg.entry, entry_b);
 
     assert_eq!(
-        find_partial_redundancies(&registry, &cfg, &ssa, &all_blocks(&cfg), None).len(),
+        find_partial_redundancies(registry.facts(), &cfg, &ssa, &all_blocks(&cfg), None).len(),
         0
     );
 }

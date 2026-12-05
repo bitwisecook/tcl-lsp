@@ -85,7 +85,7 @@ fn const_assignment_is_not_tainted() {
 /// filter; an unloaded catalogue spelling supplies no security properties.
 #[test]
 fn irules_http_uri_is_a_dialect_agnostic_source() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
 
     let profile = tcl_dialect::DialectProfile::irules();
@@ -93,8 +93,13 @@ fn irules_http_uri_is_a_dialect_agnostic_source() {
     registry.load_irules();
     let registry = registry.project_for_profile(profile);
     for dialect in [None, Some(profile)] {
-        let cu = CompilationUnit::build_for_profile("set u [HTTP::uri]", &registry, false, profile)
-            .with_interprocedural(&registry, dialect);
+        let cu = CompilationUnit::build_for_profile(
+            "set u [HTTP::uri]",
+            registry.facts(),
+            false,
+            profile,
+        )
+        .with_interprocedural(registry.facts(), dialect);
         let fu = cu.function("::top").unwrap();
         let u = fu
             .taints
@@ -102,7 +107,7 @@ fn irules_http_uri_is_a_dialect_agnostic_source() {
             .find(|((n, _), _)| fu.ssa.var_name(*n) == "u")
             .map(|(_, t)| *t);
         assert!(
-            u.is_some_and(tcl_compiler::taint::TaintLattice::is_tainted),
+            u.is_some_and(tcl_unit::taint::TaintLattice::is_tainted),
             "HTTP::uri should be a taint source (dialect={dialect:?})",
         );
         assert!(
@@ -111,7 +116,7 @@ fn irules_http_uri_is_a_dialect_agnostic_source() {
         );
     }
     let plain = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for("set u [HTTP::uri]", &plain, false);
+    let unit = CompilationUnit::build_for("set u [HTTP::uri]", plain.facts(), false);
     assert!(
         unit.top_level
             .taints
@@ -126,7 +131,7 @@ fn irules_http_uri_is_a_dialect_agnostic_source() {
 /// forwards the tainted value through the proc.
 #[test]
 fn interprocedural_passthrough_transfers_taint() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
 
     let registry = CommandRegistry::build_default();
@@ -134,10 +139,10 @@ fn interprocedural_passthrough_transfers_taint() {
         "proc ::id {x} { return $x }\n\
              set tainted [gets stdin]\n\
              set out [::id $tainted]",
-        &registry,
+        registry.facts(),
         false,
     )
-    .with_interprocedural(&registry, None);
+    .with_interprocedural(registry.facts(), None);
     let fu = cu.function("::top").unwrap();
     assert!(
         fu.taints
@@ -150,13 +155,13 @@ fn interprocedural_passthrough_transfers_taint() {
 
 #[test]
 fn file_join_transform_reaches_the_live_cfg_taint_lattice() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
 
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let colour_for = |source: &str, name: &str| {
-        let cu = CompilationUnit::build_for(source, &registry, false);
+        let cu = CompilationUnit::build_for(source, registry.facts(), false);
         let fu = cu.function("::top").expect("top-level CFG built");
         fu.taints
             .iter()

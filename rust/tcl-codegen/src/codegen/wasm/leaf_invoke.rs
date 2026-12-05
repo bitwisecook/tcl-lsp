@@ -28,7 +28,7 @@
 //! Planning is deliberately total: it either returns a complete
 //! [`WasmLeafInvokePlan`] or one typed [`WasmLeafInvokeDecline`], so the emitter
 //! can never begin emitting a statement it cannot finish. Selection runs
-//! through [`tcl_compiler::backend_registry::BackendRegistry`] keyed by the registry's
+//! through [`tcl_native_plan::backend_registry::BackendRegistry`] keyed by the registry's
 //! [`SemanticOperationId`], so a command never reaches the emitter by name.
 //!
 //! # Frame layout
@@ -51,18 +51,18 @@ use tcl_runtime_api::codegen_abi::{
     WASM32_COMPLETION_ALIGN, WASM32_COMPLETION_SIZE, WASM32_POINTER_BYTES,
 };
 
-use tcl_compiler::backend_registry::{
+use tcl_model::target_contract::{
+    LegalisationRequirements, TargetCapabilities, TargetContract, TargetFamily,
+};
+use tcl_native_plan::backend_registry::{
     BackendDeclineReason, BackendPlanKind, BackendRegistry, BackendSelection, BackendSelector,
     SelectionFacts, SelectionInput, SelectionRegion, SelectorAttemptFailure, SelectorDecision,
     SelectorPriority, SelectorRequest,
 };
-use tcl_compiler::native_lowering::cells::{CellPlace, VariableWordDecline, variable_word_place};
-use tcl_compiler::target_contract::{
-    LegalisationRequirements, TargetCapabilities, TargetContract, TargetFamily,
-};
 use tcl_source::words::SourceSite;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
+use tcl_values::references::{CellPlace, VariableWordDecline, variable_word_place};
 
 /// Recursion cap for nested command substitution and compound-word parts.
 ///
@@ -497,7 +497,7 @@ fn plan_variable(
 
 /// The structured words of a `[…]` command substitution.
 ///
-/// [`tcl_compiler::word_subst::nested_command_words`] owns the recovery: the word
+/// [`tcl_binding::word_subst::nested_command_words`] owns the recovery: the word
 /// snapshot keeps a command substitution as one opaque spelling, and running
 /// the canonical segmenter over its recorded lexical extent is what turns it
 /// back into the words this tier plans — the same words the analysis tier
@@ -507,13 +507,13 @@ fn nested_words(
     source: &SourceSite,
     config: tcl_lexer::LexerConfig,
 ) -> Result<Vec<WordExpr>, WasmLeafInvokeDecline> {
-    tcl_compiler::word_subst::nested_command_words(spelling, source, config)
+    tcl_binding::word_subst::nested_command_words(spelling, source, config)
         .map(|tokens| tokens.word_exprs)
         .map_err(|decline| match decline {
-            tcl_compiler::word_subst::NestedWordsDecline::Unmodelled => {
+            tcl_binding::word_subst::NestedWordsDecline::Unmodelled => {
                 WasmLeafInvokeDecline::UnmodelledCommandSubstitution
             }
-            tcl_compiler::word_subst::NestedWordsDecline::NoWords => {
+            tcl_binding::word_subst::NestedWordsDecline::NoWords => {
                 WasmLeafInvokeDecline::MissingCommandHead
             }
         })
@@ -522,7 +522,7 @@ fn nested_words(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tcl_compiler::ir::CommandTokens;
+    use tcl_binding::command_binding::ir::CommandTokens;
     use tcl_source::segment::segment_commands;
 
     /// The structured words of the first command in `source`.
@@ -726,7 +726,7 @@ mod tests {
         };
         assert_ne!(
             attempts,
-            [] as [tcl_compiler::backend_registry::SelectorAttempt<
+            [] as [tcl_native_plan::backend_registry::SelectorAttempt<
                 crate::codegen::wasm::leaf_invoke::WasmLeafInvokeDecline,
             >; 0]
         );

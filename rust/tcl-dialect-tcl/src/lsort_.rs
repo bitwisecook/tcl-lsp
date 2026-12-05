@@ -204,7 +204,7 @@ pub fn spec() -> CommandSpec {
         // interpreter's full state as part of the sort — `tcl-vm/src/
         // cmd_list.rs`'s `vm_compare` dispatches it via `vm.dispatch`
         // with no purity check. `classify_side_effects`
-        // (`tcl-compiler/src/side_effects.rs`) treats a pure
+        // (`tcl-unit/src/side_effects.rs`) treats a pure
         // command as pure for *every* call site regardless of its actual
         // arguments (there is no per-option purity carve-out), so
         // `lsort -command sideEffectingProc $list` would otherwise be

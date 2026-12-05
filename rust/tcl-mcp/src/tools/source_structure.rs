@@ -23,14 +23,15 @@ use super::{
 };
 use serde_json::{Value, json};
 use std::collections::HashSet;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_cli_support::graphs;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LineIndex, Utf16Col};
-use tcl_registry::CommandRegistry;
 use tcl_registry::events::EventRegistry;
+use tcl_registry::facts::FactView;
 
 /// Serialise a control-flow document symbol tree (nested-range shape).
-pub(super) fn doc_symbol_to_json(sym: &tcl_lsp_core::document_symbols::DocumentSymbol) -> Value {
-    let range = |r: &tcl_lsp_core::document_symbols::LineRange| {
+pub(super) fn doc_symbol_to_json(sym: &tcl_ide_symbols::document_symbols::DocumentSymbol) -> Value {
+    let range = |r: &tcl_ide_symbols::document_symbols::LineRange| {
         json!({
             "start": { "line": r.start_line, "character": r.start_character },
             "end": { "line": r.end_line, "character": r.end_character },
@@ -55,10 +56,10 @@ pub(super) fn doc_symbol_to_json(sym: &tcl_lsp_core::document_symbols::DocumentS
 fn event_source_cards(
     source: &str,
     analysis: &AnalysisResult,
-) -> Vec<tcl_lsp_core::document_symbols::DocumentSymbol> {
-    tcl_lsp_core::document_symbols::document_symbols_from_analysis(source, analysis)
+) -> Vec<tcl_ide_symbols::document_symbols::DocumentSymbol> {
+    tcl_ide_symbols::document_symbols::document_symbols_from_analysis(source, analysis)
         .into_iter()
-        .filter(|card| card.kind == tcl_lsp_core::document_symbols::SymbolKind::Event)
+        .filter(|card| card.kind == tcl_ide_symbols::document_symbols::SymbolKind::Event)
         .collect()
 }
 
@@ -68,7 +69,7 @@ pub(super) fn event_order_list(source: &str, analysis: &AnalysisResult) -> Vec<V
     let events = EventRegistry::build();
     let mut seen = HashSet::new();
     let cards = event_source_cards(source, analysis);
-    let Some(declarations) = tcl_lsp_core::vendor_declaration::declarations(source, analysis)
+    let Some(declarations) = tcl_ide_names::vendor_declaration::declarations(source, analysis)
     else {
         return Vec::new();
     };
@@ -119,9 +120,9 @@ pub(super) fn detect_events(source: &str, analysis: &AnalysisResult) -> Vec<Valu
 
 type SourceGraphBuilder = fn(
     &str,
-    &CommandRegistry,
-    Option<&tcl_compiler::analyser::ResolvedAnalysisInput>,
-) -> Result<Value, tcl_lsp_core::graphs::GraphSourceInputDecline>;
+    FactView<'_>,
+    Option<&tcl_model::input::ResolvedAnalysisInput>,
+) -> Result<Value, graphs::GraphSourceInputDecline>;
 
 fn supplied_source_graph(args: &Value, build: SourceGraphBuilder) -> Value {
     let source = &analysis_source(args);
@@ -131,24 +132,23 @@ fn supplied_source_graph(args: &Value, build: SourceGraphBuilder) -> Value {
         return refused("The graph's retained source input is unavailable");
     };
     let context = input.context_registry();
-    build(source, context.commands(), Some(input)).unwrap_or_else(refused)
+    build(source, context.commands().facts(), Some(input)).unwrap_or_else(refused)
 }
 
 pub(super) fn call_graph(args: &Value) -> Value {
-    supplied_source_graph(args, tcl_lsp_core::graphs::call_graph_with_source_input)
+    supplied_source_graph(args, graphs::call_graph_with_source_input)
 }
 
 pub(super) fn symbol_graph(args: &Value) -> Value {
-    supplied_source_graph(args, tcl_lsp_core::graphs::symbol_graph_with_source_input)
+    supplied_source_graph(args, graphs::symbol_graph_with_source_input)
 }
 
 pub(super) fn dataflow_graph(args: &Value) -> Value {
-    supplied_source_graph(args, tcl_lsp_core::graphs::dataflow_graph_with_source_input)
+    supplied_source_graph(args, graphs::dataflow_graph_with_source_input)
 }
 
 pub(super) fn def_use_chains(args: &Value) -> Value {
-    let mut graph =
-        supplied_source_graph(args, tcl_lsp_core::graphs::def_use_graph_with_source_input);
+    let mut graph = supplied_source_graph(args, graphs::def_use_graph_with_source_input);
     // Optional variable filter.
     let variable = arg_str(args, "variable");
     if !variable.is_empty()
@@ -170,10 +170,7 @@ pub(super) fn def_use_chains(args: &Value) -> Value {
 }
 
 pub(super) fn memory_aliases(args: &Value) -> Value {
-    supplied_source_graph(
-        args,
-        tcl_lsp_core::graphs::memory_alias_graph_with_source_input,
-    )
+    supplied_source_graph(args, graphs::memory_alias_graph_with_source_input)
 }
 
 pub(super) fn diagram(args: &Value) -> Value {
@@ -182,7 +179,7 @@ pub(super) fn diagram(args: &Value) -> Value {
     tcl_diagram::diagram_data_for_dialect(
         source,
         &registry(&dialect),
-        tcl_lsp_core::profile_for_dialect(&dialect),
+        tcl_catalogue::profile_for_dialect(&dialect),
     )
 }
 
@@ -209,7 +206,7 @@ pub(super) fn symbols(args: &Value) -> Value {
     let dialect = resolve_dialect(args, source);
     let analysis = analyse(source, &dialect);
     let syms: Vec<Value> =
-        tcl_lsp_core::document_symbols::document_symbols_from_analysis(source, &analysis)
+        tcl_ide_symbols::document_symbols::document_symbols_from_analysis(source, &analysis)
             .iter()
             .map(doc_symbol_to_json)
             .collect();

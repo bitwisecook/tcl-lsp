@@ -11,8 +11,8 @@ they stand in the working tree (uncommitted edits included) plus the cargo
 arguments. An unchanged source state is never run twice, and the after-run
 of one change is the next change's baseline once it is committed.
 
-    failset.py baseline -- -p tcl-compiler --lib analyser::   # before editing
-    failset.py check    -- -p tcl-compiler --lib analyser::   # after editing
+    failset.py baseline -- -p tcl-unit --lib analyser::   # before editing
+    failset.py check    -- -p tcl-unit --lib analyser::   # after editing
     failset.py run      -- <args>     # print the failing set for the tree
     failset.py compare BEFORE AFTER   # diff two saved sets
 """

@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::realm::*;
+use tcl_binding::realm::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::BindingKnowledge;
 use tcl_registry::model::SpecKey;
@@ -27,16 +27,15 @@ fn fresh_hosted_realm_keeps_loader_event_and_source_owners() {
     let profile = tcl_dialect::DialectProfile::irules();
     let context = tcl_registry::model::ingress::context_for_profile(profile);
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),
         config,
     );
     let source = "::when HTTP_REQUEST {pool p}";
-    let realm =
-        tcl_compiler::realm::document_realm_bindings_for_fresh_hosted_source(source, &input)
-            .unwrap();
+    let realm = tcl_binding::realm::document_realm_bindings_for_fresh_hosted_source(source, &input)
+        .unwrap();
     let loader = realm.invocation_at_source("::when", 0);
     assert_eq!(
         loader.invocation_realm(),
@@ -66,9 +65,9 @@ fn fresh_hosted_realm_keeps_loader_event_and_source_owners() {
     let foreign =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let mismatched =
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, foreign, config);
+        tcl_model::input::ResolvedAnalysisInput::new(profile, profile, foreign, config);
     assert!(
-        tcl_compiler::realm::document_realm_bindings_for_fresh_hosted_source(source, &mismatched)
+        tcl_binding::realm::document_realm_bindings_for_fresh_hosted_source(source, &mismatched)
             .is_none()
     );
 }
@@ -87,39 +86,38 @@ fn original_module_realm_refuses_missing_and_same_store_foreign_availability() {
     assert!(std::sync::Arc::ptr_eq(current.commands(), older.commands()));
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&current),
         config,
     );
     let source = "proc retained {} {set original VALUE}; retained";
-    let original = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(current.commands(), config)
+    let original = tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(current.commands().facts(), config)
             .with_resolved_analysis_input(input.clone()),
         source,
     );
-    let realm = document_realm_bindings_for_module(&original, current.commands()).unwrap();
+    let realm = document_realm_bindings_for_module(&original, current.commands().facts()).unwrap();
     assert!(realm.matches_resolved_analysis_input(&input));
     let mut missing = original.clone();
-    missing.retained_source_bindings = None;
-    assert!(document_realm_bindings_for_module(&missing, current.commands()).is_none());
+    missing.facts.retained_source_bindings = None;
+    assert!(document_realm_bindings_for_module(&missing, current.commands().facts()).is_none());
     missing = original.clone();
     missing.source_metadata_input = None;
-    assert!(document_realm_bindings_for_module(&missing, current.commands()).is_none());
-    let old_input =
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, older, config);
+    assert!(document_realm_bindings_for_module(&missing, current.commands().facts()).is_none());
+    let old_input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, older, config);
     let mut changed = original.clone();
     changed.source_metadata_input = Some(old_input.clone());
-    assert!(document_realm_bindings_for_module(&changed, current.commands()).is_none());
-    changed.source_entry.logical_source_input = Some(old_input.clone());
-    changed.source_entry.metadata_context =
-        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
+    assert!(document_realm_bindings_for_module(&changed, current.commands().facts()).is_none());
+    changed.facts.source_entry.logical_source_input = Some(old_input.clone());
+    changed.facts.source_entry.metadata_context =
+        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
             &old_input,
         ));
-    assert!(document_realm_bindings_for_module(&changed, current.commands()).is_none());
+    assert!(document_realm_bindings_for_module(&changed, current.commands().facts()).is_none());
     assert!(
-        document_realm_bindings_for_module(&original, current.commands())
+        document_realm_bindings_for_module(&original, current.commands().facts())
             .unwrap()
             .matches_resolved_analysis_input(&input)
     );
@@ -132,13 +130,13 @@ fn resolved_input_preserves_math_policy_without_catalogue_default() {
     use tcl_registry::mathfunc::NativeMathFunctionDispatch;
     crate::install_surfaces();
     for name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
-        let environment = tcl_compiler::environment_ingress::resolve_environment(name);
+        let environment = tcl_registry::model::ingress::resolve_environment(name);
         let profile = environment.analyser_profile();
         let context = environment
             .context_registry(&tcl_registry::model::KeyedVersions::default(), 0)
             .expect("the original zero-overlay environment is installed");
         let config = tcl_lexer::LexerConfig::from_grammar(environment.grammar());
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             environment.unit_profile(),
             context,
@@ -151,7 +149,7 @@ fn resolved_input_preserves_math_policy_without_catalogue_default() {
         let occurrences = realm
             .source_bindings_ref()
             .original_math_functions_in_source(
-                registry.commands(),
+                registry.commands().facts(),
                 &image,
                 config,
                 tcl_lexer::Span::new(6, 8),
@@ -175,15 +173,15 @@ fn resolved_input_preserves_math_policy_without_catalogue_default() {
                 .native_name_protocol()
                 .unwrap()
         );
-        assert!(occurrence.matches_source(&image, config, registry.commands()));
+        assert!(occurrence.matches_source(&image, config, registry.commands().facts()));
         assert!(!occurrence.matches_source(
             &tcl_lexer::SourceImage::native(source.as_bytes()),
             config,
-            registry.commands(),
+            registry.commands().facts(),
         ));
         let mut foreign = config;
         foreign.strict_quoting ^= true;
-        assert!(!occurrence.matches_source(&image, foreign, registry.commands()));
+        assert!(!occurrence.matches_source(&image, foreign, registry.commands().facts()));
         assert!(occurrence.command_reference().is_none());
     }
 }
@@ -194,7 +192,7 @@ fn explicit_profile_retains_native_policy_independently_of_lexical_rules() {
     let registry = CommandRegistry::build_default();
     for name in ["tcl8.4", "tcl8.6", "tcl9.1"] {
         let profile = tcl_dialect::DialectProfile::find(name).expect("native core");
-        let realm = document_realm_bindings("set x value", profile, &registry);
+        let realm = document_realm_bindings("set x value", profile, registry.facts());
         assert_eq!(
             realm
                 .invocation_at_source("set", 0)
@@ -204,7 +202,7 @@ fn explicit_profile_retains_native_policy_independently_of_lexical_rules() {
         );
     }
     let profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
-    let realm = document_realm_bindings("set x value", profile, &registry);
+    let realm = document_realm_bindings("set x value", profile, registry.facts());
     assert_eq!(
         realm
             .invocation_at_source("set", 0)
@@ -220,13 +218,13 @@ fn map_for(src: &str) -> CommandBindingRealm {
     document_realm_bindings(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
-        registry,
+        registry.facts(),
     )
 }
 
 fn irules_map_for(src: &str) -> CommandBindingRealm {
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    document_realm_bindings(src, tcl_dialect::DialectProfile::irules(), registry)
+    document_realm_bindings(src, tcl_dialect::DialectProfile::irules(), registry.facts())
 }
 
 /// Offset just past the first line of `src`, i.e. "after statement 1".
@@ -248,32 +246,32 @@ fn knowledge_composes_facts_over_the_environment() {
     let map = document_realm_bindings(
         src,
         tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
-        registry,
+        registry.facts(),
     );
     let end = u32::try_from(src.len()).unwrap_or(0);
     // A proven rename chain is a spec-keyed Must — the I4 licence.
-    let origfmt = map.knowledge_at(context, registry, "origfmt", end);
+    let origfmt = map.knowledge_at(context, registry.facts(), "origfmt", end);
     assert_eq!(
         origfmt.proved_spec().map(SpecKey::name),
         Some("format"),
         "a proven chain carries the registry spec"
     );
     // A user-proc takeover exists but licenses no hook.
-    let lindex = map.knowledge_at(context, registry, "lindex", end);
+    let lindex = map.knowledge_at(context, registry.facts(), "lindex", end);
     assert!(lindex.is_proved());
     assert_eq!(lindex.proved_spec(), None, "no catalogue semantics (I4)");
     // A deletion is honest absence.
     assert_eq!(
-        map.knowledge_at(context, registry, "lsort", end),
+        map.knowledge_at(context, registry.facts(), "lsort", end),
         BindingKnowledge::Absent
     );
     // No fact: the environment resolves…
-    let set = map.knowledge_at(context, registry, "set", end);
+    let set = map.knowledge_at(context, registry.facts(), "set", end);
     assert_eq!(set.proved_spec().map(SpecKey::name), Some("set"));
     // …and an unprovided name under tcl9.0's open world stays Unknown
     // (a `package require` can introduce it at load time).
     assert_eq!(
-        map.knowledge_at(context, registry, "no-such-cmd", end),
+        map.knowledge_at(context, registry.facts(), "no-such-cmd", end),
         BindingKnowledge::Unknown
     );
 }
@@ -288,17 +286,17 @@ fn a_closed_world_proves_absence() {
     let registry = generation.commands();
     let map = CommandBindingRealm::default();
     assert_eq!(
-        map.knowledge_at(context, registry, "no-such-cmd", 0),
+        map.knowledge_at(context, registry.facts(), "no-such-cmd", 0),
         BindingKnowledge::Absent
     );
     // The disabled mutators are likewise absent from the surface…
     assert_eq!(
-        map.knowledge_at(context, registry, "interp", 0),
+        map.knowledge_at(context, registry.facts(), "interp", 0),
         BindingKnowledge::Absent
     );
     // …while a provided command proves Must.
     assert!(
-        map.knowledge_at(context, registry, "when", 0)
+        map.knowledge_at(context, registry.facts(), "when", 0)
             .proved_spec()
             .is_some()
     );
@@ -738,8 +736,11 @@ fn unavailable_irules_mutators_do_not_change_event_identity() {
     // F5 K36322151: iRules disables `interp`, `rename`, and `namespace`.
     // Their Tcl shapes are data/error commands here, never identity facts.
     let source = "interp alias {} event {} when\nrename when event\nnamespace import ::x::*\nwhen HTTP_REQUEST {}\n";
-    let identities =
-        document_realm_bindings(source, tcl_dialect::DialectProfile::irules(), registry);
+    let identities = document_realm_bindings(
+        source,
+        tcl_dialect::DialectProfile::irules(),
+        registry.facts(),
+    );
     assert_eq!(
         identities.resolve("when", 0),
         RealmBinding::Command("when"),
@@ -757,8 +758,11 @@ fn unavailable_irules_mutators_do_not_change_event_identity() {
     // `proc` is available, so a genuine, executable rebinding still
     // removes the registry event-handler grammar.
     let rebound = "proc when {args} {}\nwhen HTTP_REQUEST {}\n";
-    let identities =
-        document_realm_bindings(rebound, tcl_dialect::DialectProfile::irules(), registry);
+    let identities = document_realm_bindings(
+        rebound,
+        tcl_dialect::DialectProfile::irules(),
+        registry.facts(),
+    );
     let inferred = tcl_registry::profiles::compute_file_profiles_with_registry_and_head_resolver(
         rebound,
         &events,
@@ -773,7 +777,7 @@ fn unavailable_irules_mutators_do_not_change_event_identity() {
 /// `plain_tcl` input it selects the Logical source entry.
 fn logical_namespace_map_for(source: &str) -> CommandBindingRealm {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_known_environment("tcl8.6")
@@ -781,7 +785,7 @@ fn logical_namespace_map_for(source: &str) -> CommandBindingRealm {
             .default_context_registry(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    tcl_compiler::realm::document_realm_bindings_with_resolved_input(source, &input, None)
+    tcl_binding::realm::document_realm_bindings_with_resolved_input(source, &input, None)
 }
 
 #[test]
@@ -937,17 +941,17 @@ fn original_module_realm_matches_its_source_entry_realm_across_native_engine_pro
     let source = "namespace eval N {proc p {} {return OK}}; interp alias {} forwarding {} N::p; rename forwarding moved; moved";
     for engine in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let registry = tcl_registry::model::ingress::static_context_for(engine).commands();
-        let module = tcl_compiler::lowering::lower_to_ir_with_config(
+        let module = tcl_lowering::lowering::lower_to_ir_with_config(
             source,
-            registry,
+            registry.facts(),
             tcl_lexer::LexerConfig::default(),
         );
-        let projected = document_realm_bindings_for_module(&module, registry).unwrap();
+        let projected = document_realm_bindings_for_module(&module, registry.facts()).unwrap();
         let independent = document_realm_bindings_with_source_entry(
             source,
             module.lexer_config,
-            registry,
-            &module.source_entry,
+            registry.facts(),
+            &module.facts.source_entry,
         );
         assert_eq!(*projected, independent, "{engine}");
     }
@@ -964,20 +968,20 @@ fn ordinary_native_unknown_local_call_does_not_donate_global_lookup() {
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let (_owner, entry) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let source_entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let source_entry = tcl_binding::command_binding::SourceAnalysisEntry {
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_point(
             entry
                 .execution_point
                 .expect("captured actual execution point"),
         )),
         native_entry: Some(std::sync::Arc::new(entry)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
-        ..tcl_compiler::command_binding::SourceAnalysisEntry::default()
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
+        ..tcl_binding::command_binding::SourceAnalysisEntry::default()
     };
     let map = document_realm_bindings_with_source_entry(
         source,
         config,
-        context.commands(),
+        context.commands().facts(),
         &source_entry,
     );
     let outside = u32::try_from(source.rfind("format %d").unwrap()).unwrap();

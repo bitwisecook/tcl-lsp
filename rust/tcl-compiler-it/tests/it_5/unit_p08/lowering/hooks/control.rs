@@ -16,25 +16,24 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/hooks/control.rs`'s `tests` module (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/hooks/control.rs`'s `tests` module (item 264a, package P08).
 
 #![allow(unused_imports)]
 pub(crate) use super::*;
-pub(crate) use tcl_compiler::alias::CommandAliasMap;
-pub(crate) use tcl_compiler::expr_parser::parse_expr_for_profile_with_lexer_config;
-pub(crate) use tcl_compiler::ir::Statement;
-pub(crate) use tcl_compiler::lowering_hooks::{
-    ArgTokenKind, LoweringCommand, extract_proved_expr_arg,
-};
+pub(crate) use tcl_binding::command_binding::ir::Statement;
+pub(crate) use tcl_expr::expr::parser::parse_expr_for_profile_with_lexer_config;
+pub(crate) use tcl_lowering::lowering_hooks::{ArgTokenKind, LoweringCommand};
+pub(crate) use tcl_model::alias::CommandAliasMap;
 pub(crate) use tcl_runtime_api::CommandBindingIdentity;
 
 mod tests {
+    use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
     use crate::body_identity::{fixture_id, fixture_id_if_present};
 
     use super::*;
-    use tcl_compiler::lowering::lower_to_ir;
     use tcl_lexer::Span;
+    use tcl_lowering::lowering::lower_to_ir;
     use tcl_registry::CommandRegistry;
 
     fn reg() -> CommandRegistry {
@@ -45,14 +44,16 @@ mod tests {
 
     fn native_return_module(
         source: &str,
-    ) -> crate::unit_support::native_entry::RetainedNativeFixture<tcl_compiler::ir::Module> {
+    ) -> crate::unit_support::native_entry::RetainedNativeFixture<
+        tcl_binding::command_binding::ir::Module,
+    > {
         let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
         let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
         let entry: crate::unit_support::native_entry::CapturedNativeEntry =
             crate::unit_support::native_entry::captured_native_entry(profile);
         let mut lowerer =
-            tcl_compiler::lowering::Lowerer::new(registry).with_dialect(Some(profile));
-        lowerer.set_source_analysis_options(tcl_compiler::command_binding::SourceAnalysisOptions {
+            tcl_lowering::lowering::Lowerer::new(registry.facts()).with_dialect(Some(profile));
+        lowerer.set_source_analysis_options(tcl_binding::command_binding::SourceAnalysisOptions {
             native_entry: Some(&entry),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -61,7 +62,7 @@ mod tests {
             },
             ..Default::default()
         });
-        let module = tcl_compiler::lowering::lower_to_ir_with(lowerer, source);
+        let module = tcl_lowering::lowering::lower_to_ir_with(lowerer, source);
         entry.retain(module)
     }
 
@@ -101,6 +102,7 @@ mod tests {
                 .get(&fixture_id(&module.procedures, "::p"))
                 .expect("authored fixture body")
                 .body
+                .facts
                 .implicit_math_invocations
                 .iter()
                 .any(|proof| proof.site == *base && proof.function == "abs")
@@ -110,7 +112,7 @@ mod tests {
     #[test]
     fn expr_braced_lowers_to_expr_eval() {
         crate::install_surfaces();
-        let m = lower_to_ir("expr {$x + 1}", &reg());
+        let m = lower_to_ir("expr {$x + 1}", reg().facts());
         assert_eq!(m.top_level.statements.len(), 1);
         assert!(matches!(
             &m.top_level.statements[0],
@@ -123,7 +125,7 @@ mod tests {
     #[test]
     fn expr_multi_arg_falls_back_to_call() {
         crate::install_surfaces();
-        let m = lower_to_ir("expr $x + 1", &reg());
+        let m = lower_to_ir("expr $x + 1", reg().facts());
         assert_eq!(m.top_level.statements.len(), 1);
         assert!(matches!(
             &m.top_level.statements[0],
@@ -134,7 +136,7 @@ mod tests {
     #[test]
     fn expr_zero_args_falls_back_to_call() {
         crate::install_surfaces();
-        let m = lower_to_ir("expr", &reg());
+        let m = lower_to_ir("expr", reg().facts());
         assert!(matches!(
             &m.top_level.statements[0],
             Statement::Call { command, .. } if command == "expr"
@@ -144,7 +146,7 @@ mod tests {
     #[test]
     fn expr_with_expansion_falls_back_to_call() {
         crate::install_surfaces();
-        let m = lower_to_ir("expr {*}$args", &reg());
+        let m = lower_to_ir("expr {*}$args", reg().facts());
         assert!(matches!(
             &m.top_level.statements[0],
             Statement::Call { command, .. } if command == "expr"
@@ -156,7 +158,7 @@ mod tests {
     #[test]
     fn return_no_args_lowers_to_return() {
         crate::install_surfaces();
-        let m = lower_to_ir("return", &reg());
+        let m = lower_to_ir("return", reg().facts());
         assert!(matches!(
             &m.top_level.statements[0],
             Statement::Return { value: None, .. }
@@ -166,7 +168,7 @@ mod tests {
     #[test]
     fn return_value_lowers_to_return() {
         crate::install_surfaces();
-        let m = lower_to_ir("return 42", &reg());
+        let m = lower_to_ir("return 42", reg().facts());
         match &m.top_level.statements[0] {
             Statement::Return {
                 value,
@@ -185,7 +187,7 @@ mod tests {
     #[test]
     fn return_braced_value_marks_braced() {
         crate::install_surfaces();
-        let m = lower_to_ir("return {hello world}", &reg());
+        let m = lower_to_ir("return {hello world}", reg().facts());
         match &m.top_level.statements[0] {
             Statement::Return { value, braced, .. } => {
                 assert_eq!(value.as_deref(), Some("hello world"));
@@ -230,20 +232,20 @@ mod tests {
                 .expect("authored fixture body")
                 .body;
             assert_eq!(
-                body.implicit_math_invocations,
-                [] as [tcl_compiler::command_binding::SourceMathInvocation; 0]
+                body.facts.implicit_math_invocations,
+                [] as [tcl_binding::command_binding::SourceMathInvocation; 0]
             );
             // Reached preparation precedes the missing-variable failure; it
             // supplies neither a normal result nor admission of the Return.
             assert_eq!(
-                !body.expression_preparations.is_empty(),
+                !body.facts.expression_preparations.is_empty(),
                 preparation_reached
             );
             assert!(body.statements.iter().all(|statement| {
                 let Some(tokens) = statement.tokens() else {
                     return true;
                 };
-                tokens.source_binding.as_ref().is_none_or(|binding| {
+                tokens.source_binding().is_none_or(|binding| {
                     binding.proved_execution_target().is_none()
                         && !binding.original_arguments_complete_normally(tokens)
                         && binding.original_normal_result(tokens).is_none()
@@ -255,7 +257,7 @@ mod tests {
     #[test]
     fn sole_return_option_spelling_is_original_result_data() {
         crate::install_surfaces();
-        let module = lower_to_ir("return -code", &reg());
+        let module = lower_to_ir("return -code", reg().facts());
         assert!(
             matches!(&module.top_level.statements[0], Statement::Return { value: Some(value), .. } if value == "-code")
         );
@@ -264,7 +266,7 @@ mod tests {
     #[test]
     fn return_with_options_emits_barrier() {
         crate::install_surfaces();
-        let m = lower_to_ir("return -code error oops", &reg());
+        let m = lower_to_ir("return -code error oops", reg().facts());
         match &m.top_level.statements[0] {
             Statement::Barrier {
                 reason, command, ..
@@ -280,7 +282,7 @@ mod tests {
     /// `dialect`.
     fn lowered_in_p(source: &str, dialect: &str) -> Statement {
         let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-        let m = lower_to_ir(source, registry);
+        let m = lower_to_ir(source, registry.facts());
         fixture_id_if_present(&m.procedures, "::p")
             .and_then(|id| m.procedures.get(&id))
             .and_then(|p| p.body.statements.first())
@@ -324,7 +326,7 @@ mod tests {
             "proc p {} {return -level 0 -code ok x}",
             "tcl8.4"
         )));
-        let m = lower_to_ir("proc p {} {return -level 0 -code ok x}", &reg());
+        let m = lower_to_ir("proc p {} {return -level 0 -code ok x}", reg().facts());
         assert!(barrier(
             &m.procedures
                 .get(&fixture_id(&m.procedures, "::p"))
@@ -368,8 +370,7 @@ mod tests {
             ));
             assert_eq!(
                 tokens
-                    .source_binding
-                    .as_ref()
+                    .source_binding()
                     .unwrap()
                     .proved_execution_target()
                     .is_some(),
@@ -383,7 +384,7 @@ mod tests {
         crate::install_surfaces();
         // The shared dispatcher in ``lowering_hooks::try_lower_hook``
         // must route ``return`` and ``expr`` to this module.
-        let m = lower_to_ir("proc f {} { return 1 }\nexpr {1}", &reg());
+        let m = lower_to_ir("proc f {} { return 1 }\nexpr {1}", reg().facts());
         assert!(fixture_id_if_present(&m.procedures, "::f").is_some());
         let body = &m
             .procedures
@@ -407,7 +408,10 @@ mod tests {
     /// The one statement `source` lowers to as the body of a tcl8.6
     /// procedure whose parameters it may read.
     fn lowered(source: &str) -> Statement {
-        let module = lower_to_ir(&format!("proc p {{result args}} {{{source}}}"), &reg());
+        let module = lower_to_ir(
+            &format!("proc p {{result args}} {{{source}}}"),
+            reg().facts(),
+        );
         let body = &module
             .procedures
             .get(&fixture_id(&module.procedures, "::p"))

@@ -143,7 +143,7 @@ static SUBCOMMANDS: [SubCommand; 4] = [
 /// ensemble's average value down, so the whole command earns the trait.
 /// No purity, matching every other ensemble in this codebase
 /// (`string`/`dict`/`array`/`encoding`/`timer`): purity is expressed per
-/// subcommand (pure above) and `tcl_compiler::side_effects`
+/// subcommand (pure above) and `tcl_analysis::side_effects`
 /// deliberately reads that instead of a command-level blanket flag for
 /// ensembles.
 pub fn spec() -> CommandSpec {

@@ -44,10 +44,10 @@ fe5a93fd04df	5	0	1	tcl-registry	lib	return_type::tests::a_resolved_switch_surviv
 0e69cc97be46	4	0	3	tcl-lsp-core	lib	rename::tests::variables::rename_var_includes_decl_span	rust/tcl-lsp-core/src/rename/tests/variables.rs	93	
 0e69cc97be46	4	0	3	tcl-lsp-core	it_2	references_rename::rename_edits::rename_var_also_rejects_unsafe_new_name	rust/tcl-lsp-core/tests/it_2/references_rename/rename_edits.rs	284	
 0e69cc97be46	4	0	3	tcl-lsp-core	it_2	references_rename::rename_edits::rename_out_of_range_and_empty_file_do_not_panic	rust/tcl-lsp-core/tests/it_2/references_rename/rename_edits.rs	414	
-363ac8b46027	4	1	1	tcl-compiler	lib	lowering::hooks::control::tests::unit_return_no_args	rust/tcl-compiler/src/lowering/hooks/control.rs	753	
-363ac8b46027	4	1	1	tcl-compiler	lib	lowering::hooks::control::tests::unit_return_extra_values_preserve_runtime_arity_error	rust/tcl-compiler/src/lowering/hooks/control.rs	767	
-363ac8b46027	4	1	1	tcl-compiler	lib	lowering::hooks::control::tests::unit_return_dash_first_arg_is_barrier	rust/tcl-compiler/src/lowering/hooks/control.rs	780	
-363ac8b46027	4	1	1	tcl-compiler	lib	lowering::hooks::control::tests::unit_return_braced_value_marks_braced	rust/tcl-compiler/src/lowering/hooks/control.rs	811	
+363ac8b46027	4	1	1	tcl-compiler	lib	lowering::hooks::control::tests::unit_return_no_args	rust/tcl-lowering/src/lowering/hooks/control.rs	753	
+363ac8b46027	4	1	1	tcl-compiler	lib	lowering::hooks::control::tests::unit_return_extra_values_preserve_runtime_arity_error	rust/tcl-lowering/src/lowering/hooks/control.rs	767	
+363ac8b46027	4	1	1	tcl-compiler	lib	lowering::hooks::control::tests::unit_return_dash_first_arg_is_barrier	rust/tcl-lowering/src/lowering/hooks/control.rs	780	
+363ac8b46027	4	1	1	tcl-compiler	lib	lowering::hooks::control::tests::unit_return_braced_value_marks_braced	rust/tcl-lowering/src/lowering/hooks/control.rs	811	
 59aa6941d776	4	1	1	tcl-vm	it_4	tcltest_load::upstream_var_search_mutation_handlers_receive_errorinfo	rust/tcl-vm-it/tests/it_4/tcltest_load.rs	430	
 59aa6941d776	4	1	1	tcl-vm	it_4	tcltest_load::upstream_error_shifted_context_definitions_pass_after_real_startup	rust/tcl-vm-it/tests/it_4/tcltest_load.rs	451	
 59aa6941d776	4	1	1	tcl-vm	it_4	tcltest_load::upstream_error_stack_reset_preserves_shifted_context	rust/tcl-vm-it/tests/it_4/tcltest_load.rs	469	
@@ -76,21 +76,21 @@ bfeedaea3680	4	0	1	tcl-compiler	lib	analyser::diagnostics::tests::validity::expr
 1d86eaa87c16	3	0	2	tcl-lsp-core	lib	references::tests::variables::references_to_var_includes_definition_and_uses	rust/tcl-lsp-core/src/references/tests/variables.rs	232	
 1d86eaa87c16	3	0	2	tcl-lsp-core	it_2	references_rename::reference_sets::references_var_includes_definition_and_every_read	rust/tcl-lsp-core/tests/it_2/references_rename/reference_sets.rs	273	
 1d86eaa87c16	3	0	2	tcl-lsp-core	it_2	references_rename::reference_sets::references_var_exclude_declaration_keeps_only_reads	rust/tcl-lsp-core/tests/it_2/references_rename/reference_sets.rs	295	
-342a66db8776	3	0	1	tcl-compiler	lib	alias::tests::rename_states_a_move_of_both_names	rust/tcl-compiler/src/alias.rs	196	
-342a66db8776	3	0	1	tcl-compiler	lib	alias::tests::renaming_to_the_empty_name_is_a_deletion_not_a_move	rust/tcl-compiler/src/alias.rs	229	
-342a66db8776	3	0	1	tcl-compiler	lib	alias::tests::a_qualified_rename_target_keeps_its_global_root	rust/tcl-compiler/src/alias.rs	261	
+342a66db8776	3	0	1	tcl-compiler	lib	alias::tests::rename_states_a_move_of_both_names	rust/tcl-model/src/alias.rs	196	
+342a66db8776	3	0	1	tcl-compiler	lib	alias::tests::renaming_to_the_empty_name_is_a_deletion_not_a_move	rust/tcl-model/src/alias.rs	229	
+342a66db8776	3	0	1	tcl-compiler	lib	alias::tests::a_qualified_rename_target_keeps_its_global_root	rust/tcl-model/src/alias.rs	261	
 35b36b222704	3	0	1	tcl-codegen	it_2	codegen::disassembly_format::format_header	rust/tcl-codegen/tests/it_2/codegen/disassembly_format.rs	26	
 35b36b222704	3	0	1	tcl-codegen	it_2	codegen::disassembly_format::format_instruction_offsets	rust/tcl-codegen/tests/it_2/codegen/disassembly_format.rs	58	
 35b36b222704	3	0	1	tcl-codegen	it_2	codegen::disassembly_format::format_block_labels	rust/tcl-codegen/tests/it_2/codegen/disassembly_format.rs	64	
-36f393293120	3	0	1	tcl-compiler	lib	alias::tests::interp_alias_creation_states_the_alias_with_its_baked_arguments	rust/tcl-compiler/src/alias.rs	146	
-36f393293120	3	0	1	tcl-compiler	lib	alias::tests::the_four_word_alias_form_deletes_and_the_three_word_form_queries	rust/tcl-compiler/src/alias.rs	286	
-36f393293120	3	0	1	tcl-compiler	lib	alias::tests::a_deleting_alias_in_a_foreign_interpreter_is_stated_as_foreign	rust/tcl-compiler/src/alias.rs	355	
+36f393293120	3	0	1	tcl-compiler	lib	alias::tests::interp_alias_creation_states_the_alias_with_its_baked_arguments	rust/tcl-model/src/alias.rs	146	
+36f393293120	3	0	1	tcl-compiler	lib	alias::tests::the_four_word_alias_form_deletes_and_the_three_word_form_queries	rust/tcl-model/src/alias.rs	286	
+36f393293120	3	0	1	tcl-compiler	lib	alias::tests::a_deleting_alias_in_a_foreign_interpreter_is_stated_as_foreign	rust/tcl-model/src/alias.rs	355	
 38d9e33b8d2c	3	0	2	tcl-lsp-server	lib	tests::diagnostics::closed_files::did_close_clears_badge_when_file_deleted_before_close	rust/tcl-lsp-server/src/tests/diagnostics/closed_files.rs	293	
 38d9e33b8d2c	3	0	2	tcl-lsp-server	lib	tests::diagnostics::closed_files::publish_closed_is_noop_for_open_document	rust/tcl-lsp-server/src/tests/diagnostics/closed_files.rs	334	
 38d9e33b8d2c	3	0	2	tcl-lsp-server	lib	tests::workspace::watched_files::watched_delete_clears_closed_file_badge	rust/tcl-lsp-server/src/tests/workspace/watched_files.rs	89	
-3b10f47edfd3	3	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_namespace_import_absolute_pattern	rust/tcl-compiler/src/signature_scan/handlers.rs	1127	
-3b10f47edfd3	3	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_namespace_import_force_flag_skipped	rust/tcl-compiler/src/signature_scan/handlers.rs	1144	
-3b10f47edfd3	3	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_namespace_import_relative_under_nested_ns	rust/tcl-compiler/src/signature_scan/handlers.rs	1268	
+3b10f47edfd3	3	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_namespace_import_absolute_pattern	rust/tcl-binding/src/signature_scan/handlers.rs	1127	
+3b10f47edfd3	3	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_namespace_import_force_flag_skipped	rust/tcl-binding/src/signature_scan/handlers.rs	1144	
+3b10f47edfd3	3	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_namespace_import_relative_under_nested_ns	rust/tcl-binding/src/signature_scan/handlers.rs	1268	
 3d294b385f39	3	0	1	tcl-lsp-core	it_2	references_rename::reference_sets::references_proc_from_definition_includes_decl_and_both_calls	rust/tcl-lsp-core/tests/it_2/references_rename/reference_sets.rs	26	
 3d294b385f39	3	0	1	tcl-lsp-core	it_2	references_rename::reference_sets::references_proc_from_call_site_finds_the_same_set	rust/tcl-lsp-core/tests/it_2/references_rename/reference_sets.rs	52	
 3d294b385f39	3	0	1	tcl-lsp-core	it_2	references_rename::reference_sets::references_proc_exclude_declaration_drops_the_decl_line	rust/tcl-lsp-core/tests/it_2/references_rename/reference_sets.rs	204	
@@ -136,9 +136,9 @@ a7afae7feb96	3	0	3	tcl-compiler	it_3	taint::sources::irules_taint_sources::ip_cl
 ae113258fead	3	0	2	tcl-lsp-core	lib	code_lens::tests::lens_shows_singular_for_one_reference	rust/tcl-lsp-core/src/code_lens.rs	470	
 ae113258fead	3	0	2	tcl-lsp-core	lib	code_lens::tests::proc_lens_without_workspace_counts_local_only	rust/tcl-lsp-core/src/code_lens.rs	1044	
 ae113258fead	3	0	2	tcl-lsp-core	it_3	lsp_lens_links_symbols::lens_singular_grammar_for_one_reference	rust/tcl-lsp-core/tests/it_3/lsp_lens_links_symbols.rs	557	
-aff306090c1f	3	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_rename_records_qualified_target	rust/tcl-compiler/src/signature_scan/handlers.rs	1488	
-aff306090c1f	3	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_rename_to_empty_string_deletes_and_is_skipped	rust/tcl-compiler/src/signature_scan/handlers.rs	1527	
-aff306090c1f	3	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_rename_too_few_args_is_a_no_op	rust/tcl-compiler/src/signature_scan/handlers.rs	1535	
+aff306090c1f	3	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_rename_records_qualified_target	rust/tcl-binding/src/signature_scan/handlers.rs	1488	
+aff306090c1f	3	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_rename_to_empty_string_deletes_and_is_skipped	rust/tcl-binding/src/signature_scan/handlers.rs	1527	
+aff306090c1f	3	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_rename_too_few_args_is_a_no_op	rust/tcl-binding/src/signature_scan/handlers.rs	1535	
 b3fda7aad571	3	0	1	tcl-registry	lib	substitution::tests::tp_no_switches_runs_every_substitution	rust/tcl-registry/src/substitution.rs	708	
 b3fda7aad571	3	0	1	tcl-registry	lib	substitution::tests::tp_a_negated_switch_turns_off_only_its_own_kind	rust/tcl-registry/src/substitution.rs	716	
 b3fda7aad571	3	0	1	tcl-registry	lib	substitution::tests::tp_a_positive_switch_turns_on_only_its_own_kind	rust/tcl-registry/src/substitution.rs	735	
@@ -154,9 +154,9 @@ bcda31da7977	3	0	1	tcl-compiler	lib	analyser::diagnostics::fp::nab::fp_nab_13_no
 c43c23461e6b	3	0	1	f5-cli	irule	format_resolves_the_irules_profile_for_its_dialect	rust/f5-cli/tests/irule.rs	112	
 c43c23461e6b	3	0	1	f5-cli	irule	format_accepts_both_irules_dialect_spellings	rust/f5-cli/tests/irule.rs	126	
 c43c23461e6b	3	0	1	f5-cli	irule	format_under_a_core_tcl_dialect_leaves_the_ghost_separator_alone	rust/f5-cli/tests/irule.rs	145	
-cb65445b3ef3	3	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_package_with_version	rust/tcl-compiler/src/signature_scan/handlers.rs	1300	
-cb65445b3ef3	3	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_package_without_version	rust/tcl-compiler/src/signature_scan/handlers.rs	1328	
-cb65445b3ef3	3	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_package_with_exact_flag	rust/tcl-compiler/src/signature_scan/handlers.rs	1420	
+cb65445b3ef3	3	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_package_with_version	rust/tcl-binding/src/signature_scan/handlers.rs	1300	
+cb65445b3ef3	3	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_package_without_version	rust/tcl-binding/src/signature_scan/handlers.rs	1328	
+cb65445b3ef3	3	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_package_with_exact_flag	rust/tcl-binding/src/signature_scan/handlers.rs	1420	
 d4d5d7f69dcb	3	0	3	tcl-lsp-core	lib	document_symbols::tests::oo_class_emits_class_symbol_with_method_children	rust/tcl-lsp-core/src/document_symbols/tests.rs	836	
 d4d5d7f69dcb	3	0	3	tcl-lsp-core	it_3	lsp_lens_links_symbols::symbols_oo_class_with_method_children	rust/tcl-lsp-core/tests/it_3/lsp_lens_links_symbols.rs	311	
 d4d5d7f69dcb	3	0	3	tcl-lsp-core	it_5	lsp_providers::doc_symbols_oo_class_lists_its_methods	rust/tcl-lsp-core/tests/it_5/lsp_providers.rs	502	
@@ -235,8 +235,8 @@ f0a3802f893d	3	0	1	tcl-lsp-core	lib	formatting::keywords::tests::expansion_can_b
 1486cf6b736f	2	0	1	tcl-compiler	lib	world_state_ssa::tests::mixed_ok_and_default_target_uses_join_not_precise_definition	rust/tcl-compiler/src/world_state_ssa/tests.rs	357	
 15964c3d596b	2	0	2	tcl-compiler	it_3	taint::option_sinks::t102_suppression::http_uri_no_t102	rust/tcl-compiler/tests/it_3/taint/option_sinks.rs	154	T102
 15964c3d596b	2	0	2	tcl-compiler	it_3	taint::sources::source_colour_augmentation::path_prefixed_augments_non_dash	rust/tcl-compiler/tests/it_3/taint/sources.rs	473	T102
-194e31116c55	2	0	1	tcl-compiler	lib	var_scoping::tests::my_variable_decls_all_names_no_values	rust/tcl-compiler/src/var_scoping.rs	289	
-194e31116c55	2	0	1	tcl-compiler	lib	var_scoping::tests::my_variable_decls_skip_substituted_and_non_variable_subcommand	rust/tcl-compiler/src/var_scoping.rs	297	
+194e31116c55	2	0	1	tcl-compiler	lib	var_scoping::tests::my_variable_decls_all_names_no_values	rust/tcl-binding/src/var_scoping.rs	289	
+194e31116c55	2	0	1	tcl-compiler	lib	var_scoping::tests::my_variable_decls_skip_substituted_and_non_variable_subcommand	rust/tcl-binding/src/var_scoping.rs	297	
 1ab1781d87da	2	0	1	tcl-lsp-core	lib	code_lens::tests::lens_reports_zero_for_unused_property	rust/tcl-lsp-core/src/code_lens.rs	812	
 1ab1781d87da	2	0	1	tcl-lsp-core	lib	code_lens::tests::property_lens_carries_class_property_key_qname	rust/tcl-lsp-core/src/code_lens.rs	834	
 1b70df853371	2	0	2	tcl-lsp-core	lib	code_lens::tests::lens_counts_multiple_references	rust/tcl-lsp-core/src/code_lens.rs	488	
@@ -317,7 +317,7 @@ f0a3802f893d	3	0	1	tcl-lsp-core	lib	formatting::keywords::tests::expansion_can_b
 36638d0fbac0	2	0	1	tcl-syntax	lib	expr::substitution::tests::fails_closed_when_the_script_config_is_for_another_profile	rust/tcl-syntax/src/expr/substitution.rs	777	
 36ab400250ae	2	0	2	tcl-compiler	lib	sccp::original_value_facts::tests::value_solver::sccp_widens_across_upframe_from_literal_uplevel	rust/tcl-compiler/src/sccp/original_value_facts/tests/value_solver.rs	596	
 36ab400250ae	2	0	2	tcl-compiler	lib	sccp::tests::solver::sccp_widens_across_upframe_from_literal_uplevel	rust/tcl-compiler/src/sccp/tests/solver.rs	482	
-3735131200cc	2	0	2	tcl-compiler	lib	var_scoping::tests::namespace_upvar_space_joined	rust/tcl-compiler/src/var_scoping.rs	369	
+3735131200cc	2	0	2	tcl-compiler	lib	var_scoping::tests::namespace_upvar_space_joined	rust/tcl-binding/src/var_scoping.rs	369	
 3735131200cc	2	0	2	tcl-compiler	it_2	alias_scoping::upvar_local_declaration_indices_tests::namespace_upvar_direct_form	rust/tcl-compiler/tests/it_2/alias_scoping.rs	511	
 3892bc190041	2	0	1	tcl-compiler	lib	analyser::diagnostics::fp::rbs::guards_and_output_variables::fp_rbs_02_regexp_in_negated_condition_fires	rust/tcl-compiler/src/analyser/diagnostics/fp/rbs/guards_and_output_variables.rs	216	W210
 3892bc190041	2	0	1	tcl-compiler	lib	analyser::diagnostics::fp::rbs::guards_and_output_variables::fp_rbs_12_regexp_in_negated_if_arm_fires	rust/tcl-compiler/src/analyser/diagnostics/fp/rbs/guards_and_output_variables.rs	448	W210
@@ -333,8 +333,8 @@ f0a3802f893d	3	0	1	tcl-lsp-core	lib	formatting::keywords::tests::expansion_can_b
 3bf7a035d24b	2	0	1	tcl-compiler	lib	analyser::utils::tests::recovery_known_commands_adds_the_leading_colon_colon_form_too	rust/tcl-compiler/src/analyser/utils/tests.rs	1411	
 3c2ba67b2c81	2	0	2	tcl-compiler	lib	analyser::diagnostics::fp::sty::fp_sty_02_pure_dollar_in_quoted_pattern_no_w306	rust/tcl-compiler/src/analyser/diagnostics/fp/sty.rs	106	W306
 3c2ba67b2c81	2	0	2	tcl-compiler	it_3	fp_depth::sty_depth::pure_dollar_in_quoted_pattern_no_w306	rust/tcl-compiler/tests/it_3/fp_depth.rs	960	W306
-3cf667e2cdd4	2	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_rename_qualifies_against_ns_prefix	rust/tcl-compiler/src/signature_scan/handlers.rs	1503	
-3cf667e2cdd4	2	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_rename_absolute_new_name_ignores_ns_prefix	rust/tcl-compiler/src/signature_scan/handlers.rs	1515	
+3cf667e2cdd4	2	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_rename_qualifies_against_ns_prefix	rust/tcl-binding/src/signature_scan/handlers.rs	1503	
+3cf667e2cdd4	2	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_rename_absolute_new_name_ignores_ns_prefix	rust/tcl-binding/src/signature_scan/handlers.rs	1515	
 3e6899b2bada	2	0	1	tcl-runtime	lib	interp::native_procedure_body::tests::rejected_native_formal_binding_acquires_no_execution_reference	runtime/rust/src/interp/native_procedure_body.rs	237	
 3e6899b2bada	2	0	1	tcl-runtime	lib	interp::native_procedure_body::tests::c_interpreter_shutdown_retires_visible_and_hidden_bindings_despite_query_views	runtime/rust/src/interp/native_procedure_body.rs	417	
 3e9261afbaeb	2	0	1	tcl-lsp-core	lib	rename::tests::members::rename_method_at_decl_rewrites_decl_and_calls	rust/tcl-lsp-core/src/rename/tests/members.rs	65	
@@ -377,7 +377,7 @@ f0a3802f893d	3	0	1	tcl-lsp-core	lib	formatting::keywords::tests::expansion_can_b
 4ece82752901	2	0	2	tcl-compiler	lib	static_loops::original_simulation::tests::analyse_counts_iterations_to_five	rust/tcl-compiler/src/static_loops/original_simulation/tests.rs	757	
 4f8f203cf717	2	0	2	tcl-compiler	lib	analyser::state::tests::analysis_entries::analyse_records_source_text_for_handler_re_slicing	rust/tcl-compiler/src/analyser/state/tests/analysis_entries.rs	500	
 4f8f203cf717	2	0	2	tcl-compiler	it_4	analyser::unresolved_commands::unresolved_command::no_unknown_proc_info_by_default	rust/tcl-compiler/tests/it_4/analyser/unresolved_commands.rs	579	
-501acbeaf81d	2	0	2	tcl-compiler	lib	signature_scan::tests::rename_to_empty_deletes_not_recorded	rust/tcl-compiler/src/signature_scan/mod.rs	656	
+501acbeaf81d	2	0	2	tcl-compiler	lib	signature_scan::tests::rename_to_empty_deletes_not_recorded	rust/tcl-binding/src/signature_scan/mod.rs	656	
 501acbeaf81d	2	0	2	tcl-compiler	it_3	signature_scan::rename_to_empty_string_deletes_and_is_not_recorded	rust/tcl-compiler/tests/it_3/signature_scan.rs	240	
 5023f18b3c11	2	0	2	tcl-compiler	lib	analyser::diagnostics::fp::obj::fp_w307_oo_class_instance_var_dispatch_silent	rust/tcl-compiler/src/analyser/diagnostics/fp/obj.rs	970	W307
 5023f18b3c11	2	0	2	tcl-compiler	it_3	fp_depth::obj_depth::declared_instance_var_dispatch_no_w307	rust/tcl-compiler/tests/it_3/fp_depth.rs	1107	W307
@@ -387,8 +387,8 @@ f0a3802f893d	3	0	1	tcl-lsp-core	lib	formatting::keywords::tests::expansion_can_b
 521c97e8870d	2	0	1	tcl-compiler	lib	analyser::diagnostics::fp::obj::fp_w307_snit_typevariable_dispatch_silent	rust/tcl-compiler/src/analyser/diagnostics/fp/obj.rs	981	W307
 53ca4e22fce5	2	0	2	tcl-lsp-core	lib	references::tests::call_sites::references_to_unknown_word_empty	rust/tcl-lsp-core/src/references/tests/call_sites.rs	703	
 53ca4e22fce5	2	0	2	tcl-lsp-core	it_2	references_rename::reference_sets::references_unrelated_word_yields_nothing	rust/tcl-lsp-core/tests/it_2/references_rename/reference_sets.rs	394	
-53e0e47ef8af	2	0	1	tcl-compiler	lib	var_refs::tests::scan_no_recurse	rust/tcl-compiler/src/var_refs.rs	1198	
-53e0e47ef8af	2	0	1	tcl-compiler	lib	var_refs::tests::scan_with_recurse	rust/tcl-compiler/src/var_refs.rs	1215	
+53e0e47ef8af	2	0	1	tcl-compiler	lib	var_refs::tests::scan_no_recurse	rust/tcl-binding/src/var_refs.rs	1198	
+53e0e47ef8af	2	0	1	tcl-compiler	lib	var_refs::tests::scan_with_recurse	rust/tcl-binding/src/var_refs.rs	1215	
 540abc448f51	2	0	2	tcl-runtime	lib	cmd_dict::tests::get_missing_key_errors	runtime/rust/src/cmd_dict/tests.rs	347	
 540abc448f51	2	0	2	tcl-vm	it_3	run_script::lists_and_dicts::dict_get_missing_key_errors	rust/tcl-vm-it/tests/it_3/run_script/lists_and_dicts.rs	271	
 545607654e34	2	0	2	tcl-lsp-core	lib	definition::tests::no_definition_for_unknown_word	rust/tcl-lsp-core/src/definition/tests.rs	343	
@@ -465,8 +465,8 @@ f0a3802f893d	3	0	1	tcl-lsp-core	lib	formatting::keywords::tests::expansion_can_b
 6c9c811ffca0	2	2	2	tcl-lsp-db	lib	tests::function_lattices::function_lattice_reused_on_body_shift	rust/tcl-lsp-db/src/tests/function_lattices.rs	848	
 6dc7b711bf38	2	0	1	tcl-lsp-core	lib	document_symbols::tests::fp_guard_local_proc_named_test_shadows_imported_definer	rust/tcl-lsp-core/src/document_symbols/tests.rs	477	
 6dc7b711bf38	2	0	1	tcl-lsp-core	lib	document_symbols::tests::tp_qualified_test_still_records_when_local_proc_shadows_bare_name	rust/tcl-lsp-core/src/document_symbols/tests.rs	508	
-6dd526ea73a6	2	0	1	tcl-compiler	lib	lowering::structured::tests::switch_single_braced_body_is_lowered	rust/tcl-compiler/src/lowering/structured/tests.rs	50	
-6dd526ea73a6	2	0	1	tcl-compiler	lib	lowering::structured::tests::switch_braced_block_sets_patterns_braced_true	rust/tcl-compiler/src/lowering/structured/tests.rs	219	
+6dd526ea73a6	2	0	1	tcl-compiler	lib	lowering::structured::tests::switch_single_braced_body_is_lowered	rust/tcl-lowering/src/lowering/structured/tests.rs	50	
+6dd526ea73a6	2	0	1	tcl-compiler	lib	lowering::structured::tests::switch_braced_block_sets_patterns_braced_true	rust/tcl-lowering/src/lowering/structured/tests.rs	219	
 6de086fcdb42	2	1	2	tcl-vm	it_2	cross_version_numerals_e2e::vectors_match_real_tclsh_when_available	rust/tcl-vm-it/tests/it_2/cross_version_numerals_e2e.rs	350	
 6de086fcdb42	2	1	2	tcl-vm	it_4	cross_version_vars_e2e::vectors_match_real_tclsh	rust/tcl-vm-it/tests/it_4/cross_version_vars_e2e.rs	359	
 6e119ee3e8f2	2	0	1	tcl-compiler	it_3	taint::colours::crlf_free::uri_encode_adds_crlf_free	rust/tcl-compiler/tests/it_3/taint/colours.rs	131	IRULE3003
@@ -475,8 +475,8 @@ f0a3802f893d	3	0	1	tcl-lsp-core	lib	formatting::keywords::tests::expansion_can_b
 6e554a3d918e	2	2	2	tcl-compiler	lib	sccp::tests::fold_trust::head_word_arms_decline_only_for_the_name_the_unit_touched	rust/tcl-compiler/src/sccp/tests/fold_trust.rs	89	
 6ec17402b8bc	2	0	1	tcl-compiler	lib	analyser::diagnostics::fp::sh::fp_sh_12_untraced_control_still_fires	rust/tcl-compiler/src/analyser/diagnostics/fp/sh.rs	420	
 6ec17402b8bc	2	0	1	tcl-compiler	lib	analyser::diagnostics::fp::sh::fp_sh_13_scalar_control_still_fires	rust/tcl-compiler/src/analyser/diagnostics/fp/sh.rs	490	
-6f2d303b93c3	2	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_oo_class_with_body	rust/tcl-compiler/src/signature_scan/handlers.rs	1543	
-6f2d303b93c3	2	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_oo_class_with_absolute_name	rust/tcl-compiler/src/signature_scan/handlers.rs	1565	
+6f2d303b93c3	2	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_oo_class_with_body	rust/tcl-binding/src/signature_scan/handlers.rs	1543	
+6f2d303b93c3	2	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_oo_class_with_absolute_name	rust/tcl-binding/src/signature_scan/handlers.rs	1565	
 6fdda8d41450	2	0	2	tcl-compiler	it_3	taint::sink_suppression::sink_suppression_matrix::irule3001_not_suppressed_by_crlf_free	rust/tcl-compiler/tests/it_3/taint/sink_suppression.rs	68	IRULE3001
 6fdda8d41450	2	0	2	tcl-compiler	it_4	taint_depth::irule3001_depth::url_encoded_body_does_not_suppress	rust/tcl-compiler/tests/it_4/taint_depth.rs	1084	IRULE3001
 70122487d8fb	2	0	2	tcl-compiler	it_3	taint::colours::crlf_free::ssl_sni_augments_crlf_free	rust/tcl-compiler/tests/it_3/taint/colours.rs	123	IRULE3003
@@ -485,20 +485,20 @@ f0a3802f893d	3	0	1	tcl-lsp-core	lib	formatting::keywords::tests::expansion_can_b
 70feea16a78e	2	0	2	tcl-lsp-core	it_3	lsp_lens_links_symbols::links_encoding_flag_skipped_before_path	rust/tcl-lsp-core/tests/it_3/lsp_lens_links_symbols.rs	714	
 71767db33d0e	2	0	2	tcl-irules	lib	walker::tests::extracts_refs_nested_in_body_and_command_substitution	rust/tcl-irules/src/walker.rs	568	
 71767db33d0e	2	0	2	tcl-irules	object_refs	extract_irules_refs_nested_in_body_and_command_substitution	rust/tcl-irules/tests/object_refs.rs	88	
-728365a0436c	2	0	1	tcl-compiler	lib	dynamic_names::tests::unbraced_substituted_target_still_raises_the_write_flag	rust/tcl-compiler/src/dynamic_names/tests.rs	554	
-728365a0436c	2	0	1	tcl-compiler	lib	dynamic_names::tests::literal_head_with_a_computed_name_still_raises_the_write_flag	rust/tcl-compiler/src/dynamic_names/tests.rs	577	
+728365a0436c	2	0	1	tcl-compiler	lib	dynamic_names::tests::unbraced_substituted_target_still_raises_the_write_flag	rust/tcl-binding/src/dynamic_names/tests.rs	554	
+728365a0436c	2	0	1	tcl-compiler	lib	dynamic_names::tests::literal_head_with_a_computed_name_still_raises_the_write_flag	rust/tcl-binding/src/dynamic_names/tests.rs	577	
 72d8cc392bc7	2	0	2	tcl-lsp-core	lib	document_links::tests::empty_links_for_non_source_commands	rust/tcl-lsp-core/src/document_links/tests.rs	22	
 72d8cc392bc7	2	0	2	tcl-lsp-core	it_3	lsp_lens_links_symbols::links_none_for_non_source_commands	rust/tcl-lsp-core/tests/it_3/lsp_lens_links_symbols.rs	629	
-72dcabbc8e1c	2	0	1	tcl-compiler	lib	ssa::tests::defs::defs_of_barrier_trace_via_registry	rust/tcl-compiler/src/ssa/tests/defs.rs	340	
-72dcabbc8e1c	2	0	1	tcl-compiler	lib	ssa::tests::defs::defs_of_barrier_variable_vararg_no_partial_defs	rust/tcl-compiler/src/ssa/tests/defs.rs	396	
+72dcabbc8e1c	2	0	1	tcl-compiler	lib	ssa::tests::defs::defs_of_barrier_trace_via_registry	rust/tcl-lowering/src/ssa/tests/defs.rs	340	
+72dcabbc8e1c	2	0	1	tcl-compiler	lib	ssa::tests::defs::defs_of_barrier_variable_vararg_no_partial_defs	rust/tcl-lowering/src/ssa/tests/defs.rs	396	
 72e790013cf1	2	0	2	tcl-lsp-core	lib	linked_editing_range::tests::returns_none_for_non_proc_word	rust/tcl-lsp-core/src/linked_editing_range.rs	238	
 72e790013cf1	2	0	2	tcl-lsp-core	it_5	lsp_providers::linked_editing_on_builtin_is_none	rust/tcl-lsp-core/tests/it_5/lsp_providers.rs	1105	
 72f2448c72c5	2	0	2	tcl-compiler	lib	analyser::diagnostics::fp::obj::fp_obj_09_single_dispatch_unknown_still_fires	rust/tcl-compiler/src/analyser/diagnostics/fp/obj.rs	560	W307
 72f2448c72c5	2	0	2	tcl-compiler	it_3	fp_depth::obj_depth::single_dispatch_unknown_source_fires_w307	rust/tcl-compiler/tests/it_3/fp_depth.rs	1095	W307
 733dc51d322d	2	0	1	tcl-compiler	lib	analyser::param_traits::tests::command_traits::upvar_records_var_read_and_aliases_writes	rust/tcl-compiler/src/analyser/param_traits/tests/command_traits.rs	192	
 733dc51d322d	2	0	1	tcl-compiler	lib	analyser::param_traits::tests::command_traits::genuine_upvar_write_stays_var_write_not_dynamic_name_local	rust/tcl-compiler/src/analyser/param_traits/tests/command_traits.rs	727	
-74221971ed3a	2	0	1	tcl-compiler	lib	ssa::tests::uses::uses_of_classified_opaque_switch_arm_braced_foreach_list_is_quoted	rust/tcl-compiler/src/ssa/tests/uses.rs	372	
-74221971ed3a	2	0	1	tcl-compiler	lib	ssa::tests::uses::uses_of_classified_opaque_switch_arm_substituted_foreach_list_is_substituted	rust/tcl-compiler/src/ssa/tests/uses.rs	397	
+74221971ed3a	2	0	1	tcl-compiler	lib	ssa::tests::uses::uses_of_classified_opaque_switch_arm_braced_foreach_list_is_quoted	rust/tcl-lowering/src/ssa/tests/uses.rs	372	
+74221971ed3a	2	0	1	tcl-compiler	lib	ssa::tests::uses::uses_of_classified_opaque_switch_arm_substituted_foreach_list_is_substituted	rust/tcl-lowering/src/ssa/tests/uses.rs	397	
 745976b54792	2	0	1	tcl-lsp-core	it_2	references_rename::rename_edits::rename_var_updates_definition_and_reads_with_dollar_preserved	rust/tcl-lsp-core/tests/it_2/references_rename/rename_edits.rs	134	
 745976b54792	2	0	1	tcl-lsp-core	it_2	references_rename::rename_edits::rename_var_from_definition_site_resolves_without_dollar	rust/tcl-lsp-core/tests/it_2/references_rename/rename_edits.rs	167	
 74d32a83484b	2	0	2	tcl-lsp-server	e2e	code_actions::quick_fixes::test_e004_missing_first_clause_offers_no_fix	rust/tcl-lsp-server/tests/e2e/code_actions/quick_fixes.rs	240	E004
@@ -514,11 +514,11 @@ f0a3802f893d	3	0	1	tcl-lsp-core	lib	formatting::keywords::tests::expansion_can_b
 76e8070f64f1	2	0	1	tcl-lexer	it_2	parse_lexer::t3_6_braces_group_and_suppress_substitution	rust/tcl-lexer/tests/it_2/parse_lexer.rs	214	
 76e8070f64f1	2	0	1	tcl-lexer	it_2	parse_lexer::t14_braces_suppress_substitution	rust/tcl-lexer/tests/it_2/parse_lexer.rs	402	
 7732f23a17ae	2	0	2	tcl-codegen	it_2	compiler_analysis_residual::places::place_whole_array_read_overlaps_every_element	rust/tcl-codegen/tests/it_2/compiler_analysis_residual/places.rs	170	
-7732f23a17ae	2	0	2	tcl-compiler	lib	place_bridge::tests::var_read_role_arg_resolves_whole_array	rust/tcl-compiler/src/place_bridge/tests.rs	272	
+7732f23a17ae	2	0	2	tcl-compiler	lib	place_bridge::tests::var_read_role_arg_resolves_whole_array	rust/tcl-binding/src/place_bridge/tests.rs	272	
 7778c57e4b57	2	0	1	tcl-compiler	it_3	taint::sinks::dangerous_sinks::eval_sink	rust/tcl-compiler/tests/it_3/taint/sinks.rs	30	T100
 7778c57e4b57	2	0	1	tcl-compiler	it_3	taint::sinks::warning_messages::taint_warning_message	rust/tcl-compiler/tests/it_3/taint/sinks.rs	102	T100
-781abf795d42	2	0	2	tcl-compiler	lib	lowering::hooks::incr::tests::incr_single_arg_lowers_to_incr	rust/tcl-compiler/src/lowering/hooks/incr.rs	101	
-781abf795d42	2	0	2	tcl-compiler	lib	lowering::tests::command_lowering::incr_command	rust/tcl-compiler/src/lowering/tests/command_lowering.rs	50	
+781abf795d42	2	0	2	tcl-compiler	lib	lowering::hooks::incr::tests::incr_single_arg_lowers_to_incr	rust/tcl-lowering/src/lowering/hooks/incr.rs	101	
+781abf795d42	2	0	2	tcl-compiler	lib	lowering::tests::command_lowering::incr_command	rust/tcl-lowering/src/lowering/tests/command_lowering.rs	50	
 7a5533d135b7	2	0	2	tcl-spectcl	lib	discovery::manifest_frontier_completeness_controls::actual_scan_bound_cannot_donate_unvisited_nested_manifest_subtrees_to_parent	rust/tcl-spectcl/src/discovery/manifest_frontier_completeness_controls.rs	23	
 7a5533d135b7	2	0	2	tcl-spectcl	lib	discovery::manifest_selection_source_controls::unavailable_nested_manifest_cannot_borrow_parent_implicit_scan	rust/tcl-spectcl/src/discovery/manifest_selection_source_controls.rs	23	
 7c43bb81a09d	2	1	2	tcl-lsp-server	lib	tests::navigation::references::cross_document_references_reach_caller_from_shadowed_duplicate_decl	rust/tcl-lsp-server/src/tests/navigation/references.rs	208	
@@ -681,15 +681,15 @@ c0940595c514	2	0	1	tcl-lsp-server	lib	studio_source::tests::cross_backend_same_u
 c0940595c514	2	0	1	tcl-lsp-server	lib	studio_source::tests::replaced_or_stale_revision_and_missing_entropy_never_donate_a_live_lease	rust/tcl-lsp-server/src/studio_source.rs	922	
 c185697c2445	2	0	1	tcl-lsp-server	e2e	references::var_refs_respect_shadowing_global_target	rust/tcl-lsp-server/tests/e2e/references.rs	357	
 c185697c2445	2	0	1	tcl-lsp-server	e2e	references::var_refs_respect_shadowing_local_target	rust/tcl-lsp-server/tests/e2e/references.rs	368	
-c1f3bb261e85	2	0	1	tcl-compiler	lib	lowering::tests::trace_facts::trace_add_variable_does_not_record_execution_trace	rust/tcl-compiler/src/lowering/tests/trace_facts.rs	48	
-c1f3bb261e85	2	0	1	tcl-compiler	lib	lowering::tests::trace_facts::trace_add_variable_literal_recorded	rust/tcl-compiler/src/lowering/tests/trace_facts.rs	107	
+c1f3bb261e85	2	0	1	tcl-compiler	lib	lowering::tests::trace_facts::trace_add_variable_does_not_record_execution_trace	rust/tcl-lowering/src/lowering/tests/trace_facts.rs	48	
+c1f3bb261e85	2	0	1	tcl-compiler	lib	lowering::tests::trace_facts::trace_add_variable_literal_recorded	rust/tcl-lowering/src/lowering/tests/trace_facts.rs	107	
 c21b3d19a169	2	0	1	tcl-lsp-core	lib	rename::tests::members::rename_method_rewrites_bare_created_instance_command_site	rust/tcl-lsp-core/src/rename/tests/members.rs	458	
 c21b3d19a169	2	0	1	tcl-lsp-core	lib	rename::tests::members::rename_method_from_cursor_on_bare_obj_command_call_site	rust/tcl-lsp-core/src/rename/tests/members.rs	519	
 c24c7565dd11	2	0	1	tcl-lsp-server	e2e	recovery::c5_break_then_fix	rust/tcl-lsp-server/tests/e2e/recovery.rs	487	
 c24c7565dd11	2	0	1	tcl-lsp-server	e2e	recovery::c5_rapid_toggling_stays_consistent	rust/tcl-lsp-server/tests/e2e/recovery.rs	509	
 c48085337422	2	0	1	bpf-tcl-ir	lib	loader::tests::refuses_to_attach_over_a_foreign_pin	rust/bpf-tcl-ir/src/loader.rs	687	
 c48085337422	2	0	1	bpf-tcl-ir	lib	loader::tests::detach_never_removes_a_foreign_pin	rust/bpf-tcl-ir/src/loader.rs	705	
-c4e049f611d2	2	0	2	tcl-compiler	lib	var_scoping::tests::namespace_upvar_lowered	rust/tcl-compiler/src/var_scoping.rs	358	
+c4e049f611d2	2	0	2	tcl-compiler	lib	var_scoping::tests::namespace_upvar_lowered	rust/tcl-binding/src/var_scoping.rs	358	
 c4e049f611d2	2	0	2	tcl-compiler	it_2	alias_scoping::upvar_local_declaration_indices_tests::namespace_upvar_lowered_form	rust/tcl-compiler/tests/it_2/alias_scoping.rs	501	
 c6aaa50d2962	2	0	1	tcl-lsp-server	e2e	references::references_include_call_sites_spelled_through_an_alias	rust/tcl-lsp-server/tests/e2e/references.rs	563	
 c6aaa50d2962	2	0	1	tcl-lsp-server	e2e	references::references_from_an_alias_call_site_offer_the_targets_sites	rust/tcl-lsp-server/tests/e2e/references.rs	582	
@@ -751,12 +751,12 @@ dbd7e19b848a	2	0	1	tcl-vm	lib	cmd_oo::original_name_operands::tests::original_oo
 dbd7e19b848a	2	0	1	tcl-vm	lib	cmd_oo::original_name_operands::tests::original_oo_name_present_method_requires_its_actual_declaring_step	rust/tcl-vm/src/cmd_oo/original_name_operands/tests.rs	435	
 dd14b3a657ae	2	0	2	tcl-runtime	lib	cmd_coro::native_injection_tests::original_coroutine_probe_and_injection_match_counted_object_controls	runtime/rust/src/cmd_coro/native_injection_tests.rs	149	
 dd14b3a657ae	2	0	2	tcl-vm	lib	cmd_coro::native_injection_tests::original_coroutine_probe_and_injection_match_counted_object_controls	rust/tcl-vm/src/cmd_coro/native_injection_tests.rs	159	
-dd54e22b481c	2	0	2	tcl-compiler	lib	lowering::hooks::control::tests::return_value_lowers_to_return	rust/tcl-compiler/src/lowering/hooks/control.rs	448	
-dd54e22b481c	2	0	2	tcl-compiler	lib	lowering::tests::command_lowering::return_statement	rust/tcl-compiler/src/lowering/tests/command_lowering.rs	132	
+dd54e22b481c	2	0	2	tcl-compiler	lib	lowering::hooks::control::tests::return_value_lowers_to_return	rust/tcl-lowering/src/lowering/hooks/control.rs	448	
+dd54e22b481c	2	0	2	tcl-compiler	lib	lowering::tests::command_lowering::return_statement	rust/tcl-lowering/src/lowering/tests/command_lowering.rs	132	
 dd59e883da6d	2	0	1	tcl-vm	it_5	opcode_c_parity::variable_state::unset_array_stk_complain_flag_errors	rust/tcl-vm-it/tests/it_5/opcode_c_parity/variable_state.rs	86	
 dd59e883da6d	2	0	1	tcl-vm	it_5	opcode_c_parity::variable_state::unset_array_complain_flag_errors	rust/tcl-vm-it/tests/it_5/opcode_c_parity/variable_state.rs	317	
-dd7158c919af	2	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_interp_local_alias_emitted	rust/tcl-compiler/src/signature_scan/handlers.rs	1454	
-dd7158c919af	2	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_interp_cross_interp_alias_skipped	rust/tcl-compiler/src/signature_scan/handlers.rs	1473	
+dd7158c919af	2	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_interp_local_alias_emitted	rust/tcl-binding/src/signature_scan/handlers.rs	1454	
+dd7158c919af	2	0	1	tcl-compiler	lib	signature_scan::handlers::tests::handle_interp_cross_interp_alias_skipped	rust/tcl-binding/src/signature_scan/handlers.rs	1473	
 ded2108da266	2	0	1	bigip-query-wasm	lib	analyze::tests::annotated_html_wraps_diagnostics_and_stays_wellformed	rust/bigip-query-wasm/src/analyze.rs	332	
 ded2108da266	2	0	1	bigip-query-wasm	lib	analyze::tests::undefined_variable_read_is_flagged	rust/bigip-query-wasm/src/analyze.rs	349	
 df1bc9c220b4	2	0	1	tcl-compiler	lib	analyser::oo::tests::member_effects::variable_subcommand_records_class_variables	rust/tcl-compiler/src/analyser/oo/tests/member_effects.rs	454	
@@ -799,8 +799,8 @@ eb2a34027b38	2	1	2	tcl-lsp-core	lib	declaration::tests::upvar_local_alias_is_a_d
 eb2a34027b38	2	1	2	tcl-lsp-core	it_5	lsp_providers::declaration_upvar_alias_is_a_declaration	rust/tcl-lsp-core/tests/it_5/lsp_providers.rs	775	
 ecaeaefa9708	2	0	1	tcl-lsp-core	it_4	formatting_engine_residual::fmt_max_consecutive_blank_lines_config	rust/tcl-lsp-core/tests/it_4/formatting_engine_residual.rs	461	
 ecaeaefa9708	2	0	1	tcl-lsp-core	it_4	formatting_engine_residual::fmt_explicit_line_ending_still_overrides_auto	rust/tcl-lsp-core/tests/it_4/formatting_engine_residual.rs	777	
-ed9809991a59	2	0	1	tcl-compiler	lib	signature_scan::factory::tests::canonical_factory_body_matches	rust/tcl-compiler/src/signature_scan/factory.rs	408	
-ed9809991a59	2	0	1	tcl-compiler	lib	signature_scan::factory::tests::fewer_than_three_params_no_match	rust/tcl-compiler/src/signature_scan/factory.rs	454	
+ed9809991a59	2	0	1	tcl-compiler	lib	signature_scan::factory::tests::canonical_factory_body_matches	rust/tcl-binding/src/signature_scan/factory.rs	408	
+ed9809991a59	2	0	1	tcl-compiler	lib	signature_scan::factory::tests::fewer_than_three_params_no_match	rust/tcl-binding/src/signature_scan/factory.rs	454	
 edc49db10516	2	0	1	tcl-codegen	lib	codegen::control_flow::tests::catch_inline_emits_begin_end_catch	rust/tcl-codegen/src/codegen/control_flow/tests.rs	570	
 edc49db10516	2	0	1	tcl-codegen	lib	codegen::control_flow::tests::catch_inline_stores_result_var	rust/tcl-codegen/src/codegen/control_flow/tests.rs	984	
 eea27501bf87	2	0	1	tcl-lexer	edge_structural	reparse_window_snaps_to_command	rust/tcl-lexer/tests/edge_structural.rs	306	

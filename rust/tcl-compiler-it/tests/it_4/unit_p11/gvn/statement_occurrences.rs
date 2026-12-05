@@ -17,11 +17,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::support::*;
 use std::collections::HashMap;
-use tcl_compiler::Statement;
-use tcl_compiler::gvn::*;
-use tcl_compiler::ssa::SsaStatement;
+use tcl_binding::command_binding::ir::Statement;
 use tcl_lexer::Span;
+use tcl_lowering::ssa::SsaStatement;
 use tcl_registry::CommandRegistry;
+use tcl_unit::gvn::*;
 
 // Statement-level helpers.
 
@@ -46,14 +46,14 @@ fn is_pure_command_picks_up_registry_pure_trait() {
     let registry = CommandRegistry::build_default();
     // `expr` is marked pure / PURE_EVALUATION in the registry.
     assert!(is_pure_command(
-        &registry,
+        registry.facts(),
         "expr",
         &["{1 + 2}".into()],
         None
     ));
     // `set` is variable-assigning — not pure.
     assert!(!is_pure_command(
-        &registry,
+        registry.facts(),
         "set",
         &["x".into(), "1".into()],
         None
@@ -69,17 +69,17 @@ fn is_pure_command_recurses_into_impure_substitution() {
     // must not be hoisted as loop-invariant.
     let registry = CommandRegistry::build_default();
     assert!(
-        !is_pure_command(&registry, "expr", &["[incr c]".into()], None),
+        !is_pure_command(registry.facts(), "expr", &["[incr c]".into()], None),
         "outer pure `expr` wrapping impure `[incr c]` must be impure",
     );
     // A pure nested substitution keeps the outer call pure.
     assert!(
-        is_pure_command(&registry, "expr", &["[expr {1 + 1}]".into()], None),
+        is_pure_command(registry.facts(), "expr", &["[expr {1 + 1}]".into()], None),
         "outer pure `expr` wrapping a pure subst stays pure",
     );
     // Deeper nesting: the impurity is two levels down.
     assert!(
-        !is_pure_command(&registry, "expr", &["[expr [incr c]]".into()], None),
+        !is_pure_command(registry.facts(), "expr", &["[expr [incr c]]".into()], None),
         "nested impure subst at any depth must propagate",
     );
 }
@@ -95,7 +95,7 @@ fn is_pure_command_with_traces_traced_command_not_pure() {
     // `foo` is unknown to the registry but in the trace set —
     // never pure.
     assert!(!is_pure_command_with_traces(
-        &registry,
+        registry.facts(),
         "foo",
         &["arg".into()],
         None,
@@ -114,7 +114,7 @@ fn is_pure_command_with_traces_dynamic_trace_inhibits_all() {
     // `expr` is pure per the registry, but `has_dynamic_trace=true`
     // means any call could have a trace registered at runtime.
     assert!(!is_pure_command_with_traces(
-        &registry,
+        registry.facts(),
         "expr",
         &["{1 + 2}".into()],
         None,
@@ -130,7 +130,7 @@ fn is_pure_command_with_traces_untraced_command_still_pure() {
     let registry = CommandRegistry::build_default();
     let traced = std::collections::BTreeSet::new();
     assert!(is_pure_command_with_traces(
-        &registry,
+        registry.facts(),
         "expr",
         &["{1 + 2}".into()],
         None,
@@ -148,7 +148,7 @@ fn is_pure_command_with_traces_qualified_name_canonicalised() {
     let mut traced = std::collections::BTreeSet::new();
     traced.insert("ns::foo".to_string());
     assert!(!is_pure_command_with_traces(
-        &registry,
+        registry.facts(),
         "::ns::foo",
         &[],
         None,
@@ -156,7 +156,7 @@ fn is_pure_command_with_traces_qualified_name_canonicalised() {
         false,
     ));
     assert!(!is_pure_command_with_traces(
-        &registry,
+        registry.facts(),
         "ns::foo",
         &[],
         None,
@@ -177,7 +177,7 @@ fn statement_writes_state_true_for_barrier() {
         args: vec!["script".into()],
         tokens: None,
     };
-    assert!(statement_writes_state(&registry, &barrier, None));
+    assert!(statement_writes_state(registry.facts(), &barrier, None));
 }
 
 #[test]
@@ -186,7 +186,7 @@ fn statement_writes_state_true_for_global_write() {
     let registry = CommandRegistry::build_default();
     // Global-scope `set` writes GLOBAL_STATE — must invalidate.
     let set_global = call_stmt("set", &["::foo::bar", "1"]);
-    assert!(statement_writes_state(&registry, &set_global, None));
+    assert!(statement_writes_state(registry.facts(), &set_global, None));
 }
 
 #[test]
@@ -195,7 +195,7 @@ fn statement_writes_state_false_for_proc_local_set() {
     let registry = CommandRegistry::build_default();
     // Proc-local `set x 1` only writes the local — no region.
     let set_local = call_stmt("set", &["x", "1"]);
-    assert!(!statement_writes_state(&registry, &set_local, None));
+    assert!(!statement_writes_state(registry.facts(), &set_local, None));
 }
 
 #[test]
@@ -203,7 +203,7 @@ fn statement_writes_state_false_for_pure_expr() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let expr_stmt = call_stmt("expr", &["{1 + 2}"]);
-    assert!(!statement_writes_state(&registry, &expr_stmt, None));
+    assert!(!statement_writes_state(registry.facts(), &expr_stmt, None));
 }
 
 #[test]
@@ -220,8 +220,9 @@ fn statement_occurrences_skips_impure_commands() {
         quoted_uses: std::collections::HashSet::new(),
         name_only_uses: std::collections::HashSet::new(),
     };
-    let occurrences = statement_occurrences(&registry, &stmt_ssa, "entry", 0, None, &bare_ssa());
-    assert_eq!(occurrences, [] as [tcl_compiler::gvn::ExprOccurrence; 0]);
+    let occurrences =
+        statement_occurrences(registry.facts(), &stmt_ssa, "entry", 0, None, &bare_ssa());
+    assert_eq!(occurrences, [] as [tcl_unit::gvn::ExprOccurrence; 0]);
 }
 
 #[test]
@@ -244,7 +245,7 @@ fn statement_occurrences_emits_nothing_for_non_call_stmts() {
         name_only_uses: std::collections::HashSet::new(),
     };
     assert_eq!(
-        statement_occurrences(&registry, &stmt_ssa, "entry", 0, None, &bare_ssa()).len(),
+        statement_occurrences(registry.facts(), &stmt_ssa, "entry", 0, None, &bare_ssa()).len(),
         0
     );
 }
@@ -253,7 +254,7 @@ fn statement_occurrences_emits_nothing_for_non_call_stmts() {
 fn is_worth_reporting_unknown_command_is_false() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    assert!(!is_worth_reporting(&registry, "__nonexistent"));
+    assert!(!is_worth_reporting(registry.facts(), "__nonexistent"));
 }
 
 #[test]
@@ -283,7 +284,7 @@ fn statement_occurrences_includes_embedded_pure_cmd() {
         quoted_uses: std::collections::HashSet::new(),
         name_only_uses: std::collections::HashSet::new(),
     };
-    let occ = statement_occurrences(&registry, &stmt_ssa, "entry", 0, None, &bare_ssa());
+    let occ = statement_occurrences(registry.facts(), &stmt_ssa, "entry", 0, None, &bare_ssa());
     assert_eq!(occ.len(), 1);
     assert_eq!(occ[0].expression_text, "llength $y");
 }
@@ -308,7 +309,7 @@ fn statement_occurrences_includes_embedded_in_assign_value() {
         quoted_uses: std::collections::HashSet::new(),
         name_only_uses: std::collections::HashSet::new(),
     };
-    let occ = statement_occurrences(&registry, &stmt_ssa, "entry", 0, None, &bare_ssa());
+    let occ = statement_occurrences(registry.facts(), &stmt_ssa, "entry", 0, None, &bare_ssa());
     assert_eq!(occ.len(), 1);
     assert_eq!(occ[0].expression_text, "llength $y");
 }

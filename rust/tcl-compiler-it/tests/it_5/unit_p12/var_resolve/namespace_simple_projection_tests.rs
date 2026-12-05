@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::var_resolve::*;
+use tcl_binding::var_resolve::*;
 
 #[test]
 fn namespace_simple_key_projection_keeps_resolved_bytes_separate_from_display_and_frames() {
@@ -25,7 +25,7 @@ fn namespace_simple_key_projection_keeps_resolved_bytes_separate_from_display_an
     // Actual authored resolver places only; no Native namespace/getter or TMM grant.
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let context = ResolveContext::for_namespace("::static");
-    let mut selected = resolve_literal_place("débug", &context, false, registry);
+    let mut selected = resolve_literal_place("débug", &context, false, registry.facts());
     assert_eq!(namespace_variable_simple_name(&selected), Some("débug"));
     assert_eq!(root_namespace_variable_simple_name(&selected), None);
     selected.name = "misleading::debug".into();
@@ -36,7 +36,7 @@ fn namespace_simple_key_projection_keeps_resolved_bytes_separate_from_display_an
         "debug",
         &ResolveContext::for_namespace("::"),
         false,
-        registry,
+        registry.facts(),
     );
     assert_eq!(namespace_variable_simple_name(&root), Some("debug"));
     assert_eq!(root_namespace_variable_simple_name(&root), Some("debug"));
@@ -44,7 +44,7 @@ fn namespace_simple_key_projection_keeps_resolved_bytes_separate_from_display_an
         "debug",
         &ResolveContext::for_function("::p"),
         false,
-        registry,
+        registry.facts(),
     );
     assert_eq!(namespace_variable_simple_name(&local), None);
     assert_eq!(root_namespace_variable_simple_name(&local), None);

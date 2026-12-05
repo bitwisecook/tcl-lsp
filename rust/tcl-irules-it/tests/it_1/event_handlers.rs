@@ -22,7 +22,7 @@ mod tests {
 
     fn extract(source: &str) -> Vec<IrulesEventHandler> {
         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-        extract_irules_event_handlers(source, registry)
+        extract_irules_event_handlers(source, registry.facts())
     }
 
     #[test]
@@ -162,7 +162,7 @@ mod tests {
         crate::support::install_surfaces();
         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
         let source = "when HTTP_REQUEST {}";
-        let context = OriginalIrulesSourceContext::capture(source, registry).unwrap();
+        let context = OriginalIrulesSourceContext::capture(source, registry.facts()).unwrap();
         assert_eq!(
             extract_original_irules_event_handlers("when HTTP_RESPONSE {}", &context),
             [] as [tcl_irules::IrulesEventHandler; 0]
@@ -200,7 +200,7 @@ mod tests {
     fn original_source_priority_context_declines_changed_lexer_configuration() {
         crate::support::install_surfaces();
         let source = "when HTTP_REQUEST {}";
-        let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules");
+        let mut analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
         assert!(OriginalIrulesSourceContext::from_source_analysis(source, &analysis).is_some());
         analysis.body_lexer_config.as_mut().unwrap().expand_syntax ^= true;
         assert!(OriginalIrulesSourceContext::from_source_analysis(source, &analysis).is_none());

@@ -50,12 +50,12 @@
 use crate::function_identity;
 use function_identity::OriginalFixtureFunctions;
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
-use tcl_compiler::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Default dialect: the C Tcl 9 truth oracle. The scoping constructs
 /// exercised here behave identically on 8.4–9.0.
@@ -72,10 +72,10 @@ fn codes(src: &str, dialect: &str) -> Vec<String> {
         .map(|d| d.code.to_string())
         .collect();
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     for d in run_all_checks(
         &cu,
-        registry,
+        registry.facts(),
         Some(tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile()),
     ) {
         if d.code.is_optimisation() {
@@ -440,7 +440,7 @@ mod read_before_set_tps {
         // one release's runtime behaviour. The typed IR must therefore retain
         // the conservative false fact before W210 consumes it.
         let registry = CommandRegistry::build_default();
-        let cu = CompilationUnit::build_for("proc f {} { incr value }\n", &registry, false);
+        let cu = CompilationUnit::build_for("proc f {} { incr value }\n", registry.facts(), false);
         let f = cu.fixture_function("::f").expect("procedure analysed");
         assert!(
             f.cfg

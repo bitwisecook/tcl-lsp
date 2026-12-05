@@ -23,7 +23,7 @@ use super::*;
 fn source_point_trace(source: &str, body: &str) -> Vec<String> {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let unit = CompilationUnit::build_for_profile(source, &registry, false, profile);
+    let unit = CompilationUnit::build_for_profile(source, registry.facts(), false, profile);
     let statements = fixture_id_if_present(&unit.ir_module.procedures, body)
         .and_then(|id| unit.ir_module.procedures.get(&id))
         .map(|row| &row.body)
@@ -36,11 +36,11 @@ fn source_point_trace(source: &str, body: &str) -> Vec<String> {
             let Some(tokens) = body.retained_source_tokens_for_statement(statement) else {
                 return format!("no source carrier {:?}", statement.span());
             };
-            let Some(binding) = &tokens.source_binding else {
+            let Some(binding) = &tokens.facts.source_binding else {
                 return format!("{:?}: no source binding", tokens.argv_texts);
             };
-            let normal = tcl_compiler::registry_invocation::normal_transfer_invocation(
-                &registry, None, tokens,
+            let normal = tcl_binding::registry_invocation::normal_transfer_invocation(
+                registry.facts(), None, tokens,
             );
             format!(
                 "{:?}: unknown={} absent={} handler={:?} frame={:?} ns={} known={} globals={:?} ns_vars={:?} mutations={:?}",
@@ -49,7 +49,7 @@ fn source_point_trace(source: &str, body: &str) -> Vec<String> {
                 binding.variable_context.frame_kind, binding.variable_context.namespace,
                 binding.variable_context.namespace_known, binding.variable_context.globals,
                 binding.variable_context.ns_vars,
-                normal.map(|normal| normal.mutation_places(&binding.variable_context, &registry)),
+                normal.map(|normal| normal.mutation_places(&binding.variable_context, registry.facts())),
             )
         })).collect()
 }
@@ -62,13 +62,16 @@ fn positioned_alias_traits_use_selected_frame_and_transition_grammar() {
         let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
         for (level, caller_write) in [("0x1", true), ("#0", false), ("0", false)] {
             let source = format!("proc writer {{n}} {{upvar {level} $n local; set local NEW}}");
-            let unit = CompilationUnit::build_for_dialect(&source, registry, false, dialect);
-            let identities =
-                tcl_compiler::realm::document_realm_bindings_for_module(&unit.ir_module, registry)
-                    .expect("fixture's retained Module source owner");
+            let unit =
+                CompilationUnit::build_for_dialect(&source, registry.facts(), false, dialect);
+            let identities = tcl_binding::realm::document_realm_bindings_for_module(
+                &unit.ir_module,
+                registry.facts(),
+            )
+            .expect("fixture's retained Module source owner");
             let analysis = build_interprocedural_analysis(
                 &unit.ir_module,
-                registry,
+                registry.facts(),
                 Some(profile),
                 ObjectTypeMap::none(),
                 &identities,

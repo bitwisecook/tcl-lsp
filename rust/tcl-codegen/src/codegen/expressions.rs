@@ -25,9 +25,9 @@
 use tcl_registry::expr_surface::{MathFunctionCallTarget, RuntimeExprSurface};
 
 use super::{CodegenCtx, Op, Operand, bytecode_imm};
-use tcl_compiler::expr_ast::{BinOp, ExprNode, render_expr};
-use tcl_compiler::tcl_expr_eval::{Env, FoldPolicy, TclValue, eval_tcl_expr_with_math_bindings};
+use tcl_expr::ast::{BinOp, ExprNode, render_expr};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
+use tcl_values::expr::{Env, FoldPolicy, TclValue, eval_tcl_expr_with_math_bindings};
 
 /// Whether `text` begins the way a numeral does — an optional sign then an
 /// ASCII digit — which is what makes a failed parse a *bad number* rather than
@@ -227,7 +227,8 @@ impl CodegenCtx<'_> {
                 self.push_decoded_literal(inner);
                 return false;
             }
-            match super::helpers::parse_subst_template(inner, self.lexer_config()) {
+            match tcl_native_plan::codegen_helpers::parse_subst_template(inner, self.lexer_config())
+            {
                 Some(parts) => self.emit_subst_parts(&parts),
                 // Unparseable template (e.g. a bare `$` with no name): literal.
                 None => self.push_decoded_literal(inner),
@@ -247,8 +248,8 @@ impl CodegenCtx<'_> {
     /// the stack: each part pushes its value (literal / variable load / command
     /// substitution), and >1 part is joined with `strConcat`. Mirrors the
     /// command-argument interpolation path, reused for `"…"` expr operands.
-    fn emit_subst_parts(&mut self, parts: &[super::helpers::SubstPart]) {
-        use super::helpers::SubstPart;
+    fn emit_subst_parts(&mut self, parts: &[tcl_native_plan::codegen_helpers::SubstPart]) {
+        use tcl_native_plan::codegen_helpers::SubstPart;
         if parts.is_empty() {
             self.push_lit("");
             return;
@@ -391,7 +392,7 @@ impl CodegenCtx<'_> {
     }
 
     fn emit_prepared_expr_at_depth(&mut self, node: &ExprNode) -> bool {
-        let bindings = tcl_compiler::math_function_binding::ExpressionMathBindings::for_origin(
+        let bindings = tcl_binding::math_function_binding::ExpressionMathBindings::for_origin(
             &self.math_invocations,
             self.math_source.as_deref(),
             self.math_expression_base,
@@ -538,7 +539,7 @@ impl CodegenCtx<'_> {
         {
             return None;
         }
-        let bindings = tcl_compiler::math_function_binding::ExpressionMathBindings::for_origin(
+        let bindings = tcl_binding::math_function_binding::ExpressionMathBindings::for_origin(
             &self.math_invocations,
             self.math_source.as_deref(),
             self.math_expression_base,
@@ -558,7 +559,7 @@ impl CodegenCtx<'_> {
             }
             if let Some(required) = proof.fixed_prerequisite()
                 && consumed.borrow().iter().any(
-                    |previous: &tcl_compiler::command_binding::SourceMathInvocation| {
+                    |previous: &tcl_binding::command_binding::SourceMathInvocation| {
                         previous
                             .fixed_prerequisite()
                             .is_some_and(|existing| existing != required)

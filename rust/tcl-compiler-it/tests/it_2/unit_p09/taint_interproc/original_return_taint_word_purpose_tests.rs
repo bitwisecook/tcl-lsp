@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Whether `proc`'s return value carries the taint of its tainted
 /// argument to an `eval` sink, through the interprocedural summary.
@@ -25,9 +25,9 @@ fn returns_taint(proc: &str) -> bool {
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let source = format!("{proc}\nset x [p [gets stdin]]\neval $x");
-    let unit =
-        CompilationUnit::build_for(&source, &registry, false).with_interprocedural(&registry, None);
-    tcl_compiler::taint::find_taint_warnings_for_cu(&unit, &registry, None)
+    let unit = CompilationUnit::build_for(&source, registry.facts(), false)
+        .with_interprocedural(registry.facts(), None);
+    tcl_unit::taint::find_taint_warnings_for_cu(&unit, registry.facts(), None)
         .iter()
         .any(|warning| warning.sink_command == "eval")
 }

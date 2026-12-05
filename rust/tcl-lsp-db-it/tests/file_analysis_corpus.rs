@@ -71,20 +71,20 @@ fn gather(dir: &Path, out: &mut Vec<PathBuf>, cap: usize) {
 // command instead of `expr`. The file-level `source_may_alias_commands` guard makes
 // such a file forgo the cache; this pins that the memoised path matches a fresh
 // build (the hazard itself — that the cache *would* diverge — is proved at the IR
-// level in `tcl_compiler::lowering::body_cache_eligible_tests`).
+// level in `tcl_lowering::lowering::body_cache_eligible_tests`).
 #[test]
 fn alias_declared_outside_body_matches_full() {
     crate::common::install_surfaces();
     let src = "interp alias {} = {} expr\nproc f {x} { return [= {$x + 1}] }\n";
     assert!(
-        tcl_compiler::lowering::source_may_alias_commands(src),
+        tcl_lowering::lowering::source_may_alias_commands(src),
         "file with a top-level `interp alias` must be flagged so it forgoes the body cache"
     );
     let db = TclDatabase::default();
     let cfg = AnalyserConfig::new(
         &db,
         Vec::new(),
-        tcl_compiler::analyser::NonAsciiMode::Default,
+        tcl_diagnostics::analyser::NonAsciiMode::Default,
         Vec::new(),
         None,
         None,
@@ -111,14 +111,14 @@ fn rename_declared_outside_body_matches_full() {
     crate::common::install_surfaces();
     let src = "rename puts myputs\nproc f {x} { myputs $x }\n";
     assert!(
-        tcl_compiler::lowering::source_may_alias_commands(src),
+        tcl_lowering::lowering::source_may_alias_commands(src),
         "file with a top-level `rename` must be flagged so it forgoes the body cache"
     );
     let db = TclDatabase::default();
     let cfg = AnalyserConfig::new(
         &db,
         Vec::new(),
-        tcl_compiler::analyser::NonAsciiMode::Default,
+        tcl_diagnostics::analyser::NonAsciiMode::Default,
         Vec::new(),
         None,
         None,
@@ -176,7 +176,7 @@ fn file_analysis_incremental_matches_full_over_corpus() {
                 let cfg = AnalyserConfig::new(
                     &db,
                     Vec::new(),
-                    tcl_compiler::analyser::NonAsciiMode::Default,
+                    tcl_diagnostics::analyser::NonAsciiMode::Default,
                     Vec::new(),
                     None,
                     None,

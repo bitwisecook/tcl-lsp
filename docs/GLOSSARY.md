@@ -181,7 +181,7 @@ before IR lowering. It combines the lexer's `args` and `arg_tokens` with the
 resolved `CommandSpec`, including command forms, options, subcommands,
 dialect availability, and argument roles. Command-validity, security,
 version, iRules-event, Tk, and scope diagnostics originate here; they do not
-require a typed IR statement. Implemented across `tcl_compiler::analyser`.
+require a typed IR statement. Implemented across `tcl_diagnostics::analyser`.
 
 KCS tag: `command-walk`.
 
@@ -217,7 +217,7 @@ statements. Every command known to the registry maps to one or more
 are expressions, bodies, variable names, or literal arguments. The
 lowering dispatch is what lets the analyser treat `if`, `while`,
 `proc`, and user-defined commands uniformly downstream. Implemented
-in `tcl_compiler::lowering`.
+in `tcl_lowering::lowering`.
 
 ```mermaid
 flowchart LR
@@ -417,7 +417,7 @@ because it does not guarantee the version on every path; a `try`
 `finally` script does, because it always runs. An explicit require can
 only *raise* the floor, never lower what the profile already ships. See
 `Analyser::package_version_floor` in
-`tcl_compiler::analyser::diagnostics::version_gate`.
+`tcl_diagnostics::analyser::diagnostics::version_gate`.
 
 See also: [W135](kcs/codes/kcs-diagnostic-w135-command-needs-newer-package.md).
 
@@ -435,7 +435,7 @@ and cannot straddle anything. The straddling case reports the ordinary
 requirement …") rather than the plain retirement wording, because the
 entity genuinely is available at the low end of the range. See
 `Analyser::requirement_straddle_diagnostic` in
-`tcl_compiler::analyser::diagnostics::version_gate`, and
+`tcl_diagnostics::analyser::diagnostics::version_gate`, and
 `tcl_registry::version::requirement_upper_bound`.
 
 See also: [W139](kcs/codes/kcs-diagnostic-w139-retired-at-resolved-version.md).
@@ -530,7 +530,7 @@ KCS tag: `cfg`.
 ### CFG
 
 Control Flow Graph — a directed graph of basic blocks connected by jumps
-and branches.  Built by `build_cfg()` in `tcl_compiler::cfg_builder`
+and branches.  Built by `build_cfg()` in `tcl_lowering::cfg_builder`
 (producing a `CfgModule`).
 
 ```mermaid
@@ -577,7 +577,7 @@ KCS tag: `cfg`.
 Static Single Assignment — a form where every variable is defined exactly
 once.  Multiple definitions of the same source variable get unique
 *version numbers* (e.g. `x₁`, `x₂`).  Built by `build_ssa()` in
-`tcl_compiler::ssa` (producing a `SsaFunction`).
+`tcl_lowering::ssa` (producing a `SsaFunction`).
 
 ```mermaid
 flowchart TD
@@ -604,7 +604,7 @@ function. `Symbol` is that function's interned variable-name identifier;
 `Version` identifies a contents transition. The variable's display spelling
 is recovered separately with `SsaFunction::var_name`; an optional source
 location/name projection is separate from this key. Type alias `SsaValueKey`
-in `tcl_compiler::def_use` aliases `tcl_compiler::ssa::ValueKey`.
+in `tcl_lowering::def_use` aliases `tcl_lowering::ssa::ValueKey`.
 
 See also: [SSA construction](design/compiler/ssa-construction.md).
 KCS tag: `ssa`.
@@ -613,7 +613,7 @@ KCS tag: `ssa`.
 
 An SSA construct placed at control flow merge points.  `φ(x₁, x₃)` means
 "use `x₁` if control arrived from predecessor 1, or `x₃` if from
-predecessor 2."  Represented by `Phi` in `tcl_compiler::ssa`.
+predecessor 2."  Represented by `Phi` in `tcl_lowering::ssa`.
 
 ```mermaid
 flowchart TD
@@ -645,7 +645,7 @@ KCS tag: `ssa`.
 
 Block A *dominates* block B if every path from the entry to B passes
 through A.  The *immediate dominator* (`idom`) is the closest dominator.
-Stored in `SsaFunction.idom` (`tcl_compiler::ssa`).
+Stored in `SsaFunction.idom` (`tcl_lowering::ssa`).
 
 ```mermaid
 flowchart TD
@@ -667,7 +667,7 @@ KCS tag: `ssa`.
 
 The set of blocks where a variable's dominance "ends" — these are where
 phi nodes must be inserted.  Stored in
-`SsaFunction.dominance_frontier` (`tcl_compiler::ssa`).
+`SsaFunction.dominance_frontier` (`tcl_lowering::ssa`).
 
 ```mermaid
 flowchart TD
@@ -693,7 +693,7 @@ KCS tag: `ssa`.
 
 Sparse Conditional Constant Propagation — a combined constant propagation
 and unreachable-code analysis that runs over the SSA graph.  Implemented
-by `sccp()` in `tcl_compiler::sccp`.
+by `sccp()` in `tcl_analysis::sccp`.
 
 See also: [SCCP and core analyses](design/compiler/sccp-core-analyses.md).
 KCS tag: `sccp`.
@@ -703,7 +703,7 @@ KCS tag: `sccp`.
 A mathematical structure used in dataflow analysis where values flow from
 *bottom* (unknown) toward *top* (overdefined).  The SCCP value lattice is
 `LatticeValue` (`tcl_compiler::analyses`); the type lattice is
-`TypeLattice` (`tcl_compiler::types`).
+`TypeLattice` (`tcl_model::types`).
 
 ```mermaid
 flowchart BT
@@ -745,9 +745,9 @@ KCS tag: `sccp`.
 A dataflow analysis that determines which SSA values are "live" (may
 still be read) at each program point.  Liveness is computed where a
 consumer needs it rather than stashed on a per-function aggregate:
-`live_out_by_name()` (`rust/tcl-compiler/src/slot_allocation.rs`) for slot
+`live_out_by_name()` (`rust/tcl-lowering/src/slot_allocation.rs`) for slot
 interference, and `liveness_dead_stores()`
-(`rust/tcl-compiler/src/dead_stores.rs`) for the `DeadStore` list, both
+(`rust/tcl-diagnostics/src/dead_stores.rs`) for the `DeadStore` list, both
 reading the `FunctionUnit` that `CompilationUnit::build_for()` builds.
 
 ```mermaid
@@ -770,7 +770,7 @@ KCS tag: `liveness`.
 
 Tcl's internal type coercion: when a value's string representation is
 reinterpreted as a different type (e.g. `"42"` read as an integer).
-Recorded by the `Shimmered` kind of `TypeLattice` (`tcl_compiler::types`).
+Recorded by the `Shimmered` kind of `TypeLattice` (`tcl_model::types`).
 
 ```mermaid
 flowchart LR
@@ -804,7 +804,7 @@ Flow-sensitive inference of a Tcl value's type over the SSA graph.
 The type lattice has `UNKNOWN`, `KNOWN(TclType)`, `SHIMMERED(from → to)`,
 and `OVERDEFINED` states; join points use lattice meet and record a
 shimmer when two different known types meet.  Implemented in
-`tcl_compiler::types` and driven from `tcl_compiler::analyses`.
+`tcl_model::types` and driven from `tcl_compiler::analyses`.
 
 See also: [SCCP and core analyses](design/compiler/sccp-core-analyses.md)
 and [Constant folding and type inference](design/compiler/constant-folding-type-inference.md).
@@ -865,7 +865,7 @@ one store. A malformed dictionary, a missing intermediate key of `dict
 unset`, and a non-integer increment are the program's errors and decline;
 an absent variable is the empty dictionary only once its absence is
 proven. `KeyedUpdateSemantics` in
-`tcl_registry::value_transfer::keyed_update`.
+`tcl_dialect_tcl::value_transfer::keyed_update`.
 
 See also: [Value transfers § Storage-writing commands](design/compiler/value-transfers.md#storage-writing-commands),
 [Cell write](#cell-write).
@@ -910,7 +910,7 @@ condition's `Selection` transfer produces it and it names the domain it
 refines, so `$x eq "a"` yields an exact value on the true edge while
 `$x == 1` yields a range point and a numeric type and never the string,
 and `$x < 5` the half-line an integer `x` lies on. Recorded as
-`EdgeRefinement` (`rust/tcl-compiler/src/sccp.rs`): the solver reads the
+`EdgeRefinement` (`rust/tcl-analysis/src/sccp.rs`): the solver reads the
 exact values and finite sets, the type lattice the types, the ranges the
 points and half-lines, and the existence rung its own.
 
@@ -981,7 +981,7 @@ See also: [Value evaluation § The evaluator generation](design/compiler/value-e
 Per-SSA-value map of where each value is defined and where it is read.
 The compiler builds one entry per SSA version and uses it to drive
 liveness, dead-store elimination, inlining, and the data-flow graph.
-Implemented in `tcl_compiler::def_use`.
+Implemented in `tcl_lowering::def_use`.
 
 ```mermaid
 flowchart LR
@@ -1004,7 +1004,7 @@ A directed graph of SSA values and the commands that produce and
 consume them, derived from def-use chains. Downstream consumers query
 it to answer "where does this value come from?" and "what depends on
 this value?" without re-walking the IR.  Implemented in
-`tcl_compiler::dataflow_graph`.
+`tcl_analysis::dataflow_graph`.
 
 See also: [Data-flow graph](design/compiler/dataflow-graph.md).
 KCS tag: `dataflow`.
@@ -1015,7 +1015,7 @@ An extension of SSA that versions memory operations (array writes,
 upvar aliases, namespace globals) the same way scalar SSA versions
 values. Each memory write creates a new memory version; each memory
 read points at the version it sees. Alias sets record which writes may
-affect which reads. Implemented in `tcl_compiler::memory_ssa`.
+affect which reads. Implemented in `tcl_lowering::memory_ssa`.
 
 ```mermaid
 flowchart LR
@@ -1041,7 +1041,7 @@ Structured classification of what a command does beyond returning a
 value: reads variables, writes variables, mutates memory, performs
 I/O, raises exceptions, or has unknown effects. Used to decide whether
 a call is a barrier for constant propagation, code sinking, and dead-
-store elimination. Implemented in `tcl_compiler::side_effects`.
+store elimination. Implemented in `tcl_analysis::side_effects`.
 
 See also: [Side-effects system](design/compiler/side-effects-system.md).
 KCS tag: `side-effects`.
@@ -1063,7 +1063,7 @@ forwarding a value or dropping a store. Membership is registry-driven
 (`Traits::ESTABLISHES_VARIABLE_TRACE`), never a hardcoded command
 list. The flow-sensitive counterpart, which marks only the accesses
 that follow the installing call, is the alias / observability lattice
-in `tcl_compiler::var_observability`.
+in `tcl_lowering::var_observability`.
 
 See also: [Constant folding and type inference](design/compiler/constant-folding-type-inference.md)
 and [variable-trace dispatch](design/contracts/variable-trace-dispatch-and-introspection.md).
@@ -1226,7 +1226,7 @@ so it holds for every caller, while a value exact only under a seed
 belongs to the argument-sensitive re-run instead. One summary per
 procedure, context-insensitive, composed bottom-up over the call graph
 beside [`ProcSummary`](#ipa): `TransferSummary` in
-`rust/tcl-compiler/src/interprocedural/transfer.rs`.
+`rust/tcl-unit/src/interprocedural/transfer.rs`.
 
 See also: [Value transfers § Proc-level transfer summaries](design/compiler/value-transfers.md#proc-level-transfer-summaries).
 KCS tag: `ipa`.
@@ -1267,7 +1267,7 @@ with known constant arguments at compile time and replaces the call with
 the result.  Reported as `O103`.  The foldability facts come from the
 callee's [`ProcSummary`](#ipa) — `can_fold_static_calls` and
 `constant_return` in `tcl_compiler::interprocedural`.  Two sites in
-`tcl_compiler::optimiser::propagation` consume them:
+`tcl_optimiser::propagation` consume them:
 `try_o103_proc_fold()` rewrites a `[proc …]` command substitution
 inside another call's arguments, and `try_fold_static_proc_call()`
 handles the bare statement form, which stays hint-only because folding
@@ -1321,7 +1321,7 @@ suppressed on dialects whose base Tcl version predates `tailcall`
 (Tcl 8.6, TIP 327) — `f5-irules` and `tcl8.4` / `tcl8.5` profiles
 among them. `O123` is an accumulator-introduction hint for procs that are
 almost but not quite tail-recursive. Implemented in
-`tcl_compiler::optimiser::tail_call`.
+`tcl_optimiser::tail_call`.
 
 ```mermaid
 flowchart TD
@@ -1347,7 +1347,7 @@ whose value is a single command substitution counts as well, so
 anywhere else — inside `expr`, `catch`, `try`, a loop body, or a nested
 command substitution — is not in tail position, and `O121` / `O122`
 leave it alone. The walk that collects them is `collect_tail_sites` in
-`tcl_compiler::optimiser::tail_call`.
+`tcl_optimiser::tail_call`.
 
 See also: [Tail-call recursion optimisation](design/compiler/tail-call-recursion-optimisation.md).
 KCS tag: `tail-call`.
@@ -1360,7 +1360,7 @@ computation. Covers constant propagation (`O100`), integer expression
 folding (`O101`), a variable's single reaching literal load forwarded
 to its use sites (`O102`), redundant-nested-`[expr]` removal (`O115`),
 list folding (`O116`, `O118`), and string-compare simplification
-(`O117`). Implemented in `tcl_compiler::optimiser::propagation`.
+(`O117`). Implemented in `tcl_optimiser::propagation`.
 
 `O102` forwards a variable's literal value into its use sites — a
 pure-literal `[expr {...}]` substitution with no propagated variable
@@ -1386,7 +1386,7 @@ A family of peephole transformations that replace an expensive operation
 with a cheaper one that computes the same value: `$x ** 2` becomes
 `$x * $x`, `$x % 8` becomes `$x & 7`, and so on. The pass fires as
 part of expression simplification and is reported under `O113`.
-Implemented in `tcl_compiler::optimiser::propagation`.
+Implemented in `tcl_optimiser::propagation`.
 
 See also: [Optimisation passes](design/compiler/optimisation-passes.md).
 KCS tag: `strength-reduce`.
@@ -1403,7 +1403,7 @@ constant `set`s suggest a single `lassign` (`O119`, hint-only). Each
 rewrite is gated on the variable being provably safe to fold — an
 `O114` rewrite needs every SSA version of the name to be an integer,
 because `expr` promotes a float operand where `incr` raises an error.
-Implemented in `tcl_compiler::optimiser::pattern_recognition`.
+Implemented in `tcl_optimiser::pattern_recognition`.
 
 See also: [Optimisation passes](design/compiler/optimisation-passes.md).
 KCS tag: `pattern`.
@@ -1441,7 +1441,7 @@ KCS tag: `cse`.
 
 The typed, per-call-site evidence that Tcl's mutable dispatch machinery cannot
 change *which* command an invocation runs, and cannot observe it running.
-Produced by `tcl_compiler::dispatch_proof` as a `SiteDispatchProof`, which
+Produced by `tcl_analysis::dispatch_proof` as a `SiteDispatchProof`, which
 records the registry dispatch-dependency domains proven stable at that site,
 the [world-state contents lattice](#world-state-contents-lattice) versions the
 value key must pin, and whether every operand word is admissible.  Without a
@@ -1466,8 +1466,8 @@ registration-count intervals per target, namespace lookup, namespace
 a link ledger.  Every ledger is bounded and widens to top on overflow; unknown
 and dynamic transitions widen conservatively.  Entry contents come from an
 explicit `DispatchEntryAssumption` contract, never from a "nothing was seen in
-this file" heuristic.  Implemented in `tcl_compiler::dispatch_proof`, alongside
-the world-state SSA versioning in `tcl_compiler::world_state_ssa`.
+this file" heuristic.  Implemented in `tcl_analysis::dispatch_proof`, alongside
+the world-state SSA versioning in `tcl_analysis::world_state_ssa`.
 
 ```mermaid
 flowchart BT
@@ -1491,7 +1491,7 @@ KCS tag: `dataflow`.
 
 Dead Code Elimination — removes code whose result is never used.  `O107`
 (basic DCE), `O108` (aggressive DCE following statement liveness), `O109`
-(dead store elimination).  See `tcl_compiler::optimiser::elimination`.
+(dead store elimination).  See `tcl_optimiser::elimination`.
 
 ```mermaid
 flowchart TD
@@ -1510,7 +1510,7 @@ KCS tag: `dce`.
 Instruction Combine — canonicalises and simplifies expressions by
 applying algebraic identities (e.g. `$x * 1` → `$x`, DeMorgan's law).
 Reported as `O110`.  See
-`tcl_compiler::optimiser::helpers::expr_simplify`.
+`tcl_optimiser::helpers::expr_simplify`.
 
 See also: [Optimisation passes](design/compiler/optimisation-passes.md).
 KCS tag: `instcombine`.
@@ -1519,7 +1519,7 @@ KCS tag: `instcombine`.
 
 Loop Constant Propagation / Code Sinking — moves invariant assignments
 out of the hot path into the specific branch that uses them.  Reported
-as `O125`.  See `tcl_compiler::optimiser::code_sinking`.
+as `O125`.  See `tcl_optimiser::code_sinking`.
 
 ```mermaid
 flowchart TD
@@ -1540,7 +1540,7 @@ event or from another reachable proc. The pass walks the call graph
 from every event entry point, marks every reachable proc as live,
 and turns anything unreached into a `# ` commented-out block so the
 reader can see what the pass did. Reported as `O124`. Implemented in
-`tcl_compiler::optimiser::unused_procs`.
+`tcl_optimiser::unused_procs`.
 
 ```mermaid
 flowchart LR
@@ -1752,7 +1752,7 @@ One of the twelve individually selectable semantic/AOT transformations the
 WASM emitter may use — `native-lowering`, `representation-inference`,
 `trace-barrier-elision`, `cell-demotion`, `direct-proc`, `frame-elision`,
 `native-integer` and the rest, enumerated by
-`tcl_compiler::semantic_optimisation::SemanticOptimisationPassId`. A pass
+`tcl_model::semantic_optimisation::SemanticOptimisationPassId`. A pass
 authorises a *semantic* specialisation, not a target instruction sequence; a
 backend consumes an enabled pass only once its own requirements are met.
 
@@ -1886,7 +1886,7 @@ answer. A Tcl body a pack declares is a **reference body**: the text of the
 `proc` that defines the command, which the compiler inlines into the procedures
 that call it, recording the procedure binding and a claim of the kind of
 backing so the runtime can attest it at admission or fall back to generic
-dispatch (`inline_reference_bodies`, `rust/tcl-codegen/src/inlining/`). A body the
+dispatch (`inline_reference_bodies`, `rust/tcl-compile/src/inlining/`). A body the
 bounded host can run is also the command's declared implementation at analysis
 time when its author says `-evaluate` beside it
 (`rust/tcl-registry/src/value_transfer/reference_body.rs`); the author's word is

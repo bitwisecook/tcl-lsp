@@ -23,9 +23,9 @@
 //! one interpreter; 8.6.18 and 9.1.0 agree unless a test says otherwise.
 
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::cfg_builder::build_cfg_codegen;
-use tcl_compiler::lowering::lower_to_ir;
+use tcl_compile::compile_service::BytecodeCompileService;
+use tcl_lowering::cfg_builder::build_cfg_codegen;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 use tcl_vm::CompileService;
 
@@ -62,10 +62,10 @@ fn caught_under(script: &str, release: Option<tcl_dialect::TclVersion>) -> Strin
         asm
     } else {
         let registry = CommandRegistry::build_default();
-        let ir = lower_to_ir(&src, &registry);
+        let ir = lower_to_ir(&src, registry.facts());
         let cfg = build_cfg_codegen(&ir, false);
         vm.set_compiler(Box::new(BytecodeCompileService::default()));
-        codegen_module(&cfg, &ir, &registry).expect("original source namespace")
+        codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace")
     };
     let completion = vm.run_module(&asm);
     assert!(
@@ -74,6 +74,45 @@ fn caught_under(script: &str, release: Option<tcl_dialect::TclVersion>) -> Strin
         completion.result.to_str()
     );
     completion.result.to_str().to_string()
+}
+
+#[test]
+fn load_usage_tracks_the_selected_tcl_release() {
+    use tcl_dialect::TclVersion::{V8_4, V8_5, V8_6, V9_0, V9_1};
+    crate::install_surfaces();
+    for (version, usage) in [
+        (V8_4, "load fileName ?packageName? ?interp?"),
+        (V8_5, "load fileName ?packageName? ?interp?"),
+        (
+            V8_6,
+            "load ?-global? ?-lazy? ?--? fileName ?packageName? ?interp?",
+        ),
+        (
+            V9_0,
+            "load ?-global? ?-lazy? ?--? fileName ?prefix? ?interp?",
+        ),
+        (
+            V9_1,
+            "load ?-global? ?-lazy? ?--? fileName ?prefix? ?interp?",
+        ),
+    ] {
+        let mut vm =
+            tcl_vm::test_support::native_vm_for_release(version, Box::new(std::io::sink()));
+        let profile =
+            tcl_registry::model::ingress::resolve_environment(version.dialect_profile_name())
+                .analyser_profile();
+        vm.set_compiler(Box::new(BytecodeCompileService::for_profile(profile)));
+        vm.enable_threads(
+            std::sync::Arc::new(|| Box::new(BytecodeCompileService::default())),
+            std::sync::Arc::new(std::sync::Mutex::new(Box::new(std::io::sink()))),
+        );
+        let completion = vm
+            .try_eval_source("load")
+            .expect("original source provider");
+        assert!(!completion.code.is_ok());
+        let result = completion.result.to_str();
+        assert!(result.contains(usage), "{version:?}: {result}");
+    }
 }
 
 #[track_caller]

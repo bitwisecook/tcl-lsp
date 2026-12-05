@@ -17,10 +17,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Authentic authored Jim call metadata and its source-only refusal boundaries.
-use tcl_compiler::analyser::{Analyser, types::AnalysisResult};
-use tcl_compiler::registry_invocation::source_structure::{
+use tcl_binding::registry_invocation::source_structure::{
     source_authored_jim_call_at, source_class_declaration_at,
 };
+use tcl_diagnostics::analyser::{Analyser, types::AnalysisResult};
 fn run(source: &str, per_item: bool) -> AnalysisResult {
     let dialect = tcl_registry::dialects::detect_dialect(source, None, "tcl");
     let mut analyser = Analyser::new();
@@ -97,7 +97,7 @@ fn earlier_unknown_effects_remain_explicit_conditional_debt() {
         let call = source_authored_jim_call_at(source, &result, offset)
             .expect("retained conditional class syntax");
         assert!(call.has_earlier_unknown_mutations());
-        assert!(call.obligations().contains(&tcl_compiler::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation));
+        assert!(call.obligations().contains(&tcl_binding::command_binding::SourceCommandTransitionObligation::UnknownEarlierMutation));
         assert!(result.all_classes["::Point"].source_name.is_none());
     }
 }

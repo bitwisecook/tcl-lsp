@@ -17,9 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::interprocedural::test_body_identity::fixture_proc;
-use tcl_compiler::interprocedural::*;
-use tcl_compiler::side_effects::EffectRegion; // p10-parent-use
+use tcl_model::side_effects::EffectRegion;
+use tcl_unit::interprocedural::test_body_identity::fixture_proc;
+use tcl_unit::interprocedural::*; // p10-parent-use
 // p10-parent-use
 // p10-parent-use
 use tcl_registry::CommandRegistry;
@@ -34,18 +34,21 @@ fn irules_registry() -> std::sync::Arc<CommandRegistry> {
 
 fn analyse_irules(source: &str, registry: &CommandRegistry) -> InterproceduralAnalysis {
     let profile = registry.profile().expect("selected F5 provider profile");
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-        source, registry, false, profile,
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
+        source,
+        registry.facts(),
+        false,
+        profile,
     );
-    let identities = tcl_compiler::realm::document_realm_bindings_with_source_entry(
+    let identities = tcl_binding::realm::document_realm_bindings_with_source_entry(
         source,
         unit.ir_module.lexer_config,
-        registry,
-        &unit.ir_module.source_entry,
+        registry.facts(),
+        &unit.ir_module.facts.source_entry,
     );
     build_interprocedural_analysis(
         &unit.ir_module,
-        registry,
+        registry.facts(),
         Some(profile),
         ObjectTypeMap::none(),
         &identities,

@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/original_members/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/original_members/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::ClassDef;
-use tcl_compiler::analyser::types::MemberSide;
-use tcl_compiler::analyser::types::OriginalSourceClassRelationKind;
+use tcl_binding::declarations::ClassDef;
+use tcl_binding::declarations::OriginalSourceClassRelationKind;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_model::class_members::MemberSide;
 
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
 use tcl_lexer::SourceImage;
 use tcl_names::word::SignatureSourceNameKey;
 
@@ -97,8 +97,8 @@ fn counted_initial_methods_decline_malformed_bodies() {
     let analysis = Analyser::new().analyse(source, "tcl8.6");
     assert_eq!(
         analysis.original_counted_class_metadata,
-        [] as [tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-            tcl_compiler::analyser::types::OriginalCountedClass,
+        [] as [tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_diagnostics::analyser::types::OriginalCountedClass,
         >; 0]
     );
     let inner = "oo::class create C\\uD800 {method m {} \"unterminated}";
@@ -208,7 +208,7 @@ fn original_readonly_method_names_keep_the_selected_option_position() {
     // docs/design/analysis/name-resolution-proofs/tcloo-original-member-body-source-roles.md
     let source = r"oo::class create C {foreach m {p\uD800 p\uD801} {method $m -private {arg} {return $arg}}; method zero\x00tail {} {return zero}}";
     for dialect in ["tcl9.0", "tcl9.1"] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, dialect);
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
         let class = analysis
             .original_class_declarations()
             .next()
@@ -257,7 +257,7 @@ fn original_literal_member_installer_keeps_known_shadow_and_shape_barriers() {
         "oo::class create C {foreach {m n} {one two} {method $m {} {return body}}}",
         "oo::class create C {foreach m $unknown {method $m {} {return body}}}",
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let class = analysis
             .original_class_declarations()
             .next()
@@ -816,7 +816,7 @@ fn original_object_configuration_keeps_class_object_and_instance_tables_separate
 fn original_properties_retain_counted_names_and_per_declaration_options() {
     crate::install_surfaces();
     let source = r"oo::configurable create C {property p\uD800 -kind writable p\uD801 -get {return custom} q -kind readable -set {set value 1}}";
-    let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl9.1");
+    let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl9.1");
     let declaration = result
         .original_class_declarations()
         .next()
@@ -861,7 +861,7 @@ fn original_properties_retain_counted_names_and_per_declaration_options() {
             .original_properties
             .properties(MemberSide::ClassObject)
             .unwrap(),
-        [] as [&tcl_compiler::analyser::types::OriginalSourcePropertyMetadata; 0]
+        [] as [&tcl_binding::declarations::OriginalSourcePropertyMetadata; 0]
     );
     assert!(properties.iter().all(
         |property| property.declaration().name_input().source_image()
@@ -899,7 +899,7 @@ fn original_object_configuration_retains_instance_allocation_without_class_table
                 .original_members
                 .methods(MemberSide::ClassObject)
                 .unwrap(),
-            [] as [tcl_compiler::analyser::types::OriginalSourceMethodMetadata; 0]
+            [] as [tcl_binding::declarations::OriginalSourceMethodMetadata; 0]
         );
         assert_eq!(
             classes[0]

@@ -40,13 +40,13 @@ A read of every crate (on `63d8e443`; decisive lines spot-checked where marked *
 
 | Resolver | Deviation |
 | --- | --- |
-| `Analyser::finalise_invocation_resolutions` (`tcl-compiler/src/analyser/scope/invocation_resolution.rs:552`) | recovers the namespace from the resolved name by string stripping; with an implicit helper path it drops the current namespace and puts the helper first (:712-724, *read*) |
+| `Analyser::finalise_invocation_resolutions` (`tcl-diagnostics/src/analyser/scope/invocation_resolution.rs:552`) | recovers the namespace from the resolved name by string stripping; with an implicit helper path it drops the current namespace and puts the helper first (:712-724, *read*) |
 | `UserResolutionFacts::resolves_to_user` (`analyser/diagnostics/validity.rs:167`), behind W002 and E002 | given the implicit path but not the declared `namespace path` by its callers; keeps the current namespace ahead of the helper (*read*) |
 | `is_workspace_declared` (`analyser/diagnostics/unresolved.rs:176`), W123 suppression | tests only `name` and `::name` |
 | `resolve_called_proc` (`tcl-lsp-core/src/definition/call_resolution.rs:141`), definition, hover, signature help, inline | a deliberate lenient tail match (`fallback_proc_by_simple_name`) after the real lookup, and a builtin check on the raw word (*read*) |
 | `ensemble_subcommand_target` (`tcl-lsp-core/src/definition/command_heads.rs:118`) | re-resolves the target at `::` |
 | `invocation_references_named` (`tcl-lsp-core/src/references/call_sites.rs:496`), references, rename, code lens | accepts a bare call when its namespace equals the target's or is on the implicit path; ignores declared `namespace path` and higher-priority candidates (:528-539, *read*) |
-| `alias::resolve_alias`, `constructor_object_type` (`tcl-compiler/src/alias.rs:115`, `type_infer.rs:106`) | the existence test sees only aliases, or only classes, so a procedure of the same name does not stop the search as it does in Tcl |
+| `alias::resolve_alias`, `constructor_object_type` (`tcl-model/src/alias.rs:115`, `type_infer.rs:106`) | the existence test sees only aliases, or only classes, so a procedure of the same name does not stop the search as it does in Tcl |
 
 The String family has no 8.4 or Jim recipe; only the Native family does.
 

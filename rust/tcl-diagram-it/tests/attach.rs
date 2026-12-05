@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_diagram::{
     AttachPattern, attach_reach, attach_reach_for_source_context, irule_attach_patterns,
     proc_call_refs, proc_call_refs_for_analysis,
 };
 use tcl_dialect::DialectProfile;
 use tcl_lexer::LexerConfig;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn globs(v: &[AttachPattern]) -> Vec<String> {
     v.iter().map(AttachPattern::glob).collect()
@@ -90,7 +90,8 @@ fn original_attachment_reports_require_actual_kind_ordinal_and_current_source() 
     let source =
         "when CLIENT_ACCEPTED {pool $p; node $n; snatpool $s; snat pool $chosen; snat $address}";
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    let context = tcl_irules::OriginalIrulesSourceContext::capture(source, registry).unwrap();
+    let context =
+        tcl_irules::OriginalIrulesSourceContext::capture(source, registry.facts()).unwrap();
     let reach = attach_reach_for_source_context(source, &context);
     assert_eq!(reach.pools.len(), 1);
     assert_eq!(reach.nodes.len(), 1);
@@ -121,13 +122,14 @@ fn original_attachment_reports_require_actual_kind_ordinal_and_current_source() 
     // The selected TMM context excludes rename. Its source spelling leaves
     // unknown transitions and MAY candidates, rather than a definite move.
     let source = "rename pool moved; when HTTP_REQUEST {pool $target}";
-    let context = tcl_irules::OriginalIrulesSourceContext::capture(source, registry).unwrap();
+    let context =
+        tcl_irules::OriginalIrulesSourceContext::capture(source, registry.facts()).unwrap();
     let (_, words) = context
         .source_vectors()
         .iter()
         .find(|(_, words)| words.command() == "pool")
         .expect("conditional source candidate after unavailable TMM transition");
-    let tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource::Vendor(
+    let tcl_binding::registry_invocation::source_structure::OriginalRegistrySource::Vendor(
         metadata,
     ) = words.source()
     else {
@@ -152,14 +154,15 @@ fn original_rule_references_require_guarded_metadata_and_current_owners() {
     let context = tcl_registry::model::ingress::context_for_profile(profile);
     let source =
         "when HTTP_REQUEST {call Lib::one; call -debug /Common/Other::two 1; call Lib::three}";
-    let unit = CompilationUnit::build_for_profile(source, context.commands(), false, profile);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let unit =
+        CompilationUnit::build_for_profile(source, context.commands().facts(), false, profile);
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context.clone(),
         LexerConfig::from_grammar(profile.grammar),
     );
-    let mut analyser = tcl_compiler::analyser::Analyser::new().with_resolved_input(input);
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new().with_resolved_input(input);
     analyser.set_owned_cu_override(unit);
     let mut analysis = analyser.analyse(source, profile.name);
     assert_eq!(

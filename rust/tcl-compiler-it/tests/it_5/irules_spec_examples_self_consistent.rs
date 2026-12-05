@@ -31,8 +31,8 @@
 //! event. The authoritative source remains the command documentation linked by
 //! each registry spec.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::{DiagCode, Severity};
+use tcl_diagnostics::analyser::Analyser;
 use tcl_dialect::model::{Family, SurfaceQuery};
 use tcl_registry::model::ingress::static_context_for;
 use tcl_registry::{events::EventRegistry, profiles::ProfileRegistry};
@@ -50,7 +50,7 @@ fn invalidity_diagnostics_for(source: &str, command: &str) -> Vec<String> {
         // did not declare a profile. It is deliberately not a contradiction:
         // a short documentation example normally omits virtual-server setup.
         .filter(|diagnostic| diagnostic.severity == Severity::Warning)
-        .map(|diagnostic| diagnostic.message)
+        .map(|diagnostic| diagnostic.diagnostic.message)
         .filter(|message| message.starts_with(&command_prefix))
         .collect()
 }

@@ -17,13 +17,13 @@ procedure's return from its own lattice, run with no call-site seed.
 Summaries are consumed by ICIP (O103), the elimination passes, unused-proc
 detection (O124), and taint analysis.
 
-Source: `rust/tcl-compiler/src/interprocedural.rs`
+Source: `rust/tcl-unit/src/interprocedural.rs`
 
 ### Summary construction
 
 ```rust
 pub fn build_interprocedural_analysis(
-    ir_module: &crate::ir::Module,
+    ir_module: &crate::command_binding::ir::Module,
     registry: &tcl_registry::CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     object_types: ObjectTypeMap<'_>,
@@ -263,7 +263,7 @@ procedure whose return merely *depends on* its parameters —
 
 Such a procedure can still be folded at a *constant* call site: O103's
 command-substitution path (`try_o103_proc_fold` in
-`rust/tcl-compiler/src/optimiser/propagation.rs`) falls back to `summary.pure`
+`rust/tcl-optimiser/src/propagation.rs`) falls back to `summary.pure`
 plus `evaluate_proc_with_constants`, re-running the callee body under the
 literal arguments and reading the value every executable exit gives. A
 `return` that runs inside a statement the flow graph keeps whole — an
@@ -361,7 +361,7 @@ A `my <method>` / `next` self-dispatch surfaces as an unknown call, which
 already forces the method impure — so a method is never marked pure on the
 strength of an unproven peer method (sound: false negatives only). The
 summaries are consumed by the O126 `set unused [my <pure-method>]` deletion
-gate (`rust/tcl-compiler/src/optimiser/elimination.rs`); SF-2 / FP-OPT-12.
+gate (`rust/tcl-optimiser/src/elimination.rs`); SF-2 / FP-OPT-12.
 
 ### Call resolution
 

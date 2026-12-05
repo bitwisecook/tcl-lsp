@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/auto_path_eval/source_expression.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/auto_path_eval/source_expression.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::ResolvedAnalysisInput;
-use tcl_compiler::auto_path_eval::*;
+use tcl_diagnostics::auto_path_eval::*;
 use tcl_lexer::SourceImage;
+use tcl_model::input::ResolvedAnalysisInput;
 
 #[test]
 fn original_path_bracket_keeps_body_bom_and_complete_parent_input() {
@@ -47,7 +47,7 @@ fn original_path_bracket_keeps_body_bom_and_complete_parent_input() {
             ("set p [file join ROOT child]", Some("ROOT/child")),
             ("set p [\u{feff}file join ROOT child]", None),
         ] {
-            let analysis = tcl_compiler::analyser::Analyser::new()
+            let analysis = tcl_diagnostics::analyser::Analyser::new()
                 .with_resolved_input(input.clone())
                 .analyse(source, "presentation-only");
             let plan = tcl_lexer::native_script_words_in(

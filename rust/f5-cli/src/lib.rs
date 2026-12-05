@@ -61,8 +61,8 @@ where
 /// Matches `WORKER_STACK_SIZE` in `tcl-lsp-server`/`tcl-mcp`/`tcl-cli`'s
 /// entry points — see `tcl-lsp-server/src/main.rs`'s doc comment for the
 /// full rationale. Short version: `irule minify` (`commands::irule`) runs
-/// `tcl_lsp_core::minify`, which calls straight into
-/// `tcl_compiler::analyser::Analyser::analyse` on caller-supplied Tcl
+/// `tcl_cli_support::minify`, which calls straight into
+/// `tcl_diagnostics::analyser::Analyser::analyse` on caller-supplied Tcl
 /// source — the same depth-capped-but-stack-hungry recursion chain that
 /// crashed `tcl-lsp-server` on deeply nested input. The OS-provided
 /// main-thread

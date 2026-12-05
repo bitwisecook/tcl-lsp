@@ -16,25 +16,27 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser/chain_fold.rs` (item 264a): these tests read the
+//! Moved from `tcl-optimiser/src/chain_fold.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p07-parent-use
 use std::collections::HashSet; // p07-parent-use
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode; // p07-parent-use
 use tcl_lexer::LexerConfig; // p07-parent-use
-use tcl_registry::CommandRegistry; // p07-parent-use // p07-parent-use
+use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::optimiser::Optimisation; // p07-parent-use
-use tcl_compiler::optimiser::PassContext; // p07-parent-use
-use tcl_compiler::optimiser::chain_fold::*;
-use tcl_compiler::registry_invocation::InvocationMetadataContext;
+use tcl_binding::command_binding::ModuleInvocationSource;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
+use tcl_optimiser::Optimisation; // p07-parent-use
+use tcl_optimiser::PassContext; // p07-parent-use
+use tcl_optimiser::chain_fold::*;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default().project_for_profile(
@@ -44,13 +46,13 @@ fn registry() -> CommandRegistry {
 
 fn run_pass(source: &str) -> Vec<Optimisation> {
     let registry = registry();
-    let cu = CompilationUnit::build_for(source, &registry, false);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
     run_unit(&cu, &registry)
 }
 
 fn run_unit(cu: &CompilationUnit, registry: &CommandRegistry) -> Vec<Optimisation> {
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
-    ctx.registry = Some(registry);
+    ctx.registry = Some(registry.facts());
     ctx.ir_module = Some(&cu.ir_module);
     ctx.command_mutations.clone_from(&cu.command_mutations);
     run(&mut ctx, cu);
@@ -113,8 +115,8 @@ fn logical_unit_at(
     );
     let unit = CompilationUnit::build_with_context_registry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             defer_top_level: false,
             config: LexerConfig::from_grammar(profile.grammar),
             dialect: Some(profile),
@@ -238,19 +240,18 @@ fn chain_requires_supplied_function_and_module_metadata() {
     assert_eq!(run_unit(&missing_module, &registry).len(), 0);
     let mut foreign = original.clone();
     let input = original.top_level.source_metadata_input().unwrap();
-    foreign.top_level.source_metadata_input =
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
-            input.analyser_profile(),
-            input.unit_profile(),
-            tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry(),
-            input.lexer_config(),
-        ));
+    foreign.top_level.source_metadata_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
+        input.analyser_profile(),
+        input.unit_profile(),
+        tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry(),
+        input.lexer_config(),
+    ));
     assert_eq!(run_unit(&foreign, &registry).len(), 0);
     // Both inputs individually belong to this command store. A different
     // availability owner must still not be borrowed across the function/module join.
     let mut different_owner = original.clone();
     different_owner.top_level.source_metadata_input =
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        Some(tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             std::sync::Arc::new(
@@ -262,7 +263,7 @@ fn chain_requires_supplied_function_and_module_metadata() {
     assert!(
         different_owner
             .top_level
-            .invocation_metadata_context(&registry)
+            .invocation_metadata_context(registry.facts())
             .is_some()
     );
     assert_eq!(run_unit(&different_owner, &registry).len(), 0);
@@ -294,7 +295,7 @@ fn chain_requires_original_statement_tape_after_structured_lowering() {
     );
     let mut missing = original;
     missing.ir_module.top_level.command_binding_sites =
-        tcl_compiler::ir::CommandBindingSites::default();
+        tcl_binding::command_binding::ir::CommandBindingSites::default();
     assert_eq!(run_unit(&missing, &registry).len(), 0);
 }
 
@@ -446,7 +447,7 @@ fn unproven_var_piece_ends_the_run() {
 /// optimiser entry points install it.
 fn run_pass_under_the_module_trust(source: &str) -> Vec<Optimisation> {
     let registry = registry();
-    let cu = CompilationUnit::build_for(source, &registry, false);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
     let mut ctx = crate::unit_p07::optimiser::pass_context::build_pass_context(
         &cu,
         &registry,
@@ -545,12 +546,12 @@ fn cross_event_var_not_folded() {
     let registry = registry();
     let cu = CompilationUnit::build_for_profile(
         src,
-        &registry,
+        registry.facts(),
         false,
         tcl_dialect::DialectProfile::plain_tcl(),
     );
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
-    ctx.registry = Some(&registry);
+    ctx.registry = Some(registry.facts());
     ctx.ir_module = Some(&cu.ir_module);
     ctx.command_mutations.clone_from(&cu.command_mutations);
     ctx.cross_event_vars.insert("s".to_owned());
@@ -624,16 +625,16 @@ fn actual_jim_chain_advice_cannot_become_a_logical_rewrite() {
     let (_owner, captured) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
     assert!(captured.command_name_policy().is_none());
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(captured)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
-    let native = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
+    let native = tcl_unit::compilation_unit::CompilationUnit::build_with_context_registry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_file_grammar(environment.grammar()),
             dialect: Some(profile),
@@ -643,8 +644,8 @@ fn actual_jim_chain_advice_cannot_become_a_logical_rewrite() {
         Some(&entry),
         std::sync::Arc::clone(&context),
     );
-    let metadata = tcl_compiler::registry_invocation::InvocationMetadataContext::for_module(
-        registry,
+    let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
+        registry.facts(),
         &native.ir_module,
     )
     .unwrap();
@@ -652,8 +653,8 @@ fn actual_jim_chain_advice_cannot_become_a_logical_rewrite() {
     assert_eq!(
         native
             .ir_module
-            .original_invocation_source_purpose(registry, metadata),
-        Some(tcl_compiler::command_binding::OriginalInvocationSourcePurpose::Execution)
+            .original_invocation_source_purpose(registry.facts(), metadata),
+        Some(tcl_binding::native::OriginalInvocationSourcePurpose::Execution)
     );
     assert!(
         run_unit(&native, registry)
@@ -663,11 +664,11 @@ fn actual_jim_chain_advice_cannot_become_a_logical_rewrite() {
     // Same assistance input, independently retained Logical source driver.
     let input = metadata.source_analysis_input().unwrap();
     let logical_entry =
-        tcl_compiler::command_binding::SourceAnalysisEntry::for_logical_source(input).unwrap();
-    let logical = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
+        tcl_binding::command_binding::SourceAnalysisEntry::for_logical_source(input).unwrap();
+    let logical = tcl_unit::compilation_unit::CompilationUnit::build_with_context_registry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             defer_top_level: false,
             config: input.lexer_config(),
             dialect: Some(profile),
@@ -692,7 +693,7 @@ fn retained_authored_simulation_chain_layout_stays_hint_only() {
     let registry = context.commands();
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let config = tcl_lexer::LexerConfig::for_dialect("tcl9.0");
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
@@ -701,9 +702,9 @@ fn retained_authored_simulation_chain_layout_stays_hint_only() {
     let policy = tcl_syntax::naming::ExecutionNamePolicy::NativeRecipe(
         tcl_syntax::naming::NamePolicyProtocol::authored_tcl(tcl_dialect::TclVersion::V9_0),
     );
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         metadata_context:
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(
                 Some(&input),
             ),
         execution_name_policy: Some(policy),
@@ -712,8 +713,8 @@ fn retained_authored_simulation_chain_layout_stays_hint_only() {
     };
     let unit = CompilationUnit::build_with_context_registry(
         "set s {}; append s FIRST; append s SECOND",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -723,12 +724,13 @@ fn retained_authored_simulation_chain_layout_stays_hint_only() {
         Some(&entry),
         std::sync::Arc::clone(&context),
     );
-    let metadata = InvocationMetadataContext::for_module(registry, &unit.ir_module).unwrap();
-    assert!(unit.ir_module.source_entry.native_entry.is_none());
+    let metadata =
+        InvocationMetadataContext::for_module(registry.facts(), &unit.ir_module).unwrap();
+    assert!(unit.ir_module.source_entry().native_entry.is_none());
     assert_eq!(
         unit.ir_module
-            .original_invocation_source_purpose(registry, metadata),
-        Some(tcl_compiler::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation)
+            .original_invocation_source_purpose(registry.facts(), metadata),
+        Some(tcl_binding::native::OriginalInvocationSourcePurpose::AuthoredSimulation)
     );
     let advice = run_unit(&unit, registry);
     assert_ne!(advice.len(), 0);
@@ -747,7 +749,7 @@ fn native_chain_layout_never_grants_erasure() {
         let registry = context.commands();
         let profile = registry.profile().unwrap();
         let capture = crate::unit_support::native_entry::captured_native_entry(profile);
-        let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+        let entry = tcl_binding::command_binding::SourceAnalysisEntry {
             native_entry: Some(std::sync::Arc::new(capture.as_entry().clone())),
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -757,7 +759,7 @@ fn native_chain_layout_never_grants_erasure() {
             ..Default::default()
         };
         let config = LexerConfig::from_grammar(profile.grammar);
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             tcl_registry::model::ingress::resolve_environment(dialect).default_context_registry(),
@@ -765,8 +767,8 @@ fn native_chain_layout_never_grants_erasure() {
         );
         let unit = CompilationUnit::build_with_analysis_input(
             source,
-            tcl_compiler::compilation_unit::UnitBuildOptions {
-                registry,
+            tcl_unit::compilation_unit::UnitBuildOptions {
+                registry: registry.facts(),
                 defer_top_level: false,
                 config,
                 dialect: Some(profile),
@@ -786,9 +788,6 @@ fn native_chain_layout_never_grants_erasure() {
 
         let opts = run_unit(&unit, registry);
         assert!(opts.iter().all(|opt| opt.hint_only), "{dialect}: {opts:?}");
-        assert_eq!(
-            tcl_compiler::optimiser::apply_optimisations(source, &opts),
-            source
-        );
+        assert_eq!(tcl_optimiser::apply_optimisations(source, &opts), source);
     }
 }

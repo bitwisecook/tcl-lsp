@@ -23,11 +23,12 @@
 //! converts each into the policy step's [`Finding`].
 
 use tcl_core_types::{DiagCode, Severity};
+use tcl_ide_diagnostics::diagnostic_policy::Finding;
 use tcl_lexer::{LineIndex, Span};
-use tcl_lsp_core::diagnostic_policy::{Finding, Producer};
+use tcl_model::diagnostic::{Diagnostic, Producer};
 
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 use crate::model::{TranslationItem, XCTranslationResult};
 use crate::translator::{translate_irule, translate_irule_for_document};
@@ -85,17 +86,13 @@ impl From<XcDiagnostic> for Finding {
     /// `Hint` and `Info` are the shared ladder's `Hint` and `Info`; a
     /// translatability note carries no fix and no payload.
     fn from(d: XcDiagnostic) -> Self {
+        let severity = match d.severity {
+            XcSeverity::Hint => Severity::Hint,
+            XcSeverity::Info => Severity::Info,
+        };
         Self {
-            code: d.code,
-            span: d.span,
-            severity: match d.severity {
-                XcSeverity::Hint => Severity::Hint,
-                XcSeverity::Info => Severity::Info,
-            },
-            message: d.message,
-            fixes: Vec::new(),
+            diagnostic: Diagnostic::new(Producer::Xc, d.code, d.span, d.message, severity),
             data: None,
-            producer: Producer::Xc,
         }
     }
 }
@@ -211,7 +208,10 @@ mod tests {
             .filter(|c| c.diag_section() == Some(tcl_core_types::DiagSection::Xc))
             .collect();
         assert_eq!(section, EMITTED, "the `xc` section is the translator's set");
-        let translator = include_str!("translator.rs");
+        let translator = concat!(
+            include_str!("translator.rs"),
+            include_str!("translator/ir_walk.rs")
+        );
         for code in EMITTED {
             assert!(
                 translator.contains(&format!("DiagCode::{code:?}")),

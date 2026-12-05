@@ -37,7 +37,6 @@ items = [
 name = "draft_capture"
 doc = "Producing the draft of an initial root and of a child inherited through a source edge."
 items = [
-    "impl:super::super::FreshAnalysisDriver::analyse_conditional_region..impl:super::super::FreshAnalysisDriver::analyse_source_view",
     "impl:Backend::capture_initial_original_source_root..impl:Backend::capture_inherited_original_source_view",
 ]
 

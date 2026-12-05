@@ -16,22 +16,22 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/auto_path_eval/path_constants/original.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/auto_path_eval/path_constants/original.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_compiler::auto_path_eval::*;
+use tcl_diagnostics::analyser::types::AnalysisResult;
+use tcl_diagnostics::auto_path_eval::*;
 use tcl_lexer::LexerConfig;
 
 fn retained_input(
     profile: &'static tcl_dialect::DialectProfile,
     config: LexerConfig,
-) -> tcl_compiler::analyser::ResolvedAnalysisInput {
+) -> tcl_model::input::ResolvedAnalysisInput {
     let generation = tcl_registry::model::ingress::context_for_profile(profile);
     let mut commands = generation.commands().project_for_profile(profile);
     commands.insert_ambient_package("example", "1.0");
     let actual = std::sync::Arc::new(generation.with_command_store(std::sync::Arc::new(commands)));
-    tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, actual, config)
+    tcl_model::input::ResolvedAnalysisInput::new(profile, profile, actual, config)
 }
 
 fn capture_analysis(
@@ -39,7 +39,7 @@ fn capture_analysis(
     profile: &'static tcl_dialect::DialectProfile,
     config: LexerConfig,
 ) -> AnalysisResult {
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(retained_input(profile, config))
         .analyse(source, profile.name)
 }
@@ -73,7 +73,7 @@ fn original_path_folding_keeps_selected_first_close_variable_grammar() {
     };
     let analysis = capture_analysis(source, profile, config);
     let inventory = constant_path_assignments_from_analysis(source, &analysis).unwrap();
-    let constants = tcl_compiler::auto_path_eval::fold_constant_assignments(&inventory, None);
+    let constants = tcl_diagnostics::auto_path_eval::fold_constant_assignments(&inventory, None);
     assert_eq!(
         constants.get("result").map(String::as_str),
         Some("/RIGHT/x")
@@ -139,12 +139,12 @@ fn original_path_producer_full_chunked_and_restored_batches_keep_actual_input() 
     };
     let input = retained_input(profile, config);
     let source = "set a\\{b /ROOT\nset {literal$é} /UNICODE\nset result ${a{b}/leaf\n";
-    let full = tcl_compiler::analyser::Analyser::new()
+    let full = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input.clone())
         .analyse(source, profile.name);
     let commands = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
     let chunks = commands.into_iter().map(|command| vec![command]).collect();
-    let (chunked, mut snapshots) = tcl_compiler::analyser::Analyser::new()
+    let (chunked, mut snapshots) = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input.clone())
         .analyse_chunked(source, chunks, profile.name);
     assert_eq!(
@@ -154,7 +154,7 @@ fn original_path_producer_full_chunked_and_restored_batches_keep_actual_input() 
     assert_eq!(snapshots[0].result.path_constant_assignments.len(), 1);
     assert_eq!(snapshots[1].result.path_constant_assignments.len(), 2);
     assert_eq!(chunked.path_constant_assignments.len(), 3);
-    let constants = tcl_compiler::auto_path_eval::fold_constant_assignments(
+    let constants = tcl_diagnostics::auto_path_eval::fold_constant_assignments(
         &chunked.path_constant_assignments,
         None,
     );
@@ -166,10 +166,10 @@ fn original_path_producer_full_chunked_and_restored_batches_keep_actual_input() 
     let changed = source.replace("/leaf", "/next");
     let commands =
         tcl_source::segment::segment_commands_with_offset_and_config(&changed, 0, config);
-    let mut restored = tcl_compiler::analyser::Analyser::new();
+    let mut restored = tcl_diagnostics::analyser::Analyser::new();
     restored.restore(snapshots.remove(1));
     let resumed = restored.analyse_commands(&changed, &commands[2..], profile.name, true);
-    let fresh = tcl_compiler::analyser::Analyser::new()
+    let fresh = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(&changed, profile.name);
     assert_eq!(
@@ -177,7 +177,7 @@ fn original_path_producer_full_chunked_and_restored_batches_keep_actual_input() 
         fresh.path_constant_assignments
     );
     assert_eq!(resumed.path_constant_assignments.len(), 3);
-    let constants = tcl_compiler::auto_path_eval::fold_constant_assignments(
+    let constants = tcl_diagnostics::auto_path_eval::fold_constant_assignments(
         &resumed.path_constant_assignments,
         None,
     );
@@ -195,7 +195,7 @@ fn original_path_producer_keeps_explicit_source_seed_and_declines_replaced_sette
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = LexerConfig::for_profile(Some(profile));
     let source = "variable dir /ROOT; set dir /NEXT";
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(retained_input(profile, config))
         .analyse_with_source_namespace(source, profile.name, "::N");
     let inventory = &analysis.path_constant_assignments;

@@ -28,9 +28,9 @@ use tcl_lexer::SourceImage; // p07-parent-use
 // p07-parent-use
 use tcl_registry::ArgRole; // p07-parent-use
 // p07-parent-use
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::registry_invocation::source_structure::source_registry_words;
-use tcl_compiler::registry_invocation::*;
+use tcl_binding::registry_invocation::source_structure::source_registry_words;
+use tcl_binding::registry_invocation::*;
+use tcl_diagnostics::analyser::state::Analyser;
 
 fn assert_complete_original_member_words(
     parent: &OriginalSourceScriptBody,
@@ -116,7 +116,7 @@ fn original_class_factory_body_and_member_joins_retain_the_complete_source_input
                 panic!("{dialect}: root factory source selection; prefix={prefix:?}")
             });
             assert!(words.matches_source(&image, config));
-            assert!(words.matches_registry(context.commands()));
+            assert!(words.matches_registry(context.commands().facts()));
             assert_eq!(words.context(), Some(context.context()));
             assert_eq!(words.arguments().len(), 3);
             assert!(

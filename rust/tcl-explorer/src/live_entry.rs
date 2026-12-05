@@ -27,8 +27,8 @@
 //! The top level keeps its static disassembly, and so does a body the
 //! interpreter cannot compile.
 
+use tcl_binding::command_binding::ir::Module;
 use tcl_codegen::codegen::ModuleAsm;
-use tcl_compiler::ir::Module;
 
 /// Replace the procedure bodies of `module`, compiled statically from `ir`,
 /// with the bytecode a fresh interpreter for `ir`'s Tcl release compiles for
@@ -81,7 +81,7 @@ fn live_interpreter(dialect: &'static tcl_dialect::DialectProfile) -> Option<tcl
     )?;
     vm.set_dialect_profile(profile);
     vm.set_compiler(Box::new(
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile),
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile),
     ));
     Some(vm)
 }

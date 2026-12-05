@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/native_result.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/native_result.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceAnalysisOptions;
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceCommandBindings;
 //
 //
 //
@@ -30,12 +30,12 @@ fn analyse(source: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::default(),
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
                 tcl_dialect::TclVersion::V8_6,
             )),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..SourceAnalysisOptions::default()
         },
     )
@@ -96,12 +96,11 @@ fn original_root_entry_retains_selected_frame_and_withdraws_after_unknown_observ
         SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-            &registry,
+            registry.facts(),
             SourceAnalysisOptions {
                 native_entry: Some(&entry),
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-                native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(
-                ),
+                native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
                 ..Default::default()
             },
         )
@@ -130,14 +129,14 @@ fn original_set_read_completion_requires_a_current_defined_quiet_receiver() {
             SourceCommandBindings::analyse_with_options(
                 source,
                 tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-                &registry,
+                registry.facts(),
                 SourceAnalysisOptions {
                     native_entry: Some(&entry),
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         profile,
                     )),
                     native_compilation:
-                        tcl_compiler::environment_ingress::authoring_native_compilation(),
+                        tcl_model::environment_ingress::authoring_native_compilation(),
                     ..SourceAnalysisOptions::default()
                 },
             )
@@ -153,7 +152,7 @@ fn original_set_read_completion_requires_a_current_defined_quiet_receiver() {
         )
         .pop()
         .unwrap();
-        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             &segment,
@@ -178,7 +177,7 @@ fn original_set_read_completion_requires_a_current_defined_quiet_receiver() {
             )
             .pop()
             .unwrap();
-            let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+            let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
                 &tcl_lexer::SourceMap::new(source),
                 tcl_lexer::LexerConfig::from_grammar(profile.grammar),
                 &segment,

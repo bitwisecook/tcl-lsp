@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/authored_source_bodies.rs`'s `tests` module (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/authored_source_bodies.rs`'s `tests` module (item 264a, package P08).
 
 #![allow(unused_imports)]
 pub(crate) use super::*;
@@ -25,17 +25,23 @@ pub(crate) use super::{
 };
 
 mod tests {
+    use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
     #[test]
     fn original_authored_reporting_labels_preserve_distinct_unpublished_body_ids() {
         crate::install_surfaces();
         let registry = tcl_registry::CommandRegistry::build_default();
-        let module = tcl_compiler::lowering::lower_to_ir(
+        let module = tcl_lowering::lowering::lower_to_ir(
             "proc ::p {} {return FIRST}; proc ::p {} {return SECOND}",
-            &registry,
+            registry.facts(),
         );
         assert!(module.procedures.is_empty());
-        assert!(module.original_native_declaration_body_units.is_empty());
+        assert!(
+            module
+                .facts
+                .original_native_declaration_body_units
+                .is_empty()
+        );
         let bodies = module
             .original_source_procedure_bodies()
             .collect::<Vec<_>>();
@@ -45,16 +51,16 @@ mod tests {
             assert!(module.procedure_ids.owns(*id));
             assert_eq!(procedure.qualified_name, "::p");
             assert_eq!(
-                module.original_procedure_report_label(*id, &registry),
+                module.original_procedure_report_label(*id, registry.facts()),
                 Some("::p")
             );
             assert!(procedure.publication.is_none());
             assert_eq!(
                 procedure.body_kind,
-                tcl_compiler::ir::ProcedureBodyKind::OriginalDeclaration
+                tcl_binding::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
             );
             assert!(procedure.body.executed_source.is_none());
-            assert!(procedure.body.native_compilation_admission.is_none());
+            assert!(procedure.body.facts.native_compilation_admission.is_none());
         }
     }
 }

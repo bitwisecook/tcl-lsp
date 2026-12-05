@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/semantic_analysis/source_metadata.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/semantic_analysis/source_metadata.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::analyser::ResolvedAnalysisInput;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compilation_unit::UnitBuildOptions;
-use tcl_compiler::dispatch_proof::DispatchEntryAssumption;
-use tcl_compiler::registry_invocation::InvocationMetadataContext;
-use tcl_compiler::semantic_analysis::SemanticAnalysisBundle;
+use tcl_analysis::dispatch_proof::DispatchEntryAssumption;
+use tcl_analysis::semantic_analysis::SemanticAnalysisBundle;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
+use tcl_model::input::ResolvedAnalysisInput;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::UnitBuildOptions;
 
 #[test]
 fn conditional_source_metadata_keeps_input_and_refuses_changed_original_carriers() {
@@ -39,7 +39,7 @@ fn conditional_source_metadata_keeps_input_and_refuses_changed_original_carriers
     let unit = CompilationUnit::build_with_analysis_input(
         "puts VALUE",
         UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -67,7 +67,7 @@ fn conditional_source_metadata_keeps_input_and_refuses_changed_original_carriers
             .any(|invocation| {
                 matches!(
                     invocation.resolution,
-                    tcl_compiler::executable_ir::InvocationResolution::Resolved(_)
+                    tcl_analysis::executable_ir::InvocationResolution::Resolved(_)
                 )
             })
     );
@@ -75,11 +75,15 @@ fn conditional_source_metadata_keeps_input_and_refuses_changed_original_carriers
     let mut changed = unit.ir_module.top_level.clone();
     changed.statements[0].tokens_mut().unwrap().argv_texts[0] = "set".to_owned();
     let mut missing = unit.ir_module.top_level.clone();
-    missing.statements[0].tokens_mut().unwrap().source_binding = None;
+    missing.statements[0]
+        .tokens_mut()
+        .unwrap()
+        .facts
+        .source_binding = None;
     for body in [changed, missing] {
         let refused = SemanticAnalysisBundle::build_for_interactive_analysis_with_metadata_context(
-            registry,
-            InvocationMetadataContext::for_analysis_input(registry, &input),
+            registry.facts(),
+            InvocationMetadataContext::for_analysis_input(registry.facts(), &input),
             &body,
             DispatchEntryAssumption::UnknownWorld,
         );
@@ -92,7 +96,7 @@ fn conditional_source_metadata_keeps_input_and_refuses_changed_original_carriers
         );
     }
     let absent = SemanticAnalysisBundle::build_for_interactive_analysis_with_metadata_context(
-        registry,
+        registry.facts(),
         None,
         &unit.ir_module.top_level,
         DispatchEntryAssumption::UnknownWorld,

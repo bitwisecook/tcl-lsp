@@ -16,6 +16,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/math_function_binding` (item 264a).
+//! Moved from `tcl-unit/src/math_function_binding` (item 264a).
 
 mod tests;

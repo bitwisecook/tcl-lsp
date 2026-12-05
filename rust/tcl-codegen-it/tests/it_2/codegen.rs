@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Tests for the `tcl-compiler` code generator.
+//! Tests for the `tcl-unit` code generator.
 //!
 //! Coverage:
 //!   * bytecode-assembly backend basics
@@ -32,7 +32,7 @@
 //! X for input Y) and the codegen folds it at compile time, the folded
 //! literal is checked against C-Tcl (`scripts/dev/tclsh_check.sh`, 8.6 + 9.0)
 //! and cited with `// tclsh:`. The Rust VM (`tcl-vm`) is NOT a dependency of
-//! `tcl-compiler` (and adding one would edit Cargo.toml, out of scope here), so
+//! `tcl-unit` (and adding one would edit Cargo.toml, out of scope here), so
 //! an end-to-end VM value check is unavailable from this crate; the folded
 //! literal is the observable runtime result and is the value pinned to tclsh.
 //! Everything else is a structural / bytecode-shape assertion — compiler
@@ -60,16 +60,16 @@ use body_identity::{fixture_id, fixture_id_if_present};
 
 use std::collections::HashMap;
 
+use tcl_binding::command_binding::cfg::{CfgModule, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::{Module as IrModule, Statement};
 use tcl_codegen::codegen::format::{esc, format_function_asm, format_module_asm};
 use tcl_codegen::codegen::{
     FunctionAsm, LiteralTable, LocalVarTable, Op, Operand, codegen_function, codegen_module,
 };
-use tcl_compiler::cfg::{CfgModule, Function as CfgFunction, Terminator};
-use tcl_compiler::cfg_builder::{build_cfg, build_cfg_codegen};
-use tcl_compiler::expr_ast::{BinOp, ExprNode, UnaryOp};
-use tcl_compiler::ir::{Module as IrModule, Statement};
-use tcl_compiler::lowering::lower_to_ir;
+use tcl_expr::ast::{BinOp, ExprNode, UnaryOp};
 use tcl_lexer::Span;
+use tcl_lowering::cfg_builder::{build_cfg, build_cfg_codegen};
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 
 mod bytecoded_commands;
@@ -98,9 +98,9 @@ fn sp() -> Span {
 /// Lower `source` → IR → CFG (codegen flavour, defer top-level) → `ModuleAsm`.
 fn asm_for(source: &str) -> tcl_codegen::codegen::ModuleAsm {
     let reg = registry();
-    let ir = lower_to_ir(source, &reg);
+    let ir = lower_to_ir(source, reg.facts());
     let cfg = build_cfg_codegen(&ir, true);
-    codegen_module(&cfg, &ir, &reg).expect("original source namespace")
+    codegen_module(&cfg, &ir, reg.facts()).expect("original source namespace")
 }
 
 /// The release these fixtures compile under.
@@ -156,7 +156,7 @@ fn has_cond_jump(ops: &[Op]) -> bool {
 
 /// IR-only lowering helper.
 fn ir_for(source: &str) -> IrModule {
-    lower_to_ir(source, &registry())
+    lower_to_ir(source, registry().facts())
 }
 
 /// Build a top-level `CfgFunction` whose single entry block holds `statements`
@@ -204,7 +204,7 @@ fn emit_binop(op: BinOp) -> Vec<Op> {
         expr_base: None,
         fallback_value: "[expr {$a + $b}]".into(),
     }]);
-    opcodes(&codegen_function(&cfg, &[], false, &registry()))
+    opcodes(&codegen_function(&cfg, &[], false, registry().facts()))
 }
 
 /// Emit `r = (<unaryop> a)` through a hand-built CFG.
@@ -227,7 +227,7 @@ fn emit_unaryop(op: UnaryOp) -> Vec<Op> {
         expr_base: None,
         fallback_value: "[expr {-$a}]".into(),
     }]);
-    opcodes(&codegen_function(&cfg, &[], false, &registry()))
+    opcodes(&codegen_function(&cfg, &[], false, registry().facts()))
 }
 
 // Dict commands

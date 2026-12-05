@@ -109,30 +109,24 @@ fn a_return_inside_a_statement_kept_whole_stops_the_fold() {
     }
 }
 
-/// A loop over a qualified variable is a statement the flow graph keeps
-/// whole too, as a call holding its body word, and a `return` that body runs
-/// leaves the procedure from it. The reading asked only the statement
-/// variants a `return` could sit in, so both O103 paths folded `[p]`, `[q 5]`
-/// and `[r]` to `2`, `2` and `4`, where tclsh prints 1, 5 and 3 (#2393's
-/// rule missed the call). No call folds, and each program prints what tclsh
-/// 8.4 to 9.1 print, before and after `tcl opt`, the `lmap` one from 8.6.
+/// A qualified loop binder writes outer state before its body can return.
 #[test]
-fn a_return_inside_a_call_holding_a_body_stops_the_fold() {
+fn a_qualified_loop_write_before_a_return_stops_the_fold() {
     crate::install_surfaces();
     let programs = [
         (
-            "proc p {} {foreach ::x {1} {return 1}; return 2}\nputs [p]\n",
-            "1\n",
+            "proc p {} {foreach ::x {1} {return 1}; return 2}\nputs [p]\nputs $::x\n",
+            "1\n1\n",
             "8.4",
         ),
         (
-            "proc q {a} {foreach ::y [list $a] {return $a}; return 2}\nputs [q 5]\n",
-            "5\n",
+            "proc q {a} {foreach ::y [list $a] {return $a}; return 2}\nputs [q 5]\nputs $::y\n",
+            "5\n5\n",
             "8.4",
         ),
         (
-            "proc r {} {lmap ::z {1} {return 3}; return 4}\nputs [r]\n",
-            "3\n",
+            "proc r {} {lmap ::z {1} {return 3}; return 4}\nputs [r]\nputs $::z\n",
+            "3\n1\n",
             "8.6",
         ),
     ];
@@ -182,7 +176,7 @@ fn o103_summary_path_folds_a_computed_return() {
         let mut unit = summarised_unit(source, dialect);
         let p_id = fixture_id(&unit.ir_module.procedures, "::p");
         unit.procedures.remove(&p_id);
-        let folds = optimise_unit(&unit, registry, Some(profile));
+        let folds = optimise_unit(&unit, registry.facts(), Some(profile));
         assert!(
             folds.iter().any(|fold| fold.code == DiagCode::O103
                 && !fold.hint_only
@@ -801,7 +795,7 @@ const RESET: &str = "proc reset {name} {upvar 1 $name v; unset v}\n";
 /// Whether the analyser reports W210 for `name` in `source` under `dialect`.
 fn reads_before_set(source: &str, dialect: &str, name: &str) -> bool {
     let named = format!("'{name}'");
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .analyse(source, dialect)
         .diagnostics
         .iter()

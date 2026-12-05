@@ -19,7 +19,7 @@
 //! What the scan records for a call, opaque callers included, and how the evidence merges, slices and converges.
 
 use super::*;
-use tcl_compiler::interprocedural::command_prefix_head;
+use tcl_unit::interprocedural::command_prefix_head;
 
 /// Merging is monotone: extra evidence widens the value set and the
 /// observed argument counts, so a second file can retract a fold but
@@ -31,7 +31,7 @@ fn merging_only_ever_widens() {
     let src = "proc helper {mode} { return $mode }\n";
     let mut a = scan_source_call_sites(
         &format!("{src}helper prod\n"),
-        &reg,
+        reg.facts(),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &known(&["::helper"]),
@@ -43,7 +43,7 @@ fn merging_only_ever_widens() {
     );
     let b = scan_source_call_sites(
         &format!("{src}helper dev\n"),
-        &reg,
+        reg.facts(),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &known(&["::helper"]),
@@ -59,7 +59,7 @@ fn known_external_name_does_not_prove_a_runtime_procedure_binding() {
     let reg = registry();
     let evidence = scan_source_call_sites(
         "helper prod\nhelper prod\n",
-        &reg,
+        reg.facts(),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &known(&["::helper"]),
@@ -81,7 +81,7 @@ fn a_command_prefix_callback_is_recorded_as_an_opaque_caller() {
     let reg = registry();
     let evidence = scan_source_call_sites(
         "proc helper {mode} {return $mode}\nhelper prod\nafter 0 helper\n",
-        &reg,
+        reg.facts(),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &known(&["::helper"]),
@@ -104,7 +104,7 @@ fn a_rebinding_call_is_recorded_as_an_opaque_caller() {
     ] {
         let evidence = scan_source_call_sites(
             src,
-            &reg,
+            reg.facts(),
             None,
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             &known(&["::helper"]),
@@ -123,7 +123,7 @@ fn slice_for_keeps_only_the_named_callees() {
     let reg = registry();
     let evidence = scan_source_call_sites(
         "proc a {value} {}\nproc b {value} {}\na 1\nb 2\n",
-        &reg,
+        reg.facts(),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &known(&["::a", "::b"]),
@@ -271,19 +271,19 @@ fn command_prefix_head_treats_literal_brackets_as_list_data() {
     crate::install_surfaces();
     let reg = registry();
     assert_eq!(
-        command_prefix_head(&reg, "cmp -nocase").as_deref(),
+        command_prefix_head(reg.facts(), "cmp -nocase").as_deref(),
         Some("cmp")
     );
     assert_eq!(
-        command_prefix_head(&reg, "[list cmp $x]").as_deref(),
+        command_prefix_head(reg.facts(), "[list cmp $x]").as_deref(),
         Some("[list")
     );
     assert_eq!(
-        command_prefix_head(&reg, "[pickCallback]").as_deref(),
+        command_prefix_head(reg.facts(), "[pickCallback]").as_deref(),
         Some("[pickCallback]")
     );
     assert_eq!(
-        command_prefix_head(&reg, "{cmp name} tail").as_deref(),
+        command_prefix_head(reg.facts(), "{cmp name} tail").as_deref(),
         Some("cmp name")
     );
 }

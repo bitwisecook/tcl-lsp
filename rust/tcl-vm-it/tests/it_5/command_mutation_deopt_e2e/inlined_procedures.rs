@@ -28,7 +28,13 @@ impl InliningCompilerSvc {
     fn compile_script_with_ir(
         target: ScriptCompileTarget<'_>,
         profile: &'static DialectProfile,
-    ) -> Result<(tcl_bytecode::ModuleAsm, tcl_compiler::ir::Module), CompileError> {
+    ) -> Result<
+        (
+            tcl_bytecode::ModuleAsm,
+            tcl_binding::command_binding::ir::Module,
+        ),
+        CompileError,
+    > {
         // The document a fresh interpreter of `profile` runs, as the service
         // lowers one: a module lowered with no entry has no source purpose,
         // and the inliner proves nothing about it.
@@ -36,14 +42,14 @@ impl InliningCompilerSvc {
             .default_context_registry();
         let registry = context.commands();
         let config = LexerConfig::from_grammar(profile.grammar);
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             std::sync::Arc::clone(&context),
             config,
         );
-        let entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_supplied_source(
-            registry,
+        let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
+            registry.facts(),
             &input,
             config,
             Some(profile),
@@ -52,22 +58,22 @@ impl InliningCompilerSvc {
         options.compilation_scope = tcl_runtime_api::SourceCompilationScope::WholeModule;
         options.native_compilation.mode =
             tcl_native_model::native_compilation::NativeCompilationMode::BytecodeObject;
-        let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry, config)
+        let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(registry.facts(), config)
             .with_dialect(Some(profile))
             .for_bytecode_backend()
             .with_resolved_analysis_input(input.clone());
         lowerer.set_source_analysis_options(options);
         lowerer.lower_script_target(target.source, target.namespace);
         let ir = lowerer.finish_module(target.source);
-        let ir = inline_module(ir, registry);
+        let ir = inline_module(ir, registry.facts());
         let cfg = build_cfg_codegen(&ir, false);
-        let module = codegen_module(&cfg, &ir, registry)?;
+        let module = codegen_module(&cfg, &ir, registry.facts())?;
         Ok((module, ir))
     }
 }
 
 fn compiled_body_at_declaration<'a>(
-    ir: &tcl_compiler::ir::Module,
+    ir: &tcl_binding::command_binding::ir::Module,
     module: &'a tcl_bytecode::ModuleAsm,
     declaration: usize,
     report_name: &str,
@@ -101,9 +107,9 @@ impl CompileService for InliningCompilerSvc {
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
         let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
         let config = LexerConfig::from_grammar(profile.grammar);
-        let ir = tcl_compiler::lowering::lower_script_bytes_module_for_bytecode_with_options(
+        let ir = tcl_lowering::lowering::lower_script_bytes_module_for_bytecode_with_options(
             target,
-            registry,
+            registry.facts(),
             config,
             Some(profile),
             false,
@@ -117,9 +123,9 @@ impl CompileService for InliningCompilerSvc {
                 "original native word unavailable: {error:?}"
             )),
         })?;
-        let ir = inline_module(ir, registry);
+        let ir = inline_module(ir, registry.facts());
         let cfg = build_cfg_codegen(&ir, false);
-        Ok(codegen_module(&cfg, &ir, registry).expect("original source namespace"))
+        Ok(codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace"))
     }
     fn compile_substitution_with_entry(
         &self,
@@ -139,9 +145,9 @@ impl CompileService for InliningCompilerSvc {
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
         let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
         let config = LexerConfig::from_grammar(profile.grammar);
-        let ir = tcl_compiler::lowering::lower_script_bytes_module_for_bytecode_with_options(
+        let ir = tcl_lowering::lowering::lower_script_bytes_module_for_bytecode_with_options(
             target,
-            registry,
+            registry.facts(),
             config,
             Some(profile),
             false,
@@ -158,9 +164,9 @@ impl CompileService for InliningCompilerSvc {
                 "original native word unavailable: {error:?}"
             )),
         })?;
-        let ir = inline_module(ir, registry);
+        let ir = inline_module(ir, registry.facts());
         let cfg = build_cfg_codegen(&ir, false);
-        Ok(codegen_module(&cfg, &ir, registry).expect("original source namespace"))
+        Ok(codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace"))
     }
     fn compile_plain_script_bytes_for_profile(
         &self,
@@ -224,10 +230,10 @@ impl CompileService for InliningCompilerSvc {
     ) -> Result<Self::Module, tcl_vm::CompileError> {
         let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
         let config = LexerConfig::from_grammar(profile.grammar);
-        let ir = tcl_compiler::lowering::lower_script_module_for_bytecode_with_options(
+        let ir = tcl_lowering::lowering::lower_script_module_for_bytecode_with_options(
             target.source,
             target.namespace,
-            registry,
+            registry.facts(),
             config,
             Some(profile),
             false,
@@ -236,9 +242,9 @@ impl CompileService for InliningCompilerSvc {
                 Some(profile),
             )),
         );
-        let ir = inline_module(ir, registry);
+        let ir = inline_module(ir, registry.facts());
         let cfg = build_cfg_codegen(&ir, false);
-        Ok(codegen_module(&cfg, &ir, registry).expect("original source namespace"))
+        Ok(codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace"))
     }
 
     fn compile_procedure_with_entry(
@@ -286,9 +292,9 @@ impl CompileService for InliningCompilerSvc {
     ) -> Result<Self::Module, CompileError> {
         let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
         let config = LexerConfig::from_grammar(profile.grammar);
-        let ir = lower_to_ir_traced_with_dialect(src, registry, config, Some(profile));
+        let ir = lower_to_ir_traced_with_dialect(src, registry.facts(), config, Some(profile));
         let cfg = build_cfg_codegen(&ir, false);
-        Ok(codegen_module(&cfg, &ir, registry).expect("original source namespace"))
+        Ok(codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace"))
     }
 
     fn compile_plain_script_for_profile(

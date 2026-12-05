@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/signature_scan/mod.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/signature_scan/mod.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::signature_scan::scope::SignatureSourceLookup;
-use tcl_compiler::signature_scan::scope::SignatureSourceNameInput;
-use tcl_compiler::signature_scan::*;
+use tcl_binding::signature_scan::scope::SignatureSourceLookup;
+use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
+use tcl_binding::signature_scan::*;
 use tcl_registry::CommandRegistry;
 
 #[test]
@@ -33,7 +33,7 @@ p\uD800
 p\uD801";
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let mut result = extract_signatures(source, &registry);
+    let mut result = extract_signatures(source, registry.facts());
     assert_eq!(result.procedure_declarations.len(), 2);
     let first = result.procedure_declarations[0]
         .source_name
@@ -74,7 +74,7 @@ fn escaped_namespace_and_name_keep_complete_native_producers() {
     let source = r"namespace eval N\u0000tail {proc p\u0069ck {} {return BODY}; pick}";
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let result = extract_signatures(source, &registry);
+    let result = extract_signatures(source, registry.facts());
     assert_eq!(result.procedure_declarations.len(), 1);
     let declaration = &result.procedure_declarations[0];
     let name = declaration.source_name.as_ref().unwrap();
@@ -108,7 +108,7 @@ fn dynamic_and_expanded_heads_do_not_borrow_literal_word_identity() {
     let source = "$head\n{*}{p a}";
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let result = extract_signatures(source, &registry);
+    let result = extract_signatures(source, registry.facts());
     assert!(
         result
             .command_invocations

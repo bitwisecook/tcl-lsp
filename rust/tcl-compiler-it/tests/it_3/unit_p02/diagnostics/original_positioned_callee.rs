@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/original_positioned_callee.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/original_positioned_callee.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 //! Positioned body availability never comes from reporting-name populations.

@@ -19,13 +19,14 @@
 //! The `initialize`, `initialized` and `shutdown` request handlers.
 
 use crate::{
-    Backend, FoldingRangeRefreshRequest, InitializeParams, InitializeResult, InitializedParams,
-    MessageType, ReloadTrigger, ServerInfo, WorkspaceStartupGuard, bounded_client_request,
-    build_server_capabilities, client_lacks_utf16_support, client_supports_conditional_rename,
-    client_supports_message_action_items, client_supports_pull_diagnostics,
-    client_supports_relative_watch_patterns, client_supports_show_document, jsonrpc,
-    negotiate_position_encoding,
+    Backend, InitializeParams, InitializeResult, InitializedParams, MessageType, ReloadTrigger,
+    ServerInfo, build_server_capabilities, client_lacks_utf16_support,
+    client_supports_conditional_rename, client_supports_message_action_items,
+    client_supports_pull_diagnostics, client_supports_relative_watch_patterns,
+    client_supports_show_document, jsonrpc, negotiate_position_encoding,
 };
+
+use tcl_lsp_session::client_sink::{Refresh, bounded_client_request};
 
 impl Backend {
     pub(crate) async fn serve_initialize(
@@ -55,7 +56,7 @@ impl Backend {
             client_supports_conditional_rename(&params),
             std::sync::atomic::Ordering::Relaxed,
         );
-        self.environment_notice.set_client_capabilities(
+        self.session.environment_notice.set_client_capabilities(
             client_supports_message_action_items(&params),
             client_supports_show_document(&params),
         );
@@ -67,11 +68,13 @@ impl Backend {
             // every conformant client supports) — but warn so a genuine
             // UTF-8/UTF-32-only client's mis-mapped non-ASCII ranges are
             // diagnosable instead of silent.
-            self.client
+            self.session
+                .client
                 .log_message(
                     MessageType::WARNING,
                     "client advertised position encodings without UTF-16; this server \
-                     emits UTF-16 columns and will use UTF-16 regardless",
+                     emits UTF-16 columns and will use UTF-16 regardless"
+                        .to_owned(),
                 )
                 .await;
         }
@@ -89,12 +92,16 @@ impl Backend {
     }
 
     pub(crate) async fn serve_initialized(&self, _: InitializedParams) {
-        let _startup_guard = WorkspaceStartupGuard(&self.workspace_scan_ready);
-        self.client
-            .log_message(MessageType::INFO, "tcl-lsp-server initialised")
+        let _startup_guard = self.session.workspace.workspace_scan_ready.startup_guard();
+        self.session
+            .client
+            .log_message(MessageType::INFO, "tcl-lsp-server initialised".to_owned())
             .await;
-        if let Some(warning) = self.environment_notice.take_load_warning() {
-            self.client.log_message(MessageType::WARNING, warning).await;
+        if let Some(warning) = self.session.environment_notice.take_load_warning() {
+            self.session
+                .client
+                .log_message(MessageType::WARNING, warning)
+                .await;
         }
         // Pull the resolved `tclLsp` config once the client is ready so
         // feature toggles / optimiser switch / analyser knobs are in effect
@@ -102,7 +109,8 @@ impl Backend {
         match self.pull_and_apply_config().await {
             Ok(value) => value,
             Err(error) => {
-                self.client
+                self.session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;
@@ -122,7 +130,8 @@ impl Backend {
         match self.reload_spec_packs(ReloadTrigger::Startup).await {
             Ok(value) => value,
             Err(error) => {
-                self.client
+                self.session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;
@@ -137,7 +146,8 @@ impl Backend {
         match self.scan_workspace_folders().await {
             Ok(value) => value,
             Err(error) => {
-                self.client
+                self.session
+                    .client
                     .log_message(MessageType::WARNING, error.to_string())
                     .await;
                 return;
@@ -171,12 +181,11 @@ impl Backend {
         // genuinely live.  Best-effort and idempotent, exactly as in
         // `did_change_configuration`: a client without refresh support
         // rejects the request, which is harmless.
-        let _ = bounded_client_request(self.client.send_request::<FoldingRangeRefreshRequest>(()))
-            .await;
+        let _ = bounded_client_request(self.session.client.refresh(Refresh::FoldingRanges)).await;
     }
 
     pub(crate) async fn serve_shutdown(&self) -> jsonrpc::Result<()> {
-        self.workspace_scan_ready.shutdown.raise();
+        self.session.workspace.workspace_scan_ready.shutdown();
         let retired = self.studio_sources.lock().await.close();
         if retired {
             self.reload_spec_packs(ReloadTrigger::StudioSource).await?;

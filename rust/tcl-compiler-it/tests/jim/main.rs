@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `tcl-compiler`'s tests that analyse Jim documents, which need Jim's
+//! `tcl-unit`'s tests that analyse Jim documents, which need Jim's
 //! compiled-in surface. Each test installs `tcl-spectcl`'s surface list
 //! itself, so this harness installs nothing at start-up. Each module keeps
-//! the path it had in `tcl-compiler`, so a test's name is unchanged.
+//! the path it had in `tcl-unit`, so a test's name is unchanged.
 
 mod analyser;
 mod command_binding;

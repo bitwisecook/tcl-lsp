@@ -164,7 +164,7 @@ pub struct InputArgs {
         value_name = "ENCODING",
         default_value = "auto",
         value_parser = clap::builder::PossibleValuesParser::new(
-            tcl_registry::value_transfer::ScriptEncoding::NAMES
+            tcl_cmd_core::encoding::ScriptEncoding::NAMES
         )
     )]
     pub source_encoding: String,
@@ -181,9 +181,8 @@ pub struct InputArgs {
 impl InputArgs {
     /// The declared script encoding (`--source-encoding`).
     #[must_use]
-    pub fn script_encoding(&self) -> tcl_registry::value_transfer::ScriptEncoding {
-        tcl_registry::value_transfer::ScriptEncoding::parse(&self.source_encoding)
-            .unwrap_or_default()
+    pub fn script_encoding(&self) -> tcl_cmd_core::encoding::ScriptEncoding {
+        tcl_cmd_core::encoding::ScriptEncoding::parse(&self.source_encoding).unwrap_or_default()
     }
 
     /// Read every input file and inline source under the declared encoding.
@@ -228,9 +227,9 @@ pub struct ColourArgs {
 ///
 /// Deliberately **not** spelled `--optimise`: that flag already exists on
 /// `tcl dis` and means the *source-rewrite* optimiser
-/// (`tcl_compiler::optimiser`), which is a different thing from the
+/// (`tcl_optimiser`), which is a different thing from the
 /// target-neutral semantic passes
-/// (`tcl_compiler::semantic_optimisation`) this selects.
+/// (`tcl_model::semantic_optimisation`) this selects.
 #[derive(Debug, Args)]
 pub struct CodegenPassArgs {
     /// Codegen optimisation passes to enable, comma-separated.

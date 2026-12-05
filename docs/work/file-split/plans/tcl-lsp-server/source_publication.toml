@@ -1,5 +1,6 @@
-# Second level of `lib.toml`. The facade keeps the lock-bundle structs, `LiveSourceContents`,
-# the published-path types and `DiskRemovalPolicy`: several parts build or destructure them.
+# Second level of `lib.toml`. The facade keeps the host lock bundles, the published-path
+# types and `DiskRemovalPolicy`. The source write sets and mutations live in
+# tcl-lsp-documents: `disk_publication` and `live_source_publication`.
 file = "rust/tcl-lsp-server/src/source_publication.rs"
 
 [[module]]
@@ -21,19 +22,19 @@ items = [
 [[module]]
 name = "dependency_waits"
 doc = "Fair waits on the dependency that defeated an optimistic bundle."
+# Publication currency and queue cancellation are owned by `tcl-lsp-session`'s `live_publication`.
 items = [
     "enum:LivePublicationWait..impl:LivePublicationWait",
     "impl:Backend::invalidate_live_publication..impl:Backend::refresh_live_publication_generation",
-    "impl:Backend::pause_open_publication..impl:Backend::join_live_publication_queue",
+    "impl:Backend::pause_open_publication..impl:Backend::restart_disk_publication",
 ]
 
 [[module]]
 name = "disk_files"
-doc = "Publication of disk-backed analyses to the query database and the workspace index."
+doc = "Scheduling, classification and lock custody for disk source publication."
 items = [
     "enum:DiskPublicationOutcome..struct:AdmittedDiskBatch",
-    "impl:Backend::publish_disk_results..impl:Backend::apply_disk_publication",
-    "impl:Backend::sync_disk_index..impl:Backend::changed_disk_uris",
+    "impl:Backend::publish_scanned_disk_results..impl:Backend::changed_disk_uris",
     "struct:DiskPublicationSelection",
     "impl:Backend::check_disk_removal_admissions..impl:Backend::unavailable_disk_publication",
 ]
@@ -49,7 +50,8 @@ items = [
 
 [[module]]
 name = "live_buffers"
-doc = "Publication of an editor buffer: its source, a dialect change and its close."
+doc = "Publication scheduling and readiness for edits, dialect changes, opens and closes."
+# The source adapter forwards the held guards and callback and converts the path error.
 items = [
     "impl:Backend::commit_open_document..impl:Backend::commit_closed_live_state",
     "impl:Backend::set_live_db_source_locked",

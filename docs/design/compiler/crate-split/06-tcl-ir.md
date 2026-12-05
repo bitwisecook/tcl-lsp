@@ -8,6 +8,11 @@ extends). [Step 7](07-binding-fixpoint.md) (items 278, 250 and 279) builds on it
 types sit below binding, binding's remaining edges into lowering, SSA and
 analysis are the whole of item 278's inventory.
 
+**State, 3 December 2026: built.** `rust/tcl-ir` holds the IR and CFG data
+types and their rebasing, generic over `Facts`; binding's records, aliases and
+extension traits are in `tcl_binding::command_binding::{ir, cfg, ir_facts}` (in `tcl-compiler` until step 8 moved it).
+See *As built* below.
+
 ## Problem
 
 The IR and CFG data types are 7.2k lines in `ir/` (1.1k of them in
@@ -271,6 +276,49 @@ Production files naming `tcl_compiler::ir` or `cfg` today:
   behaviour; the bounds above require it.
 - **`bpf-tcl-ir` gains nothing yet.** It reads binding's facts and names
   lowering and `world_state_ssa`, so its cone stays large until steps 9–11.
+
+## As built
+
+### 252 (3 December 2026)
+
+`rust/tcl-ir` holds `ir/` and `cfg.rs` as they were, generic over
+`F: Facts`, and the IR and CFG half of `lattice_rebase.rs` as `tcl_ir::rebase`.
+`Facts: tcl_model::receipts::Receipts` has six slots, not three: `Invocation`
+(the design's `Command`, renamed because `Receipts` already has a `Command`),
+`Script` (the math, preparation, failure and admission records sit on every
+script, not only on a function), `Function`, `Module`, `Method` and
+`VariableContext` (the `ResolveContext` that binding sites and iRules event
+bodies carry), with `Rebase` on the per-invocation slot. Eight hook functions
+answer the reads the generic code makes of binding's records: the evaluated
+command word, the evaluated body's scripts (shared and mutable), whether an
+invocation's source is derived, the invocation and module lexer
+configurations, the module's invocation dialect, and whether a module retains
+an original body. Its dependencies are `tcl-model`, `tcl-source`,
+`tcl-names`, the foundation owners, `tcl-native-model`, `tcl-runtime-api` and
+the registry core; `cargo tree -p tcl-ir` shows no `tcl-compiler`.
+
+Binding's side is `tcl_compiler::command_binding::{ir, cfg, ir_facts}`: `ir`
+and `cfg` alias each generic type at `BindingReceipts` and re-export the rest,
+and `ir_facts` holds `InvocationBinding`, `ScriptFacts`, `FunctionFacts`,
+`ModuleFacts` and `MethodFacts`, the `Facts` implementation, and the
+extension traits that carry the methods which read them (`CommandTokensBinding`,
+`ModuleBinding` and three smaller ones). The other inherent `impl`s on IR
+types in the compiler became traits too, because a crate cannot add inherent
+methods to another crate's type. Three accessors keep the common reads short
+(`source_binding()`, `nested_bindings()`, `source_entry()`). `crate::ir`,
+`crate::cfg`, the root re-export and `tcl_compiler::rebase_script` are deleted,
+and `retired_api_gate` rejects the old paths. `tcl-codegen`, `bpf-tcl-ir` and
+`tcl-compiler-it` name `tcl-ir` directly for `tcl_ir::rebase`.
+
+The inline tests of the moved files (61) stayed in the compiler beside the
+aliases, with only their paths rewritten; rewriting the 24 registry-free ones
+in `tcl-ir` against a local `Facts` is item 565. The owner-resolution route
+validator now follows a binding alias through its facts slot, through a pure
+field-projection accessor, and through an extension trait declared beside its
+implementation, so the manifest's route kinds did not change. `bytecode-compare`
+over 39 files at four releases shows no instruction change; `tcl explore --json`
+differs only where the base differs from itself run to run (the order of
+def-use lists). The release-build measurements are CI-only and were not taken.
 
 ## Corrections to the overview
 

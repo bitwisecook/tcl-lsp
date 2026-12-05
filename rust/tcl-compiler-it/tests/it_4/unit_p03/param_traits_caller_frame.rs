@@ -16,19 +16,19 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/param_traits/tests/caller_frame.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/param_traits/tests/caller_frame.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::HashMap;
 use std::collections::HashSet;
-use tcl_compiler::analyser::param_traits::TraitScanEnv;
-use tcl_compiler::analyser::param_traits::caller_frame_literal_targets;
-use tcl_compiler::analyser::param_traits::caller_frame_upvar_params;
-use tcl_compiler::analyser::param_traits::infer_param_traits;
-use tcl_compiler::analyser::param_traits::infer_param_traits_deep;
-use tcl_compiler::analyser::param_traits::infer_param_traits_with_caller_frame;
-use tcl_compiler::analyser::types::*;
+use tcl_diagnostics::analyser::param_traits::TraitScanEnv;
+use tcl_diagnostics::analyser::param_traits::caller_frame_literal_targets;
+use tcl_diagnostics::analyser::param_traits::caller_frame_upvar_params;
+use tcl_diagnostics::analyser::param_traits::infer_param_traits;
+use tcl_diagnostics::analyser::param_traits::infer_param_traits_deep;
+use tcl_diagnostics::analyser::param_traits::infer_param_traits_with_caller_frame;
 use tcl_lexer::LexerConfig;
+use tcl_model::procedure::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::DocumentCommandSurface;
 use tcl_source::segment::segment_commands_with_offset_and_config;
@@ -53,10 +53,10 @@ fn with_receipt<R>(params: &[&str], body: &str, scan: impl FnOnce(TraitScanEnv<'
     let registry = CommandRegistry::build_default();
     let formals = tcl_syntax::list::join_list(params);
     let source = tcl_syntax::list::join_list(["proc", "__trait_probe", &formals, body]);
-    let identities = tcl_compiler::realm::document_realm_bindings(
+    let identities = tcl_binding::realm::document_realm_bindings(
         &source,
         tcl_dialect::DialectProfile::find("tcl9.0").unwrap(),
-        &registry,
+        registry.facts(),
     );
     let command = segment_commands_with_offset_and_config(&source, 0, LexerConfig::default())
         .pop()
@@ -66,7 +66,7 @@ fn with_receipt<R>(params: &[&str], body: &str, scan: impl FnOnce(TraitScanEnv<'
         .unwrap();
     assert_eq!(script.text.try_text().unwrap(), body);
     scan(TraitScanEnv {
-        surface: DocumentCommandSurface::new(&registry, None),
+        surface: DocumentCommandSurface::new(registry.facts(), None),
         config: LexerConfig::default(),
         identities: &identities,
         executed_source: Some(script),
@@ -87,13 +87,13 @@ fn with_receipt<R>(params: &[&str], body: &str, scan: impl FnOnce(TraitScanEnv<'
 fn realm_for_body(
     prelude: &str,
     body: &str,
-) -> (tcl_compiler::realm::CommandBindingRealm, tcl_lexer::Span) {
+) -> (tcl_binding::realm::CommandBindingRealm, tcl_lexer::Span) {
     let source = format!("{prelude}proc __trait_probe {{body v}} {{{body}}}");
     let registry = CommandRegistry::build_default();
-    let identities = tcl_compiler::realm::document_realm_bindings(
+    let identities = tcl_binding::realm::document_realm_bindings(
         &source,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-        &registry,
+        registry.facts(),
     );
     let segments = segment_commands_with_offset_and_config(&source, 0, LexerConfig::default());
     let body_span = segments.last().unwrap().argv.last().unwrap().span;
@@ -195,7 +195,7 @@ fn caller_frame_scans_follow_the_resolved_head() {
             &["body", "v"],
             body,
             TraitScanEnv {
-                surface: DocumentCommandSurface::new(&registry, None),
+                surface: DocumentCommandSurface::new(registry.facts(), None),
                 config: LexerConfig::default(),
                 executed_source: identities.executed_script_for_word(span),
                 original_logical_body: None,
@@ -208,7 +208,7 @@ fn caller_frame_scans_follow_the_resolved_head() {
         caller_frame_literal_targets(
             body,
             TraitScanEnv {
-                surface: DocumentCommandSurface::new(&registry, None),
+                surface: DocumentCommandSurface::new(registry.facts(), None),
                 config: LexerConfig::default(),
                 executed_source: identities.executed_script_for_word(span),
                 original_logical_body: None,
@@ -234,8 +234,8 @@ fn caller_frame_parameter_templates_reach_navigation_without_entered_caller() {
     crate::install_surfaces();
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
         let source = "proc setter {d} {upvar 1 $d local; set local VALUE}\nproc caller {} {setter target; puts $target}";
-        let mut whole = tcl_compiler::analyser::Analyser::new();
-        let mut per_item = tcl_compiler::analyser::Analyser::new();
+        let mut whole = tcl_diagnostics::analyser::Analyser::new();
+        let mut per_item = tcl_diagnostics::analyser::Analyser::new();
         for analysis in [
             whole.analyse(source, dialect),
             per_item.analyse_per_item(source, dialect),
@@ -245,7 +245,7 @@ fn caller_frame_parameter_templates_reach_navigation_without_entered_caller() {
             assert_trait(&setter.param_traits, "d", ProcArgTrait::VarWrite);
         }
         let replaced = "proc setter {d} {set d OTHER; upvar 1 $d local; set local VALUE}\nproc caller {} {setter target; puts $target}";
-        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let mut analyser = tcl_diagnostics::analyser::Analyser::new();
         let analysis = analyser.analyse(replaced, dialect);
         let setter = analysis.all_procs.get("::setter").expect("original setter");
         assert!(!setter.caller_frame_params.contains("d"), "{dialect}");
@@ -279,18 +279,18 @@ fn infer_owned(params: &[&str], body: &str, deep: bool) -> HashMap<String, HashS
 /// no document binding facts — what a bare-body unit test scans under.
 fn env_for(registry: &CommandRegistry, config: LexerConfig) -> TraitScanEnv<'_> {
     TraitScanEnv {
-        surface: DocumentCommandSurface::new(registry, None),
+        surface: DocumentCommandSurface::new(registry.facts(), None),
         config,
         executed_source: None,
         original_logical_body: None,
         identities: if registry.profile().is_some() {
-            tcl_compiler::realm::CommandBindingRealm::none()
+            tcl_binding::realm::CommandBindingRealm::none()
         } else {
             Box::leak(Box::new({
-                tcl_compiler::realm::document_realm_bindings(
+                tcl_binding::realm::document_realm_bindings(
                     "",
                     tcl_dialect::DialectProfile::find("tcl9.0").expect("test native core"),
-                    tcl_registry::default_registry(),
+                    tcl_registry::default_registry().facts(),
                 )
             }))
         },

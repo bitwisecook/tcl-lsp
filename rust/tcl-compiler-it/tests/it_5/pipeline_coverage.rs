@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Coverage for four `tcl-compiler` pipeline modules:
+//! Coverage for four `tcl-unit` pipeline modules:
 //!   * `src/interval_bounds.rs` — integer-interval / list-length / string-length
 //!     dynamic bounds checks (W230 lindex / W231 lset / W232 string index /
 //!     W233 divide-by-zero). Covers the branches `intervals.rs` leaves
@@ -67,17 +67,17 @@ use function_identity::OriginalFixtureFunctions;
 
 use body_identity::fixture_id_if_present;
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyses::{ConstValue, LatticeValue};
-use tcl_compiler::compilation_unit::{CompilationUnit, decode_param_constants};
-use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::expr_parser::parse_expr;
-use tcl_compiler::ir::{Script, Statement};
-use tcl_compiler::ir_helpers::{defs_from_expr, defs_from_ir_script, expr_has_command};
+use tcl_binding::command_binding::ir::{Script, Statement};
+use tcl_binding::ir_helpers::{defs_from_expr, defs_from_ir_script, expr_has_command};
+use tcl_diagnostics::analyser::Analyser;
+use tcl_expr::ast::ExprNode;
+use tcl_expr::expr::parser::parse_expr;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 use tcl_registry::model::semantic::SemanticContext;
+use tcl_unit::compilation_unit::{CompilationUnit, decode_param_constants};
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 /// Default dialect — 8.6 and 9.0 agree on every Tcl fact exercised here.
 const D: &str = "tcl8.6";
@@ -119,7 +119,7 @@ fn w210_for(src: &str, var: &str) -> usize {
 
 /// Build a `CompilationUnit` under the default registry/dialect.
 fn build(src: &str) -> CompilationUnit {
-    CompilationUnit::build_for(src, static_context_for(D).commands(), false)
+    CompilationUnit::build_for(src, static_context_for(D).commands().facts(), false)
 }
 
 /// Build a `CompilationUnit` under a registry with iRules loaded, so `when`
@@ -127,7 +127,7 @@ fn build(src: &str) -> CompilationUnit {
 /// `lower_default` and no `::when::*` procedure is produced).
 fn build_irules(src: &str) -> CompilationUnit {
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    CompilationUnit::build_for_dialect(src, registry, false, "f5-irules")
+    CompilationUnit::build_for_dialect(src, registry.facts(), false, "f5-irules")
 }
 
 // interval_bounds.rs — the `classify` *negative*-index reason.
@@ -239,6 +239,15 @@ mod divide_by_zero_corners {
     use super::*;
 
     #[test]
+    fn boolean_word_guards_respect_short_circuiting() {
+        crate::install_surfaces();
+        for (guard, expected) in [("on", 1), ("off", 0)] {
+            let source = format!("proc f {{}} {{ return [expr {{{guard} && 1/0}}] }}");
+            assert_eq!(count(&source, "W233"), expected, "{guard}");
+        }
+    }
+
+    #[test]
     fn nested_forced_ternary_arm_div_zero_fires() {
         crate::install_surfaces();
         // Both ternary guards are constant-true, so the innermost `1/0` is on the
@@ -322,7 +331,7 @@ mod defs_from_expr_out_vars {
 
     fn defs(expr_src: &str) -> Vec<String> {
         let reg = CommandRegistry::build_default();
-        let mut d = defs_from_expr(&parse_expr(expr_src, Some(D)), &reg);
+        let mut d = defs_from_expr(&parse_expr(expr_src, Some(D)), reg.facts());
         d.sort();
         d.dedup();
         d
@@ -471,7 +480,7 @@ mod expr_has_command_shapes {
 // These assert IR-walk structure (compiler-internal), not a Tcl runtime value.
 mod defs_from_ir_script_arms {
     use super::*;
-    use tcl_compiler::ir::{ForeachIterator, HandlerMatch, SwitchArm, TryHandler};
+    use tcl_binding::command_binding::ir::{ForeachIterator, HandlerMatch, SwitchArm, TryHandler};
 
     fn assign(name: &str) -> Statement {
         Statement::AssignConst {
@@ -604,7 +613,7 @@ mod defs_from_ir_script_arms {
             }],
             default_body: Some(Script::from_statements(vec![assign("def")])),
             default_span: Some(Span::new(25, 35)),
-            mode: tcl_compiler::ir::SwitchMode::Exact,
+            mode: tcl_binding::command_binding::ir::SwitchMode::Exact,
             nocase: false,
             raw_args: vec![],
             patterns_braced: true,
@@ -780,7 +789,7 @@ mod compilation_unit_build {
         // unit; the unit must still be well-formed afterwards.
         let cu = build("proc src {} { return [exec cat /etc/passwd] }\nproc f {} { set x [src] }")
             .with_interprocedural(
-                static_context_for(D).commands(),
+                static_context_for(D).commands().facts(),
                 Some(tcl_registry::model::ingress::resolve_environment(D).analyser_profile()),
             );
         assert!(
@@ -796,7 +805,7 @@ mod compilation_unit_build {
     fn with_memory_ssa_populates_top_and_procs() {
         crate::install_surfaces();
         let cu = build("proc f {} { set x 1; return $x }").with_memory_ssa(
-            &CommandRegistry::build_default(),
+            CommandRegistry::build_default().facts(),
             Some(SemanticContext::for_environment("tcl8.6")),
         );
         assert!(cu.top_level.memory_ssa.is_some());

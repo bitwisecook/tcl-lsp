@@ -28069,6 +28069,7 @@ puts "Tcl [info tclversion] (patchlevel [info patchlevel])"}
 command ip_addr {
     available {f5-irules}
     arity 2
+    required_package f5-irules-cmds
     introduced_version 12.1.0
     excluded_events RULE_INIT
 

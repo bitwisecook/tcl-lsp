@@ -16,6 +16,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/script_binds` (item 264a).
+//! Moved from `tcl-unit/src/script_binds` (item 264a).
 
 mod tests;

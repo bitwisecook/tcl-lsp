@@ -30,9 +30,9 @@
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::regex_source::regex_source_literal_spans;
+use tcl_diagnostics::regex_source::regex_source_literal_spans;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Run `script` on `tclsh` via stdin, returning `(exit_ok, stdout)`.
 fn run_tcl(tclsh: &std::path::Path, script: &str) -> Option<(bool, String)> {
@@ -68,8 +68,8 @@ fn highlighted_literals(source: &str) -> Vec<String> {
     // The oracle is tclsh 9.0, so the unit is built under that release.
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let cu = CompilationUnit::build_for_profile(source, &registry, false, profile);
-    regex_source_literal_spans(source, &cu, &registry, profile)
+    let cu = CompilationUnit::build_for_profile(source, registry.facts(), false, profile);
+    regex_source_literal_spans(source, &cu, registry.facts(), profile)
         .into_iter()
         .map(|s| source[s.start() as usize..s.end() as usize].to_owned())
         .collect()

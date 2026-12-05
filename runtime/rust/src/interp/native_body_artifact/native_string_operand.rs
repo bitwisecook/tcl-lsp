@@ -25,7 +25,7 @@ use super::{
     obj, BodyExecution, Builder, Code, CommandInstruction, HashMap, Interp, NamespaceOperand,
     NativeBodyArtifact, NativeCompilerWords, TclObj, ValueError, WordInstruction,
 };
-use tcl_registry::native_string_operand_compilation::{
+use tcl_native_model::native_string_operand_compilation::{
     NativeStringOperandInstruction, NativeStringOperandOperation,
 };
 

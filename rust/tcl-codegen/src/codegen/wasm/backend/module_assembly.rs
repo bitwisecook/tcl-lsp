@@ -37,21 +37,21 @@ use super::{
 use crate::codegen::emit::Emit;
 use crate::codegen::structured;
 use std::collections::{BTreeMap, HashMap, HashSet};
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::ir::Module;
-use tcl_compiler::native_lowering::{
+use tcl_binding::command_binding::ir::Module;
+use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
+use tcl_native_plan::native_lowering::{
     FunctionDecline, FunctionReport, LoweringInput, NativeBinding, NativeTierReport,
     ProcEntryDecline, lower_function,
 };
-use tcl_compiler::semantic_optimisation::SemanticOptimisationConfig;
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 use tcl_runtime_api::codegen_abi::CodegenAbiImportId;
+use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit};
 
 /// The native tier's inputs, present only when the pipeline selected it.
 #[derive(Clone, Copy)]
 pub(super) struct NativeTier<'a> {
     pub(super) unit: &'a CompilationUnit,
-    pub(super) registry: &'a CommandRegistry,
+    pub(super) registry: FactView<'a>,
     pub(super) config: SemanticOptimisationConfig,
 }
 
@@ -65,7 +65,7 @@ impl NativeTier<'_> {
         line_origin: u32,
     ) -> Result<
         (
-            tcl_compiler::native_lowering::ir::NativeFunction,
+            tcl_native_plan::native_lowering::ir::NativeFunction,
             FunctionReport,
         ),
         FunctionDecline,
@@ -101,7 +101,7 @@ enum LoweredProc {
     /// The body lowered; `decline` says why it may nonetheless not be bound
     /// as the procedure's entry.
     Lowered {
-        function: tcl_compiler::native_lowering::ir::NativeFunction,
+        function: tcl_native_plan::native_lowering::ir::NativeFunction,
         report: FunctionReport,
         decline: Option<ProcEntryDecline>,
     },
@@ -112,14 +112,14 @@ enum LoweredProc {
 /// Every procedure a lowered function defines through the native definition
 /// shape, which is the exact set that can read a table entry.
 fn collect_defined_procs(
-    function: &tcl_compiler::native_lowering::ir::NativeFunction,
-    out: &mut HashSet<tcl_compiler::ir::ProcedureId>,
+    function: &tcl_native_plan::native_lowering::ir::NativeFunction,
+    out: &mut HashSet<tcl_binding::command_binding::ir::ProcedureId>,
 ) {
     fn walk(
-        ops: &[tcl_compiler::native_lowering::ir::NativeOp],
-        out: &mut HashSet<tcl_compiler::ir::ProcedureId>,
+        ops: &[tcl_native_plan::native_lowering::ir::NativeOp],
+        out: &mut HashSet<tcl_binding::command_binding::ir::ProcedureId>,
     ) {
-        use tcl_compiler::native_lowering::ir::NativeOp;
+        use tcl_native_plan::native_lowering::ir::NativeOp;
         for op in ops {
             match op {
                 NativeOp::DefineProc { entry_key, .. } => {
@@ -152,8 +152,8 @@ fn collect_defined_procs(
 /// `--growable-table`: the module traps at its entry point with a clear
 /// backtrace rather than dispatching to whatever sits at slot 0.
 fn table_install(
-    bound: &BTreeMap<tcl_compiler::ir::ProcedureId, u32>,
-    indices: &HashMap<tcl_compiler::ir::ProcedureId, u32>,
+    bound: &BTreeMap<tcl_binding::command_binding::ir::ProcedureId, u32>,
+    indices: &HashMap<tcl_binding::command_binding::ir::ProcedureId, u32>,
     base_global: u32,
 ) -> Vec<WasmInstruction> {
     if bound.is_empty() {
@@ -234,7 +234,7 @@ pub(super) fn codegen_runtime_chunk(
     if let Some(chunk) = chunk {
         wasm.source_function_ids.insert(
             top_index,
-            tcl_compiler::native_lowering::NativeFunctionId::TopLevel,
+            tcl_native_plan::native_lowering::NativeFunctionId::TopLevel,
         );
         emitter.emit_command_image(&chunk.text);
     } else {
@@ -249,7 +249,7 @@ pub(super) fn codegen_runtime_chunk(
     }
     let mut report = NativeTierReport::default();
     report.record(
-        tcl_compiler::native_lowering::NativeFunctionId::TopLevel,
+        tcl_native_plan::native_lowering::NativeFunctionId::TopLevel,
         "::top",
         FunctionReport::declined(FunctionDecline::NativeCompilationAdmissionRequired),
     );
@@ -264,7 +264,7 @@ pub(super) fn codegen(
     data_base: i64,
     standalone: bool,
     init: bool,
-    analysis: Option<(&CompilationUnit, &CommandRegistry)>,
+    analysis: Option<(&CompilationUnit, FactView<'_>)>,
     native: Option<NativeTier<'_>>,
     mode: WasmEmissionMode<'_>,
 ) -> (WasmModule, NativeTierReport) {
@@ -373,7 +373,7 @@ pub(super) fn codegen(
     // Only a definition statement the lowering actually took natively can
     // carry an entry, and the table window must hold exactly those: a slot
     // nothing binds would import the runtime's table for nothing.
-    let mut defined: HashSet<tcl_compiler::ir::ProcedureId> = HashSet::new();
+    let mut defined: HashSet<tcl_binding::command_binding::ir::ProcedureId> = HashSet::new();
     if let Some(Ok((function, _))) = &lowered_top {
         collect_defined_procs(function, &mut defined);
     }
@@ -385,21 +385,21 @@ pub(super) fn codegen(
     // A binding is only reachable through `::top`'s install sequence, so a
     // module whose entry point stayed on the legacy path installs nothing and
     // every definition it emits is source-only.
-    let bound: BTreeMap<tcl_compiler::ir::ProcedureId, u32> = if matches!(lowered_top, Some(Ok(_)))
-    {
-        procs
-            .iter()
-            .zip(&lowered_procs)
-            .filter(|((id, _), lowered)| {
-                matches!(lowered, Some(LoweredProc::Lowered { decline: None, .. }))
-                    && defined.contains(id)
-            })
-            .enumerate()
-            .map(|(slot, ((id, _), _))| (*id, u32::try_from(slot).unwrap_or(u32::MAX)))
-            .collect()
-    } else {
-        BTreeMap::new()
-    };
+    let bound: BTreeMap<tcl_binding::command_binding::ir::ProcedureId, u32> =
+        if matches!(lowered_top, Some(Ok(_))) {
+            procs
+                .iter()
+                .zip(&lowered_procs)
+                .filter(|((id, _), lowered)| {
+                    matches!(lowered, Some(LoweredProc::Lowered { decline: None, .. }))
+                        && defined.contains(id)
+                })
+                .enumerate()
+                .map(|(slot, ((id, _), _))| (*id, u32::try_from(slot).unwrap_or(u32::MAX)))
+                .collect()
+        } else {
+            BTreeMap::new()
+        };
     // The table import is opt-in per module: a runtime linked without
     // `--export-table` cannot satisfy it at all, so a module that installs
     // nothing must not ask for it.
@@ -427,7 +427,7 @@ pub(super) fn codegen(
     match (lowered_top, native_imports) {
         (Some(Ok((function, function_report))), Some(native_imports)) => {
             report.record(
-                tcl_compiler::native_lowering::NativeFunctionId::TopLevel,
+                tcl_native_plan::native_lowering::NativeFunctionId::TopLevel,
                 "::top",
                 function_report,
             );
@@ -446,14 +446,14 @@ pub(super) fn codegen(
             top.body.splice(0..0, install);
             wasm.source_function_ids.insert(
                 top_idx,
-                tcl_compiler::native_lowering::NativeFunctionId::TopLevel,
+                tcl_native_plan::native_lowering::NativeFunctionId::TopLevel,
             );
             wasm.functions.push(top);
         }
         (lowered, _) => {
             if let Some(Err(reason)) = lowered {
                 report.record(
-                    tcl_compiler::native_lowering::NativeFunctionId::TopLevel,
+                    tcl_native_plan::native_lowering::NativeFunctionId::TopLevel,
                     "::top",
                     FunctionReport::declined(reason),
                 );
@@ -468,7 +468,7 @@ pub(super) fn codegen(
             let top = emitter.finish_function("::top", "top", None);
             wasm.source_function_ids.insert(
                 top_idx,
-                tcl_compiler::native_lowering::NativeFunctionId::TopLevel,
+                tcl_native_plan::native_lowering::NativeFunctionId::TopLevel,
             );
             wasm.functions.push(top);
         }
@@ -496,7 +496,7 @@ pub(super) fn codegen(
                     (None, false) => NativeBinding::NotApplicable,
                 };
                 report.record(
-                    tcl_compiler::native_lowering::NativeFunctionId::Procedure(*id),
+                    tcl_native_plan::native_lowering::NativeFunctionId::Procedure(*id),
                     &proc.qualified_name,
                     function_report,
                 );
@@ -513,14 +513,14 @@ pub(super) fn codegen(
                 );
                 wasm.source_function_ids.insert(
                     emitter.proc_indices[id],
-                    tcl_compiler::native_lowering::NativeFunctionId::Procedure(*id),
+                    tcl_native_plan::native_lowering::NativeFunctionId::Procedure(*id),
                 );
                 wasm.functions.push(func);
                 continue;
             }
             (Some(LoweredProc::Declined(reason)), _) => {
                 report.record(
-                    tcl_compiler::native_lowering::NativeFunctionId::Procedure(*id),
+                    tcl_native_plan::native_lowering::NativeFunctionId::Procedure(*id),
                     &proc.qualified_name,
                     FunctionReport::declined(reason),
                 );
@@ -567,7 +567,7 @@ pub(super) fn codegen(
         let func = emitter.finish_function(&proc.qualified_name, "proc", Some(proc));
         wasm.source_function_ids.insert(
             emitter.proc_indices[id],
-            tcl_compiler::native_lowering::NativeFunctionId::Procedure(*id),
+            tcl_native_plan::native_lowering::NativeFunctionId::Procedure(*id),
         );
         wasm.functions.push(func);
     }
@@ -595,7 +595,7 @@ fn emit_special_mode(wasm: &mut WasmModule, data_base: i64, mode: WasmEmissionMo
             let mut emitter = WasmEmitter::for_semantic_invoke(imports, data_base);
             wasm.source_function_ids.insert(
                 u32::try_from(wasm.imports.len()).expect("import count fits u32"),
-                tcl_compiler::native_lowering::NativeFunctionId::TopLevel,
+                tcl_native_plan::native_lowering::NativeFunctionId::TopLevel,
             );
             wasm.functions.push(emitter.finish_semantic_invoke(plan));
             wasm.memory_pages = required_pages(data_base, &emitter.data);
@@ -606,7 +606,7 @@ fn emit_special_mode(wasm: &mut WasmModule, data_base: i64, mode: WasmEmissionMo
             let mut emitter = WasmEmitter::for_guarded_intrinsic_invoke(imports, data_base);
             wasm.source_function_ids.insert(
                 u32::try_from(wasm.imports.len()).expect("import count fits u32"),
-                tcl_compiler::native_lowering::NativeFunctionId::TopLevel,
+                tcl_native_plan::native_lowering::NativeFunctionId::TopLevel,
             );
             wasm.functions
                 .push(emitter.finish_guarded_intrinsic_invoke(plan, evidence));
@@ -628,11 +628,11 @@ fn emit_native_i64_add(wasm: &mut WasmModule, data_base: i64, plan: &WasmNativeI
         .expect("native function index fits u32");
     wasm.source_function_ids.insert(
         top_index,
-        tcl_compiler::native_lowering::NativeFunctionId::TopLevel,
+        tcl_native_plan::native_lowering::NativeFunctionId::TopLevel,
     );
     wasm.source_function_ids.insert(
         add_index,
-        tcl_compiler::native_lowering::NativeFunctionId::Procedure(plan.callee.id),
+        tcl_native_plan::native_lowering::NativeFunctionId::Procedure(plan.callee.id),
     );
     wasm.functions.push(WasmFunction {
         name: "::top".to_owned(),

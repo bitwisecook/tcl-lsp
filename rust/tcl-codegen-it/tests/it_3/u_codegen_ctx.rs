@@ -29,7 +29,7 @@ fn native_source_boundaries_keep_opaque_bytes_and_constructed_namespace() {
     let mut context = CodegenCtx::with_native_parameters(
         true,
         &[tcl_runtime_api::NameBytes::from(b"\xfe")],
-        &registry,
+        registry.facts(),
     );
     context.set_source_image(source.clone());
     assert_eq!(context.lvt.entries()[0].as_bytes(), b"\xfe");
@@ -44,7 +44,7 @@ fn source_lines_are_indexed_at_byte_boundaries() {
     // An instruction's line counts newlines up to its command's byte offset.
     let registry = CommandRegistry::build_default();
     for (offset, expected) in [(0, 1), (5, 1), (6, 2), (11, 2), (12, 3), (13, 4)] {
-        let mut ctx = CodegenCtx::new(false, &[], &registry);
+        let mut ctx = CodegenCtx::new(false, &[], registry.facts());
         ctx.set_source("alpha\nβeta\n\ngamma");
         ctx.set_command_source_span(Span::empty(offset));
         let instruction = ctx.emit(Op::NOP, Vec::new());

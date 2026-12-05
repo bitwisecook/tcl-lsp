@@ -28,6 +28,6 @@ This is a Rust implementation contract; no native provider observation or execut
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/var_resolve/fresh_scalar_proposal.rs](../../../../rust/tcl-compiler/src/var_resolve/fresh_scalar_proposal.rs), `fresh_scalar_variable_slot`: Requires actual complete local and observer inventories under exact selected native name purpose.
-- [rust/tcl-compiler/src/ssa.rs](../../../../rust/tcl-compiler/src/ssa.rs), `fresh_scalar_variable_proposal`: Binds the absence receipt to a genuine reached original source operation/configuration.
-- [rust/tcl-compiler/src/var_resolve/fresh_scalar_proposal.rs](../../../../rust/tcl-compiler/src/var_resolve/fresh_scalar_proposal.rs), `var_resolve::fresh_scalar_proposal::tests::original_fresh_scalar_proposal_requires_unoccupied_actual_frame_and_quiet_observers` (linked): Admits an independently entered empty local and declines occupied, aliased, observed, unknown incoming, qualified, array-shaped and clipped names.
+- [rust/tcl-binding/src/var_resolve/fresh_scalar_proposal.rs](../../../../rust/tcl-binding/src/var_resolve/fresh_scalar_proposal.rs), `fresh_scalar_variable_slot`: Requires actual complete local and observer inventories under exact selected native name purpose.
+- [rust/tcl-lowering/src/ssa.rs](../../../../rust/tcl-lowering/src/ssa.rs), `fresh_scalar_variable_proposal`: Binds the absence receipt to a genuine reached original source operation/configuration.
+- [rust/tcl-binding/src/var_resolve/fresh_scalar_proposal.rs](../../../../rust/tcl-binding/src/var_resolve/fresh_scalar_proposal.rs), `var_resolve::fresh_scalar_proposal::tests::original_fresh_scalar_proposal_requires_unoccupied_actual_frame_and_quiet_observers` (linked): Admits an independently entered empty local and declines occupied, aliased, observed, unknown incoming, qualified, array-shaped and clipped names.

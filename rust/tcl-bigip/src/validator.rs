@@ -420,7 +420,7 @@ fn check_signed_data_group_items(
 ) {
     let line_index = LineIndex::new(&rule.source);
     for finding in context.signed_data_group_diagnostics() {
-        let Some(comparison) = &finding.signed_data_group_comparison else {
+        let Some(comparison) = &finding.evidence.signed_data_group_comparison else {
             continue;
         };
         let known_key = group_keys.unsigned_key_in(
@@ -1392,7 +1392,8 @@ pub fn validate_bigip_config(config: &BigipConfig) -> Vec<ConfigDiagnostic> {
         check_irule_data_groups(rule, &view, &mut out);
         check_irule_pools(rule, &view, &mut out);
         check_irule_snatpools(rule, &view, &mut out);
-        if let Some(context) = OriginalIrulesSourceContext::capture(&rule.source, registry) {
+        if let Some(context) = OriginalIrulesSourceContext::capture(&rule.source, registry.facts())
+        {
             check_irule_ip_group_items(rule, &view, &context, &mut out);
             check_signed_data_group_items(
                 rule,

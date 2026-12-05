@@ -207,8 +207,8 @@ const EnsembleImplMap tclInfoImplMap[] = {
 
 ## Consumer bindings
 
-- [rust/tcl-registry/src/commands/tcl/info_.rs](../../../../rust/tcl-registry/src/commands/tcl/info_.rs), `named_c9_member_compilation`: Project exact C9 named Basic member source declarations with release floor/arity while keeping actual captured compiler/token/storage admission independent.
-- [rust/tcl-registry/src/commands/tcl/info_.rs](../../../../rust/tcl-registry/src/commands/tcl/info_.rs), `commands::tcl::info_::tests::original_c9_basic_info_members_keep_their_selected_source_hooks` (linked): Exact whole C5 source tables and source rows retain cmdtype/constant Basic1 and consts Basic0Or1 declarations only in C9; Registry named registration descriptor retains implementation/hook floor and lookup member. Source projections do not assert a live Native token/compiler/constant table.
+- [rust/tcl-dialect-tcl/src/info_.rs](../../../../rust/tcl-dialect-tcl/src/info_.rs), `named_c9_member_compilation`: Project exact C9 named Basic member source declarations with release floor/arity while keeping actual captured compiler/token/storage admission independent.
+- [rust/tcl-dialect-tcl/src/info_.rs](../../../../rust/tcl-dialect-tcl/src/info_.rs), `commands::tcl::info_::tests::original_c9_basic_info_members_keep_their_selected_source_hooks` (linked): Exact whole C5 source tables and source rows retain cmdtype/constant Basic1 and consts Basic0Or1 declarations only in C9; Registry named registration descriptor retains implementation/hook floor and lookup member. Source projections do not assert a live Native token/compiler/constant table.
 
 ## Evidence
 
@@ -217,4 +217,4 @@ const EnsembleImplMap tclInfoImplMap[] = {
 - [rust/tcl-registry/tests/data/native_info_inventory_original/sources/tcl8.6/tclCmdIL.c](../../../../rust/tcl-registry/tests/data/native_info_inventory_original/sources/tcl8.6/tclCmdIL.c)
 - [rust/tcl-registry/tests/data/native_info_inventory_original/sources/tcl9.0/tclCmdIL.c](../../../../rust/tcl-registry/tests/data/native_info_inventory_original/sources/tcl9.0/tclCmdIL.c)
 - [rust/tcl-registry/tests/data/native_info_inventory_original/sources/tcl9.1/tclCmdIL.c](../../../../rust/tcl-registry/tests/data/native_info_inventory_original/sources/tcl9.1/tclCmdIL.c)
-- [rust/tcl-registry/src/commands/tcl/info_.rs](../../../../rust/tcl-registry/src/commands/tcl/info_.rs)
+- [rust/tcl-dialect-tcl/src/info_.rs](../../../../rust/tcl-dialect-tcl/src/info_.rs)

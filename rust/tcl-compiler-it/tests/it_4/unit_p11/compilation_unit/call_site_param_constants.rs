@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/compilation_unit/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/compilation_unit/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use super::support::*;
-use tcl_compiler::analyses::LatticeValue;
-use tcl_compiler::compilation_unit::*;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::*;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
+use tcl_values::lattice::LatticeValue;
 
 /// FN regression: a call from inside a `TclOO` method body to an
 /// ordinary user proc is a real caller with a differing argument,
@@ -46,7 +46,7 @@ fn call_site_inside_tcloo_method_body_is_not_missed() {
             helper a
             [Widget new] go
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let f = fixture_id_if_present(&cu.procedures, "::helper")
         .and_then(|id| cu.procedures.get(&id))
         .expect("helper analysed");
@@ -77,7 +77,7 @@ fn call_site_via_namespace_import_alias_is_not_missed() {
             ::lib::helper a
             ::app::go
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let f = fixture_id_if_present(&cu.procedures, "::lib::helper")
         .and_then(|id| cu.procedures.get(&id))
         .expect("helper analysed");
@@ -109,11 +109,11 @@ const WILDCARD_IMPORT_SRC: &str = "
 fn wildcard_namespace_import_preserves_actual_identity_and_open_callers() {
     crate::install_surfaces();
     let reg = registry();
-    let cu = CompilationUnit::build_for(WILDCARD_IMPORT_SRC, &reg, false);
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+    let cu = CompilationUnit::build_for(WILDCARD_IMPORT_SRC, reg.facts(), false);
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse(
         WILDCARD_IMPORT_SRC,
         tcl_lexer::LexerConfig::default(),
-        &reg,
+        reg.facts(),
     );
     let imported = bindings.invocation_at(
         "helper",
@@ -143,7 +143,7 @@ fn wildcard_namespace_import_preserves_actual_identity_and_open_callers() {
     assert!(!knows_condition_mentioning(function, "mode"));
     assert_eq!(
         function.sccp.constant_branches,
-        [] as [tcl_compiler::sccp::ConstantBranch; 0]
+        [] as [tcl_analysis::sccp::ConstantBranch; 0]
     );
 }
 
@@ -152,10 +152,10 @@ fn wildcard_import_without_export_does_not_manufacture_a_caller() {
     crate::install_surfaces();
     let reg = registry();
     let source = WILDCARD_IMPORT_SRC.replace("namespace export helper", "");
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse(
         &source,
         tcl_lexer::LexerConfig::default(),
-        &reg,
+        reg.facts(),
     );
     let imported = bindings.invocation_at(
         "helper",
@@ -185,7 +185,7 @@ fn exported_namespace_declines_the_seed_even_with_a_workspace_view() {
         "namespace eval ::lib {\n                namespace export *",
     );
     for cu in vec![
-        CompilationUnit::build_for(&exported, &reg, false),
+        CompilationUnit::build_for(&exported, reg.facts(), false),
         build_closed_world(&exported, &reg),
     ]
     .into_boxed_slice()
@@ -231,7 +231,7 @@ fn ensemble_map_redirected_caller_does_not_fold_issue_979() {
             myens go dev
         ";
     for cu in vec![
-        CompilationUnit::build_for(src, &reg, false),
+        CompilationUnit::build_for(src, reg.facts(), false),
         build_closed_world(src, &reg),
     ]
     .into_boxed_slice()
@@ -282,7 +282,7 @@ fn method_body_bare_call_resolves_against_global_not_class_namespace() {
             helper a
             [::foo::Widget new] go
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let global_helper = fixture_id_if_present(&cu.procedures, "::helper")
         .and_then(|id| cu.procedures.get(&id))
         .expect("::helper analysed");
@@ -341,7 +341,7 @@ fn uplevel_zero_body_resolves_against_global_not_enclosing_namespace() {
             helper a
             ::foo::runIt
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let global_helper = fixture_id_if_present(&cu.procedures, "::helper")
         .and_then(|id| cu.procedures.get(&id))
         .expect("::helper analysed");
@@ -386,7 +386,7 @@ fn uplevel_bare_zero_body_resolves_against_the_enclosing_namespace() {
             ::foo::helper a
             ::foo::runIt
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let helper = fixture_id_if_present(&cu.procedures, "::foo::helper")
         .and_then(|id| cu.procedures.get(&id))
         .expect("::foo::helper analysed");
@@ -420,7 +420,7 @@ fn uplevel_relative_body_keeps_the_enclosing_units_namespace() {
             ::foo::helper a
             ::foo::runIt
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let helper = fixture_id_if_present(&cu.procedures, "::foo::helper")
         .and_then(|id| cu.procedures.get(&id))
         .expect("::foo::helper analysed");
@@ -452,7 +452,7 @@ fn conditionally_defined_proc_body_call_sites_are_still_counted() {
             helper a
             runIt
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let helper = fixture_id_if_present(&cu.procedures, "::helper")
         .and_then(|id| cu.procedures.get(&id))
         .expect("::helper analysed");
@@ -491,7 +491,7 @@ fn namespace_eval_body_nested_in_a_proc_resolves_against_its_own_namespace() {
             ::other::helper a
             runIt
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let helper = fixture_id_if_present(&cu.procedures, "::other::helper")
         .and_then(|id| cu.procedures.get(&id))
         .expect("::other::helper analysed");
@@ -533,7 +533,7 @@ fn apply_with_a_namespace_element_resolves_the_body_against_it() {
             ::foo::helper a
             ::foo::runIt
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let helper = fixture_id_if_present(&cu.procedures, "::foo::helper")
         .and_then(|id| cu.procedures.get(&id))
         .expect("::foo::helper analysed");
@@ -566,7 +566,7 @@ fn apply_without_a_namespace_element_still_resolves_globally() {
             ::foo::helper a
             ::foo::runIt
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let helper = fixture_id_if_present(&cu.procedures, "::foo::helper")
         .and_then(|id| cu.procedures.get(&id))
         .expect("::foo::helper analysed");
@@ -585,11 +585,11 @@ fn apply_without_a_namespace_element_still_resolves_globally() {
 /// other file calls into this one" — the semantics for a file that is
 /// genuinely the whole program.
 fn build_closed_world(src: &str, reg: &CommandRegistry) -> CompilationUnit {
-    let empty = tcl_compiler::unit_scope::CallSiteEvidence::default();
+    let empty = tcl_unit::unit_scope::CallSiteEvidence::default();
     CompilationUnit::build_with_options(
         src,
         UnitBuildOptions {
-            registry: reg,
+            registry: reg.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::default(),
             dialect: None,
@@ -624,7 +624,7 @@ fn knows_condition_mentioning(fu: &FunctionUnit, needle: &str) -> bool {
             .any(|branch| branch.condition.contains(needle));
     };
     fu.cfg.blocks.iter().any(|(id, block)| {
-        let Some(tcl_compiler::cfg::Terminator::Branch {
+        let Some(tcl_binding::command_binding::cfg::Terminator::Branch {
             condition,
             true_target,
             false_target,
@@ -635,7 +635,7 @@ fn knows_condition_mentioning(fu: &FunctionUnit, needle: &str) -> bool {
         };
         let text = condition
             .substituted_word_source()
-            .unwrap_or_else(|| tcl_compiler::expr_ast::expr_text(condition));
+            .unwrap_or_else(|| tcl_expr::ast::expr_text(condition));
         facts.reaches(*id)
             && text.contains(needle)
             && facts.reaches(*true_target) != facts.reaches(*false_target)
@@ -648,7 +648,7 @@ fn caller_contents_do_not_license_erasing_retained_parameter_coercions() {
     let reg = registry();
     let source =
         "proc helper {n} {if {$n + 0 == 7} {set result yes} else {set result no}}; helper 007";
-    let unit = CompilationUnit::build_for(source, &reg, false);
+    let unit = CompilationUnit::build_for(source, reg.facts(), false);
     let function = fixture_id_if_present(&unit.procedures, "::helper")
         .and_then(|id| unit.procedures.get(&id))
         .expect("helper analysed");
@@ -657,7 +657,7 @@ fn caller_contents_do_not_license_erasing_retained_parameter_coercions() {
         "caller_scope={:?} names={:?} preparations={} branch_bindings={} semantic_expressions={}",
         unit.caller_scope,
         function.ssa.var_names(),
-        function.cfg.expression_preparations.len(),
+        function.cfg.facts.expression_preparations.len(),
         function.cfg.condition_binding_sites.len(),
         function
             .semantic_values()
@@ -665,13 +665,13 @@ fn caller_contents_do_not_license_erasing_retained_parameter_coercions() {
     );
     assert_eq!(
         function.sccp.constant_branches,
-        [] as [tcl_compiler::sccp::ConstantBranch; 0]
+        [] as [tcl_analysis::sccp::ConstantBranch; 0]
     );
     let symbol = function.ssa.var_symbol("n").expect("retained formal slot");
     assert_eq!(
         function.semantic_values().unwrap().contents((symbol, 0)),
-        Some(&tcl_compiler::analyses::LatticeValue::Const(
-            tcl_compiler::analyses::ConstValue::String("007".into())
+        Some(&tcl_values::lattice::LatticeValue::Const(
+            tcl_values::lattice::ConstValue::String("007".into())
         ))
     );
 }
@@ -705,7 +705,7 @@ fn namespaced_recursive_proc_parity_check_is_not_constant_folded() {
             }
             ::graph::dfs 0
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let dfs = fixture_id_if_present(&cu.procedures, "::graph::dfs")
         .and_then(|id| cu.procedures.get(&id))
         .expect("dfs analysed");
@@ -730,7 +730,7 @@ fn top_level_recursive_proc_parity_check_is_not_constant_folded() {
             }
             count_up 0
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let f = fixture_id_if_present(&cu.procedures, "::count_up")
         .and_then(|id| cu.procedures.get(&id))
         .expect("count_up analysed");
@@ -759,7 +759,7 @@ fn two_same_namespace_callers_with_uniform_literal_still_folds() {
                 proc caller2 {} { go prod }
             }
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let go = fixture_id_if_present(&cu.procedures, "::a::go")
         .and_then(|id| cu.procedures.get(&id))
         .expect("go analysed");
@@ -769,7 +769,7 @@ fn two_same_namespace_callers_with_uniform_literal_still_folds() {
         cu.caller_scope,
         go.semantic_values()
             .map(|facts| facts.contents_iter().collect::<Vec<_>>()),
-        go.cfg.expression_preparations.len(),
+        go.cfg.facts.expression_preparations.len(),
         go.cfg.condition_binding_sites.len(),
     );
     assert!(
@@ -802,7 +802,7 @@ fn sibling_namespace_procs_with_same_leaf_name_are_not_conflated() {
             }
             ::b::go different
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let a_go = fixture_id_if_present(&cu.procedures, "::a::go")
         .and_then(|id| cu.procedures.get(&id))
         .expect("::a::go analysed");
@@ -846,7 +846,7 @@ fn rename_onto_callee_name_disqualifies_call_site_seed() {
             helper prod
             rename other helper
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let helper = fixture_id_if_present(&cu.procedures, "::helper")
         .and_then(|id| cu.procedures.get(&id))
         .expect("helper analysed");
@@ -874,7 +874,7 @@ fn dynamic_dispatch_elsewhere_keeps_an_unrelated_procedures_evidence() {
             set cmd helper
             $cmd prod
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let helper = fixture_id_if_present(&cu.procedures, "::helper")
         .and_then(|id| cu.procedures.get(&id))
         .expect("helper analysed");
@@ -910,7 +910,7 @@ fn call_site_inside_catch_body_is_not_missed() {
                 catch { is_even 4 }
             }
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let f = fixture_id_if_present(&cu.procedures, "::is_even")
         .and_then(|id| cu.procedures.get(&id))
         .expect("is_even analysed");
@@ -937,7 +937,7 @@ fn call_site_inside_uplevel_body_is_not_missed() {
                 uplevel 1 { is_even 4 }
             }
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let f = fixture_id_if_present(&cu.procedures, "::is_even")
         .and_then(|id| cu.procedures.get(&id))
         .expect("is_even analysed");
@@ -966,7 +966,7 @@ fn unrelated_catch_body_does_not_disqualify_a_different_proc() {
             helper prod
             noisy
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let helper = fixture_id_if_present(&cu.procedures, "::helper")
         .and_then(|id| cu.procedures.get(&id))
         .expect("helper analysed");
@@ -993,14 +993,14 @@ fn caught_unresolved_command_keeps_its_callback_mutation_boundary() {
             helper prod
             noisy
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let helper = fixture_id_if_present(&cu.procedures, "::helper")
         .and_then(|id| cu.procedures.get(&id))
         .expect("helper analysed");
     assert!(!knows_condition_mentioning(helper, "mode"));
     assert_eq!(
         helper.sccp.constant_branches,
-        [] as [tcl_compiler::sccp::ConstantBranch; 0]
+        [] as [tcl_analysis::sccp::ConstantBranch; 0]
     );
 }
 
@@ -1020,7 +1020,7 @@ fn package_provide_file_disqualifies_every_seed() {
             helper prod
             helper prod
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let helper = fixture_id_if_present(&cu.procedures, "::helper")
         .and_then(|id| cu.procedures.get(&id))
         .expect("helper analysed");
@@ -1044,7 +1044,7 @@ fn non_package_file_is_unaffected_by_package_provide_guard() {
             helper prod
             helper prod
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let helper = fixture_id_if_present(&cu.procedures, "::helper")
         .and_then(|id| cu.procedures.get(&id))
         .expect("helper analysed");
@@ -1074,7 +1074,7 @@ fn package_provide_mentioned_only_in_a_comment_does_not_disqualify() {
             helper prod
             helper prod
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let helper = fixture_id_if_present(&cu.procedures, "::helper")
         .and_then(|id| cu.procedures.get(&id))
         .expect("helper analysed");
@@ -1105,7 +1105,7 @@ fn package_provide_with_unusual_spelling_still_disqualifies() {
             helper prod
             helper prod
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let helper = fixture_id_if_present(&cu.procedures, "::helper")
         .and_then(|id| cu.procedures.get(&id))
         .expect("helper analysed");
@@ -1124,7 +1124,7 @@ mod cross_file {
     use super::*;
     use std::collections::HashSet;
     use std::sync::Arc;
-    use tcl_compiler::unit_scope::CallSiteEvidence;
+    use tcl_unit::unit_scope::CallSiteEvidence;
 
     /// A plain library file, no `package provide`, whose in-file
     /// callers agree.
@@ -1145,21 +1145,19 @@ mod cross_file {
 
     /// Cross-file evidence a host builds from `other`, resolved
     /// against the procedures `LIB` declares.
-    fn library_entry() -> tcl_compiler::command_binding::SourceAnalysisEntry {
+    fn library_entry() -> tcl_binding::command_binding::SourceAnalysisEntry {
         let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("native profile");
-        tcl_compiler::command_binding::SourceAnalysisEntry {
+        tcl_binding::command_binding::SourceAnalysisEntry {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
-            trusted_source_modules: vec![
-                tcl_compiler::command_binding::TrustedSourceModuleLoader::new(
-                    tcl_dialect::model::Family::Tcl,
-                    "lib.tcl".into(),
-                    None,
-                    "workspace/library/revision-one".into(),
-                    &Arc::from(LIB),
-                ),
-            ],
-            ..tcl_compiler::command_binding::SourceAnalysisEntry::default()
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
+            trusted_source_modules: vec![tcl_model::input::TrustedSourceModuleLoader::new(
+                tcl_dialect::model::Family::Tcl,
+                "lib.tcl".into(),
+                None,
+                "workspace/library/revision-one".into(),
+                &Arc::from(LIB),
+            )],
+            ..tcl_binding::command_binding::SourceAnalysisEntry::default()
         }
     }
 
@@ -1177,16 +1175,16 @@ mod cross_file {
             &loaded
         };
         let context = Arc::new(
-            tcl_compiler::environment_ingress::context_for_profile(profile)
+            tcl_registry::model::ingress::context_for_profile(profile)
                 .with_command_store(reg.snapshot().shared_registry()),
         );
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             context,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
         );
-        tcl_compiler::unit_scope::scan_source_call_sites_with_source_input(
+        tcl_unit::unit_scope::scan_source_call_sites_with_source_input(
             source,
             None,
             &known,
@@ -1211,13 +1209,13 @@ mod cross_file {
     ) -> CompilationUnit {
         let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("native profile");
         let context = Arc::new(
-            tcl_compiler::environment_ingress::context_for_profile(profile)
+            tcl_registry::model::ingress::context_for_profile(profile)
                 .with_command_store(reg.snapshot().shared_registry()),
         );
         CompilationUnit::build_with_context_registry(
             src,
             UnitBuildOptions {
-                registry: reg,
+                registry: reg.facts(),
                 defer_top_level: false,
                 config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
                 dialect: Some(profile),
@@ -1289,9 +1287,9 @@ mod cross_file {
         crate::install_surfaces();
         let reg = registry();
         let known = HashSet::from(["::helper".to_owned()]);
-        let evidence = tcl_compiler::unit_scope::scan_source_call_sites(
+        let evidence = tcl_unit::unit_scope::scan_source_call_sites(
             "proc other {x} { return $x }\nother 1\n",
-            &reg,
+            reg.facts(),
             None,
             tcl_dialect::DialectProfile::find("tcl9.0").expect("native profile"),
             &known,
@@ -1435,7 +1433,7 @@ fn recursive_param_version_zero_is_never_const_in_lattice() {
             }
             ::graph::dfs 0
         ";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let dfs = fixture_id_if_present(&cu.procedures, "::graph::dfs")
         .and_then(|id| cu.procedures.get(&id))
         .expect("dfs analysed");
@@ -1448,7 +1446,7 @@ fn recursive_param_version_zero_is_never_const_in_lattice() {
         .and_then(|sym| dfs.sccp.values.get(&(sym, 0)));
     assert_eq!(
         dfs.sccp.constant_branches,
-        [] as [tcl_compiler::sccp::ConstantBranch; 0]
+        [] as [tcl_analysis::sccp::ConstantBranch; 0]
     );
     assert!(
         cu.caller_scope

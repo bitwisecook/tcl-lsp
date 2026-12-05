@@ -16,12 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/types/original_declaration_inventory_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/types/original_declaration_inventory_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::types::*;
-use tcl_compiler::signature_scan::types::SignatureCommandInvocation;
+use tcl_binding::signature_scan::types::SignatureCommandInvocation;
+use tcl_diagnostics::analyser::types::*;
 use tcl_lexer::Span;
+use tcl_model::scope::ScopeKind;
 
 #[test]
 fn original_procedure_byte_slots_survive_display_collision_and_ui_removal() {
@@ -30,16 +31,16 @@ fn original_procedure_byte_slots_survive_display_collision_and_ui_removal() {
 proc p\uD801 {} {return SECOND}
 p\uD800
 p\uD801";
-    let mut result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let mut result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let declarations = result.original_procedure_declarations().collect::<Vec<_>>();
     assert_eq!(declarations.len(), 2);
     assert_ne!(declarations[0].name().slot(), declarations[1].name().slot());
     assert_eq!(declarations[0].name_input().bytes(), b"p\xed\xa0\x80");
     assert_eq!(declarations[1].name_input().bytes(), b"p\xed\xa0\x81");
-    let first = tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
+    let first = tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
         declarations[0].name_input().clone(),
     );
-    let second = tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
+    let second = tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(
         declarations[1].name_input().clone(),
     );
     result.all_procs.clear();
@@ -74,7 +75,7 @@ namespace eval a {proc :p {} {return RIGHT}}\n\
 namespace eval {a:} {p}\n\
 namespace eval a {:p}";
     for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
-        let mut result = tcl_compiler::analyser::Analyser::new().analyse(source, dialect);
+        let mut result = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
         result.all_procs.clear();
         result.superseded_procs.clear();
         let declarations = result.original_procedure_declarations().collect::<Vec<_>>();
@@ -103,7 +104,7 @@ namespace eval a {:p}";
                     .find(|declaration| declaration.name().slot() == slot)
                     .expect("independently retained typed slot");
                 assert_eq!(
-                    tcl_compiler::source_graph::invocation_targets_declaration_in(
+                    tcl_unit::source_graph::invocation_targets_declaration_in(
                         source,
                         &result,
                         source,
@@ -125,7 +126,7 @@ fn original_scope_lookup_uses_native_namespace_and_local_priority() {
     crate::install_surfaces();
     let source = r"proc p\u0000tail {} {return ROOT}
 namespace eval N {proc p\u0000tail {} {return LOCAL}; p\u0000tail}";
-    let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let call = result
         .command_invocations
         .iter()
@@ -157,7 +158,7 @@ namespace eval N {proc p\u0000tail {} {return LOCAL}; p\u0000tail}";
 fn invocation_transports_opaque_original_lookup_without_reporting_name() {
     crate::install_surfaces();
     let source = r"missing\uD800";
-    let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let invocation = result
         .command_invocations
         .iter()
@@ -176,7 +177,7 @@ fn invocation_transports_opaque_original_lookup_without_reporting_name() {
 fn computed_head_retains_readonly_input_and_positioned_lookup() {
     crate::install_surfaces();
     let source = "proc p {} {}; set cmd p; $cmd";
-    let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let offset = u32::try_from(source.rfind("$cmd").unwrap()).unwrap();
     let invocation = result
         .command_invocations
@@ -211,7 +212,7 @@ fn substituted_heads_and_consumed_names_retain_original_lookup() {
             ("puts [info body greet]\n", 1),
         ] {
             let source = format!("{declaration}{use_site}");
-            let result = tcl_compiler::analyser::Analyser::new().analyse(&source, dialect);
+            let result = tcl_diagnostics::analyser::Analyser::new().analyse(&source, dialect);
             let target = result
                 .original_procedure_declarations()
                 .find(|declaration| declaration.declaration_site().offset == 0)
@@ -227,7 +228,7 @@ fn substituted_heads_and_consumed_names_retain_original_lookup() {
             assert_eq!(
                 rows.iter()
                     .filter(
-                        |row| tcl_compiler::source_graph::invocation_targets_declaration_in(
+                        |row| tcl_unit::source_graph::invocation_targets_declaration_in(
                             &source, &result, &source, &result, row, target, false
                         )
                     )
@@ -264,7 +265,7 @@ fn root_unknown_command_mutation_reports_only_unknown_table_changes() {
         ),
         ("rename unknown {}\ncatch {unknowncmd}\n", false),
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         if result.root_unknown_command_mutation() != Some(expected) {
             mismatches.push((source, result.root_unknown_command_mutation()));
         }
@@ -336,12 +337,10 @@ fn completed_world_follows_the_normal_completion_path_and_entered_bodies_keep_lo
             ("proc unknown args {}\nputs hi\n", false),
         ] {
             let source = format!("{declaration}{use_site}");
-            let result = tcl_compiler::analyser::Analyser::new().analyse(&source, dialect);
+            let result = tcl_diagnostics::analyser::Analyser::new().analyse(&source, dialect);
             if result
                 .retained_command_realm()
-                .and_then(
-                    tcl_compiler::realm::CommandBindingRealm::original_completed_command_world,
-                )
+                .and_then(tcl_binding::realm::CommandBindingRealm::original_completed_command_world)
                 .is_some()
                 != completed
             {
@@ -395,7 +394,7 @@ fn unknown_substitution_with_known_suffix_withholds_both_completed_world_views()
             if tail == "puts [nop \"🧪\"]; puts [host_old 7]\n" {
                 assert_eq!(source, opaque);
             }
-            let result = tcl_compiler::analyser::Analyser::new().analyse(&source, dialect);
+            let result = tcl_diagnostics::analyser::Analyser::new().analyse(&source, dialect);
             assert_eq!(
                 result.original_completed_command_world().is_some(),
                 completed,
@@ -433,7 +432,7 @@ fn crlf_class_method_bodies_analyse_without_lexer_panics() {
     .replace('\n', "\r\n");
     for dialect in ["tcl8.6", "tcl9.0"] {
         for text in [source.clone(), format!("{source}\r\n")] {
-            let result = tcl_compiler::analyser::Analyser::new().analyse(&text, dialect);
+            let result = tcl_diagnostics::analyser::Analyser::new().analyse(&text, dialect);
             assert!(result.all_classes.contains_key("::Widget"), "{dialect}");
         }
     }
@@ -444,7 +443,7 @@ fn advisory_invocation_and_unknown_body_scope_cannot_issue_source_names() {
     crate::install_surfaces();
     let invocation = SignatureCommandInvocation::written("p".to_owned(), Span::new(0, 1), Some(0));
     assert!(invocation.original_name_input.is_none());
-    let mut result = tcl_compiler::analyser::Analyser::new().analyse("set x 1", "tcl8.6");
+    let mut result = tcl_diagnostics::analyser::Analyser::new().analyse("set x 1", "tcl8.6");
     let mut child = Scope::new(ScopeKind::Method, "opaque".to_owned());
     child.body_span = Some(Span::new(0, 7));
     result.global_scope.children.push(child);

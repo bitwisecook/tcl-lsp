@@ -18,7 +18,7 @@
 
 //! End-to-end coverage of the collection commands (`array`, `dict`, and the
 //! `list`/`l*` family) served by `tcl-vm`'s adapters over the shared
-//! `tcl-cmd-core`. Each script is compiled as real Tcl via `tcl-compiler` and
+//! `tcl-cmd-core`. Each script is compiled as real Tcl via `tcl-unit` and
 //! run through `tcl-vm`, asserting observable behaviour against real tclsh
 //! (tclsh8.6 + tclsh9.0 — the oracle; cited per test in `// tclsh:` comments).
 //!
@@ -30,9 +30,9 @@ use std::io::Write;
 use std::rc::Rc;
 
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::cfg_builder::build_cfg_codegen;
-use tcl_compiler::lowering::lower_to_ir;
+use tcl_compile::compile_service::BytecodeCompileService;
+use tcl_lowering::cfg_builder::build_cfg_codegen;
+use tcl_lowering::lowering::lower_to_ir;
 
 /// A `Write` sink backed by a shared buffer the test can read afterwards.
 #[derive(Clone)]
@@ -53,9 +53,9 @@ fn run(src: &str) -> (bool, String, String) {
     let registry =
         tcl_registry::model::ingress::static_context_for(tcl_vm::test_support::DEFAULT_ENVIRONMENT)
             .commands();
-    let ir = lower_to_ir(src, registry);
+    let ir = lower_to_ir(src, registry.facts());
     let cfg = build_cfg_codegen(&ir, false);
-    let asm = codegen_module(&cfg, &ir, registry).expect("original source namespace");
+    let asm = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
 
     let buf = Rc::new(RefCell::new(Vec::new()));
     let mut vm = tcl_vm::test_support::native_vm_for(

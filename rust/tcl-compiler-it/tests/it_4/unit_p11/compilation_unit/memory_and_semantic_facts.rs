@@ -17,13 +17,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::support::*;
 use std::sync::Arc;
-use tcl_compiler::compilation_unit::*;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_registry::model::SemanticContext;
+use tcl_unit::compilation_unit::*;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
 
-fn semantic_bundle_has_source_metadata(
-    unit: &tcl_compiler::compilation_unit::FunctionUnit,
-) -> bool {
+fn semantic_bundle_has_source_metadata(unit: &tcl_unit::compilation_unit::FunctionUnit) -> bool {
     unit.semantic_facts
         .conditional_source_metadata()
         .invocations()
@@ -48,7 +46,7 @@ fn semantic_bundle_requires_retained_availability_and_source_grammar() {
     let current = Arc::new(baseline.with_command_store(Arc::new(registry)));
     let registry = current.commands();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&current),
@@ -57,7 +55,7 @@ fn semantic_bundle_requires_retained_availability_and_source_grammar() {
     let unit = CompilationUnit::build_with_analysis_input(
         "metadata_current VALUE",
         UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
             dialect: Some(profile),
@@ -80,20 +78,20 @@ fn semantic_bundle_requires_retained_availability_and_source_grammar() {
     );
     assert!(Arc::ptr_eq(older.commands(), registry));
     let mut unavailable = selected.clone();
-    unavailable.source_metadata_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    unavailable.source_metadata_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         older,
         input.lexer_config(),
     ));
     let unavailable = unavailable.with_retained_semantic_analysis(
-        registry,
+        registry.facts(),
         Some(&unit.ir_module.top_level),
-        tcl_compiler::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
+        tcl_analysis::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
     );
     assert!(!semantic_bundle_has_source_metadata(&unavailable));
     let mut foreign = selected.clone();
-    foreign.source_metadata_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.source_metadata_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
@@ -106,13 +104,13 @@ fn semantic_bundle_requires_retained_availability_and_source_grammar() {
         !different_grammar.source_config.strict_quoting;
     for negative in vec![foreign, missing, different_grammar].into_boxed_slice() {
         let refused = negative.with_retained_semantic_analysis(
-            registry,
+            registry.facts(),
             Some(&unit.ir_module.top_level),
-            tcl_compiler::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
+            tcl_analysis::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
         );
         assert!(matches!(
             refused.semantic_facts.executable(),
-            tcl_compiler::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
+            tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
         ));
     }
 }
@@ -131,7 +129,7 @@ fn retained_deep_sidecars_keep_availability_and_refuse_missing_function_input() 
     registry.insert(puts);
     let current = Arc::new(baseline.with_command_store(Arc::new(registry)));
     let registry = current.commands();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&current),
@@ -140,7 +138,7 @@ fn retained_deep_sidecars_keep_availability_and_refuse_missing_function_input() 
     let unit = CompilationUnit::build_with_analysis_input(
         "metadata_current VALUE",
         UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
             dialect: Some(profile),
@@ -150,7 +148,9 @@ fn retained_deep_sidecars_keep_availability_and_refuse_missing_function_input() 
         None,
         &input,
     );
-    let selected = unit.clone().with_retained_deep_semantic_analysis(registry);
+    let selected = unit
+        .clone()
+        .with_retained_deep_semantic_analysis(registry.facts());
     assert!(semantic_bundle_has_source_metadata(&selected.top_level));
     assert!(
         selected
@@ -167,7 +167,7 @@ fn retained_deep_sidecars_keep_availability_and_refuse_missing_function_input() 
     );
     let mut unavailable = unit.clone();
     unavailable.top_level.source_metadata_input =
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        Some(tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             older,
@@ -175,25 +175,24 @@ fn retained_deep_sidecars_keep_availability_and_refuse_missing_function_input() 
         ));
     unavailable.ir_module.source_metadata_input =
         unavailable.top_level.source_metadata_input.clone();
-    let unavailable = unavailable.with_retained_deep_semantic_analysis(registry);
+    let unavailable = unavailable.with_retained_deep_semantic_analysis(registry.facts());
     assert!(!semantic_bundle_has_source_metadata(&unavailable.top_level));
     let mut missing = unit.clone();
     missing.top_level.source_metadata_input = None;
     let mut foreign = unit.clone();
-    foreign.top_level.source_metadata_input =
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
-            input.analyser_profile(),
-            input.unit_profile(),
-            tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
-            input.lexer_config(),
-        ));
+    foreign.top_level.source_metadata_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
+        input.analyser_profile(),
+        input.unit_profile(),
+        tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
+        input.lexer_config(),
+    ));
     let mut stale = unit.clone();
     stale.top_level.source_config.strict_quoting = !stale.top_level.source_config.strict_quoting;
     for negative in vec![missing, foreign, stale].into_boxed_slice() {
-        let refused = negative.with_retained_deep_semantic_analysis(registry);
+        let refused = negative.with_retained_deep_semantic_analysis(registry.facts());
         assert!(matches!(
             refused.top_level.semantic_facts.executable(),
-            tcl_compiler::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
+            tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
         ));
     }
 }
@@ -215,7 +214,7 @@ fn retained_deep_sidecars_require_the_module_source_owner() {
     stale.ir_module.lexer_config.strict_quoting = !stale.ir_module.lexer_config.strict_quoting;
     let mut different_owner = unit.clone();
     different_owner.ir_module.source_metadata_input =
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        Some(tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             Arc::new(current.with_command_store(Arc::clone(registry))),
@@ -224,22 +223,22 @@ fn retained_deep_sidecars_require_the_module_source_owner() {
     assert!(semantic_bundle_has_source_metadata(
         &unit
             .clone()
-            .with_retained_deep_semantic_analysis(registry)
+            .with_retained_deep_semantic_analysis(registry.facts())
             .top_level
     ));
     for refused in vec![missing, stale, different_owner].into_boxed_slice() {
-        let refused = refused.with_retained_deep_semantic_analysis(registry);
+        let refused = refused.with_retained_deep_semantic_analysis(registry.facts());
         assert!(matches!(
             refused.top_level.semantic_facts.executable(),
-            tcl_compiler::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
+            tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
         ));
     }
     // FU's explicit API owns its own supplied script independently of a Module.
     unit.ir_module.source_metadata_input = None;
     let standalone = unit.top_level.clone().with_retained_semantic_analysis(
-        registry,
+        registry.facts(),
         Some(&unit.ir_module.top_level),
-        tcl_compiler::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
+        tcl_analysis::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
     );
     assert!(semantic_bundle_has_source_metadata(&standalone));
 }
@@ -249,7 +248,7 @@ fn retained_memory_fixture(context: &Arc<tcl_registry::model::ContextRegistry>) 
     CompilationUnit::build_with_context_registry(
         "dict create key value",
         UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
             dialect: Some(profile),
@@ -272,7 +271,7 @@ fn retained_memory_facts_require_matching_module_and_function_owners() {
     let registry = current.commands();
     let unit = retained_memory_fixture(&current);
     let original = unit.top_level.source_metadata_input().unwrap();
-    let annotated = unit.clone().with_retained_memory_ssa(registry);
+    let annotated = unit.clone().with_retained_memory_ssa(registry.facts());
     assert!(
         !annotated
             .top_level
@@ -285,7 +284,7 @@ fn retained_memory_facts_require_matching_module_and_function_owners() {
             .with_command_store(Arc::clone(registry)),
     );
     let mut unavailable = unit.clone();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         original.analyser_profile(),
         original.unit_profile(),
         Arc::clone(&older),
@@ -296,7 +295,7 @@ fn retained_memory_facts_require_matching_module_and_function_owners() {
     assert!(
         unavailable
             .top_level
-            .invocation_metadata_context_for_module(registry, &unavailable.ir_module)
+            .invocation_metadata_context_for_module(registry.facts(), &unavailable.ir_module)
             .is_some()
     );
     let mut missing_module = unit.clone();
@@ -311,23 +310,22 @@ fn retained_memory_facts_require_matching_module_and_function_owners() {
         !stale_function.top_level.source_config.strict_quoting;
     let mut different_owner = unit.clone();
     different_owner.ir_module.source_metadata_input =
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        Some(tcl_model::input::ResolvedAnalysisInput::new(
             original.analyser_profile(),
             original.unit_profile(),
             older,
             original.lexer_config(),
         ));
     let mut foreign = unit.clone();
-    foreign.top_level.source_metadata_input =
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
-            original.analyser_profile(),
-            original.unit_profile(),
-            tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
-            original.lexer_config(),
-        ));
+    foreign.top_level.source_metadata_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
+        original.analyser_profile(),
+        original.unit_profile(),
+        tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
+        original.lexer_config(),
+    ));
     let mut different_profile = unit.clone();
     different_profile.top_level.source_metadata_input =
-        Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        Some(tcl_model::input::ResolvedAnalysisInput::new(
             tcl_dialect::DialectProfile::find("tcl8.4").unwrap(),
             original.unit_profile(),
             Arc::clone(&current),
@@ -347,13 +345,13 @@ fn retained_memory_facts_require_matching_module_and_function_owners() {
         assert!(
             refused
                 .top_level
-                .invocation_metadata_context_for_module(registry, &refused.ir_module)
+                .invocation_metadata_context_for_module(registry.facts(), &refused.ir_module)
                 .is_none()
         );
-        let refused = refused.with_retained_memory_ssa(registry);
+        let refused = refused.with_retained_memory_ssa(registry.facts());
         assert!(refused.top_level.memory_ssa.unwrap().has_wildcard_aliasing);
     }
-    let unavailable = unavailable.with_retained_memory_ssa(registry);
+    let unavailable = unavailable.with_retained_memory_ssa(registry.facts());
     assert!(
         unavailable
             .top_level
@@ -370,8 +368,8 @@ fn test_context() -> SemanticContext {
 #[test]
 fn with_memory_ssa_populates_optional() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("set x 1", &registry(), false)
-        .with_memory_ssa(&registry(), Some(test_context()));
+    let cu = CompilationUnit::build_for("set x 1", registry().facts(), false)
+        .with_memory_ssa(registry().facts(), Some(test_context()));
     assert!(cu.top_level.memory_ssa.is_some());
 }
 
@@ -380,7 +378,7 @@ fn semantic_bundle_keeps_dialect_and_defers_unneeded_world_state() {
     crate::install_surfaces();
     let linear = CompilationUnit::build_for_profile(
         "puts hello",
-        &registry(),
+        registry().facts(),
         false,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -397,14 +395,14 @@ fn semantic_bundle_keeps_dialect_and_defers_unneeded_world_state() {
     assert!(executable.world_state_ssa().is_none());
     assert!(matches!(
         executable,
-        tcl_compiler::semantic_analysis::ExecutableAnalysisAvailability::WorldStateNotRequired { .. }
+        tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability::WorldStateNotRequired { .. }
     ));
     assert_eq!(executable.completion_inputs().count(), 1);
     assert_eq!(executable.effect_inputs().count(), 1);
 
     let structured = CompilationUnit::build_for_profile(
         "if {1} { puts hello }",
-        &registry(),
+        registry().facts(),
         false,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
@@ -416,19 +414,19 @@ fn semantic_bundle_keeps_dialect_and_defers_unneeded_world_state() {
     assert_eq!(structured.structured_regions().count(), 1);
     assert!(structured.world_state_ssa().is_none());
 
-    let ir = tcl_compiler::lowering::lower_to_ir("puts hello", &registry());
-    let explicit = tcl_compiler::semantic_analysis::SemanticAnalysisBundle::build(
-        &registry(),
+    let ir = tcl_lowering::lowering::lower_to_ir("puts hello", registry().facts());
+    let explicit = tcl_analysis::semantic_analysis::SemanticAnalysisBundle::build(
+        registry().facts(),
         Some(test_context()),
         &ir.top_level,
-        tcl_compiler::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
+        tcl_analysis::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
     );
     assert!(explicit.executable().world_state_ssa().is_some());
 
-    let legacy = CompilationUnit::build_standalone_for("puts hello", &registry(), false);
+    let legacy = CompilationUnit::build_standalone_for("puts hello", registry().facts(), false);
     assert!(matches!(
         legacy.top_level.semantic_facts.executable(),
-        tcl_compiler::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
+        tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
     ));
 }
 
@@ -437,11 +435,11 @@ fn deep_semantic_analysis_materialises_every_retained_body_sidecar() {
     crate::install_surfaces();
     let deep = CompilationUnit::build_for_profile(
         "proc p {} { puts hello }\nnamespace eval ::n { puts body }\n",
-        &registry(),
+        registry().facts(),
         false,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     )
-    .with_deep_semantic_analysis(&registry(), Some(test_context()));
+    .with_deep_semantic_analysis(registry().facts(), Some(test_context()));
     // The top-level source contains a structural `namespace eval` whose
     // completion switch is not yet representable by the common world-SSA
     // planner. Deep inspection must still retain executable facts and the

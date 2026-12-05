@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_analysis_entry.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_analysis_entry.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 
 #[test]
 fn owned_logical_entry_preserves_actual_input_and_refuses_native_axes() {
@@ -34,7 +34,7 @@ fn owned_logical_entry_preserves_actual_input_and_refuses_native_axes() {
         escapes: tcl_dialect::EscapeSyntax::Tcl84,
         ..tcl_lexer::LexerConfig::from_grammar(profile.grammar)
     };
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
@@ -54,7 +54,7 @@ fn owned_logical_entry_preserves_actual_input_and_refuses_native_axes() {
     for native in ["tcl8.4", "tcl8.6", "tcl9.1", "jim", "f5-irules", "f5-iapps"] {
         let environment = tcl_registry::model::ingress::resolve_environment(native);
         let native_profile = environment.unit_profile();
-        let native_input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let native_input = tcl_model::input::ResolvedAnalysisInput::new(
             native_profile,
             native_profile,
             environment.default_context_registry(),
@@ -64,7 +64,7 @@ fn owned_logical_entry_preserves_actual_input_and_refuses_native_axes() {
             SourceAnalysisEntry::for_logical_source(&native_input).is_none(),
             "{native}"
         );
-        let mixed = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let mixed = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             native_profile,
             std::sync::Arc::clone(&context),
@@ -85,14 +85,14 @@ fn owned_source_entry_retains_metadata_without_naming_or_native_entry_donation()
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = context.commands().profile().unwrap();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
     let entry = SourceAnalysisEntry::for_supplied_source(
-        context.commands(),
+        context.commands().facts(),
         &input,
         input.lexer_config(),
         Some(profile),
@@ -120,7 +120,7 @@ fn owned_hosted_entry_keeps_source_policy_and_unknown_runtime_history() {
     for environment in ["f5-irules", "f5-iapps"] {
         let environment = tcl_registry::model::ingress::resolve_environment(environment);
         let profile = environment.unit_profile();
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             environment.default_context_registry(),
@@ -140,7 +140,7 @@ fn owned_hosted_entry_keeps_source_policy_and_unknown_runtime_history() {
     }
     let environment = tcl_registry::model::ingress::resolve_environment("tcl8.6");
     let profile = environment.unit_profile();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         environment.default_context_registry(),

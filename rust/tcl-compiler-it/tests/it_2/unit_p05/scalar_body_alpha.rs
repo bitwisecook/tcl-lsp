@@ -16,18 +16,18 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/scalar_body_alpha.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/scalar_body_alpha.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 fn receipt(
     source: &str,
     profile: &str,
     proposed: &[u8],
-) -> Option<tcl_compiler::command_binding::OriginalScalarBodyAlphaRename> {
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
+) -> Option<tcl_binding::command_binding::OriginalScalarBodyAlphaRename> {
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
     let declaration = analysis.original_procedure_declarations().next()?;
     let owner = tcl_registry::model::ingress::static_context_for(profile);
-    analysis.original_scalar_body_alpha_rename(declaration, proposed, owner.commands())
+    analysis.original_scalar_body_alpha_rename(declaration, proposed, owner.commands().facts())
 }
 
 #[test]
@@ -35,7 +35,7 @@ fn original_local_store_alpha_requires_current_scalar_store_and_return_owners() 
     crate::install_surfaces();
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let source = "proc p {} {set longVariable VALUE; return $longVariable}";
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
         let declaration = analysis.original_procedure_declarations().next().unwrap();
         let registry = analysis.resolved_registry().unwrap();
         let receipt = analysis
@@ -59,7 +59,7 @@ fn original_local_store_alpha_requires_current_scalar_store_and_return_owners() 
             "proc p {} {set longVariable VALUE; return $longVariable}\ninfo body p",
             "proc p {} {set longVariable VALUE; return $longVariable}\ntrace add execution p enter callback",
         ] {
-            let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
+            let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
             let declaration = analysis.original_procedure_declarations().next().unwrap();
             assert!(
                 analysis
@@ -76,16 +76,16 @@ fn original_fixed_formal_alpha_keeps_complete_topology_and_observer_refusals() {
     crate::install_surfaces();
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
         let source = "proc p {unused original} {return $original}";
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
         let declaration = analysis.original_procedure_declarations().next().unwrap();
         let owner = tcl_registry::model::ingress::static_context_for(profile);
         assert!(
             analysis
-                .original_scalar_body_alpha_rename(declaration, b"x", owner.commands())
+                .original_scalar_body_alpha_rename(declaration, b"x", owner.commands().facts())
                 .is_none()
         );
         let receipt = analysis
-            .original_fixed_scalar_body_alpha_rename(declaration, b"x", owner.commands())
+            .original_fixed_scalar_body_alpha_rename(declaration, b"x", owner.commands().facts())
             .unwrap();
         assert_eq!(
             receipt.selected_symbol().rename_tail(),
@@ -94,7 +94,11 @@ fn original_fixed_formal_alpha_keeps_complete_topology_and_observer_refusals() {
         assert_eq!(receipt.new_native_tail(), b"x");
         assert!(
             analysis
-                .original_fixed_scalar_body_alpha_rename(declaration, b"unused", owner.commands())
+                .original_fixed_scalar_body_alpha_rename(
+                    declaration,
+                    b"unused",
+                    owner.commands().facts()
+                )
                 .is_none()
         );
         for source in [
@@ -106,11 +110,15 @@ fn original_fixed_formal_alpha_keeps_complete_topology_and_observer_refusals() {
             "proc p {unused original} {return $original}\ninfo args p",
             "proc p {unused original} {return $original}\ntrace add execution p enter callback",
         ] {
-            let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
+            let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
             let declaration = analysis.original_procedure_declarations().next().unwrap();
             assert!(
                 analysis
-                    .original_fixed_scalar_body_alpha_rename(declaration, b"x", owner.commands())
+                    .original_fixed_scalar_body_alpha_rename(
+                        declaration,
+                        b"x",
+                        owner.commands().facts()
+                    )
                     .is_none(),
                 "{profile}: {source}"
             );
@@ -164,6 +172,6 @@ fn original_scalar_body_alpha_preserves_frame_argv_and_whole_object_return() {
             Some(b"original".as_slice())
         );
         let owner = tcl_registry::model::ingress::static_context_for(profile);
-        assert!(proof.matches_registry(owner.commands()));
+        assert!(proof.matches_registry(owner.commands().facts()));
     }
 }

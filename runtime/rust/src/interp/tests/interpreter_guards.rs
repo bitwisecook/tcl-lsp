@@ -268,7 +268,7 @@ fn expression_policy_keeps_native_dispatch_separate_from_authored_parser() {
             ExpressionEvaluationOrigin::Native(_)
         ));
         assert_eq!(
-            tcl_registry::native_expression_program::expression_function_dispatch(
+            tcl_native_model::native_expression_program::expression_function_dispatch(
                 Some(&native),
                 interp.native_invocation_dialect()
             ),
@@ -288,7 +288,7 @@ fn expression_policy_keeps_native_dispatch_separate_from_authored_parser() {
         );
         assert!(authored.numeric_simulation.is_none());
         assert_eq!(
-            tcl_registry::native_expression_program::expression_function_dispatch(
+            tcl_native_model::native_expression_program::expression_function_dispatch(
                 Some(&authored),
                 tcl_native_model::InvocationDialect::of_profile(host)
             ),

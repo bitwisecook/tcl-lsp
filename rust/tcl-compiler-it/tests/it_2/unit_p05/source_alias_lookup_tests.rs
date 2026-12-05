@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 
 #[test]
 fn jim_alias_targets_use_each_actual_callers_namespace() {
@@ -27,7 +27,7 @@ fn jim_alias_targets_use_each_actual_callers_namespace() {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: registry
                 .profile()

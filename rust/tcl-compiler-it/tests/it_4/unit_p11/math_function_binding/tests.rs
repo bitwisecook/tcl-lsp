@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/math_function_binding.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/math_function_binding.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::math_function_binding::*;
+use tcl_binding::math_function_binding::*;
 use tcl_names::origin::ExecutedScriptSource;
 use tcl_names::origin::SourceOriginId;
 
@@ -28,14 +28,19 @@ use tcl_names::origin::SourceOriginId;
 fn materialised_preparation_requires_the_exact_invocation_and_source() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.1").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         r#"set a 3; set b 4; set r [expr "$a + $b"]"#,
-        registry,
+        registry.facts(),
         false,
         registry.profile().unwrap(),
     );
     let mut script = unit.ir_module.top_level.clone();
-    let proof = script.expression_preparations.first().unwrap().clone();
+    let proof = script
+        .facts
+        .expression_preparations
+        .first()
+        .unwrap()
+        .clone();
     let query = ExpressionMathBindings::new(&script, None);
     let prepared = query.at_invocation(proof.invocation.offset).unwrap();
     assert_eq!(prepared.preparation(), Some(&proof));
@@ -44,7 +49,7 @@ fn materialised_preparation_requires_the_exact_invocation_and_source() {
     let mut conflicting = proof.clone();
     let origin = Arc::new(SourceOriginId::authored(&Arc::from("3 + 4")));
     conflicting.source = Arc::new(ExecutedScriptSource::contiguous(origin, "3 + 4", 0).unwrap());
-    script.expression_preparations.push(conflicting);
+    script.facts.expression_preparations.push(conflicting);
     assert!(
         ExpressionMathBindings::new(&script, None)
             .at_invocation(proof.invocation.offset)
@@ -73,17 +78,17 @@ fn executable_math_requires_actual_closed_operand_effects() {
             ("proc f {input} {expr {sqrt($input)}}", false, true),
         ] {
             let inventory =
-                tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+                tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
                     source,
                     tcl_lexer::LexerConfig::for_profile(registry.profile()),
-                    registry,
-                    tcl_compiler::command_binding::SourceAnalysisOptions {
+                    registry.facts(),
+                    tcl_binding::command_binding::SourceAnalysisOptions {
                         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                             selected_profile,
                         )),
                         native_entry: hosted.then_some(&entry),
                         native_compilation:
-                            tcl_compiler::environment_ingress::authoring_native_compilation(),
+                            tcl_model::environment_ingress::authoring_native_compilation(),
                         ..Default::default()
                     },
                 );

@@ -22,24 +22,24 @@ use super::document_analysis::{file_analysis, walked_document_input};
 use super::{AnalyserConfig, Project, SourceFile, TclDb, project_token_inputs};
 use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, FileDecls, ItemSig, ItemTree};
+use tcl_diagnostics::analyser::{Analyser, FileDecls, ItemSig, ItemTree};
 
 /// Complete current source owner for independently retained procedure headers.
 /// Declarations supply source correspondence, never loaded implementations.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileOriginalProcedureFacts {
-    pub(super) input: tcl_compiler::analyser::ResolvedAnalysisInput,
+    pub(super) input: tcl_model::input::ResolvedAnalysisInput,
     image: tcl_lexer::SourceImage,
     declarations: Vec<
-        tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-            tcl_compiler::analyser::ProcDef,
+        tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+            tcl_binding::declarations::ProcDef,
         >,
     >,
 }
 
 impl FileOriginalProcedureFacts {
     #[must_use]
-    pub fn input(&self) -> &tcl_compiler::analyser::ResolvedAnalysisInput {
+    pub fn input(&self) -> &tcl_model::input::ResolvedAnalysisInput {
         &self.input
     }
 
@@ -51,8 +51,8 @@ impl FileOriginalProcedureFacts {
     #[must_use]
     pub fn declarations(
         &self,
-    ) -> &[tcl_compiler::signature_scan::original_name::SourceDeclarationMetadata<
-        tcl_compiler::analyser::ProcDef,
+    ) -> &[tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
+        tcl_binding::declarations::ProcDef,
     >] {
         &self.declarations
     }
@@ -66,16 +66,18 @@ pub fn file_original_procedure_facts(
 ) -> Option<Arc<FileOriginalProcedureFacts>> {
     let input = walked_document_input(db, file, config).ok()?;
     let analysis = file_analysis(db, file, config);
-    let (image, source_config) =
-        tcl_compiler::source_graph::current_analysis(file.text(db), &analysis)?;
+    let (image, source_config) = tcl_binding::command_binding::body_report::current_analysis(
+        file.text(db),
+        analysis.as_ref(),
+    )?;
     if analysis.resolved_input.as_ref() != Some(input.as_ref())
         || source_config != input.lexer_config()
     {
         return None;
     }
     let context = input.context_registry();
-    tcl_compiler::registry_invocation::InvocationMetadataContext::for_source_input(
-        context.commands(),
+    tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
+        context.commands().facts(),
         &input,
         source_config,
         Some(input.unit_profile()),
@@ -213,7 +215,7 @@ pub fn project_proc_names(db: &dyn salsa::Database, project: Project) -> Arc<BTr
 pub fn file_class_factories(
     db: &dyn salsa::Database,
     file: SourceFile,
-) -> Arc<tcl_compiler::analyser::ClassFactoryIndex> {
+) -> Arc<tcl_model::class_factories::ClassFactoryIndex> {
     Arc::clone(&item_tree(db, file).class_factories)
 }
 
@@ -228,7 +230,7 @@ pub fn file_class_factories(
 pub fn project_class_factories(
     db: &dyn salsa::Database,
     project: Project,
-) -> Arc<tcl_compiler::analyser::ClassFactoryIndex> {
+) -> Arc<tcl_model::class_factories::ClassFactoryIndex> {
     let mut providers = HashSet::new();
     merge_class_factories(
         project
@@ -240,9 +242,9 @@ pub fn project_class_factories(
 }
 
 pub(super) fn merge_class_factories(
-    parts: impl IntoIterator<Item = Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
-) -> Arc<tcl_compiler::analyser::ClassFactoryIndex> {
-    let mut merged = tcl_compiler::analyser::ClassFactoryIndex::new();
+    parts: impl IntoIterator<Item = Arc<tcl_model::class_factories::ClassFactoryIndex>>,
+) -> Arc<tcl_model::class_factories::ClassFactoryIndex> {
+    let mut merged = tcl_model::class_factories::ClassFactoryIndex::new();
     let mut ambiguous = HashSet::new();
     for part in parts {
         for (qname, factory) in part.iter() {

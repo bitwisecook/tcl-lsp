@@ -356,6 +356,8 @@ pub(crate) fn instruction(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::native_compilation::NativeCompilerNameEffectSelection;
+    use crate::native_compilation::NativeWordSelection;
 
     fn context() -> NativeCompilationContext {
         NativeCompilationContext {

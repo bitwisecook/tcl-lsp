@@ -283,10 +283,10 @@ other.
 | 3 | `tcl-values` | item 81's single value kernel: the value lattice (`LatticeValue`, moved as it is), the `tcl_expr_eval` core, which carries binding's evidence types as a parameter, and `command_kernel`, the one entry for command semantics (D-G). `AbstractValue` over `tcl-cmd-core`'s `ExactValue` replaces `LatticeValue` after Now 5, as a semantic change | new | `tcl-model`, `tcl-binding`, `tcl-analysis`, the optimiser | 81 (kernels), 280 |
 | 4 | `tcl-model` | fact vocabulary with no algorithms: analysis inputs and settings, `ProcDef` and `ClassDef` (generic over binding's receipts), one `Diagnostic` (three shapes today; `Finding`'s is the model), the result lattices (`bounded_set`, completion codes), side-effect and result records (over the registry core's `SideEffectTarget`; the compiler's mirror is deleted), the plain records inside `AnalysisResult`, `semantic_optimisation`, `target_contract` (step 11), and later `DocumentFacts`, the binding-free consumer trait (D-C). `Answer`, `Knowledge`, `DiagCode` and `Severity` are already in `tcl-core-types` | ~16k | LSP, MCP, CLI, DB, every `tcl-ide-*` crate | 78 (answer types), 50–53 (typed IR facts) |
 | 5 | `tcl-ir` | IR and CFG data types (`Module`, `Procedure`, `Script`, `Statement`, `CommandTokens`, `cfg` types), generic over one `Facts` parameter for binding's annotations | ~8k | `tcl-codegen`, `bpf-tcl-ir`, `tcl-explorer`, `tcl-diagram`, `f5-xc` | 50–53 |
-| 6 | `tcl-binding` | `command_binding`, `registry_invocation`, `realm`, `raw_binding`, `variable_bindings`, `var_resolve`, `signature_scan`, `dynamic_names`, `ir_helpers`, the `ssa::uses` scans, and twelve small modules that name binding back (`native_numeric` among them); defines the body-report trait and `ProvedOperands` | ~226k | LSP name features, `tcl-irules` | 84 (one binding walk), 19–25 (lookup), 245 |
+| 6 | `tcl-binding` | `command_binding`, `registry_invocation`, `realm`, `raw_binding`, `variable_bindings`, `var_resolve`, `signature_scan`, `dynamic_names`, `ir_helpers`, `word_subst`, the analyser's declaration records, and the small modules that name binding back (`native_numeric` among them; `ssa::uses` stayed with SSA, see step 8 *As built*); defines the body-report trait and `ProvedOperands` | ~226k | LSP name features, `tcl-irules` | 84 (one binding walk), 19–25 (lookup), 245 |
 | 7 | `tcl-lowering` | `lowering`, `lowering_hooks`, `cfg_builder`, SSA family (`ssa`, `memory_ssa`, `state_ssa`, `effect_ssa`) | ~45k | `tcl-codegen`, `bpf-tcl-ir`, the VM's compiler tests, `tcl-debugger` | 83 (every body a unit) |
 | 8 | `tcl-analysis` | the per-function passes (`sccp`, `value_transfer`, the rest of `tcl_expr_eval`, `type_infer`, intervals, `static_loops`, `side_effects`) and executable IR (`executable_ir`, `world_state_ssa`, `dispatch_proof`, `semantic_analysis`) | ~44k | `tcl-explorer`, `tcl-codegen` | 59–65 (constants), 117b |
-| 9 | `tcl-unit` (today's `tcl-compiler`, renamed by item 258) | `compilation_unit` (the fixpoint driver), the whole-unit passes (`interprocedural`, `taint`, `taint_interproc`, `shimmer`, `gvn`, `var_escape`), `unit_scope`, the IR half of `source_graph`; no re-exports | ~65k | whole-unit consumers (`CompilationUnit`) | |
+| 9 | `tcl-unit` (extracted by item 258) | `compilation_unit` (the fixpoint driver), the whole-unit passes (`interprocedural`, `taint`, `taint_interproc`, `shimmer`, `gvn`, `var_escape`), `unit_scope`, the IR half of `source_graph`; no foreign re-exports | ~65k | whole-unit consumers (`CompilationUnit`) | |
 | 10 | `tcl-semantic` | the one analysis query API, implementing `tcl-model`'s `DocumentFacts` over the unit and the summaries (decision D-C); created by item 85, after Now 5 | new | `tcl-diagnostics`, `tcl-db` | 85 |
 | 10 | `tcl-native-plan` | `native_lowering`, `common_aot_plan`, `codegen_helpers`, `backend_registry`, `representation_plan`; `target_contract` (no dependencies) goes to `tcl-model` | ~13k | `tcl-codegen` | |
 | 10 | `tcl-optimiser` | `optimiser` | ~20k | `tcl-compile`, `tcl-spec-hooks`, `tcl-engine-tclvm`, CLI | 244 |
@@ -519,7 +519,9 @@ flowchart LR
    250 inverts binding → analyser: binding only reads reports, so the
    body-report trait is a read view that binding defines and
    `tcl-diagnostics` implements, and binding's body-analysis cache is keyed
-   through it. 279 applies the inversion.
+   through it. 279 applied the inversion: binding names no lowering, SSA,
+   analysis or unit module, takes SCCP's values through `ProvedOperands`,
+   and the unit build drives the loop.
 8. **`tcl-binding`** (253, then 282). 253 is a pure move; folding
    `signature_scan` into the one binding walk stays item 84's work. 282
    records that `tcl-invocation` is not extracted.

@@ -16,18 +16,20 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/execution_regions.rs`'s `tests` module (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/execution_regions.rs`'s `tests` module (item 264a, package P08).
 
 #![allow(unused_imports)]
 pub(crate) use super::Lowerer;
 pub(crate) use super::*;
-pub(crate) use tcl_compiler::command_binding::ExecutedScriptWords;
-pub(crate) use tcl_compiler::execution_region::{
+pub(crate) use tcl_binding::command_binding::ExecutedScriptWords;
+pub(crate) use tcl_binding::command_binding::ir::CommandTokens;
+pub(crate) use tcl_binding::command_binding::ir::Script;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+pub(crate) use tcl_binding::execution_region::{
     EvaluatedBodyRegion, ExecutionRegionDependency, RegionSelection,
 };
-pub(crate) use tcl_compiler::ir::CommandTokens;
-pub(crate) use tcl_compiler::ir::Script;
-pub(crate) use tcl_compiler::registry_invocation::effective_command_words;
+pub(crate) use tcl_binding::registry_invocation::effective_command_words;
+use tcl_binding::variable_bindings::FunctionSourceTokens;
 pub(crate) use tcl_registry::InvocationArguments;
 pub(crate) use tcl_registry::body_execution::{
     BodyExecutionSelection, BodyExecutionSpec, BodyOperand,
@@ -41,9 +43,10 @@ mod tests {
     use crate::body_identity::{fixture_id, fixture_id_if_present};
 
     use super::*;
-    use tcl_compiler::command_binding::SourceAnalysisOptions;
-    use tcl_compiler::ir::Statement;
-    use tcl_compiler::lowering::lower_to_ir_with;
+    use tcl_binding::command_binding::SourceAnalysisOptions;
+    use tcl_binding::command_binding::declared_surface_package_loader;
+    use tcl_binding::command_binding::ir::Statement;
+    use tcl_lowering::lowering::lower_to_ir_with;
     use tcl_registry::CommandRegistry;
 
     #[test]
@@ -52,12 +55,12 @@ mod tests {
         let registry = CommandRegistry::build_default();
         let policy =
             tcl_syntax::naming::NamePolicyProtocol::authored_tcl(tcl_dialect::TclVersion::V8_6);
-        let lower = declared_surface_package_loader(&registry, "itcl", policy).unwrap();
-        let upper = declared_surface_package_loader(&registry, "Itcl", policy).unwrap();
+        let lower = declared_surface_package_loader(registry.facts(), "itcl", policy).unwrap();
+        let upper = declared_surface_package_loader(registry.facts(), "Itcl", policy).unwrap();
         assert_eq!(lower.command_surface, upper.command_surface);
         assert_eq!(lower.package, "itcl");
         assert_eq!(upper.package, "Itcl");
-        assert!(declared_surface_package_loader(&registry, "ITCL", policy).is_none());
+        assert!(declared_surface_package_loader(registry.facts(), "ITCL", policy).is_none());
     }
 
     #[test]
@@ -67,8 +70,11 @@ mod tests {
         let mut registry = CommandRegistry::build_default();
         registry.load_irules();
         let source = r#"if { [HTTP::uri] contains "&key=" } { log local0. x }"#;
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-            source, &registry, false, profile,
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
+            source,
+            registry.facts(),
+            false,
+            profile,
         );
         let function = unit.function("::top").unwrap();
         let branches: Vec<_> = function
@@ -76,9 +82,10 @@ mod tests {
             .blocks
             .iter()
             .filter_map(|(block, data)| match &data.terminator {
-                Some(tcl_compiler::cfg::Terminator::Branch { condition_base, .. }) => {
-                    Some((*block, *condition_base))
-                }
+                Some(tcl_binding::command_binding::cfg::Terminator::Branch {
+                    condition_base,
+                    ..
+                }) => Some((*block, *condition_base)),
                 _ => None,
             })
             .collect();
@@ -88,9 +95,9 @@ mod tests {
         assert!(
             matches!(
                 function.cfg.blocks[&block].terminator.as_ref(),
-                Some(tcl_compiler::cfg::Terminator::Branch {
-                    condition: tcl_compiler::expr_ast::ExprNode::Binary {
-                        op: tcl_compiler::expr_ast::BinOp::Contains,
+                Some(tcl_binding::command_binding::cfg::Terminator::Branch {
+                    condition: tcl_expr::ast::ExprNode::Binary {
+                        op: tcl_expr::ast::BinOp::Contains,
                         ..
                     },
                     ..
@@ -103,7 +110,7 @@ mod tests {
             .source_tokens_at(block, usize::MAX)
             .expect("original conditional input carrier");
         let nested: Vec<_> = tokens
-            .nested_bindings
+            .nested_bindings()
             .iter()
             .map(|(offset, binding)| {
                 (
@@ -126,11 +133,15 @@ mod tests {
         );
     }
 
-    fn lower(source: &str, trust: bool) -> tcl_compiler::ir::Module {
+    fn lower(source: &str, trust: bool) -> tcl_binding::command_binding::ir::Module {
         lower_stock_version(source, trust, "2.5.11")
     }
 
-    fn lower_stock_version(source: &str, trust: bool, version: &str) -> tcl_compiler::ir::Module {
+    fn lower_stock_version(
+        source: &str,
+        trust: bool,
+        version: &str,
+    ) -> tcl_binding::command_binding::ir::Module {
         let profile = tcl_dialect::DialectProfile::find("tcl8.6").expect("C Tcl profile");
         let registry = CommandRegistry::build_default().project_for_profile(profile);
         let provider = stock_body_provider_loader(
@@ -139,18 +150,18 @@ mod tests {
         )
         .unwrap();
         let providers = if trust { vec![provider] } else { Vec::new() };
-        let mut lowerer = Lowerer::new(&registry).with_dialect(Some(profile));
+        let mut lowerer = Lowerer::new(registry.facts()).with_dialect(Some(profile));
         lowerer.set_source_analysis_options(SourceAnalysisOptions {
             trusted_package_loaders: &providers,
             unknown_entry: false,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..SourceAnalysisOptions::default()
         });
         lower_to_ir_with(lowerer, source)
     }
 
-    fn region(module: &tcl_compiler::ir::Module) -> Option<&EvaluatedBodyRegion> {
+    fn region(module: &tcl_binding::command_binding::ir::Module) -> Option<&EvaluatedBodyRegion> {
         fixture_id_if_present(&module.procedures, "::p")
             .and_then(|id| module.procedures.get(&id))?
             .body
@@ -177,7 +188,7 @@ mod tests {
         crate::install_surfaces();
         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
         let profile = registry.profile().expect("F5 context");
-        let mut lowerer = Lowerer::new(registry).with_dialect(Some(profile));
+        let mut lowerer = Lowerer::new(registry.facts()).with_dialect(Some(profile));
         lowerer.set_source_analysis_options(SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: NativeCompilationContext {
@@ -193,8 +204,7 @@ mod tests {
         let tokens = first.tokens().expect("original invocation");
         assert!(
             tokens
-                .source_binding
-                .as_ref()
+                .source_binding()
                 .unwrap()
                 .proved_execution_target()
                 .is_none()
@@ -208,10 +218,14 @@ mod tests {
                 .iter()
                 .any(|phase| !phase.script.statements.is_empty())
         );
-        let cfg = tcl_compiler::cfg_builder::build_cfg_with_registry(&module, false, registry);
+        let cfg =
+            tcl_lowering::cfg_builder::build_cfg_with_registry(&module, false, registry.facts());
         assert_ne!(
             cfg.top_level.analysis_edges,
-            [] as [(tcl_compiler::cfg::BlockId, tcl_compiler::cfg::BlockId); 0]
+            [] as [(
+                tcl_binding::command_binding::cfg::BlockId,
+                tcl_binding::command_binding::cfg::BlockId
+            ); 0]
         );
     }
 
@@ -223,7 +237,7 @@ mod tests {
         let region = region(&module).expect("selected possible switch topology");
         assert_eq!(
             region.residual_effects,
-            tcl_compiler::execution_region::WrapperEffectProjection::OpaqueResidual
+            tcl_binding::execution_region::WrapperEffectProjection::OpaqueResidual
         );
         let selected = region.possible_bodies.as_ref().expect("possible bodies");
         assert_eq!(selected.conditional_sources.len(), 2);
@@ -271,7 +285,7 @@ mod tests {
         crate::install_surfaces();
         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
         let profile = registry.profile().unwrap();
-        let mut lowerer = Lowerer::new(registry).with_dialect(Some(profile));
+        let mut lowerer = Lowerer::new(registry.facts()).with_dialect(Some(profile));
         lowerer.set_source_analysis_options(SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: NativeCompilationContext {
@@ -314,10 +328,14 @@ mod tests {
                     .is_some()
             );
         }
-        let cfg = tcl_compiler::cfg_builder::build_cfg_with_registry(&module, false, registry);
+        let cfg =
+            tcl_lowering::cfg_builder::build_cfg_with_registry(&module, false, registry.facts());
         assert_ne!(
             cfg.top_level.analysis_edges,
-            [] as [(tcl_compiler::cfg::BlockId, tcl_compiler::cfg::BlockId); 0]
+            [] as [(
+                tcl_binding::command_binding::cfg::BlockId,
+                tcl_binding::command_binding::cfg::BlockId
+            ); 0]
         );
     }
 
@@ -338,11 +356,11 @@ mod tests {
             );
             assert_eq!(
                 region.phases[0].normal,
-                tcl_compiler::execution_region::RegionTarget::Phase(1)
+                tcl_binding::execution_region::RegionTarget::Phase(1)
             );
             assert_eq!(
                 region.phases[0].abrupt,
-                tcl_compiler::execution_region::RegionTarget::Phase(2)
+                tcl_binding::execution_region::RegionTarget::Phase(2)
             );
         }
     }
@@ -378,8 +396,11 @@ mod tests {
             let source = format!(
                 "package require tcltest\nnamespace import ::tcltest::test\nproc p {{}} {{{head} n d -setup {{set x 1}} -body {{puts $x; puts $missing}} -cleanup {{unset x}}}}"
             );
-            let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
-                &source, &registry, false, "tcl8.6",
+            let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
+                &source,
+                registry.facts(),
+                false,
+                "tcl8.6",
             );
             assert!(region(&unit.ir_module).is_some());
             let ssa = &unit
@@ -431,12 +452,12 @@ mod tests {
         let region = region(&module).expect("scoped original lifecycle");
         assert!(region.dependencies.iter().any(|dependency| matches!(
             dependency, ExecutionRegionDependency::ConditionalDispatch { binding, .. }
-                if binding.runtime_reachability() == tcl_compiler::command_binding::SourceRuntimeReachability::Conditional
+                if binding.runtime_reachability() == tcl_binding::command_binding::SourceRuntimeReachability::Conditional
                     && binding.proved_execution_target().is_none()
         )));
         assert_eq!(region.dependencies.iter().filter(|dependency| matches!(
             dependency, ExecutionRegionDependency::ConditionalPhaseDispatch { binding, .. }
-                if binding.runtime_reachability() == tcl_compiler::command_binding::SourceRuntimeReachability::Conditional
+                if binding.runtime_reachability() == tcl_binding::command_binding::SourceRuntimeReachability::Conditional
                     && binding.proved_execution_target().is_none()
         )).count(), 3);
         assert!(region.dependencies.iter().all(|dependency| !matches!(
@@ -479,7 +500,7 @@ mod tests {
         let profile = tcl_dialect::DialectProfile::find("tcl8.6").expect("C Tcl profile");
         let registry = CommandRegistry::build_default().project_for_profile(profile);
         let providers = [provider];
-        let mut lowerer = Lowerer::new(&registry).with_dialect(Some(profile));
+        let mut lowerer = Lowerer::new(registry.facts()).with_dialect(Some(profile));
         lowerer.set_source_analysis_options(SourceAnalysisOptions {
             trusted_package_loaders: &providers,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),

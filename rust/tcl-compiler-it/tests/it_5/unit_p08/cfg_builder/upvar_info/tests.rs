@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/cfg_builder/upvar_info/tests.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/cfg_builder/upvar_info/tests.rs` (item 264a, package P08).
 
 use super::*;
-use tcl_compiler::ir::Script;
+use tcl_binding::command_binding::ir::Script;
 use tcl_registry::CommandRegistry;
 
 /// The body source of a summarised procedure (the in-crate original lowered
@@ -38,14 +38,14 @@ fn collect_upvar_targets(body: &str, params: &[String]) -> UpvarInfo {
         .join(" ");
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("test native core");
     let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+    let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
         &format!("proc p {{{formals}}} {{{body}}}"),
-        &registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
         Some(profile),
     );
     let id = crate::body_identity::fixture_id(&module.procedures, "::p");
-    tcl_compiler::cfg_builder::detect_upvar_procs_with_registry(&module, &registry)
+    tcl_lowering::cfg_builder::detect_upvar_procs_with_registry(&module, registry.facts())
         .remove(&id)
         .unwrap_or_default()
 }
@@ -54,13 +54,13 @@ fn collect_upvar_targets(body: &str, params: &[String]) -> UpvarInfo {
 fn caller_side_defs(definition: &str, call: &str) -> Vec<String> {
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("test native core");
     let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+    let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
         &format!("{definition}\n{call}"),
-        &registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
         Some(profile),
     );
-    let cfg = tcl_compiler::cfg_builder::build_cfg_with_registry(&module, false, &registry);
+    let cfg = tcl_lowering::cfg_builder::build_cfg_with_registry(&module, false, registry.facts());
     let head = call.split_whitespace().next().unwrap();
     cfg.top_level
         .blocks
@@ -83,7 +83,7 @@ fn logical_proc_info(src: &str, qname: &str) -> UpvarInfo {
 }
 
 fn module_proc_info_in(src: &str, qname: &str, logical: bool) -> UpvarInfo {
-    let environment = tcl_compiler::environment_ingress::resolve_environment("tcl9.0");
+    let environment = tcl_registry::model::ingress::resolve_environment("tcl9.0");
     let context = environment.default_context_registry();
     let registry = context.commands();
     let profile = if logical {
@@ -91,19 +91,19 @@ fn module_proc_info_in(src: &str, qname: &str, logical: bool) -> UpvarInfo {
     } else {
         environment.unit_profile()
     };
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    let module = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(registry, input.lexer_config())
+    let module = tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(registry.facts(), input.lexer_config())
             .with_resolved_analysis_input(input),
         src,
     );
     let id = crate::body_identity::fixture_id(&module.procedures, qname);
-    tcl_compiler::cfg_builder::detect_upvar_procs_with_registry(&module, registry)
+    tcl_lowering::cfg_builder::detect_upvar_procs_with_registry(&module, registry.facts())
         .remove(&id)
         .unwrap_or_default()
 }
@@ -111,15 +111,15 @@ fn module_proc_info_in(src: &str, qname: &str, logical: bool) -> UpvarInfo {
 #[test]
 fn native_frame_aliases_distinguish_written_scalar_reads_from_literal_values() {
     crate::install_surfaces();
-    let environment = tcl_compiler::environment_ingress::resolve_environment("tcl9.0");
+    let environment = tcl_registry::model::ingress::resolve_environment("tcl9.0");
     let context = environment.default_context_registry();
     let registry = context.commands();
     let profile = environment.unit_profile();
     let (_owner, native) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         native_entry: Some(std::sync::Arc::new(native)),
         ..Default::default()
     };
@@ -132,10 +132,10 @@ fn native_frame_aliases_distinguish_written_scalar_reads_from_literal_values() {
             false,
         ),
     ] {
-        let module = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
+        let module = tcl_unit::compilation_unit::CompilationUnit::build_with_context_registry(
             source,
-            tcl_compiler::compilation_unit::UnitBuildOptions {
-                registry,
+            tcl_unit::compilation_unit::UnitBuildOptions {
+                registry: registry.facts(),
                 defer_top_level: false,
                 config: tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
                 dialect: Some(profile),
@@ -149,7 +149,7 @@ fn native_frame_aliases_distinguish_written_scalar_reads_from_literal_values() {
         let id = crate::body_identity::fixture_id(&module.procedures, "::helper");
         assert!(module.procedure_ids.owns(id));
         let summaries =
-            tcl_compiler::cfg_builder::detect_upvar_procs_with_registry(&module, registry);
+            tcl_lowering::cfg_builder::detect_upvar_procs_with_registry(&module, registry.facts());
         let summary = &summaries[&id];
         assert_eq!(
             summary.param_targets.get("local").map(String::as_str),
@@ -802,16 +802,16 @@ fn caller_frame_metadata_keeps_actual_availability_and_missing_owner_hazards() {
     let registry = current.commands();
     // A source MAY footprint does not require or create a Native entered frame.
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&current),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    let mut module = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let mut module = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         "proc helper {} {uplevel 1 {::lassign {VALUE} target}}",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             defer_top_level: false,
             config: input.lexer_config(),
             dialect: Some(profile),
@@ -823,7 +823,8 @@ fn caller_frame_metadata_keeps_actual_availability_and_missing_owner_hazards() {
     )
     .ir_module;
     let body_id = crate::body_identity::fixture_id(&module.procedures, "::helper");
-    let selected = tcl_compiler::cfg_builder::detect_upvar_procs_with_registry(&module, registry);
+    let selected =
+        tcl_lowering::cfg_builder::detect_upvar_procs_with_registry(&module, registry.facts());
     assert!(selected[&body_id].uplevel_literal_writes.contains("target"));
     let original = module.source_metadata_input.as_ref().unwrap().clone();
     let older = tcl_registry::model::ingress::static_context_for("tcl8.4")
@@ -832,18 +833,19 @@ fn caller_frame_metadata_keeps_actual_availability_and_missing_owner_hazards() {
         std::sync::Arc::new(older),
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
     ] {
-        module.source_metadata_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        module.source_metadata_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
             original.analyser_profile(),
             original.unit_profile(),
             context,
             original.lexer_config(),
         ));
         let unavailable =
-            tcl_compiler::cfg_builder::detect_upvar_procs_with_registry(&module, registry);
+            tcl_lowering::cfg_builder::detect_upvar_procs_with_registry(&module, registry.facts());
         assert!(unavailable[&body_id].caller_frame_opaque_writes);
     }
     module.source_metadata_input = None;
-    let missing = tcl_compiler::cfg_builder::detect_upvar_procs_with_registry(&module, registry);
+    let missing =
+        tcl_lowering::cfg_builder::detect_upvar_procs_with_registry(&module, registry.facts());
     assert!(missing[&body_id].caller_frame_opaque_writes);
     assert!(missing[&body_id].caller_frame_opaque_reads);
     assert!(!missing[&body_id].is_empty());

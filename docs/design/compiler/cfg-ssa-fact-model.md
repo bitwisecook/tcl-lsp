@@ -9,7 +9,7 @@ CFG/SSA/core analyses already compute high-value facts (reachability, definition
 ## Preferred model
 
 - Build facts once from `cfg::Function` + `ssa::SsaFunction`. The carrier is
-  `FunctionUnit` (`rust/tcl-compiler/src/compilation_unit.rs`), built by
+  `FunctionUnit` (`rust/tcl-unit/src/compilation_unit.rs`), built by
   `CompilationUnit::build_for()` for the top-level script and every procedure.
   `FunctionUnit::build` runs SSA → def-use → SCCP → type-propagation →
   rendered-properties → taint-propagation, in that order.
@@ -48,14 +48,14 @@ forest (`loops::build_loop_forest`), which is rebuilt per call.
 
 ## Related files
 
-- `rust/tcl-compiler/src/analyses.rs` / `rust/tcl-compiler/src/sccp.rs`
-- `rust/tcl-compiler/src/cfg.rs` / `rust/tcl-compiler/src/cfg_builder/`
-- `rust/tcl-compiler/src/ssa.rs`
-- `rust/tcl-compiler/src/def_use.rs`
-- `rust/tcl-compiler/src/memory_ssa.rs`
-- `rust/tcl-compiler/src/dataflow_graph.rs`
-- `rust/tcl-compiler/src/compilation_unit.rs`
+- `rust/tcl-values/src/lattice.rs` / `rust/tcl-compiler/src/analyses.rs` / `rust/tcl-analysis/src/sccp.rs`
+- `rust/tcl-ir/src/cfg.rs` / `rust/tcl-lowering/src/cfg_builder/`
+- `rust/tcl-lowering/src/ssa.rs`
+- `rust/tcl-lowering/src/def_use.rs`
+- `rust/tcl-lowering/src/memory_ssa.rs`
+- `rust/tcl-analysis/src/dataflow_graph.rs`
+- `rust/tcl-unit/src/compilation_unit.rs`
 - `docs/design/compiler/def-use-chains.md`
 - `docs/design/compiler/memory-ssa.md`
-- `rust/tcl-compiler/src/shimmer/`
-- `rust/tcl-compiler/src/optimiser/`
+- `rust/tcl-unit/src/shimmer/`
+- `rust/tcl-optimiser/src/`

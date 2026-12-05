@@ -29,9 +29,9 @@ impl Backend {
         &self,
         uri: &Uri,
         source: &str,
-        analysis: &tcl_compiler::analyser::AnalysisResult,
+        analysis: &tcl_diagnostics::analyser::AnalysisResult,
         position: tower_lsp_server::ls_types::Position,
-    ) -> DocumentSourceResult<std::ops::ControlFlow<Option<tcl_lsp_core::hover::Hover>>> {
+    ) -> DocumentSourceResult<std::ops::ControlFlow<Option<tcl_ide_assist::hover::Hover>>> {
         if !self
             .original_source_hover_is_required(uri, source, analysis)
             .await?
@@ -95,10 +95,10 @@ impl Backend {
         &self,
         uri: &Uri,
         source: &str,
-        analysis: &tcl_compiler::analyser::AnalysisResult,
+        analysis: &tcl_diagnostics::analyser::AnalysisResult,
     ) -> DocumentSourceResult<bool> {
         let local =
-            tcl_lsp_core::workspace_index::WorkspaceOriginalSourceView::source_edges_for_analysis(
+            tcl_ide_workspace::workspace_index::WorkspaceOriginalSourceView::source_edges_for_analysis(
                 uri.as_str(),
                 source,
                 analysis,
@@ -135,9 +135,9 @@ impl Backend {
         &self,
         uri: &Uri,
         position: tower_lsp_server::ls_types::Position,
-    ) -> DocumentSourceResult<Option<tcl_lsp_core::hover::Hover>> {
+    ) -> DocumentSourceResult<Option<tcl_ide_assist::hover::Hover>> {
         let epoch = self.diag_inputs_epoch();
-        let generation = *self.class_factory_generation.read().await;
+        let generation = *self.session.workspace.class_factory_generation.read().await;
         let Some(snapshot) = self.read_document(uri).await? else {
             return Ok(None);
         };
@@ -161,7 +161,7 @@ impl Backend {
         let text = Arc::clone(&snapshot.text);
         let request_uri = uri.clone();
         let mut hover = super::super::super::rt::spawn_blocking(move || {
-            tcl_lsp_core::hover::source_documentation_hover(
+            tcl_ide_assist::hover::source_documentation_hover(
                 &text,
                 position.line,
                 position.character,
@@ -197,7 +197,7 @@ impl Backend {
         uri: &Uri,
         position: tower_lsp_server::ls_types::Position,
         groups: &[Vec<OriginalSourceViewId>],
-    ) -> Option<std::ops::ControlFlow<Option<tcl_lsp_core::hover::Hover>>> {
+    ) -> Option<std::ops::ControlFlow<Option<tcl_ide_assist::hover::Hover>>> {
         let source = &views
             .iter()
             .find(|view| &view.draft.physical.uri == uri)?
@@ -216,7 +216,7 @@ impl Backend {
         }
         let (publications, ancestors) = Self::original_source_view_labels(views)?;
         let inventory = Self::original_source_view_inventory(views, &publications, &ancestors);
-        let selected = tcl_lsp_core::original_source_views::cursor_publications(
+        let selected = tcl_ide_names::original_source_views::cursor_publications(
             uri.as_str(),
             offset,
             &inventory,
@@ -232,7 +232,7 @@ impl Backend {
             if selected_in_group.is_empty()
                 || selected_in_group.iter().any(|(_, row)| {
                     row.region.is_none()
-                        || tcl_lsp_core::original_source_views::region_owns_cursor(row, offset)
+                        || tcl_ide_names::original_source_views::region_owns_cursor(row, offset)
                             != Some(true)
                 })
             {
@@ -242,16 +242,16 @@ impl Backend {
         let mut rendered = Vec::new();
         for publication in selected {
             let declaration =
-                tcl_lsp_core::original_source_views::prepare(&publication, offset, &inventory)?;
+                tcl_ide_names::original_source_views::prepare(&publication, offset, &inventory)?;
             let hover =
-                tcl_lsp_core::original_source_views::procedure_hover(&declaration, &inventory)?;
+                tcl_ide_assist::source_view_hover::procedure_hover(&declaration, &inventory)?;
             if !rendered.contains(&hover) {
                 rendered.push(hover);
             }
         }
         let first = rendered.first()?.clone();
         Some(std::ops::ControlFlow::Break(Some(
-            tcl_lsp_core::hover::Hover {
+            tcl_ide_assist::hover::Hover {
                 value: rendered
                     .into_iter()
                     .map(|hover| hover.value)
@@ -266,7 +266,7 @@ impl Backend {
         views: &[Arc<PublishedOriginalSourceView>],
         uri: &Uri,
         position: tower_lsp_server::ls_types::Position,
-    ) -> Option<std::ops::ControlFlow<Option<tcl_lsp_core::hover::Hover>>> {
+    ) -> Option<std::ops::ControlFlow<Option<tcl_ide_assist::hover::Hover>>> {
         let selected = views
             .iter()
             .filter(|view| &view.draft.physical.uri == uri)
@@ -286,20 +286,18 @@ impl Backend {
         let (publications, ancestors) = Self::original_source_view_labels(views)?;
         let inventory = Self::original_source_view_inventory(views, &publications, &ancestors);
         let mut rendered = Vec::new();
-        for publication in tcl_lsp_core::original_source_views::hover_publications(
-            uri.as_str(),
-            offset,
-            &inventory,
-        )? {
-            let hover = match tcl_lsp_core::original_source_views::prepare(
+        for publication in
+            tcl_ide_assist::source_view_hover::hover_publications(uri.as_str(), offset, &inventory)?
+        {
+            let hover = match tcl_ide_names::original_source_views::prepare(
                 &publication,
                 offset,
                 &inventory,
             ) {
                 Some(selected) => {
-                    tcl_lsp_core::original_source_views::procedure_hover(&selected, &inventory)
+                    tcl_ide_assist::source_view_hover::procedure_hover(&selected, &inventory)
                 }
-                None => tcl_lsp_core::original_source_views::documentation_hover(
+                None => tcl_ide_assist::source_view_hover::documentation_hover(
                     &publication,
                     offset,
                     &inventory,
@@ -310,7 +308,7 @@ impl Backend {
             }
         }
         let first = rendered.first()?.clone();
-        let hover = tcl_lsp_core::hover::Hover {
+        let hover = tcl_ide_assist::hover::Hover {
             value: rendered
                 .into_iter()
                 .map(|hover| hover.value)

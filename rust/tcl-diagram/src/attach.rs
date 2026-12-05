@@ -24,9 +24,9 @@
 //! or object deletion safety.
 
 use serde_json::{Value, json};
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_dialect::DialectProfile;
 use tcl_lexer::{LexerConfig, SourceMap};
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Cap on patterns collected per object type per rule body — a runaway-input
 /// backstop far above any real iRule.
@@ -324,7 +324,7 @@ pub fn attach_reach_for_source_context(
 #[must_use]
 pub fn attach_reach(source: &str) -> AttachReach {
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    tcl_irules::OriginalIrulesSourceContext::capture(source, registry)
+    tcl_irules::OriginalIrulesSourceContext::capture(source, registry.facts())
         .map_or_else(AttachReach::default, |context| {
             attach_reach_for_source_context(source, &context)
         })
@@ -344,14 +344,15 @@ pub fn irule_attach_patterns(source: &str) -> Value {
 pub fn proc_call_refs(source: &str) -> Vec<String> {
     let profile = DialectProfile::irules();
     let context = tcl_registry::model::ingress::context_for_profile(profile);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context.clone(),
         LexerConfig::from_grammar(profile.grammar),
     );
-    let unit = CompilationUnit::build_for_profile(source, context.commands(), false, profile);
-    let mut analyser = tcl_compiler::analyser::Analyser::new().with_resolved_input(input);
+    let unit =
+        CompilationUnit::build_for_profile(source, context.commands().facts(), false, profile);
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new().with_resolved_input(input);
     analyser.set_owned_cu_override(unit);
     let analysis = analyser.analyse(source, profile.name);
     proc_call_refs_for_analysis(source, &analysis, &context)
@@ -363,12 +364,13 @@ pub fn proc_call_refs(source: &str) -> Vec<String> {
 #[must_use]
 pub fn proc_call_refs_for_analysis(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     context: &tcl_registry::model::ContextRegistry,
 ) -> Vec<String> {
     // Implementation contract: naming.consumer.original-rule-reference-candidates
     // docs/design/analysis/name-resolution-proofs/original-rule-reference-candidates.md
-    let Some((image, config)) = tcl_compiler::source_graph::current_analysis(source, analysis)
+    let Some((image, config)) =
+        tcl_binding::command_binding::body_report::current_analysis(source, analysis)
     else {
         return Vec::new();
     };
@@ -411,14 +413,14 @@ pub fn proc_call_refs_for_analysis(
             continue;
         }
         let command = commands.remove(0);
-        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &SourceMap::new(source),
             config,
             &command,
         );
         realm.stamp_original_tokens(&mut tokens);
         let Some(selected) =
-            tcl_compiler::registry_invocation::original_conditional_vendor_registry_metadata(
+            tcl_binding::registry_invocation::original_conditional_vendor_registry_metadata(
                 context,
                 &tokens,
                 occurrence.name_input(),
@@ -428,7 +430,7 @@ pub fn proc_call_refs_for_analysis(
             continue;
         };
         if !selected.matches_source(&image, config)
-            || !selected.matches_registry(context.commands())
+            || !selected.matches_registry(context.commands().facts())
         {
             continue;
         }

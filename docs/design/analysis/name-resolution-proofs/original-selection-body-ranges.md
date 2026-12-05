@@ -28,13 +28,13 @@ This precise Rust source contract has no native execution receipt.
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-core/src/selection_range.rs](../../../../rust/tcl-lsp-core/src/selection_range.rs), `enclosing_body_spans`: Validate complete current image/configuration and typed declaration owners, retain their containing body spans and reject non-nested semantic geometry.
-- [rust/tcl-lsp-core/src/selection_range.rs](../../../../rust/tcl-lsp-core/src/selection_range.rs), `retain_original_member_bodies`: Retain independently selected definition-worker source spans without donating target, object or runtime-dispatch authority.
-- [rust/tcl-lsp-core/src/selection_range.rs](../../../../rust/tcl-lsp-core/src/selection_range.rs), `selection_range_for_dialect`: Use the matching retained analysis profile/configuration for syntax segmentation and semantic body links while preserving nested LSP ranges.
-- Coverage gap. The public selection-range cases lack the opaque and repeated declaration body fixtures across six dialects. [rust/tcl-lsp-core/src/selection_range.rs](../../../../rust/tcl-lsp-core/src/selection_range.rs)
-- Coverage gap. The opaque method, constructor and destructor body-span assertions have no public replacement. [rust/tcl-lsp-core/src/selection_range.rs](../../../../rust/tcl-lsp-core/src/selection_range.rs)
-- Coverage gap. The public stale-body-role case remains. The private configuration, foreign-header and synthetic assistance checks have no public replacement. [rust/tcl-lsp-core/src/selection_range.rs](../../../../rust/tcl-lsp-core/src/selection_range.rs)
+- [rust/tcl-ide-symbols/src/selection_range.rs](../../../../rust/tcl-ide-symbols/src/selection_range.rs), `enclosing_body_spans`: Validate complete current image/configuration and typed declaration owners, retain their containing body spans and reject non-nested semantic geometry.
+- [rust/tcl-ide-symbols/src/selection_range.rs](../../../../rust/tcl-ide-symbols/src/selection_range.rs), `retain_original_member_bodies`: Retain independently selected definition-worker source spans without donating target, object or runtime-dispatch authority.
+- [rust/tcl-ide-symbols/src/selection_range.rs](../../../../rust/tcl-ide-symbols/src/selection_range.rs), `selection_range_for_dialect`: Use the matching retained analysis profile/configuration for syntax segmentation and semantic body links while preserving nested LSP ranges.
+- Coverage gap. The public selection-range cases lack the opaque and repeated declaration body fixtures across six dialects. [rust/tcl-ide-symbols/src/selection_range.rs](../../../../rust/tcl-ide-symbols/src/selection_range.rs)
+- Coverage gap. The opaque method, constructor and destructor body-span assertions have no public replacement. [rust/tcl-ide-symbols/src/selection_range.rs](../../../../rust/tcl-ide-symbols/src/selection_range.rs)
+- Coverage gap. The public stale-body-role case remains. The private configuration, foreign-header and synthetic assistance checks have no public replacement. [rust/tcl-ide-symbols/src/selection_range.rs](../../../../rust/tcl-ide-symbols/src/selection_range.rs)
 
 ## Evidence
 
-- [rust/tcl-lsp-core/src/selection_range.rs](../../../../rust/tcl-lsp-core/src/selection_range.rs)
+- [rust/tcl-ide-symbols/src/selection_range.rs](../../../../rust/tcl-ide-symbols/src/selection_range.rs)

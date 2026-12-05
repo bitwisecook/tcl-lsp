@@ -16,11 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/tests/procedures.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/tests/procedures.rs` (item 264a, package P08).
 
 //! `proc` declarations: defining namespaces, formal parameters, qualified names and dynamic names and bodies.
 
 use super::*;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 #[test]
 fn original_name_operand_publishes_a_body_without_borrowing_the_head_lookup() {
@@ -30,7 +31,7 @@ fn original_name_operand_publishes_a_body_without_borrowing_the_head_lookup() {
     let source = r#"proc f {p} {set b [set {$p}]; set a 1; set a 2; return "$a$b"}"#;
     let module = lower_to_ir_with_dialect(
         source,
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
         Some(profile),
     );
@@ -45,10 +46,7 @@ fn original_name_operand_publishes_a_body_without_borrowing_the_head_lookup() {
         .iter()
         .find_map(Statement::tokens)
         .expect("the actual original declaration command");
-    let binding = tokens
-        .source_binding
-        .as_ref()
-        .expect("original source binding");
+    let binding = tokens.source_binding().expect("original source binding");
     let input = binding
         .original_written_name_input(tokens, 1)
         .expect("actual original name operand");
@@ -56,7 +54,7 @@ fn original_name_operand_publishes_a_body_without_borrowing_the_head_lookup() {
         binding.original_command_lookup(tokens, &input).is_none(),
         "an operand cannot replace the original command-head owner"
     );
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
     assert_eq!(
         procedure.declaration_site.as_ref(),
         binding.invocation_site()
@@ -70,7 +68,7 @@ fn original_name_operand_publishes_a_body_without_borrowing_the_head_lookup() {
         head.original_word_key().unwrap().original_word(),
         input.original_word_key().unwrap().original_word()
     );
-    let tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalWord(key) = &input
+    let tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalWord(key) = &input
     else {
         panic!("original literal name word");
     };
@@ -90,7 +88,7 @@ fn nested_proc_homes_to_the_outer_procs_defining_namespace() {
     //              info commands ::helper      -> {}
     let m = lower_to_ir(
         "namespace eval ::a {}\nproc a::outer {} { proc helper {x} { return $x } }\n",
-        &reg(),
+        reg().facts(),
     );
     assert!(
         fixture_id_if_present(&m.procedures, "::a::helper").is_some(),
@@ -110,7 +108,7 @@ fn nested_proc_homing_composes_through_three_levels() {
     // running `g::o7` then `::g::o7b` leaves `::g::h7` (never `::h7`).
     let m = lower_to_ir(
         "namespace eval ::g {}\nproc g::o7 {} { proc o7b {} { proc h7 {u} { return $u } } }\n",
-        &reg(),
+        reg().facts(),
     );
     assert!(fixture_id_if_present(&m.procedures, "::g::o7b").is_some());
     assert!(
@@ -128,7 +126,7 @@ fn nested_proc_name_qualifier_beats_the_lexical_namespace_eval() {
     // its body to `::e` — `::e::h3` exists, `::d::h3` and `::h3` do not.
     let m = lower_to_ir(
         "namespace eval ::e {}\nnamespace eval ::d {\n    proc ::e::o3 {} { proc h3 {z} { return $z } }\n}\n",
-        &reg(),
+        reg().facts(),
     );
     assert!(
         fixture_id_if_present(&m.procedures, "::e::h3").is_some(),
@@ -144,12 +142,15 @@ fn unqualified_outer_proc_leaves_nested_homing_unchanged() {
     crate::install_surfaces();
     // TN. The common shape: lexical and defining namespace agree, so
     // homing changes nothing. Both at top level…
-    let m = lower_to_ir("proc outer {} { proc inner {} { return 1 } }\n", &reg());
+    let m = lower_to_ir(
+        "proc outer {} { proc inner {} { return 1 } }\n",
+        reg().facts(),
+    );
     assert!(fixture_id_if_present(&m.procedures, "::inner").is_some());
     // …and inside a `namespace eval`, where both are `::ns`.
     let m = lower_to_ir(
         "namespace eval ::ns {\n    proc outer {} { proc inner {} { return 1 } }\n}\n",
-        &reg(),
+        reg().facts(),
     );
     assert!(
         fixture_id_if_present(&m.procedures, "::ns::inner").is_some(),
@@ -165,7 +166,7 @@ fn absolutely_named_nested_proc_is_unaffected() {
     // — an absolute inner name ignores the enclosing frame entirely.
     let m = lower_to_ir(
         "namespace eval ::a {}\nproc a::outer4 {} { proc ::abs {q} { return $q } }\n",
-        &reg(),
+        reg().facts(),
     );
     assert!(fixture_id_if_present(&m.procedures, "::abs").is_some());
     assert!(fixture_id_if_present(&m.procedures, "::a::abs").is_none());
@@ -177,7 +178,7 @@ fn absolutely_named_nested_proc_is_unaffected() {
 
 /// Parameter names recorded for `::p` when `src` is lowered.
 fn proc_params(src: &str) -> Vec<String> {
-    let m = lower_to_ir(src, &reg());
+    let m = lower_to_ir(src, reg().facts());
     fixture_id_if_present(&m.procedures, "::p")
         .and_then(|id| m.procedures.get(&id))
         .unwrap_or_else(|| panic!("::p registered for {src:?}"))
@@ -219,7 +220,7 @@ fn proc_params_tcl_rejects_fall_through_to_barrier() {
         "proc p {a::b} {}",
         "proc p {a(1)} {}",
     ] {
-        let m = lower_to_ir(src, &reg());
+        let m = lower_to_ir(src, reg().facts());
         assert!(
             fixture_id_if_present(&m.procedures, "::p").is_none(),
             "no ::p for {src:?}: {:?}",
@@ -241,7 +242,7 @@ fn proc_dynamic_name_resolved_via_const_map() {
     // inner proc registers as ``::Verbose``.
     let m = lower_to_ir(
         "proc factory {} { set name {Verbose}\n proc $name {} { puts hi } }",
-        &reg(),
+        reg().facts(),
     );
     assert!(
         fixture_id_if_present(&m.procedures, "::Verbose").is_some(),
@@ -254,7 +255,10 @@ fn proc_dynamic_name_resolved_via_const_map() {
 fn proc_dynamic_name_no_binding_stays_barrier() {
     crate::install_surfaces();
     // ``proc \$name`` with no const-map entry — bail to barrier.
-    let m = lower_to_ir("proc factory {} { proc $name {} { puts hi } }", &reg());
+    let m = lower_to_ir(
+        "proc factory {} { proc $name {} { puts hi } }",
+        reg().facts(),
+    );
     let factory = fixture_id_if_present(&m.procedures, "::factory")
         .and_then(|id| m.procedures.get(&id))
         .expect("factory registered");
@@ -274,7 +278,7 @@ fn proc_with_trailing_colons_routes_through_barrier() {
     // namespace name itself — wrong cmd.  Route through
     // Statement::Barrier so the runtime ``proc`` builtin handles
     // the registration.
-    let m = lower_to_ir("proc ::ns:: {a b} { puts $a$b }", &reg());
+    let m = lower_to_ir("proc ::ns:: {a b} { puts $a$b }", reg().facts());
     // No procedure entry should have been AOT-registered under
     // ``::ns`` (which is what the bug would produce) or any
     // empty-key variant.
@@ -314,7 +318,7 @@ fn proc_with_command_substitution_in_name_stays_barrier() {
     // tokens; this stays on the runtime path.
     let m = lower_to_ir(
         "proc factory {} { set name {x}\n proc $name[suffix] {} { puts hi } }",
-        &reg(),
+        reg().facts(),
     );
     // ``::factory`` registered; the inner proc must NOT be
     // registered under any literal name (``::x...``).
@@ -333,7 +337,7 @@ fn proc_subst_nocommands_body_materialised() {
     // the body to ``return 0`` and lowers it as a real script.
     let m = lower_to_ir(
         "proc factory {} { set name {Verbose}\n set default {0}\n proc $name {x} [subst -nocommands {return $default}] }",
-        &reg(),
+        reg().facts(),
     );
     let inner = fixture_id_if_present(&m.procedures, "::Verbose")
         .and_then(|id| m.procedures.get(&id))
@@ -355,7 +359,7 @@ fn proc_var_body_const_map_materialised() {
     // (matching the `proc $name {x} $body` shape).
     let m = lower_to_ir(
         "proc factory {} { set name {Greeter}\n set body {return hi}\n proc $name {} $body }",
-        &reg(),
+        reg().facts(),
     );
     let inner = fixture_id_if_present(&m.procedures, "::Greeter")
         .and_then(|id| m.procedures.get(&id))
@@ -376,7 +380,7 @@ fn proc_var_body_unresolved_keeps_empty_body() {
     // proc call below carries the dynamic body text).
     let m = lower_to_ir(
         "proc factory {} { set name {Greeter}\n proc $name {} $body }",
-        &reg(),
+        reg().facts(),
     );
     let inner = fixture_id_if_present(&m.procedures, "::Greeter")
         .and_then(|id| m.procedures.get(&id))
@@ -398,7 +402,7 @@ fn proc_dynamic_params_routes_through_barrier() {
     // const-map.
     let m = lower_to_ir(
         "proc factory {} { set name {x}\n proc $name $params { puts hi } }",
-        &reg(),
+        reg().facts(),
     );
     // No inner procedure should be registered — params couldn't
     // be parsed statically.
@@ -418,7 +422,7 @@ fn proc_multi_token_body_word_is_dynamic() {
     // and we route through Barrier (the multi-token guard).
     let m = lower_to_ir(
         r#"proc factory {} { set body {return hi}; proc inner {} "pre${body}post" }"#,
-        &reg(),
+        reg().facts(),
     );
     // `::inner` would only be registered if the body was
     // materialised — which can't happen for multi-token words.
@@ -445,7 +449,7 @@ fn proc_subst_nocommands_missing_var_skips_materialisation() {
     // dispatch.
     let m = lower_to_ir(
         "proc factory {} { set name {Verbose}\n proc $name {x} [subst -nocommands {return $default}] }",
-        &reg(),
+        reg().facts(),
     );
     // Verbose not registered (because \$default missing means
     // we keep the dynamic body which routes via Barrier — but
@@ -484,7 +488,7 @@ fn proc_subst_tcl91_positive_switches_materialised() {
     crate::install_surfaces();
     let m = lower_to_ir(
         "proc factory {} { set name {Verbose}\n set default {0}\n proc $name {x} [subst -variables -backslashes {return $default}] }",
-        &reg(),
+        reg().facts(),
     );
     let inner = fixture_id_if_present(&m.procedures, "::Verbose")
         .and_then(|id| m.procedures.get(&id))
@@ -507,7 +511,7 @@ fn proc_subst_computed_switch_word_refused() {
     crate::install_surfaces();
     let m = lower_to_ir(
         "proc factory {opt} { set name {Verbose}\n set default {0}\n proc $name {x} [subst $opt {return $default}] }",
-        &reg(),
+        reg().facts(),
     );
     if let Some(p) =
         fixture_id_if_present(&m.procedures, "::Verbose").and_then(|id| m.procedures.get(&id))
@@ -531,7 +535,7 @@ fn proc_subst_nocommands_nobackslashes_refused() {
     // evaluator's default. Refuse and fall through.
     let m = lower_to_ir(
         "proc factory {} { set name {Verbose}\n set default {0}\n proc $name {x} [subst -nobackslashes -nocommands {return $default}] }",
-        &reg(),
+        reg().facts(),
     );
     let inner =
         fixture_id_if_present(&m.procedures, "::Verbose").and_then(|id| m.procedures.get(&id));
@@ -554,7 +558,7 @@ fn proc_dynamic_name_picks_latest_set() {
     // Multiple ``set`` calls — the most recent literal wins.
     let m = lower_to_ir(
         "proc factory {} { set name {First}\n set name {Second}\n proc $name {} { puts hi } }",
-        &reg(),
+        reg().facts(),
     );
     assert!(fixture_id_if_present(&m.procedures, "::Second").is_some());
     assert!(fixture_id_if_present(&m.procedures, "::First").is_none());
@@ -567,7 +571,7 @@ fn proc_dynamic_name_picks_latest_set() {
 #[test]
 fn registry_dispatch_proc_lowers_to_proc_call_and_registers_procedure() {
     crate::install_surfaces();
-    let m = lower_to_ir("proc greet {name} { puts hi }", &reg());
+    let m = lower_to_ir("proc greet {name} { puts hi }", reg().facts());
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     match stmt {
         Statement::Call { command, .. } => assert_eq!(
@@ -591,7 +595,7 @@ fn registry_dispatch_proc_wrong_arity_falls_through_to_default() {
     // falls through to the residual string match's
     // `_ => lower_default(...)` arm, which produces a
     // runtime `Call` rather than registering a procedure.
-    let m = lower_to_ir("proc greet onlytwo", &reg());
+    let m = lower_to_ir("proc greet onlytwo", reg().facts());
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     assert!(
         matches!(stmt, Statement::Call { .. }),

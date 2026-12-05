@@ -16,27 +16,30 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/deferred_writes.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/deferred_writes.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::ir::DeferredWrites;
-use tcl_compiler::*;
+use tcl_binding::command_binding::ir::{DeferredWrites, Module};
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_lexer::LexerConfig;
 use tcl_registry::CommandRegistry;
 
 fn writes(source: &str) -> DeferredWrites {
     let context =
-        tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
-    let profile = tcl_compiler::environment_ingress::resolve_environment("tcl").unit_profile();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
+    let profile = tcl_registry::model::ingress::resolve_environment("tcl").unit_profile();
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
         LexerConfig::for_file_grammar(profile.grammar),
     );
-    let module = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(context.commands(), input.lexer_config())
-            .with_resolved_analysis_input(input),
+    let module = tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(
+            context.commands().facts(),
+            input.lexer_config(),
+        )
+        .with_resolved_analysis_input(input),
         source,
     );
     module.deferred_writes.clone()
@@ -49,23 +52,26 @@ fn names(source: &str) -> Vec<String> {
 #[test]
 fn supplied_own_frame_definitions_are_not_deferred_callbacks() {
     crate::install_surfaces();
-    let environment = tcl_compiler::environment_ingress::resolve_environment("tcl8.6");
+    let environment = tcl_registry::model::ingress::resolve_environment("tcl8.6");
     let context = environment.default_context_registry();
     let registry = context.commands();
     let profile = environment.unit_profile();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "proc p {} \"set local VALUE\"",
-        registry,
+        registry.facts(),
         false,
         profile,
     );
     let module = &unit.ir_module;
     assert!(module.source_metadata_input.is_some());
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
     assert!(module.original_source_procedure_bodies().next().is_some());
     assert!(module.deferred_writes.clone().is_clear());
     assert!(
-        !module.original_native_declaration_body_units.is_empty(),
+        !module
+            .facts
+            .original_native_declaration_body_units
+            .is_empty(),
         "genuine retained Native source declaration card"
     );
 }
@@ -73,23 +79,28 @@ fn supplied_own_frame_definitions_are_not_deferred_callbacks() {
 #[test]
 fn authored_procedure_body_is_not_a_callback_without_a_native_card() {
     crate::install_surfaces();
-    let environment = tcl_compiler::environment_ingress::resolve_environment("tcl8.4");
+    let environment = tcl_registry::model::ingress::resolve_environment("tcl8.4");
     let context = environment.default_context_registry();
     let registry = context.commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "proc p {} {set result [expr {2 + 2}]; return $result}",
-        registry,
+        registry.facts(),
         false,
         environment.unit_profile(),
     );
     let module = &unit.ir_module;
     assert_eq!(module.procedures.len(), 1);
-    assert!(module.original_native_declaration_body_units.is_empty());
+    assert!(
+        module
+            .facts
+            .original_native_declaration_body_units
+            .is_empty()
+    );
     assert!(module.deferred_writes.clone().is_clear());
 
-    let callback_unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let callback_unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "proc p {} {after 10 {set ::done VALUE}}",
-        registry,
+        registry.facts(),
         false,
         environment.unit_profile(),
     );
@@ -100,7 +111,7 @@ fn authored_procedure_body_is_not_a_callback_without_a_native_card() {
 #[test]
 fn supplied_own_frame_bodies_keep_nested_callback_and_unknown_write_barriers() {
     crate::install_surfaces();
-    let environment = tcl_compiler::environment_ingress::resolve_environment("tcl8.6");
+    let environment = tcl_registry::model::ingress::resolve_environment("tcl8.6");
     let context = environment.default_context_registry();
     let registry = context.commands();
     let profile = environment.unit_profile();
@@ -108,8 +119,11 @@ fn supplied_own_frame_bodies_keep_nested_callback_and_unknown_write_barriers() {
         "proc p {} {after 10 {set ::done VALUE}}",
         "proc p {} {trace add variable ::watched write {set ::done VALUE}}",
     ] {
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-            source, registry, false, profile,
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
+            source,
+            registry.facts(),
+            false,
+            profile,
         );
         assert!(
             unit.ir_module
@@ -128,17 +142,20 @@ fn supplied_own_frame_bodies_keep_nested_callback_and_unknown_write_barriers() {
         "proc p {} $body",
         "proc p {} {after 10 $script}",
     ] {
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-            source, registry, false, profile,
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
+            source,
+            registry.facts(),
+            false,
+            profile,
         );
         assert!(unit.ir_module.deferred_writes.clone().any, "{source}");
     }
     // A closed call to a source procedure registers only what that
     // procedure's own scanned body registers: this `after` is the empty
     // procedure the module defines, not the event-loop command.
-    let shadowed = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let shadowed = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "proc after args {}; after 10 {set ::done VALUE}",
-        registry,
+        registry.facts(),
         false,
         profile,
     );
@@ -152,22 +169,22 @@ fn lambda_deferred_writes_retain_module_metadata_and_refuse_withdrawn_input() {
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let context =
-        tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = context.commands();
-    let profile = tcl_compiler::environment_ingress::resolve_environment("tcl").unit_profile();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let profile = tcl_registry::model::ingress::resolve_environment("tcl").unit_profile();
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
         LexerConfig::for_file_grammar(profile.grammar),
     );
     let source = "after 10 {apply {{} {set ::done 1}}}";
-    let module = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(registry, input.lexer_config())
+    let module = tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(registry.facts(), input.lexer_config())
             .with_resolved_analysis_input(input.clone()),
         source,
     );
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
     assert!(module.deferred_writes.clone().names.contains("done"));
 }
 
@@ -175,16 +192,19 @@ fn supplied_module(
     source: &str,
     context: &std::sync::Arc<tcl_registry::model::ContextRegistry>,
 ) -> Module {
-    let profile = tcl_compiler::environment_ingress::resolve_environment("tcl").unit_profile();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let profile = tcl_registry::model::ingress::resolve_environment("tcl").unit_profile();
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(context),
         LexerConfig::for_file_grammar(profile.grammar),
     );
-    tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(context.commands(), input.lexer_config())
-            .with_resolved_analysis_input(input),
+    tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(
+            context.commands().facts(),
+            input.lexer_config(),
+        )
+        .with_resolved_analysis_input(input),
         source,
     )
 }
@@ -197,12 +217,12 @@ fn deferred_source_installers_keep_original_horizons_and_literal_names() {
     // Conditional source names only; the retained world is the installer's,
     // not an observation of the command table when a future callback runs.
     let context =
-        tcl_compiler::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let module = supplied_module(
         "after 1 {set before VALUE}; proc set args {}; after 1 {set hidden VALUE}",
         &context,
     );
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
     let effects = module.deferred_writes.clone();
     assert!(effects.names.contains("before"));
     assert!(!effects.names.contains("hidden"));
@@ -383,11 +403,10 @@ fn a_callback_that_reaches_its_frame_by_unstated_names_writes_any_global() {
             "# tcl-lsp: stubs-begin\n# tcl-lsp: stub {stub}\n# tcl-lsp: stubs-end\n\
              set done 0\nafter 10 {{db_bind {{done}}}}\n"
         );
-        let declared =
-            tcl_compiler::analyser::utils::document_declared_surface(&source, None, "tcl8.6");
-        let module = tcl_compiler::lowering::lower_to_ir_with(
-            tcl_compiler::lowering::Lowerer::with_config(
-                &registry,
+        let declared = tcl_binding::stubs::document_declared_surface(&source, None, "tcl8.6");
+        let module = tcl_lowering::lowering::lower_to_ir_with(
+            tcl_lowering::lowering::Lowerer::with_config(
+                registry.facts(),
                 LexerConfig::for_profile(registry.profile()),
             )
             .with_dialect(registry.profile())

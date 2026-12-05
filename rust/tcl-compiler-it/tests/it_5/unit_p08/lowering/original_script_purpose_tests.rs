@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/original_script_purpose_tests.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/original_script_purpose_tests.rs` (item 264a, package P08).
 
 use super::*;
 
@@ -34,7 +34,7 @@ fn original_whole_and_zero_base_body_parsers_keep_distinct_bom_purposes() {
     // naming.source.original-configured-script-completeness
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Parser purpose and retained source ancestry; no Native entry or Normal store.
-    let mut prepared = tcl_compiler::analyser::Analyser::new();
+    let mut prepared = tcl_diagnostics::analyser::Analyser::new();
     let input = prepared.prepare_analysis_input("tcl9.1").unwrap();
     let context = input.context_registry();
     let registry = context.commands();
@@ -43,15 +43,15 @@ fn original_whole_and_zero_base_body_parsers_keep_distinct_bom_purposes() {
         let mut config = input.lexer_config();
         config.leading_bom = bom;
         config.braced_var = tcl_lexer::BracedVarStyle::FirstClose;
-        let supplied = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let supplied = tcl_model::input::ResolvedAnalysisInput::new(
             input.analyser_profile(),
             input.unit_profile(),
             input.context_registry(),
             config,
         );
         let config = supplied.lexer_config();
-        let mut whole =
-            Lowerer::with_config(registry, config).with_resolved_analysis_input(supplied.clone());
+        let mut whole = Lowerer::with_config(registry.facts(), config)
+            .with_resolved_analysis_input(supplied.clone());
         let module = whole.lower(source);
         let command = first_invocation(&module.top_level);
         assert_eq!(
@@ -73,14 +73,14 @@ fn original_whole_and_zero_base_body_parsers_keep_distinct_bom_purposes() {
         assert_eq!(module.lexer_config, config);
         assert_eq!(module.source_metadata_input.as_ref(), Some(&supplied));
 
-        let mut body =
-            Lowerer::with_config(registry, config).with_resolved_analysis_input(supplied.clone());
+        let mut body = Lowerer::with_config(registry.facts(), config)
+            .with_resolved_analysis_input(supplied.clone());
         let script = body.lower_into_script(source, "::");
         let command = first_invocation(&script);
         assert_eq!(command.argv_texts[0], "\u{feff}unknown");
         assert_eq!(command.argv[0].start(), 0);
         assert!(
-            tcl_compiler::registry_invocation::proved_native_inline_operation(command).is_none()
+            tcl_binding::registry_invocation::proved_native_inline_operation(command).is_none()
         );
 
         // An explicit non-BOM grammar override is retained for body parsing.
@@ -101,11 +101,11 @@ fn original_definer_targets_keep_literal_data_distinct_from_scalar_references() 
         ("{[obj]}", "::@objdefine@::[obj]"),
     ] {
         let source = format!("oo::objdefine {target} {{method m {{}} {{return VALUE}}}}");
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(&source, "tcl");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(&source, "tcl");
         let input = analysis.resolved_input.as_ref().unwrap();
         let module = lower_to_ir_with(
             Lowerer::with_config(
-                input.borrowed_context_registry().commands(),
+                input.borrowed_context_registry().commands().facts(),
                 input.lexer_config(),
             )
             .with_resolved_analysis_input(input.clone()),
@@ -127,11 +127,11 @@ fn original_definer_targets_keep_literal_data_distinct_from_scalar_references() 
         "{nul\0receiver}",
     ] {
         let source = format!("oo::objdefine {target} {{method m {{}} {{return VALUE}}}}");
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(&source, "tcl");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(&source, "tcl");
         let input = analysis.resolved_input.as_ref().unwrap();
         let module = lower_to_ir_with(
             Lowerer::with_config(
-                input.borrowed_context_registry().commands(),
+                input.borrowed_context_registry().commands().facts(),
                 input.lexer_config(),
             )
             .with_resolved_analysis_input(input.clone()),

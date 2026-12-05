@@ -35,7 +35,7 @@ use std::io::Write;
 use std::path::Path;
 use std::rc::Rc;
 
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_dialect::DialectProfile;
 use tcl_registry::f5::{BigIpExecutionContext, evidence::BigIpBuild, naming::BigIpNameEvent};
 use tcl_runtime_api::authored_tmm::AuthoredObservedFrameStorageContext;
@@ -73,7 +73,7 @@ pub enum RuleLoaderRefusal {
         /// Explicit measured appliance/build selection.
         profile: tcl_registry::irules_policy::MeasuredIrulesLoaderProfile,
         /// Shared diagnostic classification, not a guessed guest error code.
-        code: tcl_compiler::analyser::types::DiagCode,
+        code: tcl_diagnostics::analyser::types::DiagCode,
         /// Original source-policy explanation.
         message: String,
     },
@@ -616,7 +616,7 @@ impl LiveSession {
     }
 
     fn validate_original_rule_source(&self, source: &str) -> Result<(), SessionError> {
-        use tcl_compiler::analyser::types::DiagCode;
+        use tcl_diagnostics::analyser::types::DiagCode;
         let Some(profile) = self.measured_loader else {
             return Ok(());
         };
@@ -625,7 +625,7 @@ impl LiveSession {
                 RuleLoaderRefusal::OriginalBytes { profile, finding },
             ));
         }
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
         if let Some(diagnostic) = result.diagnostics.iter().find(|diagnostic| {
             matches!(
                 diagnostic.code,

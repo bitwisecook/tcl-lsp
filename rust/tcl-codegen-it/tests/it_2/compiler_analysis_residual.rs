@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Residual coverage for several under-covered `tcl-compiler` analysis
+//! Residual coverage for several under-covered `tcl-unit` analysis
 //! files.  This suite deliberately targets the *remaining* uncovered branches
 //! that the existing suites (`analyser.rs`, `checks.rs`, `core_analyses.rs`,
 //! `fp_depth.rs`, `inlining.rs`, `dataflow.rs`, `optimiser_*`) and the
@@ -71,23 +71,23 @@ use function_identity::OriginalFixtureFunctions;
 
 use body_identity::{fixture_id, fixture_id_if_present};
 
-use tcl_codegen::inlining::{
-    InlineDecision, SMALL_BODY_THRESHOLD, classify_proc, count_statements, inline_module,
-};
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::auto_path_eval::evaluate_auto_path_expr;
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::ir::{Module, Statement};
-use tcl_compiler::place_bridge::{
+use tcl_analysis::scan_predicate::scan_provably_no_match;
+use tcl_binding::command_binding::ir::{Module, Statement};
+use tcl_binding::place_bridge::{
     build_resolve_context, def_places_at, element_writes_observed_by_reads, read_places_at,
     terminator_read_places, terminator_read_places_at,
 };
-use tcl_compiler::scan_predicate::scan_provably_no_match;
-use tcl_compiler::var_escape::{ProcEscapeSummary, analyse_var_escape};
+use tcl_compile::inlining::{
+    InlineDecision, SMALL_BODY_THRESHOLD, classify_proc, count_statements, inline_module,
+};
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::auto_path_eval::evaluate_auto_path_expr;
 use tcl_names::place;
 use tcl_names::place::{Index, LOCAL_NS, Place, PlaceKind, overlap};
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_unit::var_escape::{ProcEscapeSummary, analyse_var_escape};
 
 mod auto_path;
 mod binding_order;
@@ -114,7 +114,7 @@ fn reg() -> CommandRegistry {
 /// (optimisation codes excluded) — the W210/W211/W220 surface used by the
 /// place-bridge and scan-predicate end-to-end proofs.
 fn codes(src: &str, dialect: &str) -> Vec<String> {
-    use tcl_compiler::compiler_checks::run_all_checks;
+    use tcl_diagnostics::compiler_checks::run_all_checks;
     let mut out: Vec<String> = Analyser::new()
         .analyse(src, dialect)
         .diagnostics
@@ -122,10 +122,10 @@ fn codes(src: &str, dialect: &str) -> Vec<String> {
         .map(|d| d.code.to_string())
         .collect();
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let dialect_opt = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    for d in run_all_checks(&cu, registry, dialect_opt) {
+    for d in run_all_checks(&cu, registry.facts(), dialect_opt) {
         if d.code.is_optimisation() {
             continue;
         }
@@ -142,12 +142,12 @@ fn fires(src: &str, dialect: &str, code: &str) -> bool {
 /// analyser/`run_all_checks` diagnostic — union the optimiser output to test
 /// the reachability FP suppressor.
 fn o107_fires(src: &str, dialect: &str) -> bool {
-    use tcl_compiler::optimiser::manager::optimise_with_dialect;
     use tcl_core_types::DiagCode;
+    use tcl_optimiser::manager::optimise_with_dialect;
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    optimise_with_dialect(src, registry, d)
+    optimise_with_dialect(src, registry.facts(), d)
         .iter()
         .any(|o| o.code == DiagCode::O107)
 }
@@ -155,10 +155,10 @@ fn o107_fires(src: &str, dialect: &str) -> bool {
 /// The context the unit proved before the statement of `fu`'s body spelled
 /// `spelling` in `source`.
 fn context_before<'a>(
-    fu: &'a tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &'a tcl_unit::compilation_unit::FunctionUnit,
     source: &str,
     spelling: &str,
-) -> &'a tcl_compiler::var_resolve::ResolveContext {
+) -> &'a tcl_binding::var_resolve::ResolveContext {
     let points = fu.ssa.point_contexts.as_ref().expect("point contexts");
     for (&id, block) in &fu.cfg.blocks {
         for (index, stmt) in block.statements.iter().enumerate() {
@@ -173,12 +173,12 @@ fn context_before<'a>(
 
 /// `source → Module`, for the inliner.
 fn module_for(source: &str) -> Module {
-    CompilationUnit::build_for(source, &reg(), false).ir_module
+    CompilationUnit::build_for(source, reg().facts(), false).ir_module
 }
 
 /// Run the whole-module inline transform.
 fn inlined(source: &str) -> Module {
-    inline_module(module_for(source), &reg())
+    inline_module(module_for(source), reg().facts())
 }
 
 /// Count statement-position calls to `command` across the module top level.
@@ -198,7 +198,7 @@ fn places_of(src: &str, qname: &str) -> (Vec<Place>, Vec<Place>) {
 }
 
 fn places_of_with(r: &CommandRegistry, src: &str, qname: &str) -> (Vec<Place>, Vec<Place>) {
-    let cu = CompilationUnit::build_for(src, r, false);
+    let cu = CompilationUnit::build_for(src, r.facts(), false);
     let fu = cu.fixture_function(qname).expect("proc not found");
     // Each statement reads its names in the context the unit proved at that
     // point, as the consumers (dead stores, elimination) read them.
@@ -207,11 +207,11 @@ fn places_of_with(r: &CommandRegistry, src: &str, qname: &str) -> (Vec<Place>, V
     let mut reads = Vec::new();
     for (&id, block) in &fu.cfg.blocks {
         for (index, stmt) in block.statements.iter().enumerate() {
-            defs.extend(def_places_at(stmt, id, index, points, r));
-            reads.extend(read_places_at(stmt, id, index, points, r));
+            defs.extend(def_places_at(stmt, id, index, points, r.facts()));
+            reads.extend(read_places_at(stmt, id, index, points, r.facts()));
         }
         if let Some(term) = &block.terminator {
-            reads.extend(terminator_read_places_at(term, id, points, r));
+            reads.extend(terminator_read_places_at(term, id, points, r.facts()));
         }
     }
     (defs, reads)
@@ -227,25 +227,25 @@ fn memoised_unit(
 ) -> (
     CompilationUnit,
     usize,
-    Vec<tcl_compiler::value_transfer::AnalysisContextKey>,
+    Vec<tcl_analysis::value_transfer::AnalysisContextKey>,
 ) {
     let registry = reg();
     let mut hits = 0usize;
     let mut contexts = Vec::new();
     let cu = CompilationUnit::build_for_memoized(
         src,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: &registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::default(),
             dialect: Some(tcl_registry::model::ingress::resolve_environment(D).analyser_profile()),
             external_call_sites: None,
             declared_commands: None,
         },
-        &mut |req: &tcl_compiler::compilation_unit::LatticeRequest<'_>| -> FunctionUnit {
+        &mut |req: &tcl_unit::compilation_unit::LatticeRequest<'_>| -> FunctionUnit {
             hits += 1;
             contexts.push(req.analysis_context.clone());
-            let prepared = tcl_compiler::cfg_builder::PreparedCfgContext::from_source_input(
+            let prepared = tcl_lowering::cfg_builder::PreparedCfgContext::from_source_input(
                 (
                     req.upvar_procs.clone(),
                     req.proc_params.clone(),
@@ -253,19 +253,19 @@ fn memoised_unit(
                     req.command_bindings.clone(),
                     req.procedure_summary_owners.clone(),
                 ),
-                &registry,
+                registry.facts(),
                 req.source_metadata_input,
             );
-            let cfg = tcl_compiler::cfg_builder::build_cfg_function_with_prepared_context(
+            let cfg = tcl_lowering::cfg_builder::build_cfg_function_with_prepared_context(
                 req.qname,
                 req.body,
                 true,
-                &registry,
+                registry.facts(),
                 req.plain_command_dispatch,
                 &prepared,
                 req.lexer_config,
             );
-            let pc = tcl_compiler::compilation_unit::decode_param_constants(req.param_constants);
+            let pc = tcl_unit::compilation_unit::decode_param_constants(req.param_constants);
             let traced: std::collections::BTreeSet<String> =
                 req.traced_variables.iter().cloned().collect();
             let command_trust = req.analysis_context.bindings.to_mutations();
@@ -273,15 +273,15 @@ fn memoised_unit(
                 req.qname,
                 cfg,
                 req.params,
-                tcl_compiler::compilation_unit::UnitDialect {
-                    registry: &registry,
+                tcl_unit::compilation_unit::UnitDialect {
+                    registry: registry.facts(),
                     config: req.lexer_config,
                     source_metadata_input: req.source_metadata_input,
                 },
                 pc.as_ref(),
                 &req.known_classes.iter().cloned().collect(),
-                tcl_compiler::compilation_unit::ModuleAnalysisFacts {
-                    trace: tcl_compiler::compilation_unit::ModuleTraceFacts {
+                tcl_unit::compilation_unit::ModuleAnalysisFacts {
+                    trace: tcl_analysis::trace_facts::ModuleTraceFacts {
                         traced_variables: &traced,
                         has_dynamic_variable_trace: req.has_dynamic_variable_trace,
                         deferred_writes: &req.analysis_context.deferred_writes,
@@ -307,9 +307,9 @@ fn g_proves_v_is_three(cu: &CompilationUnit) -> bool {
         *s == sym
             && matches!(
                 lv,
-                tcl_compiler::analyses::LatticeValue::Const(
-                    tcl_compiler::analyses::ConstValue::Number(NumericValue::Int(3))
-                )
+                tcl_values::lattice::LatticeValue::Const(tcl_values::lattice::ConstValue::Number(
+                    NumericValue::Int(3)
+                ))
             )
     })
 }

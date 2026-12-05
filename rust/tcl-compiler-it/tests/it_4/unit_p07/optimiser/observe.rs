@@ -19,16 +19,16 @@
 //! Public observations for the optimiser tests rewritten from private
 //! helpers: one pass, run over a unit the way the production entries run it.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::optimiser::{Optimisation, PassId, run_passes};
 use tcl_core_types::DiagCode;
+use tcl_optimiser::{Optimisation, PassId, run_passes};
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// The optimisations `pass` proposes for `source` under `dialect`.
 pub(crate) fn pass(source: &str, dialect: &str, pass: PassId) -> Vec<Optimisation> {
     let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for_profile(source, registry, false, profile)
-        .with_interprocedural(registry, Some(profile));
+    let cu = CompilationUnit::build_for_profile(source, registry.facts(), false, profile)
+        .with_interprocedural(registry.facts(), Some(profile));
     let mut ctx = super::pass_context::build_pass_context(&cu, registry, Some(profile));
     run_passes(&mut ctx, &cu, &[pass]);
     ctx.optimisations

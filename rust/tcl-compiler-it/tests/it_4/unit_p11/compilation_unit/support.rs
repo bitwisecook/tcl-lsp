@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The helper `tcl-compiler/src/compilation_unit/tests.rs` shared with its
+//! The helper `tcl-unit/src/compilation_unit/tests.rs` shared with its
 //! test modules.
 
 use tcl_registry::CommandRegistry;

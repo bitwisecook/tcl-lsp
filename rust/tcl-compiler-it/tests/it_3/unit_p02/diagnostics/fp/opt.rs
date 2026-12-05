@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/fp/opt.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/fp/opt.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 //! OPT family — optimisation / codegen quick-fix false-positive catalogue.
@@ -24,10 +24,10 @@
 //! Covers codes O106, O109, O110, O114, O116, O120, O126 (and related analyser
 //! codes W211/W220 where they overlap with the optimiser surface).
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
-use tcl_compiler::optimiser::manager::{apply_optimisations, optimise_with_dialect};
+use tcl_diagnostics::compiler_checks::run_all_checks;
+use tcl_optimiser::manager::{apply_optimisations, optimise_with_dialect};
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 use super::D;
 
@@ -36,7 +36,7 @@ fn opt_fires(src: &str, dialect: &str, code: &str) -> bool {
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    optimise_with_dialect(src, registry, d)
+    optimise_with_dialect(src, registry.facts(), d)
         .iter()
         .any(|o| o.code.as_str() == code)
 }
@@ -46,7 +46,7 @@ fn optimised(src: &str, dialect: &str) -> String {
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    apply_optimisations(src, &optimise_with_dialect(src, registry, d))
+    apply_optimisations(src, &optimise_with_dialect(src, registry.facts(), d))
 }
 
 /// Collect `(code, replacement)` pairs from the optimiser for `src`.
@@ -54,7 +54,7 @@ fn opt_rewrites(src: &str, dialect: &str) -> Vec<(String, String)> {
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    optimise_with_dialect(src, registry, d)
+    optimise_with_dialect(src, registry.facts(), d)
         .into_iter()
         .map(|o| (o.code.as_str().to_owned(), o.replacement.clone()))
         .collect()
@@ -68,8 +68,8 @@ fn check_codes(src: &str, dialect: &str) -> Vec<String> {
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    let cu = CompilationUnit::build_for(src, registry, false);
-    run_all_checks(&cu, registry, d)
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
+    run_all_checks(&cu, registry.facts(), d)
         .iter()
         .map(|d| d.code.to_string())
         .collect()
@@ -85,7 +85,7 @@ fn check_fires(src: &str, dialect: &str, code: &str) -> bool {
 fn assert_expression_rewrite_is_applied(source: &str, code: &str, expected: &str) {
     let registry = static_context_for(D).commands();
     let dialect = Some(tcl_registry::model::ingress::resolve_environment(D).analyser_profile());
-    let edits = optimise_with_dialect(source, registry, dialect)
+    let edits = optimise_with_dialect(source, registry.facts(), dialect)
         .into_iter()
         .filter(|candidate| candidate.code.as_str() == code && !candidate.hint_only)
         .collect::<Vec<_>>();
@@ -169,7 +169,7 @@ fn fp_opt_02_empty_list_quick_fix_uses_braces() {
     // FP-OPT-02: O116 on `[list]` must propose replacement "{}" (canonical empty-list literal).
     let registry = static_context_for(D).commands();
     let d = Some(tcl_registry::model::ingress::resolve_environment(D).analyser_profile());
-    let opts = optimise_with_dialect(FP_OPT_02_REPRO, registry, d);
+    let opts = optimise_with_dialect(FP_OPT_02_REPRO, registry.facts(), d);
     let o116: Vec<_> = opts.iter().filter(|o| o.code.as_str() == "O116").collect();
     assert!(
         !o116.is_empty(),
@@ -258,7 +258,7 @@ fn fp_opt_04_call_by_name_suppresses_dead_store() {
     // Check optimiser codes (O109, O126) — the analyser W211/W220 are not in opt surface.
     let registry = static_context_for(D).commands();
     let d = Some(tcl_registry::model::ingress::resolve_environment(D).analyser_profile());
-    let opts = optimise_with_dialect(FP_OPT_04_REPRO, registry, d);
+    let opts = optimise_with_dialect(FP_OPT_04_REPRO, registry.facts(), d);
     let relevant: Vec<_> = opts
         .iter()
         .filter(|o| {
@@ -286,7 +286,7 @@ proc f {} {
 ";
     let registry = static_context_for(D).commands();
     let d = Some(tcl_registry::model::ingress::resolve_environment(D).analyser_profile());
-    let opts = optimise_with_dialect(src, registry, d);
+    let opts = optimise_with_dialect(src, registry.facts(), d);
     let fires = opts
         .iter()
         .any(|o| matches!(o.code.as_str(), "O109" | "O126"));
@@ -435,7 +435,7 @@ fn fp_opt_09_unknown_type_param_blocks_identity_rewrite() {
     // Both the code check and the replacement check.
     let registry = static_context_for(D).commands();
     let d = Some(tcl_registry::model::ingress::resolve_environment(D).analyser_profile());
-    let opts = optimise_with_dialect(FP_OPT_09_TP_REPRO, registry, d);
+    let opts = optimise_with_dialect(FP_OPT_09_TP_REPRO, registry.facts(), d);
     // No O110 at all is fine; but if O110 fires it must not drop "+ 0".
     let unsound_o110: Vec<_> = opts
         .iter()
@@ -536,7 +536,7 @@ fn string_comparison_rewrite_requires_the_actual_numeric_producer() {
     let source = "proc f {raw} {set a [expr {$raw + 0}]; if {$a == \"hello\"} {puts yes} else {puts no}}\nf [gets stdin]\n";
     let registry = static_context_for(D).commands();
     let dialect = Some(tcl_registry::model::ingress::resolve_environment(D).analyser_profile());
-    let optimisations = optimise_with_dialect(source, registry, dialect);
+    let optimisations = optimise_with_dialect(source, registry.facts(), dialect);
     let edits = optimisations
         .iter()
         .filter(|candidate| candidate.code.as_str() == "O120" && !candidate.hint_only)
@@ -566,7 +566,7 @@ fn numeric_comparison_rewrite_declines_under_jim_and_for_a_numeric_literal() {
         let context = environment.default_context_registry();
         let optimisations = optimise_with_dialect(
             source,
-            context.commands(),
+            context.commands().facts(),
             Some(environment.analyser_profile()),
         );
         assert!(

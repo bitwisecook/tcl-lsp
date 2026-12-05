@@ -154,7 +154,7 @@ Four of today's rows, before and after (`slot_presence.rs` is
 rust/tcl-compiler/src/.../slot_presence.rs	analysis-memo	MISSING:LazyLock	-	1
 rust/tcl-compiler/src/.../slot_presence.rs	analysis-memo	ROWS:Mutex	-	1
 rust/tcl-compiler/src/.../slot_presence.rs	analysis-memo	ROWS:OnceLock	-	1
-rust/tcl-compiler/src/lowering/configuration.rs	analysis-memo	MEMO:OnceLock	-	1
+rust/tcl-lowering/src/lowering/configuration.rs	analysis-memo	MEMO:OnceLock	-	1
 ```
 
 **After:**

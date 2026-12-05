@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/types/logical_procedures.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/types/logical_procedures.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 mod tests {
 
-    use tcl_compiler::analyser::ResolvedAnalysisInput;
+    use tcl_model::input::ResolvedAnalysisInput;
 
     use tcl_lexer::SourceImage;
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn logical_procedure_body_geometry_keeps_actual_input_and_original_word() {
@@ -245,7 +245,7 @@ mod tests {
 mod empty_body_header_tests {}
 
 mod unicode_procedure_insertion_controls {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn original_unicode_procedure_coordinate_is_source_data_not_display_label() {

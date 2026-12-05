@@ -31,7 +31,7 @@ fn original_source_presentation_uses_selected_roles_and_effective_ordinals() {
     ];
     let resolution =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             tcl_registry::InvocationWords::structured(InvocationWord::Literal("for"), &arguments),
             tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -54,7 +54,7 @@ fn original_source_presentation_uses_selected_roles_and_effective_ordinals() {
     let expanded = [InvocationWord::Expanded];
     let uncertain =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             tcl_registry::InvocationWords::structured(InvocationWord::Literal("for"), &expanded),
             tcl_dialect::model::InvocationRealm::RuleLoader,
@@ -78,7 +78,7 @@ fn selected_option_keyword_table_retains_prefix_positions_and_values() {
     ];
     let resolution =
         tcl_registry::model::assembly::resolve_structured_invocation_in_resolved_context(
-            context.commands(),
+            context.commands().facts(),
             Some(context.context()),
             tcl_registry::InvocationWords::structured(
                 tcl_registry::InvocationWord::Literal("string"),

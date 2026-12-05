@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 
 fn analyse(source: &str, per_item: bool) -> AnalysisResult {
     tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
@@ -53,7 +53,7 @@ fn original_single_parent_definition_prefix_issues_first_entry_absence() {
             .source_bindings_ref();
         assert_eq!(
             bindings.diagnostic_slot_presence_at(offset),
-            tcl_compiler::command_binding::SourceCommandSlotPresence::unavailable()
+            tcl_binding::command_binding::SourceCommandSlotPresence::unavailable()
         );
         let invocation = bindings
             .future_body_inventories()

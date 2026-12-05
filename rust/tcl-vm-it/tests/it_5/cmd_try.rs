@@ -91,7 +91,7 @@ mod native_fixture_tests {
         let mut vm = tcl_vm::test_support::native_vm();
         vm.set_dialect_profile(profile);
         vm.set_compiler(Box::new(
-            tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile),
+            tcl_compile::compile_service::BytecodeCompileService::for_profile(profile),
         ));
         let source = include_str!("../../../tcl-vm/tests/data/native_try/cases.tsv")
             .lines()

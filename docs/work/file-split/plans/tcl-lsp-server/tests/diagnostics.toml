@@ -78,19 +78,6 @@ items = [
 ]
 
 [[module]]
-name = "package_refinement"
-doc = "W120 against packages, declared provides and the `source` graph."
-items = [
-    "fn:w120_diag..fn:has_w120",
-    "fn:original_package_consumers_keep_constraints_and_dependency_preference",
-    "fn:refine_w120_conservative_drops_all_for_unknowable_require..fn:refine_w120_kept_when_resolvable_require_does_not_provide_tk",
-    "fn:auto_source_graph_inherits_entry_requires..fn:explicit_entry_points_override_source_graph",
-    "fn:placed_requires_are_only_available_after_the_source_statement..fn:sourcing_a_non_tk_file_contributes_nothing",
-    "fn:source_graph_inheritance_suppresses_w120_in_sourced_module..fn:requiring_a_load_only_package_keeps_other_w120s",
-    "fn:declared_package_provides_makes_tk_available_to_diagnostics..fn:declared_package_provides_survive_an_incomplete_buffer",
-]
-
-[[module]]
 name = "command_refinement"
 doc = "W123 against the workspace, and cross-file argument counts."
 items = [
@@ -116,6 +103,6 @@ items = [
 name = "closed_files"
 doc = "Closed-file badges."
 items = [
-    "fn:closed_diag_badge_cache_is_capped..fn:closed_diag_badge_cap_spares_reopened_documents",
+    "fn:superseded_closed_run_does_not_publish",
     "fn:did_close_retains_diagnostics_for_on_disk_file_with_problems..fn:reschedule_closed_file_diagnostics_clears_badge_when_master_off",
 ]

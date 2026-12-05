@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/compilation_unit` (item 264a).
+//! Moved from `tcl-unit/src/compilation_unit` (item 264a).
 
 mod call_site_param_constants;
 mod function_facts;

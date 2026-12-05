@@ -302,7 +302,8 @@ fn collect_handlers(
         let position = index + 1;
         let full_path = resolve_name(&reference, &view.rules, view.default_partition);
         let rule = full_path.as_deref().and_then(|p| view.rules.get(p));
-        let context = rule.and_then(|r| OriginalIrulesSourceContext::capture(&r.source, commands));
+        let context =
+            rule.and_then(|r| OriginalIrulesSourceContext::capture(&r.source, commands.facts()));
         if let (Some(rule), Some(context)) = (rule, context.as_ref()) {
             let mut ordinals: HashMap<String, usize> = HashMap::new();
             for handler in extract_original_irules_event_handlers(&rule.source, context) {

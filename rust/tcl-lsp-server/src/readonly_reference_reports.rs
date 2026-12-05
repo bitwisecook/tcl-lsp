@@ -18,11 +18,17 @@
 
 //! Reporting-only source reference locations and their independent coverage.
 
-use super::{Backend, DocumentPathAdmission, DocumentSourceResult, LibraryPublicationSource};
+use tcl_lsp_session::db_state::DatabaseRevision;
+
+use super::{Backend, DocumentPathAdmission, DocumentSourceResult};
+use crate::LibraryPublicationSource;
 use std::ops::ControlFlow;
 use std::sync::Arc;
-use tcl_compiler::analyser::{AnalysisResult, ResolvedAnalysisInput};
-use tcl_lsp_core::original_declaration::ReadonlyReferenceCoverage;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_ide_nav::references::ReadonlyReferenceCoverage;
+use tcl_lsp_documents::fresh_analysis::FreshAnalysisSeed;
+use tcl_lsp_session::live_publication::UriGenerations;
+use tcl_model::input::ResolvedAnalysisInput;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 struct OriginalReadonlyReferenceDocument {
@@ -33,10 +39,10 @@ struct OriginalReadonlyReferenceDocument {
     config: tcl_lsp_db::AnalyserConfig,
     configuration: tcl_lsp_db::DiagnosticConfigurationSnapshot,
     input: Arc<ResolvedAnalysisInput>,
-    external_call_sites: Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
+    external_call_sites: Option<Arc<tcl_unit::unit_scope::CallSiteEvidence>>,
     admission: Arc<DocumentPathAdmission>,
     publication: LibraryPublicationSource,
-    database_revision: salsa::Revision,
+    database_revision: DatabaseRevision,
 }
 
 pub(super) struct ReadonlySourceDocument {
@@ -47,10 +53,10 @@ pub(super) struct ReadonlySourceDocument {
     /// Configuration values read under the same database lock as `input`.
     configuration: tcl_lsp_db::DiagnosticConfigurationSnapshot,
     input: Arc<ResolvedAnalysisInput>,
-    external_call_sites: Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
+    external_call_sites: Option<Arc<tcl_unit::unit_scope::CallSiteEvidence>>,
     admission: Arc<DocumentPathAdmission>,
     publication: LibraryPublicationSource,
-    database_revision: salsa::Revision,
+    database_revision: DatabaseRevision,
 }
 
 /// One request's checked analysis for an actual workspace-symbol URI. A
@@ -111,7 +117,7 @@ pub(super) struct OriginalCodeActionSource {
     inputs_epoch: u64,
     factory_generation: u64,
     index_generation: u64,
-    exports: Arc<tcl_lsp_core::workspace_index::NamespaceExportSnapshot>,
+    exports: Arc<tcl_ide_workspace::workspace_index::NamespaceExportSnapshot>,
 }
 
 impl OriginalCodeActionSource {
@@ -138,7 +144,9 @@ impl OriginalCodeActionSource {
         range.start <= range.end && exact(range.start) && exact(range.end)
     }
 
-    pub(super) fn exports(&self) -> Arc<tcl_lsp_core::workspace_index::NamespaceExportSnapshot> {
+    pub(super) fn exports(
+        &self,
+    ) -> Arc<tcl_ide_workspace::workspace_index::NamespaceExportSnapshot> {
         Arc::clone(&self.exports)
     }
 }
@@ -167,11 +175,11 @@ struct WorkspaceSymbolFreshInput {
     uri: Uri,
     snapshot: super::DocumentState,
     was_open: bool,
-    seed: super::FreshAnalysisSeed,
+    seed: FreshAnalysisSeed,
     input: Arc<ResolvedAnalysisInput>,
     config: tcl_lsp_db::AnalyserConfig,
     configuration: tcl_lsp_db::DiagnosticConfigurationSnapshot,
-    database_revision: salsa::Revision,
+    database_revision: DatabaseRevision,
     uri_generation: u64,
 }
 
@@ -182,7 +190,7 @@ struct ReadonlySourceState<'a> {
     db: &'a tcl_lsp_db::TclDatabase,
     files: &'a std::collections::HashMap<Uri, tcl_lsp_db::SourceFile>,
     published: &'a std::collections::HashMap<Uri, super::PublishedSourcePath>,
-    uri_generations: &'a std::collections::HashMap<Uri, u64>,
+    uri_generations: &'a UriGenerations<'a>,
 }
 
 struct WorkspaceSymbolPublication<'a> {
@@ -335,7 +343,7 @@ impl OriginalReadonlyReferenceReport {
         uri: &Uri,
         position: Position,
     ) -> tower_lsp_server::ls_types::Command {
-        let title = tcl_lsp_core::code_lens::readonly_reference_count_title(
+        let title = tcl_ide_nav::code_lens::readonly_reference_count_title(
             self.locations.len(),
             self.coverage,
         );

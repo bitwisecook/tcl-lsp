@@ -21,17 +21,17 @@
 use tcl_registry::value_transfer::NumericValue;
 
 use super::*;
-use tcl_compiler::Statement;
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_values::expr::FoldPolicy;
 
 #[test]
 fn analysis_value_keeps_native_conversion_obligations_out_of_execution_constants() {
     crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "set x 3; expr {$x + 1}",
-        &registry,
+        registry.facts(),
         false,
         profile,
     );
@@ -63,7 +63,7 @@ fn analysis_value_keeps_native_conversion_obligations_out_of_execution_constants
     assert_eq!(analysis.evaluation.value, TclValue::Int(4));
     assert_ne!(
         analysis.evaluation.coercions,
-        [] as [tcl_compiler::tcl_expr_eval::NativeCoercionObligation; 0]
+        [] as [tcl_values::expr::NativeCoercionObligation; 0]
     );
     assert!(!analysis.evaluation.native_value_effects_are_proved());
     assert_eq!(analysis.required_expression_preparations.len(), 1);
@@ -72,7 +72,7 @@ fn analysis_value_keeps_native_conversion_obligations_out_of_execution_constants
 }
 
 fn semantic_facts_for_unit(
-    unit: &tcl_compiler::compilation_unit::CompilationUnit,
+    unit: &tcl_unit::compilation_unit::CompilationUnit,
     registry: &CommandRegistry,
 ) -> SemanticValueFacts {
     semantic_value_facts(
@@ -80,20 +80,20 @@ fn semantic_facts_for_unit(
         &unit.top_level.ssa,
         ValueFactInputs {
             param_constants: None,
-            policy: FoldPolicy::from_registry(registry),
+            policy: FoldPolicy::from_registry(registry.facts()),
             extra_escaping: &HashSet::new(),
             trace: TraceInputs {
                 deferred_writes: &unit.ir_module.deferred_writes,
                 analysis_context: None,
                 existence: None,
                 source_metadata_input: unit.ir_module.source_metadata_input.as_ref(),
-                registry,
+                registry: registry.facts(),
                 traced_variables: &unit.ir_module.traced_variables,
                 has_dynamic_variable_trace: unit.ir_module.has_dynamic_variable_trace,
             },
             folds: Some(BuiltinFoldInputs {
                 source_metadata_input: unit.ir_module.source_metadata_input.as_ref(),
-                registry,
+                registry: registry.facts(),
                 mutations: &unit.command_mutations,
                 dialect: registry.profile(),
                 defining_class: None,
@@ -148,8 +148,11 @@ fn native_result_protocols_do_not_become_contents_only_execution_constants() {
         let owner = tcl_registry::model::ingress::static_context_for(selected);
         let registry = owner.commands();
         let profile = registry.profile().expect("actual selected native profile");
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-            source, registry, false, profile,
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
+            source,
+            registry.facts(),
+            false,
+            profile,
         );
         let semantic = semantic_facts_for_unit(&unit, registry);
         let producer = unit
@@ -190,8 +193,11 @@ fn procedure_body_execution_constants_use_retained_preparation() {
         let registry = owner.commands();
         let profile = registry.profile().expect("selected profile");
         let source = format!("proc p {{}} {{set result [expr {{{expression}}}]; return $result}}");
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-            &source, registry, false, profile,
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
+            &source,
+            registry.facts(),
+            false,
+            profile,
         );
         let mut found = false;
         for function in unit.procedures.values().chain(unit.body_units.values()) {
@@ -229,9 +235,9 @@ fn lambda_body_execution_constants_use_retained_preparation() {
     let owner = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let registry = owner.commands();
     let profile = registry.profile().expect("selected profile");
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "apply {{} {set result [expr {2 + 2}]; return $result}}",
-        registry,
+        registry.facts(),
         false,
         profile,
     );
@@ -292,11 +298,11 @@ fn lazy_semantic_projection_retains_original_callback_inventory_and_carrierless_
         let extra = HashSet::new();
         let inputs = ValueFactInputs {
             param_constants: None,
-            policy: FoldPolicy::from_registry(registry),
+            policy: FoldPolicy::from_registry(registry.facts()),
             extra_escaping: &extra,
             trace: TraceInputs {
                 source_metadata_input: module.source_metadata_input.as_ref(),
-                registry,
+                registry: registry.facts(),
                 traced_variables: &module.traced_variables,
                 has_dynamic_variable_trace: module.has_dynamic_variable_trace,
                 deferred_writes: &module.deferred_writes,
@@ -308,7 +314,7 @@ fn lazy_semantic_projection_retains_original_callback_inventory_and_carrierless_
         let projection = SemanticValueProjection::new(inputs);
         let clear = SemanticValueProjection::new(ValueFactInputs {
             trace: TraceInputs {
-                deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+                deferred_writes: &tcl_binding::command_binding::ir::NO_DEFERRED_WRITES,
                 ..inputs.trace
             },
             ..inputs
@@ -352,7 +358,7 @@ fn lazy_semantic_projection_preserves_independent_fold_owner_and_purity() {
         registry.snapshot().semantic_key(),
         foreign_context.commands().snapshot().semantic_key()
     );
-    let foreign = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let foreign = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         foreign_context,
@@ -361,7 +367,7 @@ fn lazy_semantic_projection_preserves_independent_fold_owner_and_purity() {
     let extra = HashSet::new();
     let trace = TraceInputs {
         source_metadata_input: Some(input),
-        registry,
+        registry: registry.facts(),
         traced_variables: &module.traced_variables,
         has_dynamic_variable_trace: module.has_dynamic_variable_trace,
         deferred_writes: &module.deferred_writes,
@@ -373,12 +379,12 @@ fn lazy_semantic_projection_preserves_independent_fold_owner_and_purity() {
         for proven_pure_parameters in [false, true] {
             let inputs = ValueFactInputs {
                 param_constants: None,
-                policy: FoldPolicy::from_registry(registry),
+                policy: FoldPolicy::from_registry(registry.facts()),
                 extra_escaping: &extra,
                 trace,
                 folds: Some(BuiltinFoldInputs {
                     source_metadata_input: fold_input,
-                    registry,
+                    registry: registry.facts(),
                     mutations: &unit.command_mutations,
                     dialect: registry.profile(),
                     defining_class: None,
@@ -418,8 +424,11 @@ fn semantic_math_dependencies_survive_only_successful_reached_evaluations() {
             0,
         ),
     ] {
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-            source, &registry, false, profile,
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
+            source,
+            registry.facts(),
+            false,
+            profile,
         );
         let semantic = semantic_facts_for_unit(&unit, &registry);
         let mut requirements = Vec::new();
@@ -436,7 +445,7 @@ fn semantic_math_dependencies_survive_only_successful_reached_evaluations() {
         }
         assert_eq!(
             unit.top_level.sccp.required_math_invocations,
-            [] as [tcl_compiler::command_binding::SourceMathInvocation; 0]
+            [] as [tcl_binding::command_binding::SourceMathInvocation; 0]
         );
     }
 }
@@ -446,9 +455,9 @@ fn semantic_solver_propagates_numeric_contents_without_erasing_producer_effects(
     crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "set x 3; set y [expr {$x + 1}]; set z [expr {$y + 1}]; expr {$z + 1}",
-        &registry,
+        registry.facts(),
         false,
         profile,
     );
@@ -501,7 +510,7 @@ fn semantic_solver_propagates_numeric_contents_without_erasing_producer_effects(
                 &unit.top_level.cfg,
                 &unit.top_level.ssa,
                 final_point,
-                FoldPolicy::from_registry(&registry),
+                FoldPolicy::from_registry(registry.facts()),
             )
             .is_none()
     );
@@ -515,9 +524,9 @@ fn semantic_solver_keeps_selected_native_result_bytes_separate_from_number() {
         .profile()
         .unwrap();
     let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "set x 003; set y [expr {$x}]; expr {$y + 1}",
-        &registry,
+        registry.facts(),
         false,
         profile,
     );
@@ -528,15 +537,13 @@ fn semantic_solver_keeps_selected_native_result_bytes_separate_from_number() {
         .find(|analysis| {
             matches!(
                 analysis.evaluation.result_dependency,
-                Some(
-                    tcl_compiler::tcl_expr_eval::NativeExpressionResultDependency::SelectedOperand { .. }
-                )
+                Some(tcl_values::expr::NativeExpressionResultDependency::SelectedOperand { .. })
             )
         })
         .expect("retained selected-object producer");
     assert_eq!(selected.evaluation.value, TclValue::Int(3));
     assert!(matches!(&selected.evaluation.result_dependency,
-            Some(tcl_compiler::tcl_expr_eval::NativeExpressionResultDependency::SelectedOperand {
+            Some(tcl_values::expr::NativeExpressionResultDependency::SelectedOperand {
                 existing_value: Some(value), ..
             }) if value.bytes == "003"));
     assert!(
@@ -561,9 +568,9 @@ fn successful_lazy_expression_analysis_retains_preparation_without_reached_calls
     crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let registry = CommandRegistry::build_default().project_for_profile(profile);
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "set x [expr {0 && future_function(1)}]",
-        &registry,
+        registry.facts(),
         false,
         profile,
     );
@@ -583,7 +590,7 @@ fn successful_lazy_expression_analysis_retains_preparation_without_reached_calls
         .collect();
     assert_ne!(
         preparations,
-        [] as [&tcl_compiler::command_binding::SourceExpressionPreparation; 0]
+        [] as [&tcl_binding::command_binding::SourceExpressionPreparation; 0]
     );
     assert!(
         preparations
@@ -592,6 +599,6 @@ fn successful_lazy_expression_analysis_retains_preparation_without_reached_calls
     );
     assert_eq!(
         unit.top_level.sccp.required_expression_preparations,
-        [] as [tcl_compiler::command_binding::SourceExpressionPreparation; 0]
+        [] as [tcl_binding::command_binding::SourceExpressionPreparation; 0]
     );
 }

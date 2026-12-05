@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/frozen_arguments.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/frozen_arguments.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::*;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationMode;
 use tcl_registry::native_compilation::NativeCompilationSelection;
@@ -29,7 +29,7 @@ use tcl_registry::native_compilation::NativeCompilationSelection;
 //
 //
 
-use tcl_compiler::registry_invocation::InvocationWordOrigin as Origin;
+use tcl_binding::registry_invocation::InvocationWordOrigin as Origin;
 use tcl_source::words::WordExpr;
 
 fn analyse(source: &str) -> SourceCommandBindings {
@@ -38,7 +38,7 @@ fn analyse(source: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: NativeCompilationContext {
@@ -87,9 +87,10 @@ fn known_written_expansion_flattens_before_later_argument_mutation() {
         .into_iter()
         .find(|segment| segment.span.start() == offset)
         .unwrap();
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(&map, config, &segment);
+    let mut tokens =
+        tcl_binding::command_binding::ir::CommandTokens::from_segmented(&map, config, &segment);
     bindings.stamp_original_tokens(&mut tokens);
-    let effective = tcl_compiler::registry_invocation::effective_command_words(&tokens).unwrap();
+    let effective = tcl_binding::registry_invocation::effective_command_words(&tokens).unwrap();
     assert_eq!(
         effective.origins[1],
         Origin::ExpandedElement {
@@ -140,11 +141,11 @@ fn frozen_native_argv_keeps_opaque_units_and_expansion_ordinals() {
             ..Default::default()
         };
         let bindings =
-            SourceCommandBindings::analyse_with_options(source, config, &registry, options);
+            SourceCommandBindings::analyse_with_options(source, config, registry.facts(), options);
         let segment =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .remove(0);
-        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             &segment,
@@ -156,11 +157,11 @@ fn frozen_native_argv_keeps_opaque_units_and_expansion_ordinals() {
         }
         let source = r"list {*}[list p\uD800 p\u0000tail]";
         let bindings =
-            SourceCommandBindings::analyse_with_options(source, config, &registry, options);
+            SourceCommandBindings::analyse_with_options(source, config, registry.facts(), options);
         let segment =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .remove(0);
-        let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+        let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
             &tcl_lexer::SourceMap::new(source),
             config,
             &segment,
@@ -171,8 +172,7 @@ fn frozen_native_argv_keeps_opaque_units_and_expansion_ordinals() {
             .original_written_name_input(&tokens, 1)
             .expect("original expansion parent");
         let children = parent.original_list_elements().unwrap();
-        let effective =
-            tcl_compiler::registry_invocation::effective_command_words(&tokens).unwrap();
+        let effective = tcl_binding::registry_invocation::effective_command_words(&tokens).unwrap();
         assert_eq!(
             &effective.origins[1..],
             &[
@@ -186,7 +186,7 @@ fn frozen_native_argv_keeps_opaque_units_and_expansion_ordinals() {
                 },
             ]
         );
-        let words = tcl_compiler::registry_invocation::frozen_argument_words(&tokens, &effective);
+        let words = tcl_binding::registry_invocation::frozen_argument_words(&tokens, &effective);
         assert_eq!(words[0].literal_bytes(), Some(children[0].bytes()));
         assert_eq!(words[1].literal_bytes(), Some(children[1].bytes()));
         assert!(

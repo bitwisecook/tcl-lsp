@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/numeric_operand_cache.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/numeric_operand_cache.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 #[test]
@@ -32,16 +32,15 @@ fn reached_integer_comparison_populates_only_the_current_operand_cache() {
     ] {
         let registry = tcl_registry::model::ingress::static_context_for(profile).commands();
         let source = "proc f {} {set x 0; expr {$x < 3}; set view $x}";
-        let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::for_profile(registry.profile()),
-            registry,
-            tcl_compiler::command_binding::SourceAnalysisOptions {
+            registry.facts(),
+            tcl_binding::command_binding::SourceAnalysisOptions {
                 invocation_dialect: registry
                     .profile()
                     .map(tcl_native_model::InvocationDialect::of_profile),
-                native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(
-                ),
+                native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
                 ..Default::default()
             },
         );
@@ -61,16 +60,15 @@ fn string_comparison_and_unproved_inputs_cannot_mint_a_numeric_cache() {
         "proc f {x} {expr {$x < 3}; set view $x}",
         "proc observe args {}; proc f {} {set x 0; trace add variable x read observe; expr {$x < 3}; set view $x}",
     ] {
-        let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::for_profile(registry.profile()),
-            registry,
-            tcl_compiler::command_binding::SourceAnalysisOptions {
+            registry.facts(),
+            tcl_binding::command_binding::SourceAnalysisOptions {
                 invocation_dialect: registry
                     .profile()
                     .map(tcl_native_model::InvocationDialect::of_profile),
-                native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(
-                ),
+                native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
                 ..Default::default()
             },
         );
@@ -100,16 +98,15 @@ fn scalar_index_cache_requires_the_reached_original_integer_branch() {
             None,
         ),
     ] {
-        let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::for_profile(registry.profile()),
-            registry,
-            tcl_compiler::command_binding::SourceAnalysisOptions {
+            registry.facts(),
+            tcl_binding::command_binding::SourceAnalysisOptions {
                 invocation_dialect: registry
                     .profile()
                     .map(tcl_native_model::InvocationDialect::of_profile),
-                native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(
-                ),
+                native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
                 ..Default::default()
             },
         );

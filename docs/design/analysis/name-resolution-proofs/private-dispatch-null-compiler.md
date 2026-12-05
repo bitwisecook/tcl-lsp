@@ -219,9 +219,9 @@ tcl9.1 9.1.0, revision `9.1.0`, `/workspace/tcl-lsp/tmp/tcl9.1.0/generic/tclBasi
 
 ## Consumer bindings
 
-- [rust/tcl-registry/src/native_tcloo_registration.rs](../../../../rust/tcl-registry/src/native_tcloo_registration.rs), `compilation`: Select independently source-inspected stock registration hook presence; no handler/token/lookup grant.
+- [rust/tcl-native-model/src/native_tcloo_registration.rs](../../../../rust/tcl-native-model/src/native_tcloo_registration.rs), `compilation`: Select independently source-inspected stock registration hook presence; no handler/token/lookup grant.
 - [rust/tcl-vm/src/interp.rs](../../../../rust/tcl-vm/src/interp.rs), `Vm::native_hook_for_registry_identity`: Stamp the actual current stock registration sidecar from its retained identity and selected native dialect; replacements and actual command lookup remain separate.
-- [rust/tcl-registry/src/native_tcloo_registration.rs](../../../../rust/tcl-registry/src/native_tcloo_registration.rs), `native_tcloo_registration::tests::private_dispatch_registration_keeps_null_hooks_separate_from_helper_compilers` (linked): The exact native registration/version selects null-hook metadata; C84/85, Jim, missing family and unrelated identity decline, while next/nextto/self remain outside the absent-hook owner. No Rust execution is claimed.
+- [rust/tcl-native-model/src/native_tcloo_registration.rs](../../../../rust/tcl-native-model/src/native_tcloo_registration.rs), `native_tcloo_registration::tests::private_dispatch_registration_keeps_null_hooks_separate_from_helper_compilers` (linked): The exact native registration/version selects null-hook metadata; C84/85, Jim, missing family and unrelated identity decline, while next/nextto/self remain outside the absent-hook owner. No Rust execution is claimed.
 
 ## Evidence
 

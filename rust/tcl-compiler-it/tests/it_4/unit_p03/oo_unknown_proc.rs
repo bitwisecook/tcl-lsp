@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/oo/tests/unknown_proc.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/oo/tests/unknown_proc.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::signature_scan::types::ParamDef;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_model::procedure::ParamDef;
 
 fn param(name: &str) -> ParamDef {
     ParamDef {
@@ -32,9 +32,9 @@ fn param(name: &str) -> ParamDef {
 
 fn logical_unknown_input(
     context: std::sync::Arc<tcl_registry::model::ContextRegistry>,
-) -> tcl_compiler::analyser::ResolvedAnalysisInput {
+) -> tcl_model::input::ResolvedAnalysisInput {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,
@@ -232,9 +232,8 @@ fn original_unknown_operation_advice_keeps_actual_availability_and_captured_sour
     assert!(Arc::ptr_eq(current.commands(), older.commands()));
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = |context| {
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config)
-    };
+    let input =
+        |context| tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
     let source = "interp alias {} ::chargeré {} context_package require; ::chargeré Tcl";
     let mut analyser = Analyser::new().with_resolved_input(input(Arc::clone(&current)));
     assert!(

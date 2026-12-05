@@ -32,9 +32,9 @@ fn default_return_operand_advice_preserves_generic_calls_and_replacements() {
             vec![],
         ),
     ] {
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
             source,
-            registry,
+            registry.facts(),
             false,
             registry.profile().unwrap(),
         );
@@ -44,13 +44,13 @@ fn default_return_operand_advice_preserves_generic_calls_and_replacements() {
             .get(&fixture_id(&unit.ir_module.procedures, "::make"))
             .expect("authored fixture body");
         let mut values = Vec::new();
-        tcl_compiler::ir::for_each_statement(&procedure.body, &mut |statement| {
+        tcl_binding::command_binding::ir::for_each_statement(&procedure.body, &mut |statement| {
             if let Some(tokens) = procedure
                 .body
                 .retained_source_tokens_for_statement(statement)
             {
                 values.extend(
-                    advisory_return_values(registry, tokens)
+                    advisory_return_values(registry.facts(), tokens)
                         .into_iter()
                         .map(|word| word.legacy_text()),
                 );

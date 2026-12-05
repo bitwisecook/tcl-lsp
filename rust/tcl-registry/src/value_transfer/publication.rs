@@ -48,7 +48,7 @@ use super::route::{EvalRoute, NativeEvalId};
 /// by its first failure from 8.6 and by each of them in turn before (measured,
 /// 8.4 to 9.1).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum ArrayWrite {
+pub enum ArrayWrite {
     /// `set`, `append`, `lappend`, `lassign`, `binary scan`.
     Set,
     /// `incr`, which reads the variable first before 8.5.
@@ -83,7 +83,8 @@ impl ArrayWrite {
     }
 
     /// The error the write to the array `name` raises.
-    pub(super) fn raised(self, name: &str, target: &TargetSemantics) -> Raised {
+    #[must_use]
+    pub fn raised(self, name: &str, target: &TargetSemantics) -> Raised {
         Raised::unanimous(target, |release| self.worded(name, release))
     }
 
@@ -114,7 +115,7 @@ impl ArrayWrite {
     /// one: a scalar write to it raises. Anything else — a place of another
     /// kind, an element, a fact the rung does not state — is no proof of an
     /// error, and the write stays the normal completion's.
-    pub(super) fn array_place(input: &dyn AnalysisInputs, target: TargetId) -> Option<String> {
+    pub fn array_place(input: &dyn AnalysisInputs, target: TargetId) -> Option<String> {
         let place = input.place(target.0).ok()?;
         if place.is_element() {
             return None;
@@ -140,7 +141,7 @@ const ERROR: &[CompletionCode] = &[CompletionCode::Error];
 /// a store may fail: every target before the first that is not proven
 /// writable is bound, that target and the rest are may-bound, or untouched
 /// where the first is certainly an array, which stops the command there.
-pub(super) fn ordered_writes_transfer(input: &dyn AnalysisInputs) -> TransferAnswer {
+pub fn ordered_writes_transfer(input: &dyn AnalysisInputs) -> TransferAnswer {
     #[derive(Clone, Copy, PartialEq, Eq)]
     enum Kind {
         Writable,
@@ -206,18 +207,18 @@ pub(super) fn ordered_writes_transfer(input: &dyn AnalysisInputs) -> TransferAns
 /// How a publication checks the kind of the places it writes: the inputs
 /// that say what each holds, and the command's own wording of the failure.
 #[derive(Clone, Copy)]
-pub(super) struct Checked<'i> {
+pub struct Checked<'i> {
     /// The inputs the target kinds are read from.
-    pub(super) input: &'i dyn AnalysisInputs,
+    pub input: &'i dyn AnalysisInputs,
     /// What a write to an array raises, for this command.
-    pub(super) write: ArrayWrite,
+    pub write: ArrayWrite,
 }
 
 /// What a route whose core failed answers: the error the program raises
 /// ([`ConstOps::raised`]) as a completion that ran no store, or the decline
 /// when the failure was a fault — an inadmissible axis, a budget — or no
 /// core's error at all.
-pub(super) fn stopped(
+pub fn stopped(
     ops: &mut ConstOps<'_>,
     reason: DeclineReason,
     id: NativeEvalId,
@@ -232,7 +233,8 @@ pub(super) fn stopped(
 
 /// The outcome of a route that raised before any store ran: the error its
 /// core reported, with no value and nothing written.
-pub(super) fn raised_outcome(
+#[must_use]
+pub fn raised_outcome(
     id: NativeEvalId,
     revision: u64,
     target: &TargetSemantics,
@@ -265,7 +267,7 @@ pub(super) fn raised_outcome(
 /// Every operand's exact word as text the target reads alike, the operands
 /// the resolver gives the `VarWrite` role, and a value model admitted for
 /// `needs` — or the answer that stands in for an input that is not exact.
-pub(super) fn open_words<'b>(
+pub fn open_words<'b>(
     input: &dyn AnalysisInputs,
     budget: &'b mut Budget,
     needs: Needs,
@@ -288,7 +290,8 @@ pub(super) fn open_words<'b>(
 /// `first` on, `count` of them, in order: the places a destructuring core
 /// writes by position. When they are not, the stores would land on other
 /// places than the command's, so the route declines.
-pub(super) fn targets_are(targets: &[OperandId], first: usize, count: usize) -> bool {
+#[must_use]
+pub fn targets_are(targets: &[OperandId], first: usize, count: usize) -> bool {
     targets.len() == count
         && targets
             .iter()
@@ -297,7 +300,7 @@ pub(super) fn targets_are(targets: &[OperandId], first: usize, count: usize) -> 
 }
 
 /// One store before its value is taken.
-pub(super) enum PendingStore {
+pub enum PendingStore {
     /// The target's place holds the value afterwards.
     Write(TargetId, ConstValue),
     /// The element `key` of the target's array holds the value afterwards.
@@ -351,23 +354,20 @@ fn failing_stores(
 
 /// What one evaluation publishes, before its values are taken: the result
 /// and each store in execution order.
-pub(super) struct Publication {
+pub struct Publication {
     /// The command result.
-    pub(super) result: ConstValue,
+    pub result: ConstValue,
     /// The result's type.
-    pub(super) result_type: TclType,
+    pub result_type: TclType,
     /// The stores, in execution order.
-    pub(super) stores: Vec<PendingStore>,
+    pub stores: Vec<PendingStore>,
 }
 
 impl Publication {
     /// A result and a `Preserve` for every declared target: the call wrote
     /// nothing.
-    pub(super) fn preserving(
-        result: ConstValue,
-        result_type: TclType,
-        targets: &[OperandId],
-    ) -> Self {
+    #[must_use]
+    pub fn preserving(result: ConstValue, result_type: TclType, targets: &[OperandId]) -> Self {
         Self {
             result,
             result_type,
@@ -389,7 +389,7 @@ impl Publication {
     /// they were (the prefix rule). `scan` goes on past such a write: every
     /// store ran, the failing ones preserve their places, and the error is
     /// raised after the last.
-    pub(super) fn publish(
+    pub fn publish(
         self,
         mut ops: ConstOps<'_>,
         checked: Option<Checked<'_>>,

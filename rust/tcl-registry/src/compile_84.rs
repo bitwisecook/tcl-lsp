@@ -35,7 +35,6 @@
 use tcl_dialect::model::SurfaceQuery;
 use tcl_runtime_api::CompileFailure;
 
-use crate::CommandRegistry;
 use crate::clause_grammar::{ClauseGrammarSpec, ClauseRowShape};
 use crate::hooks::{CodegenHookId, InlineCodegenHookId, LoweringHookId};
 
@@ -132,7 +131,7 @@ pub trait Segmenter {
 /// What 8.4's compiler is asked about a script.
 pub struct Compile<'a> {
     /// The registry whose hooks name each command's compile procedure.
-    pub registry: &'a CommandRegistry,
+    pub registry: crate::facts::FactView<'a>,
     /// The surface point the registry is read at.
     pub point: Option<SurfaceQuery<'a>>,
     /// The parser the compile follows.

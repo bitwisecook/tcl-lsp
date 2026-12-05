@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/cfg_builder/tests/unseen_code.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/cfg_builder/tests/unseen_code.rs` (item 264a, package P08).
 
 //! Calls and substitutions that reach code the module cannot see, and the markers and barriers they leave.
 
@@ -35,13 +35,13 @@ fn a_top_level_replay_loads_a_supplied_package_from_the_entry_state() {
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let unit = |source: &str| {
         let context = std::sync::Arc::new(
-            tcl_compiler::environment_ingress::context_for_profile(registry.profile().unwrap())
+            tcl_registry::model::ingress::context_for_profile(registry.profile().unwrap())
                 .with_command_store(registry.snapshot().shared_registry()),
         );
-        tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
+        tcl_unit::compilation_unit::CompilationUnit::build_with_context_registry(
             source,
-            tcl_compiler::compilation_unit::UnitBuildOptions {
-                registry: &registry,
+            tcl_unit::compilation_unit::UnitBuildOptions {
+                registry: registry.facts(),
                 defer_top_level: false,
                 config: tcl_lexer::LexerConfig::for_profile(registry.profile()),
                 dialect: registry.profile(),
@@ -55,7 +55,7 @@ fn a_top_level_replay_loads_a_supplied_package_from_the_entry_state() {
             context,
         )
     };
-    let unseen = |unit: &tcl_compiler::compilation_unit::CompilationUnit| {
+    let unseen = |unit: &tcl_unit::compilation_unit::CompilationUnit| {
         unit.top_level
             .cfg
             .blocks
@@ -63,7 +63,8 @@ fn a_top_level_replay_loads_a_supplied_package_from_the_entry_state() {
             .flat_map(|block| &block.statements)
             .filter(|stmt| {
                 stmt.tokens().is_some_and(|tokens| {
-                    tokens.synthetic == Some(tcl_compiler::ir::SyntheticMarker::UnseenCall)
+                    tokens.synthetic
+                        == Some(tcl_binding::command_binding::ir::SyntheticMarker::UnseenCall)
                 })
             })
             .count()
@@ -90,19 +91,20 @@ fn a_top_level_replay_loads_a_supplied_package_from_the_entry_state() {
 #[test]
 fn an_opaque_catch_marks_the_unseen_code_and_the_barrier_its_body_runs() {
     crate::install_surfaces();
-    let has_marker = |func: &Function, marker: tcl_compiler::ir::SyntheticMarker| {
-        func.blocks
-            .values()
-            .flat_map(|block| &block.statements)
-            .any(|stmt| {
-                matches!(
-                    stmt,
-                    Statement::Call { tokens: Some(tokens), .. }
-                        | Statement::Barrier { tokens: Some(tokens), .. }
-                        if tokens.synthetic == Some(marker)
-                )
-            })
-    };
+    let has_marker =
+        |func: &Function, marker: tcl_binding::command_binding::ir::SyntheticMarker| {
+            func.blocks
+                .values()
+                .flat_map(|block| &block.statements)
+                .any(|stmt| {
+                    matches!(
+                        stmt,
+                        Statement::Call { tokens: Some(tokens), .. }
+                            | Statement::Barrier { tokens: Some(tokens), .. }
+                            if tokens.synthetic == Some(marker)
+                    )
+                })
+        };
     let top = |src: &str| build_cfg(&lower_module(src), false).top_level;
     let in_proc = |src: &str| {
         let module = lower_module(&format!("proc p {{}} {{\n{src}\n}}"));
@@ -126,7 +128,10 @@ fn an_opaque_catch_marks_the_unseen_code_and_the_barrier_its_body_runs() {
     ] {
         let func = top(src);
         assert!(
-            has_marker(&func, tcl_compiler::ir::SyntheticMarker::UnseenCall),
+            has_marker(
+                &func,
+                tcl_binding::command_binding::ir::SyntheticMarker::UnseenCall
+            ),
             "{src}"
         );
     }
@@ -139,17 +144,20 @@ fn an_opaque_catch_marks_the_unseen_code_and_the_barrier_its_body_runs() {
         "puts [catch { puts [foo] }]",
     ] {
         assert!(
-            has_marker(&in_proc(src), tcl_compiler::ir::SyntheticMarker::UnseenCall),
+            has_marker(
+                &in_proc(src),
+                tcl_binding::command_binding::ir::SyntheticMarker::UnseenCall
+            ),
             "proc: {src}"
         );
     }
     assert!(has_marker(
         &in_proc("if {[catch {source other.tcl}]} { puts bad }"),
-        tcl_compiler::ir::SyntheticMarker::UnseenCall
+        tcl_binding::command_binding::ir::SyntheticMarker::UnseenCall
     ));
     assert!(has_marker(
         &in_proc("catch { if {1} { source other.tcl } }"),
-        tcl_compiler::ir::SyntheticMarker::UnseenCall
+        tcl_binding::command_binding::ir::SyntheticMarker::UnseenCall
     ));
     for (func, src) in [
         (top("catch { namespace eval :: {set go 0} }"), "top"),
@@ -163,7 +171,10 @@ fn an_opaque_catch_marks_the_unseen_code_and_the_barrier_its_body_runs() {
         ),
     ] {
         assert!(
-            has_marker(&func, tcl_compiler::ir::SyntheticMarker::CallerFrameOpaque),
+            has_marker(
+                &func,
+                tcl_binding::command_binding::ir::SyntheticMarker::CallerFrameOpaque
+            ),
             "{src}"
         );
     }
@@ -172,11 +183,11 @@ fn an_opaque_catch_marks_the_unseen_code_and_the_barrier_its_body_runs() {
     let func = top("catch { if {1} { set other 1 } }");
     assert!(!has_marker(
         &func,
-        tcl_compiler::ir::SyntheticMarker::UnseenCall
+        tcl_binding::command_binding::ir::SyntheticMarker::UnseenCall
     ));
     assert!(!has_marker(
         &func,
-        tcl_compiler::ir::SyntheticMarker::CallerFrameOpaque
+        tcl_binding::command_binding::ir::SyntheticMarker::CallerFrameOpaque
     ));
 }
 
@@ -197,8 +208,8 @@ fn a_loop_that_writes_only_variables_keeps_the_commands_after_it_named() {
                     matches!(
                         tokens.synthetic,
                         Some(
-                            tcl_compiler::ir::SyntheticMarker::UnseenCall
-                                | tcl_compiler::ir::SyntheticMarker::CallerFrameOpaque
+                            tcl_binding::command_binding::ir::SyntheticMarker::UnseenCall
+                                | tcl_binding::command_binding::ir::SyntheticMarker::CallerFrameOpaque
                         )
                     )
                 })
@@ -331,15 +342,14 @@ fn a_declared_plain_call_brings_the_frame_effect_it_states() {
             "# tcl-lsp: stubs-begin\n# tcl-lsp: stub {stub}\n# tcl-lsp: stubs-end\n\
                  proc p {{}} {{\n    set g 5\n    {body}\n    puts $g\n}}\n"
         );
-        let declared =
-            tcl_compiler::analyser::utils::document_declared_surface(&src, None, "tcl8.6");
-        let module = tcl_compiler::lowering::lower_to_ir_with(
-            tcl_compiler::lowering::Lowerer::with_config(registry, config)
+        let declared = tcl_binding::stubs::document_declared_surface(&src, None, "tcl8.6");
+        let module = tcl_lowering::lowering::lower_to_ir_with(
+            tcl_lowering::lowering::Lowerer::with_config(registry.facts(), config)
                 .with_dialect(registry.profile())
                 .with_declared_commands(Some(&declared)),
             &src,
         );
-        build_cfg_with_registry(&module, false, registry)
+        build_cfg_with_registry(&module, false, registry.facts())
             .procedures
             .get(&fixture_id(&module.procedures, "::p"))
             .expect("authored fixture body")
@@ -351,7 +361,7 @@ fn a_declared_plain_call_brings_the_frame_effect_it_states() {
             .any(|(command, _)| *command == "<unseen-call>")
     };
     let writes = |func: &Function| {
-        tcl_compiler::dynamic_names::dynamic_name_barrier(func, registry, config).writes
+        tcl_binding::dynamic_names::dynamic_name_barrier(func, registry.facts(), config).writes
     };
     for stub in [
         "db_query {sql} -frame own",

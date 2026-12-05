@@ -121,7 +121,7 @@ impl Backend {
         let new_cell = tcl_syntax::naming::qualify(holder, new_name);
         let candidates: Vec<String> = {
             let _rehoming_guard = self.rehomed_index_guard().await?;
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             // Collision gate: renaming onto a namespace that already exists
             // merges two namespaces into one, silently moving every name in
             // this one into a namespace that already has its own contents.
@@ -158,7 +158,7 @@ impl Backend {
                 .await?;
             let edits = core_namespace_rename::namespace_rename_edits(
                 &target_doc.text,
-                tcl_lsp_core::profile_for_dialect(&target_doc.dialect),
+                tcl_registry::model::ingress::profile_for_dialect(&target_doc.dialect),
                 &target_analysis,
                 &cell,
                 new_name,
@@ -201,7 +201,7 @@ impl Backend {
             })?;
         let candidates = {
             let _rehoming_guard = self.rehomed_index_guard().await?;
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             let local_facts = core_namespace_symbol::original_namespace_facts(analysis, &proposed);
             let occupied = index
                 .original_namespace_occurrences(&proposed, "")
@@ -249,7 +249,7 @@ impl Backend {
             let target_analysis = target_analysis.as_deref().unwrap_or(analysis);
             let edits = core_namespace_rename::original_namespace_rename_edits(
                 &source,
-                tcl_lsp_core::profile_for_dialect(&dialect),
+                tcl_registry::model::ingress::profile_for_dialect(&dialect),
                 target_analysis,
                 symbol,
                 new_name,
@@ -279,7 +279,7 @@ impl Backend {
         uri: &Uri,
         doc: &DocumentState,
         analysis: &AnalysisResult,
-        symbol: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+        symbol: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
         new_name: &str,
     ) -> Result<std::collections::HashMap<Uri, Vec<TextEdit>>, core_rename_safety::RenameRefusal>
     {
@@ -298,7 +298,7 @@ impl Backend {
             .ok_or_else(|| refuse("the replacement must remain one unqualified variable root"))?;
         let candidates = if symbol.is_namespace() {
             let _rehoming_guard = self.rehomed_index_guard().await?;
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             if proposed != *symbol
                 && let Some(reason) = occupied_variable_reason(&index, symbol, &proposed)
             {
@@ -336,11 +336,12 @@ impl Backend {
                 }
                 continue;
             }
-            let edits = match tcl_lsp_core::variable_symbol::original_variable_rename_edits(
+            let edits = match tcl_ide_edit::variable_rename::original_variable_rename_edits(
                 &source,
                 target_analysis,
                 symbol,
                 new_name,
+                &super::analyse_rename_source,
             ) {
                 Ok(edits) => edits,
                 Err(refusal) => {
@@ -372,7 +373,7 @@ impl Backend {
 fn computed_name_refusal(
     source: &str,
     analysis: &AnalysisResult,
-    symbol: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+    symbol: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
 ) -> Option<core_rename_safety::RenameRefusal> {
     let cell = symbol.checked_c_namespace_key()?;
     core_rename_safety::namespace_variable_rename_hazard(
@@ -385,9 +386,9 @@ fn computed_name_refusal(
 }
 
 fn occupied_variable_reason(
-    index: &tcl_lsp_core::workspace_index::WorkspaceIndex,
-    symbol: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
-    proposed: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+    index: &tcl_ide_workspace::workspace_index::WorkspaceIndex,
+    symbol: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+    proposed: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
 ) -> Option<String> {
     let occupied = index
         .original_variable_occurrences(proposed, "")

@@ -31,7 +31,7 @@ that has one.
 
 The compiler resolves an invocation once through the ordinary invocation
 resolver and reads `InvocationSemantics::value`. Its driver
-(`rust/tcl-compiler/src/value_transfer.rs`) proves operand values from the
+(`rust/tcl-analysis/src/value_transfer.rs`) proves operand values from the
 SCCP lattice, resolves places, and hands the specialisation a read-only
 `AnalysisInputs`; the answer — pending, declined for a recorded reason, or
 evaluated with ordered storage outcomes — is applied to the definition.

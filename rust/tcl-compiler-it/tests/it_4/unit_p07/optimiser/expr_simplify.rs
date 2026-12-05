@@ -16,21 +16,22 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser/expr_simplify.rs` (item 264a): these tests read the
+//! Moved from `tcl-optimiser/src/expr_simplify.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 use tcl_core_types::DiagCode; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::Statement;
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::optimiser::Optimisation; // p07-parent-use
-use tcl_compiler::optimiser::PassContext; // p07-parent-use
-use tcl_compiler::optimiser::expr_simplify::*;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_optimiser::Optimisation; // p07-parent-use
+use tcl_optimiser::PassContext; // p07-parent-use
+use tcl_optimiser::expr_simplify::*;
 use tcl_registry::CommandRegistry;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default()
@@ -39,10 +40,10 @@ fn registry() -> CommandRegistry {
 
 fn run_pass(source: &str) -> Vec<Optimisation> {
     let registry = registry();
-    let cu = CompilationUnit::build_for(source, &registry, false);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
     ctx.dialect = registry.profile();
-    ctx.registry = Some(&registry);
+    ctx.registry = Some(registry.facts());
     ctx.ir_module = Some(&cu.ir_module);
     run(&mut ctx, &cu);
     ctx.optimisations
@@ -54,13 +55,13 @@ fn run_pass(source: &str) -> Vec<Optimisation> {
 /// a bare `PassContext::new` defaults to "trusts everything".
 fn run_pass_with_mutations(source: &str) -> Vec<Optimisation> {
     let reg = registry();
-    let cu = CompilationUnit::build_for(source, &reg, false);
+    let cu = CompilationUnit::build_for(source, reg.facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
     ctx.dialect = reg.profile();
-    ctx.registry = Some(&reg);
+    ctx.registry = Some(reg.facts());
     ctx.ir_module = Some(&cu.ir_module);
     ctx.command_mutations =
-        tcl_compiler::command_binding::scan_module_command_mutations(&cu.ir_module, &reg);
+        tcl_binding::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts());
     run(&mut ctx, &cu);
     ctx.optimisations
 }
@@ -74,7 +75,7 @@ fn original_expression_candidates_follow_consumed_source_without_native_edits() 
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
@@ -83,8 +84,8 @@ fn original_expression_candidates_follow_consumed_source_without_native_edits() 
     let registry = context.commands();
     let unit = CompilationUnit::build_with_analysis_input(
         "set result [expr {2 + 0}]",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -103,14 +104,14 @@ fn original_expression_candidates_follow_consumed_source_without_native_edits() 
             .retained_source_tokens_for_statement(statement)
             .is_some()
     );
-    assert!(unit.ir_module.source_entry.native_entry.is_none());
+    assert!(unit.ir_module.source_entry().native_entry.is_none());
     let collect = |unit: &CompilationUnit| {
         let mut ctx = PassContext::with_dialect(
             &unit.source,
-            tcl_compiler::interprocedural::InterproceduralAnalysis::default(),
+            tcl_unit::interprocedural::InterproceduralAnalysis::default(),
             Some(profile),
         );
-        ctx.registry = Some(registry);
+        ctx.registry = Some(registry.facts());
         ctx.ir_module = Some(&unit.ir_module);
         run(&mut ctx, unit);
         ctx.optimisations
@@ -224,13 +225,15 @@ fn aliased_mathfunc_uses_actual_implicit_dispatch() {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let registry = registry().project_for_profile(profile);
     let source = "rename ::tcl::mathfunc::abs saved\ninterp alias {} ::tcl::mathfunc::abs {} list BOX\nexpr {abs(-3)}";
-    let cu = CompilationUnit::build_for(source, &registry, false);
+    let cu = CompilationUnit::build_for(source, registry.facts(), false);
     let mut context = PassContext::new(&cu.source, InterproceduralAnalysis::default());
     context.dialect = Some(profile);
-    context.registry = Some(&registry);
+    context.registry = Some(registry.facts());
     context.ir_module = Some(&cu.ir_module);
-    context.command_mutations =
-        tcl_compiler::command_binding::scan_module_command_mutations(&cu.ir_module, &registry);
+    context.command_mutations = tcl_binding::command_binding::scan_module_command_mutations(
+        &cu.ir_module,
+        registry.facts(),
+    );
     run(&mut context, &cu);
     assert!(
         context
@@ -354,17 +357,13 @@ fn renamed_expr_nested_unwrap_is_not_rewritten() {
 fn run_passes_dispatches_expr_simplify() {
     crate::install_surfaces();
     let registry = registry();
-    let cu = CompilationUnit::build_for("expr {1 + 2}", &registry, false);
+    let cu = CompilationUnit::build_for("expr {1 + 2}", registry.facts(), false);
     let mut ctx = crate::unit_p07::optimiser::pass_context::build_pass_context(
         &cu,
         &registry,
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
     );
-    tcl_compiler::optimiser::run_passes(
-        &mut ctx,
-        &cu,
-        &[tcl_compiler::optimiser::PassId::ExprSimplify],
-    );
+    tcl_optimiser::run_passes(&mut ctx, &cu, &[tcl_optimiser::PassId::ExprSimplify]);
     assert!(
         ctx.optimisations.iter().any(|o| o.code == DiagCode::O101),
         "expected O101 via run_passes, got {:?}",
@@ -383,9 +382,9 @@ fn full_expression_folds_retain_the_native_result_protocol() {
             "proc f {} {return [expr {2+2}]}; puts [f]",
             "expr {2+2}",
         ] {
-            let findings = tcl_compiler::optimiser::optimise_raw_for_profile(
+            let findings = tcl_optimiser::optimise_raw_for_profile(
                 source,
-                owner.commands(),
+                owner.commands().facts(),
                 Some(profile),
             );
             assert!(
@@ -409,9 +408,9 @@ fn full_expression_folds_retain_the_native_result_protocol() {
 fn return_and_set_bodies_agree_on_expression_rewrites_issue_1962() {
     crate::install_surfaces();
     let codes = |src: &str| -> Vec<String> {
-        tcl_compiler::optimiser::optimise_raw_for_profile(
+        tcl_optimiser::optimise_raw_for_profile(
             src,
-            &tcl_registry::CommandRegistry::build_default(),
+            tcl_registry::CommandRegistry::build_default().facts(),
             Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
         )
         .iter()
@@ -453,9 +452,9 @@ fn return_and_set_bodies_agree_on_expression_rewrites_issue_1962() {
     // they do not permit returning the existing operand instead of the
     // separately produced result object.
     let source = "proc n {} {set x [expr {4}]; return [expr {$x ** 2}]}";
-    let findings = tcl_compiler::optimiser::optimise_raw_for_profile(
+    let findings = tcl_optimiser::optimise_raw_for_profile(
         source,
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
     );
     assert!(
@@ -464,9 +463,9 @@ fn return_and_set_bodies_agree_on_expression_rewrites_issue_1962() {
             && !finding.replacement.is_empty()),
         "native numeric producer must permit the actual edit: {findings:?}"
     );
-    let pooled = tcl_compiler::optimiser::optimise_raw_for_profile(
+    let pooled = tcl_optimiser::optimise_raw_for_profile(
         "proc n {} {set x [expr {2 + 2}]; return [expr {$x ** 2}]}",
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
     );
     assert!(
@@ -481,9 +480,9 @@ fn return_and_set_bodies_agree_on_expression_rewrites_issue_1962() {
             .all(|code| code != "O110"),
         "numeric input proof cannot introduce result sharing observed by later conversion"
     );
-    let unknown = tcl_compiler::optimiser::optimise_raw_for_profile(
+    let unknown = tcl_optimiser::optimise_raw_for_profile(
         "proc square {r} {return [expr {$r ** 2}]}",
-        &tcl_registry::CommandRegistry::build_default(),
+        tcl_registry::CommandRegistry::build_default().facts(),
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
     );
     assert!(

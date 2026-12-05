@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/irules_event_checks/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/irules_event_checks/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::Severity;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::Severity;
 
 fn codes(source: &str) -> Vec<(String, String)> {
     let mut a = Analyser::new();
@@ -45,7 +45,7 @@ fn has(source: &str, code: &str) -> bool {
 fn rule_procedure_is_an_original_declaration_of_the_fresh_rule_load() {
     crate::install_surfaces();
     let source = "proc hit {} { return hit }\nwhen HTTP_REQUEST { call hit }\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
     assert_eq!(analysis.original_procedure_declarations().count(), 1);
 }
 
@@ -57,7 +57,7 @@ fn rule_loader_proc_invocation_keeps_its_original_lookup() {
     crate::install_surfaces();
     let source =
         "proc hit {} { return hit }\nswitch -glob $value {\n    default {\n        hit\n    }\n}\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
     let invocation = analysis
         .command_invocations
         .iter()
@@ -885,7 +885,7 @@ fn irule1001(source: &str) -> Vec<(Severity, String)> {
         .diagnostics
         .into_iter()
         .filter(|d| d.code == DiagCode::Irule1001)
-        .map(|d| (d.severity, d.message))
+        .map(|d| (d.severity, d.diagnostic.message))
         .collect()
 }
 

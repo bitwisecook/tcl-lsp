@@ -17,19 +17,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::body_identity::fixture_id;
-use tcl_compiler::backend_registry::BackendDeclineReason;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::executable_ir::SourceCompatibilityDecline;
-use tcl_compiler::semantic_analysis::MixedRegionPlanAvailability;
-use tcl_compiler::semantic_optimisation::SemanticOptimisationPassId;
+use tcl_analysis::executable_ir::SourceCompatibilityDecline;
+use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
+use tcl_native_plan::backend_registry::BackendDeclineReason;
+use tcl_native_plan::mixed_region_plan::MixedRegionPlanAvailability;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 use tcl_codegen::codegen::wasm::WasmOp;
 use tcl_codegen::codegen::wasm::*;
 use tcl_runtime_api::codegen_abi::CodegenAbiImportId;
 
 fn unit(source: &str, registry: &CommandRegistry) -> CompilationUnit {
-    CompilationUnit::build_for_dialect(source, registry, false, "tcl8.6")
+    CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl8.6")
 }
 
 /// The unsigned LEB128 value a `call` operand encodes (the WebAssembly
@@ -89,7 +89,7 @@ fn compiler_admission_evaluates_one_original_chunk_before_any_stores_or_exports(
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.4").unwrap());
     let source = "set flag 0; set before 1; if {$flag} {set}; proc uncalled {} {set}";
     let profile = tcl_dialect::DialectProfile::find("tcl8.4").unwrap();
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
             mode: tcl_registry::native_compilation::NativeCompilationMode::BytecodeObject,
@@ -101,8 +101,8 @@ fn compiler_admission_evaluates_one_original_chunk_before_any_stores_or_exports(
     };
     let unit = CompilationUnit::build_with_source_entry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: &registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             dialect: Some(profile),
@@ -111,7 +111,11 @@ fn compiler_admission_evaluates_one_original_chunk_before_any_stores_or_exports(
         },
         &entry,
     );
-    let output = compile_wasm(&unit, &registry, WasmCompileOptions::hosted().native_tier());
+    let output = compile_wasm(
+        &unit,
+        registry.facts(),
+        WasmCompileOptions::hosted().native_tier(),
+    );
     assert!(matches!(
         output.plan.semantic_decline(),
         Some(WasmSemanticDecline::NativeCompilationAdmissionRequired)
@@ -147,17 +151,21 @@ fn compiler_admission_evaluates_one_original_chunk_before_any_stores_or_exports(
 #[test]
 fn missing_original_compilation_source_is_a_typed_host_refusal() {
     use std::sync::Arc;
-    use tcl_compiler::native_compilation_admission::NativeCompilationAdmission;
+    use tcl_binding::native_compilation_admission::NativeCompilationAdmission;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let mut unit = unit("set before 1", &registry);
-    unit.ir_module.top_level.native_compilation_admission =
+    unit.ir_module.top_level.facts.native_compilation_admission =
         Some(Arc::from(NativeCompilationAdmission {
             source: None,
             failure: None,
             provider_required: true,
         }));
-    let output = compile_wasm(&unit, &registry, WasmCompileOptions::hosted().native_tier());
+    let output = compile_wasm(
+        &unit,
+        registry.facts(),
+        WasmCompileOptions::hosted().native_tier(),
+    );
     assert!(matches!(
         output.plan.semantic_decline(),
         Some(WasmSemanticDecline::NativeCompilationSourceUnavailable)
@@ -181,14 +189,14 @@ fn a_bad_uncalled_procedure_remains_lazy_source_instead_of_a_native_export() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "proc bad {required} {set before 1; set}; set result OK";
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, "tcl8.4");
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl8.4");
     assert!(
-        !tcl_compiler::native_compilation_admission::script_requires_admission(
+        !tcl_binding::native_compilation_admission::script_requires_admission(
             &unit.ir_module.top_level
         )
     );
     assert!(
-        tcl_compiler::native_compilation_admission::script_requires_admission(
+        tcl_binding::native_compilation_admission::script_requires_admission(
             &unit
                 .ir_module
                 .procedures
@@ -197,7 +205,11 @@ fn a_bad_uncalled_procedure_remains_lazy_source_instead_of_a_native_export() {
                 .body
         )
     );
-    let output = compile_wasm(&unit, &registry, WasmCompileOptions::hosted().native_tier());
+    let output = compile_wasm(
+        &unit,
+        registry.facts(),
+        WasmCompileOptions::hosted().native_tier(),
+    );
     assert!(
         !output
             .module
@@ -225,16 +237,20 @@ fn a_bad_uncalled_procedure_remains_lazy_source_instead_of_a_native_export() {
 
 #[test]
 fn the_native_tier_records_a_declined_function_and_keeps_the_legacy_walk() {
-    use tcl_compiler::native_lowering::{FunctionDecline, FunctionStatus};
+    use tcl_native_plan::native_lowering::{FunctionDecline, FunctionStatus};
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let unit = CompilationUnit::build_for_dialect(
         "foreach x {a b} {puts $x}\n",
-        &registry,
+        registry.facts(),
         false,
         "tcl9.0",
     );
-    let output = compile_wasm(&unit, &registry, WasmCompileOptions::hosted().native_tier());
+    let output = compile_wasm(
+        &unit,
+        registry.facts(),
+        WasmCompileOptions::hosted().native_tier(),
+    );
     assert_eq!(
         output.native.function("::top").map(|report| &report.status),
         Some(&FunctionStatus::Declined(
@@ -249,10 +265,14 @@ fn the_native_tier_is_off_by_default() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let unit = unit("set a 1\nputs $a\n", &registry);
-    let output = compile_wasm(&unit, &registry, WasmCompileOptions::hosted());
+    let output = compile_wasm(&unit, registry.facts(), WasmCompileOptions::hosted());
     assert!(!output.native.enabled);
     assert!(output.native.functions.is_empty());
-    let tiered = compile_wasm(&unit, &registry, WasmCompileOptions::hosted().native_tier());
+    let tiered = compile_wasm(
+        &unit,
+        registry.facts(),
+        WasmCompileOptions::hosted().native_tier(),
+    );
     assert!(tiered.native.enabled);
 }
 
@@ -262,7 +282,7 @@ fn hosted_literal_invocation_selects_executable_generic_argv_plan() {
     let registry = CommandRegistry::build_default();
     let mut output = compile_wasm(
         &unit("string length hello", &registry),
-        &registry,
+        registry.facts(),
         WasmCompileOptions::hosted(),
     );
 
@@ -283,10 +303,10 @@ fn guarded_intrinsic_enablement_emits_runtime_guarded_argv_path() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = unit("string length hello", &registry);
-    let mut off = compile_wasm(&source, &registry, WasmCompileOptions::hosted());
+    let mut off = compile_wasm(&source, registry.facts(), WasmCompileOptions::hosted());
     let mut on = compile_wasm(
         &source,
-        &registry,
+        registry.facts(),
         WasmCompileOptions::hosted()
             .with_semantic_optimisation(SemanticOptimisationPassId::GuardedIntrinsic),
     );
@@ -296,11 +316,11 @@ fn guarded_intrinsic_enablement_emits_runtime_guarded_argv_path() {
     let node = tcl_source::words::NodeId::from_path(vec![0]);
     assert_eq!(
         off_regions.region(&node).unwrap().selected_kind(),
-        tcl_compiler::mixed_region_plan::RegionSelectionKind::GenericPrebuiltArgv
+        tcl_native_plan::mixed_region_plan::RegionSelectionKind::GenericPrebuiltArgv
     );
     assert_eq!(
         on_regions.region(&node).unwrap().selected_kind(),
-        tcl_compiler::mixed_region_plan::RegionSelectionKind::GuardedIntrinsic
+        tcl_native_plan::mixed_region_plan::RegionSelectionKind::GuardedIntrinsic
     );
     let off_wat = off.to_wat();
     let on_wat = on.to_wat();
@@ -324,7 +344,8 @@ fn guarded_intrinsic_enablement_emits_runtime_guarded_argv_path() {
 fn native_i64_add_requires_every_opt_in_and_a_sealed_environment() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let unit = CompilationUnit::build_for_dialect(SEALED_NATIVE_ADD, &registry, false, "tcl9.0");
+    let unit =
+        CompilationUnit::build_for_dialect(SEALED_NATIVE_ADD, registry.facts(), false, "tcl9.0");
     for pass in [
         SemanticOptimisationPassId::DirectProc,
         SemanticOptimisationPassId::MaterialisableSlot,
@@ -336,7 +357,7 @@ fn native_i64_add_requires_every_opt_in_and_a_sealed_environment() {
         config.disable(pass);
         let mut output = compile_wasm(
             &unit,
-            &registry,
+            registry.facts(),
             WasmCompileOptions::hosted()
                 .for_sealed_program()
                 .with_semantic_optimisations(config),
@@ -360,13 +381,13 @@ fn native_i64_add_requires_every_opt_in_and_a_sealed_environment() {
     .fold(WasmCompileOptions::hosted(), |options, pass| {
         options.with_semantic_optimisation(pass)
     });
-    let mut hosted = compile_wasm(&unit, &registry, hosted_options);
+    let mut hosted = compile_wasm(&unit, registry.facts(), hosted_options);
     assert!(matches!(hosted.plan, WasmCodegenPlan::General { .. }));
     assert!(!hosted.to_wat().contains("tcl_value_new_wide_int"));
 
     let mut eval_only = compile_wasm(
         &unit,
-        &registry,
+        registry.facts(),
         native_i64_options().for_eval_only_test_host(),
     );
     assert!(matches!(eval_only.plan, WasmCodegenPlan::General { .. }));
@@ -381,11 +402,11 @@ fn native_i64_add_declines_when_an_extra_top_level_statement_survives() {
     let registry = CommandRegistry::build_default();
     let unit = CompilationUnit::build_for_dialect(
         "puts before\nproc add {b c} {return [expr {$b + $c}]}\nset d 2\nset e 4\nputs [add $d $e]\n",
-        &registry,
+        registry.facts(),
         false,
         "tcl9.0",
     );
-    let mut output = compile_wasm(&unit, &registry, native_i64_options());
+    let mut output = compile_wasm(&unit, registry.facts(), native_i64_options());
     assert!(matches!(output.plan, WasmCodegenPlan::General { .. }));
     let wat = output.to_wat();
     assert!(!wat.contains("tcl_value_new_wide_int"), "{wat}");
@@ -409,7 +430,7 @@ fn sealed_native_i64_add_preserves_standalone_bootstrap_decline() {
         WasmCompileOptions::standalone(false).for_sealed_program(),
         WasmCompileOptions::with_semantic_optimisation,
     );
-    let output = compile_wasm(&unit, &registry, options);
+    let output = compile_wasm(&unit, registry.facts(), options);
     assert!(matches!(output.plan, WasmCodegenPlan::General { .. }));
     assert!(
         output
@@ -425,7 +446,7 @@ fn broad_source_records_typed_semantic_decline_on_general_plan() {
     let registry = CommandRegistry::build_default();
     let mut output = compile_wasm(
         &unit("string length $value", &registry),
-        &registry,
+        registry.facts(),
         WasmCompileOptions::hosted(),
     );
 
@@ -452,7 +473,7 @@ fn general_wasm_plan_retains_mixed_region_evidence_without_selecting_it() {
             "puts one\nset value 2\nif {$enabled} {puts enabled}\nputs two",
             &registry,
         ),
-        &registry,
+        registry.facts(),
         WasmCompileOptions::hosted(),
     );
 
@@ -486,7 +507,7 @@ fn unavailable_executable_ir_retains_typed_region_plan_availability() {
     let registry = CommandRegistry::build_default();
     let output = compile_wasm(
         &unit("", &registry),
-        &registry,
+        registry.facts(),
         WasmCompileOptions::hosted(),
     );
 
@@ -508,7 +529,7 @@ fn standalone_records_packaging_decline_on_the_same_emitter() {
     let registry = CommandRegistry::build_default();
     let output = compile_wasm(
         &unit("puts hello", &registry),
-        &registry,
+        registry.facts(),
         WasmCompileOptions::standalone(true),
     );
 
@@ -535,7 +556,7 @@ fn invalid_semantic_layout_declines_before_the_single_emitter_runs() {
     let registry = CommandRegistry::build_default();
     let mut output = compile_wasm(
         &unit("string length hello", &registry),
-        &registry,
+        registry.facts(),
         WasmCompileOptions::hosted().with_data_base(0),
     );
 

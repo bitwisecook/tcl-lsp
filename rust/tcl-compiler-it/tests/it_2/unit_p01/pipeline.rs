@@ -30,7 +30,7 @@ fn emit_cfg_ssa_diagnostics_runs_without_panicking_on_empty_source() {
     a.emit_document_cfg_ssa_diagnostics_for_test("");
     assert_eq!(
         a.result.diagnostics,
-        [] as [tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
 }
 /// A memoised `CompilationUnit` (built via `build_for_memoized`
@@ -50,9 +50,9 @@ const MEMOIZED_DIAGNOSTIC_SNIPPETS: [&str; 6] = [
     "oo::class create K {\n  method m {} { return 1 }\n}\nproc top {} { set o [K new]; $o gone }\n",
 ];
 
-fn memo_diagnostic_input() -> tcl_compiler::analyser::ResolvedAnalysisInput {
+fn memo_diagnostic_input() -> tcl_model::input::ResolvedAnalysisInput {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_known_environment("tcl8.6")
@@ -65,8 +65,8 @@ fn memo_diagnostic_input() -> tcl_compiler::analyser::ResolvedAnalysisInput {
 #[derive(Default)]
 struct MemoDiagnosticWorkerCache {
     entries: Vec<(
-        tcl_compiler::body_analysis_capsule::BodyLatticeInputs,
-        tcl_compiler::compilation_unit::FunctionUnit,
+        tcl_unit::body_analysis_capsule::BodyLatticeInputs,
+        tcl_unit::compilation_unit::FunctionUnit,
     )>,
     rebuilds: usize,
 }
@@ -74,16 +74,16 @@ struct MemoDiagnosticWorkerCache {
 impl MemoDiagnosticWorkerCache {
     pub(super) fn function(
         &mut self,
-        request: &tcl_compiler::compilation_unit::LatticeRequest<'_>,
+        request: &tcl_unit::compilation_unit::LatticeRequest<'_>,
         registry: &tcl_registry::CommandRegistry,
-    ) -> tcl_compiler::compilation_unit::FunctionUnit {
-        use tcl_compiler::body_analysis_capsule::{BodyLatticeCommandBindings, BodyLatticeInputs};
-        let body = BodyLatticeInputs::retain_original_worker_request(request, registry)
+    ) -> tcl_unit::compilation_unit::FunctionUnit {
+        use tcl_unit::body_analysis_capsule::{BodyLatticeCommandBindings, BodyLatticeInputs};
+        let body = BodyLatticeInputs::retain_original_worker_request(request, registry.facts())
             .expect("the actual current declaration issued this lattice request");
         let bindings = BodyLatticeCommandBindings::from(request.command_bindings.clone());
-        let metadata = request.original_metadata_context(registry);
+        let metadata = request.original_metadata_context(registry.facts());
         let trust = request.command_trust.snapshot();
-        let inputs = tcl_compiler::compilation_unit::OriginalFunctionLatticeInputs {
+        let inputs = tcl_unit::compilation_unit::OriginalFunctionLatticeInputs {
             qname: request.qname,
             params: request.params,
             upvar_procs: request.upvar_procs,
@@ -101,7 +101,8 @@ impl MemoDiagnosticWorkerCache {
             original_declaration_body: request
                 .original_source_procedure()
                 .filter(|procedure| {
-                    procedure.body_kind == tcl_compiler::ir::ProcedureBodyKind::OriginalDeclaration
+                    procedure.body_kind
+                        == tcl_binding::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
                 })
                 .map(|_| request.body_id),
             plain_command_dispatch: request.plain_command_dispatch,
@@ -112,7 +113,7 @@ impl MemoDiagnosticWorkerCache {
             analysis_context: request.analysis_context,
         };
         let unit = body
-            .original_function_lattice(&inputs, registry)
+            .original_function_lattice(&inputs, registry.facts())
             .expect("the complete original worker accepts its unchanged request");
         self.rebuilds += 1;
         self.entries
@@ -124,31 +125,31 @@ impl MemoDiagnosticWorkerCache {
 
 fn memo_diagnostic_unit(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
-    settings: &std::sync::Arc<tcl_compiler::analyser::OriginalAnalyserSourceSettings>,
+    input: &tcl_model::input::ResolvedAnalysisInput,
+    settings: &std::sync::Arc<tcl_model::input::OriginalAnalyserSourceSettings>,
     cache: &mut MemoDiagnosticWorkerCache,
-) -> tcl_compiler::compilation_unit::CompilationUnit {
+) -> tcl_unit::compilation_unit::CompilationUnit {
     let context = input.context_registry();
     let registry = context.commands();
     let body_config = input.lexer_config().normalized();
     let body = |text: &str, namespace: &str| {
-        tcl_compiler::lowering::OriginalBodyLoweringTemplate::lower(
+        tcl_lowering::lowering::OriginalBodyLoweringTemplate::lower(
             text,
             namespace,
-            registry,
+            registry.facts(),
             body_config,
             Some(input.unit_profile()),
         )
     };
     let syntax =
-        |request: &tcl_compiler::lowering::SourceBodySyntaxRequest| request.lower_neutral();
-    let mut lattice = |request: &tcl_compiler::compilation_unit::LatticeRequest<'_>| {
+        |request: &tcl_lowering::lowering::SourceBodySyntaxRequest| request.lower_neutral();
+    let mut lattice = |request: &tcl_unit::compilation_unit::LatticeRequest<'_>| {
         cache.function(request, registry)
     };
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_memoized_with_original_body_lowering_and_source_settings(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_memoized_with_original_body_lowering_and_source_settings(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             defer_top_level: false,
             config: input.lexer_config(),
             dialect: Some(input.unit_profile()),
@@ -161,14 +162,14 @@ fn memo_diagnostic_unit(
         (input, settings),
     );
     assert_eq!(unit.ir_module.source_metadata_input.as_ref(), Some(input));
-    unit.with_interprocedural(registry, Some(input.unit_profile()))
+    unit.with_interprocedural(registry.facts(), Some(input.unit_profile()))
 }
 
 fn analyse_memo_diagnostic_unit(
     source: &str,
-    input: &tcl_compiler::analyser::ResolvedAnalysisInput,
+    input: &tcl_model::input::ResolvedAnalysisInput,
     cache: &mut MemoDiagnosticWorkerCache,
-) -> tcl_compiler::analyser::AnalysisResult {
+) -> tcl_diagnostics::analyser::AnalysisResult {
     let mut analyser = Analyser::new().with_resolved_input(input.clone());
     let settings = analyser.source_compilation_settings();
     let unit = memo_diagnostic_unit(source, input, &settings, cache);

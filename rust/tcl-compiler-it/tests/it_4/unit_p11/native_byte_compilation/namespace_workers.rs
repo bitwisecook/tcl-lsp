@@ -15,11 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::native_byte_compilation::*;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::SourceImage;
 use tcl_lexer::Span;
 use tcl_lexer::native_script_words_in;
+use tcl_lowering::native_byte_compilation::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::native_compilation::NativeCompilationContext;
 use tcl_registry::native_compilation::NativeCompilationGrammar;
@@ -54,7 +54,7 @@ fn original_namespace_legacy_declines_non_upvar_before_emitter_admission() {
         )
         .unwrap();
         assert_eq!(
-            native_byte_command_plan(&parsed.commands[0].words, &entry, &registry, context),
+            native_byte_command_plan(&parsed.commands[0].words, &entry, registry.facts(), context),
             Ok(NativeByteCommandPlan::Generic)
         );
     }
@@ -69,7 +69,7 @@ fn original_namespace_legacy_declines_non_upvar_before_emitter_admission() {
     )
     .unwrap();
     let Ok(NativeByteCommandPlan::Registered(plan)) =
-        native_byte_command_plan(&parsed.commands[0].words, &entry, &registry, context)
+        native_byte_command_plan(&parsed.commands[0].words, &entry, registry.facts(), context)
     else {
         panic!("native C8.5 accepted namespace upvar compiler");
     };
@@ -121,7 +121,7 @@ fn captured_c85_namespace_root_retains_accepted_and_partial_upvar_preparation() 
         .unwrap();
         let words = &parsed.commands[0].words;
         let NativeByteCommandPlan::Registered(plan) =
-            native_byte_command_plan(words, &entry, &registry, context).unwrap()
+            native_byte_command_plan(words, &entry, registry.facts(), context).unwrap()
         else {
             panic!("original namespace compiler preparation must remain registered");
         };
@@ -187,10 +187,13 @@ fn captured_namespace_no_hook_workers_retain_original_named_rewrites() {
                 LexerConfig::from_grammar(profile.grammar),
             )
             .unwrap();
-            let NativeByteCommandPlan::Named(plan) =
-                native_byte_command_plan(&parsed.commands[0].words, &entry, &registry, context)
-                    .unwrap()
-            else {
+            let NativeByteCommandPlan::Named(plan) = native_byte_command_plan(
+                &parsed.commands[0].words,
+                &entry,
+                registry.facts(),
+                context,
+            )
+            .unwrap() else {
                 panic!("original no-hook worker must retain the native named rewrite");
             };
             let worker = plan.prerequisite.selected_worker.as_ref().unwrap();

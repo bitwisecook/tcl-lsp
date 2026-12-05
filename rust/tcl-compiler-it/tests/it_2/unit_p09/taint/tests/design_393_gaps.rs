@@ -20,9 +20,9 @@
 //! § *Bugs found with today's analyser*, run end to end through
 //! `run_all_checks` as `tcl diag` does.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::compiler_checks::run_all_checks;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 const TCL_RELEASES: [&str; 5] = ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"];
 const TCL_AND_JIM: [&str; 6] = ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"];
@@ -30,9 +30,9 @@ const TCL_AND_JIM: [&str; 6] = ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"
 fn codes(dialect: &str, source: &str) -> Vec<DiagCode> {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
     let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
-    let unit = CompilationUnit::build_for_dialect(source, registry, false, dialect)
-        .with_interprocedural(registry, Some(profile));
-    let mut codes: Vec<_> = run_all_checks(&unit, registry, Some(profile))
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, dialect)
+        .with_interprocedural(registry.facts(), Some(profile));
+    let mut codes: Vec<_> = run_all_checks(&unit, registry.facts(), Some(profile))
         .into_iter()
         .map(|diagnostic| diagnostic.code)
         .collect();
@@ -309,7 +309,7 @@ fn irules_getters_are_sources_only_in_irules() {
     let irules = tcl_dialect::DialectProfile::irules();
     let f5 = registry.project_for_profile(irules);
     assert!(tcl_registry::taint::is_taint_source(
-        &f5,
+        f5.facts(),
         "HTTP::host",
         &[],
         Some(irules.surface_query()),
@@ -319,11 +319,11 @@ fn irules_getters_are_sources_only_in_irules() {
         let tcl = registry.project_for_profile(profile);
         let point = Some(profile.surface_query());
         assert!(
-            !tcl_registry::taint::is_taint_source(&tcl, "HTTP::host", &[], point),
+            !tcl_registry::taint::is_taint_source(tcl.facts(), "HTTP::host", &[], point),
             "{release}"
         );
         assert!(tcl_registry::taint::is_taint_source(
-            &tcl,
+            tcl.facts(),
             "gets",
             &["stdin"],
             point

@@ -49,8 +49,9 @@ use std::sync::Arc;
 
 use serde::Serialize;
 use tcl_cli_support::{OutputTarget, ensure_ascii, read_input_documents_as, write_text_output};
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_lexer::{LexerConfig, LineIndex, SourceEdit, SourceImage, Utf16Col, apply_edits};
+use tcl_model::input::ResolvedAnalysisInput;
 
 use crate::cli::InputArgs;
 
@@ -206,8 +207,12 @@ fn collect_rename_edits(
         let Some(short) = short_for(name, names_seen) else {
             continue;
         };
-        let Ok(plan) = tcl_lsp_core::variable_symbol::original_variable_rename_edits(
-            source, analysis, symbol, &short,
+        let Ok(plan) = tcl_ide_edit::variable_rename::original_variable_rename_edits(
+            source,
+            analysis,
+            symbol,
+            &short,
+            &tcl_cli_support::environment::analyse_with_input,
         ) else {
             continue;
         };
@@ -301,7 +306,7 @@ pub fn minimize_diagnostic(
 ) -> Result<MinimizeResult, MinimizeError> {
     let dialect = dialect.intern();
     let registry = tcl_cli_support::registry_for_dialect(dialect.name);
-    let generation = tcl_lsp_core::context_for_dialect_profile(dialect);
+    let generation = tcl_catalogue::context_for_dialect_profile(dialect);
     let context = Arc::new(generation.with_command_store(registry.snapshot().shared_registry()));
     let input = ResolvedAnalysisInput::new(
         dialect,

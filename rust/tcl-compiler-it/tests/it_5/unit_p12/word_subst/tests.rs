@@ -15,11 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::Statement;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::word_subst::*;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::word_subst::*;
 use tcl_registry::model::DocumentCommandSurface;
 use tcl_source::words::WordExpr;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 #[test]
 fn single_command_parts_keep_selected_grammar_and_original_word_geometry() {
@@ -131,10 +131,10 @@ fn original_extracted_surface_keeps_bom_before_comment_and_no_point_receipt() {
     // naming.source.original-configured-script-completeness
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Lexical extracted-surface utility; no original point/ExprBool/Normal receipt.
-    let mut prepared = tcl_compiler::analyser::Analyser::new();
+    let mut prepared = tcl_diagnostics::analyser::Analyser::new();
     let input = prepared.prepare_analysis_input("tcl9.1").unwrap();
     let registry = input.borrowed_context_registry().commands();
-    let surface = DocumentCommandSurface::new(registry, None);
+    let surface = DocumentCommandSurface::new(registry.facts(), None);
     let whole = "expr {\u{feff}# [dict size DATA]}";
     let text = whole
         .strip_prefix("expr {")
@@ -149,7 +149,15 @@ fn original_extracted_surface_keeps_bom_before_comment_and_no_point_receipt() {
         whole.get(calls[0].span.as_range()),
         Some("[dict size DATA]")
     );
-    assert!(calls[0].tokens.as_ref().unwrap().source_binding.is_none());
+    assert!(
+        calls[0]
+            .tokens
+            .as_ref()
+            .unwrap()
+            .facts
+            .source_binding
+            .is_none()
+    );
 }
 
 #[test]
@@ -160,10 +168,10 @@ fn actual_entry_grammar_precedes_assistance_during_lowering_and_nested_lifting()
     let jim = tcl_native_model::InvocationDialect::of_point(
         tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_84),
     );
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(&registry, assistance);
-    lowerer.set_source_analysis_options(tcl_compiler::command_binding::SourceAnalysisOptions {
+    let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(registry.facts(), assistance);
+    lowerer.set_source_analysis_options(tcl_binding::command_binding::SourceAnalysisOptions {
         invocation_dialect: Some(jim),
-        ..tcl_compiler::command_binding::SourceAnalysisOptions::default()
+        ..tcl_binding::command_binding::SourceAnalysisOptions::default()
     });
     let module = lowerer.lower("puts $café [puts $café]");
     assert_eq!(
@@ -179,7 +187,7 @@ fn actual_entry_grammar_precedes_assistance_during_lowering_and_nested_lifting()
             .map(|(text, _)| text),
         Some("$café")
     );
-    let lifted = tcl_compiler::word_subst::lifted_calls(Some(tokens), assistance);
+    let lifted = tcl_binding::word_subst::lifted_calls(Some(tokens), assistance);
     assert_eq!(lifted.len(), 1);
     assert_eq!(
         lifted[0].arg_words[0]
@@ -199,9 +207,9 @@ fn unknown_execution_dialect_keeps_the_supplied_lexical_policy() {
     crate::install_surfaces();
     let registry = registry();
     let config = tcl_lexer::LexerConfig::for_dialect("jim");
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(&registry, config);
+    let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(registry.facts(), config);
     lowerer.set_source_analysis_options(
-        tcl_compiler::command_binding::SourceAnalysisOptions::default(),
+        tcl_binding::command_binding::SourceAnalysisOptions::default(),
     );
     let module = lowerer.lower("puts $café");
     assert_eq!(module.native_lexer_config(), config);
@@ -225,7 +233,7 @@ fn registry() -> tcl_registry::CommandRegistry {
 fn lift_calls(body: &str) -> Vec<LiftedCall> {
     let reg = registry();
     let src = format!("proc f {{x}} {{\n {body}\n}}");
-    let cu = CompilationUnit::build_for(&src, &reg, false);
+    let cu = CompilationUnit::build_for(&src, reg.facts(), false);
     let fu = cu.function("::f").expect("proc lowered");
     let config = tcl_lexer::LexerConfig::for_profile(reg.profile());
     let mut out = Vec::new();
@@ -284,9 +292,9 @@ fn lift_with_selected_registry(
     body: &str,
     reg: &tcl_registry::CommandRegistry,
 ) -> Vec<(String, Vec<String>)> {
-    let surface = tcl_registry::model::DocumentCommandSurface::new(reg, None);
+    let surface = tcl_registry::model::DocumentCommandSurface::new(reg.facts(), None);
     let src = format!("proc f {{x}} {{\n {body}\n}}");
-    let cu = CompilationUnit::build_for(&src, reg, false);
+    let cu = CompilationUnit::build_for(&src, reg.facts(), false);
     let fu = cu.function("::f").expect("proc lowered");
     let config = tcl_lexer::LexerConfig::for_profile(reg.profile());
     let mut out = Vec::new();
@@ -385,7 +393,7 @@ fn a_braced_word_that_is_not_an_expression_stays_literal() {
 }
 
 /// A `"…"` operand substitutes inside an expression; a `{…}` one does
-/// not. Reading every [`tcl_compiler::expr_ast::ExprNode::String`] as inert
+/// not. Reading every [`tcl_expr::ast::ExprNode::String`] as inert
 /// missed the call in `set r [expr {"[id 9]"}]`: tclsh 8.6.18 prints
 /// `7` then `9` and `--profile standard` folded `id`'s body to
 /// `return 7`, printing `7` twice.
@@ -393,7 +401,7 @@ fn a_braced_word_that_is_not_an_expression_stays_literal() {
 fn a_quoted_expression_operand_runs_its_substitutions() {
     crate::install_surfaces();
     let reg = registry();
-    let surface = tcl_registry::model::DocumentCommandSurface::new(&reg, None);
+    let surface = tcl_registry::model::DocumentCommandSurface::new(reg.facts(), None);
     let config = tcl_lexer::LexerConfig::for_profile(reg.profile());
     for (why, source, expected) in [
         (
@@ -435,14 +443,14 @@ fn a_quoted_expression_operand_runs_its_substitutions() {
 fn a_substitution_inside_a_braced_word_keeps_its_source_offset() {
     crate::install_surfaces();
     let reg = registry();
-    let surface = tcl_registry::model::DocumentCommandSurface::new(&reg, None);
+    let surface = tcl_registry::model::DocumentCommandSurface::new(reg.facts(), None);
     let config = tcl_lexer::LexerConfig::for_profile(reg.profile());
     // `puts [expr {…}]` rather than a bare `expr {…}`: the latter fuses
     // into an `ExprEval` that keeps no words at all, which is the
     // `lifted_calls_in_expr` path rather than this one.
     let src = "proc f {x} {\n puts [expr {[id 9] > 5}]\n}";
     let want = src.find("[id 9]").expect("the call is in the source");
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let fu = cu.function("::f").expect("proc lowered");
     let lifted: Vec<LiftedCall> = fu
         .cfg
@@ -484,7 +492,7 @@ fn an_expression_surface_runs_its_substitutions() {
     let reg = registry();
     let config = tcl_lexer::LexerConfig::for_profile(reg.profile());
     let expr = tcl_syntax::expr::parser::parse_expr_for_profile("[id 9] > 5", reg.profile());
-    let surface = tcl_registry::model::DocumentCommandSurface::new(&reg, None);
+    let surface = tcl_registry::model::DocumentCommandSurface::new(reg.facts(), None);
     let lifted = lifted_calls_in_expr(&expr, Some(100), config, &surface);
     assert_eq!(
         lifted
@@ -636,7 +644,7 @@ fn whole_word_command_tokens_preserve_nested_word_forms() {
         ("puts \"[info exists pub]\"", "pub"),
     ] {
         let src = format!("proc f {{}} {{{body}}}");
-        let cu = CompilationUnit::build_for(&src, &reg, false);
+        let cu = CompilationUnit::build_for(&src, reg.facts(), false);
         let fu = cu.function("::f").expect("proc lowered");
         let word = fu
             .cfg
@@ -659,7 +667,7 @@ fn whole_word_command_tokens_preserve_nested_word_forms() {
     }
 
     let src = "proc f {} {puts {[info exists pub]}}";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let fu = cu.function("::f").expect("proc lowered");
     let word = fu
         .cfg

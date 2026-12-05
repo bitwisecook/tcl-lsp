@@ -204,7 +204,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         mutator: true,
         safe_on_uninit: Some(SpecSurface::ALL_TCL),
         semantics: SemanticsDeclaration::Declared(
-            &tcl_registry::value_transfer::keyed_update::DICT_APPEND,
+            &crate::value_transfer::keyed_update::DICT_APPEND,
         ),
         world_effects: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::WorldEffectDescriptor::VARIABLE_READ_MODIFY_WRITE,
@@ -396,9 +396,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         mutator: true,
         safe_on_uninit: Some(SpecSurface::ALL_TCL),
         return_type: Some(TclType::Dict),
-        semantics: SemanticsDeclaration::Declared(
-            &tcl_registry::value_transfer::keyed_update::DICT_INCR,
-        ),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::keyed_update::DICT_INCR),
         world_effects: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::WorldEffectDescriptor::VARIABLE_READ_MODIFY_WRITE,
         ),
@@ -458,7 +456,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
             },
         )],
         semantics: SemanticsDeclaration::Declared(
-            &tcl_registry::value_transfer::keyed_update::DICT_LAPPEND,
+            &crate::value_transfer::keyed_update::DICT_LAPPEND,
         ),
         world_effects: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::WorldEffectDescriptor::VARIABLE_READ_MODIFY_WRITE,
@@ -583,9 +581,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         mutator: true,
         safe_on_uninit: Some(SpecSurface::ALL_TCL),
         return_type: Some(TclType::Dict),
-        semantics: SemanticsDeclaration::Declared(
-            &tcl_registry::value_transfer::keyed_update::DICT_SET,
-        ),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::keyed_update::DICT_SET),
         world_effects: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::WorldEffectDescriptor::VARIABLE_READ_MODIFY_WRITE,
         ),
@@ -654,9 +650,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         // — identical in the 8.5, 8.6, 9.0, and 9.1 sources), the same
         // auto-vivify behaviour as `append`/`incr`/`lappend`/`set` above.
         safe_on_uninit: Some(SpecSurface::ALL_TCL),
-        semantics: SemanticsDeclaration::Declared(
-            &tcl_registry::value_transfer::keyed_update::DICT_UNSET,
-        ),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::keyed_update::DICT_UNSET),
         world_effects: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::WorldEffectDescriptor::VARIABLE_READ_MODIFY_WRITE,
         ),
@@ -714,7 +708,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
             },
         )],
         mutator: true,
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::body::DICT_UPDATE),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::body::DICT_UPDATE),
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -774,7 +768,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         )],
         mutator: true,
         analyser_hook: Some(tcl_registry::hooks::AnalyserHookId::DictWith),
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::body::DICT_WITH),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::body::DICT_WITH),
         ..SubCommand::DEFAULT
     },
     SubCommand {

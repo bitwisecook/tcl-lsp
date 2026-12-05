@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/dataflow/original_formal_diagnostic_source_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/dataflow/original_formal_diagnostic_source_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 #[test]
 fn w214_uses_original_tight_name_spans_and_quoted_markers() {
     crate::install_surfaces();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::context_for_profile(profile),
@@ -36,7 +36,7 @@ fn w214_uses_original_tight_name_spans_and_quoted_markers() {
     );
     assert!(input.has_logical_source_name_context());
     let source = r#"proc p {"as" value extra} {return 1}"#;
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name);
     let hints = analysis

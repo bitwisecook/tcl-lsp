@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/param_traits/tests/original_parameter_roles.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/param_traits/tests/original_parameter_roles.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::HashMap;
 use std::collections::HashSet;
-use tcl_compiler::analyser::param_traits::TraitScanEnv;
-use tcl_compiler::analyser::param_traits::infer_param_traits;
-use tcl_compiler::analyser::param_traits::infer_param_traits_deep;
-use tcl_compiler::analyser::types::*;
+use tcl_diagnostics::analyser::param_traits::TraitScanEnv;
+use tcl_diagnostics::analyser::param_traits::infer_param_traits;
+use tcl_diagnostics::analyser::param_traits::infer_param_traits_deep;
 use tcl_lexer::LexerConfig;
+use tcl_model::procedure::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::DocumentCommandSurface;
 use tcl_source::segment::segment_commands_with_offset_and_config;
@@ -52,10 +52,10 @@ fn with_receipt<R>(params: &[&str], body: &str, scan: impl FnOnce(TraitScanEnv<'
     let registry = CommandRegistry::build_default();
     let formals = tcl_syntax::list::join_list(params);
     let source = tcl_syntax::list::join_list(["proc", "__trait_probe", &formals, body]);
-    let identities = tcl_compiler::realm::document_realm_bindings(
+    let identities = tcl_binding::realm::document_realm_bindings(
         &source,
         tcl_dialect::DialectProfile::find("tcl9.0").unwrap(),
-        &registry,
+        registry.facts(),
     );
     let command = segment_commands_with_offset_and_config(&source, 0, LexerConfig::default())
         .pop()
@@ -65,7 +65,7 @@ fn with_receipt<R>(params: &[&str], body: &str, scan: impl FnOnce(TraitScanEnv<'
         .unwrap();
     assert_eq!(script.text.try_text().unwrap(), body);
     scan(TraitScanEnv {
-        surface: DocumentCommandSurface::new(&registry, None),
+        surface: DocumentCommandSurface::new(registry.facts(), None),
         config: LexerConfig::default(),
         identities: &identities,
         executed_source: Some(script),
@@ -80,7 +80,7 @@ fn original_logical_parameter_roles_preserve_actual_body_lookup_barriers() {
         "proc reader {name} {unknown_effect; set $name 1}",
         "proc set {args} {}; proc reader {name} {set $name 1}",
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
         let record = analysis
             .original_procedure_declarations()
             .find(|record| record.metadata().name == "reader")

@@ -90,6 +90,9 @@ fn groups() -> Vec<(&'static str, Vec<&'static CommandSpec>)> {
                     "opt",
                     "platform-shell",
                 ]
+            } else if id == "iapps" {
+                // `tcl-lib-tmsh` contributes the `tmsh::*` rows to the iApps layer.
+                &["iapps", "tmsh"]
             } else {
                 std::slice::from_ref(&id)
             };

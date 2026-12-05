@@ -25,9 +25,10 @@ use std::sync::Arc;
 
 use f5_xc::model::{XCOriginPool, XCRoute};
 use f5_xc::{translate_irule, translate_irule_for_document, translate_irule_with_registry};
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
-use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
 
 /// Installs the shipped command surfaces; every test calls it before its
 /// first registry read.
@@ -64,7 +65,7 @@ fn document(source: &str, registry: &CommandRegistry) -> (Arc<CompilationUnit>, 
     let unit = Arc::new(CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(environment.unit_profile()),
@@ -122,11 +123,11 @@ fn translated_actions_use_original_source_owners_and_decline_shadowed_heads() {
 fn a_supplied_registry_decides_whether_a_command_translates() {
     install_surfaces();
     let source = "when HTTP_REQUEST {pool retained_custom_pool}";
-    let shipped = translate_irule_with_registry(source, irules_registry());
+    let shipped = translate_irule_with_registry(source, irules_registry().facts());
     assert_eq!(shipped.origin_pools.len(), 1, "shipped pool translates");
 
     let untranslatable = with_flag("pool", Some(false));
-    let result = translate_irule_with_registry(source, &untranslatable);
+    let result = translate_irule_with_registry(source, untranslatable.facts());
     assert_eq!(result.origin_pools, [] as [XCOriginPool; 0]);
     assert_eq!(result.routes, [] as [XCRoute; 0]);
     assert!(!result.items.is_empty(), "the declined command is reported");
@@ -135,7 +136,7 @@ fn a_supplied_registry_decides_whether_a_command_translates() {
     // answer too: the shipped default does not leak through.
     for flag in [None, Some(true)] {
         let custom = with_flag("pool", flag);
-        let result = translate_irule_with_registry(source, &custom);
+        let result = translate_irule_with_registry(source, custom.facts());
         assert_eq!(result.origin_pools, [] as [XCOriginPool; 0], "{flag:?}");
         assert_eq!(result.routes, [] as [XCRoute; 0], "{flag:?}");
     }
@@ -145,12 +146,12 @@ fn a_supplied_registry_decides_whether_a_command_translates() {
 fn a_supplied_registry_decides_whether_a_getter_makes_a_route_match() {
     install_surfaces();
     let source = r#"when HTTP_REQUEST {if {[HTTP::path] eq "/a"} {pool p}}"#;
-    let shipped = translate_irule_with_registry(source, irules_registry());
+    let shipped = translate_irule_with_registry(source, irules_registry().facts());
     assert_eq!(shipped.routes.len(), 1);
     assert_eq!(shipped.origin_pools.len(), 1);
     for flag in [None, Some(true), Some(false)] {
         let custom = with_flag("HTTP::path", flag);
-        let result = translate_irule_with_registry(source, &custom);
+        let result = translate_irule_with_registry(source, custom.facts());
         assert!(result.routes.is_empty(), "custom getter flag {flag:?}");
         assert_ne!(result.items.len(), 0);
     }
@@ -167,7 +168,7 @@ fn document_translation_walks_the_documents_retained_registry() {
     let (unit, analysis) = document(source, &registry);
     let document_result = translate_irule_for_document(source, &unit, &analysis)
         .expect("an iRules document analysis of this exact source");
-    let supplied = translate_irule_with_registry(source, &registry);
+    let supplied = translate_irule_with_registry(source, registry.facts());
     assert!(
         document_result.origin_pools.is_empty(),
         "the document's own spec"
@@ -246,7 +247,7 @@ fn a_getter_from_another_dialect_registry_issues_no_route() {
     install_surfaces();
     let source = r#"when HTTP_REQUEST {if {[HTTP::path] eq "/a"} {pool route}}"#;
     let foreign = tcl_registry::model::resolve_environment("tcl8.6").default_context_registry();
-    let result = translate_irule_with_registry(source, foreign.commands());
+    let result = translate_irule_with_registry(source, foreign.commands().facts());
     assert!(
         result.routes.iter().all(|route| route.path_match.is_none()),
         "{result:?}"

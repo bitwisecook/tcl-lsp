@@ -25,7 +25,7 @@ use std::collections::HashMap; // p10-parent-use
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::CompilationUnit;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
@@ -57,7 +57,8 @@ fn release_unit(
     CompilationUnit,
 ) {
     let context = tcl_registry::model::ingress::static_context_for(environment);
-    let unit = CompilationUnit::build_for_dialect(source, context.commands(), false, environment);
+    let unit =
+        CompilationUnit::build_for_dialect(source, context.commands().facts(), false, environment);
     (context, unit)
 }
 

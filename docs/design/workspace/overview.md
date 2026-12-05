@@ -82,6 +82,11 @@ flowchart LR
 
 ## Design
 
+The unit extraction has landed in the worktree. `tcl-unit` houses the
+compilation-unit build and whole-unit passes. `tcl-native-plan`,
+`tcl-diagnostics` and `tcl-optimiser` consume it directly. See the
+[crate map](../contracts/project-layout.md) for the current owners.
+
 ### Layers
 
 Each crate has one layer. A crate depends only on crates of lower layers;
@@ -484,3 +489,23 @@ builds).
   and the rename tiers for all three surfaces; 290 creates it.
 - The open question on `tcl-spectcl` → `tcl-spec-hooks` is marked settled.
 - **D-D revised (plan pass).** The layer table puts `tcl-names` back in 4a, first, after `tcl-source`: the identity types stay in `tcl-core-types`, so `tcl-names` never sits below `tcl-runtime-api`.
+
+## As built for item 314
+
+3 December 2026. `crate-layer` reads the crate ranks and current exceptions
+from the ownership ledgers. It scans Cargo metadata for each tracked
+lockfile workspace, including the runtime and the excluded hosts. It
+checks direct dependency kinds, the production cone of feature dependency
+targets, dev-only feature requests and Salsa path ownership. The exception
+ledger reports both new violations and rows whose violation is gone.
+
+`cargo xtask crate-layer --write` generates the cargo-deny wrappers from
+the audited workspace graph and registry roles. Cargo-deny wrappers express
+direct parent names. The xtask gate retains the checks that require edge
+kinds, target roles, feature requests or Rust source tokens. The
+`module-layers` gate checks dev dependency cycles through production edges
+and continues to enforce the compiler's module and test-body ledgers.
+
+The `fe5044471947` verification checked 337 crates, generated 298 bans,
+and accounted for all 82 current exceptions. Its 50-gate comparison
+against `2e1941cd5480` had zero additional failures.

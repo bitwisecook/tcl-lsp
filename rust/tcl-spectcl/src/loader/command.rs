@@ -369,7 +369,7 @@ pub(super) fn native_fold<T: Copy>(
         );
         return None;
     }
-    let found = tcl_registry::installed().native_hook(&full, family);
+    let found = tcl_registry::facts::HookDispatch::installed().native(&full, family);
     if found.is_none() {
         log.say(
             line,

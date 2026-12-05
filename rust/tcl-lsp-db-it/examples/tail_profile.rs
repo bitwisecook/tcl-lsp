@@ -22,17 +22,17 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use salsa::Setter as _;
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::gvn::{
-    find_loop_invariants_for_cu, find_partial_redundancies_for_cu, find_redundancies_for_cu,
-};
-use tcl_compiler::shimmer::{find_shimmer_warnings_for_cu, find_thunking_warnings_for_cu};
-use tcl_compiler::taint_interproc::solve_interprocedural_taints;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_lsp_db::{
     AnalyserConfig, LexerCfgKey, SourceFile, TclDatabase, TclDb, compilation_unit,
     compiler_check_diagnostics, file_analysis_incremental,
 };
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::gvn::{
+    find_loop_invariants_for_cu, find_partial_redundancies_for_cu, find_redundancies_for_cu,
+};
+use tcl_unit::shimmer::{find_shimmer_warnings_for_cu, find_thunking_warnings_for_cu};
+use tcl_unit::taint_interproc::solve_interprocedural_taints;
 
 fn ms(d: std::time::Duration) -> f64 {
     d.as_secs_f64() * 1000.0
@@ -100,7 +100,7 @@ fn main() {
     let cfg = AnalyserConfig::new(
         &db,
         Vec::new(),
-        tcl_compiler::analyser::NonAsciiMode::Default,
+        tcl_diagnostics::analyser::NonAsciiMode::Default,
         Vec::new(),
         None,
         None,
@@ -147,16 +147,16 @@ fn main() {
     let cfg_lexer = tcl_lexer::LexerConfig::for_dialect(dialect);
     let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
     let build = || {
-        CompilationUnit::build_for_with_config(&src, registry, false, cfg_lexer)
-            .with_interprocedural(registry, Some(profile))
+        CompilationUnit::build_for_with_config(&src, registry.facts(), false, cfg_lexer)
+            .with_interprocedural(registry.facts(), Some(profile))
     };
     time("CompilationUnit::build_for + interproc", 3, build);
     let cu = build();
     time("run_all_checks", 3, || {
-        tcl_compiler::compiler_checks::run_all_checks(&cu, registry, Some(profile))
+        tcl_diagnostics::compiler_checks::run_all_checks(&cu, registry.facts(), Some(profile))
     });
     time("optimise_unit", 3, || {
-        tcl_compiler::optimiser::optimise_unit(&cu, registry, Some(profile))
+        tcl_optimiser::optimise_unit(&cu, registry.facts(), Some(profile))
     });
     println!("  (functions in unit: {})", cu.functions().count());
 
@@ -165,16 +165,16 @@ fn main() {
     // memo; the whole-unit interproc taint solve does not.
     println!("\n== run_all_checks phase decomposition (whole-file, no memo) ==");
     let t_gvn = time("GVN redundancy/partial/loop (per-fn)", 3, || {
-        find_redundancies_for_cu(&cu, registry, Some(profile)).len()
-            + find_partial_redundancies_for_cu(&cu, registry, Some(profile)).len()
-            + find_loop_invariants_for_cu(&cu, registry, Some(profile)).len()
+        find_redundancies_for_cu(&cu, registry.facts(), Some(profile)).len()
+            + find_partial_redundancies_for_cu(&cu, registry.facts(), Some(profile)).len()
+            + find_loop_invariants_for_cu(&cu, registry.facts(), Some(profile)).len()
     });
     let t_shimmer = time("shimmer + thunking (per-fn)", 3, || {
-        find_shimmer_warnings_for_cu(&cu, registry).len()
-            + find_thunking_warnings_for_cu(&cu, registry).len()
+        find_shimmer_warnings_for_cu(&cu, registry.facts()).len()
+            + find_thunking_warnings_for_cu(&cu, registry.facts()).len()
     });
     let t_taint = time("solve_interprocedural_taints (whole-unit)", 3, || {
-        solve_interprocedural_taints(&cu, registry, Some(profile))
+        solve_interprocedural_taints(&cu, registry.facts(), Some(profile))
     });
     println!(
         "  per-function (GVN+shimmer) ~ {:.0} ms  |  whole-unit taint solve ~ {:.0} ms",
@@ -239,7 +239,7 @@ fn breadth_for_edit(src: &str, dialect: &str, edited: &str) -> (Vec<String>, Vec
     let cfg = AnalyserConfig::new(
         &db,
         Vec::new(),
-        tcl_compiler::analyser::NonAsciiMode::Default,
+        tcl_diagnostics::analyser::NonAsciiMode::Default,
         Vec::new(),
         None,
         None,

@@ -44,6 +44,7 @@ name = "tcl-fuzz"
 path = "src/main.rs"
 
 [dependencies]
+tcl-binding = { path = "../tcl-binding" }
 tcl-host-native = { path = "../tcl-host-native" }
 clap = { version = "4", features = ["derive", "wrap_help"] }
 serde = { version = "1", features = ["derive"] }
@@ -53,8 +54,9 @@ serde_json = { version = "1", features = ["preserve_order"] }
 # arm embeds wasmtime in-process with a `tcl-vm`-backed host. Needs the codegen,
 # registry, bytecode, and the VM as the eval host.
 tcl-bytecode = { path = "../tcl-bytecode" }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-unit = { path = "../tcl-unit" }
 tcl-codegen = { path = "../tcl-codegen" }
+tcl-compile = { path = "../tcl-compile" }
 tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 # Typed WASM import identity/signatures and completion transport layout.
@@ -72,7 +74,7 @@ bpf-tcl-codegen = { path = "../bpf-tcl-codegen" }
 bpf-tcl-ir = { path = "../bpf-tcl-ir" }
 # Core-wasm embedding only (compile + run with host funcs) — the heavy default
 # features (component-model, async, gc, cache, …) are off.
-wasmtime = { version = "50.0.3", default-features = false, features = ["cranelift", "runtime", "gc-drc"] }
+wasmtime = { version = "51.0.0", default-features = false, features = ["cranelift", "runtime", "gc-drc"] }
 
 [lints]
 workspace = true

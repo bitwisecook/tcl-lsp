@@ -41,7 +41,7 @@ fn irules_over_tcl90() -> Vm {
         tcl_syntax::logical_numeric_simulation::AuthoredLogicalNumericSimulation::Tcl84Core
     ));
     vm.set_compiler(Box::new(
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(user),
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(user),
     ));
     vm
 }

@@ -57,11 +57,11 @@ fn place_must_alias_kill_suppresses_dead_element() {
     let r = reg();
     let cu = CompilationUnit::build_for(
         "proc f {} { set a(k) 1; set a(k) 2; puts $a(k) }",
-        &r,
+        r.facts(),
         false,
     );
     let fu = cu.fixture_function("::f").expect("proc");
-    let observed = element_writes_observed_by_reads(&fu.cfg, &fu.name, &r);
+    let observed = element_writes_observed_by_reads(&fu.cfg, &fu.name, r.facts());
     // Exactly one element write is observed-and-kept (the second `set a(k) 2`);
     // the first is must-alias-killed so it is excluded.
     assert_eq!(
@@ -79,11 +79,11 @@ fn place_array_element_write_no_kill_is_observed() {
     let r = reg();
     let cu = CompilationUnit::build_for(
         "proc f {} { set a(k) 1; set a(j) 2; puts $a(k); puts $a(j) }",
-        &r,
+        r.facts(),
         false,
     );
     let fu = cu.fixture_function("::f").expect("proc");
-    let observed = element_writes_observed_by_reads(&fu.cfg, &fu.name, &r);
+    let observed = element_writes_observed_by_reads(&fu.cfg, &fu.name, r.facts());
     assert_eq!(
         observed.len(),
         2,
@@ -97,10 +97,10 @@ fn place_no_array_assignment_is_empty() {
     // The cheap pre-check: a function with no array-element assignment returns
     // an empty observed set without scanning.
     let r = reg();
-    let cu = CompilationUnit::build_for("proc f {} { set x 1; puts $x }", &r, false);
+    let cu = CompilationUnit::build_for("proc f {} { set x 1; puts $x }", r.facts(), false);
     let fu = cu.fixture_function("::f").expect("proc");
     assert!(
-        element_writes_observed_by_reads(&fu.cfg, &fu.name, &r).is_empty(),
+        element_writes_observed_by_reads(&fu.cfg, &fu.name, r.facts()).is_empty(),
         "no array assignment → empty observed set",
     );
 }
@@ -142,10 +142,10 @@ fn place_namespace_upvar_alias_resolves() {
     // `f` (8.4.20 has no `namespace upvar`).
     let r = reg();
     let src = "namespace eval ns { variable v 0 }\nproc f {} { namespace upvar ::ns v local; set local 1 }";
-    let cu = CompilationUnit::build_for(src, &r, false);
+    let cu = CompilationUnit::build_for(src, r.facts(), false);
     let fu = cu.fixture_function("::f").expect("proc");
     let ctx = context_before(fu, src, "set local 1");
-    let p = tcl_compiler::var_resolve::resolve_place("local", ctx, false, &r);
+    let p = tcl_binding::var_resolve::resolve_place("local", ctx, false, r.facts());
     assert_eq!(
         (p.kind, p.ns.as_str(), p.name.as_str(), p.dynamic),
         (PlaceKind::Scalar, "::ns", "v", false),
@@ -160,14 +160,13 @@ fn place_trace_target_marks_observed() {
     // observable, so a write to it is never dead.
     let r = reg();
     let src = "proc f {} { set g 1; trace add variable g write cb; set g 2 }";
-    let cu = CompilationUnit::build_for(src, &r, false);
+    let cu = CompilationUnit::build_for(src, r.facts(), false);
     let fu = cu.fixture_function("::f").expect("proc");
     let ctx = context_before(fu, src, "set g 2");
     // The traced set holds the cell `g` names in this activation.
-    let g = tcl_compiler::var_resolve::resolve_place("g", ctx, false, &r);
+    let g = tcl_binding::var_resolve::resolve_place("g", ctx, false, r.facts());
     assert!(
-        ctx.traced
-            .contains(&tcl_compiler::var_resolve::cell_key(&g)),
+        ctx.traced.contains(&tcl_binding::var_resolve::cell_key(&g)),
         "trace add variable should record g as traced; g={g:?} traced={:?}",
         ctx.traced,
     );
@@ -209,13 +208,13 @@ fn place_terminator_branch_condition_reads() {
     // An `if {$cond} …` branch terminator reads `cond` (the condition), and a
     // `[expr]`-embedded command-subst within the condition is recursed.
     let r = reg();
-    let cu = CompilationUnit::build_for("proc f {c} { if {$c} { puts yes } }", &r, false);
+    let cu = CompilationUnit::build_for("proc f {c} { if {$c} { puts yes } }", r.facts(), false);
     let fu = cu.fixture_function("::f").expect("proc");
     let ctx = build_resolve_context(&fu.cfg, &fu.name);
     let mut term_reads = Vec::new();
     for block in fu.cfg.blocks.values() {
         if let Some(term) = &block.terminator {
-            term_reads.extend(terminator_read_places(term, &ctx, &r));
+            term_reads.extend(terminator_read_places(term, &ctx, r.facts()));
         }
     }
     assert!(
@@ -232,14 +231,14 @@ fn place_terminator_braced_return_is_not_a_read() {
     // A braced `return {$x}` is a literal — its `$x` is not a read.  A bare
     // `return $x` IS a read.  We compare the two terminator-read sets.
     let r = reg();
-    let braced = CompilationUnit::build_for("proc f {} { set x 1; return {$x} }", &r, false);
-    let bare = CompilationUnit::build_for("proc g {} { set x 1; return $x }", &r, false);
+    let braced = CompilationUnit::build_for("proc f {} { set x 1; return {$x} }", r.facts(), false);
+    let bare = CompilationUnit::build_for("proc g {} { set x 1; return $x }", r.facts(), false);
     let read_x = |cu: &CompilationUnit, q: &str| -> bool {
         let fu = cu.fixture_function(q).expect("proc");
         let ctx = build_resolve_context(&fu.cfg, &fu.name);
         fu.cfg.blocks.values().any(|b| {
             b.terminator.as_ref().is_some_and(|t| {
-                terminator_read_places(t, &ctx, &r)
+                terminator_read_places(t, &ctx, r.facts())
                     .iter()
                     .any(|r| overlap(r, &place::scalar("x", LOCAL_NS, false)))
             })

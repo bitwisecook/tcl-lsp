@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/registry_invocation/source_structure/package_target_survey.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/registry_invocation/source_structure/package_target_survey.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::registry_invocation::source_structure::OriginalRegistrySource;
+use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
 use tcl_registry::CommandRegistry; // p07-parent-use // p07-parent-use
 // p07-parent-use
 // p07-parent-use
@@ -27,12 +27,16 @@ use tcl_registry::CommandRegistry; // p07-parent-use // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::registry_invocation::source_structure::*;
+use tcl_binding::registry_invocation::source_structure::*;
 fn guard(source: &str) -> Option<OriginalPackageIndexTargetGuard> {
     let registry = CommandRegistry::build_default();
     let config =
         tcl_lexer::LexerConfig::for_profile(Some(tcl_dialect::DialectProfile::plain_tcl()));
-    let survey = OriginalPackageIndexSourceSurvey::capture(source, &registry, config);
+    let survey = tcl_diagnostics::analyser::registry_context::capture_package_index_survey(
+        source,
+        registry.facts(),
+        config,
+    );
     let plan = tcl_lexer::native_script_words_in(
         survey.source_image().clone(),
         tcl_lexer::Span::new(0, u32::try_from(source.len()).unwrap()),
@@ -109,7 +113,11 @@ fn survey_source_advice_does_not_promote_the_general_lookup_flag() {
     let source = "if {1} {return}";
     let registry = CommandRegistry::build_default();
     let config = tcl_lexer::LexerConfig::default();
-    let survey = OriginalPackageIndexSourceSurvey::capture(source, &registry, config);
+    let survey = tcl_diagnostics::analyser::registry_context::capture_package_index_survey(
+        source,
+        registry.facts(),
+        config,
+    );
     let segments = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
     let words = survey.words(&segments[0]).unwrap();
     assert!(matches!(

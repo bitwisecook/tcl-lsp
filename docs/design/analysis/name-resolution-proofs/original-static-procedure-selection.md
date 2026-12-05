@@ -28,8 +28,8 @@ No interpreter observation establishes this Rust source-selection invariant.
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/analyser/handlers.rs](../../../../rust/tcl-compiler/src/analyser/handlers.rs), `original_static_procedure_at`: Join complete genuine original call tokens to the selected Procedure implementation allocation and its current proc_for_definition metadata.
-- [rust/tcl-compiler/src/analyser/handlers.rs](../../../../rust/tcl-compiler/src/analyser/handlers.rs), `analyser::handlers::tests::original_static_proc_selection_does_not_borrow_final_names_or_caller_labels` (linked): Seven C/Jim/iRules authoring contexts and four finite redefine/move/alias/namespace source shapes refuse unpositioned String name/result/fold selection; a Native shadow of a String builtin cannot borrow Registry folding. Explicit Logical namespace N compatibility retains its independently selected helper and result.
+- [rust/tcl-diagnostics/src/analyser/handlers.rs](../../../../rust/tcl-diagnostics/src/analyser/handlers.rs), `original_static_procedure_at`: Join complete genuine original call tokens to the selected Procedure implementation allocation and its current proc_for_definition metadata.
+- [rust/tcl-diagnostics/src/analyser/handlers.rs](../../../../rust/tcl-diagnostics/src/analyser/handlers.rs), `analyser::handlers::tests::original_static_proc_selection_does_not_borrow_final_names_or_caller_labels` (linked): Seven C/Jim/iRules authoring contexts and four finite redefine/move/alias/namespace source shapes refuse unpositioned String name/result/fold selection; a Native shadow of a String builtin cannot borrow Registry folding. Explicit Logical namespace N compatibility retains its independently selected helper and result.
 
 ## Exact original-source Compiler software outcomes
 

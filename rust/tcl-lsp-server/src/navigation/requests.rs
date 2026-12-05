@@ -24,17 +24,17 @@ use crate::{
     ControlFlow, DocumentHighlight, DocumentHighlightKind, DocumentHighlightParams,
     GotoDeclarationParams, GotoDeclarationResponse, GotoDefinitionParams, GotoDefinitionResponse,
     GotoImplementationParams, GotoImplementationResponse, GotoTypeDefinitionParams,
-    GotoTypeDefinitionResponse, Hover, HoverParams, LinkedEditingRangeParams, LinkedEditingRanges,
-    Location, OriginalIndexedSourceLocation, Range, ReferenceParams, SelectionRange,
-    SelectionRangeParams, SignatureHelp, SignatureHelpParams, TypeHierarchyItem,
+    GotoTypeDefinitionResponse, Hover, HoverParams, Location, OriginalIndexedSourceLocation,
+    ReferenceParams, SignatureHelp, SignatureHelpParams, TypeHierarchyItem,
     TypeHierarchyPrepareParams, TypeHierarchySubtypesParams, TypeHierarchySupertypesParams, Uri,
-    core_declaration, core_definition, core_hover, core_implementation, core_linked_editing_range,
-    core_references, core_selection_range, core_sig, core_type_definition, core_type_hierarchy,
-    dedup_locations, implementation_inventory, jsonrpc, lift_hover, lift_lsp_range,
-    lift_signature_help, materialise_selection_range, position_is_command_head,
-    position_within_line, type_definition_locations,
+    core_declaration, core_implementation, core_references, core_sig, core_type_definition,
+    core_type_hierarchy, dedup_locations, implementation_inventory, jsonrpc, lift_lsp_range,
+    position_is_command_head, type_definition_locations,
 };
 use std::str::FromStr;
+use tcl_ide_names::call_resolution::{CallResolution, ProgramExports};
+use tcl_lsp_navigation::responses::{lift_hover, lift_signature_help};
+use tcl_lsp_session::positions::position_within_line;
 
 impl Backend {
     pub(crate) async fn serve_goto_definition(
@@ -100,7 +100,7 @@ impl Backend {
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await?;
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = crate::registry_for_dialect(&self.session.packs, &doc.dialect).await;
         let text = doc.text.clone();
         let dialect = doc.dialect.clone();
         let ranges = crate::rt::spawn_blocking(move || {
@@ -108,9 +108,9 @@ impl Backend {
                 &text,
                 pos.line,
                 pos.character,
-                tcl_lsp_core::profile_for_dialect(&dialect),
+                tcl_registry::model::ingress::profile_for_dialect(&dialect),
                 &analysis,
-                &registry,
+                registry.facts(),
             )
         })
         .await
@@ -193,7 +193,7 @@ impl Backend {
                         return Ok(None);
                     };
                     let Some(identity) =
-                        tcl_lsp_core::original_declaration::OriginalDeclarationIdentity::for_class(
+                        tcl_ide_model::source_declaration::OriginalDeclarationIdentity::for_class(
                             owner.as_str(),
                             &target.text,
                             &target_analysis,
@@ -202,7 +202,7 @@ impl Backend {
                     else {
                         return Ok(None);
                     };
-                    let Some(context) = tcl_lsp_core::workspace_index::WorkspaceDiagnosticSourceContext::for_analysis(&target_analysis) else { return Ok(None); };
+                    let Some(context) = tcl_ide_workspace::workspace_index::WorkspaceDiagnosticSourceContext::for_analysis(&target_analysis) else { return Ok(None); };
                     let Some(location) =
                         OriginalIndexedSourceLocation::from_declaration(&context, &identity)
                     else {
@@ -420,7 +420,7 @@ impl Backend {
         // takes the same whole-program export view —
         // otherwise a `-force`-shadowed call highlights as an occurrence of a
         // definition go-to-definition refuses to open.
-        let exports = self.export_snapshot().await;
+        let exports = self.session.workspace.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
         let entries = crate::rt::spawn_blocking(move || {
             // The kinded entry
@@ -429,12 +429,12 @@ impl Backend {
             // stay `Text`.
             core_references::document_highlights_in_program(
                 &doc.text,
-                tcl_lsp_core::profile_for_dialect(&doc.dialect),
+                tcl_registry::model::ingress::profile_for_dialect(&doc.dialect),
                 pos.line,
                 pos.character,
                 &analysis,
-                core_definition::CallResolution::document_only().in_program(
-                    core_definition::ProgramExports {
+                tcl_ide_names::call_resolution::CallResolution::document_only().in_program(
+                    tcl_ide_names::call_resolution::ProgramExports {
                         uri: &uri_key,
                         oracle: exports.as_ref(),
                     },
@@ -497,18 +497,18 @@ impl Backend {
             .await?;
         if !analysis.allows_lexical_declaration_advice() {
             let documents = self.original_declaration_documents(&uri).await?;
-            let workspace = self.workspace_index.read().await;
+            let workspace = self.session.workspace.workspace_index.read().await;
             let inventory = documents
                 .iter()
                 .map(|(uri, source, analysis)| {
-                    tcl_lsp_core::original_call_hierarchy::OriginalCallDocument {
+                    tcl_ide_nav::original_call_hierarchy::OriginalCallDocument {
                         uri,
                         source,
                         analysis,
                     }
                 })
                 .collect::<Vec<_>>();
-            let items = tcl_lsp_core::original_call_hierarchy::prepare(
+            let items = tcl_ide_nav::original_call_hierarchy::prepare(
                 uri.as_str(),
                 pos.line,
                 pos.character,
@@ -571,18 +571,18 @@ impl Backend {
                 return Ok(Some(Vec::new()));
             };
             let documents = self.original_declaration_documents(&uri).await?;
-            let workspace = self.workspace_index.read().await;
+            let workspace = self.session.workspace.workspace_index.read().await;
             let inventory = documents
                 .iter()
                 .map(|(uri, source, analysis)| {
-                    tcl_lsp_core::original_call_hierarchy::OriginalCallDocument {
+                    tcl_ide_nav::original_call_hierarchy::OriginalCallDocument {
                         uri,
                         source,
                         analysis,
                     }
                 })
                 .collect::<Vec<_>>();
-            let edges = tcl_lsp_core::original_call_hierarchy::incoming(
+            let edges = tcl_ide_nav::original_call_hierarchy::incoming(
                 &identity,
                 &inventory,
                 Some(&workspace),
@@ -651,18 +651,18 @@ impl Backend {
                 return Ok(Some(Vec::new()));
             };
             let documents = self.original_declaration_documents(&uri).await?;
-            let workspace = self.workspace_index.read().await;
+            let workspace = self.session.workspace.workspace_index.read().await;
             let inventory = documents
                 .iter()
                 .map(|(uri, source, analysis)| {
-                    tcl_lsp_core::original_call_hierarchy::OriginalCallDocument {
+                    tcl_ide_nav::original_call_hierarchy::OriginalCallDocument {
                         uri,
                         source,
                         analysis,
                     }
                 })
                 .collect::<Vec<_>>();
-            let edges = tcl_lsp_core::original_call_hierarchy::outgoing(
+            let edges = tcl_ide_nav::original_call_hierarchy::outgoing(
                 &identity,
                 &inventory,
                 Some(&workspace),
@@ -745,115 +745,6 @@ impl Backend {
         self.type_hierarchy_walk(params.item, true).await
     }
 
-    pub(crate) async fn serve_linked_editing_range(
-        &self,
-        params: LinkedEditingRangeParams,
-    ) -> jsonrpc::Result<Option<LinkedEditingRanges>> {
-        if !self
-            .feature_enabled(
-                "linkedEditingRange",
-                &params.text_document_position_params.text_document.uri,
-            )
-            .await
-        {
-            return Ok(None);
-        }
-        // `S-linked-editing-range-rich`: when the cursor sits
-        // on a proc declaration's name or inside the proc's
-        // body, return every range that should be edited in
-        // lock-step (the declaration plus any self-call sites
-        // inside the body).  Editors then paint these as
-        // linked-edit chips so renaming one updates the others
-        // as the user types.
-        let uri = params
-            .text_document_position_params
-            .text_document
-            .uri
-            .clone();
-        let Some(doc) = self.read_local_document(&uri).await? else {
-            return Ok(None);
-        };
-        let pos = params.text_document_position_params.position;
-        let analysis = self
-            .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
-            .await?;
-        let result = crate::rt::spawn_blocking(move || {
-            core_linked_editing_range::linked_editing_ranges(
-                &doc.text,
-                pos.line,
-                pos.character,
-                &analysis,
-            )
-        })
-        .await
-        .map_err(|err| jsonrpc::Error {
-            code: jsonrpc::ErrorCode::InternalError,
-            message: format!("linked_editing_range worker panicked: {err}").into(),
-            data: None,
-        })?;
-        let Some(linked) = result else {
-            return Ok(None);
-        };
-        Ok(Some(LinkedEditingRanges {
-            ranges: linked.ranges.into_iter().map(lift_lsp_range).collect(),
-            word_pattern: Some(linked.word_pattern),
-        }))
-    }
-
-    pub(crate) async fn serve_selection_range(
-        &self,
-        params: SelectionRangeParams,
-    ) -> jsonrpc::Result<Option<Vec<SelectionRange>>> {
-        if !self
-            .feature_enabled("selectionRange", &params.text_document.uri)
-            .await
-        {
-            return Ok(None);
-        }
-        let uri = params.text_document.uri.clone();
-        let positions = params.positions;
-        let Some(doc) = self.read_local_document(&uri).await? else {
-            return Ok(None);
-        };
-        let analysis = self
-            .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
-            .await?;
-        let result = crate::rt::spawn_blocking(move || {
-            positions
-                .into_iter()
-                .map(|pos| {
-                    let chain = core_selection_range::selection_range_for_dialect(
-                        &doc.text,
-                        pos.line,
-                        pos.character,
-                        Some(&analysis),
-                        tcl_lsp_core::profile_for_dialect(&doc.dialect),
-                    );
-                    // The LSP spec requires `result[i]` to answer
-                    // `positions[i]`, so every position must yield a range.
-                    // When no chain is found (e.g. the cursor sits on empty
-                    // space), fall back to a degenerate range at the cursor
-                    // itself rather than dropping the entry, which would
-                    // misalign the client's cursor-to-range pairing.
-                    materialise_selection_range(&chain).unwrap_or(SelectionRange {
-                        range: Range {
-                            start: pos,
-                            end: pos,
-                        },
-                        parent: None,
-                    })
-                })
-                .collect::<Vec<SelectionRange>>()
-        })
-        .await
-        .map_err(|err| jsonrpc::Error {
-            code: jsonrpc::ErrorCode::InternalError,
-            message: format!("selection_range worker panicked: {err}").into(),
-            data: None,
-        })?;
-        Ok(Some(result))
-    }
-
     pub(crate) async fn serve_signature_help(
         &self,
         params: SignatureHelpParams,
@@ -882,13 +773,13 @@ impl Backend {
         // `S-signature-help-rich` surface signatures for
         // built-in commands (e.g. `puts`, `lsearch`) without
         // requiring a user proc with the same name.
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = crate::registry_for_dialect(&self.session.packs, &doc.dialect).await;
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await?;
         // Same whole-program view as hover: the signature rendered is the
         // reached proc's parameter list, which a `-force` shadow changes.
-        let exports = self.export_snapshot().await;
+        let exports = self.session.workspace.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
         let result = crate::rt::spawn_blocking(move || {
             core_sig::signature_help_in_program_with_options(
@@ -896,9 +787,9 @@ impl Backend {
                 pos.line,
                 pos.character,
                 &analysis,
-                core_definition::CallResolution {
-                    registry: Some(&registry),
-                    program: Some(core_definition::ProgramExports {
+                CallResolution {
+                    registry: Some(registry.facts()),
+                    program: Some(ProgramExports {
                         uri: &uri_key,
                         oracle: exports.as_ref(),
                     }),
@@ -942,7 +833,7 @@ impl Backend {
         // hover result cache — walking the cached analysis is cheap, and the
         // query graph already avoids re-analysing).  Worker-offload via
         // `spawn_blocking` keeps the LSP event loop responsive.
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = crate::registry_for_dialect(&self.session.packs, &doc.dialect).await;
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await?;
@@ -963,7 +854,7 @@ impl Backend {
         // so a future gate that does consult the profile cannot silently
         // disagree with the command surface. See
         // `hover_on_a_tk_document_resolves_a_tk_command`.
-        let hover_profile = tcl_lsp_core::profile_for_dialect(&doc.dialect);
+        let hover_profile = tcl_registry::model::ingress::profile_for_dialect(&doc.dialect);
         // The cross-document fallback must only fire on a command head, the
         // same gate `compute_definition` applies — otherwise an argument word
         // that happens to share a sibling proc's name would pop up that proc's
@@ -1005,29 +896,28 @@ impl Backend {
         };
         let text = doc.text.clone();
         let analysis_worker = Arc::clone(&analysis);
-        let exports = self.export_snapshot().await;
+        let exports = self.session.workspace.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
         let result = crate::rt::spawn_blocking(move || {
-            core_hover::hover_in_program(
+            tcl_lsp_navigation::hover_in_document(
                 &text,
-                pos.line,
-                pos.character,
+                pos,
                 &analysis_worker,
-                Some(&registry),
                 hover_profile,
-                Some(core_definition::ProgramExports {
-                    uri: &uri_key,
-                    oracle: exports.as_ref(),
-                }),
+                CallResolution {
+                    registry: Some(registry.facts()),
+                    program: Some(ProgramExports {
+                        uri: &uri_key,
+                        oracle: exports.as_ref(),
+                    }),
+                },
+                member_route_declined,
             )
         })
         .await
         .map_err(|err| Self::hover_worker_error(&err))?;
-        if let Some(hover) = result {
-            return Ok(Some(lift_hover(hover)));
-        }
-        if member_route_declined {
-            return Ok(None);
+        if let ControlFlow::Break(hover) = result {
+            return Ok(hover.map(lift_hover));
         }
         self.hover_workspace_fallback(&uri, &doc, &analysis, pos, on_command_head)
             .await

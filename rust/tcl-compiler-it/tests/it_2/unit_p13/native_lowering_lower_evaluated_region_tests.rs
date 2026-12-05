@@ -16,28 +16,28 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/native_lowering/lower/evaluated_region_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/native_lowering/lower/evaluated_region_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::BTreeMap;
-use tcl_compiler::command_binding::ModuleCommandMutations;
-use tcl_compiler::dispatch_proof::DispatchEntryAssumption;
-use tcl_compiler::ir::Module;
-use tcl_compiler::native_lowering::{FunctionDecline, LoweringInput, lower_function};
-use tcl_compiler::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_analysis::dispatch_proof::DispatchEntryAssumption;
+use tcl_binding::command_binding::ModuleCommandMutations;
+use tcl_binding::command_binding::ir::Module;
+use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
+use tcl_native_plan::native_lowering::{FunctionDecline, LoweringInput, lower_function};
 use tcl_registry::CommandRegistry;
 
 #[test]
 fn evaluated_wrapper_is_rejected_before_native_operations_are_emitted() {
     crate::install_surfaces();
-    let function = tcl_compiler::execution_region::evaluated_region_test_fixture();
+    let function = tcl_analysis::executable_ir::evaluated_region_test_fixture();
     function.validate().unwrap();
     let registry = CommandRegistry::build_default();
     let mutations = ModuleCommandMutations::default();
     let hints = BTreeMap::new();
     let module = Module::default();
     let input = LoweringInput {
-        registry: &registry,
+        registry: registry.facts(),
         context: None,
         function: &function,
         source: "",

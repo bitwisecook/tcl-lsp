@@ -18,9 +18,10 @@
 
 use std::collections::HashSet;
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_diagram::diagram_data_for_analysis;
+use tcl_model::input::ResolvedAnalysisInput;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn document_from_one_input(
     source: &str,
@@ -32,8 +33,8 @@ fn document_from_one_input(
 )> {
     let input = Analyser::new().prepare_analysis_input(dialect).ok()?;
     let availability = input.context_registry();
-    let options = tcl_compiler::compilation_unit::UnitBuildOptions {
-        registry: availability.commands(),
+    let options = tcl_unit::compilation_unit::UnitBuildOptions {
+        registry: availability.commands().facts(),
         defer_top_level: false,
         config: input.lexer_config(),
         dialect: Some(input.unit_profile()),
@@ -96,7 +97,7 @@ fn original_diagrams_keep_opaque_declarations_and_body_allocations_after_labels_
         "{data}"
     );
     let mut without_bodies = unit.ir_module.clone();
-    without_bodies.procedure_implementation_bodies = Arc::from([]);
+    without_bodies.facts.procedure_implementation_bodies = Arc::from([]);
     without_bodies.original_declaration_body_units.clear();
     without_bodies.installed_procedure_body_units.clear();
     let data = diagram_data_for_analysis(source, &analysis, &without_bodies, &context);
@@ -161,8 +162,8 @@ fn original_diagram_metadata_keeps_actual_availability_and_source_currency() {
         let input = ResolvedAnalysisInput::new(profile, profile, Arc::clone(availability), config);
         let unit = CompilationUnit::build_with_analysis_input(
             source,
-            tcl_compiler::compilation_unit::UnitBuildOptions {
-                registry: availability.commands(),
+            tcl_unit::compilation_unit::UnitBuildOptions {
+                registry: availability.commands().facts(),
                 defer_top_level: false,
                 config,
                 dialect: Some(profile),
@@ -209,15 +210,16 @@ fn hosted_diagram_procedures_require_the_current_body_card() {
     assert!(!procedures[0]["bodyId"].is_null());
     assert!(!procedures[0]["flow"].is_null());
     let mut missing = unit.ir_module.clone();
-    missing.original_hosted_declaration_body_units.clear();
+    missing.facts.original_hosted_declaration_body_units.clear();
     let data = diagram_data_for_analysis(source, &analysis, &missing, &availability);
     assert_eq!(data["procedures"].as_array().unwrap().len(), 1);
     assert!(data["procedures"][0]["bodyId"].is_null());
     assert!(data["procedures"][0]["flow"].is_null());
     let (_, other, _) = analysed("proc foreign {} {return OTHER}", "f5-irules");
     let mut foreign = unit.ir_module.clone();
-    foreign.original_hosted_declaration_body_units = other
+    foreign.facts.original_hosted_declaration_body_units = other
         .ir_module
+        .facts
         .original_hosted_declaration_body_units
         .clone();
     let data = diagram_data_for_analysis(source, &analysis, &foreign, &availability);
@@ -267,7 +269,7 @@ fn original_diagram_actions_keep_source_schema_separate_from_display_labels() {
         analysis.global_scope.classes.clear();
         let at = u32::try_from(source.find("pool /Common/first").unwrap()).unwrap();
         let (metadata, segment) =
-            tcl_compiler::registry_invocation::source_structure::selected_vendor_registry_words_at(
+            tcl_binding::registry_invocation::source_structure::selected_vendor_registry_words_at(
                 source, &analysis, at,
             )
             .expect("the exact retained pool source vector owns its conditional card");

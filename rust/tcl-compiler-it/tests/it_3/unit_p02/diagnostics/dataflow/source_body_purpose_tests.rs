@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/dataflow/source_body_purpose_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/dataflow/source_body_purpose_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
@@ -57,15 +57,14 @@ fn original_reference_only_body_cannot_supply_local_store_suppression() {
         tcl_registry::model::context_for_profile(profile).with_command_store(Arc::new(registry)),
     );
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input =
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
+    let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
     assert!(input.has_logical_source_name_context());
     for (source, expected_report) in [
         ("reference-script {set x 1; puts $x}", true),
         ("run-script {set x 1; puts $x}", false),
     ] {
         let source = format!("proc f {{}} {{{source}}}");
-        let result = tcl_compiler::analyser::Analyser::new()
+        let result = tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(input.clone())
             .analyse(&source, "tcl");
         assert_eq!(

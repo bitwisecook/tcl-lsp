@@ -16,20 +16,20 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/handlers/tests/script_parameters.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/handlers/tests/script_parameters.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::types::Scope;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::types::Scope;
 
 /// `c05`'s wrapper: the script runs in the caller's frame inside `catch`.
 const WRAPPER: &str = "proc t {label script} {if {[catch {uplevel 1 $script} r]} {return \"ERR $r\"} else {return $r}}\n";
 
-fn analyse(source: &str) -> tcl_compiler::analyser::AnalysisResult {
-    tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6")
+fn analyse(source: &str) -> tcl_diagnostics::analyser::AnalysisResult {
+    tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6")
 }
 
-fn reports(result: &tcl_compiler::analyser::AnalysisResult, code: DiagCode, line: &str) -> bool {
+fn reports(result: &tcl_diagnostics::analyser::AnalysisResult, code: DiagCode, line: &str) -> bool {
     result
         .diagnostics
         .iter()

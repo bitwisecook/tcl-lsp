@@ -16,23 +16,23 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/registry_invocation/hosted_structure.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/registry_invocation/hosted_structure.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p07-parent-use
-fn module(source: &str) -> tcl_compiler::ir::Module {
+fn module(source: &str) -> tcl_binding::command_binding::ir::Module {
     let context =
         tcl_registry::model::ingress::resolve_environment("f5-irules").default_context_registry();
     let profile = tcl_dialect::DialectProfile::irules();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
         config,
     );
-    tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(context.commands(), config)
+    tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(context.commands().facts(), config)
             .with_dialect(Some(profile))
             .with_resolved_analysis_input(input),
         source,
@@ -47,14 +47,14 @@ fn hosted_source_grammar_cannot_supply_bytecode_hook_admission() {
         tcl_registry::model::ingress::resolve_environment("f5-irules").default_context_registry();
     let profile = tcl_dialect::DialectProfile::irules();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
         config,
     );
-    let module = tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(context.commands(), config)
+    let module = tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(context.commands().facts(), config)
             .with_dialect(Some(profile))
             .with_resolved_analysis_input(input)
             .for_bytecode_backend(),
@@ -63,7 +63,8 @@ fn hosted_source_grammar_cannot_supply_bytecode_hook_admission() {
     let statement = module.top_level.statements.first().unwrap();
     assert!(matches!(
         statement,
-        tcl_compiler::ir::Statement::Call { .. } | tcl_compiler::ir::Statement::Barrier { .. }
+        tcl_binding::command_binding::ir::Statement::Call { .. }
+            | tcl_binding::command_binding::ir::Statement::Barrier { .. }
     ));
     let tokens = module
         .top_level
@@ -75,7 +76,7 @@ fn hosted_source_grammar_cannot_supply_bytecode_hook_admission() {
         ["when", "HTTP_REQUEST", "if {1} {pool route}"]
     );
     assert!(
-        tcl_compiler::registry_invocation::original_native_compiler_words(
+        tcl_binding::registry_invocation::original_native_compiler_words(
             &module.source,
             tokens.words(),
             0,
@@ -84,17 +85,20 @@ fn hosted_source_grammar_cannot_supply_bytecode_hook_admission() {
         .is_some()
     );
     assert!(module.procedures.values().all(|procedure| {
-        procedure
-            .body
-            .statements
-            .iter()
-            .all(|statement| !matches!(statement, tcl_compiler::ir::Statement::If { .. }))
+        procedure.body.statements.iter().all(|statement| {
+            !matches!(
+                statement,
+                tcl_binding::command_binding::ir::Statement::If { .. }
+            )
+        })
     }));
     assert!(module.body_units.values().all(|unit| {
-        unit.body
-            .statements
-            .iter()
-            .all(|statement| !matches!(statement, tcl_compiler::ir::Statement::If { .. }))
+        unit.body.statements.iter().all(|statement| {
+            !matches!(
+                statement,
+                tcl_binding::command_binding::ir::Statement::If { .. }
+            )
+        })
     }));
 }
 
@@ -112,12 +116,9 @@ fn hosted_source_control_grammar_refuses_shadowed_heads_and_dynamic_bodies() {
             .find(|(id, _)| module.irules_event_bodies.contains_key(id))
             .unwrap()
             .1;
-        assert!(
-            procedure
-                .body
-                .statements
-                .iter()
-                .all(|statement| !matches!(statement, tcl_compiler::ir::Statement::If { .. }))
-        );
+        assert!(procedure.body.statements.iter().all(|statement| !matches!(
+            statement,
+            tcl_binding::command_binding::ir::Statement::If { .. }
+        )));
     }
 }

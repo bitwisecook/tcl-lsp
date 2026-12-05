@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/state/syntax_recovery.rs` (item 264a):
+//! Moved from `tcl-unit/src/analyser/state/syntax_recovery.rs` (item 264a):
 //! rewritten against `Analyser::analyse`, since `segment_with_recovery` is private.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 
 fn recovery_codes(src: &str) -> (Vec<DiagCode>, Vec<String>) {
     let result = Analyser::new().analyse(src, "tcl");

@@ -21,28 +21,29 @@
 use super::*;
 use std::fmt::Write as _;
 use std::sync::Arc;
-use tcl_compiler::semantic_optimisation::SemanticOptimisationPassId;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
 
 fn original_module() -> WasmModule {
     let profile = tcl_dialect::DialectProfile::irules();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
     let context =
         tcl_registry::model::ingress::resolve_environment("f5-irules").default_context_registry();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         Arc::clone(&context),
         config,
     );
-    let mut entry = tcl_compiler::command_binding::SourceAnalysisEntry::for_logical_source(&input)
+    let mut entry = tcl_binding::command_binding::SourceAnalysisEntry::for_logical_source(&input)
         .expect("complete original Logical source input");
     entry.compiled_variable_provider = Some(
         tcl_native_model::native_compiled_variables::LogicalCompiledVariableProvider::Tcl84CoreSimulation,
     );
     let unit = CompilationUnit::build_with_context_registry(
         "proc sum {a b c} {return [expr {$a + $b + $c}]}\nsum 1 2 3\n",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -52,17 +53,17 @@ fn original_module() -> WasmModule {
         Some(&entry),
         Arc::clone(&context),
     );
-    assert!(unit.ir_module.source_entry.native_entry.is_none());
+    assert!(unit.ir_module.source_entry().native_entry.is_none());
     assert!(matches!(
-        tcl_compiler::native_compilation_admission::script_admission_plan(
+        tcl_binding::native_compilation_admission::script_admission_plan(
             &unit.ir_module.top_level,
-            tcl_compiler::native_compilation_admission::NativeCompilationAdmissionScope::Script,
+            tcl_binding::native_compilation_admission::NativeCompilationAdmissionScope::Script,
         ),
-        tcl_compiler::native_compilation_admission::NativeCompilationAdmissionPlan::NoRetainedObligation
+        tcl_binding::native_compilation_admission::NativeCompilationAdmissionPlan::NoRetainedObligation
     ));
     let module = super::super::compile_wasm(
         &unit,
-        context.commands(),
+        context.commands().facts(),
         WasmCompileOptions::hosted()
             .with_data_base(0)
             .with_semantic_optimisation(SemanticOptimisationPassId::LegacyAnalysisSpecialisation),

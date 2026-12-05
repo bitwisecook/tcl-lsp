@@ -32,10 +32,7 @@ const CALLBACK_REPLAY_PROC_BASE: &str = "__tcl_lsp_callback_replay";
 /// from the callback metadata queried by taint analysis.
 fn loaded_tk_callback_unit(
     source: &str,
-) -> (
-    tcl_compiler::compilation_unit::CompilationUnit,
-    CommandRegistry,
-) {
+) -> (tcl_unit::compilation_unit::CompilationUnit, CommandRegistry) {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_dialect::DialectProfile::find("tcl8.6").expect("selected native profile"),
     );
@@ -64,17 +61,16 @@ fn loaded_tk_callback_unit(
         tcl_registry::model::ingress::static_context_for_profile(profile)
             .with_command_store(registry.snapshot().shared_registry()),
     );
-    let input =
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
+    let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
     entry.metadata_context =
-        tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
+        tcl_binding::registry_invocation::OwnedInvocationMetadataContext::for_source_input(Some(
             &input,
         ));
     let source = format!("package require Tk\n{source}");
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         &source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: &registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(profile),
@@ -84,7 +80,7 @@ fn loaded_tk_callback_unit(
         Some(&entry),
         &input,
     )
-    .with_interprocedural(&registry, None);
+    .with_interprocedural(registry.facts(), None);
     (unit, registry)
 }
 
@@ -98,7 +94,7 @@ fn command_substitution_callbacks_stop_before_replay_when_original_owner_is_refu
     let (unit, registry) = loaded_tk_callback_unit(
         "proc helper {value} {eval $value}\nentry .entry -validatecommand [list helper %P]",
     );
-    let positive = find_taint_warnings_for_cu(&unit, &registry, None);
+    let positive = find_taint_warnings_for_cu(&unit, registry.facts(), None);
     assert!(
         positive
             .iter()
@@ -106,14 +102,14 @@ fn command_substitution_callbacks_stop_before_replay_when_original_owner_is_refu
         "the owned list-prefix callback remains replayable: {positive:?}"
     );
     let mut missing = unit.clone();
-    missing.ir_module.retained_source_bindings = None;
+    missing.ir_module.facts.retained_source_bindings = None;
     let mut changed = unit.clone();
     changed.ir_module.source =
         tcl_lexer::SourceImage::document("entry .entry -validatecommand {};");
     for refused in vec![missing, changed].into_boxed_slice() {
         assert_eq!(
-            find_taint_warnings_for_cu(&refused, &registry, None),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            find_taint_warnings_for_cu(&refused, registry.facts(), None),
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }
@@ -125,7 +121,7 @@ fn callback_list_replay_uses_the_selected_captured_builder_prefix() {
                       proc helper {value} {eval $value}\n\
                       entry .entry -validatecommand [mylist %P]";
     let (unit, registry) = loaded_tk_callback_unit(source);
-    let warnings = find_taint_warnings_for_cu(&unit, &registry, None);
+    let warnings = find_taint_warnings_for_cu(&unit, registry.facts(), None);
     assert!(
         warnings.iter().any(|warning| {
             warning.code == DiagCode::T100
@@ -143,7 +139,7 @@ fn callback_list_replay_uses_the_selected_static_expansion_owner() {
                       proc helper {value} {eval $value}\n\
                       entry .entry -validatecommand [mylist {*}{%P}]";
     let (unit, registry) = loaded_tk_callback_unit(source);
-    let warnings = find_taint_warnings_for_cu(&unit, &registry, None);
+    let warnings = find_taint_warnings_for_cu(&unit, registry.facts(), None);
     assert!(
         warnings.iter().any(|warning| {
             warning.code == DiagCode::T100
@@ -161,7 +157,7 @@ fn callback_replays_batch_into_one_extra_interprocedural_build() {
                       entry .two -validatecommand {eval %S}\n\
                       bind .two <Key> {eval %A}";
     let (cu, registry) = loaded_tk_callback_unit(source);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     assert_eq!(
         warnings.len(),
         3,
@@ -191,7 +187,7 @@ fn callback_replay_batches_past_the_first_batch_without_truncating_later_sinks()
     )
     .expect("test source fits in u32");
 
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
 
     assert!(
         warnings.iter().any(|warning| {
@@ -208,11 +204,13 @@ fn unprovided_tk_callbacks_do_not_gain_replay_authority_from_catalogue() {
         tcl_dialect::DialectProfile::find("tcl8.6").expect("selected native profile"),
     );
     let source = "package require Tk; entry .one -validatecommand {eval %P}";
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_standalone_for(
-        source, &registry, false,
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_standalone_for(
+        source,
+        registry.facts(),
+        false,
     )
-    .with_interprocedural(&registry, None);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    .with_interprocedural(registry.facts(), None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     assert!(
         warnings
             .iter()
@@ -223,7 +221,7 @@ fn unprovided_tk_callbacks_do_not_gain_replay_authority_from_catalogue() {
 
 #[test]
 fn callback_free_units_skip_replay_name_search_and_solve() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
 
     let registry = CommandRegistry::build_default();
@@ -233,9 +231,9 @@ fn callback_free_units_skip_replay_name_search_and_solve() {
         // therefore deliberately has no statically recoverable replay.
         "entry .entry -validatecommand [format {eval %P}]",
     ] {
-        let cu = CompilationUnit::build_for(source, &registry, false)
-            .with_interprocedural(&registry, None);
-        let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+        let cu = CompilationUnit::build_for(source, registry.facts(), false)
+            .with_interprocedural(registry.facts(), None);
+        let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
         assert!(warnings.is_empty(), "{source}: {warnings:?}");
     }
 }
@@ -266,7 +264,7 @@ fn callback_replay_name_search_is_single_pass_under_collision_stress() {
     source.push_str("entry .entry -validatecommand {eval %P}");
 
     let (cu, registry) = loaded_tk_callback_unit(&source);
-    let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+    let warnings = find_taint_warnings_for_cu(&cu, registry.facts(), None);
     assert!(
         warnings
             .iter()

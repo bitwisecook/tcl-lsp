@@ -26,15 +26,15 @@ use super::{
     Emitter, FRAME_COMPLETION, FRAME_SCRATCH_I32, FRAME_SCRATCH_I64, LOCAL_FRAME,
     LOCAL_SCRATCH_I32, LOCAL_SCRATCH_OBJ_A, Label, PARAM_OUT, PLAIN_RETURN_LEVEL, TCL_ERROR,
 };
-use tcl_compiler::native_lowering::cells::CellPlace;
-use tcl_compiler::native_lowering::ir::{
+use tcl_core_types::Code as CompletionCode;
+use tcl_native_plan::native_lowering::ir::{
     DoubleOp, IfElseResult, NativeOp, NativeStatement, NativeType, NativeValueId,
 };
-use tcl_core_types::Code as CompletionCode;
 use tcl_runtime_api::codegen_abi::{
     WASM32_COMPLETION_CODE_OFFSET, WASM32_COMPLETION_OPTIONS_OFFSET,
     WASM32_COMPLETION_RESULT_OFFSET,
 };
+use tcl_values::references::CellPlace;
 
 impl Emitter<'_, '_> {
     // Statements.
@@ -80,7 +80,7 @@ impl Emitter<'_, '_> {
     /// entry's completion result is never read.
     pub(super) fn materialise_result(
         &mut self,
-        completion: tcl_compiler::executable_ir::CompletionId,
+        completion: tcl_analysis::executable_ir::CompletionId,
         source: ResultSource,
     ) {
         let code = self.code_local(completion);
@@ -127,7 +127,7 @@ impl Emitter<'_, '_> {
     }
 
     /// Abandon the statement with an error completion.
-    pub(super) fn fail(&mut self, completion: tcl_compiler::executable_ir::CompletionId) {
+    pub(super) fn fail(&mut self, completion: tcl_analysis::executable_ir::CompletionId) {
         let code = self.code_local(completion);
         self.i32(1);
         self.set(code);
@@ -138,7 +138,7 @@ impl Emitter<'_, '_> {
     /// Abandon the statement with the completion triple the frame holds.
     pub(super) fn fail_with_frame_completion(
         &mut self,
-        completion: tcl_compiler::executable_ir::CompletionId,
+        completion: tcl_analysis::executable_ir::CompletionId,
     ) {
         self.adopt_frame_completion(completion);
         self.release_scratch();
@@ -147,7 +147,7 @@ impl Emitter<'_, '_> {
 
     /// Move the frame's completion triple into the statement's completion
     /// locals.
-    fn adopt_frame_completion(&mut self, completion: tcl_compiler::executable_ir::CompletionId) {
+    fn adopt_frame_completion(&mut self, completion: tcl_analysis::executable_ir::CompletionId) {
         let code = self.code_local(completion);
         self.get(LOCAL_FRAME);
         self.load_i32(FRAME_COMPLETION + i64::from(WASM32_COMPLETION_CODE_OFFSET));
@@ -170,7 +170,7 @@ impl Emitter<'_, '_> {
     /// and every error edge leave behind.
     pub(super) fn write_completion_out(
         &mut self,
-        completion: tcl_compiler::executable_ir::CompletionId,
+        completion: tcl_analysis::executable_ir::CompletionId,
     ) {
         let code = self.code_local(completion);
         self.param(PARAM_OUT);
@@ -193,7 +193,7 @@ impl Emitter<'_, '_> {
     pub(super) fn take_frame_result(
         &mut self,
         dst: NativeValueId,
-        completion: tcl_compiler::executable_ir::CompletionId,
+        completion: tcl_analysis::executable_ir::CompletionId,
     ) {
         self.get(LOCAL_FRAME);
         self.load_i32(FRAME_COMPLETION + i64::from(WASM32_COMPLETION_CODE_OFFSET));
@@ -217,7 +217,7 @@ impl Emitter<'_, '_> {
         src: NativeValueId,
         tag: i32,
         import: u32,
-        completion: tcl_compiler::executable_ir::CompletionId,
+        completion: tcl_analysis::executable_ir::CompletionId,
     ) {
         self.get(self.local_of(src));
         self.i32(i64::from(tag));
@@ -232,7 +232,7 @@ impl Emitter<'_, '_> {
     }
 
     #[allow(clippy::too_many_lines)]
-    fn emit_op(&mut self, op: &NativeOp, completion: tcl_compiler::executable_ir::CompletionId) {
+    fn emit_op(&mut self, op: &NativeOp, completion: tcl_analysis::executable_ir::CompletionId) {
         match op {
             NativeOp::ConstInt { dst, value } => {
                 self.i64(*value);
@@ -593,10 +593,10 @@ impl Emitter<'_, '_> {
                 self.i32(i64::try_from(argv.len()).unwrap_or(0));
                 self.push_entry_index(entry_key);
                 let import = match dispatch {
-                    tcl_compiler::native_lowering::ir::DefinitionDispatch::Proved => {
+                    tcl_native_plan::native_lowering::ir::DefinitionDispatch::Proved => {
                         self.imports.proc_define_original_argv
                     }
-                    tcl_compiler::native_lowering::ir::DefinitionDispatch::RuntimeGuarded(
+                    tcl_native_plan::native_lowering::ir::DefinitionDispatch::RuntimeGuarded(
                         identity,
                     ) => {
                         self.i64(i64::from_le_bytes(identity.value().to_le_bytes()));
@@ -620,7 +620,7 @@ impl Emitter<'_, '_> {
 
     /// The completion code an adopting runtime call left on the stack: keep
     /// it as the statement's code and abandon the statement when non-zero.
-    fn fail_on_code(&mut self, completion: tcl_compiler::executable_ir::CompletionId) {
+    fn fail_on_code(&mut self, completion: tcl_analysis::executable_ir::CompletionId) {
         let code = self.code_local(completion);
         self.tee(code);
         self.open(WasmOp::If, Label::Plain);
@@ -633,7 +633,7 @@ impl Emitter<'_, '_> {
     /// The `entry` argument of a proc definition: the module's own table
     /// index for a body it compiled and installed, or `0` — the ABI's
     /// "source body only" — for one it did not.
-    fn push_entry_index(&mut self, id: &tcl_compiler::ir::ProcedureId) {
+    fn push_entry_index(&mut self, id: &tcl_binding::command_binding::ir::ProcedureId) {
         match self.table.slot(id) {
             Some(slot) => {
                 self.body.push(WasmInstruction::with_operands(

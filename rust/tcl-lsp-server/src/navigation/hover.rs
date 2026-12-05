@@ -18,82 +18,27 @@
 
 //! Hover for symbols another document or a library declares.
 
-use std::collections::{HashMap, HashSet};
 use std::ops::ControlFlow;
 use std::str::FromStr;
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
-use tcl_lsp_core::original_indexed_location::OriginalIndexedSourceLocation;
-use tcl_lsp_core::{
-    definition as core_definition, hover as core_hover, ilx_navigation as core_ilx,
-};
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_ide_assist::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
+use tcl_ide_f5::ilx_navigation as core_ilx;
+use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Hover, Position, Uri};
 
 use super::LogicalIndexedDefinitionTargets;
 use super::symbol_resolution::{WorkspaceSymbolPurpose, WorkspaceSymbolSelection};
+use crate::core_hover;
 use crate::documents::DocumentSourceResult;
-use crate::protocol::{lift_hover, line_col_to_byte_offset_indexed};
-use crate::uri_norm::DocumentPath as _;
 use crate::{Backend, DocumentState};
-
-struct FactoryHoverSources {
-    pub(in super::super) file: tcl_lsp_db::SourceFile,
-    pub(in super::super) project: tcl_lsp_db::Project,
-    pub(in super::super) sources: Vec<(Uri, tcl_lsp_db::SourceFile, Arc<str>)>,
-}
+use tcl_lsp_navigation::responses::lift_hover;
+use tcl_lsp_session::document_path::DocumentPath as _;
+use tcl_lsp_session::positions::line_col_to_byte_offset_indexed;
 
 impl Backend {
-    async fn conditional_foreign_factory_sources(
-        &self,
-        uri: &Uri,
-        caller: &DocumentState,
-    ) -> Option<FactoryHoverSources> {
-        let db = self.db.lock().await;
-        let files = self.db_files.lock().await;
-        let project = *self.db_project.lock().await.as_ref()?;
-        let file = *files.get(uri)?;
-        if file.text(&*db).as_str() != caller.text.as_ref() || file.dialect(&*db) != &caller.dialect
-        {
-            return None;
-        }
-        if file
-            .workspace_class_factories(&*db)
-            .as_ref()
-            .is_none_or(|map| map.is_empty())
-        {
-            return None;
-        }
-        let mut owners = HashMap::new();
-        for (member_uri, &member) in files.iter() {
-            if owners.insert(member, member_uri).is_some() {
-                return None;
-            }
-        }
-        let mut seen = HashSet::new();
-        let mut sources = Vec::new();
-        for &member in project.files(&*db) {
-            if seen.insert(member) {
-                let member_uri = owners.get(&member)?;
-                sources.push((
-                    Uri::clone(member_uri),
-                    member,
-                    Arc::<str>::from(member.text(&*db).as_str()),
-                ));
-            }
-        }
-        if !seen.contains(&file) {
-            return None;
-        }
-        Some(FactoryHoverSources {
-            file,
-            project,
-            sources,
-        })
-    }
-
     /// Rejoin every declaring source before presenting conditional factory syntax.
     pub(in super::super) async fn conditional_foreign_factory_source_hover(
         &self,
@@ -104,17 +49,13 @@ impl Backend {
         position: Position,
         caller_analysis: &AnalysisResult,
     ) -> Option<CoreHover> {
+        if !self
+            .session
+            .database
+            .has_workspace_factory_inputs(uri)
+            .await
         {
-            let db = self.db.lock().await;
-            let files = self.db_files.lock().await;
-            let file = *files.get(uri)?;
-            if file
-                .workspace_class_factories(&*db)
-                .as_ref()
-                .is_none_or(|map| map.is_empty())
-            {
-                return None;
-            }
+            return None;
         }
         if !core_hover::may_have_foreign_factory_hover(
             &caller.text,
@@ -124,61 +65,28 @@ impl Backend {
         ) {
             return None;
         }
-        let factory_generation = *self.class_factory_generation.read().await;
-        let config = self.resolved_db_config(uri).await;
-        let FactoryHoverSources {
-            file,
-            project,
-            sources,
-        } = self
-            .conditional_foreign_factory_sources(uri, caller)
+        let factory_generation = *self.session.workspace.class_factory_generation.read().await;
+        let captured = self
+            .session
+            .database
+            .conditional_factory_sources(uri, &caller.text, &caller.dialect)
             .await?;
-        let mut leases = Vec::with_capacity(sources.len());
-        for (member_uri, _, source) in &sources {
+        let mut leases = Vec::with_capacity(captured.sources().len());
+        for (member_uri, source) in captured.sources() {
             leases.push(
                 self.capture_readonly_source_document(member_uri.as_str(), Arc::clone(source))
                     .await
                     .ok()??,
             );
         }
-        let (snapshot, revision) = {
-            let db = self.db.lock().await;
-            let files = self.db_files.lock().await;
-            let current_project = self.db_project.lock().await;
-            let members: HashSet<_> = project.files(&*db).iter().copied().collect();
-            if *current_project != Some(project)
-                || members.len() != sources.len()
-                || sources.iter().any(|(member_uri, member, source)| {
-                    files.get(member_uri) != Some(member)
-                        || !members.contains(member)
-                        || member.text(&*db) != source.as_ref()
-                })
-            {
-                return None;
-            }
-            let revision = tcl_lsp_db::database_revision(&db);
-            let snapshot = self
-                .db
-                .snapshot_from(&db, "conditional_foreign_factory_source_hover")?;
-            (snapshot, revision)
-        };
+        let analysis = self
+            .session
+            .database
+            .analyse_current_factory_sources(captured)
+            .await?;
+        let revision = analysis.revision;
         let hover = crate::rt::spawn_blocking(move || {
-            salsa::Cancelled::catch(|| {
-                use salsa::plumbing::AsId as _;
-                let headers =
-                    tcl_lsp_db::project_factory_header_census_for_inputs(&*snapshot, project)?;
-                let analysis = tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config);
-                tcl_lsp_core::hover::conditional_foreign_factory_hover(
-                    file.text(&*snapshot),
-                    position.line,
-                    position.character,
-                    &analysis,
-                    file.as_id().as_bits(),
-                    &headers,
-                )
-            })
-            .ok()
-            .flatten()
+            tcl_lsp_navigation::conditional_factory_hover(&analysis, position)
         })
         .await
         .ok()
@@ -198,7 +106,7 @@ impl Backend {
 
     async fn hover_for_original_declaration(
         &self,
-        identity: &tcl_lsp_core::original_declaration::OriginalDeclarationIdentity,
+        identity: &tcl_ide_model::source_declaration::OriginalDeclarationIdentity,
     ) -> DocumentSourceResult<Option<CoreHover>> {
         let Some(owner) = identity.uri().parse::<Uri>().ok() else {
             return Ok(None);
@@ -340,7 +248,7 @@ impl Backend {
                 selected,
                 epoch,
                 |_, target, current_analysis, span| {
-                    let resolver = self.package_resolver.try_read().ok()?;
+                    let resolver = self.session.workspace.package_resolver.try_read().ok()?;
                     if resolver.revision() != resolver_revision {
                         return None;
                     }
@@ -378,11 +286,11 @@ impl Backend {
         analysis: &AnalysisResult,
     ) -> DocumentSourceResult<Option<CoreHover>> {
         if let std::ops::ControlFlow::Break(Some(occurrence)) =
-            tcl_lsp_core::variable_symbol::select(source, analysis, pos.line, pos.character)
+            tcl_ide_names::variable_symbol::select(source, analysis, pos.line, pos.character)
         {
             let rehoming_guard = self.rehomed_index_guard().await?;
             let targets = {
-                let index = self.workspace_index.read().await;
+                let index = self.session.workspace.workspace_index.read().await;
                 index
                     .original_variable_occurrences(occurrence.symbol(), uri.as_str())
                     .filter_map(|(owner, occurrence)| {
@@ -421,7 +329,7 @@ impl Backend {
         }
         let Some(cell) = Self::qualified_variable_cell(
             source,
-            tcl_lsp_core::profile_for_dialect(&analysis.dialect),
+            tcl_registry::model::ingress::profile_for_dialect(&analysis.dialect),
             analysis,
             pos,
         ) else {
@@ -429,7 +337,7 @@ impl Backend {
         };
         let rehoming_guard = self.rehomed_index_guard().await?;
         let target_uris: Vec<String> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             index
                 .variable_definitions_qualified(&cell, uri.as_str())
                 .into_iter()
@@ -459,7 +367,7 @@ impl Backend {
         qualified: &str,
     ) -> DocumentSourceResult<Option<CoreHover>> {
         let target_uris: Vec<String> = {
-            let index = self.workspace_index.read().await;
+            let index = self.session.workspace.workspace_index.read().await;
             index
                 .proc_definitions_qualified(qualified, "")
                 .into_iter()
@@ -553,8 +461,13 @@ impl Backend {
         // of the class chain, so it is a *definitive* no-hover and must not
         // fall through to the cross-file method tier — the same gate
         // `compute_definition` applies ahead of its own.
-        if core_definition::object_dispatch_mask(analysis, &doc.text, pos.line, pos.character)
-            .withholds_workspace_fallback()
+        if tcl_ide_names::object_dispatch::object_dispatch_mask(
+            analysis,
+            &doc.text,
+            pos.line,
+            pos.character,
+        )
+        .withholds_workspace_fallback()
         {
             return Ok(None);
         }

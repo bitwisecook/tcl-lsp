@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/usage/selected_nested_expression_controls.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/usage/selected_nested_expression_controls.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 #[test]
 fn nested_expression_inside_a_quoted_or_index_operand_is_not_redundant_2503() {
     crate::install_surfaces();
@@ -82,10 +82,7 @@ fn nested_expression_advice_uses_actual_renamed_descriptor_and_refuses_shadow_an
         .iter()
         .find(|finding| finding.code == DiagCode::W114)
         .unwrap();
-    assert_eq!(
-        finding.fixes,
-        [] as [tcl_compiler::irules_checks::CodeFix; 0]
-    );
+    assert_eq!(finding.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
     // tclsh8.6.18/9.0.4: `expr {[expr {42}] + 1}` -> 43.
     let source = "expr {[expr {42}] + 1}";
     let result = Analyser::new().analyse(source, "tcl8.6");

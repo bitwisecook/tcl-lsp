@@ -19,32 +19,34 @@
 //! Possible variable name operands: alias prefixes, expansions and method names.
 
 use super::*;
-use tcl_compiler::ir::CommandTokens;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn possible_name_operands_preserve_alias_prefix_and_missing_binding_residual() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let mut tokens = last_source_tokens("interp alias {} store {} set target; store VALUE");
-    let possible = possible_variable_name_operands(registry, None, &tokens).unwrap();
+    let possible = possible_variable_name_operands(registry.facts(), None, &tokens).unwrap();
     assert!(
         possible
             .operands()
             .any(|(role, word)| role == tcl_registry::ArgRole::VarWrite
                 && word == &EffectiveInvocationWord::Literal("target".to_owned()))
     );
-    let mut unknown_binding = tcl_compiler::command_binding::SourceInvocationBinding::default();
+    let mut unknown_binding = tcl_binding::command_binding::SourceInvocationBinding::default();
     unknown_binding.unknown = true;
-    tokens.source_binding = Some(unknown_binding);
-    let unknown = possible_variable_name_operands(registry, None, &tokens).unwrap();
+    tokens.facts.source_binding = Some(unknown_binding);
+    let unknown = possible_variable_name_operands(registry.facts(), None, &tokens).unwrap();
     assert!(unknown.unknown_residual());
     assert!(unknown.operands().next().is_none());
-    tokens.source_binding = Some(tcl_compiler::command_binding::SourceInvocationBinding::default());
-    let closed = possible_variable_name_operands(registry, None, &tokens).unwrap();
+    tokens.facts.source_binding =
+        Some(tcl_binding::command_binding::SourceInvocationBinding::default());
+    let closed = possible_variable_name_operands(registry.facts(), None, &tokens).unwrap();
     assert!(!closed.unknown_residual());
     assert!(closed.operands().next().is_none());
-    tokens.source_binding = None;
-    assert!(possible_variable_name_operands(registry, None, &tokens).is_none());
+    tokens.facts.source_binding = None;
+    assert!(possible_variable_name_operands(registry.facts(), None, &tokens).is_none());
 }
 
 #[test]
@@ -59,8 +61,10 @@ fn possible_name_operands_keep_expansion_cardinality_separate_from_name_values()
         ("set fixed VALUE EXTRA", false, 0),
     ] {
         let source = format!("proc f {{n}} {{{command}; return ok}}");
-        let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse(
-            &source, config, registry,
+        let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse(
+            &source,
+            config,
+            registry.facts(),
         );
         let offset = source.find(command).unwrap();
         let offset_u32 = u32::try_from(offset).unwrap();
@@ -75,7 +79,7 @@ fn possible_name_operands_keep_expansion_cardinality_separate_from_name_values()
                 .with_source_binding(
                     bindings.invocation_at_source("unused-written-head", offset_u32),
                 );
-        let possible = possible_variable_name_operands(registry, None, &tokens).unwrap();
+        let possible = possible_variable_name_operands(registry.facts(), None, &tokens).unwrap();
         let mut operands = Vec::new();
         for operand in possible.operands() {
             if !operands.contains(&operand) {
@@ -91,7 +95,7 @@ fn possible_name_operands_keep_expansion_cardinality_separate_from_name_values()
             "{command}"
         );
         if dynamic {
-            assert!(normal_transfer_invocation(registry, None, &tokens).is_none());
+            assert!(normal_transfer_invocation(registry.facts(), None, &tokens).is_none());
         }
     }
 }
@@ -101,8 +105,8 @@ fn evaluated_wrapper_retains_only_possible_output_names_and_lookup_phase() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
     let mut tokens = f5_source_tokens("catch {foo} ::err");
-    tokens.synthetic = Some(tcl_compiler::ir::SyntheticMarker::EvaluatedWrapper);
-    let possible = possible_variable_name_operands(registry, None, &tokens).unwrap();
+    tokens.synthetic = Some(tcl_binding::command_binding::ir::SyntheticMarker::EvaluatedWrapper);
+    let possible = possible_variable_name_operands(registry.facts(), None, &tokens).unwrap();
     assert!(possible.unknown_residual());
     assert!(possible.phased_operands().any(|(role, word, phase, destroys)| {
             role == tcl_registry::ArgRole::VarWrite
@@ -111,15 +115,15 @@ fn evaluated_wrapper_retains_only_possible_output_names_and_lookup_phase() {
                 && phase
                     == tcl_registry::native_compilation::VariableOperandBindingPhase::NormalContinuation
         }));
-    assert!(normal_transfer_invocation(registry, None, &tokens).is_none());
-    assert!(resolved_tokens_invocation(registry, None, &tokens).is_none());
-    tokens.synthetic = Some(tcl_compiler::ir::SyntheticMarker::EvaluatedArguments);
-    assert!(possible_variable_name_operands(registry, None, &tokens).is_none());
+    assert!(normal_transfer_invocation(registry.facts(), None, &tokens).is_none());
+    assert!(resolved_tokens_invocation(registry.facts(), None, &tokens).is_none());
+    tokens.synthetic = Some(tcl_binding::command_binding::ir::SyntheticMarker::EvaluatedArguments);
+    assert!(possible_variable_name_operands(registry.facts(), None, &tokens).is_none());
 
     let mut replaced = f5_source_tokens("proc catch args {return CUSTOM}; catch BODY ::err");
-    replaced.synthetic = Some(tcl_compiler::ir::SyntheticMarker::EvaluatedWrapper);
+    replaced.synthetic = Some(tcl_binding::command_binding::ir::SyntheticMarker::EvaluatedWrapper);
     assert!(
-        possible_variable_name_operands(registry, None, &replaced)
+        possible_variable_name_operands(registry.facts(), None, &replaced)
             .unwrap()
             .operands()
             .next()
@@ -129,7 +133,7 @@ fn evaluated_wrapper_retains_only_possible_output_names_and_lookup_phase() {
 
 #[test]
 fn possible_method_name_operands_do_not_create_normal_store_proof() {
-    use tcl_compiler::command_binding::{SourceAnalysisOptions, SourceCommandBindings};
+    use tcl_binding::command_binding::{SourceAnalysisOptions, SourceCommandBindings};
     crate::install_surfaces();
     let source = "oo::class create C {method m {} {set state VALUE}}";
     let config = tcl_lexer::LexerConfig::default();
@@ -137,7 +141,7 @@ fn possible_method_name_operands_do_not_create_normal_store_proof() {
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         config,
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::for_version(
                 tcl_dialect::TclVersion::V9_1,
@@ -160,7 +164,7 @@ fn possible_method_name_operands_do_not_create_normal_store_proof() {
     let tokens =
         CommandTokens::from_segmented(&tcl_lexer::SourceMap::new(source), config, &segment)
             .with_source_binding(bindings.invocation_at_source("set", offset));
-    let possible = possible_variable_name_operands(&registry, None, &tokens).unwrap();
+    let possible = possible_variable_name_operands(registry.facts(), None, &tokens).unwrap();
     assert!(possible.unknown_residual());
     assert!(
         possible
@@ -168,5 +172,5 @@ fn possible_method_name_operands_do_not_create_normal_store_proof() {
             .any(|(role, word)| role == tcl_registry::ArgRole::VarWrite
                 && word == &EffectiveInvocationWord::Literal("state".to_owned()))
     );
-    assert!(normal_transfer_invocation(&registry, None, &tokens).is_none());
+    assert!(normal_transfer_invocation(registry.facts(), None, &tokens).is_none());
 }

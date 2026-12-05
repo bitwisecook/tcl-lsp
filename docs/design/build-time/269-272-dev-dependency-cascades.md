@@ -1145,7 +1145,7 @@ place without a compiler, and none is deleted.
   stale `family_b_tests` rows gain their child module.
 - After: `cargo tree -p tcl-vm -e dev --depth 1` lists neither crate, and
   the test cone is 17 workspace crates. After a one-line edit to
-  `rust/tcl-compiler/src/analyser/diagnostics/widget_command.rs`,
+  `rust/tcl-diagnostics/src/analyser/diagnostics/widget_command.rs`,
   `cargo test -p tcl-vm --no-run` rebuilds 0 crates in 0.12 s, against 3
   crates (`tcl-compiler`, `tcl-codegen`, `tcl-vm`) in 21.9 s before.
 - Parity: `cargo test -p tcl-vm -p tcl-vm-it --no-fail-fast` gives 2981

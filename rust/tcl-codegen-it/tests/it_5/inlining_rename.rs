@@ -66,11 +66,11 @@
 
 use crate::body_identity::fixture_id;
 
-use tcl_codegen::inlining::inline_module;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::ir::{Module, Statement};
+use tcl_binding::command_binding::ir::{Module, Statement};
+use tcl_compile::inlining::inline_module;
+use tcl_expr::ast::ExprNode;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 // Harness (mirrors `inlining.rs`)
 
@@ -82,12 +82,12 @@ fn reg() -> CommandRegistry {
 
 /// `source → Module`.
 fn module_for(source: &str) -> Module {
-    CompilationUnit::build_for(source, &reg(), false).ir_module
+    CompilationUnit::build_for(source, reg().facts(), false).ir_module
 }
 
 /// Run the whole-module inline transform over a fresh module.
 fn inlined(source: &str) -> Module {
-    inline_module(module_for(source), &reg())
+    inline_module(module_for(source), reg().facts())
 }
 
 /// The body statements of one proc in `module`.
@@ -883,7 +883,7 @@ fn try_trap_handler_vars_renamed() {
     let h = &handlers[0];
     assert_eq!(
         h.kind,
-        tcl_compiler::ir::HandlerMatch::ErrorCodePrefix,
+        tcl_binding::command_binding::ir::HandlerMatch::ErrorCodePrefix,
         "trap handler kind preserved"
     );
     assert_eq!(h.match_arg, "ARITH", "literal error code untouched");
@@ -1101,7 +1101,7 @@ fn idempotent_reinlining_preserves_renamed_names() {
     // renamed slots stay byte-identical (the renamer never double-mangles).
     let once =
         inlined("proc add {a b} { set t [expr {$a + $b}]\nputs $t }\nproc caller {} { add 1 2 }\n");
-    let twice = inline_module(once.clone(), &reg());
+    let twice = inline_module(once.clone(), reg().facts());
     assert_eq!(once, twice, "second pass leaves renamed names unchanged");
 }
 

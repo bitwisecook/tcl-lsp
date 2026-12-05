@@ -23,13 +23,13 @@ use super::project_source_inputs::original_command_signatures_for_inputs;
 use super::{Project, ProjectSourceInputMode, TclDb, project_source_inputs, project_token_inputs};
 use std::collections::HashMap;
 use std::sync::Arc;
-use tcl_compiler::analyser::ItemSig;
+use tcl_diagnostics::analyser::ItemSig;
 
 /// Inclusive count bounds from the formal owner's frozen header metadata.
 /// Unknown counts remain fully open. Selected C/Jim grammar and original
 /// formal storage are projected before the body-free database boundary.
 pub(super) fn proc_arity(
-    count: tcl_compiler::signature_scan::formal_count::SourceFormalCountProjection,
+    count: tcl_model::procedure::SourceFormalCountProjection,
 ) -> (usize, usize) {
     // naming.database.original-formal-count-header
     // docs/design/analysis/name-resolution-proofs/database-original-formal-count-header.md
@@ -50,8 +50,8 @@ pub fn project_original_command_signatures(
     project: Project,
 ) -> Arc<
     HashMap<
-        tcl_compiler::signature_scan::scope::SignatureSourceCommand,
-        Vec<tcl_compiler::analyser::SourceDeclarationSignature>,
+        tcl_binding::signature_scan::scope::SignatureSourceCommand,
+        Vec<tcl_diagnostics::analyser::SourceDeclarationSignature>,
     >,
 > {
     merge_original_command_signatures(project.files(db).iter().map(|&file| item_sigs(db, file)))
@@ -61,8 +61,8 @@ pub(super) fn merge_original_command_signatures(
     signatures: impl IntoIterator<Item = Arc<Vec<ItemSig>>>,
 ) -> Arc<
     HashMap<
-        tcl_compiler::signature_scan::scope::SignatureSourceCommand,
-        Vec<tcl_compiler::analyser::SourceDeclarationSignature>,
+        tcl_binding::signature_scan::scope::SignatureSourceCommand,
+        Vec<tcl_diagnostics::analyser::SourceDeclarationSignature>,
     >,
 > {
     let mut entries: HashMap<_, Vec<_>> = HashMap::new();
@@ -86,9 +86,8 @@ pub(super) fn merge_original_command_signatures(
 pub fn project_original_command_arities(
     db: &dyn TclDb,
     project: Project,
-) -> Arc<HashMap<tcl_compiler::signature_scan::scope::SignatureSourceCommand, Vec<(usize, usize)>>>
-{
-    use tcl_compiler::analyser::ItemKind;
+) -> Arc<HashMap<tcl_binding::signature_scan::scope::SignatureSourceCommand, Vec<(usize, usize)>>> {
+    use tcl_diagnostics::analyser::ItemKind;
     Arc::new(
         project_original_command_signatures(db, project)
             .iter()
@@ -131,7 +130,7 @@ pub fn original_command_signatures<'db>(
     db: &'db dyn TclDb,
     project: Project,
     name: OriginalCommandSlot<'db>,
-) -> Option<Arc<Vec<tcl_compiler::analyser::SourceDeclarationSignature>>> {
+) -> Option<Arc<Vec<tcl_diagnostics::analyser::SourceDeclarationSignature>>> {
     let table = project_original_command_signatures(db, project);
     select_original_command_signatures(db, name, &table)
 }
@@ -140,11 +139,11 @@ pub(super) fn select_original_command_signatures(
     db: &dyn TclDb,
     name: OriginalCommandSlot<'_>,
     table: &HashMap<
-        tcl_compiler::signature_scan::scope::SignatureSourceCommand,
-        Vec<tcl_compiler::analyser::SourceDeclarationSignature>,
+        tcl_binding::signature_scan::scope::SignatureSourceCommand,
+        Vec<tcl_diagnostics::analyser::SourceDeclarationSignature>,
     >,
-) -> Option<Arc<Vec<tcl_compiler::analyser::SourceDeclarationSignature>>> {
-    let selected = tcl_compiler::signature_scan::scope::first_matching_byte_publications(
+) -> Option<Arc<Vec<tcl_diagnostics::analyser::SourceDeclarationSignature>>> {
+    let selected = tcl_binding::signature_scan::scope::first_matching_byte_publications(
         name.policy(db),
         std::slice::from_ref(name.slot(db)),
         table.iter(),
@@ -166,8 +165,8 @@ pub(super) fn select_original_command_signatures(
 pub fn original_lookup_command_signatures(
     db: &dyn TclDb,
     project: Project,
-    lookup: &tcl_compiler::command_binding::OriginalCommandLookup,
-) -> Option<Arc<Vec<tcl_compiler::analyser::SourceDeclarationSignature>>> {
+    lookup: &tcl_binding::command_binding::OriginalCommandLookup,
+) -> Option<Arc<Vec<tcl_diagnostics::analyser::SourceDeclarationSignature>>> {
     original_lookup_command_signatures_using(db, lookup, |key| {
         original_command_signatures(db, project, key)
     })
@@ -175,11 +174,12 @@ pub fn original_lookup_command_signatures(
 
 pub(super) fn original_lookup_command_signatures_using<'db>(
     db: &'db dyn TclDb,
-    lookup: &tcl_compiler::command_binding::OriginalCommandLookup,
+    lookup: &tcl_binding::command_binding::OriginalCommandLookup,
     mut query: impl FnMut(
         OriginalCommandSlot<'db>,
-    ) -> Option<Arc<Vec<tcl_compiler::analyser::SourceDeclarationSignature>>>,
-) -> Option<Arc<Vec<tcl_compiler::analyser::SourceDeclarationSignature>>> {
+    )
+        -> Option<Arc<Vec<tcl_diagnostics::analyser::SourceDeclarationSignature>>>,
+) -> Option<Arc<Vec<tcl_diagnostics::analyser::SourceDeclarationSignature>>> {
     let mut slots = Vec::new();
     for candidate in lookup.candidates().iter().flatten() {
         if slots.iter().any(|(slot, _)| slot == candidate) {
@@ -215,7 +215,7 @@ pub fn original_command_arity<'db>(
     name: OriginalCommandSlot<'db>,
 ) -> Option<Arc<Vec<(usize, usize)>>> {
     let table = project_original_command_arities(db, project);
-    let matching = tcl_compiler::signature_scan::scope::first_matching_byte_publications(
+    let matching = tcl_binding::signature_scan::scope::first_matching_byte_publications(
         name.policy(db),
         std::slice::from_ref(name.slot(db)),
         table.iter(),
@@ -241,7 +241,7 @@ fn original_command_arity_for_inputs<'db>(
     project: Project,
     name: OriginalCommandSlot<'db>,
 ) -> Option<Arc<Vec<(usize, usize)>>> {
-    use tcl_compiler::analyser::ItemKind;
+    use tcl_diagnostics::analyser::ItemKind;
     let headers = original_command_signatures_for_inputs(db, project, name)?;
     let mut arities = if headers.iter().any(|header| header.kind() != ItemKind::Proc) {
         Vec::new()
@@ -264,7 +264,7 @@ fn original_command_arity_for_inputs<'db>(
 pub fn original_lookup_command_arities(
     db: &dyn TclDb,
     project: Project,
-    lookup: &tcl_compiler::command_binding::OriginalCommandLookup,
+    lookup: &tcl_binding::command_binding::OriginalCommandLookup,
 ) -> Option<Arc<Vec<(usize, usize)>>> {
     original_lookup_command_arities_with_mode(
         (db, project, ProjectSourceInputMode::Standalone),
@@ -274,7 +274,7 @@ pub fn original_lookup_command_arities(
 
 pub(super) fn original_lookup_command_arities_with_mode(
     source: (&dyn TclDb, Project, ProjectSourceInputMode),
-    lookup: &tcl_compiler::command_binding::OriginalCommandLookup,
+    lookup: &tcl_binding::command_binding::OriginalCommandLookup,
 ) -> Option<Arc<Vec<(usize, usize)>>> {
     let (db, project, mode) = source;
     let mut slots = Vec::new();
@@ -323,7 +323,7 @@ pub(super) struct LogicalSourceCommandSlot<'db> {
 fn merge_logical_source_arities(
     signatures: impl IntoIterator<Item = Arc<Vec<ItemSig>>>,
 ) -> Option<HashMap<tcl_core_types::ByteCommandSlot, Vec<(usize, usize)>>> {
-    use tcl_compiler::analyser::ItemKind;
+    use tcl_diagnostics::analyser::ItemKind;
     let mut entries: HashMap<_, (Vec<_>, bool)> = HashMap::new();
     for signatures in signatures {
         for signature in signatures.iter().filter(|signature| {

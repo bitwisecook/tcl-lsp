@@ -124,7 +124,7 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(r["build_scripts_unknown"], {"norecord": 1})
 
     def test_package_names(self):
-        self.assertEqual(wc.package_name(WS.format("tcl-compiler")), "tcl-compiler")
+        self.assertEqual(wc.package_name(WS.format("tcl-unit")), "tcl-unit")
         self.assertEqual(wc.package_name(REG.format("serde")), "serde")
         self.assertEqual(
             wc.package_name("path+file:///w/rust/tcl-vm#tcl-vm@0.1.0"), "tcl-vm"
@@ -242,11 +242,13 @@ class EditTests(GitRepo):
 
     def test_restore_after_exception_mid_run(self):
         args = mock.Mock(no_test_run=True, jobs=None, commands=None, phases=None)
-        with mock.patch.object(
-            wc, "run_measured", side_effect=[{}, {}, RuntimeError("boom")]
+        with (
+            mock.patch.object(
+                wc, "run_measured", side_effect=[{}, {}, RuntimeError("boom")]
+            ),
+            self.assertRaises(RuntimeError),
         ):
-            with self.assertRaises(RuntimeError):
-                wc.measure_edit(self.root, self.edit, 1, args, {}, self.root / "target")
+            wc.measure_edit(self.root, self.edit, 1, args, {}, self.root / "target")
         self.assertEqual(self.status(), "")
 
 

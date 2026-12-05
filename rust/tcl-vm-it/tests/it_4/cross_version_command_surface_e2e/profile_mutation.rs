@@ -44,7 +44,7 @@ impl CompileService for CountingCompilerSvc {
         profile: &'static tcl_dialect::DialectProfile,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
         self.calls.set(self.calls.get() + 1);
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .compile_script_bytes_for_profile(target, profile)
     }
     fn compile_substitution_with_entry(
@@ -54,7 +54,7 @@ impl CompileService for CountingCompilerSvc {
         entry: tcl_runtime_api::native_substitution::NativeSubstitutionCompilationEntry<'_>,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
         self.calls.set(self.calls.get() + 1);
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .compile_substitution_with_entry(target, profile, entry)
     }
 
@@ -65,7 +65,7 @@ impl CompileService for CountingCompilerSvc {
         entry: &tcl_runtime_api::NativeCompilationEntry,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
         self.calls.set(self.calls.get() + 1);
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .compile_script_bytes_with_entry(target, profile, entry)
     }
     fn compile_plain_script_bytes_for_profile(
@@ -74,7 +74,7 @@ impl CompileService for CountingCompilerSvc {
         profile: &'static tcl_dialect::DialectProfile,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
         self.calls.set(self.calls.get() + 1);
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .compile_plain_script_bytes_for_profile(target, profile)
     }
     fn compile_plain_script_bytes_with_entry(
@@ -84,7 +84,7 @@ impl CompileService for CountingCompilerSvc {
         entry: &tcl_runtime_api::NativeCompilationEntry,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
         self.calls.set(self.calls.get() + 1);
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .compile_plain_script_bytes_with_entry(target, profile, entry)
     }
     fn compile_procedure_bytes_for_profile(
@@ -94,7 +94,7 @@ impl CompileService for CountingCompilerSvc {
         dispatch: tcl_runtime_api::ProcedureDispatch,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
         self.calls.set(self.calls.get() + 1);
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .compile_procedure_bytes_for_profile(target, profile, dispatch)
     }
     fn compile_procedure_bytes_with_entry(
@@ -105,7 +105,7 @@ impl CompileService for CountingCompilerSvc {
         dispatch: tcl_runtime_api::ProcedureDispatch,
     ) -> Result<Self::Module, tcl_runtime_api::CompileError> {
         self.calls.set(self.calls.get() + 1);
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .compile_procedure_bytes_with_entry(target, profile, entry, dispatch)
     }
     fn script_command_plan_bytes_for_profile(
@@ -113,7 +113,7 @@ impl CompileService for CountingCompilerSvc {
         source: &tcl_runtime_api::SourceImage,
         profile: &'static tcl_dialect::DialectProfile,
     ) -> Result<tcl_runtime_api::ScriptCommandPlan, tcl_runtime_api::CompileError> {
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .script_command_plan_bytes_for_profile(source, profile)
     }
     fn script_command_plan_bytes_with_entry(
@@ -122,7 +122,7 @@ impl CompileService for CountingCompilerSvc {
         profile: &'static tcl_dialect::DialectProfile,
         entry: &tcl_runtime_api::NativeCompilationEntry,
     ) -> Result<tcl_runtime_api::ScriptCommandPlan, tcl_runtime_api::CompileError> {
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile)
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile)
             .script_command_plan_bytes_with_entry(source, profile, entry)
     }
 
@@ -275,10 +275,12 @@ fn profile_mutation_recompiles_cached_bodies_and_rejects_live_continuations() {
         "bytecode compiled for dialect profile tcl8.5 cannot run under tcl8.4"
     );
     let generic_registry = tcl_registry::CommandRegistry::build_default();
-    let generic_ir =
-        tcl_compiler::lowering::lower_to_ir_for_bytecode("lassign {a b} x", &generic_registry);
+    let generic_ir = tcl_lowering::lowering::lower_to_ir_for_bytecode(
+        "lassign {a b} x",
+        generic_registry.facts(),
+    );
     let generic_cfg = build_cfg_codegen(&generic_ir, false);
-    let generic_aot = codegen_module(&generic_cfg, &generic_ir, &generic_registry)
+    let generic_aot = codegen_module(&generic_cfg, &generic_ir, generic_registry.facts())
         .expect("original source namespace");
     assert_eq!(
         foreign_vm.run_module(&generic_aot).result.to_str().as_ref(),
@@ -286,14 +288,14 @@ fn profile_mutation_recompiles_cached_bodies_and_rejects_live_continuations() {
     );
     let traced_registry = tcl_registry::model::ingress::static_context_for_profile(v85).commands();
     let traced_config = tcl_lexer::LexerConfig::from_grammar(v85.grammar);
-    let traced_ir = tcl_compiler::lowering::lower_to_ir_traced_with_dialect(
+    let traced_ir = tcl_lowering::lowering::lower_to_ir_traced_with_dialect(
         "lassign {a b} x",
-        traced_registry,
+        traced_registry.facts(),
         traced_config,
         Some(v85),
     );
     let traced_cfg = build_cfg_codegen(&traced_ir, false);
-    let traced_aot = codegen_module(&traced_cfg, &traced_ir, traced_registry)
+    let traced_aot = codegen_module(&traced_cfg, &traced_ir, traced_registry.facts())
         .expect("original source namespace");
     assert!(std::ptr::eq(traced_aot.profile, v85));
     assert_eq!(

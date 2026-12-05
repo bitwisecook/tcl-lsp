@@ -4,7 +4,7 @@
 # types (`ClassBodyCtx`, `MemberForm`, `MethodBodyClass`,
 # `CollectedMethodBody`, `CollectedDefinitionBodies`) and the wrapper and
 # label helpers.
-file = "rust/tcl-compiler/src/analyser/oo.rs"
+file = "rust/tcl-diagnostics/src/analyser/oo.rs"
 
 [[module]]
 name = "definition_body"

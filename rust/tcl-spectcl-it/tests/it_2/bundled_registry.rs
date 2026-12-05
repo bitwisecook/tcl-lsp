@@ -14,6 +14,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The bundled tier against the live registry: the shipped EDA loadables load
 //! clean from disk, from the embedded copy and from a host's mounted files, a
@@ -23,7 +24,7 @@
 use std::path::PathBuf;
 
 use tcl_dialect::model::WorkspaceTrust;
-use tcl_lsp_core::vfs::MemoryStore;
+use tcl_source_store::MemoryStore;
 use tcl_spectcl::bundled::{
     load_discovered, load_discovered_in, load_discovered_with_studio_sources_and_inputs_in,
     load_discovered_with_studio_sources_in, load_embedded, load_from, load_from_required,
@@ -251,7 +252,7 @@ fn a_discovered_load_with_no_bundled_tier_falls_back_to_the_embedded_packs() {
 #[test]
 fn a_host_that_mounts_the_shipped_packs_does_not_load_them_twice() {
     crate::install_surfaces();
-    let store = tcl_lsp_core::vfs::MemoryStore::new();
+    let store = tcl_source_store::MemoryStore::new();
     for (name, text) in shipped_sources() {
         store.upsert(
             PathBuf::from(tcl_spectcl::discovery::VIRTUAL_PACK_MOUNT).join(name),
@@ -325,7 +326,7 @@ fn a_host_that_mounts_the_shipped_packs_does_not_load_them_twice() {
 fn a_mounted_shipped_name_replaces_only_its_own_embedded_file() {
     crate::install_surfaces();
     let mount = PathBuf::from(tcl_spectcl::discovery::VIRTUAL_PACK_MOUNT);
-    let store = tcl_lsp_core::vfs::MemoryStore::new();
+    let store = tcl_source_store::MemoryStore::new();
     store.upsert(
         mount.join("sdc_base.tclspec"),
         b"speclib sdc_base 1 {}\n".to_vec(),

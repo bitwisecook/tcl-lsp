@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analysis_control.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analysis_control.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analysis_control::*;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_model::analysis_control::*;
 
 #[test]
 fn noninterrupting_owned_analysis_preserves_results_and_source_currency() {
@@ -44,7 +44,7 @@ fn noninterrupting_owned_analysis_preserves_results_and_source_currency() {
         got.global_scope.children.len(),
         expected.global_scope.children.len()
     );
-    assert!(tcl_compiler::source_graph::current_analysis(source, &got).is_some());
+    assert!(tcl_binding::command_binding::body_report::current_analysis(source, &got).is_some());
 }
 #[test]
 fn interruption_is_typed_and_a_fresh_retry_cannot_read_a_partial_source_memo() {
@@ -77,7 +77,9 @@ fn interruption_is_typed_and_a_fresh_retry_cannot_read_a_partial_source_memo() {
         let retry = Analyser::new()
             .try_analyse_owned(source, "tcl", None, AnalysisControl::new(|_| false))
             .unwrap();
-        assert!(tcl_compiler::source_graph::current_analysis(source, &retry).is_some());
+        assert!(
+            tcl_binding::command_binding::body_report::current_analysis(source, &retry).is_some()
+        );
         assert_ne!(retry.global_scope.children, []);
     }
 }

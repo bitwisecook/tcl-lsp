@@ -26,7 +26,7 @@ use std::process::ExitCode;
 /// Matches `WORKER_STACK_SIZE` in `f5-cli`/`tcl-lsp-server`/`tcl-mcp`/
 /// `tcl-cli`'s entry points — see `f5-cli/src/lib.rs`'s doc comment for the
 /// full rationale. Short version: `check`/`compile`/`run` all call into
-/// `tcl_compiler::lowering::lower_to_ir`/`tcl_syntax::expr::parse_expr` on
+/// `tcl_lowering::lowering::lower_to_ir`/`tcl_syntax::expr::parse_expr` on
 /// caller-supplied `.bpftcl` source — the same depth-capped-but-stack-hungry
 /// recursion chain that crashed `tcl-lsp-server` on deeply nested input. The
 /// OS-provided main-thread stack this binary would otherwise inherit is

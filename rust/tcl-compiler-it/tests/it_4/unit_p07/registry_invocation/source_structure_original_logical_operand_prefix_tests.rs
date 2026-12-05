@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::registry_invocation::source_structure::*;
+use tcl_binding::registry_invocation::source_structure::*;
 
 #[test]
 fn logical_operand_prefix_retains_only_static_earlier_written_words() {
@@ -38,7 +38,7 @@ fn logical_operand_prefix_retains_only_static_earlier_written_words() {
             1,
         ),
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile.name);
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile.name);
         let context = analysis
             .resolved_input
             .as_ref()
@@ -67,7 +67,7 @@ fn logical_operand_prefix_retains_only_static_earlier_written_words() {
         "set dir /ROOT; source -encoding [opaque] [file join $dir leaf.tcl]",
         "set dir /ROOT; source -encoding $encoding [file join $dir leaf.tcl]",
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile.name);
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile.name);
         let context = analysis
             .resolved_input
             .as_ref()

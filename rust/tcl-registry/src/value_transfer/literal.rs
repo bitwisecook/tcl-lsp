@@ -151,15 +151,6 @@ impl<'a> LiteralInputs<'a> {
         self
     }
 
-    #[cfg(test)]
-    pub(super) fn with_dynamic(mut self, id: OperandId) -> Self {
-        if let Some(operand) = self.view.operands.get_mut(id.0) {
-            operand.kind = InvocationWordKind::Dynamic;
-        }
-        self.unproven.push(id);
-        self
-    }
-
     /// The value the scalar place `name` holds before the invocation runs.
     #[must_use]
     pub fn with_prior(mut self, name: &str, value: ExactValue) -> Self {
@@ -268,8 +259,8 @@ impl AnalysisInputs for LiteralInputs<'_> {
 }
 
 thread_local! {
-    static DECLARED_SCRIPT_ENCODING: std::cell::Cell<super::ScriptEncoding> =
-        const { std::cell::Cell::new(super::ScriptEncoding::Auto) };
+    static DECLARED_SCRIPT_ENCODING: std::cell::Cell<tcl_cmd_core::encoding::ScriptEncoding> =
+        const { std::cell::Cell::new(tcl_cmd_core::encoding::ScriptEncoding::Auto) };
 }
 
 /// Run `fold` with `encoding` as the declared script encoding of every
@@ -278,10 +269,10 @@ thread_local! {
 /// document's declared encoding supplies it around the hook; the previous
 /// value is restored afterwards, so nested and unrelated folds keep theirs.
 pub fn with_declared_script_encoding<R>(
-    encoding: super::ScriptEncoding,
+    encoding: tcl_cmd_core::encoding::ScriptEncoding,
     fold: impl FnOnce() -> R,
 ) -> R {
-    struct Restore(super::ScriptEncoding);
+    struct Restore(tcl_cmd_core::encoding::ScriptEncoding);
     impl Drop for Restore {
         fn drop(&mut self) {
             DECLARED_SCRIPT_ENCODING.set(self.0);

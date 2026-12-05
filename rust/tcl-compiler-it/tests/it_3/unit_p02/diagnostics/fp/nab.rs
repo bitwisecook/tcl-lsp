@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/fp/nab.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/fp/nab.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 //! NAB family — not-a-bug / confirm-correct audits. Mostly TP confirmations
@@ -29,11 +29,11 @@
 //! value-shape parser) lives in
 //! `value_shapes.rs::tests::fp_nab_12_escaped_paren_array_index_companions`.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
-use tcl_compiler::optimiser::manager::optimise_with_dialect;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::compiler_checks::run_all_checks;
+use tcl_optimiser::manager::optimise_with_dialect;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 const D: &str = "tcl8.6";
 
@@ -41,7 +41,7 @@ const D: &str = "tcl8.6";
 /// (NAB-04 accepts W110 *or* its O120 optimiser near-duplicate).
 fn diags(src: &str, dialect: &str) -> Vec<(String, String)> {
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
     let mut v: Vec<(String, String)> = Analyser::new()
@@ -50,10 +50,10 @@ fn diags(src: &str, dialect: &str) -> Vec<(String, String)> {
         .iter()
         .map(|x| (x.code.to_string(), x.message.clone()))
         .collect();
-    for x in run_all_checks(&cu, registry, d) {
+    for x in run_all_checks(&cu, registry.facts(), d) {
         v.push((x.code.to_string(), x.message.clone()));
     }
-    for o in optimise_with_dialect(src, registry, d) {
+    for o in optimise_with_dialect(src, registry.facts(), d) {
         v.push((o.code.to_string(), o.message.clone()));
     }
     v

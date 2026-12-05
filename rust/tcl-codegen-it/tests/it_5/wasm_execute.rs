@@ -33,8 +33,8 @@ use tcl_codegen::codegen::wasm::{
     GlobalInit, ValType, WasmCompileOptions, WasmFunction, WasmGlobal, WasmInstruction, WasmModule,
     WasmOp, compile_wasm,
 };
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Is the `wasmtime` CLI present? (Mirrors the skip in `wasm_codegen.rs`.)
 fn have_wasmtime() -> bool {
@@ -148,10 +148,10 @@ fn compile_user(src: &str) -> WasmModule {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let unit = CompilationUnit::build_for(src, &registry, false);
+    let unit = CompilationUnit::build_for(src, registry.facts(), false);
     compile_wasm(
         &unit,
-        &registry,
+        registry.facts(),
         WasmCompileOptions::hosted()
             .for_eval_only_test_host()
             .with_data_base(0),

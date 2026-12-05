@@ -40,7 +40,7 @@ use std::process::ExitCode;
 /// itself and the documented deterministic fallback it exposes.
 const SANCTIONED_FILES: &[&str] = &[
     "rust/tcl-syntax/src/naming.rs",
-    "rust/tcl-lsp-core/src/definition.rs",
+    "rust/tcl-ide-nav/src/definition.rs",
     // The lint's own docs and fixtures spell the pattern out.
     "rust/xtask/src/resolution_drift.rs",
 ];

@@ -57,7 +57,8 @@ def main(lib, outdir):
         end = data.index(b"\0", start)
         text = bytes(b ^ KEY for b in data[start:end])
         (out / f"{name}.tcl").write_bytes(text)
-        print(f"{name:34s} {text.count(b'\n'):6d} lines")
+        line_count = text.count(b"\n")
+        print(f"{name:34s} {line_count:6d} lines")
 
 
 if __name__ == "__main__":

@@ -27,12 +27,12 @@ fn opaque_byte_target_retains_its_original_path_and_rejects_donated_geometry() {
     let source = tcl_lexer::SourceImage::native(b"puts {\xff}".as_slice());
     let namespace = tcl_core_types::ByteNamespacePath::from_segments([b"N\xff".as_slice()]);
     let build = || {
-        tcl_compiler::lowering::lower_script_bytes_module_for_bytecode_with_options(
+        tcl_lowering::lowering::lower_script_bytes_module_for_bytecode_with_options(
             tcl_runtime_api::ScriptCompileTargetBytes {
                 source: &source,
                 namespace: &namespace,
             },
-            &registry,
+            registry.facts(),
             tcl_lexer::LexerConfig::default(),
             None,
             true,
@@ -41,19 +41,20 @@ fn opaque_byte_target_retains_its_original_path_and_rejects_donated_geometry() {
         .unwrap()
     };
     let ir = build();
-    assert!(ir.retained_source_bindings.is_none());
-    assert!(ir.original_byte_source_namespace.is_some());
-    let cfg = tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&ir, false, &registry);
+    assert!(ir.facts.retained_source_bindings.is_none());
+    assert!(ir.facts.original_byte_source_namespace.is_some());
+    let cfg =
+        tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(&ir, false, registry.facts());
     assert_eq!(
-        codegen_module(&cfg, &ir, &registry)
+        codegen_module(&cfg, &ir, registry.facts())
             .unwrap()
             .source_namespace,
         namespace
     );
     let mut changed = ir.clone();
     changed.native_namespace = Some(tcl_core_types::ByteNamespacePath::root());
-    assert!(codegen_module(&cfg, &changed, &registry).is_err());
+    assert!(codegen_module(&cfg, &changed, registry.facts()).is_err());
     let mut foreign = build();
-    foreign.original_byte_source_namespace = ir.original_byte_source_namespace.clone();
-    assert!(codegen_module(&cfg, &foreign, &registry).is_err());
+    foreign.facts.original_byte_source_namespace = ir.facts.original_byte_source_namespace.clone();
+    assert!(codegen_module(&cfg, &foreign, registry.facts()).is_err());
 }

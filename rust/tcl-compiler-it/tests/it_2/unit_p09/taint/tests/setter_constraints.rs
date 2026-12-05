@@ -32,20 +32,20 @@ fn setter_warnings_for_dialect(
     source: &str,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<TaintWarning> {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     let mut registry = CommandRegistry::build_default();
     // The IRULE3101 setter constraints live on the iRules specs, so the
     // registry must have them loaded for the dialect-gated check to see
     // anything.
     registry.load_irules();
-    let mut cu = CompilationUnit::build_for(source, &registry, false);
+    let mut cu = CompilationUnit::build_for(source, registry.facts(), false);
     if dialect.is_some() {
-        cu = cu.with_interprocedural(&registry, dialect);
+        cu = cu.with_interprocedural(registry.facts(), dialect);
     }
     let mut out: Vec<TaintWarning> = Vec::new();
     for fu in cu.analysable_functions() {
         out.extend(find_setter_constraint_warnings(
-            &registry,
+            registry.facts(),
             &fu.cfg,
             &fu.ssa,
             &fu.taints,
@@ -97,8 +97,8 @@ fn irule3101_generic_taint_warns() {
 
 #[test]
 fn irule3101_pure_var_ref_always_warns_without_safe_colour() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_registry::model::ingress::resolve_environment;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
 
     let environment = resolve_environment("f5-irules");
@@ -115,9 +115,10 @@ fn irule3101_pure_var_ref_always_warns_without_safe_colour() {
         ),
     ] {
         let source = format!("when HTTP_REQUEST {{{assignment}; HTTP::uri $p}}");
-        let unit = CompilationUnit::build_for_dialect(&source, registry, false, "f5-irules")
-            .with_interprocedural(registry, profile);
-        let warnings = find_taint_warnings_for_cu(&unit, registry, profile);
+        let unit =
+            CompilationUnit::build_for_dialect(&source, registry.facts(), false, "f5-irules")
+                .with_interprocedural(registry.facts(), profile);
+        let warnings = find_taint_warnings_for_cu(&unit, registry.facts(), profile);
         let setters: Vec<_> = warnings
             .iter()
             .filter(|warning| warning.code == DiagCode::Irule3101)

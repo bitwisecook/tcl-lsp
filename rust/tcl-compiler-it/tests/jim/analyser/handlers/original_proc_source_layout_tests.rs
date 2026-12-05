@@ -17,7 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn analyser() -> Analyser {
     tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)

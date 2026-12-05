@@ -206,8 +206,8 @@ TS_SRCS  := $(shell find $(EXT_DIR)/src -name '*.ts' 2>/dev/null)
 # Top-level gates
 .PHONY: rust-check rust-check-lint rust-check-drift check-all prep-pr _prep-pr-checks _prep-pr-tests _prep-pr-smoke _prep-pr-smoke-tier
 # Tests
-.PHONY: test test-ext test-ext-partition test-ext-multi-folder test-emacs test-jetbrains test-rust rust-server rust-tcl rust-f5 rust-mcp rust-clis ensure-server-cross-deps server-cross-build server-cross-build-all mcp-cross-build-all cli-cross-build-all server-cross-test server-cross-test-build print-server-targets-all print-server-targets-jetbrains
-.PHONY: xtask-check xtask-gates check-tracked-size check-worktree-cost-script check-vendor-tcl-library-script check-prune-targets-script prune-targets xtask-editor-extensions xtask-kcs-index-links xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-bundled-manifests xtask-gen-equivalence-packs xtask-gen-editor-dialects xtask-gen-editor-configs xtask-gen-environment-docs xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-file-sizes xtask-command-backing xtask-audit-option-dialects xtask-registry-oracle xtask-sslictcl-data xtask-runtime-stdlib tcltest-sweep tcltest-sweep-check xtask-f5query-builtins-doc xtask-bigip-data-schema xtask-c-api-ownership check-c-api-ownership check-c-extension-wasm
+.PHONY: scan-budget scan-budget-tk scan-budget-tcllib test test-ext test-ext-partition test-ext-multi-folder test-emacs test-jetbrains test-rust rust-server rust-tcl rust-f5 rust-mcp rust-clis ensure-server-cross-deps server-cross-build server-cross-build-all mcp-cross-build-all cli-cross-build-all server-cross-test server-cross-test-build print-server-targets-all print-server-targets-jetbrains
+.PHONY: xtask-check xtask-gates check-tracked-size check-worktree-cost-script check-vendor-tcl-library-script check-prune-targets-script check-diagnostic-goldens-script prune-targets xtask-editor-extensions xtask-kcs-index-links xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-bundled-manifests xtask-gen-equivalence-packs xtask-gen-editor-dialects xtask-gen-editor-configs xtask-gen-environment-docs xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-file-sizes xtask-command-backing xtask-audit-option-dialects xtask-registry-oracle xtask-sslictcl-data xtask-runtime-stdlib tcltest-sweep tcltest-sweep-check xtask-f5query-builtins-doc xtask-bigip-data-schema xtask-c-api-ownership check-c-api-ownership check-c-extension-wasm
 .PHONY: check-license-headers check-host-lockfiles xtask-workflow-sync xtask-resolution-drift xtask-retired-api-gate xtask-diagnostic-presentation xtask-object-recipe-gate xtask-pack-goldens xtask-number-drift xtask-value-transfers xtask-registry-axes xtask-gen-tmlanguage-keywords xtask-gen-bigip-grammars xtask-option-registry-drift xtask-callback-inventory check-tcl-reference-toolchains test-c84-native-formatter check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-python-ci-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-vscode-test-partitions check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph xtask-dialect-drift xtask-segmentation-drift check-xtask-gates
 # Lint / format / typecheck
 .PHONY: lint format lint-ts format-ts typecheck-ts check-rust check-rust-pr _check-rust-pr rust-deny
@@ -961,7 +961,7 @@ xtask-gates: ## Run every single-command xtask drift gate in one process
 	@echo "==> Running xtask drift gates in one process (cargo xtask batch)"
 	cd $(ROOT) && cargo xtask batch $(XTASK_GATES)
 
-xtask-check: check-tracked-size check-worktree-cost-script check-prune-targets-script check-license-headers check-host-lockfiles check-tcl-evidence check-tcl-reference-toolchains check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-python-ci-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph check-vsix-web-assets-contract check-vsix-wasi-assets-contract xtask-gates xtask-command-backing xtask-sslictcl-data xtask-c-api-ownership check-c-extension-wasm check-xtask-gates ## Rust-side check gates (docs index coverage + generated-table/catalog drift)
+xtask-check: check-tracked-size check-worktree-cost-script check-prune-targets-script check-diagnostic-goldens-script check-license-headers check-host-lockfiles check-tcl-evidence check-tcl-reference-toolchains check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-python-ci-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph check-vsix-web-assets-contract check-vsix-wasi-assets-contract xtask-gates xtask-command-backing xtask-sslictcl-data xtask-c-api-ownership check-c-extension-wasm check-xtask-gates ## Rust-side check gates (docs index coverage + generated-table/catalog drift)
 
 check-lsp-wasi-lto: ## Verify functional WASI uses thin LTO and tags retain fat LTO
 	@bash scripts/dev/test-lsp-wasi-lto.sh
@@ -1104,6 +1104,9 @@ check-worktree-cost-script: ## Unit tests of scripts/dev/worktree-cost.py (no ca
 
 check-prune-targets-script: ## Unit tests of scripts/dev/prune-targets.py on a fake target tree (no cargo)
 	cd $(ROOT) && python3 -m unittest discover -s scripts/dev -p 'test_prune_targets*.py'
+
+check-diagnostic-goldens-script: ## Unit tests of scripts/dev/diagnostic-goldens.py's normalisation and diff (no cargo)
+	cd $(ROOT) && python3 -m unittest discover -s scripts/dev -p 'test_diagnostic_goldens*.py'
 
 prune-targets: ## Delete this worktree's stale cargo unit and incremental directories (DRY_RUN=1 lists them)
 	cd $(ROOT) && python3 scripts/dev/prune-targets.py $(if $(DRY_RUN),--dry-run)
@@ -1346,7 +1349,7 @@ smoke: ## Fast per-module smoke tier (seconds; run after compile, before push)
 		cargo xtask smoke-targets run; \
 	fi
 
-# Single-crate smoke: make smoke-p P=tcl-compiler
+# Single-crate smoke: make smoke-p P=tcl-unit
 smoke-p: ## Smoke tier for one crate: make smoke-p P=<crate-name>
 	@set -eu; \
 	if [ -z "$${P:-}" ]; then \
@@ -1423,6 +1426,28 @@ test-rust: ## Run Rust workspace tests + the native-server lsp_e2e suite (skip w
 		echo "    (nextest pools every test binary; plain cargo test runs them serially)"; \
 		cargo test --workspace --all-features; \
 	fi
+
+# Cold workspace scan budget: a fresh server scans a pinned tree and must
+# settle within CPU-second and peak-RSS budgets.  The run stops the server as
+# soon as a budget is certainly exceeded, so a scan that grows without bound
+# fails instead of exhausting the host.  Tk's budget is about 1.5 times the
+# current scan's on a 4-core host; the unbounded growth of #2559 overshoots it.
+# tcllib's is 1.5 times v2.2.6's and does not pass yet: see
+# docs/work/name-handling/current-state.md, "Cold workspace scan".
+SCAN_BUDGET_SERVER ?= $(ROOT)target/$(PROFILE)/tcl-lsp-server
+SCAN_BUDGET = python3 $(ROOT)scripts/perf/scan_budget.py --server "$(SCAN_BUDGET_SERVER)"
+
+scan-budget: scan-budget-tk ## Gate cold-scan CPU and RSS on Tk 9.0.4 (SCAN_BUDGET_SERVER=path)
+
+scan-budget-tk: ## Gate cold-scan CPU and RSS on tmp/tk9.0.4
+	@test -d $(ROOT)tmp/tk9.0.4 || { echo "ERROR: tmp/tk9.0.4 missing; run .claude/skills/fetch-tcl-source/fetch_tcl_source.sh tk90"; exit 1; }
+	@$(SCAN_BUDGET) --root $(ROOT)tmp/tk9.0.4 --open $(ROOT)tmp/tk9.0.4/library/text.tcl \
+		--max-cpu 450 --max-rss-gb 5.5 --max-wall 360
+
+scan-budget-tcllib: ## Cold-scan CPU and RSS on tmp/tcllib-2.0 against 1.5x v2.2.6 (not yet met)
+	@test -d $(ROOT)tmp/tcllib-2.0 || { echo "ERROR: tmp/tcllib-2.0 missing (see .claude/hooks/session-start.sh)"; exit 1; }
+	@$(SCAN_BUDGET) --root $(ROOT)tmp/tcllib-2.0 --open $(ROOT)tmp/tcllib-2.0/modules/struct/graph.tcl \
+		--max-cpu 540 --max-rss-gb 2.0 --max-wall 600
 
 # Build the native Rust LSP server binary (target/release/tcl-lsp-server) —
 # the only server there is, and the one every harness drives (test-ext points
@@ -2112,7 +2137,7 @@ codegen: generate gen-editor-settings ## Regenerate ALL generated files (catalog
 # into that same dir. `build.rs` then embeds the whole bundle, and
 # `tcl explore --serve` serves it from memory — no CDN, no network at runtime.
 
-MERMAID_VERSION  := 12.2.0
+MERMAID_VERSION  := 12.4.1
 MERMAID_JS       := $(EXPLORER_STATIC)/mermaid.min.js
 MERMAID_CDN      := https://cdn.jsdelivr.net/npm/mermaid@$(MERMAID_VERSION)/dist/mermaid.min.js
 

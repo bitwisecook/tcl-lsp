@@ -15,29 +15,29 @@ produced at every stage, with field-level detail.
 | Term | Meaning |
 |------|---------|
 | **AST** | Abstract Syntax Tree — a tree representation of parsed source code structure. In this compiler, expression bodies (`expr {…}`) are parsed into `ExprNode` AST trees (`rust/tcl-expr/src/ast.rs`). |
-| **Basic block** | A straight-line sequence of IR statements with no branches except at the end.  Represented by `Block` (`rust/tcl-compiler/src/cfg.rs`), addressed by a `BlockId`. |
-| **CFG** | Control Flow Graph — a directed graph of basic blocks connected by jumps and branches.  Built by `build_cfg()` / `build_cfg_function()` (`rust/tcl-compiler/src/cfg_builder/mod.rs`) into the types in `rust/tcl-compiler/src/cfg.rs`. |
-| **Dominator / idom** | Block A *dominates* block B if every path from the entry to B passes through A.  The *immediate dominator* (`idom`) is the closest dominator.  Stored in `SsaFunction::idom` (`rust/tcl-compiler/src/ssa.rs`). |
-| **Dominance frontier** | The set of blocks where a variable's dominance "ends" — these are where phi nodes must be inserted.  Stored in `SsaFunction::dominance_frontier` (`rust/tcl-compiler/src/ssa.rs`). |
-| **GVN** | Global Value Numbering — an optimisation that detects redundant computations by assigning a canonical identity to each expression.  See `rust/tcl-compiler/src/gvn.rs`. |
-| **IR** | Intermediate Representation — a structured, typed representation of Tcl commands between parsing and code generation.  Defined in `rust/tcl-compiler/src/ir.rs`; every statement kind is a variant of the one `Statement` enum (`rust/tcl-compiler/src/ir.rs`). |
-| **Lattice** | A mathematical structure used in dataflow analysis where values flow from *bottom* (unknown) toward *top* (overdefined).  The SCCP value lattice is `LatticeValue` (`rust/tcl-compiler/src/analyses.rs`); the type lattice is `TypeLattice` (`rust/tcl-compiler/src/types.rs`). |
+| **Basic block** | A straight-line sequence of IR statements with no branches except at the end.  Represented by `Block` (`rust/tcl-ir/src/cfg.rs`), addressed by a `BlockId`. |
+| **CFG** | Control Flow Graph — a directed graph of basic blocks connected by jumps and branches.  Built by `build_cfg()` / `build_cfg_function()` (`rust/tcl-lowering/src/cfg_builder/mod.rs`) into the types in `rust/tcl-ir/src/cfg.rs`. |
+| **Dominator / idom** | Block A *dominates* block B if every path from the entry to B passes through A.  The *immediate dominator* (`idom`) is the closest dominator.  Stored in `SsaFunction::idom` (`rust/tcl-lowering/src/ssa.rs`). |
+| **Dominance frontier** | The set of blocks where a variable's dominance "ends" — these are where phi nodes must be inserted.  Stored in `SsaFunction::dominance_frontier` (`rust/tcl-lowering/src/ssa.rs`). |
+| **GVN** | Global Value Numbering — an optimisation that detects redundant computations by assigning a canonical identity to each expression.  See `rust/tcl-unit/src/gvn.rs`. |
+| **IR** | Intermediate Representation — a structured, typed representation of Tcl commands between parsing and code generation.  Defined in `rust/tcl-ir/src/lib.rs`; every statement kind is a variant of the one `Statement` enum (`rust/tcl-ir/src/lib.rs`). |
+| **Lattice** | A mathematical structure used in dataflow analysis where values flow from *bottom* (unknown) toward *top* (overdefined).  The SCCP value lattice is `LatticeValue` (`rust/tcl-values/src/lattice.rs`); the type lattice is `TypeLattice` (`rust/tcl-compiler/src/types.rs`). |
 | **Liveness** | A dataflow analysis that determines which SSA values are "live" (may still be read) at each program point. It is computed at the point of use rather than stored on `FunctionUnit`. |
 | **LVT** | Local Variable Table — maps variable names to integer slot indices for fast access inside procedures.  See `LocalVarTable` (`rust/tcl-bytecode/src/lib.rs`). |
-| **Phi node (φ)** | An SSA construct placed at control flow merge points.  `φ(x₁, x₃)` means "use `x₁` if control arrived from predecessor 1, or `x₃` if from predecessor 2."  Represented by `Phi` (`rust/tcl-compiler/src/ssa.rs`). |
-| **SCCP** | Sparse Conditional Constant Propagation — a combined constant propagation and unreachable-code analysis that runs over the SSA graph.  Implemented in `sccp()` (`rust/tcl-compiler/src/sccp.rs`), which returns an `SccpResult`; the lattice types live in `rust/tcl-compiler/src/analyses.rs`. |
+| **Phi node (φ)** | An SSA construct placed at control flow merge points.  `φ(x₁, x₃)` means "use `x₁` if control arrived from predecessor 1, or `x₃` if from predecessor 2."  Represented by `Phi` (`rust/tcl-lowering/src/ssa.rs`). |
+| **SCCP** | Sparse Conditional Constant Propagation — a combined constant propagation and unreachable-code analysis that runs over the SSA graph.  Implemented in `sccp()` (`rust/tcl-analysis/src/sccp.rs`), which returns an `SccpResult`; the lattice types live in `rust/tcl-values/src/lattice.rs`. |
 | **Shimmer** | Tcl's internal type coercion: when a value's string representation is reinterpreted as a different type (e.g. `"42"` read as an integer).  Tracked by `TypeKind::Shimmered` on the `TypeLattice` (`rust/tcl-compiler/src/types.rs`). |
-| **SSA** | Static Single Assignment — a form where every variable is defined exactly once.  Multiple definitions of the same source variable get unique *version numbers* (e.g. `x₁`, `x₂`).  Built by `build_ssa()` (`rust/tcl-compiler/src/ssa.rs`). |
-| **SSA value key** | A `(Symbol, Version)` pair that uniquely identifies one definition of a variable, where `Symbol` is the interned variable name.  Type alias `ValueKey` (`rust/tcl-compiler/src/ssa.rs`). |
-| **Taint analysis** | Tracks whether values originate from untrusted sources (user input).  Uses `TaintLattice` (`rust/tcl-compiler/src/taint.rs`). |
+| **SSA** | Static Single Assignment — a form where every variable is defined exactly once.  Multiple definitions of the same source variable get unique *version numbers* (e.g. `x₁`, `x₂`).  Built by `build_ssa()` (`rust/tcl-lowering/src/ssa.rs`). |
+| **SSA value key** | A `(Symbol, Version)` pair that uniquely identifies one definition of a variable, where `Symbol` is the interned variable name.  Type alias `ValueKey` (`rust/tcl-lowering/src/ssa.rs`). |
+| **Taint analysis** | Tracks whether values originate from untrusted sources (user input).  Uses `TaintLattice` (`rust/tcl-unit/src/taint.rs`). |
 | **Taint colour** | A `bitflags` set describing safety properties of tainted data (e.g. `CRLF_FREE`, `URL_ENCODED`, `HTML_ESCAPED`).  Colours compose with `\|` and join by intersection (`&`) — only properties shared by all incoming paths survive.  Defined as `TaintColour` (`rust/tcl-registry/src/taint.rs`). |
 | **Taint source** | A command whose return value introduces tainted data (e.g. `HTTP::host`, `HTTP::uri`).  Declared as `taint_source: Option<TaintColour>` on the command's registry spec, resolved by `is_taint_source` / `taint_source_colour` (`rust/tcl-registry/src/taint.rs`). |
-| **Taint sink** | A dangerous argument position where tainted data can cause harm (XSS, header injection, SSRF).  Classified by `classify_sink()` (`rust/tcl-compiler/src/taint.rs`). |
-| **CSE** | Common Subexpression Elimination — detects when the same pure computation is evaluated more than once and suggests extracting it to a variable.  Part of the GVN pass, reported as `O105`.  See `rust/tcl-compiler/src/gvn.rs`. |
-| **ICIP** | Interprocedural Constant/Inline Propagation — evaluates procedure calls with known constant arguments at compile time and replaces the call with the result.  Reported as `O103`.  See `optimise_static_proc_calls()` (`rust/tcl-compiler/src/optimiser/propagation.rs`). |
-| **LCP** | Loop Constant Propagation / Code Sinking — moves invariant assignments out of the hot path into the specific branch that uses them.  Reported as `O125`.  See `rust/tcl-compiler/src/optimiser/code_sinking.rs`. |
-| **DCE** | Dead Code Elimination — removes code whose result is never used.  `O107` (basic DCE), `O108` (aggressive DCE tracking statement liveness), `O109` (dead store elimination).  See `rust/tcl-compiler/src/optimiser/elimination.rs`. |
-| **InstCombine** | Instruction Combine — canonicalises and simplifies expressions by applying algebraic identities (e.g. `$x * 1` → `$x`, DeMorgan's law).  Reported as `O110`.  See `rust/tcl-compiler/src/optimiser/helpers/expr_simplify.rs`. |
+| **Taint sink** | A dangerous argument position where tainted data can cause harm (XSS, header injection, SSRF).  Classified by `classify_sink()` (`rust/tcl-unit/src/taint.rs`). |
+| **CSE** | Common Subexpression Elimination — detects when the same pure computation is evaluated more than once and suggests extracting it to a variable.  Part of the GVN pass, reported as `O105`.  See `rust/tcl-unit/src/gvn.rs`. |
+| **ICIP** | Interprocedural Constant/Inline Propagation — evaluates procedure calls with known constant arguments at compile time and replaces the call with the result.  Reported as `O103`.  See `optimise_static_proc_calls()` (`rust/tcl-optimiser/src/propagation.rs`). |
+| **LCP** | Loop Constant Propagation / Code Sinking — moves invariant assignments out of the hot path into the specific branch that uses them.  Reported as `O125`.  See `rust/tcl-optimiser/src/code_sinking.rs`. |
+| **DCE** | Dead Code Elimination — removes code whose result is never used.  `O107` (basic DCE), `O108` (aggressive DCE tracking statement liveness), `O109` (dead store elimination).  See `rust/tcl-optimiser/src/elimination.rs`. |
+| **InstCombine** | Instruction Combine — canonicalises and simplifies expressions by applying algebraic identities (e.g. `$x * 1` → `$x`, DeMorgan's law).  Reported as `O110`.  See `rust/tcl-optimiser/src/helpers/expr_simplify.rs`. |
 | **CommandSpec** | The central metadata type for a Tcl command — describes its argument layout, purity, side effects, taint properties, event validity, and dialect membership.  See `rust/tcl-registry/src/spec.rs`. |
 | **SubCommand** | An ensemble operation selected by the first argument (e.g. `string length`, `HTTP::header value`).  Each has its own arity, purity, return type, and taint transform.  See `rust/tcl-registry/src/spec.rs`. |
 | **FormSpec** | The documentation descriptor for an invocation form of a command — getter (reads state) or setter (writes state).  See `rust/tcl-registry/src/hover.rs`; the behavioural twin that carries per-form arity and routing is `CommandForm` (`rust/tcl-registry/src/forms.rs`). |
@@ -48,7 +48,7 @@ produced at every stage, with field-level detail.
 
 Every Tcl source string passes through these stages. The orchestrating
 entry point is `CompilationUnit::build_for()` in
-`rust/tcl-compiler/src/compilation_unit.rs`:
+`rust/tcl-unit/src/compilation_unit.rs`:
 
 ```
 Source text
@@ -58,10 +58,10 @@ Source text
 │ 1. Lexer         Lexer::tokenise_all()    → Vec<Token>               │  rust/tcl-lexer/src/lexer.rs
 │ 2. Segmenter     segment_commands()       → Vec<SegmentedCommand>    │  rust/tcl-source/src/segment.rs
 │      (derived byte-identically from the red-green CST)               │  rust/tcl-source/src/cst/
-│ 3. IR Lowering   lower_to_ir()            → ir::Module               │  rust/tcl-compiler/src/lowering/mod.rs
-│ 4. CFG           build_cfg_function()     → cfg::Function            │  rust/tcl-compiler/src/cfg_builder/mod.rs
-│ 5. SSA           build_ssa()              → SsaFunction              │  rust/tcl-compiler/src/ssa.rs
-│ 6. Core analyses sccp / type_infer / …    → FunctionUnit / SccpResult│  rust/tcl-compiler/src/sccp.rs
+│ 3. IR Lowering   lower_to_ir()            → ir::Module               │  rust/tcl-lowering/src/lowering/mod.rs
+│ 4. CFG           build_cfg_function()     → cfg::Function            │  rust/tcl-lowering/src/cfg_builder/mod.rs
+│ 5. SSA           build_ssa()              → SsaFunction              │  rust/tcl-lowering/src/ssa.rs
+│ 6. Core analyses sccp / type_infer / …    → FunctionUnit / SccpResult│  rust/tcl-analysis/src/sccp.rs
 │ 7. Codegen       codegen_module()         → ModuleAsm                │  rust/tcl-codegen/src/codegen/emitter/mod.rs
 └───────────────────────────────────────────────────────────────────────┘
 ```
@@ -167,13 +167,13 @@ pub struct SegmentedCommand {
   `word_fragments[i]` is the lossless companion to that pair, preserving the
   ordered substitution fragments of the word for consumers that need them.
 
-### Stage 3 — IR types (`rust/tcl-compiler/src/ir.rs`)
+### Stage 3 — IR types (`rust/tcl-ir/src/`)
 
 The IR statement forms are **variants of one `Statement` enum**, not separate
 types.  Every variant carries a `Span`:
 
 ```rust
-// rust/tcl-compiler/src/ir.rs
+// rust/tcl-ir/src/
 pub enum Statement {
     // set a 1 — constant assignment
     AssignConst { span: Span, name: String, name_braced: bool,
@@ -272,7 +272,7 @@ pub struct ForeachIterator {
 The containers around them:
 
 ```rust
-// rust/tcl-compiler/src/ir.rs
+// rust/tcl-ir/src/
 pub struct Script {
     pub statements: Vec<Statement>,
 }
@@ -349,14 +349,14 @@ pub enum ExprNode {
 // UnaryOp: Neg, Pos, BitNot, Not, WordNot
 ```
 
-### Stage 4 — CFG types (`rust/tcl-compiler/src/cfg.rs`)
+### Stage 4 — CFG types (`rust/tcl-ir/src/cfg.rs`)
 
 Blocks are addressed by an interned `BlockId`, not by name; resolve one back
 to its display name with `Function::block_name`.  The three ways control
 leaves a block are variants of one `Terminator` enum:
 
 ```rust
-// rust/tcl-compiler/src/cfg.rs
+// rust/tcl-ir/src/cfg.rs
 pub struct BlockId(pub u32);
 
 pub enum Terminator {
@@ -394,14 +394,14 @@ pub struct CfgModule {
 }
 ```
 
-### Stage 5 — SSA types (`rust/tcl-compiler/src/ssa.rs`)
+### Stage 5 — SSA types (`rust/tcl-lowering/src/ssa.rs`)
 
 Variable names are interned per function into a `Symbol`, so the hot
 per-statement maps key on a `Copy` `u32` rather than a `String`.  Resolve a
 symbol's display name with `SsaFunction::var_name`.
 
 ```rust
-// rust/tcl-compiler/src/ssa.rs
+// rust/tcl-lowering/src/ssa.rs
 pub type Version = u32;                 // each definition gets a unique version
 pub struct Symbol(pub u32);             // interned variable name
 pub type ValueKey = (Symbol, Version);  // unique SSA value identity
@@ -448,10 +448,10 @@ pub struct SsaFunction {
   statement never substitutes.  Liveness must keep the use (the text may be
   evaluated later); read-before-set must ignore it.
 
-### Stage 6 — Analysis types (`rust/tcl-compiler/src/analyses.rs`)
+### Stage 6 — Analysis types (`rust/tcl-values/src/lattice.rs`, `rust/tcl-compiler/src/analyses.rs`)
 
 ```rust
-// rust/tcl-compiler/src/analyses.rs (see Glossary → Lattice)
+// rust/tcl-values/src/lattice.rs (see Glossary → Lattice)
 pub enum LatticeKind {
     Unknown,      // not yet analysed (bottom)
     Const,        // provably constant
@@ -476,14 +476,14 @@ pub enum ConstValue {
 
 What the pipeline actually produces is the per-function `FunctionUnit` on the
 `CompilationUnit` (below), built by `CompilationUnit::build_for()`
-(`rust/tcl-compiler/src/compilation_unit.rs`).  Its `sccp: SccpResult` — the
-return value of `sccp()` (`rust/tcl-compiler/src/sccp.rs`) — carries `values`,
+(`rust/tcl-unit/src/compilation_unit.rs`).  Its `sccp: SccpResult` — the
+return value of `sccp()` (`rust/tcl-analysis/src/sccp.rs`) — carries `values`,
 `executable_blocks`, `executable_edges`, and `constant_branches`; its `types`,
 `taints`, `def_use`, and `return_type` fields carry the remaining core-analysis
 results.  Liveness itself is computed where a consumer needs it rather than
 being stashed on an aggregate: `live_out_by_name()`
-(`rust/tcl-compiler/src/slot_allocation.rs`) for slot interference, and
-`liveness_dead_stores()` (`rust/tcl-compiler/src/dead_stores.rs`) for the
+(`rust/tcl-lowering/src/slot_allocation.rs`) for slot interference, and
+`liveness_dead_stores()` (`rust/tcl-diagnostics/src/dead_stores.rs`) for the
 `DeadStore` list.  Nothing populates the `live_in` / `live_out` fields above.
 
 #### Type lattice (`rust/tcl-compiler/src/types.rs`)
@@ -597,10 +597,10 @@ consumer keyed by *name* — the VM's pre-compiled body cache — confirm that t
 body it was handed is the body that was compiled, since one name is reachable
 from several `proc` commands with different bodies.
 
-### Orchestration (`rust/tcl-compiler/src/compilation_unit.rs`)
+### Orchestration (`rust/tcl-unit/src/compilation_unit.rs`)
 
 ```rust
-// rust/tcl-compiler/src/compilation_unit.rs
+// rust/tcl-unit/src/compilation_unit.rs
 pub struct FunctionUnit {
     pub name: String,                  // qualified name, e.g. ::top, ::foo::bar
     pub cfg: cfg::Function,
@@ -1145,13 +1145,13 @@ Commands and subcommands can be marked as deprecated with a replacement:
 
 ### Side effects and purity
 
-The side-effect model lives in `rust/tcl-compiler/src/side_effects.rs` and
+The side-effect model lives in `rust/tcl-analysis/src/side_effects.rs` and
 classifies what each command invocation reads and writes.
 
 **Enums** describe the vocabulary:
 
 ```rust
-// rust/tcl-compiler/src/side_effects.rs
+// rust/tcl-analysis/src/side_effects.rs
 pub enum SideEffectTarget {
     Variable, SessionTable, HttpHeader, HttpBody, HttpUri,
     ResponseCommit, PoolSelection, FileIo, LogIo, // …
@@ -1181,7 +1181,7 @@ writes, connection side, dialects — and the compiler's classifier widens it
 to the full record:
 
 ```rust
-// rust/tcl-compiler/src/side_effects.rs
+// rust/tcl-analysis/src/side_effects.rs
 pub struct SideEffect {
     pub target: SideEffectTarget,        // what resource
     pub reads: bool,                     // does it read?
@@ -1205,7 +1205,7 @@ pub struct CommandSideEffects {
 ```
 
 **Classification** — `classify_side_effects(registry, command, args, dialect,
-callee_summary)` (`rust/tcl-compiler/src/side_effects.rs`) combines registry
+callee_summary)` (`rust/tcl-analysis/src/side_effects.rs`) combines registry
 declarations with the call's actual arguments:
 
 1. Check the interprocedural `CalleeSummary` (for user-defined procs).
@@ -1332,7 +1332,7 @@ dodge classification), and the registry's dialect-agnostic taint-source index.
 path-prefixed value also proves `NON_DASH_PREFIXED`; an IP / port / FQDN value
 also proves `NON_DASH_PREFIXED`, `CRLF_FREE`, and `SHELL_ATOM`.
 
-The taint engine (`rust/tcl-compiler/src/taint.rs`) propagates colours through
+The taint engine (`rust/tcl-unit/src/taint.rs`) propagates colours through
 the SSA graph, and emits diagnostics (e.g. `IRULE3001` for XSS, `IRULE3002`
 for header injection) when tainted data reaches a sink — classified by
 `classify_sink` — without sufficient safety colours.
@@ -2622,7 +2622,7 @@ A single straight-line block (no control flow):
 
 ### Taint propagation
 
-The taint engine (`propagate_taints` in `rust/tcl-compiler/src/taint.rs`)
+The taint engine (`propagate_taints` in `rust/tcl-unit/src/taint.rs`)
 walks the SSA graph and computes a `TaintLattice` for each SSA value key:
 
 1. **`(host, 1)`** — the `[HTTP::header value Host]` command substitution
@@ -2638,7 +2638,7 @@ walks the SSA graph and computes a `TaintLattice` for each SSA value key:
 2. **`(lower, 1)`** — `[string tolower $host]`:
    - The argument `$host` has taint `(host, 1)` → `TAINTED`.
    - `is_sanitiser(registry, "string", ["tolower", …])`
-     (`rust/tcl-compiler/src/taint.rs`) → `false` (case conversion does not
+     (`rust/tcl-unit/src/taint.rs`) → `false` (case conversion does not
      sanitise).
    - `transform_colour(registry, "string", ["tolower", …])` (same module,
      reading the subcommand's `taint_transform` hint) → no extra colours.
@@ -2648,7 +2648,7 @@ walks the SSA graph and computes a `TaintLattice` for each SSA value key:
 
 3. **`HTTP::respond`** — the sink check:
    - `classify_sink(registry, "HTTP::respond", args, dialect)`
-     (`rust/tcl-compiler/src/taint.rs`) queries the registry:
+     (`rust/tcl-unit/src/taint.rs`) queries the registry:
      `tcl_registry::taint::classify_taint_sinks(registry, "HTTP::respond",
      subcommand, point)`
      (`rust/tcl-registry/src/taint.rs`).
@@ -2775,7 +2775,7 @@ Module {
 
 ### Interprocedural analysis
 
-The `InterproceduralAnalysis` pass (`rust/tcl-compiler/src/interprocedural.rs`) builds summaries
+The `InterproceduralAnalysis` pass (`rust/tcl-unit/src/interprocedural.rs`) builds summaries
 for each procedure.  For `::double`:
 
 1. The body is a single `expr {$n * 2}` in tail position.
@@ -2788,7 +2788,7 @@ for each procedure.  For `::double`:
 ### Optimisation pass — O103
 
 `optimise_static_proc_calls()` in
-`rust/tcl-compiler/src/optimiser/propagation.rs`:
+`rust/tcl-optimiser/src/propagation.rs`:
 
 1. Encounters the `[double 21]` command substitution token.
 2. Resolves `double` → qualified name `::double`.
@@ -2846,7 +2846,7 @@ immediately overwritten.
 ### Optimisation pass — O125
 
 The pass entry point `run()` in
-`rust/tcl-compiler/src/optimiser/code_sinking.rs`, which walks the IR module
+`rust/tcl-optimiser/src/code_sinking.rs`, which walks the IR module
 via `walk_script()`:
 
 1. **Sinkability check** (`sinkable_assignment()`):
@@ -2929,7 +2929,7 @@ single event), so the second call is redundant.
 ### GVN pass — O105
 
 `find_redundancies()` in
-`rust/tcl-compiler/src/gvn.rs`, which returns `Vec<RedundantComputation>`:
+`rust/tcl-unit/src/gvn.rs`, which returns `Vec<RedundantComputation>`:
 
 1. **Purity check** (`is_pure_command()`, or `is_pure_command_with_traces()`
    where variable traces are in play): looks up `HTTP::uri` in the
@@ -3007,7 +3007,7 @@ proc compute {x} {
 ### Elimination passes
 
 `elimination::run` in
-`rust/tcl-compiler/src/optimiser/elimination.rs`:
+`rust/tcl-optimiser/src/elimination.rs`:
 
 **O109 — Dead Store Elimination:**
 `unused₁` is assigned but never read.  The assignment `set unused 99` is
@@ -3037,7 +3037,7 @@ proc example {} {
 Tracks statement-level liveness backwards from live roots (return values,
 side-effecting calls).  A statement is dead if its defined values are never
 used AND it has no side effects (checked via `assignment_safe_to_delete()`
-in `rust/tcl-compiler/src/optimiser/elimination.rs`, which walks the
+in `rust/tcl-optimiser/src/elimination.rs`, which walks the
 assignment's RHS for an observably side-effecting command substitution).
 
 ---
@@ -3095,7 +3095,7 @@ SCCP determines `debug₁ = CONST("0")` → the `if` condition is always
 false → the body is unreachable.
 
 `structure_elimination::run` in
-`rust/tcl-compiler/src/optimiser/structure_elimination.rs`
+`rust/tcl-optimiser/src/structure_elimination.rs`
 replaces the entire `if {$debug} { ... }` block with nothing (O112),
 and a grouped O109 removes the dead `set debug 0`:
 
@@ -3287,7 +3287,7 @@ precedence as their symbolic counterparts:
 ## Example 22: Lowering dispatch — `arg_roles` and command classification
 
 Shows how `Lowerer::lower_command()` in
-`rust/tcl-compiler/src/lowering/mod.rs` dispatches each command to the
+`rust/tcl-lowering/src/lowering/mod.rs` dispatches each command to the
 appropriate IR node using registry metadata.  **No command is matched by
 name** — the dispatch keys on the typed `LoweringHookId` the registry
 resolves for the invocation.
@@ -3329,7 +3329,7 @@ protects.
 ### Example: `lower_set()` — the `set` lowering hook
 
 `set` carries `LoweringHookId::Set`, handled by `lower_set`
-(`rust/tcl-compiler/src/lowering_hooks.rs`).
+(`rust/tcl-lowering/src/lowering_hooks.rs`).
 It pattern-matches on the second argument's token type:
 
 | Token type of `args[1]` | IR node produced | Example |
@@ -3372,7 +3372,7 @@ The `defs` list tells the SSA builder that `regexp` defines `match` and
 ### Example: barrier commands
 
 There is no barrier-command name list.  `lower_default()`
-(`rust/tcl-compiler/src/lowering/mod.rs`) asks the registry
+(`rust/tcl-lowering/src/lowering/mod.rs`) asks the registry
 `arg_indices_for_role(command, args, ArgRole::Body)`, and a command with any
 `ArgRole::Body` argument it has no dedicated lowering hook for produces a
 `Statement::Barrier` with reason `"unsupported body command"`.  So `eval`
@@ -3503,7 +3503,7 @@ positives: `W103` (read before set) for `$request_count` and
 ### EventVarSummary construction
 
 `extract_event_summary()` in
-`rust/tcl-compiler/src/connection_scope.rs` walks
+`rust/tcl-unit/src/connection_scope.rs` walks
 each event's SSA blocks:
 
 **CLIENT_ACCEPTED:**
@@ -3813,7 +3813,7 @@ when HTTP_REQUEST {
 
 ### `classify_side_effects()` for each command
 
-`rust/tcl-compiler/src/side_effects.rs`:
+`rust/tcl-analysis/src/side_effects.rs`:
 
 **`HTTP::uri` (getter form):**
 
@@ -4158,8 +4158,8 @@ Source text  ──────────────────────�
 Each stage transforms the data into a richer representation:
 1. **Tokens** — flat character-level classification (`rust/tcl-lexer/src/tokens.rs`)
 2. **SegmentedCommand** — word-level grouping with command boundaries (`rust/tcl-source/src/segment.rs`)
-3. **IR nodes** — typed, structured command semantics (`rust/tcl-compiler/src/ir.rs`)
-4. **CFG blocks** — explicit control flow with terminators (`rust/tcl-compiler/src/cfg.rs`)
-5. **SSA** — variable versioning with phi nodes at merge points (`rust/tcl-compiler/src/ssa.rs`)
-6. **FunctionUnit** — constant values, types, taints, and def-use chains per function; its `sccp: SccpResult` holds the SCCP lattice (`rust/tcl-compiler/src/compilation_unit.rs`, `rust/tcl-compiler/src/sccp.rs`).
+3. **IR nodes** — typed, structured command semantics (`rust/tcl-ir/src/lib.rs`)
+4. **CFG blocks** — explicit control flow with terminators (`rust/tcl-ir/src/cfg.rs`)
+5. **SSA** — variable versioning with phi nodes at merge points (`rust/tcl-lowering/src/ssa.rs`)
+6. **FunctionUnit** — constant values, types, taints, and def-use chains per function; its `sccp: SccpResult` holds the SCCP lattice (`rust/tcl-unit/src/compilation_unit.rs`, `rust/tcl-analysis/src/sccp.rs`).
 7. **Bytecode** — executable instruction stream with literal/variable tables (`rust/tcl-bytecode/src/format.rs`)

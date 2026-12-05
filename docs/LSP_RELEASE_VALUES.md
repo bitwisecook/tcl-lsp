@@ -55,7 +55,7 @@ for the checkout. The two positive-control failures are intentional evidence
 of the current gap, not expected passing tests.
 
 ```rust
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_core_types::DiagCode;
 
 fn with_unit<T>(source: &str, run: impl FnOnce(&tcl_compiler::compilation_unit::CompilationUnit, &tcl_registry::CommandRegistry, &'static tcl_dialect::DialectProfile) -> T) -> T {
@@ -166,8 +166,8 @@ The bounded probe uses the same temporary Cargo package and its retained
 analysis:
 
 ```rust
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::registry_invocation::source_structure::source_registry_words_at;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_binding::registry_invocation::source_structure::source_registry_words_at;
 
 #[test]
 fn original_body_source_schemas() {

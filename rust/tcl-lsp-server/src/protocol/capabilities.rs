@@ -19,7 +19,8 @@
 //! What the client supports and what the server advertises.
 
 use super::super::workspace::tcl_source_glob;
-use tcl_lsp_core::semantic_tokens as core_semantic_tokens;
+use tcl_ide_tokens as core_semantic_tokens;
+use tcl_lsp_commands::routing::advertised_command_names;
 use tower_lsp_server::ls_types::{
     CallHierarchyServerCapability, CodeActionProviderCapability, CodeLensOptions,
     CompletionOptions, DeclarationCapability, DocumentLinkOptions, ExecuteCommandOptions,
@@ -104,7 +105,7 @@ pub(in super::super) fn client_supports_pull_diagnostics(params: &InitializePara
 /// directory, and on a real repository dies with `File watching not
 /// possible, no file descriptor left` (kqueue spends a descriptor per watch,
 /// so macOS hits the ceiling first). An absolute pattern is not portably
-/// declinable, so [`Backend::refresh_external_pack_watchers`] sends none.
+/// declinable, so external pack watchers require relative-pattern support.
 pub(in super::super) fn client_supports_relative_watch_patterns(params: &InitializeParams) -> bool {
     params
         .capabilities
@@ -222,9 +223,6 @@ pub(in super::super) fn build_server_capabilities(
         // channel. Switching models is an initialize-time client/server
         // contract, not a live feature toggle.
         diagnostic_provider: None,
-        // Every workspace command an editor may invoke. A command absent
-        // here is not offered by conforming clients, so this list and the
-        // `execute_command` dispatch move together.
         execute_command_provider: Some(server_execute_command_options()),
         // Advertise willRename /
         // didRename so the editor consults us before/after a `.tcl`
@@ -255,47 +253,7 @@ fn server_workspace_capabilities() -> WorkspaceServerCapabilities {
 
 fn server_execute_command_options() -> ExecuteCommandOptions {
     ExecuteCommandOptions {
-        commands: vec![
-            "tcl-lsp.minifyDocument".to_owned(),
-            "tcl-lsp.captureDocumentSourceContext".to_owned(),
-            "tcl-lsp.validateDocumentSourceContext".to_owned(),
-            "tcl-lsp.validateDocumentTransform".to_owned(),
-            "tcl-lsp.optimiseDocument".to_owned(),
-            "tcl-lsp.unminifyError".to_owned(),
-            "tcl-lsp.describeIruleEvent".to_owned(),
-            "tcl-lsp.describeIruleCommand".to_owned(),
-            "tcl-lsp.listIruleEvents".to_owned(),
-            "tcl-lsp.diagramData".to_owned(),
-            "tcl-lsp.xcTranslate".to_owned(),
-            "tcl-lsp.xcTranslateDocument".to_owned(),
-            "tcl-lsp.listRules".to_owned(),
-            "tcl-lsp.extractRule".to_owned(),
-            "tcl-lsp.writeRuleBack".to_owned(),
-            "tcl-lsp.extractLinkedObjects".to_owned(),
-            "tcl-lsp.bigipCleanup".to_owned(),
-            "tcl-lsp.minimizeDiagnostic".to_owned(),
-            "tcl-lsp.renamePartition".to_owned(),
-            "tcl-lsp.currentDiagnostics".to_owned(),
-            "tcl-lsp.validateDiagnosticPublication".to_owned(),
-            "tcl-lsp.proposalDiagnostics".to_owned(),
-            "tcl-lsp.getEffectiveConfig".to_owned(),
-            "tcl-lsp.fixAllSafeIssues".to_owned(),
-            "tcl-lsp.listSubcommands".to_owned(),
-            "tcl-lsp.insertPackageRequire".to_owned(),
-            "tcl-lsp.listKnownPackages".to_owned(),
-            "tcl-lsp.suggestPackagesForSymbol".to_owned(),
-            "tcl-lsp.exportConfig".to_owned(),
-            "tcl-lsp.listTclInstallations".to_owned(),
-            "tcl-lsp.listDialects".to_owned(),
-            "tcl-lsp.setDialect".to_owned(),
-            "tcl-lsp.setSessionDialectOverride".to_owned(),
-            "tcl-lsp.setDocumentDialectOverride".to_owned(),
-            "tcl-lsp.studioSource".to_owned(),
-            "tcl-lsp.compilerExplorer".to_owned(),
-            "tcl-lsp.compilerExplorerView".to_owned(),
-            "tcl-lsp.tkPreview".to_owned(),
-            "tcl-lsp.ilxReferences".to_owned(),
-        ],
+        commands: advertised_command_names().map(str::to_owned).collect(),
         work_done_progress_options: WorkDoneProgressOptions::default(),
     }
 }

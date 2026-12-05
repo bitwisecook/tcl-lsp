@@ -24,10 +24,10 @@
 //! bytecode emitter entry points. WASM uses the separate structured [`emit::Emit`]
 //! seam documented in `docs/design/compiler/wasm-codegen.md`.
 
-use tcl_registry::CommandRegistry;
+use tcl_registry::facts::FactView;
 
-use tcl_compiler::cfg::{CfgModule, Function as CfgFunction};
-use tcl_compiler::ir::Module as IrModule;
+use tcl_binding::command_binding::cfg::{CfgModule, Function as CfgFunction};
+use tcl_binding::command_binding::ir::Module as IrModule;
 
 use super::emitter::{codegen_function, codegen_module};
 use super::{FunctionAsm, ModuleAsm};
@@ -55,7 +55,7 @@ pub trait Backend {
         cfg: &CfgFunction,
         params: &[&str],
         is_proc: bool,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Self::FuncArtifact;
 
     /// Lower an entire module (top-level script + procedures).
@@ -63,7 +63,7 @@ pub trait Backend {
         &mut self,
         cfg: &CfgModule,
         ir: &IrModule,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Self::ModuleArtifact;
 }
 
@@ -83,7 +83,7 @@ impl Backend for BytecodeBackend {
         cfg: &CfgFunction,
         params: &[&str],
         is_proc: bool,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> FunctionAsm {
         codegen_function(cfg, params, is_proc, registry)
     }
@@ -92,7 +92,7 @@ impl Backend for BytecodeBackend {
         &mut self,
         cfg: &CfgModule,
         ir: &IrModule,
-        registry: &CommandRegistry,
+        registry: FactView<'_>,
     ) -> Self::ModuleArtifact {
         codegen_module(cfg, ir, registry)
     }

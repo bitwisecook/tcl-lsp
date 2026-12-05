@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Test fixtures that hold a live VM, which `tcl-compiler` cannot depend on:
-//! copies of `tcl_compiler::environment_ingress`'s own test fixtures, for the
+//! Test fixtures that hold a live VM, which `tcl-unit` cannot depend on:
+//! copies of `tcl_model::environment_ingress`'s own test fixtures, for the
 //! emitter tests that moved here with `codegen`.
 
 /// Capture the real interpreter's original command and fixed-math entry.
@@ -197,7 +197,7 @@ pub(crate) fn captured_native_entry_with_request(
     // Setup scripts (`namespace eval`, definitions) compile like any other;
     // only the request's compilation is captured instead of compiled.
     vm.set_compiler(Box::new(
-        tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile),
+        tcl_compile::compile_service::BytecodeCompileService::for_profile(profile),
     ));
     setup(&mut vm);
     vm.set_compiler(Box::new(Capture(Rc::clone(&captured))));
@@ -239,4 +239,4 @@ impl<T> std::ops::DerefMut for RetainedNativeFixture<T> {
 }
 
 pub(crate) type RetainedNativeUnit =
-    RetainedNativeFixture<tcl_compiler::compilation_unit::CompilationUnit>;
+    RetainedNativeFixture<tcl_unit::compilation_unit::CompilationUnit>;

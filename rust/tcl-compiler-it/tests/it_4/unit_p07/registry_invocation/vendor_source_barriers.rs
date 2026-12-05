@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/registry_invocation/vendor_source_barriers.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/registry_invocation/vendor_source_barriers.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p07-parent-use
@@ -32,16 +32,16 @@
 fn candidate(
     source: &str,
     marker: &str,
-) -> Option<tcl_compiler::registry_invocation::OriginalConditionalVendorRegistryMetadata> {
+) -> Option<tcl_binding::registry_invocation::OriginalConditionalVendorRegistryMetadata> {
     candidate_in(source, marker, "f5-irules")
 }
 fn candidate_in(
     source: &str,
     marker: &str,
     environment: &str,
-) -> Option<tcl_compiler::registry_invocation::OriginalConditionalVendorRegistryMetadata> {
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, environment);
-    tcl_compiler::registry_invocation::source_structure::selected_vendor_registry_words_at(
+) -> Option<tcl_binding::registry_invocation::OriginalConditionalVendorRegistryMetadata> {
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, environment);
+    tcl_binding::registry_invocation::source_structure::selected_vendor_registry_words_at(
         source,
         &analysis,
         u32::try_from(source.rfind(marker).unwrap()).unwrap(),

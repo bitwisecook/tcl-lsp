@@ -16,48 +16,48 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/var_escape/cfg_propagation/walker.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/var_escape/cfg_propagation/walker.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p10-parent-use
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Statement;
 // p10-parent-use
-use tcl_compiler::cfg::Function as CfgFunction; // p10-parent-use
-use tcl_compiler::cfg::Terminator; // p10-parent-use
-use tcl_compiler::cfg_builder::build_cfg_function_with_upvars_and_config;
-use tcl_compiler::cfg_builder::prepare_cfg_context_with_registry;
-use tcl_compiler::expr_ast::ExprNode; // p10-parent-use
-use tcl_compiler::lowering::lower_to_ir;
-// p10-parent-use
-// p10-parent-use
-// p10-parent-use
-// p10-parent-use
-use tcl_compiler::ssa::build_ssa;
-// p10-parent-use
-use tcl_compiler::var_escape::cfg_propagation::state::CfgEscapeResult; // p10-parent-use
-// p10-parent-use
-use tcl_compiler::var_escape::cfg_propagation::walker::*;
+use tcl_binding::command_binding::cfg::Function as CfgFunction; // p10-parent-use
+use tcl_binding::command_binding::cfg::Terminator; // p10-parent-use
+use tcl_expr::ast::ExprNode; // p10-parent-use
+use tcl_lowering::cfg_builder::build_cfg_function_with_upvars_and_config;
+use tcl_lowering::cfg_builder::prepare_cfg_context_with_registry;
+use tcl_lowering::lowering::lower_to_ir;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::var_escape::types::EscapeTag;
+// p10-parent-use
+use tcl_lowering::ssa::build_ssa;
+// p10-parent-use
+use tcl_unit::var_escape::cfg_propagation::state::CfgEscapeResult; // p10-parent-use
+// p10-parent-use
+use tcl_unit::var_escape::cfg_propagation::walker::*;
+// p10-parent-use
+// p10-parent-use
+// p10-parent-use
 use tcl_registry::CommandRegistry;
+use tcl_unit::var_escape::types::EscapeTag;
 
 fn analyse(src: &str) -> CfgEscapeResult {
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let m = lower_to_ir(src, &registry);
-    let context = prepare_cfg_context_with_registry(&m, &registry);
+    let m = lower_to_ir(src, registry.facts());
+    let context = prepare_cfg_context_with_registry(&m, registry.facts());
     let cfg = build_cfg_function_with_upvars_and_config(
         "::top",
         &m.top_level,
         true,
-        &registry,
+        registry.facts(),
         m.plain_command_dispatch,
         context,
         tcl_lexer::LexerConfig::default(),
     );
-    let ssa = build_ssa(&cfg, &registry);
+    let ssa = build_ssa(&cfg, registry.facts());
     analyse_cfg_function(&cfg, &ssa, std::iter::empty::<String>())
 }
 
@@ -66,9 +66,9 @@ fn original_condition_substitutions_require_the_current_retained_operand() {
     crate::install_surfaces();
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let registry = context.commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "if {[info exists target]} {set observed yes}",
-        registry,
+        registry.facts(),
         false,
         context
             .commands()
@@ -81,7 +81,7 @@ fn original_condition_substitutions_require_the_current_retained_operand() {
         &function.cfg,
         &function.ssa,
         ["target".to_owned()],
-        registry,
+        registry.facts(),
     );
     assert!(!actual.dynamic_barrier());
     assert_eq!(actual.name_tags.get("target"), Some(&EscapeTag::Frame));
@@ -92,7 +92,7 @@ fn original_condition_substitutions_require_the_current_retained_operand() {
             &missing,
             &function.ssa,
             ["target".to_owned()],
-            registry
+            registry.facts()
         )
         .dynamic_barrier()
     );
@@ -109,7 +109,7 @@ fn original_condition_substitutions_require_the_current_retained_operand() {
             &changed,
             &function.ssa,
             ["target".to_owned()],
-            registry
+            registry.facts()
         )
         .dynamic_barrier()
     );
@@ -135,9 +135,9 @@ fn upvar_escapes_local_alias() {
 fn global_escapes_named_var_in_an_actual_procedure_frame() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc p {} {global g}",
-        registry,
+        registry.facts(),
         false,
     );
     let function = unit.function("::p").unwrap();
@@ -145,7 +145,7 @@ fn global_escapes_named_var_in_an_actual_procedure_frame() {
         &function.cfg,
         &function.ssa,
         std::iter::empty::<String>(),
-        registry,
+        registry.facts(),
     );
     assert_eq!(result.name_tags.get("g"), Some(&EscapeTag::Frame));
     assert_eq!(
@@ -210,13 +210,13 @@ fn ssa_tags_track_per_version() {
 
 /// The CFG and SSA of `source`'s top level, as [`analyse`] builds them.
 fn top_level_cfg(source: &str, registry: &CommandRegistry) -> CfgFunction {
-    let m = lower_to_ir(source, registry);
-    let context = prepare_cfg_context_with_registry(&m, registry);
+    let m = lower_to_ir(source, registry.facts());
+    let context = prepare_cfg_context_with_registry(&m, registry.facts());
     build_cfg_function_with_upvars_and_config(
         "::top",
         &m.top_level,
         true,
-        registry,
+        registry.facts(),
         m.plain_command_dispatch,
         context,
         tcl_lexer::LexerConfig::default(),
@@ -254,9 +254,13 @@ fn original_scalar_owner_refusal_cannot_use_standalone_alias_hints() {
         }
     }
     assert!(relabelled, "actual original scalar producer");
-    let ssa = build_ssa(&cfg, &registry);
-    let result =
-        analyse_cfg_function_with_registry(&cfg, &ssa, std::iter::empty::<String>(), &registry);
+    let ssa = build_ssa(&cfg, registry.facts());
+    let result = analyse_cfg_function_with_registry(
+        &cfg,
+        &ssa,
+        std::iter::empty::<String>(),
+        registry.facts(),
+    );
     assert!(result.dynamic_barrier());
     assert!(
         result.name_tags.contains_key("protected"),
@@ -282,7 +286,7 @@ fn an_eval_body_mentioning_a_variable_is_pessimistic() {
     assert!(
         result
             .flags
-            .contains(tcl_compiler::var_escape::types::EscapeFlags::DYNAMIC_BARRIER),
+            .contains(tcl_unit::var_escape::types::EscapeFlags::DYNAMIC_BARRIER),
         "a substitution-bearing eval body is pessimistic, which covers every name",
     );
 }
@@ -309,8 +313,8 @@ fn the_unseen_call_marker_has_no_escape_effect() {
         expr_base: None,
         braced: false,
     });
-    let ssa = build_ssa(&cfg, &registry);
-    let result = analyse_cfg_function_with_registry(&cfg, &ssa, ["x".to_owned()], &registry);
+    let ssa = build_ssa(&cfg, registry.facts());
+    let result = analyse_cfg_function_with_registry(&cfg, &ssa, ["x".to_owned()], registry.facts());
     assert!(!result.has_fallback());
     assert!(!result.dynamic_barrier());
     assert!(result.ssa_tags.is_empty(), "{:?}", result.ssa_tags);

@@ -16,11 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Minify, optimise and unminify.
+//! Admit document transforms and issue receipts for their results.
 
 use std::sync::Arc;
 
-use tcl_lsp_core::{diagnostic_report as core_report, minify as core_minify};
+use tcl_ide_format::minify::{MinifyOptions, MinifyTier};
+use tcl_lsp_commands::source_transforms;
 use tower_lsp_server::jsonrpc;
 
 use crate::Backend;
@@ -75,41 +76,21 @@ impl Backend {
         );
         let value = crate::rt::spawn_blocking(move || {
             let tier = if aggressive {
-                core_minify::MinifyTier::Aggressive
+                MinifyTier::Aggressive
             } else if compact {
-                core_minify::MinifyTier::Compact
+                MinifyTier::Compact
             } else {
-                core_minify::MinifyTier::Default
+                MinifyTier::Default
             };
-            let result = core_minify::minify_with_analysis(
+            source_transforms::minify_document(
                 &text,
                 &analysis,
-                core_minify::MinifyOptions {
+                MinifyOptions {
                     tier,
                     isolated,
-                    ..core_minify::MinifyOptions::default()
+                    ..MinifyOptions::default()
                 },
-            );
-            let refusals: Vec<_> = result
-                .refusals
-                .iter()
-                .map(|refusal| {
-                    serde_json::json!({ "code": refusal.code(), "reason": refusal.reason() })
-                })
-                .collect();
-            let mut value = serde_json::json!({
-                "source": result.source,
-                "originalLength": result.original_length,
-                "minifiedLength": result.minified_length(),
-                "refusals": refusals,
-            });
-            if compact || aggressive {
-                value["symbolMap"] = serde_json::json!(result.symbol_map.format());
-            }
-            if aggressive {
-                value["optimisationsApplied"] = serde_json::json!(result.optimisations_applied);
-            }
-            value
+            )
         })
         .await
         .map_err(|err| jsonrpc::Error {
@@ -136,8 +117,7 @@ impl Backend {
     /// (#2119): the `tclLsp.optimiser.enabled` master switch, the profile's
     /// category set with the per-code overrides, the inline suppression
     /// directives, and a group's edits all or none (#2149) — one shared
-    /// rewrite loop ([`core_report::optimise_under_policy`]) under the
-    /// folder's layers.
+    /// rewrite loop under the folder's layers.
     ///
     /// The `profile` argument, when it names an `OptimisationProfile` — the
     /// vocabulary `tcl opt --profile` parses — is the profile in force, over
@@ -154,7 +134,7 @@ impl Backend {
         &self,
         args: &[serde_json::Value],
     ) -> jsonrpc::Result<Option<serde_json::Value>> {
-        use tcl_compiler::optimiser::profiles::OptimisationProfile;
+        use tcl_optimiser::profiles::OptimisationProfile;
 
         let Some(request) = document_transform::TransformRequest::parse(args.first()) else {
             return Ok(None);
@@ -176,9 +156,6 @@ impl Backend {
         let analysis = self
             .analysis_for(&uri, Arc::from(analysis_text.as_ref()), doc.dialect.clone())
             .await?;
-        let registry = analysis
-            .resolved_registry()
-            .map(|registry| registry.snapshot().shared_registry());
         let layers = self.resolved_policy_layers(&uri).await;
         let text = analysis_text.into_owned();
         let dialect = doc.dialect.clone();
@@ -195,45 +172,12 @@ impl Backend {
                 .builder()
                 .reporting(true)
                 .requested_profile(requested)
-                .dialect(tcl_lsp_core::profile_for_dialect(&dialect))
+                .dialect(
+                    tcl_registry::model::ingress::profile_for_dialect(&dialect),
+                    tcl_ide_sslictcl::FINDING_SOURCES,
+                )
                 .build();
-            let passes = policy.optimiser.profile.max_iterations();
-            let optimised = registry.as_ref().map_or_else(
-                || core_report::OptimisedSource {
-                    text: text.clone(),
-                    applied: Vec::new(),
-                    iterations: 0,
-                },
-                |registry| {
-                    core_report::optimise_under_policy_from_analysis(
-                        &text, registry, &analysis, passes, &policy,
-                    )
-                },
-            );
-            let (source, opts) = (optimised.text, optimised.applied);
-            let line_index = tcl_lexer::LineIndex::new_lsp(&text);
-            let items: Vec<serde_json::Value> = opts
-                .iter()
-                .map(|o| {
-                    let start = line_index.position_at_utf16(o.span.start(), &text);
-                    let end = line_index.position_at_utf16(o.span.end(), &text);
-                    serde_json::json!({
-                        "code": o.code.as_str(),
-                        "message": o.message,
-                        "startLine": start.line,
-                        "startCharacter": start.character.get(),
-                        "endLine": end.line,
-                        "endCharacter": end.character.get(),
-                        "replacement": o.replacement,
-                        "group": o.group,
-                        "hintOnly": o.hint_only,
-                    })
-                })
-                .collect();
-            serde_json::json!({
-                "source": source,
-                "optimisations": items,
-            })
+            source_transforms::optimise_document(&text, &analysis, &policy)
         })
         .await
         .map_err(|err| jsonrpc::Error {
@@ -243,40 +187,5 @@ impl Backend {
         })?;
         self.finish_document_transform(source_receipt, worker.into_iter().collect(), value)
             .await
-    }
-
-    /// Handle the `tcl-lsp.unminifyError` workspace command.
-    ///
-    /// Arguments: `[errorMessage, symbolMapText, minifiedSource?,
-    /// originalSource?]`.  Translates compacted names in the error
-    /// message back to originals via the symbol map and returns
-    /// `{originalError, translatedError, changed}`.  Source-
-    /// correlated line remapping (the `minified` / `original`
-    /// arguments) is not implemented.
-    pub(in super::super) fn unminify_error_command(
-        args: &[serde_json::Value],
-    ) -> Option<serde_json::Value> {
-        let error_message = args.first().and_then(serde_json::Value::as_str)?;
-        let symbol_map_text = args
-            .get(1)
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or("");
-        let symbol_map = core_minify::SymbolMap::parse(symbol_map_text);
-        let mut translated = core_minify::unminify_error(error_message, &symbol_map);
-        // When both the minified and original sources are supplied,
-        // remap minified line references to approximate original lines.
-        let minified = args.get(2).and_then(serde_json::Value::as_str);
-        let original = args.get(3).and_then(serde_json::Value::as_str);
-        if let (Some(minified), Some(original)) = (minified, original)
-            && !minified.is_empty()
-            && !original.is_empty()
-        {
-            translated = core_minify::remap_line_references(&translated, minified, original);
-        }
-        Some(serde_json::json!({
-            "originalError": error_message,
-            "translatedError": translated,
-            "changed": translated != error_message,
-        }))
     }
 }

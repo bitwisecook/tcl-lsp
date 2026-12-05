@@ -24,12 +24,12 @@ use super::*;
 /// pick up `PATH_PREFIXED` (implying `NON_DASH_PREFIXED`).
 #[test]
 fn rendered_props_colour_slash_value_path_prefixed() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
 
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let cu = CompilationUnit::build_for("set path /etc/hosts", &registry, false);
+    let cu = CompilationUnit::build_for("set path /etc/hosts", registry.facts(), false);
     let fu = cu.function("::top").unwrap();
     let entry = fu
         .taints

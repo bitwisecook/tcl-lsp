@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/compiler_checks/payload_contract_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/compiler_checks/payload_contract_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::{CheckPayload, Diagnostic, run_all_checks};
-use tcl_compiler::irules_checks::IrulesCheckPayload;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::compiler_checks::{CheckPayload, Diagnostic, run_all_checks};
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::irules_checks::IrulesCheckPayload;
 
 /// End-to-end sources. The payload contract is release-invariant: Tcl
 /// codes run under Tcl 9.0.4 and iRules codes under the F5 iRules dialect.
@@ -148,9 +148,9 @@ const FIXTURES: &[(DiagCode, &str, &str)] = &[
 fn diagnostics(dialect: &str, source: &str) -> Vec<Diagnostic> {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
     let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
-    let unit = CompilationUnit::build_for_dialect(source, registry, false, dialect)
-        .with_interprocedural(registry, Some(profile));
-    run_all_checks(&unit, registry, Some(profile))
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, dialect)
+        .with_interprocedural(registry.facts(), Some(profile));
+    run_all_checks(&unit, registry.facts(), Some(profile))
 }
 
 #[test]
@@ -166,10 +166,10 @@ fn every_emitted_diagnostic_carries_its_code_family_payload() {
         for diagnostic in &found {
             assert!(
                 CheckPayload::CODES.contains(&diagnostic.code)
-                    && diagnostic.payload.accepts(diagnostic.code),
+                    && diagnostic.evidence.payload.accepts(diagnostic.code),
                 "{} carries {:?}",
                 diagnostic.code,
-                diagnostic.payload
+                diagnostic.evidence.payload
             );
         }
     }
@@ -192,7 +192,7 @@ fn payload_fields_are_the_producer_subjects() {
         "set a [lrepeat 1000 x]\nset b $a\nlappend b y\nputs [llength $a]",
     );
     assert!(
-        shared.iter().any(|d| d.payload
+        shared.iter().any(|d| d.evidence.payload
             == CheckPayload::SharedCopy {
                 variable: "b".to_owned(),
                 shared_with: "a".to_owned(),
@@ -203,7 +203,7 @@ fn payload_fields_are_the_producer_subjects() {
 
     let drop = diagnostics("f5-irules", "when CLIENT_ACCEPTED { drop }");
     assert!(
-        drop.iter().any(|d| d.payload
+        drop.iter().any(|d| d.evidence.payload
             == CheckPayload::Irules(IrulesCheckPayload::UnguardedDrop {
                 command: "drop".to_owned(),
             })),

@@ -15,34 +15,34 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::cfg::BlockId;
-use tcl_compiler::executable_ir::ExecutableBlockId;
-use tcl_compiler::executable_ir::ExecutableFunction;
-use tcl_compiler::executable_ir::ExecutableInstruction;
-use tcl_compiler::executable_ir::ExecutableTerminator;
-use tcl_compiler::state_ssa::CfgStatePosition;
-use tcl_compiler::state_ssa::StateOp;
-use tcl_compiler::state_ssa::StateSite;
+use tcl_analysis::executable_ir::ExecutableBlockId;
+use tcl_analysis::executable_ir::ExecutableFunction;
+use tcl_analysis::executable_ir::ExecutableInstruction;
+use tcl_analysis::executable_ir::ExecutableTerminator;
+use tcl_binding::command_binding::cfg::BlockId;
 use tcl_core_types::Code as CompletionCode;
+use tcl_lowering::state_ssa::CfgStatePosition;
+use tcl_lowering::state_ssa::StateOp;
+use tcl_lowering::state_ssa::StateSite;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::semantic::SemanticContext;
 
 fn test_context() -> SemanticContext {
     SemanticContext::for_environment("tcl8.6")
 }
-use tcl_compiler::executable_ir::CompletionCase;
-use tcl_compiler::executable_ir::ExecutableBlock;
-use tcl_compiler::executable_ir::ExecutableFunctionId;
-use tcl_compiler::executable_ir::build_linear_executable_ir;
-use tcl_compiler::lowering::lower_to_ir;
-use tcl_compiler::state_ssa::CfgStateSite;
-use tcl_compiler::world_state_ssa::*;
+use tcl_analysis::executable_ir::CompletionCase;
+use tcl_analysis::executable_ir::ExecutableBlock;
+use tcl_analysis::executable_ir::ExecutableFunctionId;
+use tcl_analysis::executable_ir::build_linear_executable_ir;
+use tcl_analysis::world_state_ssa::*;
+use tcl_lowering::lowering::lower_to_ir;
+use tcl_lowering::state_ssa::CfgStateSite;
 
 fn compiled_function(source: &str, id: usize) -> ExecutableFunction {
     let registry = CommandRegistry::build_default();
-    let module = lower_to_ir(source, &registry);
+    let module = lower_to_ir(source, registry.facts());
     build_linear_executable_ir(
-        &registry,
+        registry.facts(),
         Some(test_context()),
         ExecutableFunctionId::new(id),
         &module.top_level,

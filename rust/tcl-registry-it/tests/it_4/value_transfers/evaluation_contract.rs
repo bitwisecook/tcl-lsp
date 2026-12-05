@@ -125,7 +125,7 @@ fn the_lift_evaluates_per_member_over_one_finite_input() {
 /// key. The same identity read as the value is one distinct value.
 #[test]
 fn a_keyed_update_lifts_its_dictionary_as_one_finite_input() {
-    use tcl_registry::value_transfer::keyed_update::{DICT_INCR, DICT_SET};
+    use tcl_dialect_tcl::value_transfer::keyed_update::{DICT_INCR, DICT_SET};
     crate::install_surfaces();
     let dictionaries = |identity: u64| {
         FactView::Finite(
@@ -212,10 +212,9 @@ fn a_keyed_update_lifts_its_dictionary_as_one_finite_input() {
 /// except the byte append, which reads nothing release-dependent.
 #[test]
 fn the_cores_the_routes_call_read_only_admitted_axes() {
-    use tcl_registry::value_transfer::builtins::{
-        ListLengthSemantics, ListOfArgsSemantics, StringLengthSemantics,
-    };
-    use tcl_registry::value_transfer::keyed_update::{DICT_INCR, DICT_SET};
+    use tcl_dialect_tcl::value_transfer::builtins::StringLengthSemantics;
+    use tcl_dialect_tcl::value_transfer::keyed_update::{DICT_INCR, DICT_SET};
+    use tcl_registry::value_transfer::builtins::{ListLengthSemantics, ListOfArgsSemantics};
     crate::install_surfaces();
     let context = AnalysisContext::detached(None);
     let closed = |ops: ConstOps<'_>| ops.take(ConstValue::int(0)).err();
@@ -273,7 +272,7 @@ fn the_cores_the_routes_call_read_only_admitted_axes() {
     };
     assert_eq!(cell.needs(), Needs::NUMERAL_GRAMMAR | Needs::INT_TOWER);
     assert_eq!(
-        tcl_registry::value_transfer::builtins::StringRangeSemantics::NEEDS,
+        tcl_dialect_tcl::value_transfer::builtins::StringRangeSemantics::NEEDS,
         Needs::INDEX_GRAMMAR | Needs::CHAR_INDEXING | Needs::SOURCE_ENCODING
     );
 
@@ -322,8 +321,9 @@ fn the_cores_the_routes_call_read_only_admitted_axes() {
 /// driver composes them once they resolve to one place.
 #[test]
 fn validate_outcome_rejects_a_store_to_a_non_target() {
+    use tcl_analysis::value_transfer::validate_outcome;
     use tcl_registry::value_transfer::{
-        CompletionOutcome, DependencyEvidence, InvocationOutcome, TypeFacts, validate_outcome,
+        CompletionOutcome, DependencyEvidence, InvocationOutcome, TypeFacts,
     };
     crate::install_surfaces();
     let target = |index| TargetId(OperandId(index));

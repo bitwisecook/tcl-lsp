@@ -25,7 +25,6 @@ mod eda_loadables;
 mod hook_service;
 mod hooks_registry;
 mod install_registry;
-mod pack_formatting;
 mod pack_registry;
 mod package_specs;
 mod stamps_registry;

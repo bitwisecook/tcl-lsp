@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Depth coverage for the `tcl-compiler` codegen *lowering* modules that the
+//! Depth coverage for the `tcl-unit` codegen *lowering* modules that the
 //! existing `tests/codegen.rs` leaves thin:
 //!
 //! - `src/codegen/backend.rs` — the agnostic `Backend` trait + the
@@ -48,7 +48,7 @@
 //! Opcode-shape and block-structure assertions are **compiler-internal** —
 //! they describe how the emitter lays out bytecode, not a Tcl runtime value —
 //! and are asserted structurally (this is the bulk of the file; the `tcl-vm`
-//! crate is not a `tcl-compiler` dependency, so no VM execution is available
+//! crate is not a `tcl-unit` dependency, so no VM execution is available
 //! here and the emitted shape is the thing under test).
 //!
 //! Where a snippet computes an **observable value** that the emitter folds at
@@ -60,17 +60,17 @@
 //! functions; this one covers the *lowering branches* those tests skip, and the
 //! `Backend`-trait entry points they never touch.
 
-#[path = "../../tcl-compiler/tests/support/body_identity.rs"]
+#[path = "../../tcl-unit/tests/support/body_identity.rs"]
 mod body_identity;
 use body_identity::{fixture_id, fixture_id_if_present};
 
+use tcl_binding::command_binding::cfg::{CfgModule, Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::{Module as IrModule, Statement};
 use tcl_codegen::codegen::{
     Backend, BytecodeBackend, CodegenCtx, FunctionAsm, ModuleAsm, Op, Operand,
 };
-use tcl_compiler::cfg::{CfgModule, Function as CfgFunction, Terminator};
-use tcl_compiler::cfg_builder::build_cfg_codegen;
-use tcl_compiler::ir::{Module as IrModule, Statement};
-use tcl_compiler::lowering::lower_to_ir;
+use tcl_lowering::cfg_builder::build_cfg_codegen;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 
 // Helpers.
@@ -87,11 +87,11 @@ fn registry() -> CommandRegistry {
 /// `codegen_module`.
 fn module_via_backend(source: &str) -> (ModuleAsm, IrModule) {
     let reg = registry();
-    let ir = lower_to_ir(source, &reg);
+    let ir = lower_to_ir(source, reg.facts());
     let cfg = build_cfg_codegen(&ir, true);
     let mut backend = BytecodeBackend;
     let asm = backend
-        .lower_module(&cfg, &ir, &reg)
+        .lower_module(&cfg, &ir, reg.facts())
         .expect("original source namespace");
     (asm, ir)
 }
@@ -101,11 +101,11 @@ fn module_via_backend(source: &str) -> (ModuleAsm, IrModule) {
 /// proc bodies also get).
 fn module_inline_via_backend(source: &str) -> ModuleAsm {
     let reg = registry();
-    let ir = lower_to_ir(source, &reg);
+    let ir = lower_to_ir(source, reg.facts());
     let cfg = build_cfg_codegen(&ir, false);
     let mut backend = BytecodeBackend;
     backend
-        .lower_module(&cfg, &ir, &reg)
+        .lower_module(&cfg, &ir, reg.facts())
         .expect("original source namespace")
 }
 
@@ -138,7 +138,7 @@ fn has_cond_jump(ops: &[Op]) -> bool {
 
 /// A `CodegenCtx` for driving lowering helpers directly (proc flavour).
 fn ctx_with_params<'r>(reg: &'r CommandRegistry, params: &[&str]) -> CodegenCtx<'r> {
-    CodegenCtx::new(true, params, reg)
+    CodegenCtx::new(true, params, reg.facts())
 }
 
 fn ctx_ops(ctx: &CodegenCtx) -> Vec<Op> {
@@ -184,12 +184,13 @@ fn backend_associated_types_are_function_and_module_asm() {
     // Function emission returns its assembly; whole-module emission explicitly
     // carries unavailable source namespace errors before yielding assembly.
     let reg = registry();
-    let ir = lower_to_ir("set x 1", &reg);
+    let ir = lower_to_ir("set x 1", reg.facts());
     let cfg = build_cfg_codegen(&ir, true);
     let mut backend = BytecodeBackend;
     let f: <BytecodeBackend as Backend>::FuncArtifact =
-        backend.lower_function(&cfg.top_level, &[], false, &reg);
-    let m: <BytecodeBackend as Backend>::ModuleArtifact = backend.lower_module(&cfg, &ir, &reg);
+        backend.lower_function(&cfg.top_level, &[], false, reg.facts());
+    let m: <BytecodeBackend as Backend>::ModuleArtifact =
+        backend.lower_module(&cfg, &ir, reg.facts());
     let m = m.expect("original source namespace");
     assert_eq!(f.name, "::top");
     assert_eq!(m.top_level.name, "::top");
@@ -201,14 +202,14 @@ fn backend_lower_function_proc_flavour_uses_lvt() {
     // `lower_function(.., is_proc=true, ..)` selects LVT-based variable access.
     // A returned parameter loads via loadScalar1 and the LVT has it at slot 0.
     let reg = registry();
-    let ir = lower_to_ir("proc id {x} { return $x }", &reg);
+    let ir = lower_to_ir("proc id {x} { return $x }", reg.facts());
     let cfg = build_cfg_codegen(&ir, false);
     let proc_cfg = cfg
         .procedures
         .get(&fixture_id(&cfg.procedures, "::id"))
         .expect("authored fixture body");
     let mut backend = BytecodeBackend;
-    let fa = backend.lower_function(proc_cfg, &["x"], true, &reg);
+    let fa = backend.lower_function(proc_cfg, &["x"], true, reg.facts());
     let ops = opcodes(&fa);
     assert!(
         ops.contains(&Op::LOAD_SCALAR1),
@@ -224,10 +225,10 @@ fn backend_lower_function_script_flavour_uses_stack() {
     // `lower_function(.., is_proc=false, ..)` selects stack-based access
     // (storeStk / loadStk) and leaves the LVT empty.
     let reg = registry();
-    let ir = lower_to_ir("set x 1", &reg);
+    let ir = lower_to_ir("set x 1", reg.facts());
     let cfg = build_cfg_codegen(&ir, false);
     let mut backend = BytecodeBackend;
-    let fa = backend.lower_function(&cfg.top_level, &[], false, &reg);
+    let fa = backend.lower_function(&cfg.top_level, &[], false, reg.facts());
     let ops = opcodes(&fa);
     assert!(ops.contains(&Op::PUSH1));
     assert!(
@@ -243,13 +244,13 @@ fn backend_lower_module_retains_original_declaration_order_and_body_identity() {
     let reg = registry();
     let source =
         "set before BEFORE\nproc foo {{x {a b}}} { return [list $x] }\nset after AFTER\nfoo";
-    let ir = lower_to_ir(source, &reg);
+    let ir = lower_to_ir(source, reg.facts());
     let cfg = build_cfg_codegen(&ir, true);
     assert_eq!(ir.procedures.len(), 1);
     let (body_id, procedure) = ir.procedures.iter().next().unwrap();
     let mut backend = BytecodeBackend;
     let module = backend
-        .lower_module(&cfg, &ir, &reg)
+        .lower_module(&cfg, &ir, reg.facts())
         .expect("original source namespace");
     let top = &module.top_level;
     let lits = top.literals.entries();
@@ -303,15 +304,15 @@ fn backend_default_and_copy() {
     // `BytecodeBackend` is a zero-sized `Default + Copy` handle; two instances
     // produce identical artifacts for the same input.
     let reg = registry();
-    let ir = lower_to_ir("set x 1; set y 2", &reg);
+    let ir = lower_to_ir("set x 1; set y 2", reg.facts());
     let cfg = build_cfg_codegen(&ir, true);
     let mut a = BytecodeBackend;
     let mut b = BytecodeBackend::default();
     let asm_a = a
-        .lower_module(&cfg, &ir, &reg)
+        .lower_module(&cfg, &ir, reg.facts())
         .expect("original source namespace");
     let asm_b = b
-        .lower_module(&cfg, &ir, &reg)
+        .lower_module(&cfg, &ir, reg.facts())
         .expect("original source namespace");
     assert_eq!(
         opcodes(&asm_a.top_level),
@@ -559,7 +560,7 @@ fn catch_body_empty_pushes_empty() {
 fn detect_const_expr_error_modulo_by_zero() {
     // detect_const_expr_error covers `%` by a constant zero as well as `/`.
     use tcl_codegen::codegen::control_flow::detect_const_expr_error;
-    use tcl_compiler::expr_ast::{BinOp, ExprNode};
+    use tcl_expr::ast::{BinOp, ExprNode};
     crate::install_surfaces();
     let node = ExprNode::Binary {
         op: BinOp::Mod,
@@ -585,7 +586,7 @@ fn detect_const_expr_error_modulo_by_zero() {
 fn detect_const_expr_error_non_constant_divisor() {
     // A non-literal divisor (a variable) is not a compile-time error.
     use tcl_codegen::codegen::control_flow::detect_const_expr_error;
-    use tcl_compiler::expr_ast::{BinOp, ExprNode};
+    use tcl_expr::ast::{BinOp, ExprNode};
     crate::install_surfaces();
     let node = ExprNode::Binary {
         op: BinOp::Div,
@@ -663,7 +664,7 @@ fn try_finally_cfg_chain_present() {
     let reg = registry();
     let ir = lower_to_ir(
         "proc c {} { try { set x 1 } finally { set x 0 }; return $x }",
-        &reg,
+        reg.facts(),
     );
     let cfg = build_cfg_codegen(&ir, false);
     let proc_cfg = cfg
@@ -1333,7 +1334,7 @@ fn backend_lower_function_handbuilt_assign_const() {
         value_span: None,
     }]);
     let mut backend = BytecodeBackend;
-    let fa = backend.lower_function(&cfg, &[], false, &reg);
+    let fa = backend.lower_function(&cfg, &[], false, reg.facts());
     let ops = opcodes(&fa);
     assert!(ops.contains(&Op::PUSH1));
     assert!(ops.contains(&Op::STORE_STK));
@@ -1351,10 +1352,10 @@ fn backend_lower_module_handbuilt_empty_module() {
         procedures: std::collections::HashMap::new(),
         declared_frame_procedures: std::collections::HashMap::new(),
     };
-    let ir = lower_to_ir("", &reg);
+    let ir = lower_to_ir("", reg.facts());
     let mut backend = BytecodeBackend;
     let asm = backend
-        .lower_module(&cfg_mod, &ir, &reg)
+        .lower_module(&cfg_mod, &ir, reg.facts())
         .expect("original source namespace");
     assert_eq!(asm.top_level.name, "::top");
     assert!(asm.procedures.is_empty());

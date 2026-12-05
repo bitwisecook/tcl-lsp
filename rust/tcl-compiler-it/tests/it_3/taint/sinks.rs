@@ -31,7 +31,7 @@ mod dangerous_sinks {
         crate::install_surfaces();
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         let ws = channel_of_code("set x [read $fd]\neval $x", D, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert_eq!(ws[0].sink_command, "eval");
     }
 
@@ -40,7 +40,7 @@ mod dangerous_sinks {
         crate::install_surfaces();
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         let ws = channel_of_code("set x [read $fd]\nexpr $x", D, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -48,7 +48,7 @@ mod dangerous_sinks {
         crate::install_surfaces();
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         let ws = channel_of_code("set x [read $fd]\nexec $x", D, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert_eq!(ws[0].sink_command, "exec");
     }
 
@@ -57,7 +57,7 @@ mod dangerous_sinks {
         crate::install_surfaces();
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         let ws = channel_of_code("set x [read $fd]\nuplevel $x", D, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -65,7 +65,7 @@ mod dangerous_sinks {
         crate::install_surfaces();
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         let ws = channel_of_code("set x [read $fd]\nsubst $x", D, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -110,7 +110,7 @@ mod warning_messages {
         crate::install_surfaces();
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         let ws = channel_of_code("set x [read $fd]\neval $x", D, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws[0].message.contains("eval"));
         assert!(ws[0].message.contains("$x") || ws[0].message.contains('x'));
     }
@@ -148,7 +148,7 @@ mod output_sinks {
         crate::install_surfaces();
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         let ws = channel_of_code("set x [read $fd]\nputs $x", D, "T101");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert_eq!(ws[0].variable, "x");
         assert!(ws[0].sink_command.contains("puts"));
     }
@@ -158,7 +158,7 @@ mod output_sinks {
         crate::install_surfaces();
         assert_eq!(
             of_code("puts \"hello world\"", D, "T101"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -172,7 +172,7 @@ mod output_sinks {
                 D,
                 "T101",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -187,7 +187,7 @@ mod output_sinks {
                 D,
                 "T101",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -203,7 +203,7 @@ mod output_sinks {
                 D,
                 "T100",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -246,7 +246,7 @@ mod output_sinks {
         crate::install_surfaces();
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         let ws = channel_of_code("set x [read $fd]\nputs \"data: $x\"", D, "T101");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -349,7 +349,7 @@ mod irules_output_sinks {
             IR,
             "IRULE3001",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws[0].sink_command.contains("HTTP::respond"));
     }
 
@@ -358,7 +358,7 @@ mod irules_output_sinks {
         crate::install_surfaces();
         assert_eq!(
             of_code("HTTP::respond 200 content \"ok\"", IR, "IRULE3001"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -372,7 +372,7 @@ mod irules_output_sinks {
             IR,
             "IRULE3002",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws[0].sink_command.to_lowercase().contains("header"));
     }
 
@@ -382,7 +382,7 @@ mod irules_output_sinks {
         // `remove` is not an insert/replace value sink.
         assert_eq!(
             of_code("HTTP::header remove X-Bad", IR, "IRULE3002"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -396,7 +396,7 @@ mod irules_output_sinks {
             IR,
             "IRULE3002",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -410,7 +410,7 @@ mod irules_output_sinks {
                 D,
                 "IRULE3001",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }
@@ -425,7 +425,7 @@ mod log_injection {
         // Dialect build: a standalone unit without an invocation dialect stays opaque.
         // f5-dialect.
         let ws = dialect_of_code("set x [HTTP::uri]\nlog local0. $x", IR, "IRULE3003");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws[0].sink_command.contains("log"));
     }
 
@@ -434,7 +434,7 @@ mod log_injection {
         crate::install_surfaces();
         assert_eq!(
             of_code("log local0. \"static message\"", IR, "IRULE3003"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -443,7 +443,7 @@ mod log_injection {
         crate::install_surfaces();
         assert_eq!(
             of_code("set x [read $fd]\nlog local0. $x", D, "IRULE3003"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }
@@ -462,7 +462,7 @@ mod irule3004_open_redirect {
             IR,
             "IRULE3004",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws[0].message.to_lowercase().contains("redirect"));
     }
 
@@ -475,7 +475,7 @@ mod irule3004_open_redirect {
             IR,
             "IRULE3004",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -484,7 +484,7 @@ mod irule3004_open_redirect {
         let source = "set p [HTTP::path]\nHTTP::redirect $p";
         assert_eq!(
             of_code(source, IR, "IRULE3004"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -496,7 +496,7 @@ mod irule3004_open_redirect {
             "when HTTP_REQUEST {\nset norm [HTTP::path -normalized]\nHTTP::redirect $norm\n}";
         assert_eq!(
             of_code(source, IR, "IRULE3004"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -508,7 +508,7 @@ mod irule3004_open_redirect {
         let source = "set raw [HTTP::query]\nset safe [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nHTTP::redirect $safe";
         assert_ne!(
             dialect_of_code(source, IR, "IRULE3004"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -521,7 +521,7 @@ mod irule3004_open_redirect {
                 IR,
                 "IRULE3004"
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -530,7 +530,7 @@ mod irule3004_open_redirect {
         crate::install_surfaces();
         assert_eq!(
             of_code("set dest [read $fd]\nHTTP::redirect $dest", D, "IRULE3004"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -543,7 +543,7 @@ mod irule3004_open_redirect {
             IR,
             "IRULE3004",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws[0].message.contains("$url"));
         assert!(ws[0].message.contains("HTTP::redirect"));
     }
@@ -558,7 +558,7 @@ mod t104_network_sinks {
     fn socket_tainted_host() {
         crate::install_surfaces();
         let ws = of_code("set host [read $fd]\nsocket $host 80", D, "T104");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws.iter().any(|w| w.sink_command == "socket"));
     }
 
@@ -567,7 +567,7 @@ mod t104_network_sinks {
         crate::install_surfaces();
         assert_eq!(
             of_code("socket localhost 80", D, "T104"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -582,7 +582,7 @@ mod t104_network_sinks {
             D,
             "T104",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws.iter().any(|w| w.sink_command == "http::geturl"));
     }
 
@@ -591,7 +591,7 @@ mod t104_network_sinks {
         crate::install_surfaces();
         assert_eq!(
             of_code("http::geturl \"http://example.com\"", D, "T104"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -611,7 +611,7 @@ mod t104_network_sinks {
     fn message_format() {
         crate::install_surfaces();
         let ws = of_code("set host [read $fd]\nsocket $host 80", D, "T104");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         let msg = &ws[0].message;
         assert!(msg.contains("SSRF"));
         assert!(msg.contains("socket"));
@@ -632,7 +632,7 @@ mod t105_interp_eval_sinks {
             D,
             "T105",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws.iter().any(|w| w.sink_command.contains("interp eval")));
     }
 
@@ -646,7 +646,7 @@ mod t105_interp_eval_sinks {
                 D,
                 "T105"
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -658,7 +658,7 @@ mod t105_interp_eval_sinks {
             D,
             "T105",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -669,7 +669,7 @@ mod t105_interp_eval_sinks {
         // Tcl requires a defined child and channel before the nested evaluation.
         let source = "set child [interp create]\nset x [read $fd]\nset safe [list $x]\ninterp eval $child $safe";
         let ws = channel_of_code(source, D, "T105");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws.iter().any(|w| w.sink_command == "interp eval"));
     }
 
@@ -682,7 +682,7 @@ mod t105_interp_eval_sinks {
         let source = format!("{prefix}interp eval $child [list puts $x]");
         assert_eq!(
             channel_of_code(&source, D, "T105"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
         // A tainted command head in the same reached child evaluation must warn.
         let control = format!("{prefix}interp eval $child [list $x marker]");
@@ -698,7 +698,7 @@ mod t105_interp_eval_sinks {
     fn message_format() {
         crate::install_surfaces();
         let ws = of_code("set data [read $fd]\ninterp eval $child $data", D, "T105");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         let msg = &ws[0].message;
         assert!(msg.contains("interp eval"));
         assert!(msg.to_lowercase().contains("injection"));

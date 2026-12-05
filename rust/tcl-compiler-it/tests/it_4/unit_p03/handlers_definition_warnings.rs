@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/handlers/tests/definition_warnings.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/handlers/tests/definition_warnings.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_lexer::Span;
 use tcl_lexer::Token;
 use tcl_lexer::TokenType;
@@ -67,7 +67,7 @@ fn handle_proc_emits_w113_for_builtin_shadow() {
         &[],
         &[],
     );
-    let w113s: Vec<&tcl_compiler::analyser::types::Diagnostic> = a
+    let w113s: Vec<&tcl_diagnostics::analyser::types::Diagnostic> = a
         .result
         .diagnostics
         .iter()
@@ -79,7 +79,7 @@ fn handle_proc_emits_w113_for_builtin_shadow() {
     assert!(w113s[0].message.contains("(tcl8.6)"));
     assert_eq!(
         w113s[0].severity,
-        tcl_compiler::analyser::types::Severity::Warning
+        tcl_diagnostics::analyser::types::Severity::Warning
     );
 }
 
@@ -140,7 +140,7 @@ fn irules_profile_without_attached_registry_rejects_malformed_proc() {
     assert_eq!(analyser.result.global_scope.variables.len(), 0);
     assert_eq!(
         analyser.result.diagnostics,
-        [] as [tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
 }
 

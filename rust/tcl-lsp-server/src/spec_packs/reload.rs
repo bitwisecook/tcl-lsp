@@ -21,79 +21,43 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use tcl_lsp_session::db_state::sync_evaluator_epoch;
+use tcl_lsp_workspace::pack_configuration::{
+    self, LoadedPackConfigurationInputs, install_pack_overlays,
+};
+use tcl_lsp_workspace::pack_publication::PackConfigurationPublication;
+use tcl_lsp_workspace::pack_registrations::{
+    refresh_external_pack_watchers, refresh_pack_extension_registrations,
+};
+use tcl_lsp_workspace::studio_source::{StudioSourceSnapshot, StudioSources};
 use tcl_registry::CommandRegistry;
 use tower_lsp_server::ls_types::MessageType;
 
+use super::registrations::external_pack_file_watcher;
 use super::{
-    LoadedPackConfiguration, PackConfigurationPublication, PackFilesRead, PackReloadSourceViews,
-    PublishedPackSet, ReloadTrigger, SpecPacksReloaded,
+    LoadedPackConfiguration, PackFilesRead, PackReloadSourceViews, PublishedPackSet, ReloadTrigger,
 };
-use crate::diagnostics::sync_evaluator_epoch;
-use crate::documents::DocumentSourceResult;
-use crate::protocol::{FoldingRangeRefreshRequest, bounded_client_request};
+use crate::documents::{DocumentSourceResult, DocumentSourceUnavailable};
 use crate::semantic_tokens::SemanticTokensRefreshReason;
-use crate::tracked_locks::TrackedMutex;
-use crate::uri_norm::DocumentPath as _;
-use crate::{Backend, studio_source, vfs};
-
-/// Install `packs` as the overlay of every registry key the ingress can ask
-/// for: each catalogue profile and the permissive sink that `tk`, the lenient
-/// `tcl` and a pack-declared environment read their store from
-/// ([`tcl_registry::model::store_profiles`]). An environment left out would
-/// answer every compile query with an overlay miss for the life of the
-/// session.
-pub(in super::super) fn install_pack_overlays(packs: &tcl_spectcl::PackSet) {
-    for profile in tcl_registry::model::store_profiles() {
-        let _ = tcl_spectcl::install::registry_with_packs(profile, packs);
-    }
-}
-
-/// Make the registry cache's overlay epoch the salsa input
-/// `tcl_lsp_db::OverlayEpoch`, which every query that resolves a pack overlay
-/// reads. The cache is process-wide state the database cannot see change, so
-/// a unit memoised while a workspace's packs were not installed — or against a
-/// generation the cache has since retired — is asked again once the epoch
-/// moves. Compare-then-set, like [`sync_evaluator_epoch`]: a sync that finds
-/// the overlays unchanged writes nothing.
-pub(in super::super) async fn sync_overlay_epoch(db: &TrackedMutex<tcl_lsp_db::TclDatabase>) {
-    let epoch = tcl_registry::overlay_epoch();
-    let mut db = db.lock().await;
-    tcl_lsp_db::set_overlay_epoch(&mut db, epoch);
-}
+use crate::{Backend, vfs};
+use tcl_lsp_session::client_sink::{Refresh, bounded_client_request};
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 impl Backend {
     fn load_pack_configuration(
         pack_store: &Arc<dyn vfs::SourceStore>,
-        mut studio_snapshot: studio_source::StudioSourceSnapshot,
+        mut studio_snapshot: StudioSourceSnapshot,
         options: tcl_spectcl::DiscoveryOptions,
         held_tx: Option<tokio::sync::oneshot::Sender<()>>,
         hold: std::time::Duration,
     ) -> LoadedPackConfiguration {
         let studio =
             studio_snapshot.retained_sources(pack_store.as_ref(), &options.workspace_roots);
-        let active_paths = studio
-            .iter()
-            .map(|(path, _)| path.clone())
-            .collect::<Vec<_>>();
-        let discovery = tcl_spectcl::discovery::discover_configuration_with_active_studio_in(
-            pack_store.as_ref(),
-            &options,
-            &active_paths,
-        );
-        // `load_discovered`, not `pack::load`: a bare `tcl-lsp-server`
-        // release binary (Zed, the standalone-editor instructions) has no
-        // `specs/` directory beside it, so discovery finds no bundled tier
-        // and the shipped EDA loadables have to come from the embedded
-        // copy. A plain load would leave every EDA command unknown in
-        // exactly those clients.
-
-        let (loaded, loader_inputs) =
-            tcl_spectcl::bundled::load_discovered_configuration_with_studio_sources_and_inputs_in(
-                Arc::clone(pack_store),
-                &discovery,
-                &studio,
-                options.workspace_trust,
-            );
+        let LoadedPackConfigurationInputs {
+            loaded,
+            loader_inputs,
+            discovery,
+        } = pack_configuration::load_pack_configuration(Arc::clone(pack_store), &options, &studio);
 
         // The test seam, and the only place it can go: the snapshot is
         // taken, the publish has not happened, so the world is free to
@@ -116,15 +80,14 @@ impl Backend {
 
     fn publish_pack_set_locked(
         guard: &mut PublishedPackSet,
-        studio_sources: &mut studio_source::StudioSources,
-        studio_snapshot: &studio_source::StudioSourceSnapshot,
+        studio_sources: &mut StudioSources,
+        studio_snapshot: &StudioSourceSnapshot,
         loaded: &Arc<tcl_spectcl::PackSet>,
         seq: u64,
         registration: &mut Option<tcl_spectcl::PackSetRegistration>,
     ) -> bool {
-        // Newest snapshot wins, decided by when the disk was read. With
-        // `spec_pack_reload` held this is always true — see
-        // `spec_pack_reload_seq` for why it is checked anyway.
+        // The session sequence records input read order independently of
+        // the reload lock that serialises publication.
         let newest = seq > guard.seq;
         let changed =
             newest && (guard.packs.key != loaded.key || studio_sources.has_unpublished_changes());
@@ -168,6 +131,31 @@ impl Backend {
         changed
     }
 
+    /// Recheck the saved Studio images while holding the pack publication lock.
+    async fn publish_pack_set_with_current_studio_sources(
+        &self,
+        studio_sources: &mut StudioSources,
+        studio_snapshot: &StudioSourceSnapshot,
+        loaded: &Arc<tcl_spectcl::PackSet>,
+        seq: u64,
+    ) -> DocumentSourceResult<(bool, Option<tcl_spectcl::PackSetRegistration>)> {
+        let mut registration = None;
+        let mut guard = self.session.packs.published.lock().await;
+        let changed = studio_snapshot
+            .with_current_saved_sources(self.session.store.as_ref(), || {
+                Self::publish_pack_set_locked(
+                    &mut guard,
+                    studio_sources,
+                    studio_snapshot,
+                    loaded,
+                    seq,
+                    &mut registration,
+                )
+            })
+            .map_err(DocumentSourceUnavailable::from)?;
+        Ok((changed, registration))
+    }
+
     async fn install_reload_pack_overlays(
         &self,
         packs: &Arc<tcl_spectcl::PackSet>,
@@ -178,7 +166,7 @@ impl Backend {
             // used by ordinary analysis when there is no pack set.
             let installed = tcl_registry::model::store_profiles()
                 .map(|profile| {
-                    let registry = tcl_lsp_core::environment_for_dialect(profile.name)
+                    let registry = tcl_registry::model::resolve_environment(profile.name)
                         .default_context_registry();
                     Some((profile, Arc::clone(registry.commands())))
                 })
@@ -228,8 +216,8 @@ impl Backend {
             // The analyser reads the key off the salsa config, so publish it
             // before anything re-analyses, with the overlay epoch that says
             // the generations behind it are installed.
-            self.sync_db_config().await;
-            sync_overlay_epoch(&self.db).await;
+            self.sync_db_config(self.spec_packs().await.key).await;
+            self.session.database.sync_overlay_epoch().await;
             installed
         })
     }
@@ -250,12 +238,6 @@ impl Backend {
         }
     }
 
-    fn next_spec_pack_reload_sequence(&self) -> u64 {
-        self.spec_pack_reload_seq
-            .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-            + 1
-    }
-
     /// What [`tcl_spectcl::discover`] should look at for this workspace:
     /// every open folder, plus whatever `tclLsp.specPacks` names, and the
     /// editor's Workspace Trust state the workspace tier loads under.
@@ -266,6 +248,8 @@ impl Backend {
     pub(in super::super) async fn spec_pack_discovery(&self) -> tcl_spectcl::DiscoveryOptions {
         let workspace_trust = *self.workspace_trust.lock().await;
         let workspace_roots: Vec<PathBuf> = self
+            .session
+            .workspace
             .workspace_folders
             .lock()
             .await
@@ -282,6 +266,7 @@ impl Backend {
         // Folder-scoped `tclLsp.specPacks`, each kept with the folder it was
         // pulled for so a relative entry resolves there and nowhere else.
         let folder_configured: Vec<(PathBuf, Vec<PathBuf>)> = self
+            .session
             .folder_configs
             .lock()
             .await
@@ -335,7 +320,8 @@ impl Backend {
         if rx.await.is_err() {
             return;
         }
-        self.client
+        self.session
+            .client
             .log_message(
                 MessageType::INFO,
                 format!(
@@ -363,12 +349,23 @@ impl Backend {
         *reload = None;
         // Taken here, under the guard and *before* discovery: the number has
         // to order reloads by when they read the disk. See
-        // `spec_pack_reload_seq`.
-        let seq = self.next_spec_pack_reload_sequence();
+        // the session’s pack generation.
+        let pack_state = &self.session.packs;
+        let seq = pack_state.next_reload_sequence();
         let options = self.spec_pack_discovery().await;
         // Before loading: the watch set follows the *configuration*, so it has
         // to be refreshed even when the discovered files turn out unchanged.
-        self.refresh_external_pack_watchers(&options).await;
+        refresh_external_pack_watchers(
+            pack_state,
+            self.session.client.as_ref(),
+            &options,
+            || {
+                self.client_supports_relative_watch_patterns
+                    .load(std::sync::atomic::Ordering::Relaxed)
+            },
+            external_pack_file_watcher,
+        )
+        .await;
 
         // Discovery and loading are blocking filesystem + parse work; keeping
         // them off the LSP event loop is the same courtesy every other scan
@@ -377,7 +374,7 @@ impl Backend {
         // session, because [`startup_reload_hold`] is zero unless the e2e
         // suite asked for it. See [`STARTUP_RELOAD_HOLD_ENV`].
         let (hold, held_tx, held_rx) = Self::pack_reload_hold_channels(trigger);
-        let pack_store = Arc::clone(&self.store);
+        let pack_store = Arc::clone(&self.session.store);
         let studio_snapshot = self.studio_sources.lock().await.snapshot();
         let load = crate::rt::spawn_blocking(move || {
             Self::load_pack_configuration(&pack_store, studio_snapshot, options, held_tx, hold)
@@ -395,10 +392,11 @@ impl Backend {
         else {
             // A panic in the loader must not take the session with it: the
             // workspace keeps whatever pack set it already had.
-            self.client
+            self.session
+                .client
                 .log_message(
                     MessageType::WARNING,
-                    "SpecTcl pack load failed; keeping the previously loaded packs",
+                    "SpecTcl pack load failed; keeping the previously loaded packs".to_owned(),
                 )
                 .await;
             return Ok(false);
@@ -407,7 +405,7 @@ impl Backend {
         // Keep the pack registry and its Salsa key one analyser-input
         // generation. A standalone index seed either commits before this
         // writer or observes the bumped epoch after the complete transition.
-        let analyser_inputs_guard = self.analyser_inputs_gate.write().await;
+        let analyser_inputs_guard = self.session.database.analyser_inputs_gate.write().await;
 
         let mut studio_sources = self.studio_sources.lock().await;
         if !studio_sources.matches_snapshot(&studio_snapshot) {
@@ -415,21 +413,15 @@ impl Backend {
         }
         // What publishing the set did to the live environment registry, when
         // it was published — `None` when this reload changed nothing.
-        let mut registration: Option<tcl_spectcl::PackSetRegistration> = None;
         let loaded = Arc::new(loaded);
-        let changed = {
-            let mut guard = self.spec_packs.lock().await;
-            studio_snapshot.with_current_saved_sources(self.store.as_ref(), || {
-                Self::publish_pack_set_locked(
-                    &mut guard,
-                    &mut studio_sources,
-                    &studio_snapshot,
-                    &loaded,
-                    seq,
-                    &mut registration,
-                )
-            })?
-        };
+        let (changed, registration) = self
+            .publish_pack_set_with_current_studio_sources(
+                &mut studio_sources,
+                &studio_snapshot,
+                &loaded,
+                seq,
+            )
+            .await?;
 
         let packs = self.spec_packs().await;
         let std::ops::ControlFlow::Continue(overlays) =
@@ -443,7 +435,7 @@ impl Backend {
             // or not the new set is empty: take it before anything
             // re-analyses, so no memoised lattice outlives the plan whose
             // hosts computed it.
-            sync_evaluator_epoch(&self.db).await;
+            sync_evaluator_epoch(&self.session.database.db).await;
             // The new set decides `registry_for_dialect`, and every cached
             // `DiagInputs` holds a registry handle resolved from the old one.
             // Bump only after the registry and Salsa config key are both live.
@@ -471,7 +463,7 @@ impl Backend {
 
         self.settle_pack_reload(changed, trigger).await?;
 
-        *reload = Some(PackConfigurationPublication {
+        *reload = Some(PackConfigurationPublication::new(
             options,
             configured_sources,
             seq,
@@ -479,7 +471,7 @@ impl Backend {
             studio_snapshot,
             loader_inputs,
             overlays,
-        });
+        ));
         Ok(changed)
     }
 
@@ -514,7 +506,7 @@ impl Backend {
         let mut collisions = crate::rt::spawn_blocking(move || {
             tcl_spectcl::pack::collision_notices(
                 &for_collisions,
-                tcl_lsp_core::registry_for_dialect(&dialect),
+                tcl_registry::model::ingress::registry_for_dialect(&dialect),
             )
         })
         .await
@@ -540,7 +532,8 @@ impl Backend {
                     r.rejected.len()
                 )
             });
-            self.client
+            self.session
+                .client
                 .log_message(
                     MessageType::INFO,
                     format!(
@@ -608,7 +601,9 @@ impl Backend {
         // registered (a restarted client, a folder added). The refresh is a
         // no-op when the set has genuinely not moved, so this costs a vec
         // comparison.
-        let extensions_changed = self.refresh_pack_extension_registrations().await;
+        let extensions_changed =
+            refresh_pack_extension_registrations(&self.session.packs, self.session.client.as_ref())
+                .await;
         // Files already on disk under a newly-claimed extension are invisible
         // to the index until something walks them again — except at startup,
         // where `initialized` scans immediately after the reload returns and a
@@ -635,12 +630,16 @@ impl Backend {
         if changed {
             // A new pack generation re-classifies every document, so no
             // earlier per-stream refresh ask still describes what is on screen.
-            self.semantic_tokens_refresh_asked.lock().await.clear();
+            self.session
+                .tokens
+                .semantic_tokens_refresh_asked
+                .lock()
+                .await
+                .clear();
             self.request_semantic_tokens_retry(SemanticTokensRefreshReason::PackReload);
             let _ =
-                bounded_client_request(self.client.send_request::<FoldingRangeRefreshRequest>(()))
-                    .await;
-            let _ = bounded_client_request(self.client.code_lens_refresh()).await;
+                bounded_client_request(self.session.client.refresh(Refresh::FoldingRanges)).await;
+            let _ = bounded_client_request(self.session.client.refresh(Refresh::CodeLens)).await;
         }
 
         // Tell the client the reload is finished. A client that reacts to the
@@ -653,11 +652,9 @@ impl Backend {
         // Sent unconditionally: "nothing
         // changed" is exactly what a racing client needs to hear to stop
         // waiting.
-        self.client
-            .send_notification::<SpecPacksReloaded>(serde_json::json!({
-                "changed": changed,
-                "pack_file_extensions": self.pack_file_extension_report().await,
-            }))
+        self.session
+            .client
+            .spec_packs_reloaded(changed, self.pack_file_extension_report().await)
             .await;
 
         Ok(())
@@ -667,10 +664,8 @@ impl Backend {
 /// Env var holding the **startup** pack reload's already-taken filesystem
 /// snapshot for this many milliseconds before it is published.
 ///
-/// It exists solely so the e2e suite can force the interleaving that
-/// [`crate::BackendState::spec_pack_reload`] and [`crate::BackendState::spec_pack_reload_seq`] exist to
-/// survive: a pack file that appears *after* the startup reload has read the
-/// disk but *before* it publishes. Real sessions never set it, and unset (or
+/// The e2e suite uses it to create a pack file after the startup reload
+/// reads the disk and before it publishes. Real sessions never set it, and unset (or
 /// unparseable, or `0`) is a no-op — the hold is read once, and a zero hold
 /// costs nothing but the comparison.
 ///

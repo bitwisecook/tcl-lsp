@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/tests/nesting_depth.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/tests/nesting_depth.rs` (item 264a, package P08).
 
 //! Nesting past the lowering depth cap becomes a barrier instead of a crash.
 
@@ -56,7 +56,7 @@ fn contains_barrier_reason(script: &Script, needle: &str) -> bool {
 
 /// `lower_script` / `lower_body` recurse one Rust frame group per `if`
 /// nesting level, so they need the same depth cap as `analyse_body`
-/// (`tcl_compiler::analyser::commands::MAX_BODY_DEPTH`) and
+/// (`tcl_diagnostics::analyser::commands::MAX_BODY_DEPTH`) and
 /// `cfg_builder::lower_script` (`MAX_LOWER_DEPTH`). A document whose IR
 /// lowering runs unguarded defeats the CFG builder's own guard
 /// downstream — the crash happens one stage earlier. Lowering 2000
@@ -73,7 +73,7 @@ fn deeply_nested_if_past_max_lower_depth_barriers_not_crashes() {
     let barriered = std::thread::Builder::new()
         .stack_size(64 * 1024 * 1024)
         .spawn(move || {
-            let m = lower_to_ir(&source, &reg());
+            let m = lower_to_ir(&source, reg().facts());
             contains_barrier_reason(&m.top_level, "nesting depth exceeds analysis limit")
         })
         .expect("spawn big-stack test thread")
@@ -106,7 +106,7 @@ fn shallow_nested_if_lowers_with_no_barrier() {
     // False-positive guard: ordinary, hand-written nesting must lower
     // as real `If` statements all the way down, never barriered.
     let source = nested_if_source(10);
-    let m = lower_to_ir(&source, &reg());
+    let m = lower_to_ir(&source, reg().facts());
     assert!(
         !contains_barrier_reason(&m.top_level, "nesting depth exceeds analysis limit"),
         "shallow nesting must not trip the depth cap"

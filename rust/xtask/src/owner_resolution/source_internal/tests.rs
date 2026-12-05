@@ -16,6 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+use super::declarations::{declaration, visibility_name};
 use super::*;
 
 fn fixture(owner: &str, consumer: &str, entry: &str, route: &str) -> (CrateModules, Row) {

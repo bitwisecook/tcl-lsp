@@ -145,12 +145,12 @@ to a direct `compute_aliases` call.
 
 ## Module Location
 
-- **Source**: `rust/tcl-compiler/src/memory_ssa.rs`, which resolves each
+- **Source**: `rust/tcl-lowering/src/memory_ssa.rs`, which resolves each
   statement's registry facts through
-  `rust/tcl-compiler/src/registry_invocation.rs`.
+  `rust/tcl-binding/src/registry_invocation.rs`.
 - **Integration**: `FunctionUnit::with_memory_ssa` /
   `CompilationUnit::with_memory_ssa`
-  (`rust/tcl-compiler/src/compilation_unit.rs`), called by
+  (`rust/tcl-unit/src/compilation_unit.rs`), called by
   `rust/tcl-explorer/src/lib.rs` and `rust/tcl-lsp-core/src/graphs.rs`.
 - **Key APIs**: `build_memory_ssa`, `compute_aliases`, `has_wildcard_aliasing`,
   `is_clobber`, `statement_has_wildcard_aliasing`, and `MemorySsaFunction`.

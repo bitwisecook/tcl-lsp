@@ -15,9 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::analyser::ResolvedAnalysisInput;
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::*;
+use tcl_model::input::ResolvedAnalysisInput;
 
 fn logical_source(source: &str) -> (SourceCommandBindings, ResolvedAnalysisInput) {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
@@ -32,7 +32,7 @@ fn logical_source(source: &str) -> (SourceCommandBindings, ResolvedAnalysisInput
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         input.lexer_config(),
-        input.borrowed_context_registry().commands(),
+        input.borrowed_context_registry().commands().facts(),
         SourceAnalysisOptions::for_logical_source(&input).unwrap(),
     );
     (bindings, input)
@@ -55,7 +55,7 @@ fn original_logical_unknown_callback_stays_open_without_compiler_admission() {
         0,
         input.lexer_config(),
     );
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         input.lexer_config(),
         segments.last().unwrap(),

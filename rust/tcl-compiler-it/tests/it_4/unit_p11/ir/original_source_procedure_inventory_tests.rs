@@ -16,39 +16,41 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-fn logical_missing_namespace_module() -> tcl_compiler::ir::Module {
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+
+fn logical_missing_namespace_module() -> tcl_binding::command_binding::ir::Module {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let context = tcl_registry::model::ingress::context_for_profile(profile);
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
         config,
     );
-    tcl_compiler::lowering::lower_to_ir_with(
-        tcl_compiler::lowering::Lowerer::with_config(context.commands(), config)
+    tcl_lowering::lowering::lower_to_ir_with(
+        tcl_lowering::lowering::Lowerer::with_config(context.commands().facts(), config)
             .with_resolved_analysis_input(input),
         "proc ::uncreated::p {} {global x; set x VALUE}",
     )
 }
 
-fn allocated_module() -> (tcl_vm::Vm, tcl_compiler::ir::Module) {
+fn allocated_module() -> (tcl_vm::Vm, tcl_binding::command_binding::ir::Module) {
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let registry = context.commands();
     let profile = registry.profile().unwrap();
     let (owner, entry) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(
-        registry,
+    let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(
+        registry.facts(),
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
     );
-    lowerer.set_source_analysis_options(tcl_compiler::command_binding::SourceAnalysisOptions {
+    lowerer.set_source_analysis_options(tcl_binding::command_binding::SourceAnalysisOptions {
         native_entry: Some(&entry),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
         ..Default::default()
     });
-    let module = tcl_compiler::lowering::lower_to_ir_with(
+    let module = tcl_lowering::lowering::lower_to_ir_with(
         lowerer,
         "proc p {} {global x; set x VALUE}; rename p {}; missing_command",
     );
@@ -59,10 +61,15 @@ fn allocated_module() -> (tcl_vm::Vm, tcl_compiler::ir::Module) {
 fn logical_missing_namespace_has_no_allocation_bearing_declaration() {
     crate::install_surfaces();
     let module = logical_missing_namespace_module();
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
     assert!(module.procedures.is_empty());
     assert!(module.original_declaration_body_units.is_empty());
-    assert!(!module.original_logical_declaration_body_units.is_empty());
+    assert!(
+        !module
+            .facts
+            .original_logical_declaration_body_units
+            .is_empty()
+    );
     assert!(module.body_units.values().all(|procedure| {
         procedure.publication.is_none() && procedure.body.executed_source.is_none()
     }));
@@ -72,7 +79,7 @@ fn logical_missing_namespace_has_no_allocation_bearing_declaration() {
 fn original_declaration_summary_inventory_requires_issued_body_and_allocation() {
     crate::install_surfaces();
     let (_owner, module) = allocated_module();
-    assert!(module.source_entry.native_entry.is_some());
+    assert!(module.source_entry().native_entry.is_some());
     let (id, allocation) = module
         .original_declaration_body_units
         .iter()
@@ -105,7 +112,7 @@ fn original_declaration_summary_inventory_requires_issued_body_and_allocation() 
             .any(|(body, _)| *body == id)
     );
     let mut other_issuer = module;
-    other_issuer.procedure_ids = tcl_compiler::ir::ProcedureIdIssuer::default();
+    other_issuer.procedure_ids = tcl_binding::command_binding::ir::ProcedureIdIssuer::default();
     assert!(
         !other_issuer
             .original_source_procedure_bodies()

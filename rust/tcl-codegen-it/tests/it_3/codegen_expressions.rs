@@ -17,11 +17,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
-use tcl_compiler::expr_ast::{BinOp, ExprNode};
+use tcl_expr::ast::{BinOp, ExprNode};
 
 use tcl_registry::CommandRegistry;
 
-use tcl_compiler::expr_ast::UnaryOp;
+use tcl_expr::ast::UnaryOp;
 
 /// Helper: collect opcodes from a context's instruction stream.
 fn opcodes(ctx: &CodegenCtx) -> Vec<Op> {
@@ -64,7 +64,7 @@ fn ctx_for<'r>(
     registry: &'r CommandRegistry,
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> CodegenCtx<'r> {
-    let mut ctx = CodegenCtx::new(true, &["x", "y"], registry);
+    let mut ctx = CodegenCtx::new(true, &["x", "y"], registry.facts());
     ctx.dialect = Some(dialect);
     ctx
 }
@@ -86,7 +86,7 @@ fn assert_refused(ctx: &CodegenCtx, rendered: &str) {
 fn emit_literal() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let node = ExprNode::Literal {
         text: "42".into(),
         start: 0,
@@ -104,7 +104,7 @@ fn emit_literal() {
 fn emit_literal_invalid_prefix() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let node = ExprNode::Literal {
         text: "0o289".into(),
         start: 0,
@@ -120,7 +120,7 @@ fn emit_literal_invalid_prefix() {
 fn emit_literal_valid_hex() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let node = ExprNode::Literal {
         text: "0xFF".into(),
         start: 0,
@@ -160,7 +160,7 @@ fn a_valid_numeral_is_pushed_as_its_spelling_not_its_value() {
         ("NaN", "NaN"),
         ("99999999999999999999999", "99999999999999999999999"),
     ] {
-        let mut ctx = CodegenCtx::new(false, &[], &registry);
+        let mut ctx = CodegenCtx::new(false, &[], registry.facts());
         assert!(!ctx.emit_expr(&lit(text)), "{text}: reported canonical");
         assert_eq!(opcodes(&ctx), vec![Op::PUSH1], "{text}: opcodes");
         assert_eq!(ctx.literals.entries()[0], want, "{text}: literal pool");
@@ -182,7 +182,7 @@ fn a_non_numeral_literal_is_pushed_verbatim_not_diagnosed() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     for text in ["a", "zz", "default", "some pattern", "", "x1"] {
-        let mut ctx = CodegenCtx::new(false, &[], &registry);
+        let mut ctx = CodegenCtx::new(false, &[], registry.facts());
         let numeric = ctx.emit_expr(&lit(text));
         assert_eq!(opcodes(&ctx), vec![Op::PUSH1], "{text:?}: opcodes");
         assert!(!numeric, "{text:?}: must not claim numeric");
@@ -190,7 +190,7 @@ fn a_non_numeral_literal_is_pushed_verbatim_not_diagnosed() {
     }
     // Sign-led words are words too, not numerals.
     for text in ["-foo", "+bar"] {
-        let mut ctx = CodegenCtx::new(false, &[], &registry);
+        let mut ctx = CodegenCtx::new(false, &[], registry.facts());
         ctx.emit_expr(&lit(text));
         assert_eq!(opcodes(&ctx), vec![Op::PUSH1], "{text:?}");
     }
@@ -221,7 +221,7 @@ fn numeral_validity_follows_the_target_release() {
         ("0755", NumberSyntax::Tcl85, true),
         ("0755", NumberSyntax::Tcl90, true),
     ] {
-        let mut ctx = CodegenCtx::new(false, &[], &registry);
+        let mut ctx = CodegenCtx::new(false, &[], registry.facts());
         ctx.numbers = numbers;
         let numeric = ctx.emit_expr(&lit(text));
         let want = if valid {
@@ -240,7 +240,7 @@ fn numeral_validity_follows_the_target_release() {
 fn emit_string_quoted() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let node = ExprNode::String {
         text: "\"hello\"".into(),
         start: 0,
@@ -257,7 +257,7 @@ fn emit_string_quoted() {
 fn emit_string_braced() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let node = ExprNode::String {
         text: "{world}".into(),
         start: 0,
@@ -272,7 +272,7 @@ fn emit_string_braced() {
 fn emit_string_backslash_escape() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let node = ExprNode::String {
         text: "\"a\\nb\"".into(),
         start: 0,
@@ -288,7 +288,7 @@ fn emit_string_backslash_escape() {
 fn emit_var_scalar() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["x"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     let node = ExprNode::Var {
         text: "$x".into(),
         name: "x".into(),
@@ -304,7 +304,7 @@ fn emit_var_scalar() {
 fn emit_var_array() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &[], &registry);
+    let mut ctx = CodegenCtx::new(true, &[], registry.facts());
     let node = ExprNode::Var {
         text: "$arr(key)".into(),
         name: "arr".into(),
@@ -325,7 +325,7 @@ fn emit_binary_add() {
     // A non-constant operand keeps the ADD opcode (constant folding of an
     // all-literal `1+2` is covered by `emit_binary_const_folds`).
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["x"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     let node = ExprNode::Binary {
         op: BinOp::Add,
         left: Box::new(var("x")),
@@ -361,7 +361,7 @@ fn emit_irules_op_not_folded() {
     // iRules operators have no C-Tcl fold and must keep their opcode even
     // with constant operands.
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let node = ExprNode::Binary {
         op: BinOp::Contains,
         left: Box::new(lit("ab")),
@@ -375,7 +375,7 @@ fn emit_irules_op_not_folded() {
 fn emit_binary_streq() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let node = ExprNode::Binary {
         op: BinOp::StrEq,
         left: Box::new(ExprNode::Literal {
@@ -398,7 +398,7 @@ fn emit_binary_streq() {
 fn emit_short_circuit_and() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     // A variable operand keeps the short-circuit codegen (a constant
     // `1 && 0` would fold to a single push).
     let node = ExprNode::Binary {
@@ -418,7 +418,7 @@ fn emit_short_circuit_and() {
 fn emit_short_circuit_or() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let node = ExprNode::Binary {
         op: BinOp::Or,
         left: Box::new(var("a")),
@@ -433,7 +433,7 @@ fn emit_short_circuit_or() {
 fn emit_binary_in() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let node = ExprNode::Binary {
         op: BinOp::In,
         left: Box::new(ExprNode::Literal {
@@ -458,7 +458,7 @@ fn emit_binary_in() {
 fn emit_unary_neg() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let node = ExprNode::Unary {
         op: UnaryOp::Neg,
         operand: Box::new(var("x")),
@@ -490,7 +490,7 @@ fn emit_unary_const_folds() {
 fn emit_unary_not() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let node = ExprNode::Unary {
         op: UnaryOp::Not,
         operand: Box::new(var("x")),
@@ -504,7 +504,7 @@ fn emit_unary_not() {
 fn emit_unary_bitnot() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let node = ExprNode::Unary {
         op: UnaryOp::BitNot,
         operand: Box::new(var("x")),
@@ -520,7 +520,7 @@ fn emit_unary_bitnot() {
 fn emit_ternary() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["x"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     let node = ExprNode::Ternary {
         condition: Box::new(ExprNode::Var {
             text: "$x".into(),
@@ -554,7 +554,7 @@ fn emit_ternary() {
 fn emit_raw_var_ref() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["x"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     let node = ExprNode::Raw {
         text: "${x}".into(),
     };
@@ -571,7 +571,7 @@ fn emit_raw_var_ref() {
 fn emit_raw_dollar_equals_is_not_a_var_ref() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let node = ExprNode::Raw {
         text: "$={a(1)}".into(),
     };
@@ -584,7 +584,7 @@ fn emit_raw_dollar_equals_is_not_a_var_ref() {
 fn emit_raw_unknown() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let node = ExprNode::Raw {
         text: "some complex thing".into(),
     };
@@ -600,7 +600,7 @@ fn emit_raw_unknown() {
 fn emit_call_sin() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let node = ExprNode::Call {
         function: "sin".into(),
         args: vec![ExprNode::Literal {
@@ -632,7 +632,7 @@ fn emit_call_sin() {
 fn emit_call_max_two_args() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let node = ExprNode::Call {
         function: "max".into(),
         args: vec![
@@ -666,7 +666,7 @@ fn emit_call_max_two_args() {
 fn emit_command_pushes_the_word_without_re_evaluating_it() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let node = ExprNode::Command {
         text: "[info exists x]".into(),
         start: 0,
@@ -683,7 +683,7 @@ fn emit_command_pushes_the_word_without_re_evaluating_it() {
 fn emit_irules_contains() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let node = ExprNode::Binary {
         op: BinOp::Contains,
         left: Box::new(ExprNode::Literal {
@@ -706,7 +706,7 @@ fn emit_irules_contains() {
 fn emit_irules_word_not() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let node = ExprNode::Unary {
         op: UnaryOp::WordNot,
         operand: Box::new(ExprNode::Literal {
@@ -727,7 +727,7 @@ fn emit_nested_binary() {
     crate::install_surfaces();
     // (1 + 2) * 3
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(false, &[], &registry);
+    let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     // `(x + 2) * 3` — the var defeats whole-expression folding, so the
     // ADD and MULT opcodes are emitted (the constant `(1+2)*3` fold is
     // covered by `emit_nested_const_folds`).
@@ -761,7 +761,7 @@ fn emit_nested_binary() {
 fn deeply_nested_expr_emission_survives() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["x"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     let mut node = lit("0");
     for _ in 0..3000 {
         node = ExprNode::Ternary {
@@ -782,7 +782,7 @@ fn deeply_nested_expr_emission_survives() {
 fn moderate_depth_expr_emission_unchanged() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let mut ctx = CodegenCtx::new(true, &["x"], &registry);
+    let mut ctx = CodegenCtx::new(true, &["x"], registry.facts());
     let mut node = var("x");
     for _ in 0..100 {
         node = ExprNode::Unary {
@@ -839,7 +839,7 @@ fn constant_pooling_requires_the_selected_native_compiler_recipe() {
             assert_eq!(ctx.literals.entries()[0], "4", "{dialect}");
         }
     }
-    let mut unknown = CodegenCtx::new(false, &[], &registry);
+    let mut unknown = CodegenCtx::new(false, &[], registry.facts());
     unknown.emit_expr(&node);
     assert!(opcodes(&unknown).contains(&Op::ADD));
 }
@@ -908,7 +908,7 @@ fn expr_operators_are_specialised_only_from_their_release_floor() {
 
     // FP guard: a dialect-less compile keeps the permissive surface, so
     // every Tcl operator still compiles inline.
-    let mut plain = CodegenCtx::new(true, &["x", "y"], &registry);
+    let mut plain = CodegenCtx::new(true, &["x", "y"], registry.facts());
     plain.emit_expr(&binary(BinOp::Pow));
     assert_eq!(
         opcodes(&plain),
@@ -981,7 +981,7 @@ fn irules_word_operators_need_the_irules_dialect() {
     // FP guard: a compile that named no dialect abstains rather than
     // answering from the permissive `tcl` profile, whose `ALL_TCL` mask
     // would reject the iRules bit it never had an opinion about.
-    let mut unnamed = CodegenCtx::new(true, &["x", "y"], &registry);
+    let mut unnamed = CodegenCtx::new(true, &["x", "y"], registry.facts());
     unnamed.emit_expr(&contains);
     assert!(opcodes(&unnamed).contains(&Op::IRULE_CONTAINS));
 }

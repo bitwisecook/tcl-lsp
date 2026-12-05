@@ -16,20 +16,19 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/param_traits/tests/script_parameters.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/param_traits/tests/script_parameters.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::HashMap;
-use tcl_compiler::analyser::param_traits::TraitScanEnv;
-use tcl_compiler::analyser::param_traits::infer_param_traits;
-use tcl_compiler::analyser::param_traits::infer_param_traits_deep;
-use tcl_compiler::analyser::param_traits::merge_traits;
-use tcl_compiler::analyser::param_traits::take_script_parameters;
-use tcl_compiler::analyser::types::*;
-use tcl_compiler::analyser::types::{
-    ScriptParameterFrame as Frame, ScriptParameterTiming as Timing,
-};
+use tcl_diagnostics::analyser::param_traits::TraitScanEnv;
+use tcl_diagnostics::analyser::param_traits::infer_param_traits;
+use tcl_diagnostics::analyser::param_traits::infer_param_traits_deep;
+use tcl_diagnostics::analyser::param_traits::merge_traits;
+use tcl_diagnostics::analyser::param_traits::take_script_parameters;
 use tcl_lexer::LexerConfig;
+use tcl_model::procedure::ScriptParameterFrame as Frame;
+use tcl_model::procedure::ScriptParameterTiming as Timing;
+use tcl_model::procedure::*;
 use tcl_registry::model::DocumentCommandSurface;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 
@@ -39,10 +38,10 @@ fn contract(params: &[&str], body: &str, deep: bool) -> HashMap<String, ScriptPa
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let formals = tcl_syntax::list::join_list(params);
     let source = tcl_syntax::list::join_list(["proc", "__trait_probe", &formals, body]);
-    let identities = tcl_compiler::realm::document_realm_bindings(
+    let identities = tcl_binding::realm::document_realm_bindings(
         &source,
         registry.profile().expect("profiled generation"),
-        registry,
+        registry.facts(),
     );
     let command = segment_commands_with_offset_and_config(&source, 0, LexerConfig::default())
         .pop()
@@ -51,7 +50,7 @@ fn contract(params: &[&str], body: &str, deep: bool) -> HashMap<String, ScriptPa
         .executed_script_for_word(command.argv.last().unwrap().span)
         .unwrap();
     let env = TraitScanEnv {
-        surface: DocumentCommandSurface::new(registry, None),
+        surface: DocumentCommandSurface::new(registry.facts(), None),
         config: LexerConfig::default(),
         identities: &identities,
         executed_source: Some(script),

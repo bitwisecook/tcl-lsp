@@ -19,7 +19,7 @@
 //! `defs_of`: assignments, calls, dynamic targets and the barrier forms the registry describes.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
 /// Loop-header barriers resolve via the registry's `loop_list_header`
 /// flag — the ensemble-rewritten spellings work, and a user proc that
@@ -39,18 +39,18 @@ fn defs_of_barrier_loop_header_via_registry() {
     };
     for cmd in ["::tcl::dict::for", "dict::for", "::tcl::dict::map"] {
         assert_eq!(
-            defs_of_with_registry(&barrier(cmd), Some(&reg)),
+            defs_of_with_registry(&barrier(cmd), Some(reg.facts())),
             vec!["k", "v"],
             "{cmd} is a registry loop-list-header subcommand"
         );
     }
     assert_eq!(
-        defs_of_with_registry(&barrier("::tcl::array::for"), Some(&reg)),
+        defs_of_with_registry(&barrier("::tcl::array::for"), Some(reg.facts())),
         vec!["k", "v"],
         "array for shares the loop-list-header shape"
     );
     assert!(
-        !defs_of_with_registry(&barrier("my::for"), Some(&reg))
+        !defs_of_with_registry(&barrier("my::for"), Some(reg.facts()))
             .iter()
             .any(|d| d == "k" || d == "v"),
         "a user proc ending in ::for must not be misread as a loop header"
@@ -73,12 +73,12 @@ fn defs_of_barrier_loop_header_uses_tcl_list_grammar() {
     assert_eq!(
         defs_of_with_registry(
             &barrier(r#"{one name} "two name" three\ name plain"#),
-            Some(&reg),
+            Some(reg.facts()),
         ),
         vec!["one name", "two name", "three name", "plain"],
     );
     assert_eq!(
-        defs_of_with_registry(&barrier("{unterminated"), Some(&reg)).len(),
+        defs_of_with_registry(&barrier("{unterminated"), Some(reg.facts())).len(),
         0,
         "a malformed var-list fails before defining loop variables"
     );
@@ -98,7 +98,7 @@ fn defs_of_barrier_trace_via_registry() {
         args: vec!["add".into(), "variable".into(), "$x".into()],
         tokens: None,
     };
-    assert_eq!(defs_of_with_registry(&stmt, Some(&reg)), vec!["x"]);
+    assert_eq!(defs_of_with_registry(&stmt, Some(reg.facts())), vec!["x"]);
 }
 
 /// `trace add execution` does NOT define a variable — the
@@ -116,7 +116,7 @@ fn defs_of_barrier_trace_add_execution_no_def() {
         tokens: None,
     };
     assert_eq!(
-        defs_of_with_registry(&stmt, Some(&reg)),
+        defs_of_with_registry(&stmt, Some(reg.facts())),
         [] as [std::string::String; 0]
     );
 }
@@ -138,7 +138,7 @@ fn defs_of_barrier_global_vararg_no_partial_defs() {
         tokens: None,
     };
     assert_eq!(
-        defs_of_with_registry(&stmt, Some(&reg)),
+        defs_of_with_registry(&stmt, Some(reg.facts())),
         [] as [std::string::String; 0]
     );
 }
@@ -158,7 +158,7 @@ fn defs_of_barrier_variable_vararg_no_partial_defs() {
         tokens: None,
     };
     assert_eq!(
-        defs_of_with_registry(&stmt, Some(&reg)),
+        defs_of_with_registry(&stmt, Some(reg.facts())),
         [] as [std::string::String; 0]
     );
 }
@@ -196,9 +196,9 @@ fn structural_body_indices_tcltest_via_registry() {
         vec![3, 5],
         "package assistance advertises roles without proving a loaded handler"
     );
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "tcltest::test n d -body {set package_only 1}",
-        &unprovided,
+        unprovided.facts(),
         false,
     );
     assert!(

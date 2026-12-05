@@ -39,7 +39,7 @@ fn a_bpf_expression_never_takes_the_tcl_answer() {
         ..CommandSpec::DEFAULT
     });
     let source = "proc p {} {set r [bpfexpr {-7 / 2}]; set t [expr {-7 / 2}]; return $r$t}\n";
-    let unit = CompilationUnit::build_for_dialect(source, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, "tcl9.0");
     assert_eq!(
         value_at(&unit, "::p", "r", 1),
         Some(LatticeValue::Overdefined)

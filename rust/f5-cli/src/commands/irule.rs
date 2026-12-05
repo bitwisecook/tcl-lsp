@@ -23,7 +23,7 @@
 //!
 //! - `event-order` — firing-order event metadata from [`tcl_registry::events`].
 //! - `extract` — per-rule bodies from the [`tcl_bigip`] model.
-//! - `format` / `minify` — the [`tcl_lsp_core`] formatter / minifier engines,
+//! - `format` / `minify` — the [`tcl_ide_format`] engines,
 //!   driven with the `f5-irules` dialect.
 //! - `event-info` — event metadata + the `validCommands` cross-product over
 //!   the reconciled command registry, `CommandRegistry::event_info`.
@@ -44,10 +44,11 @@ use std::path::{Path, PathBuf};
 use tcl_bigip::model::ModelObject;
 use tcl_bigip::parser::{BigipConfig, Placed, parse_bigip_conf};
 use tcl_bigip_io::paths::read_path;
+use tcl_cli_support::minify::minify_with_profile;
 use tcl_cli_support::registry_for_dialect;
 use tcl_dialect::DialectProfile;
-use tcl_lsp_core::formatting::{FormatterConfig, IndentStyle, formatting_with};
-use tcl_lsp_core::minify::{MinifyOptions, MinifyTier, minify_with_profile};
+use tcl_ide_format::formatting::{FormatterConfig, IndentStyle, formatting_with};
+use tcl_ide_format::minify::{MinifyOptions, MinifyTier};
 
 use crate::cli::{IruleColourArgs, IruleCommand, IruleFormatterArgs, IruleInputArgs};
 
@@ -908,7 +909,7 @@ fn run_irule_trace(event: &str, input: &IruleInputArgs, json: bool) -> Result<u8
         {
             continue;
         }
-        let executable = irules_event_executable_closure(&entry.source, event, registry);
+        let executable = irules_event_executable_closure(&entry.source, event, registry.facts());
         let commands = executable
             .iter()
             .map(|command| command.command.clone())
@@ -923,9 +924,12 @@ fn run_irule_trace(event: &str, input: &IruleInputArgs, json: bool) -> Result<u8
         // The closure is the execution owner for both the command inventory
         // and object references.  No physical-body range check can express a
         // reached helper procedure (or distinguish a dormant one) correctly.
-        for reference in
-            extract_irules_object_references_in_closure(&entry.source, None, registry, &executable)
-        {
+        for reference in extract_irules_object_references_in_closure(
+            &entry.source,
+            None,
+            registry.facts(),
+            &executable,
+        ) {
             let Some(kind) = classify_kind(&reference.kinds) else {
                 continue;
             };
@@ -1171,7 +1175,12 @@ fn run_format(
         .inputs
         .iter()
         .map(|entry| {
-            let edits = formatting_with(&entry.source, &config, &registry);
+            let edits = formatting_with(
+                &entry.source,
+                &config,
+                registry.facts(),
+                tcl_cli_support::environment::analyse_with_input,
+            );
             edits
                 .into_iter()
                 .next()
@@ -1198,7 +1207,7 @@ fn run_minify(
     colour: &IruleColourArgs,
 ) -> Result<u8, u8> {
     let loaded = resolve_irule_inputs(input)?;
-    let profile = tcl_lsp_core::profile_for_dialect(&input.dialect);
+    let profile = tcl_catalogue::profile_for_dialect(&input.dialect);
     let registry = registry_for_dialect(&input.dialect);
 
     let mut minified: Vec<String> = Vec::with_capacity(loaded.inputs.len());
@@ -1214,7 +1223,7 @@ fn run_minify(
         let result = minify_with_profile(
             &entry.source,
             profile,
-            &registry,
+            registry.facts(),
             MinifyOptions {
                 tier,
                 isolated,

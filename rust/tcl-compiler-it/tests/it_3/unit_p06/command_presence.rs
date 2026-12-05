@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/command_presence.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/command_presence.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::*;
 //
 //
 //
@@ -43,19 +43,19 @@ fn fixed_function_advice_requires_the_original_closed_native_table() {
             let bindings = SourceCommandBindings::analyse_with_options(
                 &source,
                 tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-                owner.commands(),
-                tcl_compiler::command_binding::SourceAnalysisOptions {
+                owner.commands().facts(),
+                tcl_binding::command_binding::SourceAnalysisOptions {
                     invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                         profile,
                     )),
                     native_compilation:
-                        tcl_compiler::environment_ingress::authoring_native_compilation(),
+                        tcl_model::environment_ingress::authoring_native_compilation(),
                     unknown_entry,
                     ..Default::default()
                 },
             );
             assert_eq!(
-                bindings.diagnostic_math_function_presence_at(registry, function, site),
+                bindings.diagnostic_math_function_presence_at(registry.facts(), function, site),
                 if unknown_entry {
                     SourceCommandSlotPresence::unavailable()
                 } else {
@@ -78,7 +78,7 @@ fn fixed_function_advice_requires_the_original_closed_native_table() {
     }
 }
 
-fn logical_source_input() -> tcl_compiler::analyser::ResolvedAnalysisInput {
+fn logical_source_input() -> tcl_model::input::ResolvedAnalysisInput {
     let profile = tcl_dialect::DialectProfile::projected_from_point(
         "logical-slot-source-advice",
         &[],
@@ -86,7 +86,7 @@ fn logical_source_input() -> tcl_compiler::analyser::ResolvedAnalysisInput {
         tcl_dialect::model::DialectPoint::canonical(tcl_dialect::model::Release::JIM_0_79),
     )
     .intern();
-    tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry(),
@@ -102,17 +102,17 @@ fn logical_source_slot_advice_requires_authentic_complete_ingress() {
     let input = logical_source_input();
     let context = input.context_registry();
     let dialect = tcl_native_model::InvocationDialect::of_profile(input.unit_profile());
-    let options = tcl_compiler::command_binding::SourceAnalysisOptions {
+    let options = tcl_binding::command_binding::SourceAnalysisOptions {
         logical_source_input: Some(&input),
         invocation_dialect: Some(dialect),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let source = "missing";
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         input.lexer_config(),
-        context.commands(),
+        context.commands().facts(),
         options,
     );
     let genuine = bindings.invocation_at_source("", 0);
@@ -122,11 +122,11 @@ fn logical_source_slot_advice_requires_authentic_complete_ingress() {
         SourceCommandSlotPresence::absent()
     );
     for options in [
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             logical_source_input: None,
             ..options
         },
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        tcl_binding::command_binding::SourceAnalysisOptions {
             execution_name_policy: Some(tcl_syntax::naming::ExecutionNamePolicy::NativeRecipe(
                 tcl_syntax::naming::NamePolicyProtocol::authored_tcl(tcl_dialect::TclVersion::V8_6),
             )),
@@ -136,7 +136,7 @@ fn logical_source_slot_advice_requires_authentic_complete_ingress() {
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             input.lexer_config(),
-            context.commands(),
+            context.commands().facts(),
             options,
         );
         assert!(
@@ -148,8 +148,12 @@ fn logical_source_slot_advice_requires_authentic_complete_ingress() {
     }
     let mut foreign = input.lexer_config();
     foreign.strict_quoting = !foreign.strict_quoting;
-    let bindings =
-        SourceCommandBindings::analyse_with_options(source, foreign, context.commands(), options);
+    let bindings = SourceCommandBindings::analyse_with_options(
+        source,
+        foreign,
+        context.commands().facts(),
+        options,
+    );
     assert!(
         bindings
             .invocation_at_source("", 0)
@@ -165,20 +169,20 @@ fn logical_source_slot_advice_keeps_unknown_and_hosted_contexts_outside_absence(
     // docs/design/analysis/name-resolution-proofs/original-workspace-diagnostic-refinement.md
     let input = logical_source_input();
     let context = input.context_registry();
-    let options = tcl_compiler::command_binding::SourceAnalysisOptions {
+    let options = tcl_binding::command_binding::SourceAnalysisOptions {
         logical_source_input: Some(&input),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
             input.unit_profile(),
         )),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let source = "missing";
     let unknown = SourceCommandBindings::analyse_with_options(
         source,
         input.lexer_config(),
-        context.commands(),
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        context.commands().facts(),
+        tcl_binding::command_binding::SourceAnalysisOptions {
             unknown_entry: true,
             ..options
         },
@@ -189,21 +193,21 @@ fn logical_source_slot_advice_keeps_unknown_and_hosted_contexts_outside_absence(
             .selected_slot_diagnostic_presence(),
         SourceCommandSlotPresence::unavailable()
     );
-    let hosted = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let hosted = tcl_model::input::ResolvedAnalysisInput::new(
         input.analyser_profile(),
         input.unit_profile(),
         tcl_registry::model::ingress::resolve_environment("f5-irules").default_context_registry(),
         input.lexer_config(),
     );
     let hosted_context = hosted.context_registry();
-    let hosted_options = tcl_compiler::command_binding::SourceAnalysisOptions {
+    let hosted_options = tcl_binding::command_binding::SourceAnalysisOptions {
         logical_source_input: Some(&hosted),
         ..options
     };
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         hosted.lexer_config(),
-        hosted_context.commands(),
+        hosted_context.commands().facts(),
         hosted_options,
     );
     let binding = bindings.invocation_at_source("", 0);
@@ -245,17 +249,16 @@ fn math_slot_advice_uses_the_reached_post_operand_world() {
         let bindings = SourceCommandBindings::analyse_with_options(
             source,
             tcl_lexer::LexerConfig::for_profile(Some(profile)),
-            registry,
-            tcl_compiler::command_binding::SourceAnalysisOptions {
+            registry.facts(),
+            tcl_binding::command_binding::SourceAnalysisOptions {
                 invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-                native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(
-                ),
+                native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
                 ..Default::default()
             },
         );
         let offset = u32::try_from(source.rfind(&format!("{function}(")).unwrap()).unwrap();
         assert_eq!(
-            bindings.diagnostic_math_function_presence_at(registry, function, offset),
+            bindings.diagnostic_math_function_presence_at(registry.facts(), function, offset),
             expected,
             "{source}",
         );
@@ -279,7 +282,7 @@ fn logical_source_slot_advice_uses_the_retained_input_instead_of_site_kind() {
             SourceCommandSlotPresence::unavailable(),
         ),
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new()
+        let analysis = tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(input.clone())
             .analyse(source, input.analyser_profile().name);
         let offset = tcl_source::segment::segment_commands_with_offset_and_config(
@@ -329,7 +332,7 @@ fn logical_source_slot_advice_uses_the_interpreted_head_not_query_labels() {
     // docs/design/analysis/name-resolution-proofs/original-workspace-diagnostic-refinement.md
     let input = logical_source_input();
     let source = "missing 1 2";
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input.clone())
         .analyse(source, input.analyser_profile().name);
     let realm = analysis.retained_command_realm().unwrap();
@@ -352,7 +355,7 @@ fn logical_source_slot_advice_uses_the_interpreted_head_not_query_labels() {
 /// Whether the analyser reports W123 (unresolved command) on the command
 /// head written as `head` in `source` under `profile`.
 fn w123_at(source: &str, profile: &str, head: &str) -> bool {
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .analyse(source, profile)
         .diagnostics
         .iter()
@@ -496,7 +499,7 @@ fn native_empty_and_trailing_tail_slots_use_the_common_lookup_owner() {
             ),
             ("proc tail: {} {return yes}; tail:", "tail:"),
         ] {
-            let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
+            let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
             assert!(
                 analysis
                     .diagnostics

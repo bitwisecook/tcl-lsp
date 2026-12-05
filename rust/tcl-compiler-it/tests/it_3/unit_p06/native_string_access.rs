@@ -15,8 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::*;
 
 fn analyse(source: &str, engine: &str) -> SourceCommandBindings {
     let profile = tcl_dialect::DialectProfile::find(engine).unwrap();
@@ -24,7 +24,7 @@ fn analyse(source: &str, engine: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
             native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
@@ -70,11 +70,11 @@ fn same_actual_source_template_and_append_close_only_string_effects() {
             u32::try_from(source.rfind("string length").unwrap()).unwrap(),
         );
         let context = &point.variable_context;
-        let place = tcl_compiler::var_resolve::resolve_literal_access(
+        let place = tcl_binding::var_resolve::resolve_literal_access(
             "greeting",
             context,
             false,
-            registry,
+            registry.facts(),
             tcl_registry::TraceOperation::Read,
         );
         assert_eq!(
@@ -83,7 +83,7 @@ fn same_actual_source_template_and_append_close_only_string_effects() {
         );
         assert!(
             context
-                .contents_native_numeric_category_at(&place, registry)
+                .contents_native_numeric_category_at(&place, registry.facts())
                 .is_none()
         );
     }
@@ -106,15 +106,15 @@ fn unknown_component_and_observers_cannot_launder_a_string_result_receipt() {
             u32::try_from(source.rfind("string length").unwrap()).unwrap(),
         );
         let context = &point.variable_context;
-        let place = tcl_compiler::var_resolve::resolve_literal_access(
+        let place = tcl_binding::var_resolve::resolve_literal_access(
             "greeting",
             context,
             false,
-            registry,
+            registry.facts(),
             tcl_registry::TraceOperation::Read,
         );
         assert!(
-            !context.contents_native_string_access_closed_at(&place, registry),
+            !context.contents_native_string_access_closed_at(&place, registry.facts()),
             "{source}"
         );
     }

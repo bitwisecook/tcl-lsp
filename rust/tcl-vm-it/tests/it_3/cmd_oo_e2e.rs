@@ -27,7 +27,7 @@ use std::cell::RefCell;
 use std::io::Write;
 use std::rc::Rc;
 
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_vm::CompileService;
 
 #[derive(Clone)]
@@ -1064,6 +1064,30 @@ fn export_default_is_lowercase_initial() {
     assert_eq!(
         msg,
         "unknown method \"zzz\": must be alpha, beta or destroy"
+    );
+}
+
+#[test]
+fn unknown_method_receives_the_missing_name_and_its_arguments() {
+    // tclsh 8.6.18 / 9.1.0: unknown:-sync:get k (retcl's `$r -sync get k`).
+    assert_eq!(
+        result(
+            "oo::class create C { method unknown {m args} { return \"unknown:$m:$args\" } }; \
+             set o [C new]; $o -sync get k"
+        ),
+        "unknown:-sync:get k"
+    );
+}
+
+#[test]
+fn my_unknown_without_a_handler_reports_its_first_argument() {
+    // tclsh 8.6.18 / 9.1.0.
+    let (ok, msg, _) = run("oo::class create E { method foo {} {} }; E create e; \
+         oo::objdefine e method t {} { my unknown bar }; e t");
+    assert!(!ok);
+    assert_eq!(
+        msg,
+        "unknown method \"bar\": must be <cloned>, destroy, eval, foo, t, unknown, variable or varname"
     );
 }
 

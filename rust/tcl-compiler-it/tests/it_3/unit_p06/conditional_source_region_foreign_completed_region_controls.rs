@@ -15,11 +15,11 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_compiler::command_binding::*;
-use tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceLoad;
-use tcl_compiler::registry_invocation::source_structure::original_project_source_load_at;
+use tcl_binding::command_binding::*;
+use tcl_binding::registry_invocation::source_structure::OriginalProjectSourceLoad;
+use tcl_binding::registry_invocation::source_structure::original_project_source_load_at;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 
 fn completed_tail(
     source: &str,

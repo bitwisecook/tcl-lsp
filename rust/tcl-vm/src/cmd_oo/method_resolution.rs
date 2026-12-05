@@ -192,7 +192,7 @@ impl OoState {
 
     /// Whether `step` holds a non-private record or an export override for
     /// `name`; C's `unexport` and `export` create such a record.
-    fn step_declares_visibility(&self, step: &Step, name: &str) -> bool {
+    pub(super) fn step_declares_visibility(&self, step: &Step, name: &str) -> bool {
         let (methods, exported, unexported) = if step.is_object {
             let Some(object) = self.objects.get(&step.provider) else {
                 return false;
@@ -434,7 +434,14 @@ pub(super) fn unknown_method(
         .iter()
         .map(|name| method_report_bytes(vm, name))
         .collect();
+    if !external {
+        // `my` also reaches `oo::object`'s unexported built-ins.
+        names.extend(
+            ["<cloned>", "eval", "unknown", "variable", "varname"].map(|n| n.as_bytes().to_vec()),
+        );
+    }
     names.sort();
+    names.dedup();
     let mut message = b"unknown method \"".to_vec();
     message.extend_from_slice(&method_report_bytes(vm, method));
     message.extend_from_slice(b"\": must be ");

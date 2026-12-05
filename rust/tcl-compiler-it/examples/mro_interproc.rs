@@ -41,15 +41,16 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use tcl_compiler::analyser::class_lattice::{
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::declarations::ClassDef;
+use tcl_diagnostics::analyser::class_lattice::{
     AblationConfig, ClassValue, DispatchVerdict, NsContext, TopReason, analyse_dispatch,
     class_values,
 };
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::{AnalysisResult, ClassDef};
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::ir::Statement;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Lossless-enough `usize`→`f64` for percentage reporting (counts fit u32).
 fn as_f64(n: usize) -> f64 {
@@ -91,7 +92,7 @@ struct FileUnit {
     ns: NsContext,
     result: AnalysisResult,
     src: String,
-    sites: Vec<tcl_compiler::analyser::state::VarCommandSite>,
+    sites: Vec<tcl_diagnostics::analyser::state::VarCommandSite>,
     values: HashMap<String, ClassValue>,
     scopes: Vec<Scope>,
 }
@@ -186,8 +187,8 @@ fn analyse_file(
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         let mut a = Analyser::new();
         let result = a.analyse(&src, "tcl8.6");
-        let cu = CompilationUnit::build_for(&src, reg, false).with_interprocedural(
-            reg,
+        let cu = CompilationUnit::build_for(&src, reg.facts(), false).with_interprocedural(
+            reg.facts(),
             Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
         );
         let ns = NsContext::from_result(&result);

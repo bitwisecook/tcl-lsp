@@ -19,12 +19,12 @@
 //! Source-may definitions and clobber receipts: source identity, changed maps and versions reaching post-join observers.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
 fn assert_source_may_identity(
-    function: &tcl_compiler::compilation_unit::FunctionUnit,
+    function: &tcl_unit::compilation_unit::FunctionUnit,
     symbol: Symbol,
-    variable: &tcl_compiler::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
+    variable: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
 ) {
     assert!(function.ssa.cell_key(symbol).is_none());
     assert_eq!(
@@ -35,7 +35,7 @@ fn assert_source_may_identity(
     );
 }
 
-fn source_may_cfg_has_cycle(function: &tcl_compiler::compilation_unit::FunctionUnit) -> bool {
+fn source_may_cfg_has_cycle(function: &tcl_unit::compilation_unit::FunctionUnit) -> bool {
     let mut cyclic = false;
     for &start in function.cfg.blocks.keys() {
         let mut pending = function.cfg.block_successors(start);
@@ -89,7 +89,7 @@ fn original_source_may_definitions_keep_source_identity_separate_from_locations(
                     assert!(statement.may_defs.contains(&symbol));
                     assert_eq!(
                         function.sccp.values.get(&(symbol, version)),
-                        Some(&tcl_compiler::analyses::LatticeValue::Overdefined)
+                        Some(&tcl_values::lattice::LatticeValue::Overdefined)
                     );
                     assert_eq!(
                         function.sccp.existence.get(&(symbol, version)),
@@ -119,7 +119,7 @@ fn original_source_may_definitions_keep_source_identity_separate_from_locations(
 }
 
 fn assert_source_may_stale_graphs(
-    function: &tcl_compiler::compilation_unit::FunctionUnit,
+    function: &tcl_unit::compilation_unit::FunctionUnit,
     symbol: Symbol,
     phis: &HashMap<Version, (BlockId, &Phi)>,
 ) {
@@ -216,7 +216,7 @@ fn assert_original_source_may_joins(source: &str, minimum_calls: usize, has_loop
                             .uses_of(symbol, version)
                             .iter()
                             .any(|use_site| {
-                                use_site.kind == tcl_compiler::def_use::UseKind::PhiIncoming
+                                use_site.kind == tcl_lowering::def_use::UseKind::PhiIncoming
                                     && use_site.phi_version == phi.version
                                     && use_site.class == UseClass::Quoted
                             })
@@ -263,7 +263,7 @@ fn assert_original_source_may_joins(source: &str, minimum_calls: usize, has_loop
                     .uses_of(symbol, exit)
                     .iter()
                     .any(|use_site| {
-                        use_site.kind == tcl_compiler::def_use::UseKind::Terminator
+                        use_site.kind == tcl_lowering::def_use::UseKind::Terminator
                             && use_site.block == body.name
                             && use_site.class == UseClass::Quoted
                     })

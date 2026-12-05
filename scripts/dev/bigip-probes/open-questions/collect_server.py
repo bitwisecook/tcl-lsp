@@ -16,6 +16,7 @@ COL_SIZES / COL_PATTERNS / COL_ONCE_ONLY select subsets as in collect.py.
 """
 
 import json
+import logging
 import os
 import socket
 import ssl
@@ -119,12 +120,12 @@ def backend(mode, port, cert=None, key=None):
                     c.sendall(data(n))
                     time.sleep(gap)
             time.sleep(hold)
-        except Exception:
-            pass
+        except OSError:
+            logging.getLogger(__name__).debug("Network probe failed", exc_info=True)
         try:
             c.close()
-        except Exception:
-            pass
+        except OSError:
+            logging.getLogger(__name__).debug("Network probe failed", exc_info=True)
 
     while True:
         c, _ = srv.accept()
@@ -194,7 +195,7 @@ def profiles(cmd):
 
 def ssh(cmd, stdin=None):
     return subprocess.run(
-        SSH + [cmd], input=stdin, capture_output=True, text=True
+        SSH + [cmd], check=False, input=stdin, capture_output=True, text=True
     ).stdout
 
 
@@ -219,7 +220,7 @@ def client(cmd, port, pattern):
                 break
             got += b
             arrivals.append(int((time.time() - t0) * 1000))
-    except Exception as e:
+    except OSError as e:
         err = type(e).__name__
     s.close()
     if cmd == "HTTP":
@@ -329,31 +330,33 @@ def run(cmd, ip, bport, out):
 
 
 def report(path):
-    for line in open(path):
-        r = json.loads(line)
-        print(
-            f"\n== {r['cmd']}::collect{size_word(r['size'])} server-side ({'re-arm' if r['rearm'] else 'once'})"
-            + (f"  LOAD: {r['load'][:100]}" if r["load"] else "")
-            + (f"  TCLERR: {r['tcl_errors'][0][:120]}" if r["tcl_errors"] else "")
-        )
-        for t in r["trials"]:
-            evs = [e for e in t["events"] if e.startswith("ev=")]
-            lens = ",".join(
-                e.split("len=")[1] + "@" + e.split("ms=")[1].split("|")[0] for e in evs
-            )
-            closed = next(
-                (
-                    e.replace("closed|ms=", "srvclosed@")
-                    for e in t["events"]
-                    if e.startswith("closed")
-                ),
-                "",
-            )
-            extra = f" body={t['body']} {t['status'][:15]}" if "body" in t else ""
+    with open(path) as _file_stream:
+        for line in _file_stream:
+            r = json.loads(line)
             print(
-                f"  {t['pattern']:20s} events=[{lens}] {closed:24s} client_got={t['received']}{extra} "
-                f"last@{t['last_ms']} err={t['err'] or '-'}"
+                f"\n== {r['cmd']}::collect{size_word(r['size'])} server-side ({'re-arm' if r['rearm'] else 'once'})"
+                + (f"  LOAD: {r['load'][:100]}" if r["load"] else "")
+                + (f"  TCLERR: {r['tcl_errors'][0][:120]}" if r["tcl_errors"] else "")
             )
+            for t in r["trials"]:
+                evs = [e for e in t["events"] if e.startswith("ev=")]
+                lens = ",".join(
+                    e.split("len=")[1] + "@" + e.split("ms=")[1].split("|")[0]
+                    for e in evs
+                )
+                closed = next(
+                    (
+                        e.replace("closed|ms=", "srvclosed@")
+                        for e in t["events"]
+                        if e.startswith("closed")
+                    ),
+                    "",
+                )
+                extra = f" body={t['body']} {t['status'][:15]}" if "body" in t else ""
+                print(
+                    f"  {t['pattern']:20s} events=[{lens}] {closed:24s} client_got={t['received']}{extra} "
+                    f"last@{t['last_ms']} err={t['err'] or '-'}"
+                )
 
 
 if __name__ == "__main__":

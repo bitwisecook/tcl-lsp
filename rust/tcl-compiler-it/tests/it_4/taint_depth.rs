@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Depth coverage for `tcl_compiler::taint` — the *breadth* the core
+//! Depth coverage for `tcl_unit::taint` — the *breadth* the core
 //! `taint.rs` (291 tests) leaves thin: the full sink-family matrix
 //! (T100–T106, IRULE3001–3004 / 3101), every taint SOURCE namespace and its
 //! source colour, every COLOUR transform/augmentation, the position-aware sink
@@ -69,9 +69,9 @@
 //! (they are registered globally), so generic T100–T106 source+sink tests use
 //! [`D`]; iRules *sinks* (IRULE3001–3004 / 3101) only classify under [`IR`].
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::taint::{TaintColour, TaintLattice, TaintWarning, find_taint_warnings_for_cu};
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::taint::{TaintColour, TaintLattice, TaintWarning, find_taint_warnings_for_cu};
 
 mod destructive_file_and_flow;
 mod irules_sink_depth;
@@ -102,19 +102,19 @@ const RULE_PREFIX: &str = "when HTTP_REQUEST {\n";
 fn warns(src: &str, dialect: &str) -> Vec<TaintWarning> {
     let src = &rule_source(src, dialect);
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
+    let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let dialect_opt = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    find_taint_warnings_for_cu(&cu, registry, dialect_opt)
+    find_taint_warnings_for_cu(&cu, registry.facts(), dialect_opt)
 }
 
 /// [`warns`] for a unit built with the profile's invocation dialect.
 fn dialect_warns(src: &str, dialect: &str) -> Vec<TaintWarning> {
     let src = &rule_source(src, dialect);
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for_dialect(src, registry, false, dialect);
+    let cu = CompilationUnit::build_for_dialect(src, registry.facts(), false, dialect);
     let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
-    find_taint_warnings_for_cu(&cu, registry, Some(profile))
+    find_taint_warnings_for_cu(&cu, registry.facts(), Some(profile))
 }
 
 /// [`dialect_warns`] where an undefined `$fd` gets a defined channel first.
@@ -485,7 +485,7 @@ mod t100_sink_family {
         // the RHS of an assignment, not a bare Call. The AssignValue branch of
         // `emit_statement_warnings` must still classify it.
         let ws = of_code("set x [read $fd]\nset out [eval $x]", D, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert_eq!(ws[0].sink_command, "eval");
     }
 
@@ -495,7 +495,7 @@ mod t100_sink_family {
         // tclsh: `subst {val=$x}` evaluates `$x` (and `[cmd]`); a tainted operand
         // is a code-execution vector even when subst's result is captured.
         let ws = of_code("set x [read $fd]\nset out [subst $x]", D, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert_eq!(ws[0].sink_command, "subst");
     }
 
@@ -553,7 +553,7 @@ mod exec_shell_atom {
         // f5-dialect: IP::client_addr augments to SHELL_ATOM → exec-safe.
         assert_eq!(
             of_code("set a [IP::client_addr]\nexec ping $a", D, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -563,7 +563,7 @@ mod exec_shell_atom {
         // f5-dialect: TCP::client_port → PORT → SHELL_ATOM.
         assert_eq!(
             of_code("set p [TCP::client_port]\nexec nc host $p", D, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -573,7 +573,7 @@ mod exec_shell_atom {
         // f5-dialect: SSL::sni → FQDN → SHELL_ATOM.
         assert_eq!(
             of_code("set h [SSL::sni]\nexec host $h", D, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -674,7 +674,7 @@ mod t102_scan_region {
         let source = "set x [read $fd]\nregexp -nocase -- $x subject";
         assert_eq!(
             channel_of_code(source, D, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
         let control = format!("{source}\nregexp $x subject match");
         assert!(
@@ -690,7 +690,7 @@ mod t102_scan_region {
         // `{*}$x` could expand to a leading `-switch`, so it is in the option
         // scan region → T102.
         let ws = of_code("set x [read $fd]\nregexp {*}$x subject", D, "T102");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -701,7 +701,7 @@ mod t102_scan_region {
         let source = "set s [read $fd]\nregexp {fixed} $s";
         assert_eq!(
             channel_of_code(source, D, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
         let control = format!("{source}\nregexp $s subject match");
         assert!(
@@ -730,7 +730,7 @@ mod t102_scan_region {
         // T102 (the T100 code-exec sink is a separate concern, not asserted here).
         assert_eq!(
             of_code("set x [read $fd]\nexec -- $x", D, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }
@@ -751,7 +751,7 @@ mod t103_regsub_and_quotes {
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         // tclsh: regsub's first positional is the regex pattern; tainted → T103.
         let ws = channel_of_code("set x [read $fd]\nregsub $x subject {}", D, "T103");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert_eq!(ws[0].variable, "x");
         assert!(ws[0].sink_command.contains("regsub"));
     }
@@ -772,7 +772,7 @@ mod t103_regsub_and_quotes {
         // T103 on a tainted replacement when the pattern is literal.
         assert_eq!(
             of_code("set r [read $fd]\nregsub -all {x} subject $r", D, "T103"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -790,7 +790,7 @@ mod t103_regsub_and_quotes {
                 D,
                 "T103",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -803,7 +803,7 @@ mod t103_regsub_and_quotes {
                 D,
                 "T103",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -819,7 +819,7 @@ mod t103_regsub_and_quotes {
                 D,
                 "T103",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -833,7 +833,7 @@ mod t103_regsub_and_quotes {
                 D,
                 "T103",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -847,7 +847,7 @@ mod t103_regsub_and_quotes {
                 D,
                 "T103",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -943,7 +943,7 @@ mod t104_network_sinks {
         // f5-dialect source: an SSL::sni FQDN clears T104.
         assert_eq!(
             of_code("set s [SSL::sni]\nhttp::geturl $s", D, "T104"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -969,7 +969,7 @@ mod t105_cross_interp {
     fn interp_eval_tainted_script_warns() {
         crate::install_surfaces();
         let ws = of_code("set x [read $fd]\ninterp eval child $x", D, "T105");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert_eq!(ws[0].variable, "x");
         assert_eq!(ws[0].sink_command, "interp eval");
     }
@@ -978,7 +978,7 @@ mod t105_cross_interp {
     fn interp_invokehidden_tainted_warns() {
         crate::install_surfaces();
         let ws = of_code("set x [read $fd]\ninterp invokehidden child $x", D, "T105");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert_eq!(ws[0].sink_command, "interp invokehidden");
     }
 
@@ -994,7 +994,7 @@ mod t105_cross_interp {
                 D,
                 "T105"
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -1021,7 +1021,7 @@ mod t105_cross_interp {
         // → no T105 even with a tainted argument.
         assert_eq!(
             of_code("set x [read $fd]\ninterp share {} $x child", D, "T105"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }
@@ -1047,7 +1047,7 @@ mod t106_double_encode_breadth {
             D,
             "T106",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws[0].message.contains("regex-escaped"));
     }
 
@@ -1058,7 +1058,7 @@ mod t106_double_encode_breadth {
         // colour already present on the input.
         assert_eq!(
             of_code("set x [HTTP::query]\nset a [URI::encode $x]", IR, "T106",),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -1073,7 +1073,7 @@ mod t106_double_encode_breadth {
                 IR,
                 "T106",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }

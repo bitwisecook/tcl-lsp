@@ -16,10 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_analysis_entry.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_analysis_entry.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::command_binding::*;
 
 #[test]
 fn original_source_config_survives_independent_handler_policy_without_native_entry() {
@@ -54,8 +55,11 @@ fn original_source_config_survives_independent_handler_policy_without_native_ent
             };
             assert_eq!(options.native_lexer_config(config), config);
             let bindings =
-                tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
-                    source, config, registry, options,
+                tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
+                    source,
+                    config,
+                    registry.facts(),
+                    options,
                 );
             assert!(
                 bindings.matches_original_source_image(
@@ -73,13 +77,14 @@ fn original_source_config_survives_independent_handler_policy_without_native_ent
                 &tcl_lexer::SourceImage::document(&format!("{source} ")),
                 config,
             ));
-            let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry, config);
+            let mut lowerer =
+                tcl_lowering::lowering::Lowerer::with_config(registry.facts(), config);
             lowerer.set_source_analysis_options(options);
             lowerer.lower(source);
             let module = lowerer.finish_module(source);
             assert_eq!(module.lexer_config, config);
             assert_eq!(module.native_lexer_config(), config);
-            assert!(module.source_entry.native_entry.is_none());
+            assert!(module.source_entry().native_entry.is_none());
             assert_eq!(options.logical_invocation_dialect(), policy);
         }
         assert_eq!(native_entry_config(config, None), config,);
@@ -145,11 +150,11 @@ fn original_source_config_and_retained_native_grammar_keep_separate_issuers() {
     assert!(unknown.logical_invocation_dialect().is_none());
     assert_eq!(native_entry_config(config, Some(&unavailable),), config,);
     let source = "set witness 1";
-    let mut lowerer = tcl_compiler::lowering::Lowerer::with_config(registry, config);
+    let mut lowerer = tcl_lowering::lowering::Lowerer::with_config(registry.facts(), config);
     lowerer.set_source_analysis_options(options);
     lowerer.lower(source);
     let module = lowerer.finish_module(source);
     assert_eq!(module.lexer_config, selected);
     assert_eq!(module.native_lexer_config(), selected);
-    assert_eq!(module.source_entry.native_entry.as_deref(), Some(&entry));
+    assert_eq!(module.source_entry().native_entry.as_deref(), Some(&entry));
 }

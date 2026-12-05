@@ -176,7 +176,7 @@ fn compile_service_emits_original_mutable_named_invocation_without_static_tag() 
         select_fixture_native_point(&mut snapshot, version);
         snapshot.profile = profile.cache_key();
         snapshot.invocation_policy = Some(profile.cache_key());
-        let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
+        let service = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile);
         let compiled = service
             .compile_script_with_entry(
                 tcl_runtime_api::ScriptCompileTarget {

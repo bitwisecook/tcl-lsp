@@ -135,7 +135,7 @@ pub fn spec() -> CommandSpec {
         // must not rewrite this head to a `$var` alias. `NOT_PROC_FACTORY`:
         // the 3-arg `lset varName index newValue` form is exactly the
         // proc-factory scanner's four-token `HEAD NAME ARGS BODY` shape
-        // (`tcl-compiler/src/signature_scan/handlers.rs::
+        // (`tcl-binding/src/signature_scan/handlers.rs::
         // maybe_record_factory_candidate`) whenever `newValue` is a braced
         // literal, e.g. `lset mylist 0 {hello there}` — without this trait
         // that ordinary call would be misread as a factory-wrapper
@@ -177,7 +177,7 @@ pub fn spec() -> CommandSpec {
                 transparent_from: &[],
             },
         )],
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::list_update::LSET),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::list_update::LSET),
         ..CommandSpec::DEFAULT
     }
 }

@@ -25,8 +25,9 @@ use super::{
 use std::collections::HashMap;
 use tcl_lexer::{ExecutablePart, NativeWord};
 use tcl_native_model::native_compiler_words::{NativeCompiledListRecipe, NativeCompilerWords};
-use tcl_registry::native_instruction_plan::{native_instruction_plan, NativeInstructionPlan};
 use tcl_registry::NativeCompilationSelection;
+use tcl_registry::NativeWordSelection;
+use tcl_registry::{NativeInstructionPlan, NativeInstructionPlanning};
 
 impl Builder<'_> {
     pub(super) fn operation(
@@ -119,44 +120,43 @@ impl Builder<'_> {
             };
             let registry = crate::environment::store_for_profile(self.interp.dialect_profile());
             let replacements = [member.as_bytes().to_vec()];
-            use tcl_registry::native_selected_worker::{
+            use tcl_registry::{
                 OriginalSelectedWorkerCompilation, OriginalSelectedWorkerInvocation,
             };
-            let selected =
-                tcl_registry::native_selected_worker::compile_original_selected_worker_path(
-                    registry,
-                    &worker,
-                    OriginalSelectedWorkerInvocation {
-                        words: &captured,
-                        operand_from: 2,
-                        replacements: &replacements,
-                        dialect,
-                        context: self.context,
-                    },
-                    prerequisite,
-                    |ensemble, configuration, member, shape| {
-                        tcl_native_model::native_ensemble::select_worker_from_original_target(
-                            configuration,
-                            member,
-                            shape,
-                            Some(dialect),
-                            |namespace, member, position| {
-                                let original = self.interp.native_ensemble_original_target(
-                                    ensemble.token,
-                                    member.as_bytes(),
-                                    position,
-                                )?;
-                                self.interp
-                                    .native_compilation_binding_from_original(
-                                        namespace as usize,
-                                        original,
-                                    )
-                                    .ok()
-                                    .flatten()
-                            },
-                        )
-                    },
-                );
+            let selected = tcl_registry::compile_original_selected_worker_path(
+                registry.facts(),
+                &worker,
+                OriginalSelectedWorkerInvocation {
+                    words: &captured,
+                    operand_from: 2,
+                    replacements: &replacements,
+                    dialect,
+                    context: self.context,
+                },
+                prerequisite,
+                |ensemble, configuration, member, shape| {
+                    tcl_native_model::native_ensemble::select_worker_from_original_target(
+                        configuration,
+                        member,
+                        shape,
+                        Some(dialect),
+                        |namespace, member, position| {
+                            let original = self.interp.native_ensemble_original_target(
+                                ensemble.token,
+                                member.as_bytes(),
+                                position,
+                            )?;
+                            self.interp
+                                .native_compilation_binding_from_original(
+                                    namespace as usize,
+                                    original,
+                                )
+                                .ok()
+                                .flatten()
+                        },
+                    )
+                },
+            );
             let prerequisite = selected.prerequisite;
             let worker = selected.worker;
             match selected.compilation {
@@ -276,7 +276,7 @@ impl Builder<'_> {
                 | tcl_registry::NativeCompilationGrammar::Catch
                 | tcl_registry::NativeCompilationGrammar::WhileLoop
         ) {
-            let recipe = tcl_registry::native_control_instructions::native_control_instruction(
+            let recipe = tcl_native_model::native_control_instructions::native_control_instruction(
                 spec.grammar,
                 &captured,
                 arguments_from,
@@ -302,7 +302,7 @@ impl Builder<'_> {
                 });
         }
         if spec.grammar == tcl_registry::NativeCompilationGrammar::Try {
-            let recipe = tcl_registry::native_try_compilation::compile_native_try(
+            let recipe = tcl_native_model::native_try_compilation::compile_native_try(
                 &captured,
                 arguments_from,
                 self.stamp.physical,
@@ -337,15 +337,13 @@ impl Builder<'_> {
             }
         }
         if selection == NativeCompilationSelection::Generic {
-            if let Some(preparations) =
-                tcl_registry::native_instruction_plan::original_dictionary_preparations(
-                    spec,
-                    &captured,
-                    arguments_from,
-                    self.stamp.physical,
-                    self.context,
-                )
-            {
+            if let Some(preparations) = tcl_registry::original_dictionary_preparations(
+                spec,
+                &captured,
+                arguments_from,
+                self.stamp.physical,
+                self.context,
+            ) {
                 let preparations = preparations
                     .map_err(|_| unavailable("native dictionary declined original preparation"))?;
                 self.prepare_control_steps(&captured, &preparations, depth)?;
@@ -361,8 +359,7 @@ impl Builder<'_> {
         }
         let plan = match selected_plan {
             Some((_, plan)) => plan,
-            None => match native_instruction_plan(
-                spec,
+            None => match spec.instruction_plan(
                 selection,
                 &captured,
                 arguments_from,
@@ -412,7 +409,7 @@ impl Builder<'_> {
             NativeInstructionPlan::StringRange(recipe) => {
                 if matches!(
                     recipe.operation,
-                    tcl_registry::native_string_range_compilation::NativeStringRangeOperation::Indices { .. }
+                    tcl_native_model::native_string_range_compilation::NativeStringRangeOperation::Indices { .. }
                 ) {
                     return Ok(None);
                 }
@@ -475,7 +472,7 @@ impl Builder<'_> {
                 return Err((unavailable("native namespace binding preparation entry")).into());
             }
             NativeInstructionPlan::TclOoHelper(recipe) => {
-                use tcl_registry::native_tcloo_compilation::NativeTclOoInstruction as Helper;
+                use tcl_native_model::native_tcloo_compilation::NativeTclOoInstruction as Helper;
                 let operands = match &recipe {
                     Helper::Next { words, .. } => words.as_slice(),
                     Helper::ObjectInfo { operand, .. } => std::slice::from_ref(operand),
@@ -540,7 +537,7 @@ impl Builder<'_> {
                 self.format_string_operation(&captured, recipe, depth)?
             }
             NativeInstructionPlan::Concat(recipe) => {
-                use tcl_registry::native_instruction_plan::{
+                use tcl_native_model::native_instruction_plan::{
                     NativeConcatInstruction, NativeConcatLiteralAllocation,
                 };
                 match recipe {
@@ -648,10 +645,10 @@ impl Builder<'_> {
     fn format_string_operation(
         &mut self,
         captured: &NativeCompilerWords<'_>,
-        recipe: tcl_registry::native_instruction_plan::NativeFormatStringInstruction,
+        recipe: tcl_native_model::native_instruction_plan::NativeFormatStringInstruction,
         depth: u32,
     ) -> Result<Operation, tcl_cmd_core::CmdError> {
-        use tcl_registry::native_instruction_plan::{
+        use tcl_native_model::native_instruction_plan::{
             NativeFormatLiteralAllocation as Allocation, NativeFormatStringPiece as Piece,
         };
         let mut prepared_words = HashMap::new();

@@ -48,7 +48,7 @@ fn datagroup_analysis(
     registry: std::sync::Arc<CommandRegistry>,
 ) -> AnalysisResult {
     let profile = DialectProfile::plain_tcl();
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::new(

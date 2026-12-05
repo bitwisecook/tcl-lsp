@@ -15,11 +15,15 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::side_effects::*;
+use tcl_analysis::side_effects::*;
 use tcl_dialect::model::Family;
 use tcl_dialect::model::SurfaceLayer;
+use tcl_model::side_effects::{
+    CalleeSummary, ConnectionSide, EffectRegion, StorageScope, StorageType,
+};
 use tcl_registry::CommandRegistry;
 use tcl_registry::Traits;
+use tcl_registry::side_effects::SideEffectTarget;
 
 #[test]
 fn http_uri_family_reads_http_state_region() {
@@ -32,7 +36,7 @@ fn http_uri_family_reads_http_state_region() {
     let mut reg = tcl_registry::CommandRegistry::build_default();
     reg.load_surface(SurfaceLayer::Core(Family::F5Irules, ""));
     for cmd in ["HTTP::uri", "HTTP::path", "HTTP::query"] {
-        let ci = classify_side_effects(&reg, cmd, &[], None, None);
+        let ci = classify_side_effects(reg.facts(), cmd, &[], None, None);
         let (reads, writes) = ci.to_effect_regions();
         assert!(
             reads.contains(EffectRegion::HTTP_STATE),
@@ -51,7 +55,7 @@ fn storage_type_default_scalar_for_unknown_command() {
     let registry = CommandRegistry::build_default();
     let args = vec![];
     assert_eq!(
-        storage_type_for_command(&registry, "nonexistentcmd", &args),
+        storage_type_for_command(registry.facts(), "nonexistentcmd", &args),
         StorageType::Scalar
     );
 }
@@ -64,15 +68,15 @@ fn storage_type_registry_backed_list_dict_array() {
     // lappend / dict / array are declared with inferred storage
     // types in the registry and should be mapped through.
     assert_eq!(
-        storage_type_for_command(&registry, "lappend", &args),
+        storage_type_for_command(registry.facts(), "lappend", &args),
         StorageType::List
     );
     assert_eq!(
-        storage_type_for_command(&registry, "dict", &args),
+        storage_type_for_command(registry.facts(), "dict", &args),
         StorageType::Dict
     );
     assert_eq!(
-        storage_type_for_command(&registry, "array", &args),
+        storage_type_for_command(registry.facts(), "array", &args),
         StorageType::Array
     );
 }
@@ -83,20 +87,23 @@ fn storage_type_registry_backed_list_dict_array() {
 fn classify_pure_expr() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let cse = classify_side_effects(&registry, "expr", &["{1 + 2}".into()], None, None);
+    let cse = classify_side_effects(registry.facts(), "expr", &["{1 + 2}".into()], None, None);
     assert!(cse.pure);
     assert!(cse.deterministic);
-    assert_eq!(
-        cse.effects,
-        [] as [tcl_compiler::side_effects::SideEffect; 0]
-    );
+    assert_eq!(cse.effects, [] as [tcl_model::side_effects::SideEffect; 0]);
 }
 
 #[test]
 fn classify_set_write() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let cse = classify_side_effects(&registry, "set", &["x".into(), "42".into()], None, None);
+    let cse = classify_side_effects(
+        registry.facts(),
+        "set",
+        &["x".into(), "42".into()],
+        None,
+        None,
+    );
     assert!(!cse.pure);
     assert!(cse.writes_any());
     assert!(!cse.reads_any());
@@ -110,7 +117,7 @@ fn classify_set_write() {
 fn classify_set_read_when_no_value() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let cse = classify_side_effects(&registry, "set", &["x".into()], None, None);
+    let cse = classify_side_effects(registry.facts(), "set", &["x".into()], None, None);
     assert!(cse.reads_any());
     assert!(!cse.writes_any());
 }
@@ -119,7 +126,7 @@ fn classify_set_read_when_no_value() {
 fn classify_incr_is_read_modify_write() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let cse = classify_side_effects(&registry, "incr", &["i".into()], None, None);
+    let cse = classify_side_effects(registry.facts(), "incr", &["i".into()], None, None);
     // incr always reads AND writes (READS_BEFORE_WRITE trait).
     assert!(cse.reads_any());
     assert!(cse.writes_any());
@@ -131,7 +138,7 @@ fn classify_unset_keys_the_variable_not_the_option() {
     // `unset x` destroys `x` — it is a WRITE (destroy) of
     // `x`, never a read, and its key is `x` (not modelled as an assignment).
     let registry = CommandRegistry::build_default();
-    let cse = classify_side_effects(&registry, "unset", &["x".into()], None, None);
+    let cse = classify_side_effects(registry.facts(), "unset", &["x".into()], None, None);
     assert!(cse.writes_any());
     assert!(!cse.reads_any(), "unset does not read its target");
     assert_eq!(cse.effects.len(), 1);
@@ -145,7 +152,7 @@ fn classify_unset_skips_leading_options() {
     // `unset -nocomplain x` keys `x`, NOT `-nocomplain`.
     let registry = CommandRegistry::build_default();
     let cse = classify_side_effects(
-        &registry,
+        registry.facts(),
         "unset",
         &["-nocomplain".into(), "x".into()],
         None,
@@ -165,7 +172,7 @@ fn classify_unset_keys_every_name() {
     // `unset a b c` destroys all three — not just the first.
     let registry = CommandRegistry::build_default();
     let cse = classify_side_effects(
-        &registry,
+        registry.facts(),
         "unset",
         &["a".into(), "b".into(), "c".into()],
         None,
@@ -186,7 +193,7 @@ fn classify_global_scope_variable() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let cse = classify_side_effects(
-        &registry,
+        registry.facts(),
         "set",
         &["::foo::bar".into(), "v".into()],
         None,
@@ -202,7 +209,7 @@ fn classify_irules_static_uses_global_connection_side() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let cse = classify_side_effects(
-        &registry,
+        registry.facts(),
         "set",
         &["static::counter".into(), "0".into()],
         Some(tcl_dialect::DialectProfile::irules()),
@@ -218,7 +225,7 @@ fn classify_irules_proc_local_uses_both_side() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let cse = classify_side_effects(
-        &registry,
+        registry.facts(),
         "set",
         &["local".into(), "0".into()],
         Some(tcl_dialect::DialectProfile::irules()),
@@ -232,7 +239,7 @@ fn classify_irules_proc_local_uses_both_side() {
 fn classify_eval_is_dynamic_barrier() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let cse = classify_side_effects(&registry, "eval", &["script".into()], None, None);
+    let cse = classify_side_effects(registry.facts(), "eval", &["script".into()], None, None);
     assert!(cse.dynamic_barrier);
     let (_, w) = cse.to_effect_regions();
     assert!(w.contains(EffectRegion::UNKNOWN_STATE));
@@ -243,7 +250,7 @@ fn classify_proc_is_procedure_definition() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let cse = classify_side_effects(
-        &registry,
+        registry.facts(),
         "proc",
         &["foo".into(), "{}".into(), "{}".into()],
         None,
@@ -259,7 +266,7 @@ fn classify_proc_is_procedure_definition() {
 fn classify_unknown_command_is_conservative() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let cse = classify_side_effects(&registry, "__nonexistent", &[], None, None);
+    let cse = classify_side_effects(registry.facts(), "__nonexistent", &[], None, None);
     assert!(cse.reads_any());
     assert!(cse.writes_any());
     assert_eq!(cse.effects[0].target, SideEffectTarget::Unknown);
@@ -274,7 +281,7 @@ fn classify_puts_consults_structured_side_effects() {
     // impure (`writes_any`) but region-free: `classify_side_effects`
     // for `puts` yields pure=False, regions=(NONE, NONE).
     let registry = CommandRegistry::build_default();
-    let cse = classify_side_effects(&registry, "puts", &["hi".into()], None, None);
+    let cse = classify_side_effects(registry.facts(), "puts", &["hi".into()], None, None);
     assert!(!cse.pure);
     assert!(cse.writes_any());
     assert!(!cse.reads_any());
@@ -291,8 +298,13 @@ fn external_tk_selection_reads_are_neither_pure_nor_deterministic() {
     let registry = tcl_registry::model::ingress::static_context_for("tk").commands();
     let profile = tcl_registry::model::ingress::resolve_environment("tk").analyser_profile();
     for command in ["clipboard", "selection"] {
-        let effect =
-            classify_side_effects(registry, command, &["get".to_owned()], Some(profile), None);
+        let effect = classify_side_effects(
+            registry.facts(),
+            command,
+            &["get".to_owned()],
+            Some(profile),
+            None,
+        );
         assert!(!effect.pure, "{command} get reads mutable external state");
         assert!(
             !effect.deterministic,
@@ -317,7 +329,7 @@ fn pure_command_mutator_subcommand_downgrades_purity() {
     registry.load_surface(SurfaceLayer::Core(Family::F5Irules, ""));
 
     let getter = classify_side_effects(
-        &registry,
+        registry.facts(),
         "HTTP::header",
         &["value".into(), "Host".into()],
         Some(tcl_dialect::DialectProfile::irules()),
@@ -334,7 +346,7 @@ fn pure_command_mutator_subcommand_downgrades_purity() {
     );
 
     let insert = classify_side_effects(
-        &registry,
+        registry.facts(),
         "HTTP::header",
         &["insert".into(), "X-Foo".into(), "y".into()],
         Some(tcl_dialect::DialectProfile::irules()),
@@ -362,7 +374,7 @@ fn classify_hints_are_dialect_gated() {
     let mut registry = CommandRegistry::build_default();
     registry.load_surface(SurfaceLayer::Core(Family::F5Irules, ""));
     // Dialect-agnostic (interproc path): LogIo, region-free, impure.
-    let agnostic = classify_side_effects(&registry, "log", &["hi".into()], None, None);
+    let agnostic = classify_side_effects(registry.facts(), "log", &["hi".into()], None, None);
     assert!(!agnostic.pure);
     assert_eq!(agnostic.effects[0].target, SideEffectTarget::LogIo);
     assert_eq!(
@@ -371,7 +383,7 @@ fn classify_hints_are_dialect_gated() {
     );
     // Under a Tcl dialect the irules spec is gated out → UNKNOWN write.
     let tcl = classify_side_effects(
-        &registry,
+        registry.facts(),
         "log",
         &["hi".into()],
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
@@ -394,7 +406,7 @@ fn callee_summary_http_read_emits_http_header_effect() {
         effect_writes: EffectRegion::NONE,
         pure: false,
     };
-    let cse = classify_side_effects(&registry, "doesnt_matter", &[], None, Some(&summary));
+    let cse = classify_side_effects(registry.facts(), "doesnt_matter", &[], None, Some(&summary));
     assert!(cse.affects_target(SideEffectTarget::HttpHeader));
     assert!(cse.reads_target(SideEffectTarget::HttpHeader));
     assert!(!cse.writes_target(SideEffectTarget::HttpHeader));
@@ -409,7 +421,7 @@ fn callee_summary_response_commit_sets_write() {
         effect_writes: EffectRegion::RESPONSE_LIFECYCLE | EffectRegion::HTTP_STATE,
         pure: false,
     };
-    let cse = classify_side_effects(&registry, "doesnt_matter", &[], None, Some(&summary));
+    let cse = classify_side_effects(registry.facts(), "doesnt_matter", &[], None, Some(&summary));
     assert!(cse.writes_target(SideEffectTarget::ResponseCommit));
 }
 
@@ -422,27 +434,28 @@ fn callee_summary_pure_bypass_registry() {
         effect_writes: EffectRegion::NONE,
         pure: true,
     };
-    let cse = classify_side_effects(&registry, "doesnt_matter", &[], None, Some(&summary));
+    let cse = classify_side_effects(registry.facts(), "doesnt_matter", &[], None, Some(&summary));
     assert!(cse.pure);
     assert!(cse.deterministic);
-    assert_eq!(
-        cse.effects,
-        [] as [tcl_compiler::side_effects::SideEffect; 0]
-    );
+    assert_eq!(cse.effects, [] as [tcl_model::side_effects::SideEffect; 0]);
 }
 #[test]
 fn static_namespace_effects_share_regions_across_spellings_and_aliases() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let dialect = Some(tcl_dialect::DialectProfile::irules());
-    let mut context = tcl_compiler::var_resolve::ResolveContext::default();
+    let mut context = tcl_binding::var_resolve::ResolveContext::default();
     context.known_namespaces.insert("::static".to_owned());
-    let target =
-        tcl_compiler::var_resolve::resolve_place("::static::counter", &context, false, &registry);
+    let target = tcl_binding::var_resolve::resolve_place(
+        "::static::counter",
+        &context,
+        false,
+        registry.facts(),
+    );
     context.alias_bindings.insert("linked".to_owned(), target);
     for name in ["static::counter", "::static::counter", "linked"] {
         let effects = classify_side_effects_with_context(
-            &registry,
+            registry.facts(),
             "set",
             &[name.to_owned(), "1".to_owned()],
             dialect,
@@ -459,7 +472,7 @@ fn static_namespace_effects_share_regions_across_spellings_and_aliases() {
         );
     }
     let plain = classify_side_effects(
-        &registry,
+        registry.facts(),
         "set",
         &["::static::counter".to_owned(), "1".to_owned()],
         Some(tcl_dialect::DialectProfile::find("tcl8.6").expect("profile")),
@@ -473,10 +486,11 @@ fn special_variable_effects_follow_root_cells_and_aliases() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let profile = Some(tcl_dialect::DialectProfile::find("tcl8.6").expect("profile"));
-    let mut context = tcl_compiler::var_resolve::ResolveContext::default();
+    let mut context = tcl_binding::var_resolve::ResolveContext::default();
     context.known_namespaces.insert("::named".to_owned());
     for (name, alias) in [("::auto_path", "search_path"), ("::env", "environment")] {
-        let target = tcl_compiler::var_resolve::resolve_place(name, &context, false, &registry);
+        let target =
+            tcl_binding::var_resolve::resolve_place(name, &context, false, registry.facts());
         context.alias_bindings.insert(alias, target);
     }
     for (name, expected) in [
@@ -490,7 +504,7 @@ fn special_variable_effects_follow_root_cells_and_aliases() {
         ("::named::env(KEY)", false),
     ] {
         let effects = classify_side_effects_with_context(
-            &registry,
+            registry.facts(),
             "set",
             &[name.to_owned(), "value".to_owned()],
             profile,
@@ -504,7 +518,7 @@ fn special_variable_effects_follow_root_cells_and_aliases() {
         );
     }
     let read = classify_side_effects_with_context(
-        &registry,
+        registry.facts(),
         "set",
         &["search_path".to_owned()],
         profile,
@@ -528,7 +542,7 @@ fn a_declared_command_classifies_from_its_declaration() {
     use tcl_registry::model::DocumentCommandSurface;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(
+    let declared = tcl_binding::stubs::document_declared_surface(
         "# tcl-lsp: stubs-begin\n\
              # tcl-lsp: stub my_pure {} -pure\n\
              # tcl-lsp: stub my_mut {v:var} -mutator\n\
@@ -537,7 +551,7 @@ fn a_declared_command_classifies_from_its_declaration() {
         None,
         "tcl8.6",
     );
-    let surface = DocumentCommandSurface::new(&registry, Some(&declared));
+    let surface = DocumentCommandSurface::new(registry.facts(), Some(&declared));
     let classify =
         |name: &str, args: &[String]| classify_side_effects_in(&surface, name, args, None, None);
 
@@ -555,14 +569,14 @@ fn a_declared_command_classifies_from_its_declaration() {
 
     assert_eq!(
         classify("my_plain", &[]),
-        classify_side_effects(&registry, "no_such_command", &[], None, None),
+        classify_side_effects(registry.facts(), "no_such_command", &[], None, None),
         "a declaration stating no behaviour is as conservative as no declaration"
     );
 
     let set_args = ["x".to_owned(), "1".to_owned()];
     assert_eq!(
         classify("set", &set_args),
-        classify_side_effects(&registry, "set", &set_args, None, None),
+        classify_side_effects(registry.facts(), "set", &set_args, None, None),
         "an undeclared name is the catalogue's"
     );
 }
@@ -576,7 +590,7 @@ fn an_extension_declaration_is_a_barrier_until_it_states_its_effects() {
     use tcl_registry::model::DocumentCommandSurface;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(
+    let declared = tcl_binding::stubs::document_declared_surface(
         "# tcl-lsp: stubs-begin\n\
              # tcl-lsp: stub ext_any {} -extension\n\
              # tcl-lsp: stub ext_pure {} -extension -pure\n\
@@ -587,7 +601,7 @@ fn an_extension_declaration_is_a_barrier_until_it_states_its_effects() {
         None,
         "tcl8.6",
     );
-    let surface = DocumentCommandSurface::new(&registry, Some(&declared));
+    let surface = DocumentCommandSurface::new(registry.facts(), Some(&declared));
     let classify = |name: &str| classify_side_effects_in(&surface, name, &[], None, None);
 
     let any = classify("ext_any");

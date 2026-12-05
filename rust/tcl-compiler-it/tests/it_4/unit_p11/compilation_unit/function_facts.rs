@@ -18,23 +18,24 @@
 use super::support::*;
 use std::collections::HashSet;
 use std::sync::Arc;
-use tcl_compiler::compilation_unit::*;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::types::TypeLattice;
+use tcl_analysis::trace_facts::ModuleTraceFacts;
+use tcl_model::types::TypeLattice;
 use tcl_registry::value_transfer::AnalysisTier;
 use tcl_registry::value_transfer::DeclineReason;
 use tcl_registry::value_transfer::DomainFact;
 use tcl_registry::value_transfer::FactView;
 use tcl_registry::value_transfer::NumericValue;
+use tcl_unit::compilation_unit::*;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
 
 /// A reached callee write withdraws the old value at later reads without
 /// poisoning the value that existed before the call.
 fn assert_callee_global_write_is_positioned(name: &str) {
-    use tcl_compiler::analyses::{ConstValue, LatticeValue};
+    use tcl_values::lattice::{ConstValue, LatticeValue};
     let src = format!(
         "set {name} 4\nset before ${name}\nproc helper {{}} {{global {name}; set {name} 17}}\nhelper\nset after ${name}\nif {{${name} == 4}} {{set stale BAD}}\n"
     );
-    let cu = CompilationUnit::build_for(&src, &registry(), false);
+    let cu = CompilationUnit::build_for(&src, registry().facts(), false);
     let before = cu
         .top_level
         .sccp
@@ -95,15 +96,16 @@ fn top_level_var_untouched_by_any_callee_still_folds() {
     crate::install_surfaces();
     let reg = registry();
     let src = "set safe_const 42\nproc other {} { puts unrelated }\nother\n";
-    let cu = CompilationUnit::build_for(src, &reg, false);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
     let sym = cu
         .top_level
         .ssa
         .var_symbol("safe_const")
         .expect("top-level `safe_const` should be interned");
-    let has_const = cu.top_level.sccp.values.iter().any(|((s, _), lv)| {
-        *s == sym && matches!(lv, tcl_compiler::analyses::LatticeValue::Const(_))
-    });
+    let has_const =
+        cu.top_level.sccp.values.iter().any(|((s, _), lv)| {
+            *s == sym && matches!(lv, tcl_values::lattice::LatticeValue::Const(_))
+        });
     assert!(has_const, "expected `safe_const` to still fold to a Const");
 }
 
@@ -119,7 +121,7 @@ fn existence_is_unavailable_at_the_fast_tier() {
     let reg = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let src = "proc p {} {set x 1; unset x; unset x; puts $x}\n";
     let lifecycle = |cu: CompilationUnit| -> Vec<DiagCode> {
-        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let mut analyser = tcl_diagnostics::analyser::Analyser::new();
         analyser.set_cu_override(Arc::from(cu));
         analyser
             .analyse(src, "tcl8.6")
@@ -129,7 +131,7 @@ fn existence_is_unavailable_at_the_fast_tier() {
             .filter(|code| matches!(code, DiagCode::W210 | DiagCode::W213))
             .collect()
     };
-    let deep = CompilationUnit::build_for_dialect(src, reg, false, "tcl8.6");
+    let deep = CompilationUnit::build_for_dialect(src, reg.facts(), false, "tcl8.6");
     let deep_p = deep.function("::p").expect("::p built");
     assert_eq!(deep_p.tier, AnalysisTier::Deep);
     let x = deep_p.ssa.var_symbol("x").expect("x interned");
@@ -141,13 +143,13 @@ fn existence_is_unavailable_at_the_fast_tier() {
     ));
 
     let key =
-        tcl_compiler::value_transfer::AnalysisContextKey::detached().at_tier(AnalysisTier::Fast);
+        tcl_analysis::value_transfer::AnalysisContextKey::detached().at_tier(AnalysisTier::Fast);
     let fast_p = FunctionUnit::build_with_param_constants_and_classes_under(
         "::p",
         cfg.clone(),
         &[],
         UnitDialect {
-            registry: reg,
+            registry: reg.facts(),
             config: tcl_lexer::LexerConfig::default(),
             source_metadata_input: None,
         },
@@ -156,7 +158,7 @@ fn existence_is_unavailable_at_the_fast_tier() {
         ModuleAnalysisFacts {
             trace: ModuleTraceFacts::none(),
             analysis_context: &key,
-            command_trust: &tcl_compiler::command_binding::ModuleCommandMutations::default(),
+            command_trust: &tcl_binding::command_binding::ModuleCommandMutations::default(),
         },
     );
     assert_eq!(fast_p.tier, AnalysisTier::Fast);
@@ -201,7 +203,7 @@ fn switch_subject_counts_as_param_use() {
     // the Raw scan reached the def-use builder.
     let cu = CompilationUnit::build_for(
         "proc p {col} { switch -- $col { a {set y 1} } }",
-        &registry(),
+        registry().facts(),
         false,
     );
     let fu = cu.function("::p").expect("proc ::p should exist");
@@ -228,7 +230,7 @@ fn switch_glob_arm_body_read_counts_as_param_use() {
     // pre-existing lowering gap affecting every mode equally).
     for (mode, pat) in [("-glob", "a*"), ("-regexp", "a.*")] {
         let src = format!("proc p {{val}} {{ switch {mode} -- $col {pat} {{puts $val}} }}");
-        let cu = CompilationUnit::build_for(&src, &registry(), false);
+        let cu = CompilationUnit::build_for(&src, registry().facts(), false);
         let fu = cu.function("::p").expect("proc ::p should exist");
         let val_live = fu.def_use.chains.iter().any(|(key, chain)| {
             fu.def_use
@@ -247,7 +249,7 @@ fn switch_glob_arm_body_read_counts_as_param_use() {
 #[test]
 fn return_type_infers_int_literal() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("proc f {} { return 1 }", &registry(), false);
+    let cu = CompilationUnit::build_for("proc f {} { return 1 }", registry().facts(), false);
     let fu = cu.function("::f").expect("proc ::f");
     assert_eq!(fu.return_type, TypeLattice::of(tcl_registry::TclType::Int));
 }
@@ -255,7 +257,7 @@ fn return_type_infers_int_literal() {
 #[test]
 fn return_type_infers_string_literal() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("proc f {} { return \"hi\" }", &registry(), false);
+    let cu = CompilationUnit::build_for("proc f {} { return \"hi\" }", registry().facts(), false);
     let fu = cu.function("::f").expect("proc ::f");
     assert_eq!(
         fu.return_type,
@@ -266,7 +268,11 @@ fn return_type_infers_string_literal() {
 #[test]
 fn return_type_follows_local_var() {
     crate::install_surfaces();
-    let cu = CompilationUnit::build_for("proc f {} { set x 1; return $x }", &registry(), false);
+    let cu = CompilationUnit::build_for(
+        "proc f {} { set x 1; return $x }",
+        registry().facts(),
+        false,
+    );
     let fu = cu.function("::f").expect("proc ::f");
     assert_eq!(fu.return_type, TypeLattice::of(tcl_registry::TclType::Int));
 }
@@ -276,7 +282,7 @@ fn return_type_joins_branches_to_common_int() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "proc f {a} { if {$a} { return 1 } else { return 2 } }",
-        &registry(),
+        registry().facts(),
         false,
     );
     let fu = cu.function("::f").expect("proc ::f");
@@ -290,7 +296,11 @@ fn return_type_partial_return_widens_via_fallthrough() {
     // the end of the body (Tcl returns the last command's result),
     // so the joined return type must not be a confident `Int` — the
     // fall-through exit widens it to Overdefined.
-    let cu = CompilationUnit::build_for("proc f {a} { if {$a} { return 1 } }", &registry(), false);
+    let cu = CompilationUnit::build_for(
+        "proc f {a} { if {$a} { return 1 } }",
+        registry().facts(),
+        false,
+    );
     let fu = cu.function("::f").expect("proc ::f");
     assert_eq!(
         fu.return_type,

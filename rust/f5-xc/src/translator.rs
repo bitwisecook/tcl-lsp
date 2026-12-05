@@ -18,31 +18,33 @@
 
 //! Core iRule → F5 XC static translator.
 //!
-//! Walks the IR produced by [`lower_to_ir`](tcl_compiler::lowering::lower_to_ir)
+//! Walks the IR produced by `tcl_lowering::lowering::lower_to_ir`
 //! and builds an [`XCTranslationResult`] mapping iRule constructs to
 //! XC-native equivalents (routes, service policies, header actions, origin
 //! pools).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use tcl_registry::facts::FactView;
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ResolvedAnalysisInput};
-use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::ir::Module;
+use tcl_binding::command_binding::ir::Module;
 #[cfg(test)]
-use tcl_compiler::registry_invocation::source_structure::original_single_source_command_substitution;
+use tcl_binding::registry_invocation::source_structure::original_single_source_command_substitution;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 #[cfg(test)]
 use tcl_lexer::SourceImage;
 use tcl_lexer::Span;
 #[cfg(test)]
 use tcl_lexer::{NativeWord, native_script_words_in};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
 use tcl_syntax::expr::ast::BinOp;
 #[cfg(test)]
 use tcl_syntax::expr::ast::ExprNode;
 #[cfg(test)]
 use tcl_syntax::expr::parse_expr;
+use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
 
 use crate::mapping::{advisory_event, translatable_event, untranslatable_event};
 use crate::model::{
@@ -191,7 +193,7 @@ fn parse_command_parts(text: &str) -> Vec<String> {
 /// Mutable accumulator for translation results.
 struct TranslationContext<'a> {
     source: &'a str,
-    registry: &'a CommandRegistry,
+    registry: FactView<'a>,
     analysis: &'a AnalysisResult,
     module: &'a Module,
     routes: Vec<XCRoute>,
@@ -210,7 +212,7 @@ impl<'a> TranslationContext<'a> {
         source: &'a str,
         analysis: &'a AnalysisResult,
         module: &'a Module,
-        registry: &'a CommandRegistry,
+        registry: FactView<'a>,
     ) -> Self {
         Self {
             source,
@@ -270,7 +272,7 @@ fn irules_registry() -> &'static CommandRegistry {
 
 fn translation_source(
     source: &str,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> (Arc<CompilationUnit>, AnalysisResult) {
     let environment = tcl_registry::model::resolve_environment("f5-irules");
     let config = tcl_lexer::LexerConfig::from_grammar(environment.grammar());
@@ -292,7 +294,7 @@ fn translation_source(
     let unit = Arc::new(CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(environment.unit_profile()),
@@ -312,16 +314,13 @@ fn translation_source(
 /// service policies, origin pools, header actions, and a coverage report.
 #[must_use]
 pub fn translate_irule(source: &str) -> XCTranslationResult {
-    translate_irule_with_registry(source, irules_registry())
+    translate_irule_with_registry(source, irules_registry().facts())
 }
 
 /// [`translate_irule`] against a caller-provided registry (must have the
 /// iRules dialect loaded).
 #[must_use]
-pub fn translate_irule_with_registry(
-    source: &str,
-    registry: &CommandRegistry,
-) -> XCTranslationResult {
+pub fn translate_irule_with_registry(source: &str, registry: FactView<'_>) -> XCTranslationResult {
     let (unit, analysis) = translation_source(source, registry);
     translate_unit(source, &unit, &analysis, registry)
 }
@@ -344,7 +343,7 @@ pub fn translate_irule_for_document(
     if analysis.analysis_context_unavailable.is_some() || unit.source != source {
         return None;
     }
-    tcl_compiler::source_graph::current_analysis(source, analysis)?;
+    tcl_binding::command_binding::body_report::current_analysis(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
     if !input.unit_profile().is_irules() {
         return None;
@@ -357,7 +356,7 @@ fn translate_unit(
     source: &str,
     unit: &CompilationUnit,
     analysis: &AnalysisResult,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> XCTranslationResult {
     let module = &unit.ir_module;
     let mut ctx = TranslationContext::new(source, analysis, module, registry);
@@ -366,9 +365,12 @@ fn translate_unit(
     let mut event_procs = Vec::new();
     let mut regular_procs = Vec::new();
     for (id, procedure) in module.procedures.iter() {
-        if let Some(event) =
-            tcl_compiler::source_graph::event_body_for_procedure(module, id, procedure, registry)
-        {
+        if let Some(event) = tcl_unit::source_graph::event_body_for_procedure(
+            module,
+            id,
+            procedure,
+            registry.facts(),
+        ) {
             event_procs.push((id, procedure, event));
         } else {
             regular_procs.push((id, procedure));

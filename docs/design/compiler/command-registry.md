@@ -338,7 +338,7 @@ return_type_hook: Some(ReturnTypeHookId::Lsearch),
 | Hook | Command | What moves |
 |---|---|---|
 | `Regexp` | `regexp` | `-about` is a guaranteed two-element list; `-inline` is *not* the match count, but not a guaranteed list either |
-| `Lsearch` | `lsearch` | `-all` and `-inline` leave the result untypeable; `-subindices` is a guaranteed index path; otherwise an index |
+| `Lsearch` | `lsearch` | `-all` and `-inline` leave the result untypeable (plan item 600 gives `-all` Int elements without a list intrep); `-subindices` is a guaranteed index path; otherwise an index |
 | `Regsub` | `regsub` | the substituted string until a `varName` makes it a replacement count |
 | `Scan` | `scan` | the variable-writing form is a conversion count; the inline form is untypeable |
 | `Pid` | `pid` | bare `pid` is this process's id; the `fileId` form is untypeable |
@@ -417,7 +417,7 @@ the command name:
 | `Fixed(TclType)` | a fixed intrep, independent of the return value | `gets` → `String` (the line), `regsub` → `String` (the substituted result), `lpop` → `List` (the shortened list) |
 | `Destructured` | element-/parse-dependent pieces, typed *overdefined* (unknown) | `lassign`, `scan`, `regexp`, `binary scan` |
 
-The consumer is `tcl_compiler::type_infer::evaluate_type_def`, which resolves
+The consumer is `tcl_analysis::type_infer::evaluate_type_def`, which resolves
 the call (`ResolvedCall::var_write_typing`, so a subcommand like `binary scan`
 overrides its parent) and maps the variant to the def's lattice type.  The
 `return_type` path is unchanged: a captured result (`set left [lassign …]`)
@@ -1053,7 +1053,7 @@ words (`self`'s `object`, and nothing else in the registry today) for
 which this holds; a bare call also counts whenever the command's own
 `Arity` permits omitting the argument. `CommandRegistry::is_self_receiver_call(cmd, arg)`
 is the query — parse the substitution's head and first argument (or
-`None`) with `value_shapes::parse_command_substitution`, then ask the
+`None`) with `tcl_binding::word_subst::parse_command_substitution_with_config`, then ask the
 registry, rather than matching `"self"` in a consumer.
 
 ### `TCLOO_METHOD_CONTEXT` — where a bare spelling resolves
@@ -1684,10 +1684,10 @@ Whether a *consumer* is blind to a rename/alias therefore depends on
 whether it resolves the call's canonical name itself before handing the
 head to the registry — and the compiler's IR-lowering pipeline already
 does this for statically-visible bindings. `Lowerer::lower_command`
-(`rust/tcl-compiler/src/lowering/mod.rs`) detects `interp alias {} name {}
+(`rust/tcl-lowering/src/lowering/mod.rs`) detects `interp alias {} name {}
 target ?args?` and static `rename oldName newName` as it walks a
 compilation unit (via `tcl_registry::CommandTableEffect` +
-[`alias.rs`](../../../rust/tcl-compiler/src/alias.rs)'s
+[`alias.rs`](../../../rust/tcl-model/src/alias.rs)'s
 `command_table_transitions`) and records each into a `CommandAliasMap`
 (`self.aliases`). `lower_default`
 resolves the call's head through that map (`resolve_alias`) *before*
@@ -1695,7 +1695,7 @@ calling `arg_indices_for_role`, and threads the resolved canonical name
 forward as `Statement`'s `canonical_command`, so codegen-hook selection,
 side-effect classification, GVN purity, and var-escape all key off the
 real target rather than the source spelling. Taint sink classification
-(`rust/tcl-compiler/src/taint.rs`) reads that same resolved name back via
+(`rust/tcl-unit/src/taint.rs`) reads that same resolved name back via
 `canonical_command_or_source()` before dispatching, so `interp alias {} myEval
 {} eval; myEval $tainted` and `rename eval myEval; myEval $tainted` both
 raise `T100` through the alias. So purity, side-effects, codegen
@@ -1707,7 +1707,7 @@ canonical name has already been substituted in.
 ### The source-text consumers resolve identity themselves
 
 Source-text consumers share the positioned `SourceCommandBindings` owner
-(`rust/tcl-compiler/src/command_binding/`), which retains source command
+(`rust/tcl-binding/src/command_binding/`), which retains source command
 transitions and lookup worlds at their relevant source positions.
 `document_realm_bindings` in `realm.rs` is a legacy head projection over that
 owner, not a separate top-level statement map. Consumers can ask for the

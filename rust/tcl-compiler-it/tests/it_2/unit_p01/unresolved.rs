@@ -24,7 +24,7 @@ use super::*;
 fn w123_anchors_a_missing_materialised_command_to_the_written_operand() {
     crate::install_surfaces();
     let source = "set script {missing_materialised 1}; eval $script";
-    let mut analyser = tcl_compiler::analyser::Analyser::new();
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new();
     let result = analyser.analyse(source, "tcl9.0");
     let reports = result
         .diagnostics
@@ -55,7 +55,7 @@ fn w123_checks_a_captured_namespace_at_its_evaluation() {
         "/../../docs/work/name-handling/handover/oo-dispatch-probe/dynamic/e23-ns-code.tcl"
     ));
     for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
-        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let mut analyser = tcl_diagnostics::analyser::Analyser::new();
         let result = analyser.analyse(source, dialect);
         let reports = result
             .diagnostics
@@ -82,7 +82,7 @@ fn w123_reports_a_deleted_alias_target_after_stdout() {
     ));
     let site = source.rfind("two y").unwrap();
     for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, dialect);
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
         assert!(
             result.diagnostics.iter().any(|diagnostic| {
                 diagnostic.code == DiagCode::W123
@@ -112,7 +112,7 @@ fn w123_says_the_call_widens_where_it_does() {
                apply {{} { db_lambda_call }}\n    puts $g\n}\n\
                oo::class create C { method m {} { db_method_call } }\n\
                set g 5\ndb_query x\nif {$g == 5} {puts five} else {puts other}\n";
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let diagnostics = a.analyse(src, "tcl8.6").diagnostics;
     assert!(
         !diagnostics.iter().any(|d| d.code == DiagCode::I230),
@@ -691,7 +691,7 @@ fn analyse_w123_no_suggestion_when_far_from_any_known_command() {
         "no suggestion expected for far-away command name; got: {}",
         w123.message,
     );
-    assert_eq!(w123.fixes, [] as [tcl_compiler::irules_checks::CodeFix; 0]);
+    assert_eq!(w123.fixes, [] as [tcl_model::diagnostic::CodeFix; 0]);
 }
 #[test]
 fn analyse_w123_unknown_command() {
@@ -803,7 +803,7 @@ fn analyse_w123_package_require_gate_suppresses_when_recorded() {
     // (the handler is not implemented), so we exercise the
     // gate by pre-populating ``result.package_requires``
     // and re-running the post-pass directly.
-    use tcl_compiler::signature_scan::types::SignaturePackageRequire;
+    use tcl_binding::signature_scan::types::SignaturePackageRequire;
     use tcl_lexer::Span;
     crate::install_surfaces();
     let mut a = Analyser::new();
@@ -817,16 +817,16 @@ fn analyse_w123_package_require_gate_suppresses_when_recorded() {
         range: Span::new(0, 24),
         conditional: false,
         control_flow: false,
-        origin: tcl_compiler::signature_scan::types::PackageRequireOrigin::Source,
+        origin: tcl_binding::signature_scan::types::PackageRequireOrigin::Source,
     });
     // Seed an invocation that would otherwise trip W123.
     a.result.command_invocations.push(
-        tcl_compiler::signature_scan::types::SignatureCommandInvocation {
+        tcl_binding::signature_scan::types::SignatureCommandInvocation {
             original_callback_signature_lookup: None,
             original_callback_prefix: None,
             original_lookup: None,
             original_name_input: None,
-            lookup: tcl_compiler::signature_scan::types::SignatureCommandLookup::InvocationHead,
+            lookup: tcl_binding::signature_scan::types::SignatureCommandLookup::InvocationHead,
             name: "random_cmd".to_string(),
             range: Span::new(25, 35),
             resolved_qualified_name: None,
@@ -845,7 +845,7 @@ fn analyse_w123_package_require_gate_suppresses_when_recorded() {
         },
     );
     let registry = tcl_registry::CommandRegistry::build_default();
-    a.emit_unresolved_command_diagnostics(&registry);
+    a.emit_unresolved_command_diagnostics(registry.facts());
     assert!(
         !a.result
             .diagnostics

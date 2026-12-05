@@ -18,16 +18,17 @@
 
 //! Publication of an editor buffer: its source, a dialect change and its close.
 
-use super::super::analysis::FreshAnalysisSeed;
 use super::super::documents::{DocumentPathAdmission, DocumentPublication, DocumentSourceResult};
 use super::super::{Backend, DocumentState, vfs};
 use super::dependency_waits::{LivePublicationRetry, LivePublicationWait};
 use super::{
-    ClosePublicationLocks, LiveSourceContents, LiveSourceLocks, OpenPublicationLocks,
-    PublishedSourcePaths, ReopenPublicationLocks,
+    ClosePublicationLocks, LiveSourceLocks, OpenPublicationLocks, PublishedSourcePaths,
+    ReopenPublicationLocks,
 };
+use crate::FreshAnalysisSeed;
 use std::future::Future;
 use std::sync::Arc;
+use tcl_lsp_documents::live_source_publication::{self, LiveSourceContents};
 use tower_lsp_server::ls_types::Uri;
 
 impl Backend {
@@ -91,15 +92,13 @@ impl Backend {
     {
         let admission = self.document_path_admission(uri).await?;
         let view_only = {
-            let mut publication = self.live_publication_gate.lock().await;
-            let generation = self
-                .live_publication_generation
-                .load(std::sync::atomic::Ordering::Acquire);
+            let mut publication = self.session.live_publication.lock().await;
+            let generation = self.session.live_publication.epoch();
             let mut snapshot_drain = None;
             let mut retry =
                 LivePublicationRetry::new(generation, self.live_publication_uri_generation(uri));
             loop {
-                if let Some(docs) = self.documents.try_lock("did_open_currency") {
+                if let Some(docs) = self.session.documents.try_lock("did_open_currency") {
                     if !docs
                         .get(uri)
                         .is_some_and(|doc| doc.matches_open_publication(text, dialect, version))
@@ -123,7 +122,7 @@ impl Backend {
                     }
                 };
 
-                let Some(docs) = self.documents.try_lock("did_open") else {
+                let Some(docs) = self.session.documents.try_lock("did_open") else {
                     drop(locks);
                     publication = match self
                         .pause_open_publication(
@@ -165,7 +164,7 @@ impl Backend {
                             dialect,
                             project_member: !view_only,
                         },
-                        self.store.as_ref(),
+                        self.session.store.as_ref(),
                         &mut || {
                             last_semantic_tokens.remove(uri);
                             semantic_tokens_refresh_asked.remove(uri);
@@ -240,10 +239,8 @@ impl Backend {
         index_needs_seed: bool,
     ) -> DocumentSourceResult<bool> {
         let admission = self.document_path_admission(uri).await?;
-        let mut publication = self.live_publication_gate.lock().await;
-        let generation = self
-            .live_publication_generation
-            .load(std::sync::atomic::Ordering::Acquire);
+        let mut publication = self.session.live_publication.lock().await;
+        let generation = self.session.live_publication.epoch();
         let mut snapshot_drain = None;
         let mut retry =
             LivePublicationRetry::new(generation, self.live_publication_uri_generation(uri));
@@ -251,7 +248,7 @@ impl Backend {
             if self.live_publication_uri_generation(uri) != retry.uri_generation {
                 return Ok(false);
             }
-            if let Some(docs) = self.documents.try_lock(operation) {
+            if let Some(docs) = self.session.documents.try_lock(operation) {
                 if !docs
                     .get(uri)
                     .is_some_and(|doc| doc.matches_live_source_publication(text, dialect, revision))
@@ -274,7 +271,7 @@ impl Backend {
                     continue;
                 }
             };
-            let Some(docs) = self.documents.try_lock(operation) else {
+            let Some(docs) = self.session.documents.try_lock(operation) else {
                 drop(locks);
                 publication = match self
                     .pause_open_publication(
@@ -308,12 +305,12 @@ impl Backend {
                     dialect,
                     project_member: !orphaned,
                 },
-                self.store.as_ref(),
+                self.session.store.as_ref(),
                 &mut || {},
                 self.source_path_admissions.as_ref(),
             )?;
             drop(snapshot_drain.take());
-            let mut docs = self.documents.lock(operation).await;
+            let mut docs = self.session.documents.lock(operation).await;
             let Some(doc) = docs.get_mut(uri) else {
                 return Ok(false);
             };
@@ -324,7 +321,7 @@ impl Backend {
             }
             DocumentPathAdmission::with_current(
                 &[admission.as_ref()],
-                self.store.as_ref(),
+                self.session.store.as_ref(),
                 || {
                     doc.publication = if index_needs_seed && !doc.outside_index() {
                         DocumentPublication::Salsa
@@ -334,7 +331,7 @@ impl Backend {
                 },
             )?;
             drop(docs);
-            self.live_publication_advanced.notify_waiters();
+            self.session.live_publication.notify_progress();
             return Ok(true);
         }
     }
@@ -357,7 +354,7 @@ impl Backend {
                 dialect,
                 project_member: !orphaned,
             },
-            self.store.as_ref(),
+            self.session.store.as_ref(),
             &mut || {
                 index.remove_document(uri.as_str());
             },
@@ -370,13 +367,14 @@ impl Backend {
         admission: &DocumentPathAdmission,
         doc: &mut DocumentState,
     ) -> DocumentSourceResult<()> {
-        DocumentPathAdmission::with_current(&[admission], self.store.as_ref(), || {
+        DocumentPathAdmission::with_current(&[admission], self.session.store.as_ref(), || {
             doc.publication = if doc.outside_index() {
                 DocumentPublication::Indexed
             } else {
                 DocumentPublication::Salsa
             };
         })
+        .map_err(Into::into)
     }
 
     /// Publish a dialect change for one already-visible live revision and
@@ -397,10 +395,8 @@ impl Backend {
         revision: u64,
     ) -> DocumentSourceResult<bool> {
         let admission = self.document_path_admission(uri).await?;
-        let mut publication = self.live_publication_gate.lock().await;
-        let generation = self
-            .live_publication_generation
-            .load(std::sync::atomic::Ordering::Acquire);
+        let mut publication = self.session.live_publication.lock().await;
+        let generation = self.session.live_publication.epoch();
         let mut snapshot_drain = None;
         let mut retry =
             LivePublicationRetry::new(generation, self.live_publication_uri_generation(uri));
@@ -408,7 +404,7 @@ impl Backend {
             if self.live_publication_uri_generation(uri) != retry.uri_generation {
                 return Ok(false);
             }
-            if let Some(docs) = self.documents.try_lock(operation) {
+            if let Some(docs) = self.session.documents.try_lock(operation) {
                 if !docs
                     .get(uri)
                     .is_some_and(|doc| doc.matches_live_source_publication(text, dialect, revision))
@@ -431,7 +427,7 @@ impl Backend {
                     continue;
                 }
             };
-            let Some(docs) = self.documents.try_lock(operation) else {
+            let Some(docs) = self.session.documents.try_lock(operation) else {
                 drop(locks);
                 publication = match self
                     .pause_open_publication(
@@ -459,7 +455,7 @@ impl Backend {
 
             self.retire_dialect_source(locks, uri, &admission, text, dialect, orphaned)?;
             drop(snapshot_drain.take());
-            let mut docs = self.documents.lock(operation).await;
+            let mut docs = self.session.documents.lock(operation).await;
             let Some(doc) = docs.get_mut(uri) else {
                 return Ok(false);
             };
@@ -471,7 +467,7 @@ impl Backend {
             self.mark_live_dialect_publication(&admission, doc)?;
             let orphaned = doc.outside_index();
             drop(docs);
-            self.live_publication_advanced.notify_waiters();
+            self.session.live_publication.notify_progress();
             if orphaned {
                 drop(snapshot_drain);
                 drop(publication);
@@ -501,14 +497,12 @@ impl Backend {
         admission: &DocumentPathAdmission,
     ) -> DocumentSourceResult<bool> {
         admission.check_uri(uri)?;
-        let mut publication = self.live_publication_gate.lock().await;
-        let generation = self
-            .live_publication_generation
-            .load(std::sync::atomic::Ordering::Acquire);
+        let mut publication = self.session.live_publication.lock().await;
+        let generation = self.session.live_publication.epoch();
         let mut retry =
             LivePublicationRetry::new(generation, self.live_publication_uri_generation(uri));
         loop {
-            if let Some(docs) = self.documents.try_lock("did_close_currency") {
+            if let Some(docs) = self.session.documents.try_lock("did_close_currency") {
                 if docs.contains_key(uri) {
                     return Ok(false);
                 }
@@ -527,7 +521,7 @@ impl Backend {
                     continue;
                 }
             };
-            let Some(docs) = self.documents.try_lock("did_close") else {
+            let Some(docs) = self.session.documents.try_lock("did_close") else {
                 drop(locks);
                 publication = match self
                     .pause_open_publication(
@@ -554,7 +548,7 @@ impl Backend {
                 mut semantic_tokens_refresh_asked,
                 mut workspace_class_analyses,
             } = locks;
-            DocumentPathAdmission::with_current(&[admission], self.store.as_ref(), || {
+            DocumentPathAdmission::with_current(&[admission], self.session.store.as_ref(), || {
                 index.remove_document(uri.as_str());
                 if let Some(slot) = diag_slots.get_mut(uri) {
                     if slot.running {
@@ -573,8 +567,7 @@ impl Backend {
         }
     }
 
-    /// Publish one live source while keeping local Salsa handles distinct from
-    /// cross-document project membership for edited open orphans.
+    /// Adapt the documents owner's path refusal to the host's source error.
     pub(in super::super) fn set_live_db_source_locked(
         locks: LiveSourceLocks<'_>,
         source: LiveSourceContents<'_>,
@@ -582,46 +575,13 @@ impl Backend {
         publish_derived: &mut dyn FnMut(),
         published_paths: &PublishedSourcePaths,
     ) -> DocumentSourceResult<()> {
-        let LiveSourceContents {
-            admission,
-            text,
-            dialect,
-            project_member,
-        } = source;
-        admission.check_current(store)?;
-        let uri = admission.uri();
-        let LiveSourceLocks {
-            mut db,
-            mut files,
-            mut tombstones,
-            mut project_members,
-            mut project,
-            global_config,
-            folder_configs,
-        } = locks;
-        DocumentPathAdmission::with_current(&[admission], store, || {
-            let source_membership_changed = Self::set_admitted_db_sources_locked(
-                &mut db,
-                &mut files,
-                &mut tombstones,
-                std::iter::once((admission, text, dialect)),
-                published_paths,
-            );
-            let (removals, additions) = if project_member {
-                (None, Some(uri))
-            } else {
-                (Some(uri), None)
-            };
-            Self::sync_db_project_membership_with_configurations(
-                &mut db,
-                &files,
-                &mut project_members,
-                &mut project,
-                (*global_config, &folder_configs),
-                (removals, additions, source_membership_changed),
-            );
-            publish_derived();
-        })?;
-        Ok(())
+        live_source_publication::set_live_db_source_locked(
+            locks,
+            source,
+            store,
+            publish_derived,
+            published_paths,
+        )
+        .map_err(Into::into)
     }
 }

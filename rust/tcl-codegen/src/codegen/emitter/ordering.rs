@@ -24,10 +24,10 @@
 
 use std::collections::{HashMap, HashSet};
 
-use tcl_compiler::cfg::{Function as CfgFunction, Terminator};
-use tcl_compiler::expr_ast::ExprNode;
-use tcl_compiler::tcl_expr_eval::{TclValue, parse_literal_in};
+use tcl_binding::command_binding::cfg::{Function as CfgFunction, Terminator};
 use tcl_dialect::NumberSyntax;
+use tcl_expr::ast::ExprNode;
+use tcl_values::expr::{TclValue, parse_literal_in};
 
 // Block-name prefix constants
 
@@ -424,8 +424,8 @@ pub fn build_loop_context(cfg: &CfgFunction) -> HashMap<String, (Option<String>,
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tcl_compiler::cfg::{Block, Function as CfgFunction, Terminator};
-    use tcl_compiler::expr_ast::{BinOp, ExprNode};
+    use tcl_binding::command_binding::cfg::{Block, Function as CfgFunction, Terminator};
+    use tcl_expr::ast::{BinOp, ExprNode};
 
     fn lit(text: &str) -> ExprNode {
         ExprNode::Literal {
@@ -518,7 +518,7 @@ mod tests {
         cfg
     }
 
-    fn bid(cfg: &CfgFunction, name: &str) -> tcl_compiler::cfg::BlockId {
+    fn bid(cfg: &CfgFunction, name: &str) -> tcl_binding::command_binding::cfg::BlockId {
         cfg.block_id(name).expect("interned")
     }
 

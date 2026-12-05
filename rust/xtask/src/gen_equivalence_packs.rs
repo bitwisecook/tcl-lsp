@@ -43,7 +43,7 @@ const SURFACES: &[(&str, &str)] = &[
 ];
 
 fn render(dialect: &str, pack: &str) -> String {
-    let environment = tcl_lsp_core::environment_for_dialect(dialect);
+    let environment = tcl_catalogue::environment_for_dialect(dialect);
     let context = environment.default_context_registry();
     let drafts: Vec<tcl_spec_studio::draft::Draft> = context
         .visible_command_names()

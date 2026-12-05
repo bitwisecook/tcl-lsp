@@ -26,10 +26,10 @@
 use std::sync::{Arc, Mutex};
 
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::BytecodeCompileService;
-use tcl_compiler::cfg_builder::build_cfg_codegen;
-use tcl_compiler::lowering::lower_to_ir;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_dialect::DialectProfile;
+use tcl_lowering::cfg_builder::build_cfg_codegen;
+use tcl_lowering::lowering::lower_to_ir;
 use tcl_vm::CompileService;
 
 /// A `Write` sink over a shared byte buffer — used for both the main
@@ -208,9 +208,9 @@ fn thread_package_absent_without_enable() {
     let registry =
         tcl_registry::model::ingress::static_context_for(tcl_vm::test_support::DEFAULT_ENVIRONMENT)
             .commands();
-    let ir = lower_to_ir("set tcl_platform(threaded)", registry);
+    let ir = lower_to_ir("set tcl_platform(threaded)", registry.facts());
     let cfg = build_cfg_codegen(&ir, false);
-    let asm = codegen_module(&cfg, &ir, registry).expect("original source namespace");
+    let asm = codegen_module(&cfg, &ir, registry.facts()).expect("original source namespace");
     let mut vm = tcl_vm::test_support::native_vm_for(
         tcl_vm::test_support::DEFAULT_ENVIRONMENT,
         Box::new(std::io::sink()),

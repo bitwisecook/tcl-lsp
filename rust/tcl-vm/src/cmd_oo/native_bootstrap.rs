@@ -131,14 +131,13 @@ fn install_abstract_class(vm: &mut Vm, class_root: OoId) {
     vm.oo.classes.insert(abstract_class, class);
     let namespace = super::fresh_obj_name(vm);
     vm.declare_namespace_key(&namespace);
-    let namespace_token = native_context::install_object_helpers(vm, &namespace);
     vm.oo.objects.insert(
         abstract_class,
         Object {
             cached_name: Rc::new(RefCell::new(None)),
             class: class_root,
             ns: namespace,
-            namespace_token: Some(namespace_token),
+            namespace_token: None,
             creation_id: abstract_class.0,
             methods: native_method_cache::MethodTable::default(),
             variables: Vec::new(),
@@ -152,6 +151,7 @@ fn install_abstract_class(vm: &mut Vm, class_root: OoId) {
             destroyed: false,
         },
     );
+    native_context::install_object_helpers(vm, abstract_class);
     let Some(key) = vm
         .register_command(recipe.canonical_command(), Command::Object(abstract_class))
         .into_key()
@@ -192,14 +192,13 @@ fn install_configurable_support(
     );
     let namespace = super::fresh_obj_name(vm);
     vm.declare_namespace_key(&namespace);
-    let namespace_token = native_context::install_object_helpers(vm, &namespace);
     vm.oo.objects.insert(
         support,
         Object {
             cached_name: Rc::new(RefCell::new(None)),
             class: class_root,
             ns: namespace,
-            namespace_token: Some(namespace_token),
+            namespace_token: None,
             creation_id: support.0,
             methods: native_method_cache::MethodTable::default(),
             variables: Vec::new(),
@@ -213,6 +212,7 @@ fn install_configurable_support(
             destroyed: false,
         },
     );
+    native_context::install_object_helpers(vm, support);
     let Some(command) = vm
         .register_command(
             "oo::configuresupport::configurable",

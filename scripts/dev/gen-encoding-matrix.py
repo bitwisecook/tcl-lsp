@@ -29,7 +29,7 @@ Usage::
 
     python3 scripts/dev/gen-encoding-matrix.py [OUTDIR]
 
-``OUTDIR`` defaults to ``rust/tcl-lsp-core/tests/fixtures/encoding``.
+``OUTDIR`` defaults to ``rust/tcl-lsp-it/tests/fixtures/encoding``.
 """
 
 from __future__ import annotations
@@ -97,9 +97,7 @@ CASES: dict[str, bytes] = {
 
 def main() -> int:
     out = pathlib.Path(
-        sys.argv[1]
-        if len(sys.argv) > 1
-        else "rust/tcl-lsp-core/tests/fixtures/encoding"
+        sys.argv[1] if len(sys.argv) > 1 else "rust/tcl-lsp-it/tests/fixtures/encoding"
     )
     out.mkdir(parents=True, exist_ok=True)
     for name, data in sorted(CASES.items()):

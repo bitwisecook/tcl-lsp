@@ -7,7 +7,7 @@ that shows up in the caller's own text, so a single-function analysis would
 fold, forward, or delete values a callee really rewrites.
 
 Two per-procedure summaries model this. One owner,
-`rust/tcl-compiler/src/cfg_builder/frame_effects.rs`, builds both in one pass
+`rust/tcl-lowering/src/cfg_builder/frame_effects.rs`, builds both in one pass
 (`detect_frame_effect_bodies`): one command-binding analysis, one set of call
 edges, and one frame type (`FrameContext`, `FrameTarget`) that both body
 projections select frames with. The caller-frame summary is closed first,
@@ -125,7 +125,7 @@ dispatches nothing and is excluded.
   words, one at the end of the block it dispatches from.
 - `Function::caller_frame_barrier` / `alias_observed_vars` — whole-function
   blindness and "a callee may observe this store" facts for O109/O126.
-- The LSP navigation half lives in `rust/tcl-lsp-core/src/caller_frame.rs`
+- The LSP navigation half lives in `rust/tcl-ide-names/src/caller_frame.rs`
   (per-parameter and literal caller-frame bindings on
   `ProcDef::caller_frame_params` / `caller_frame_literals`) —
   same frame table, independent computation from source text in the

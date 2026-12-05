@@ -19,18 +19,22 @@
 //! Inert source candidates for a body checked only after real publication and entry.
 //! This module issues no Native body, frame, integer or handler execution proof.
 
-use tcl_compiler::command_binding::SourceOriginLexical;
+use tcl_binding::command_binding::SourceOriginLexical;
 use tcl_lexer::Span;
-use tcl_registry::{CommandRegistry, NativeLowering};
+use tcl_registry::NativeLowering;
+use tcl_registry::facts::FactView;
 use tcl_syntax::expr::{BinOp, ExprNode};
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::ir::CommandTokens;
-use tcl_compiler::ir::Procedure;
-use tcl_compiler::ir::ProcedureId;
-use tcl_compiler::ir::Statement;
-use tcl_compiler::registry_invocation::InvocationMetadataContext;
+use tcl_binding::command_binding::ModuleInvocationSource;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir::Procedure;
+use tcl_binding::command_binding::ir::ProcedureId;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_source::words::WordExpr;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct RetainedI64Publication {
@@ -44,10 +48,10 @@ pub(crate) struct RetainedI64Publication {
 
 pub(super) fn candidate(
     unit: &CompilationUnit,
-    registry: &CommandRegistry,
+    registry: FactView<'_>,
 ) -> Option<RetainedI64Publication> {
     let module = &unit.ir_module;
-    let retained = module.retained_source_bindings.as_ref()?;
+    let retained = module.facts.retained_source_bindings.as_ref()?;
     retained.positioned_for_module(module, registry)?;
     let mut procedures = module.procedures.iter();
     let (id, procedure) = procedures.next()?;
@@ -70,7 +74,7 @@ pub(super) fn candidate(
         else {
             return None;
         };
-        (tokens.source_binding.as_ref()?.invocation_site()? == site).then_some((*span, tokens))
+        (tokens.source_binding()?.invocation_site()? == site).then_some((*span, tokens))
     });
     let (span, tokens) = matching.next()?;
     if matching.next().is_some() || tokens.synthetic.is_some() {
@@ -144,22 +148,22 @@ fn source_add_shape(procedure: &Procedure, config: tcl_lexer::LexerConfig) -> bo
 }
 
 fn plain_scalar(text: &str, expected: &str, config: tcl_lexer::LexerConfig) -> bool {
-    matches!(tcl_compiler::native_lowering::cells::variable_reference_place(text, config),
-        Ok(tcl_compiler::native_lowering::cells::CellPlace::Named { name }) if name == expected)
+    matches!(tcl_values::references::variable_reference_place(text, config),
+        Ok(tcl_values::references::CellPlace::Named { name }) if name == expected)
 }
 
 // Same actual global definition guard as the existing guarded native definition path.
 // It authorizes only original dispatch; the runtime actual artifact decides the body.
 fn publication_guard(
-    module: &tcl_compiler::ir::Module,
-    registry: &CommandRegistry,
+    module: &tcl_binding::command_binding::ir::Module,
+    registry: FactView<'_>,
     tokens: &CommandTokens,
 ) -> Option<tcl_runtime_api::guard::GuardIdentity> {
     if tokens.word_exprs.len() != 4 || tokens.word_exprs.iter().any(|word| literal(word).is_none())
     {
         return None;
     }
-    let entry = module.source_entry.native_entry.as_deref()?;
+    let entry = module.source_entry().native_entry.as_deref()?;
     let profile = module.dialect_profile?;
     let dialect = tcl_native_model::InvocationDialect::of_point(entry.execution_point?);
     if entry.frame != tcl_runtime_api::native_compilation::NativeCompilationFrame::Global
@@ -183,7 +187,7 @@ fn publication_guard(
     }
     let metadata = InvocationMetadataContext::for_module(registry, module)?;
     (module.original_invocation_source_purpose(registry, metadata)
-        == Some(tcl_compiler::command_binding::OriginalInvocationSourcePurpose::Execution))
+        == Some(tcl_binding::native::OriginalInvocationSourcePurpose::Execution))
     .then_some(())?;
     NativeLowering::Definition.definition_guard_identity(dialect)
 }

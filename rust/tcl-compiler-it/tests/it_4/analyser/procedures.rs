@@ -93,7 +93,7 @@ mod proc_analysis {
         let r = Analyser::new().analyse("proc foo {x} { set y 1 }", D);
         assert_eq!(r.global_scope.children.len(), 1);
         let s = &r.global_scope.children[0];
-        assert_eq!(s.kind, tcl_compiler::analyser::ScopeKind::Proc);
+        assert_eq!(s.kind, tcl_model::scope::ScopeKind::Proc);
         assert_eq!(s.name, "foo"); // proc-scope is keyed by the simple name
         assert!(s.variables.contains_key("x"));
         assert!(s.variables.contains_key("y"));

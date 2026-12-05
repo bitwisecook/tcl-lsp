@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/signature_scan/factory.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/signature_scan/factory.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 #[test]
@@ -25,7 +25,7 @@ fn selected_source_factory_uses_registry_definer_and_inner_procedure_layouts() {
     // Source-only selected form and body geometry; no procedure execution.
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let context = tcl_registry::model::ingress::context_for_profile(profile);
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,
@@ -35,14 +35,17 @@ fn selected_source_factory_uses_registry_definer_and_inner_procedure_layouts() {
     let config = input.lexer_config();
     let source =
         "# λ\nproc factory {name args body} {proc $name $args $body}\nfactory generated {} {}";
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         config,
-        registry,
-        tcl_compiler::command_binding::SourceAnalysisOptions::for_logical_source(&input).unwrap(),
+        registry.facts(),
+        tcl_binding::command_binding::SourceAnalysisOptions::for_logical_source(&input).unwrap(),
     );
-    let scan = tcl_compiler::signature_scan::extract_signatures_with_original_bindings(
-        source, config, registry, &bindings,
+    let scan = tcl_binding::signature_scan::extract_signatures_with_original_bindings(
+        source,
+        config,
+        registry.facts(),
+        &bindings,
     );
     assert!(scan.procs.contains_key("::generated"));
 }
@@ -55,21 +58,20 @@ fn selected_factory_requires_exact_scalar_formal_roots() {
     let registry = context.commands();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let analyse = |source: &str| {
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
-            profile,
-            profile,
-            context.clone(),
-            config,
-        );
-        let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+        let input =
+            tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
+        let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
             source,
             config,
-            registry,
-            tcl_compiler::command_binding::SourceAnalysisOptions::for_logical_source(&input)
+            registry.facts(),
+            tcl_binding::command_binding::SourceAnalysisOptions::for_logical_source(&input)
                 .unwrap(),
         );
-        tcl_compiler::signature_scan::extract_signatures_with_original_bindings(
-            source, config, registry, &bindings,
+        tcl_binding::signature_scan::extract_signatures_with_original_bindings(
+            source,
+            config,
+            registry.facts(),
+            &bindings,
         )
     };
     let positive =
@@ -87,7 +89,7 @@ fn original_factory_scans_keep_body_bom_distinct_from_definer_and_call_heads() {
     // naming.source.original-configured-script-completeness
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Conditional wrapper/header shape only; no entered procedure or manufactured command.
-    let mut prepared = tcl_compiler::analyser::Analyser::new();
+    let mut prepared = tcl_diagnostics::analyser::Analyser::new();
     let input = prepared.prepare_analysis_input("tcl9.1").unwrap();
     let context = input.context_registry();
     let registry = context.commands();
@@ -96,8 +98,11 @@ fn original_factory_scans_keep_body_bom_distinct_from_definer_and_call_heads() {
         let mut config = input.lexer_config();
         config.leading_bom = bom;
         config.braced_var = tcl_lexer::BracedVarStyle::FirstClose;
-        let result =
-            tcl_compiler::signature_scan::extract_signatures_with_config(source, config, registry);
+        let result = tcl_binding::signature_scan::extract_signatures_with_config(
+            source,
+            config,
+            registry.facts(),
+        );
         assert!(result.procs.contains_key("::factory"));
         let shown = result.procs.get("::shown").unwrap();
         assert_eq!(source.get(shown.name_range.as_range()), Some("shown"));

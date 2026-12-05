@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/compiler_checks.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/compiler_checks.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::ResolvedAnalysisInput;
-use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::compiler_checks::*;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::compiler_checks::*;
+use tcl_model::input::ResolvedAnalysisInput;
+use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
 
 #[test]
 fn taint_sink_retains_original_invocation_independently_of_report_labels() {
@@ -40,7 +40,7 @@ fn taint_sink_retains_original_invocation_independently_of_report_labels() {
         let cu = CompilationUnit::build_with_analysis_input(
             source,
             UnitBuildOptions {
-                registry: context.commands(),
+                registry: context.commands().facts(),
                 defer_top_level: false,
                 config,
                 dialect: Some(environment.unit_profile()),
@@ -50,11 +50,16 @@ fn taint_sink_retains_original_invocation_independently_of_report_labels() {
             None,
             &input,
         );
-        let diagnostic = run_all_checks(&cu, context.commands(), Some(environment.unit_profile()))
-            .into_iter()
-            .find(|diagnostic| diagnostic.code == DiagCode::T101)
-            .expect("the original output sink warning");
-        let tcl_compiler::compiler_checks::CheckPayload::Taint(subject) = &diagnostic.payload
+        let diagnostic = run_all_checks(
+            &cu,
+            context.commands().facts(),
+            Some(environment.unit_profile()),
+        )
+        .into_iter()
+        .find(|diagnostic| diagnostic.code == DiagCode::T101)
+        .expect("the original output sink warning");
+        let tcl_diagnostics::compiler_checks::CheckPayload::Taint(subject) =
+            &diagnostic.evidence.payload
         else {
             panic!("T101 carries a taint payload");
         };

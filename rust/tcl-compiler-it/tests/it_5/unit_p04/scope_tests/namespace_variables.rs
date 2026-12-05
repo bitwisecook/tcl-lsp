@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/scope/tests/namespace_variables.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/scope/tests/namespace_variables.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use super::*;
@@ -47,7 +47,7 @@ fn qualified_var_occurrences_are_recorded_with_their_rooted_cell() {
         assert!(matches!(
             reference.original_name_input,
             Some(
-                tcl_compiler::signature_scan::scope::SignatureSourceNameInput::OriginalVariableRoot(
+                tcl_binding::signature_scan::scope::SignatureSourceNameInput::OriginalVariableRoot(
                     _
                 )
             ),

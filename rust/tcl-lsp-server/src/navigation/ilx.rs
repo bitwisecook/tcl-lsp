@@ -23,16 +23,16 @@ use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::ilx_navigation as core_ilx;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_ide_f5::ilx_navigation as core_ilx;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::configuration::{FolderConfig, resolve_ilx_specs};
 use crate::documents::{DocumentSourceResult, canonical_file_uri};
-use crate::protocol::lift_lsp_range;
-use crate::uri_norm::DocumentPath as _;
 use crate::workspace::uri_under_folder;
 use crate::{Backend, DocumentState};
+use tcl_lsp_session::document_path::DocumentPath as _;
+use tcl_lsp_session::positions::lift_lsp_range;
 
 /// A snapshot of what the editor holds for every open document, by path.
 ///
@@ -50,7 +50,7 @@ struct OpenDocumentTexts {
     pub(in super::super) analyses: HashMap<PathBuf, Arc<AnalysisResult>>,
 }
 
-impl tcl_lsp_core::ilx_navigation::OpenDocuments for OpenDocumentTexts {
+impl tcl_ide_f5::ilx_navigation::OpenDocuments for OpenDocumentTexts {
     fn text(&self, path: &Path) -> Option<Arc<str>> {
         self.texts.get(path).map(Arc::clone)
     }
@@ -90,7 +90,7 @@ impl Backend {
             path,
             text: &doc.text,
         };
-        let ctx = core_ilx::IlxContext::new(&registry, self.store.as_ref())
+        let ctx = core_ilx::IlxContext::new(registry.facts(), self.session.store.as_ref())
             .with_analysis(&analysis)
             .with_open_documents(&open)
             .with_plugins(&plugins);
@@ -153,7 +153,7 @@ impl Backend {
             path: &path,
             text: &doc.text,
         };
-        let store = self.store.as_ref();
+        let store = self.session.store.as_ref();
         let mut open = self.open_document_texts().await;
         // Which end of the relation the cursor is on decides which dialect's
         // registry reads the *rule* files — and which declarations apply — so
@@ -189,15 +189,14 @@ impl Backend {
         } else {
             // This explicit JavaScript/source-only route has no Tcl document
             // input or evaluated handle; identity references do not infer one.
-            self.registry_for_dialect(core_ilx::EXTENSION_RULE_DIALECT)
-                .await
+            crate::registry_for_dialect(&self.session.packs, core_ilx::EXTENSION_RULE_DIALECT).await
         };
         // First the anchor under the cursor and the rule files its relation
         // reads; then each of those files' own input, so a sibling is scanned
         // under its own analysis rather than reported as having no sites.
         let (registration, call, siblings) = {
             let ctx = core_ilx::IlxContext {
-                registry: &registry,
+                registry: registry.facts(),
                 analysis: analysis.as_deref(),
                 files: core_ilx::IlxFiles::new(store).with_open_documents(&open),
                 plugins: &plugins,
@@ -221,7 +220,7 @@ impl Backend {
         };
         self.supply_sibling_rule_inputs(&mut open, siblings).await;
         let ctx = core_ilx::IlxContext {
-            registry: &registry,
+            registry: registry.facts(),
             analysis: analysis.as_deref(),
             files: core_ilx::IlxFiles::new(store).with_open_documents(&open),
             plugins: &plugins,
@@ -301,7 +300,7 @@ impl Backend {
         let mut open = self.open_document_texts().await;
         if !core_ilx::is_extension_entry(
             &path,
-            core_ilx::IlxFiles::new(self.store.as_ref()).with_open_documents(&open),
+            core_ilx::IlxFiles::new(self.session.store.as_ref()).with_open_documents(&open),
         ) {
             return None;
         }
@@ -310,25 +309,26 @@ impl Backend {
         let plugins = self.all_ilx_plugin_roots().await;
         // JavaScript has no Tcl dialect of its own, so the rule files it is
         // matched against are read with the dialect that owns the ILX surface.
-        let registry = self
-            .registry_for_dialect(core_ilx::EXTENSION_RULE_DIALECT)
-            .await;
+        let registry =
+            crate::registry_for_dialect(&self.session.packs, core_ilx::EXTENSION_RULE_DIALECT)
+                .await;
         let document = core_ilx::IlxDocument { path: &path, text };
         let registration = core_ilx::registration_at(document, line, character)?;
         let siblings = core_ilx::sibling_rule_files_from_registration(
             &path,
             core_ilx::IlxContext {
-                registry: &registry,
+                registry: registry.facts(),
                 analysis: None,
-                files: core_ilx::IlxFiles::new(self.store.as_ref()).with_open_documents(&open),
+                files: core_ilx::IlxFiles::new(self.session.store.as_ref())
+                    .with_open_documents(&open),
                 plugins: &plugins,
             },
         );
         self.supply_sibling_rule_inputs(&mut open, siblings).await;
         let ctx = core_ilx::IlxContext {
-            registry: &registry,
+            registry: registry.facts(),
             analysis: None,
-            files: core_ilx::IlxFiles::new(self.store.as_ref()).with_open_documents(&open),
+            files: core_ilx::IlxFiles::new(self.session.store.as_ref()).with_open_documents(&open),
             plugins: &plugins,
         };
         let mut found = core_ilx::references_from_registration(document, ctx, &registration);
@@ -418,7 +418,7 @@ impl Backend {
         let mut rules = Vec::new();
         let mut texts = HashMap::new();
         {
-            let docs = self.documents.lock("open_document_texts").await;
+            let docs = self.session.documents.lock("open_document_texts").await;
             texts.reserve(docs.len());
             for (uri, doc) in docs.iter() {
                 let Some(path) = uri.document_path() else {
@@ -430,7 +430,7 @@ impl Backend {
                 } else {
                     Arc::clone(&doc.text)
                 };
-                if tcl_lsp_core::profile_for_dialect(&doc.dialect).is_irules() {
+                if tcl_registry::model::ingress::profile_for_dialect(&doc.dialect).is_irules() {
                     rules.push((
                         uri.clone(),
                         path.clone(),
@@ -540,7 +540,7 @@ impl Backend {
     }
 
     async fn all_ilx_plugin_roots(&self) -> Vec<core_ilx::IlxPluginRoot> {
-        let configs = self.folder_configs.lock().await;
+        let configs = self.session.folder_configs.lock().await;
         let mut out: Vec<core_ilx::IlxPluginRoot> = Vec::new();
         for (folder, fc) in configs.iter() {
             let Some(root) = folder.document_path().map(std::borrow::Cow::into_owned) else {
@@ -557,7 +557,7 @@ impl Backend {
         &self,
         uri: &Uri,
     ) -> Vec<core_ilx::IlxPluginRoot> {
-        let configs = self.folder_configs.lock().await;
+        let configs = self.session.folder_configs.lock().await;
         let mut best: Option<&(Uri, FolderConfig)> = None;
         for entry in configs.iter() {
             if uri_under_folder(uri.as_str(), entry.0.as_str())

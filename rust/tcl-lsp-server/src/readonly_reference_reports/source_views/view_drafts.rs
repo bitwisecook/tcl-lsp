@@ -24,10 +24,11 @@ use super::{
     OriginalSourceViewDraft, PublishedOriginalSourceView,
 };
 use std::collections::HashSet;
-use tcl_compiler::auto_path_eval::{
+use tcl_binding::registry_invocation::source_structure::OriginalProjectSourceCurrentCut;
+use tcl_diagnostics::auto_path_eval::SourceCutPathAdvice;
+use tcl_diagnostics::auto_path_eval::{
     FoldedPathConstants, PathConstantAssignments, PathConstantValue,
 };
-use tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceCurrentCut;
 
 impl IncomingSourcePathAdvice {
     pub(super) fn matches_inherited(&self, inherited: &InheritedSourceView) -> bool {
@@ -35,7 +36,7 @@ impl IncomingSourcePathAdvice {
             && self.cut.point() == inherited.point.as_ref()
             && self
                 .cut
-                .matches_parent_analysis(&self.parent.draft.producer.seed.analysis)
+                .matches_parent_analysis(self.parent.draft.producer.seed.analysis.as_ref())
     }
 
     pub(super) fn same_request(&self, other: &Self) -> bool {
@@ -91,21 +92,21 @@ impl OriginalSourceViewDraft {
             return self.inherited.is_none()
                 && region.chain.regions().contains(&region.region)
                 && region.region.matches_dependencies(
-                    &region.parent.draft.producer.seed.analysis,
-                    &region.child_prefix.draft.producer.seed.analysis,
+                    region.parent.draft.producer.seed.analysis.as_ref(),
+                    region.child_prefix.draft.producer.seed.analysis.as_ref(),
                 )
                 && region
                     .region
-                    .matches_region_analysis(&producer.seed.analysis);
+                    .matches_region_analysis(producer.seed.analysis.as_ref());
         }
         match &self.inherited {
             Some(inherited) => {
                 inherited
                     .point
-                    .matches_parent_analysis(&inherited.parent.draft.producer.seed.analysis)
+                    .matches_parent_analysis(inherited.parent.draft.producer.seed.analysis.as_ref())
                     && inherited
                         .point
-                        .matches_child_analysis(&producer.seed.analysis)
+                        .matches_child_analysis(producer.seed.analysis.as_ref())
             }
             // Only the private initial-root producer constructor can mint
             // this variant; inherited/missing-point work cannot call it.
@@ -151,7 +152,7 @@ impl OriginalSourceViewDraft {
             }
         }
         Some(
-            tcl_compiler::auto_path_eval::fold_constant_assignments_with_imports(
+            tcl_diagnostics::auto_path_eval::fold_constant_assignments_with_imports(
                 raw,
                 self.physical.admission.analyser_path(),
                 imported,
@@ -171,11 +172,7 @@ impl OriginalSourceViewDraft {
         // The existing report's global database-revision guard stays unchanged:
         // unrelated child materialisation cannot renew or retire this producer.
         physical.publication.matches_open_documents(state.open)
-            && state
-                .uri_generations
-                .get(&physical.uri)
-                .copied()
-                .unwrap_or_default()
+            && state.uri_generations.generation(&physical.uri)
                 == physical.publication.uri_generation
             && state.files.get(&physical.uri) == Some(&physical.file)
             && state.published.get(&physical.uri).is_some_and(|published| {

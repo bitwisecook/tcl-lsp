@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/authenticated_report.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/authenticated_report.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 mod capture_controls {
 
-    use tcl_compiler::analyser::Analyser;
-    use tcl_compiler::analyser::AnalysisReportComparison;
+    use tcl_diagnostics::analyser::Analyser;
+    use tcl_diagnostics::analyser::AnalysisReportComparison;
 
     #[test]
     fn recursive_call_keeps_the_unused_empty_procedures_actual_report_owner() {

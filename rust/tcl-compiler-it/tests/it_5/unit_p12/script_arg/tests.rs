@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/script_arg.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/script_arg.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::script_arg::*;
+use tcl_diagnostics::script_arg::*;
 use tcl_registry::CommandRegistry;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands;
@@ -33,7 +33,7 @@ fn reg() -> &'static CommandRegistry {
 fn resolve(src: &str, idx: usize) -> Option<SegmentedCommand> {
     let cmds = segment_commands(src);
     let seg = cmds.first()?;
-    list_quoted_script_command(reg(), *seg.argv.get(idx)?, seg.texts.get(idx)?)
+    list_quoted_script_command(reg().facts(), *seg.argv.get(idx)?, seg.texts.get(idx)?)
 }
 
 #[test]

@@ -166,7 +166,7 @@ ordinary words with `invokeStk`, not `invokeExpanded`.
 
 Arity checks at both the analyser (user-proc call sites) and the IR layer
 (`check_simple_arity` in
-`rust/tcl-compiler/src/analyser/diagnostics/validity.rs`, which takes the
+`rust/tcl-diagnostics/src/analyser/diagnostics/validity.rs`, which takes the
 command's `arg_expand` flags alongside its argument words) treat each
 expanded word as an
 unknown number of runtime arguments and try to refine the bound by
@@ -178,13 +178,13 @@ be **single-token** (so concatenations like `{*}$x$y` or
   - braced literal lists (`{*}{a b c}` → 3, `{*}{}` → 0),
   - pure variable references with a known constant string value
     (`set rgb {255 255 255}; foo {*}$rgb` → 3) via the analyser's
-    `const_strings` map (`rust/tcl-compiler/src/analyser/state.rs`).
+    `const_strings` map (`rust/tcl-diagnostics/src/analyser/state.rs`).
 - **IR layer (built-in commands)** can refine
   - braced literal lists (the segmenter strips the braces, so the
     refinement uses the original `Str` token type to disambiguate
     the resulting text from a variable substitution),
   - literal `[list ...]` command substitutions via
-    `extract_foreach_elements` (`rust/tcl-compiler/src/sccp.rs`).
+    `extract_foreach_elements` (`rust/tcl-analysis/src/sccp.rs`).
   IR-layer refinement does *not* yet resolve `$var` substitutions
   back to their constant values — pure-var expansions in built-in
   calls fall back to the `0..∞` range below.
@@ -213,7 +213,7 @@ The segmenter builds the CST once per region and derives from it; the
 lowerer re-segments each nested braced body it descends into
 (`segment_commands_with_offset_and_config`), which builds a CST for that
 region.  One scanner lexes for itself: `var_refs`
-(`rust/tcl-compiler/src/var_refs.rs`) lexes at base offset 0 — it extracts
+(`rust/tcl-binding/src/var_refs.rs`) lexes at base offset 0 — it extracts
 position-independent variable names — behind a bounded LRU keyed by scanned
 text and scan mode, shared across the SSA / GVN / interprocedural scanners and
 across documents.  There is no shared tokenisation memo.

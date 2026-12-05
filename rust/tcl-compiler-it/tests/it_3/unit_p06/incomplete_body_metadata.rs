@@ -16,10 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/incomplete_body_metadata.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/incomplete_body_metadata.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::SourceImage;
 use tcl_lexer::Span;
@@ -34,7 +35,7 @@ fn incomplete_original_braced_body_owns_geometry_without_a_complete_word() {
     // Implementation contract: naming.source.original-editor-body-structure
     // docs/design/analysis/name-resolution-proofs/original-editor-body-structure.md
     let source = "proc p {} {\n    puts [set x]\n    if {$flag} {puts x}\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let config = analysis.body_lexer_config.unwrap();
     let image = SourceImage::document(source);
     let registry = analysis.resolved_registry().unwrap();
@@ -56,7 +57,7 @@ fn incomplete_original_braced_body_owns_geometry_without_a_complete_word() {
             .is_none()
     );
     let shadowed = "proc proc args {}; proc p {} {\n    puts x\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(shadowed, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(shadowed, "tcl8.6");
     assert!(
         analysis
             .retained_command_realm()
@@ -75,15 +76,18 @@ fn inspect(
     source: &str,
     child: &str,
     unknown_entry: bool,
-) -> (SourceCommandBindings, tcl_compiler::ir::CommandTokens) {
+) -> (
+    SourceCommandBindings,
+    tcl_binding::command_binding::ir::CommandTokens,
+) {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let dialect = tcl_native_model::InvocationDialect::of_profile(registry.profile().unwrap());
     let config = LexerConfig::from_grammar(dialect.lexer_grammar);
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         config,
-        registry,
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        registry.facts(),
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(dialect),
             unknown_entry,
             ..Default::default()
@@ -92,7 +96,7 @@ fn inspect(
     let offset = u32::try_from(source.find(child).unwrap()).unwrap();
     let segments =
         tcl_source::segment::segment_commands_with_offset_and_config(child, offset, config);
-    let mut tokens = tcl_compiler::ir::CommandTokens::from_segmented(
+    let mut tokens = tcl_binding::command_binding::ir::CommandTokens::from_segmented(
         &tcl_lexer::SourceMap::new(source),
         config,
         &segments[0],
@@ -122,7 +126,7 @@ fn incomplete_original_body_prefix_has_grammar_without_a_complete_body() {
     // Editor recovery flags do not supply the original parser's cut.
     assert!(!segments[0].is_partial);
     let (_bindings, tokens) = inspect(source, "puts ", false);
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert!(binding.original_normal_result(&tokens).is_none());
     assert!(!binding.original_invocation_completes_normally(&tokens));
     let mut changed = tokens.clone();

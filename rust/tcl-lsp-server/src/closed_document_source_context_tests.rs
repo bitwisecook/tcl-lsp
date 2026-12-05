@@ -28,9 +28,14 @@ async fn closed_read_uses_detected_configured_and_document_override_dialect() {
         b"# tcl-dialect: tcl8.4\rset x 1\r".to_vec(),
     );
     let mut backend = tests::test_backend();
-    backend.state_mut_for_test().store = store.clone();
-    *backend.session_dialect_override.lock().await = Some("tcl9.0".to_owned());
-    *backend.folder_dialects.lock().await = vec![(
+    backend.state_mut_for_test().session.store = store.clone();
+    *backend
+        .session
+        .dialects
+        .session_dialect_override
+        .lock()
+        .await = Some("tcl9.0".to_owned());
+    *backend.session.dialects.folder_dialects.lock().await = vec![(
         Uri::from_str("file:///workspace/").unwrap(),
         "tcl8.5".to_owned(),
     )];
@@ -58,12 +63,20 @@ async fn closed_read_uses_detected_configured_and_document_override_dialect() {
         backend.read_document(&uri).await.unwrap().unwrap().dialect,
         "tcl8.5"
     );
-    backend.folder_dialects.lock().await.clear();
+    backend
+        .session
+        .dialects
+        .folder_dialects
+        .lock()
+        .await
+        .clear();
     assert_eq!(
         backend.read_document(&uri).await.unwrap().unwrap().dialect,
         "tcl9.0"
     );
     backend
+        .session
+        .dialects
         .document_dialect_overrides
         .lock()
         .await
@@ -84,10 +97,10 @@ async fn closed_read_retains_actual_decoder_report_and_pre_normalised_text() {
     let uri = Uri::from_str("file:///decode.tcl").unwrap();
     let mut bytes = "# 😀\rputs \u{fffd}\rputs ".as_bytes().to_vec();
     bytes.extend_from_slice(b"\xff\r");
-    let (decoded, report) = tcl_lsp_core::source_decode::decode_source(&bytes);
+    let (decoded, report) = tcl_source_store::source_decode::decode_source(&bytes);
     store.upsert_uri(uri.as_str(), "/actual/decode.tcl", bytes.clone());
     let mut backend = tests::test_backend();
-    backend.state_mut_for_test().store = store;
+    backend.state_mut_for_test().session.store = store;
     for readiness in [DocumentReadiness::Indexed, DocumentReadiness::Salsa] {
         let document = backend
             .read_document_at(&uri, readiness)
@@ -134,13 +147,13 @@ async fn closed_read_retains_actual_decoder_report_and_pre_normalised_text() {
         "/actual/utf16.tcl",
         vec![0xff, 0xfe, b'x', 0],
     );
-    backend.state_mut_for_test().store = store;
+    backend.state_mut_for_test().session.store = store;
     let document = backend
         .read_local_document(&non_text_uri)
         .await
         .unwrap()
         .unwrap();
-    assert!(tcl_lsp_core::source_decode::should_abstain(
+    assert!(tcl_source_store::source_decode::should_abstain(
         document.decode_report.as_ref()
     ));
 }
@@ -152,7 +165,7 @@ async fn closed_source_read_does_not_renew_retired_provider_mapping() {
     let source = b"# tcl-dialect: tcl8.4\nset x 1\n".to_vec();
     store.upsert_uri(uri.as_str(), "/mounted/same.tcl", source.clone());
     let mut backend = tests::test_backend();
-    backend.state_mut_for_test().store = store.clone();
+    backend.state_mut_for_test().session.store = store.clone();
     let original = backend.read_document(&uri).await.unwrap().unwrap();
     assert!(store.remove_uri(uri.as_str()));
     store.upsert_uri(uri.as_str(), "/mounted/same.tcl", source);
@@ -180,14 +193,19 @@ async fn closed_context_does_not_replace_live_editor_source_or_language_choice()
         b"# tcl-dialect: tcl8.4\n".to_vec(),
     );
     let mut backend = tests::test_backend();
-    backend.state_mut_for_test().store = store;
+    backend.state_mut_for_test().session.store = store;
     let admission = backend.document_path_admission(&uri).await.unwrap();
-    backend.documents.lock("closed_source_test").await.insert(
-        uri.clone(),
-        DocumentState::with_version("set live 1\r".to_owned(), "tcl9.0".to_owned(), 17)
-            .with_path_admission(admission)
-            .with_language_id("tcl9.0".to_owned()),
-    );
+    backend
+        .session
+        .documents
+        .lock("closed_source_test")
+        .await
+        .insert(
+            uri.clone(),
+            DocumentState::with_version("set live 1\r".to_owned(), "tcl9.0".to_owned(), 17)
+                .with_path_admission(admission)
+                .with_language_id("tcl9.0".to_owned()),
+        );
     let document = backend.read_document(&uri).await.unwrap().unwrap();
     assert_eq!(document.raw(), "set live 1\r");
     assert_eq!(document.text.as_ref(), "set live 1\n");

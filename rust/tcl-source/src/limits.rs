@@ -30,7 +30,6 @@
 /// Binary, unary, ternary and function-call nodes can nest independently of
 /// the enclosing script's braced-body depth. The 256-node cap bounds these
 /// recursive walks separately from [`MAX_SOURCE_NEST_DEPTH`].
-#[doc(hidden)]
 pub const MAX_EXPR_NODE_DEPTH: tcl_core_types::RecursionLimit = tcl_core_types::RecursionLimit(256);
 
 /// Depth cap for recursive descent into command substitutions inside a word.
@@ -94,6 +93,21 @@ pub(crate) const SOURCE_WALK_BYTES_PER_LEVEL: u32 = 24 * 1024;
 pub const MAX_SOURCE_NEST_DEPTH: tcl_core_types::RecursionLimit = tcl_core_types::RecursionLimit(
     (MIN_SOURCE_WALK_STACK - SOURCE_WALK_STACK_RESERVE) / SOURCE_WALK_BYTES_PER_LEVEL,
 );
+
+/// Depth cap shared by every recursive walk over a lowered `Script` and its
+/// statement bodies: the optimiser's passes and the binding walks over a
+/// compiled module.
+///
+/// In the normal pipeline these walks only see IR produced by lowering,
+/// which caps its own recursive descent at [`MAX_SOURCE_NEST_DEPTH`] and emits
+/// a `Statement::Barrier` (a leaf, not a further-nested body) past that point,
+/// comfortably under this number. This constant guards each walk
+/// independently anyway (at or above lowering's, so it never trips before
+/// lowering's own cap would have flattened the input): defence in depth
+/// against a caller that builds a `Script` directly rather than through
+/// lowering, and it keeps each walk safe to reason about in isolation.
+pub const MAX_OPTIMISER_WALK_DEPTH: tcl_core_types::RecursionLimit =
+    tcl_core_types::RecursionLimit(256);
 
 #[cfg(test)]
 mod tests {

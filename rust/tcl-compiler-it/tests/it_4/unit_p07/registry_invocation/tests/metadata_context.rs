@@ -52,15 +52,10 @@ fn retained_script_metadata_keeps_actual_context_and_effective_ordinals() {
         let tokens = last_source_tokens(source);
         let invocation = resolved_tokens_invocation_in_context(generation, &tokens)
             .expect("authentic selected invocation");
-        let realm = tokens
-            .source_binding
-            .as_ref()
-            .unwrap()
-            .invocation_realm()
-            .unwrap();
+        let realm = tokens.source_binding().unwrap().invocation_realm().unwrap();
         assert_eq!(
             invocation.with_metadata_schema(
-                generation.commands(),
+                generation.commands().facts(),
                 generation.into(),
                 realm,
                 |selected| selected.authored_source_script_timing_at(argument)
@@ -70,9 +65,12 @@ fn retained_script_metadata_keeps_actual_context_and_effective_ordinals() {
         );
         assert!(
             invocation
-                .with_metadata_schema(generation.commands(), foreign.into(), realm, |selected| {
-                    selected.authored_source_script_timing_at(argument)
-                })
+                .with_metadata_schema(
+                    generation.commands().facts(),
+                    foreign.into(),
+                    realm,
+                    |selected| { selected.authored_source_script_timing_at(argument) }
+                )
                 .is_none()
         );
     }

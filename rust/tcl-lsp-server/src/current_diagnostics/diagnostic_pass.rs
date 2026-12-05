@@ -18,10 +18,12 @@
 
 //! One diagnostic pass: its capture from the inputs, its entry in the publisher ledger, the delivery of its completion and the currency checks made against it.
 
+use tcl_lsp_workspace::command_resolution::WorkspaceCommandQueries;
+
 use super::super::{
     AnalysisResult, Arc, Backend, CommandRegistry, DeliveryCtx, DiagCurrency, DiagInputs, DiagJob,
     DiagSlot, DiagnosticPublisher, DocumentState, HashMap, OrphanCommandDependencies,
-    PublishedSourcePath, Uri, WorkspaceCommandQueries, is_apl_source,
+    PublishedSourcePath, Uri, is_apl_source,
 };
 use super::{
     DiagnosticCompletionEntry, DiagnosticPass, DiagnosticPassState, DiagnosticSuppression,
@@ -311,7 +313,7 @@ impl DiagnosticPass {
             return false;
         };
         let source = tcl_lexer::normalise_lone_cr(&self.source);
-        tcl_compiler::source_graph::current_analysis(&source, analysis).is_some()
+        tcl_binding::command_binding::body_report::current_analysis(&source, analysis).is_some()
             && analysis.resolved_input.as_ref() == Some(input.as_ref())
             && analysis.resolved_registry().is_some_and(|registry| {
                 registry.snapshot().semantic_key() == self.registry.semantic_key()

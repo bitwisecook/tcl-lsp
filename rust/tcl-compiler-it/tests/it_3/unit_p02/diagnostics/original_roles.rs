@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/original_roles.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/original_roles.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use super::support::code_spans;
-use tcl_compiler::analyser::RegistrySourceDiagnosticKind;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::RegistrySourceDiagnosticKind;
 #[test]
 fn original_channel_roles_keep_values_words_and_declaration_owners() {
     crate::install_surfaces();
@@ -83,7 +83,7 @@ fn original_channel_roles_keep_values_words_and_declaration_owners() {
     assert_eq!(&source[found[0].span.as_range()], "bogus");
     assert!(matches!(
         found[0].subject(),
-        Some(tcl_compiler::analyser::DiagnosticSubject::DeclaredSource(_))
+        Some(tcl_diagnostics::analyser::DiagnosticSubject::DeclaredSource(_))
     ));
 }
 
@@ -98,7 +98,7 @@ fn original_channel_diagnostics_preserve_typed_anchor_and_shadow_controls() {
         "puts {$literal} hello",
         "rename puts output\noutput bogus hello",
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let diagnostic = result
             .diagnostics
             .iter()
@@ -125,7 +125,7 @@ fn original_channel_diagnostics_preserve_typed_anchor_and_shadow_controls() {
         "puts hello",
         "proc puts {a b} {}\nputs bogus hello",
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         assert!(
             result
                 .diagnostics
@@ -137,7 +137,7 @@ fn original_channel_diagnostics_preserve_typed_anchor_and_shadow_controls() {
     // tclsh8.4.20/8.6.18/9.0.4: output hello raises can not find channel
     // named "bogus". The finding stays on the captured word, unfixed.
     let source = "interp alias {} output {} puts bogus\noutput hello";
-    let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let found = result
         .diagnostics
         .iter()

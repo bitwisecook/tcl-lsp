@@ -67,14 +67,14 @@ are retained; generation is an explicit action described in
 
 ## File-path anchors
 
-- `rust/tcl-lsp-core/src/formatting/engine.rs`: selected source layout and reconstruction.
-- `rust/tcl-lsp-core/src/formatting/source_layout.rs`: full-word whitespace and range boundaries.
-- `rust/tcl-lsp-core/src/formatting/config.rs`: style settings and complete input propagation.
-- `rust/tcl-lsp-core/src/formatting/mod.rs`: document and range edits with original line coordinates.
-- `rust/tcl-compiler/src/registry_invocation/source_structure.rs`: sealed source schema.
-- `rust/tcl-compiler/src/registry_invocation/source_scoped_body.rs`: shared original script regions.
-- `rust/tcl-lsp-core/src/formatting/keywords.rs`: separately gated keyword rewrites.
-- `rust/tcl-lsp-core/src/formatting/docstring.rs`: docstring parse and rendering.
+- `rust/tcl-ide-format/src/formatting/engine.rs`: selected source layout and reconstruction.
+- `rust/tcl-ide-format/src/formatting/source_layout.rs`: full-word whitespace and range boundaries.
+- `rust/tcl-ide-format/src/formatting/config.rs`: style settings and complete input propagation.
+- `rust/tcl-ide-format/src/formatting/mod.rs`: document and range edits with original line coordinates.
+- `rust/tcl-binding/src/registry_invocation/source_structure.rs`: sealed source schema.
+- `rust/tcl-binding/src/registry_invocation/source_scoped_body.rs`: shared original script regions.
+- `rust/tcl-ide-format/src/formatting/keywords.rs`: separately gated keyword rewrites.
+- `rust/tcl-ide-format/src/formatting/docstring.rs`: docstring parse and rendering.
 
 ## Failure modes
 

@@ -22,43 +22,40 @@ use super::super::diagnostics::is_apl_source;
 use super::super::dialects::{IAPPS_DIALECT, IRULES_DIALECT};
 use super::super::{Backend, DocumentState, readonly_reference_reports};
 use super::range::unindexed_semantic_tokens;
-use super::refresh::{ConvergenceGuard, refresh_if_coalesced};
 use super::{
-    SEMANTIC_TOKENS_FAST_PATH_BUDGET, SemanticTokenCoreData, SemanticTokensRefreshCtx,
-    lift_semantic_token_data, next_semantic_tokens_id, rearm_semantic_tokens_test_seam,
-    semantic_tokens_test_seam_enabled,
+    SEMANTIC_TOKENS_FAST_PATH_BUDGET, SemanticTokenCoreData, next_semantic_tokens_id,
+    rearm_semantic_tokens_test_seam, semantic_tokens_test_seam_enabled,
+};
+use crate::LspSemanticTokens;
+use crate::semantic_tokens::IRULES_TOKENS;
+use ls_types::{
+    MessageType, SemanticTokensDeltaParams, SemanticTokensEdit, SemanticTokensFullDeltaResult,
+    SemanticTokensResult, Uri,
 };
 use std::ops::ControlFlow;
 use std::sync::Arc;
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_lsp_core::semantic_tokens as core_semantic_tokens;
-use tower_lsp_server::ls_types::{
-    MessageType, SemanticTokens as LspSemanticTokens, SemanticTokensDelta,
-    SemanticTokensDeltaParams, SemanticTokensEdit, SemanticTokensFullDeltaResult,
-    SemanticTokensResult, Uri,
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_ide_tokens as core_semantic_tokens;
+use tcl_ide_tokens::semantic_tokens::TokenAnalysis;
+use tcl_lsp_navigation::semantic_tokens::{
+    full_delta_response, full_response, lift_semantic_token_data, token_delta_edit,
 };
-use tower_lsp_server::{Client, jsonrpc};
+use tcl_lsp_session::client_sink::ClientSink;
+use tcl_lsp_session::token_refresh::{EnrichedDelivery, refresh_if_coalesced};
+use tower_lsp_server::jsonrpc;
 
 pub(in super::super) fn configured_coarse_semantic_tokens(
     text: &str,
     analysis: &AnalysisResult,
 ) -> jsonrpc::Result<Vec<u32>> {
-    let input = analysis
-        .resolved_input
-        .as_ref()
-        .ok_or_else(coarse_semantic_source_changed)?;
-
-    if tcl_compiler::source_graph::current_analysis(text, analysis).is_none() {
+    if analysis.resolved_input.is_none()
+        || tcl_binding::command_binding::body_report::current_analysis(text, analysis).is_none()
+    {
         return Err(coarse_semantic_source_changed());
     }
-    Ok(core_semantic_tokens::full_with_cu_and_analysis(
-        text,
-        input.analyser_profile(),
-        input.context_registry().commands(),
-        None,
-        Some(analysis),
-    )
-    .data)
+    Ok(IRULES_TOKENS
+        .full(text, None, TokenAnalysis::Analysed(analysis))
+        .data)
 }
 
 pub(in super::super) fn coarse_semantic_source_changed() -> jsonrpc::Error {
@@ -67,19 +64,6 @@ pub(in super::super) fn coarse_semantic_source_changed() -> jsonrpc::Error {
         message: "Coarse semantic token source or configured input changed".into(),
         data: None,
     }
-}
-
-/// What comparing a detached enriched stream against the last served stream
-/// decided.  This stays separate from [`FullSettleOutcome`]: the latter also
-/// represents paths that never detached a comparison at all.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(in super::super) enum EnrichedDelivery {
-    /// The enriched bytes equal the response already served for this URI.
-    ComparedEqual,
-    /// The enriched bytes differ and scheduled a client re-request.
-    RefreshRequested,
-    /// The enriched bytes differ, but that exact stream was already asked for.
-    RefreshSuppressed,
 }
 
 /// Emit the settled marker for a `semanticTokens/full` request's convergence
@@ -107,7 +91,7 @@ pub(in super::super) enum EnrichedDelivery {
 /// client can re-request without causing the server to repeat its bounded
 /// workspace refresh.
 pub(super) async fn log_full_convergence_settled(
-    client: &Client,
+    client: &dyn ClientSink,
     uri: &Uri,
     refreshed: bool,
     enriched: FullSettleOutcome,
@@ -185,19 +169,39 @@ impl Backend {
         // completeness is the whole value of the signal.
         if is_apl_source(uri, &doc.language_id) {
             // The iApps registry: an APL `[ … ]` bracket expression is iApp Tcl.
-            let registry = self.registry_for_dialect(IAPPS_DIALECT).await;
-            let data = core_semantic_tokens::apl_full(&doc.text, &registry).data;
-            log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::NoAnalysis)
-                .await;
+            let registry = crate::registry_for_dialect(&self.session.packs, IAPPS_DIALECT).await;
+            let data = tcl_ide_f5::config_tokens::apl_full(
+                &doc.text,
+                registry.facts(),
+                tcl_lsp_db::standalone_token_analysis,
+            )
+            .data;
+            log_full_convergence_settled(
+                self.session.client.as_ref(),
+                uri,
+                false,
+                FullSettleOutcome::NoAnalysis,
+            )
+            .await;
             return Ok(data.into());
         }
         if Self::is_bigip_dialect(&doc.dialect) {
             // The iRules registry, not the BIG-IP one: a `ltm rule { … }` body is
             // iRules code embedded in the config, and is walked as such.
-            let registry = self.registry_for_dialect(IRULES_DIALECT).await;
-            let data = core_semantic_tokens::bigip_conf_full(&doc.text, &registry).data;
-            log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::NoAnalysis)
-                .await;
+            let registry = crate::registry_for_dialect(&self.session.packs, IRULES_DIALECT).await;
+            let data = tcl_ide_f5::config_tokens::bigip_conf_full(
+                &doc.text,
+                registry.facts(),
+                tcl_lsp_db::standalone_token_analysis,
+            )
+            .data;
+            log_full_convergence_settled(
+                self.session.client.as_ref(),
+                uri,
+                false,
+                FullSettleOutcome::NoAnalysis,
+            )
+            .await;
             return Ok(data.into());
         }
 
@@ -205,8 +209,9 @@ impl Backend {
         // query resolves its opaque `spec_pack_key`. The query database sits
         // below `tcl-spectcl`, so it can look up an installed overlay but must
         // never manufacture one without the pack contents.
-        let _registry_generation = self.registry_for_dialect(&doc.dialect).await;
-        let Some(mut enriched) = self.db_semantic_tokens(uri).await else {
+        let _registry_generation =
+            crate::registry_for_dialect(&self.session.packs, &doc.dialect).await;
+        let Some(mut enriched) = self.session.db_semantic_tokens(uri).await else {
             let analysis = self
                 .fresh_analysis_for(uri, Arc::clone(&doc.text), doc.dialect.clone())
                 .await?;
@@ -221,8 +226,13 @@ impl Backend {
                         message: format!("semantic_tokens worker panicked: {err}").into(),
                         data: None,
                     })?;
-            log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::NoAnalysis)
-                .await;
+            log_full_convergence_settled(
+                self.session.client.as_ref(),
+                uri,
+                false,
+                FullSettleOutcome::NoAnalysis,
+            )
+            .await;
             return Ok(data.into());
         };
 
@@ -237,9 +247,9 @@ impl Backend {
                     if let Ok(Some(tokens)) = result {
                         // The enriched tier won the race and is being served as-is:
                         // settled, nothing to converge to.
-                        self.rearm_enriched_refresh(uri).await;
+                        self.session.tokens.rearm_enriched_refresh(uri).await;
                         log_full_convergence_settled(
-                            &self.client,
+                            self.session.client.as_ref(),
                             uri,
                             false,
                             FullSettleOutcome::ServedEnriched,
@@ -260,7 +270,7 @@ impl Backend {
                     // marker an observer waiting for the convergence decision would
                     // wait for something that is never coming.
                     log_full_convergence_settled(
-                        &self.client,
+                        self.session.client.as_ref(),
                         uri,
                         false,
                         FullSettleOutcome::Cancelled,
@@ -276,6 +286,14 @@ impl Backend {
             }
         }
 
+        self.coarse_semantic_tokens_core_data(uri, doc).await
+    }
+
+    async fn coarse_semantic_tokens_core_data(
+        &self,
+        uri: &Uri,
+        doc: &DocumentState,
+    ) -> jsonrpc::Result<SemanticTokenCoreData> {
         let mut snapshot = doc.clone();
         for attempt in 0..2 {
             let source = self
@@ -323,19 +341,19 @@ impl Backend {
     pub(super) async fn spawn_full_convergence(
         &self,
         uri: &Uri,
-        enriched: crate::rt::JoinHandle<Option<tcl_lsp_core::semantic_tokens::SemanticTokens>>,
+        enriched: crate::rt::JoinHandle<Option<tcl_ide_tokens::SemanticTokens>>,
     ) {
-        let Some(guard) = ConvergenceGuard::claim(&self.semantic_tokens_convergence, uri) else {
-            log_full_convergence_settled(&self.client, uri, false, FullSettleOutcome::Coalesced)
-                .await;
+        let Some(guard) = self.session.tokens.claim_convergence(uri) else {
+            log_full_convergence_settled(
+                self.session.client.as_ref(),
+                uri,
+                false,
+                FullSettleOutcome::Coalesced,
+            )
+            .await;
             return;
         };
-        let refresh_ctx = SemanticTokensRefreshCtx {
-            client: self.client.clone(),
-            last_semantic_tokens: Arc::clone(&self.last_semantic_tokens),
-            refresh_pending: Arc::clone(&self.semantic_tokens_refresh_pending),
-            refresh_asked: Arc::clone(&self.semantic_tokens_refresh_asked),
-        };
+        let refresh_ctx = self.session.tokens.refresh_context(&self.session.client);
         let uri = uri.clone();
         let mut guard = guard;
         crate::rt::spawn(async move {
@@ -368,9 +386,7 @@ impl Backend {
             } else {
                 outcome
             };
-            refresh_ctx
-                .log_full_convergence_settled(&uri, refreshed, outcome)
-                .await;
+            log_full_convergence_settled(refresh_ctx.client(), &uri, refreshed, outcome).await;
         });
     }
 }
@@ -385,7 +401,7 @@ impl Backend {
     /// generation-checked resolution, and a no-op when nothing is pending.
     async fn resolve_pending_token_dialect(&self, uri: &Uri) {
         let pending_tcl = {
-            let docs = self.documents.lock("semantic_tokens_dialect").await;
+            let docs = self.session.documents.lock("semantic_tokens_dialect").await;
             docs.get(uri)
                 .is_some_and(|doc| doc.language_id == "tcl" && doc.dialect_resolution_pending())
         };
@@ -394,7 +410,8 @@ impl Backend {
                 .resolve_dirty_open_document_dialect(uri, "semantic_tokens_dialect")
                 .await
         {
-            self.client
+            self.session
+                .client
                 .log_message(MessageType::WARNING, error.to_string())
                 .await;
         }
@@ -420,16 +437,16 @@ impl Backend {
             let mut data = Some(core.data);
             return Ok(self
                 .coarse_semantic_source_transaction(&source, || {
-                    let Ok(mut cache) = self.last_semantic_tokens.try_lock() else {
+                    let Ok(mut cache) = self.session.tokens.last_semantic_tokens.try_lock() else {
                         return None;
                     };
 
                     let data = data.take()?;
-                    let mut wire = wire.take()?;
+                    let wire = wire.take()?;
                     let result_id = next_semantic_tokens_id();
-                    wire.result_id = Some(result_id.clone());
+                    let wire = full_response(wire, result_id.clone());
                     cache.insert(uri.clone(), (result_id, data));
-                    Some(Some(SemanticTokensResult::Tokens(wire)))
+                    Some(Some(wire))
                 })
                 .await?
                 .into_coarse_token_attempt());
@@ -438,16 +455,17 @@ impl Backend {
         let result_id = next_semantic_tokens_id();
         // Remember this stream so a later `full/delta` with this `resultId` can
         // diff against it.
-        self.last_semantic_tokens
+        self.session
+            .tokens
+            .last_semantic_tokens
             .lock()
             .await
             .insert(uri.clone(), (result_id.clone(), core_data.clone()));
-        Ok(ControlFlow::Break(Ok(Some(SemanticTokensResult::Tokens(
-            LspSemanticTokens {
-                result_id: Some(result_id),
-                data: lift_semantic_token_data(&core_data),
-            },
-        )))))
+        let wire = LspSemanticTokens {
+            result_id: None,
+            data: lift_semantic_token_data(&core_data),
+        };
+        Ok(ControlFlow::Break(Ok(Some(full_response(wire, result_id)))))
     }
 
     pub(in super::super) async fn semantic_tokens_full_delta_attempt(
@@ -465,27 +483,22 @@ impl Backend {
             // The same cache's unique issued id revalidates this baseline; a
             // concurrent cache change simply selects the full-stream response.
             let baseline = self
+                .session
+                .tokens
                 .last_semantic_tokens
                 .lock()
                 .await
                 .get(uri)
                 .filter(|(id, _)| *id == params.previous_result_id)
                 .cloned();
-            let mut edits = baseline.as_ref().map(|(_, old)| {
-                core_semantic_tokens::diff(old, &core.data)
-                    .map(|edit| SemanticTokensEdit {
-                        start: edit.start,
-                        delete_count: edit.delete_count,
-                        data: Some(lift_semantic_token_data(&edit.data)),
-                    })
-                    .into_iter()
-                    .collect::<Vec<_>>()
-            });
+            let mut edits = baseline
+                .as_ref()
+                .and_then(|(_, old)| semantic_token_delta_edits(old, &core.data));
             let mut full = Some(lift_semantic_token_data(&core.data));
             let mut data = Some(core.data);
             return Ok(self
                 .coarse_semantic_source_transaction(&source, || {
-                    let Ok(mut cache) = self.last_semantic_tokens.try_lock() else {
+                    let Ok(mut cache) = self.session.tokens.last_semantic_tokens.try_lock() else {
                         return None;
                     };
 
@@ -494,17 +507,8 @@ impl Backend {
                     let baseline_current = baseline.as_ref().is_some_and(|(id, _)| {
                         cache.get(uri).is_some_and(|(current, _)| current == id)
                     });
-                    let wire = if baseline_current {
-                        SemanticTokensFullDeltaResult::TokensDelta(SemanticTokensDelta {
-                            result_id: Some(result_id.clone()),
-                            edits: edits.take()?,
-                        })
-                    } else {
-                        SemanticTokensFullDeltaResult::Tokens(LspSemanticTokens {
-                            result_id: Some(result_id.clone()),
-                            data: full.take()?,
-                        })
-                    };
+                    let edits = edits.take().filter(|_| baseline_current);
+                    let wire = full_delta_response(result_id.clone(), edits, || full.take())?;
                     cache.insert(uri.clone(), (result_id, data));
                     Some(Some(wire))
                 })
@@ -519,43 +523,30 @@ impl Backend {
         // stream.  Doing the take-and-replace under one lock keeps concurrent
         // requests for the same URI consistent.
         let baseline = {
-            let mut cache = self.last_semantic_tokens.lock().await;
+            let mut cache = self.session.tokens.last_semantic_tokens.lock().await;
             let prev = cache
                 .remove(uri)
                 .filter(|(id, _)| *id == params.previous_result_id);
             cache.insert(uri.clone(), (result_id.clone(), new_data.clone()));
             prev
         };
-        if let Some((_, old_data)) = baseline {
-            // Matching baseline: answer with the minimal token-aligned edit
-            // (an empty edit list when nothing changed) rather than the whole
-            // stream — the incremental path every `full/delta`-capable editor
-            // benefits from.
-            let edits = semantic_token_delta_edits(&old_data, &new_data);
-            Ok(ControlFlow::Break(Ok(Some(
-                SemanticTokensFullDeltaResult::TokensDelta(SemanticTokensDelta {
-                    result_id: Some(result_id),
-                    edits,
-                }),
-            ))))
-        } else {
-            Ok(ControlFlow::Break(Ok(Some(
-                SemanticTokensFullDeltaResult::Tokens(LspSemanticTokens {
-                    result_id: Some(result_id),
-                    data: lift_semantic_token_data(&new_data),
-                }),
-            ))))
-        }
+        let edits =
+            baseline.and_then(|(_, old_data)| semantic_token_delta_edits(&old_data, &new_data));
+        let wire = full_delta_response(result_id, edits, || {
+            Some(lift_semantic_token_data(&new_data))
+        });
+        Ok(ControlFlow::Break(Ok(wire)))
     }
 }
 
-fn semantic_token_delta_edits(old_data: &[u32], new_data: &[u32]) -> Vec<SemanticTokensEdit> {
-    match core_semantic_tokens::diff(old_data, new_data) {
-        Some(edit) => vec![SemanticTokensEdit {
-            start: edit.start,
-            delete_count: edit.delete_count,
-            data: Some(lift_semantic_token_data(&edit.data)),
-        }],
-        None => Vec::new(),
-    }
+fn semantic_token_delta_edits(
+    old_data: &[u32],
+    new_data: &[u32],
+) -> Option<Vec<SemanticTokensEdit>> {
+    let edit = core_semantic_tokens::diff(old_data, new_data).ok()?;
+    Some(
+        edit.into_iter()
+            .map(|edit| token_delta_edit(edit.start, edit.delete_count, &edit.data))
+            .collect(),
+    )
 }

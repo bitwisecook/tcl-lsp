@@ -100,7 +100,7 @@ fn compiled_object_info_preserves_original_lookup_and_execution_constants() {
             let declaration = interp.proc_def(name).unwrap();
             let artifact =
                 cache(declaration.body.as_ptr()).expect("actual original ObjectInfo artifact");
-            assert!(artifact.scripts.values().any(|script| script.commands.iter().any(|command| matches!(&command.operation, Operation::TclOoHelper(tcl_registry::native_tcloo_compilation::NativeTclOoInstruction::ObjectInfo { .. }, _)))));
+            assert!(artifact.scripts.values().any(|script| script.commands.iter().any(|command| matches!(&command.operation, Operation::TclOoHelper(tcl_native_model::native_tcloo_compilation::NativeTclOoInstruction::ObjectInfo { .. }, _)))));
         }
     }
 }

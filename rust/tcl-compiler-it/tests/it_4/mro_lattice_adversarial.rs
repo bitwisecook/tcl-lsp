@@ -26,12 +26,12 @@
 //! *designed* to handle (a control-flow join of two known classes) — a
 //! correct `Resolved` set.
 
-use tcl_compiler::analyser::class_lattice::TopReason;
-use tcl_compiler::analyser::class_lattice::{
+use tcl_diagnostics::analyser::class_lattice::TopReason;
+use tcl_diagnostics::analyser::class_lattice::{
     AblationConfig, DispatchVerdict, NsContext, SiteReport, analyse_dispatch,
 };
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Analyse `src`, then run the resolver over its `$obj method` sites with
 /// the full model against the file's own class index.
@@ -40,10 +40,11 @@ fn resolve(src: &str) -> Vec<SiteReport> {
     let reg = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let mut a = Analyser::new();
     let result = a.analyse(src, "tcl8.6");
-    let cu = CompilationUnit::build_for_dialect(src, reg, false, "tcl8.6").with_interprocedural(
-        reg,
-        Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
-    );
+    let cu = CompilationUnit::build_for_dialect(src, reg.facts(), false, "tcl8.6")
+        .with_interprocedural(
+            reg.facts(),
+            Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
+        );
     let ns = NsContext::from_result(&result);
     let (reports, _stats) = analyse_dispatch(
         &cu,

@@ -116,18 +116,8 @@ fn native_num(dialect: NumericContext<'_>, value: &Value) -> Result<Num, TclErro
             .map_or_else(|| Num::Huge(integer), Num::Big));
     }
     let original = dialect.native_string_for_value(value)?;
-    let text = match std::str::from_utf8(input.input_bytes(&original)) {
-        Ok(text) => text,
-        Err(_) if input == number::NativeScalarNumericInputPolicy::NulTerminatedJim084 => {
-            return Err(TclError::new("non-numeric operand"));
-        }
-        Err(error) => {
-            return Err(tcl_syntax::raw_string::UnicodeAccessError {
-                valid_up_to: error.valid_up_to(),
-                error_len: error.error_len(),
-            }
-            .into());
-        }
+    let Ok(text) = std::str::from_utf8(input.input_bytes(&original)) else {
+        return Err(TclError::new("non-numeric operand"));
     };
     parsed_native_number(dialect, value, policy, text)
 }
@@ -341,18 +331,7 @@ pub(crate) fn arith_in<'a>(
         }
         return Ok(Value::int(integer));
     }
-    // 8.4 refuses a double division by zero before dividing
-    // (`tclExecute.c` 8.4 `INST_DIV`), where later releases return `Inf`.
-    if op == BinOp::Div
-        && num_f(&y) == 0.0
-        && context_release(dialect).is_some_and(tcl_dialect::TclVersion::raises_float_range_errors)
-    {
-        return Err(TclError::with_error_code(
-            errors::DIVZERO_MESSAGE,
-            errors::DIVZERO_CODE,
-        ));
-    }
-    dbl_arith(op, num_f(&x), num_f(&y))
+    dbl_arith(op, num_f(&x), num_f(&y), context_release(dialect))
 }
 
 /// The release whose numeric semantics `context` selects, if any.
@@ -460,7 +439,13 @@ fn context_operand_error(
                     errors::illegal_operand_message(description, &text, side, operator, release)
                         .into_bytes()
                 }
-                Err(error) => return error.into(),
+                Err(_) => errors::illegal_operand_message_bytes(
+                    description,
+                    &original,
+                    side,
+                    operator.as_bytes(),
+                    release,
+                ),
             }
         } else {
             errors::illegal_operand_message_bytes(

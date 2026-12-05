@@ -17,13 +17,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::collections::HashMap;
-use tcl_compiler::alias::{CommandAliasMap, resolve_alias};
-use tcl_compiler::auto_path_eval::PathConstantLookup;
-use tcl_compiler::auto_path_eval::{
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_diagnostics::auto_path_eval::PathConstantLookup;
+use tcl_diagnostics::auto_path_eval::{
     constant_path_assignments, fold_constant_assignments, fold_constant_assignments_with_imports,
 };
-use tcl_compiler::command_binding::SourceCommandBindings;
 use tcl_dialect::TclVersion;
+use tcl_model::alias::{CommandAliasMap, resolve_alias};
 use tcl_registry::model::ingress::resolve_environment;
 
 #[test]
@@ -69,7 +69,7 @@ fn alias_selection_obeys_command_order_before_inspecting_aliases() {
             ]);
         }
         for (source, head, expected, prefix) in cases {
-            let bindings = SourceCommandBindings::analyse(source, config, registry);
+            let bindings = SourceCommandBindings::analyse(source, config, registry.facts());
             let offset = u32::try_from(source.rfind(head).unwrap()).unwrap();
             let binding = bindings.invocation_at_source(head, offset);
             let target = binding
@@ -89,7 +89,7 @@ fn alias_selection_obeys_command_order_before_inspecting_aliases() {
         };
         let result = tcl_test_support::run_script(
             &tclsh.path,
-            include_bytes!("../../../tcl-compiler/tests/data/name-consumers/aliases.tcl"),
+            include_bytes!("../../../tcl-unit/tests/data/name-consumers/aliases.tcl"),
         )
         .expect("run C Tcl alias oracle")
         .strict_text()
@@ -153,7 +153,7 @@ namespace eval : {
         };
         let result = tcl_test_support::run_script(
             &tclsh.path,
-            include_bytes!("../../../tcl-compiler/tests/data/name-consumers/variables.tcl"),
+            include_bytes!("../../../tcl-unit/tests/data/name-consumers/variables.tcl"),
         )
         .expect("run C Tcl variable oracle")
         .strict_text()

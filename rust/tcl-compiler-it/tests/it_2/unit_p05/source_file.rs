@@ -16,15 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_file.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_file.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 use tcl_dialect::model::Family;
+use tcl_model::input::TrustedSourceModuleLoader;
 
 fn analyse(source: &str, files: &[TrustedSourceModuleLoader]) -> SourceCommandBindings {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
@@ -32,7 +33,7 @@ fn analyse(source: &str, files: &[TrustedSourceModuleLoader]) -> SourceCommandBi
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::from_grammar(profile.grammar),
-        &registry,
+        registry.facts(),
         SourceAnalysisOptions {
             trusted_source_modules: files,
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),

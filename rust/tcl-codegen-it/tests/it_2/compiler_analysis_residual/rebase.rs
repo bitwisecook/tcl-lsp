@@ -72,7 +72,7 @@ fn rebase_target() -> (
 /// truth a rebased unit is compared against.
 fn fresh_unit(source: &str) -> CompilationUnit {
     let (registry, profile) = rebase_target();
-    CompilationUnit::build_for_profile(source, registry, false, profile)
+    CompilationUnit::build_for_profile(source, registry.facts(), false, profile)
 }
 
 /// Build a `FunctionUnit` for every proc via a position-independent memo whose
@@ -88,15 +88,15 @@ fn rebased_units(base: &str, shifted: &str) -> (CompilationUnit, CompilationUnit
     let build = |s: &str, cache: &mut HashMap<String, FunctionUnit>| -> CompilationUnit {
         CompilationUnit::build_for_memoized(
             s,
-            tcl_compiler::compilation_unit::UnitBuildOptions {
-                registry,
+            tcl_unit::compilation_unit::UnitBuildOptions {
+                registry: registry.facts(),
                 defer_top_level: false,
                 config,
                 dialect: Some(profile),
                 external_call_sites: None,
                 declared_commands: None,
             },
-            &mut |req: &tcl_compiler::compilation_unit::LatticeRequest<'_>| -> FunctionUnit {
+            &mut |req: &tcl_unit::compilation_unit::LatticeRequest<'_>| -> FunctionUnit {
                 let key = format!(
                     "{}\u{0}{:?}\u{0}{:?}\u{0}{:?}",
                     req.qname, req.body, req.params, req.param_constants
@@ -104,7 +104,7 @@ fn rebased_units(base: &str, shifted: &str) -> (CompilationUnit, CompilationUnit
                 if let Some(fu) = cache.get(&key) {
                     return fu.clone();
                 }
-                let prepared = tcl_compiler::cfg_builder::PreparedCfgContext::from_source_input(
+                let prepared = tcl_lowering::cfg_builder::PreparedCfgContext::from_source_input(
                     (
                         req.upvar_procs.clone(),
                         req.proc_params.clone(),
@@ -112,20 +112,19 @@ fn rebased_units(base: &str, shifted: &str) -> (CompilationUnit, CompilationUnit
                         req.command_bindings.clone(),
                         req.procedure_summary_owners.clone(),
                     ),
-                    registry,
+                    registry.facts(),
                     req.source_metadata_input,
                 );
-                let cfg = tcl_compiler::cfg_builder::build_cfg_function_with_prepared_context(
+                let cfg = tcl_lowering::cfg_builder::build_cfg_function_with_prepared_context(
                     req.qname,
                     req.body,
                     true,
-                    registry,
+                    registry.facts(),
                     req.plain_command_dispatch,
                     &prepared,
                     req.lexer_config,
                 );
-                let pc =
-                    tcl_compiler::compilation_unit::decode_param_constants(req.param_constants);
+                let pc = tcl_unit::compilation_unit::decode_param_constants(req.param_constants);
                 let known_classes: HashSet<String> = req.known_classes.iter().cloned().collect();
                 let traced_variables: BTreeSet<String> =
                     req.traced_variables.iter().cloned().collect();
@@ -134,15 +133,15 @@ fn rebased_units(base: &str, shifted: &str) -> (CompilationUnit, CompilationUnit
                     req.qname,
                     cfg,
                     req.params,
-                    tcl_compiler::compilation_unit::UnitDialect {
-                        registry,
+                    tcl_unit::compilation_unit::UnitDialect {
+                        registry: registry.facts(),
                         config: req.lexer_config,
                         source_metadata_input: req.source_metadata_input,
                     },
                     pc.as_ref(),
                     &known_classes,
-                    tcl_compiler::compilation_unit::ModuleAnalysisFacts {
-                        trace: tcl_compiler::compilation_unit::ModuleTraceFacts {
+                    tcl_unit::compilation_unit::ModuleAnalysisFacts {
+                        trace: tcl_analysis::trace_facts::ModuleTraceFacts {
                             traced_variables: &traced_variables,
                             has_dynamic_variable_trace: req.has_dynamic_variable_trace,
                             deferred_writes: &req.analysis_context.deferred_writes,

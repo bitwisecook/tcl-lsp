@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_transition_advice/logical_math.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_transition_advice/logical_math.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_core_types::ByteNamespacePath;
 
 use tcl_lexer::SourceImage;
 
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 
 #[test]
 fn logical_math_candidates_keep_original_tree_scope_and_distinct_headers() {
@@ -31,9 +31,9 @@ fn logical_math_candidates_keep_original_tree_scope_and_distinct_headers() {
     let source = "namespace eval ::tcl::mathfunc {proc local {root} {return $root}}; namespace eval N {namespace eval tcl::mathfunc {proc local {first} {return $first}; proc local {second} {return $second}}; proc caller {x} {expr {local(local($x))}}}";
     let mut analysis = Analyser::new().analyse(source, "tcl");
     let outer = u32::try_from(source.rfind("local(local").unwrap()).unwrap();
-    let occurrence = analysis
-        .logical_math_function_at(source, outer)
-        .expect("actual original expression function");
+    let occurrence =
+        tcl_binding::command_binding::logical_math_function_at(&analysis, source, outer)
+            .expect("actual original expression function");
     assert_eq!(occurrence.ordinal(), 0);
     assert_eq!(occurrence.argument_count(), 1);
     assert_eq!(occurrence.function(), "local");
@@ -57,9 +57,9 @@ fn logical_math_candidates_keep_original_tree_scope_and_distinct_headers() {
         declarations[0].metadata().name_span,
         declarations[1].metadata().name_span
     );
-    let nested = analysis
-        .logical_math_function_at(source, outer + 6)
-        .unwrap();
+    let nested =
+        tcl_binding::command_binding::logical_math_function_at(&analysis, source, outer + 6)
+            .unwrap();
     assert_eq!(nested.ordinal(), 1);
     assert_eq!(nested.function(), "local");
     assert_eq!(nested.span().start(), outer + 6);
@@ -74,18 +74,21 @@ fn logical_math_candidates_keep_alias_prefix_unknown_effects_and_currentness() {
     let source = "interp alias {} compute {} expr; unknown_prefix; compute {max(abs($x), 2)}";
     let analysis = Analyser::new().analyse(source, "tcl");
     let offset = u32::try_from(source.find("max(").unwrap()).unwrap();
-    let occurrence = analysis
-        .logical_math_function_at(source, offset)
-        .expect("selected original alias expression");
+    let occurrence =
+        tcl_binding::command_binding::logical_math_function_at(&analysis, source, offset)
+            .expect("selected original alias expression");
     assert_eq!(occurrence.parent().original_words().len(), 2);
     assert_ne!(occurrence.parent().lineage(), []);
     assert!(occurrence.has_earlier_unknown_mutations());
     assert!(occurrence.has_opaque_or_substitution_operands());
     assert!(occurrence.builtin_metadata(&analysis).is_some());
     assert!(
-        analysis
-            .logical_math_function_at(&format!("{source} "), offset)
-            .is_none()
+        tcl_binding::command_binding::logical_math_function_at(
+            &analysis,
+            &format!("{source} "),
+            offset
+        )
+        .is_none()
     );
     let input = analysis.resolved_input.as_ref().unwrap();
     let foreign = SourceImage::from_bytes(source.as_bytes(), tcl_lexer::SourceChannel::NativeValue);
@@ -94,7 +97,9 @@ fn logical_math_candidates_keep_alias_prefix_unknown_effects_and_currentness() {
     let mut config = changed.body_lexer_config.unwrap();
     config.strict_quoting = !config.strict_quoting;
     changed.body_lexer_config = Some(config);
-    assert!(changed.logical_math_function_at(source, offset).is_none());
+    assert!(
+        tcl_binding::command_binding::logical_math_function_at(&changed, source, offset).is_none()
+    );
     assert!(occurrence.source_declarations(&changed).is_none());
 }
 
@@ -104,9 +109,9 @@ fn logical_math_candidates_keep_selected_namespace_path_order() {
     let source = "namespace eval B {namespace eval tcl::mathfunc {proc through_path {value} {return $value}}}; namespace eval A {namespace path ::B; proc caller {} {expr {through_path(1)}}}";
     let analysis = Analyser::new().analyse(source, "tcl");
     let offset = u32::try_from(source.rfind("through_path(").unwrap()).unwrap();
-    let occurrence = analysis
-        .logical_math_function_at(source, offset)
-        .expect("original path-scoped expression");
+    let occurrence =
+        tcl_binding::command_binding::logical_math_function_at(&analysis, source, offset)
+            .expect("original path-scoped expression");
     let coordinates = occurrence.coordinates().unwrap();
     assert_eq!(coordinates.len(), 3);
     assert_eq!(
@@ -142,7 +147,8 @@ fn logical_math_candidates_refuse_unowned_cooked_and_native_expressions() {
         let analysis = Analyser::new().analyse(source, "tcl");
         for offset in 0..u32::try_from(source.len()).unwrap() {
             assert!(
-                analysis.logical_math_function_at(source, offset).is_none(),
+                tcl_binding::command_binding::logical_math_function_at(&analysis, source, offset)
+                    .is_none(),
                 "{source}"
             );
         }
@@ -151,7 +157,7 @@ fn logical_math_candidates_refuse_unowned_cooked_and_native_expressions() {
     for profile in ["tcl8.4", "tcl8.6", "jim"] {
         let analysis = Analyser::new().analyse(source, profile);
         assert!(
-            analysis.logical_math_function_at(source, 6).is_none(),
+            tcl_binding::command_binding::logical_math_function_at(&analysis, source, 6).is_none(),
             "{profile}"
         );
     }

@@ -34,7 +34,7 @@ pub type WhenBlock = tcl_syntax::event_handler::EventHandler;
 pub fn when_blocks(source: &str) -> Vec<WhenBlock> {
     let config = LexerConfig::for_file_dialect("f5-irules");
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    let Some(identities) = fresh_irules_realm(source, config, registry) else {
+    let Some(identities) = fresh_irules_realm(source, config, registry.facts()) else {
         return Vec::new();
     };
     tcl_registry::events::top_level_when_handlers_with_registry_and_head_resolver(
@@ -50,7 +50,7 @@ pub fn when_blocks(source: &str) -> Vec<WhenBlock> {
 #[must_use]
 pub fn when_source_inventory(source: &str) -> crate::IrulesWhenSourceInventory {
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    crate::OriginalIrulesSourceContext::capture(source, registry)
+    crate::OriginalIrulesSourceContext::capture(source, registry.facts())
         .map_or(crate::IrulesWhenSourceInventory::Unavailable, |context| {
             context.when_source_inventory(source)
         })
@@ -62,12 +62,12 @@ pub fn when_source_inventory(source: &str) -> crate::IrulesWhenSourceInventory {
 pub fn when_block_candidates(source: &str) -> Vec<WhenBlock> {
     let config = LexerConfig::for_file_dialect("f5-irules");
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    let Some(identities) = fresh_irules_realm(source, config, registry) else {
+    let Some(identities) = fresh_irules_realm(source, config, registry.facts()) else {
         return Vec::new();
     };
     tcl_registry::events::top_level_when_handler_candidates_with_registry_and_head_resolver(
         source,
-        registry,
+        registry.facts(),
         &identities,
     )
 }
@@ -75,8 +75,8 @@ pub fn when_block_candidates(source: &str) -> Vec<WhenBlock> {
 fn fresh_irules_realm(
     source: &str,
     config: LexerConfig,
-    registry: &tcl_registry::CommandRegistry,
-) -> Option<tcl_compiler::realm::CommandBindingRealm> {
+    registry: tcl_registry::facts::FactView<'_>,
+) -> Option<tcl_binding::realm::CommandBindingRealm> {
     let profile = registry
         .profile()
         .unwrap_or_else(tcl_dialect::DialectProfile::irules);
@@ -84,9 +84,8 @@ fn fresh_irules_realm(
         tcl_registry::model::ingress::context_for_profile(profile)
             .with_command_store(registry.snapshot().shared_registry()),
     );
-    let input =
-        tcl_compiler::analyser::ResolvedAnalysisInput::new(profile, profile, context, config);
-    tcl_compiler::realm::document_realm_bindings_for_fresh_hosted_source(source, &input)
+    let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
+    tcl_binding::realm::document_realm_bindings_for_fresh_hosted_source(source, &input)
 }
 
 /// Compare authored iRule source for the SCF diff. Only separators and

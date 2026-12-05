@@ -18,23 +18,24 @@
 
 mod tests {
     use self::src_scope::*;
+    use tcl_binding::command_binding::ir_facts::ModuleBinding;
     mod src_scope {
         pub use std::collections::HashMap;
 
-        pub use tcl_compiler::ssa::ValueKey;
-        pub use tcl_compiler::taint::*;
-        pub use tcl_compiler::taint::{TaintLattice, TaintWarning};
+        pub use tcl_lowering::ssa::ValueKey;
         pub use tcl_registry::CommandRegistry;
+        pub use tcl_unit::taint::*;
+        pub use tcl_unit::taint::{TaintLattice, TaintWarning};
     }
     use std::sync::Arc;
-    use tcl_compiler::analyser::ResolvedAnalysisInput;
-    use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+    use tcl_model::input::ResolvedAnalysisInput;
+    use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
 
     fn unit(source: &str, input: &ResolvedAnalysisInput) -> CompilationUnit {
         CompilationUnit::build_with_analysis_input(
             source,
             UnitBuildOptions {
-                registry: input.borrowed_context_registry().commands(),
+                registry: input.borrowed_context_registry().commands().facts(),
                 defer_top_level: false,
                 config: input.lexer_config(),
                 dialect: Some(input.unit_profile()),
@@ -58,7 +59,7 @@ mod tests {
         find_destructive_file_warnings_for_module_function(
             &unit.top_level,
             &unit.ir_module,
-            registry,
+            registry.facts(),
             &HashMap::<ValueKey, TaintLattice>::new(),
         )
     }
@@ -83,7 +84,7 @@ mod tests {
         assert_eq!(warnings[0].variable, "a{b");
         assert_eq!(
             warnings[0].code,
-            tcl_compiler::compiler_checks::DiagCode::W313
+            tcl_diagnostics::compiler_checks::DiagCode::W313
         );
         assert_eq!(
             &source[warnings[0].span.start() as usize..warnings[0].span.end() as usize],
@@ -92,12 +93,12 @@ mod tests {
         let replaced = unit("proc file args {return STUB}; file delete -- $path", &input);
         assert_eq!(
             destructive(&replaced, owner.commands()),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
         let uncertain = unit("file delete -unknown $path", &input);
         assert_eq!(
             destructive(&uncertain, owner.commands()),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
         assert_eq!(
             destructive(&unit("file delete $missing", &input), owner.commands()).len(),
@@ -134,37 +135,37 @@ mod tests {
         assert_eq!(destructive(&actual, &registry).len(), 1);
         assert_eq!(
             destructive(&unit(source, &old_input), &registry),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
         actual.ir_module.source_metadata_input = None;
         assert_eq!(
             destructive(&actual, &registry),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
         actual.ir_module.source_metadata_input = Some(input.clone());
         actual.top_level.source_metadata_input = None;
         assert_eq!(
             destructive(&actual, &registry),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
         actual.top_level.source_metadata_input = Some(input.clone());
         actual.ir_module.lexer_config.strict_quoting = !config.strict_quoting;
         assert_eq!(
             destructive(&actual, &registry),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
         actual.ir_module.lexer_config = config;
         actual.top_level.source_config.strict_quoting = !config.strict_quoting;
         assert_eq!(
             destructive(&actual, &registry),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
         actual.top_level.source_config = config;
         actual.ir_module.dialect_profile =
             Some(tcl_registry::model::ingress::resolve_environment("jim").unit_profile());
         assert_eq!(
             destructive(&actual, &registry),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
         actual.ir_module.dialect_profile = Some(input.unit_profile());
         let mut foreign = CommandRegistry::build_default();
@@ -173,7 +174,7 @@ mod tests {
         foreign.insert(foreign_descriptor);
         assert_eq!(
             destructive(&actual, &foreign),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
         assert_eq!(
             destructive(&actual, &registry).len(),
@@ -191,27 +192,34 @@ mod tests {
         // Its source warnings remain conditional, without Native execution.
         let registry = CommandRegistry::build_default();
         let source = "file delete $path";
-        let mut standalone = CompilationUnit::build_for(source, &registry, false);
+        let mut standalone = CompilationUnit::build_for(source, registry.facts(), false);
         assert!(
             standalone
                 .ir_module
-                .source_entry
+                .source_entry()
                 .metadata_context
                 .is_standalone()
         );
-        assert!(standalone.top_level.cfg.metadata_context.is_standalone());
+        assert!(
+            standalone
+                .top_level
+                .cfg
+                .facts
+                .metadata_context
+                .is_standalone()
+        );
         let warnings = |unit: &CompilationUnit| {
-            tcl_compiler::taint::find_taint_warnings_for_cu(unit, &registry, None)
+            tcl_unit::taint::find_taint_warnings_for_cu(unit, registry.facts(), None)
                 .into_iter()
-                .filter(|warning| warning.code == tcl_compiler::compiler_checks::DiagCode::W313)
+                .filter(|warning| warning.code == tcl_diagnostics::compiler_checks::DiagCode::W313)
                 .collect::<Vec<_>>()
         };
         assert_eq!(warnings(&standalone).len(), 1);
-        standalone.ir_module.source_entry.metadata_context =
-            tcl_compiler::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
+        standalone.ir_module.facts.source_entry.metadata_context =
+            tcl_binding::registry_invocation::OwnedInvocationMetadataContext::Unavailable;
         assert_eq!(
             warnings(&standalone),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
 
         let environment = tcl_registry::model::ingress::resolve_environment("tcl9.1");
@@ -225,23 +233,30 @@ mod tests {
         assert!(
             !supplied
                 .ir_module
-                .source_entry
+                .source_entry()
                 .metadata_context
                 .is_standalone()
         );
-        assert!(!supplied.top_level.cfg.metadata_context.is_standalone());
+        assert!(
+            !supplied
+                .top_level
+                .cfg
+                .facts
+                .metadata_context
+                .is_standalone()
+        );
         assert_eq!(warnings(&supplied).len(), 1);
         supplied.ir_module.source_metadata_input = None;
         assert_eq!(
             warnings(&supplied),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
         supplied.ir_module.source_metadata_input = Some(input);
         assert_eq!(warnings(&supplied).len(), 1);
         supplied.top_level.source_metadata_input = None;
         assert_eq!(
             warnings(&supplied),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -268,14 +283,14 @@ mod tests {
             let warnings = find_setter_constraint_warnings_for_module_function(
                 &actual.top_level,
                 &actual.ir_module,
-                owner.commands(),
+                owner.commands().facts(),
                 &HashMap::<ValueKey, TaintLattice>::new(),
             );
             assert_eq!(warnings.len(), expected, "{source}: {warnings:?}");
             if let Some(warning) = warnings.first() {
                 assert_eq!(
                     warning.code,
-                    tcl_compiler::compiler_checks::DiagCode::Irule3101
+                    tcl_diagnostics::compiler_checks::DiagCode::Irule3101
                 );
                 assert_eq!(warning.sink_command, "HTTP::path");
             }
@@ -285,10 +300,10 @@ mod tests {
                 find_setter_constraint_warnings_for_module_function(
                     &missing.top_level,
                     &missing.ir_module,
-                    owner.commands(),
+                    owner.commands().facts(),
                     &HashMap::<ValueKey, TaintLattice>::new(),
                 ),
-                [] as [tcl_compiler::taint::TaintWarning; 0]
+                [] as [tcl_unit::taint::TaintWarning; 0]
             );
         }
     }

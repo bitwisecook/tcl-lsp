@@ -137,9 +137,7 @@ pub fn spec() -> CommandSpec {
             tcl_registry::iteration_entry::PAIRED_LOOP_LEGACY_EFFECTS,
         ),
         analyser_hook: Some(tcl_registry::hooks::AnalyserHookId::Foreach),
-        semantics: SemanticsDeclaration::Declared(
-            &tcl_registry::value_transfer::iteration::FOREACH,
-        ),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::iteration::FOREACH),
         ..CommandSpec::DEFAULT
     }
 }

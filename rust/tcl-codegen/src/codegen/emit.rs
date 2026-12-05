@@ -37,7 +37,7 @@
 //! innermost enclosing loop, so the backend owns the (per-target) jump
 //! bookkeeping and the driver need only say *what* happened, not *where to jump*.
 
-use tcl_compiler::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
 /// The semantic operations the [structured walk](crate::codegen::structured)
 /// emits. A backend maps each to its artifact (the WASM backend: an instruction

@@ -19,7 +19,8 @@
 //! The flow-sensitive lattice: baselines, renames, destroys, redefinitions and exception edges.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn consumed_cfg_commands_retain_the_original_native_entry_baseline() {
@@ -34,13 +35,13 @@ fn consumed_cfg_commands_retain_the_original_native_entry_baseline() {
     let entry = SourceAnalysisEntry {
         native_entry: Some(Arc::new(captured)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
     let unit = CompilationUnit::build_with_context_registry(
         "set result VALUE",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry: context.commands(),
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: context.commands().facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
             dialect: Some(profile),
@@ -54,26 +55,26 @@ fn consumed_cfg_commands_retain_the_original_native_entry_baseline() {
     let statement = &cfg.blocks[&cfg.entry].statements[0];
     assert!(matches!(statement, Statement::AssignConst { .. }));
     assert!(statement.tokens().is_none());
-    let original = tcl_compiler::ir::CommandBindingSites::unanimous_statement_source_tokens(
-        &cfg.command_binding_sites,
-        statement,
-    )
-    .unwrap();
+    let original =
+        tcl_binding::command_binding::ir::CommandBindingSites::unanimous_statement_source_tokens(
+            &cfg.command_binding_sites,
+            statement,
+        )
+        .unwrap();
     assert!(
         original
-            .source_binding
-            .as_ref()
+            .source_binding()
             .unwrap()
             .proved_execution_target()
             .is_some()
     );
-    let selected = analyse_command_binding(cfg, context.commands(), &[]);
+    let selected = analyse_command_binding(cfg, context.commands().facts(), &[]);
     assert!(selected.is_original_builtin_at(cfg.entry, 0, "set"));
     let mut missing = cfg.clone();
     missing.command_binding_sites.clear();
     assert!(missing.statement_sources.values().any(Option::is_some));
     assert!(
-        !analyse_command_binding(&missing, context.commands(), &[]).is_original_builtin_at(
+        !analyse_command_binding(&missing, context.commands().facts(), &[]).is_original_builtin_at(
             missing.entry,
             0,
             "set"
@@ -84,18 +85,16 @@ fn consumed_cfg_commands_retain_the_original_native_entry_baseline() {
     other.source_tokens.as_mut().unwrap().argv_texts[0] = "other".into();
     conflicting.command_binding_sites.push(other);
     assert!(
-        !analyse_command_binding(&conflicting, context.commands(), &[]).is_original_builtin_at(
-            conflicting.entry,
-            0,
-            "set"
-        )
+        !analyse_command_binding(&conflicting, context.commands().facts(), &[])
+            .is_original_builtin_at(conflicting.entry, 0, "set")
     );
     let mut foreign = context.commands().project_for_profile(profile);
     let mut setter = foreign.get("set").unwrap().clone();
     setter.lowering_hook = None;
     foreign.insert(setter);
     assert!(
-        !analyse_command_binding(cfg, &foreign, &[]).is_original_builtin_at(cfg.entry, 0, "set")
+        !analyse_command_binding(cfg, foreign.facts(), &[])
+            .is_original_builtin_at(cfg.entry, 0, "set")
     );
     drop(owner);
 }
@@ -105,7 +104,7 @@ fn unperturbed_builtin_is_builtin_no_rebound() {
     crate::install_surfaces();
     let (cu, reg) = analyse("string toupper a");
     let fu = cu.function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     assert!(cb.is_original_builtin_at(fu.cfg.entry, 0, "string"));
     assert!(cb.rebound_names().is_empty());
     assert!(!cb.has_wildcard());
@@ -125,7 +124,7 @@ Animal destroy
 Animal new",
     );
     let fu = cu.function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     let entry = fu.cfg.entry;
     let animal_calls: Vec<_> = fu.cfg.blocks[&entry]
         .statements
@@ -162,7 +161,7 @@ fido bark
 Animal new",
     );
     let fu = cu.function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     let entry = fu.cfg.entry;
     let invocation_index = |command: &str, first_arg: &str| {
         fu.cfg.blocks[&entry]
@@ -202,11 +201,11 @@ fn closed_static_descriptor_does_not_mask_a_live_object_receiver() {
     });
     let cu = CompilationUnit::build_for(
         "oo::class create Animal {}\nAnimal destroy\nAnimal new",
-        &reg,
+        reg.facts(),
         false,
     );
     let fu = cu.function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     assert_eq!(
         cb.binding_at(fu.cfg.entry, 2, "Animal").kind,
         BindingKind::Opaque,
@@ -226,7 +225,7 @@ destroy Animal
 Animal new",
     );
     let fu = cu.function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     let entry = fu.cfg.entry;
     assert_eq!(
         cb.binding_at(entry, 3, "Animal").kind,
@@ -246,22 +245,26 @@ fn snit_type_creation_has_only_its_attested_dispatcher() {
     let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
     let source = "package require snit\nsnit::type Dog {}\nDog create d";
     let offset = u32::try_from(source.find("Dog create").unwrap()).unwrap();
-    let bindings =
-        SourceCommandBindings::analyse_with_options(source, config, registry, selected.options());
+    let bindings = SourceCommandBindings::analyse_with_options(
+        source,
+        config,
+        registry.facts(),
+        selected.options(),
+    );
     let call = bindings.invocation_at_source("Dog", offset);
     assert_eq!(
         call.proved_execution_target().unwrap().kind,
         BindingKind::Command
     );
     assert_eq!(
-        call.nominal_definition_name_result(registry),
+        call.nominal_definition_name_result(registry.facts()),
         Some(tcl_registry::definer::DefinitionDispatcher::SnitType)
     );
-    let unprovided = SourceCommandBindings::analyse(source, config, registry);
+    let unprovided = SourceCommandBindings::analyse(source, config, registry.facts());
     assert!(
         unprovided
             .invocation_at_source("Dog", offset)
-            .nominal_definition_name_result(registry)
+            .nominal_definition_name_result(registry.facts())
             .is_none()
     );
     let retired_source = "package require snit\nsnit::type Dog {}\nDog destroy\nDog create d";
@@ -269,13 +272,13 @@ fn snit_type_creation_has_only_its_attested_dispatcher() {
     let retired = SourceCommandBindings::analyse_with_options(
         retired_source,
         config,
-        registry,
+        registry.facts(),
         selected.options(),
     );
     assert!(
         retired
             .invocation_at_source("Dog", retired_offset)
-            .nominal_definition_name_result(registry)
+            .nominal_definition_name_result(registry.facts())
             .is_none()
     );
 }
@@ -286,7 +289,7 @@ fn rename_deletion_makes_old_name_opaque_flow_sensitively() {
     // `string` is its builtin before the rename, opaque after.
     let (cu, reg) = analyse("string toupper a\nrename string {}\nstring toupper b");
     let fu = cu.function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     let entry = fu.cfg.entry;
     assert!(cb.is_original_builtin_at(entry, 0, "string"));
     assert_eq!(
@@ -302,7 +305,7 @@ fn rename_redirect_moves_binding_to_new_name() {
     crate::install_surfaces();
     let (cu, reg) = analyse("rename string mystr\nmystr toupper b");
     let fu = cu.function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     let entry = fu.cfg.entry;
     // After the rename: old `string` is opaque, `mystr` inherits the
     // builtin binding `string` denoted.
@@ -315,7 +318,7 @@ fn proc_redefinition_binds_name_to_proc() {
     crate::install_surfaces();
     let (cu, reg) = analyse("proc string {x} { return $x }\nstring foo");
     let fu = cu.function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     let entry = fu.cfg.entry;
     let b = cb.binding_at(entry, 1, "string");
     assert_eq!(b.kind, BindingKind::Proc);
@@ -329,7 +332,7 @@ fn dynamic_rename_collapses_to_wildcard() {
     crate::install_surfaces();
     let (cu, reg) = analyse("set x foo\nrename $x bar\nstring toupper a");
     let fu = cu.function("::top").unwrap();
-    let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     assert!(cb.has_wildcard(), "dynamic rename sets the wildcard");
     // Under the wildcard everything resolves to Unknown (⊤), never a
     // concrete binding — so no spurious W128 can fire.
@@ -361,7 +364,7 @@ fn try_handler_joins_command_mutation_from_exception_edge() {
         "the test must exercise an analysis-only exception edge"
     );
 
-    let cb = analyse_command_binding(&fu.cfg, &reg, &[]);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &[]);
     assert_eq!(
         cb.binding_at(handler, 0, "string").kind,
         BindingKind::Unknown,
@@ -386,7 +389,7 @@ fn seed_marks_module_procs_as_proc() {
             target: Some("::myproc".to_owned()),
         },
     )];
-    let cb = analyse_command_binding(&fu.cfg, &reg, &seed);
+    let cb = analyse_command_binding(&fu.cfg, reg.facts(), &seed);
     assert_eq!(
         cb.binding_at(fu.cfg.entry, 0, "myproc").kind,
         BindingKind::Proc
@@ -424,8 +427,8 @@ fn deeply_nested_if_survives_walk_body_calls() {
         .stack_size(STACK_SIZE)
         .spawn(move || {
             let reg = CommandRegistry::build_default();
-            let cu = CompilationUnit::build_for(&src, &reg, false);
-            let _ = scan_module_command_mutations(&cu.ir_module, &reg);
+            let cu = CompilationUnit::build_for(&src, reg.facts(), false);
+            let _ = scan_module_command_mutations(&cu.ir_module, reg.facts());
         })
         .unwrap()
         .join()

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/registry_invocation/source_structure/package_target_survey.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/registry_invocation/source_structure/package_target_survey.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_registry::CommandRegistry; // p07-parent-use
@@ -27,12 +27,12 @@ use tcl_registry::CommandRegistry; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::registry_invocation::source_structure::*;
+use tcl_binding::registry_invocation::source_structure::*;
 fn advertisement(source: &str) -> Option<OriginalPackageIndexAdvertisement> {
     let config = tcl_lexer::LexerConfig::default();
-    let survey = OriginalPackageIndexSourceSurvey::capture(
+    let survey = tcl_diagnostics::analyser::registry_context::capture_package_index_survey(
         source,
-        &CommandRegistry::build_default(),
+        CommandRegistry::build_default().facts(),
         config,
     );
     let plan = tcl_lexer::native_script_words_in(

@@ -22,25 +22,25 @@
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::sccp::BuiltinFoldInputs; // p07-parent-use
+use tcl_analysis::sccp::BuiltinFoldInputs; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::optimiser::helpers::expr_simplify::*;
+use tcl_optimiser::helpers::expr_simplify::*;
 
 /// A rewrite's fold inputs with no module mutations and no dialect.
 fn folds() -> BuiltinFoldInputs<'static> {
-    static TRUSTED: std::sync::LazyLock<tcl_compiler::command_binding::ModuleCommandMutations> =
-        std::sync::LazyLock::new(tcl_compiler::command_binding::ModuleCommandMutations::default);
+    static TRUSTED: std::sync::LazyLock<tcl_binding::command_binding::ModuleCommandMutations> =
+        std::sync::LazyLock::new(tcl_binding::command_binding::ModuleCommandMutations::default);
     BuiltinFoldInputs {
         source_metadata_input: None,
-        registry: tcl_registry::default_registry(),
+        registry: tcl_registry::default_registry().facts(),
         mutations: &TRUSTED,
         dialect: None,
         defining_class: None,
         registry_engine: false,
-        trust: tcl_compiler::sccp::FoldTrust::WholeModule,
+        trust: tcl_analysis::sccp::FoldTrust::WholeModule,
         proven_pure_parameters: false,
     }
 }

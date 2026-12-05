@@ -83,7 +83,7 @@ pub struct DormantHook {
     /// The line of the row that declares it ([`HookDecl::line`]).
     pub line: u32,
     /// The source subject of that row, when the loader issued one.
-    pub row: Option<tcl_lsp_core::code_actions::SpecPackNoticeSubject>,
+    pub row: Option<tcl_source::spectcl::SpecPackNoticeSubject>,
 }
 
 /// The hook bodies `commands` declare that stay dormant for a pack named

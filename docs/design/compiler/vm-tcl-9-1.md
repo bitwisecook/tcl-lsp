@@ -28,7 +28,7 @@ Two parts are missing:
 - **No numbering.** `Op` has mnemonics (`op.rs:419`), sizes (`op.rs:960`) and a 9.1 wide-form map (`op.rs:1092`), but no opcode byte. Nothing can emit or read C Tcl code bytes.
 - **Three 9.1 opcodes are absent:** `dictRemove`, `arithSeries` and `foreach_index`.
 
-**How 9.1 is reached today.** Codegen compiles in the 9.0 shape. For a 9.1 target, a post-pass rewrites each instruction to its wide form (`rust/tcl-codegen/src/codegen/operand_width.rs:43`, keyed on `TclVersion::emits_wide_instructions_only`, `rust/tcl-dialect/src/version/release_behaviour.rs:380`). The `bytecode-compare` goldens cannot show 9.1 at all: they are release-blind, so 9.1 is compared through cached `tcl dis --dialect tcl9.1` output (`.claude/skills/bytecode-compare/SKILL.md`). The corpus has 72 fixtures (`rust/tcl-compiler/tests/fixtures/codegen/matching/`). None of them exercises a command that 9.1 newly compiles.
+**How 9.1 is reached today.** Codegen compiles in the 9.0 shape. For a 9.1 target, a post-pass rewrites each instruction to its wide form (`rust/tcl-codegen/src/codegen/operand_width.rs:43`, keyed on `TclVersion::emits_wide_instructions_only`, `rust/tcl-dialect/src/version/release_behaviour.rs:380`). The `bytecode-compare` goldens cannot show 9.1 at all: they are release-blind, so 9.1 is compared through cached `tcl dis --dialect tcl9.1` output (`.claude/skills/bytecode-compare/SKILL.md`). The corpus has 72 fixtures (`rust/tcl-unit/tests/fixtures/codegen/matching/`). None of them exercises a command that 9.1 newly compiles.
 
 ## What changed from 9.0 to 9.1, from the sources
 

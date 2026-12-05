@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/types/original_properties.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/types/original_properties.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 mod producer_context_tests {}
 
 mod configuration_provenance_tests {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn logical_input_property_row_keeps_its_producer_context() {
@@ -33,7 +33,7 @@ mod configuration_provenance_tests {
         let profile = profile.intern();
         let context =
             tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry();
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             context,
@@ -61,7 +61,7 @@ mod configuration_provenance_tests {
         let parent_source = "source child.tcl";
         let parent = Analyser::new().analyse(parent_source, "tcl9.0");
         let load =
-            tcl_compiler::registry_invocation::source_structure::original_project_source_load_at(
+            tcl_binding::registry_invocation::source_structure::original_project_source_load_at(
                 parent_source,
                 &parent,
                 0,

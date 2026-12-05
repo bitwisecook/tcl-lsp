@@ -32,14 +32,14 @@
 use std::net::{Ipv4Addr, Ipv6Addr};
 
 use serde_json::{Value, json};
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_lexer::{LexerConfig, LineIndex};
-use tcl_lsp_core::SourceSyntaxStructure;
-use tcl_lsp_core::refactor::equality_source::{scalar_string_disjunction, scalar_string_equality};
-use tcl_lsp_core::refactor::{
-    OriginalExactSwitchSource, extract_to_datagroup_with_analysis,
-    original_exact_switch_source_at_analysis,
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_ide_edit::refactor::equality_source::{scalar_string_disjunction, scalar_string_equality};
+use tcl_ide_edit::refactor::extract_to_datagroup_with_analysis;
+use tcl_ide_edit::refactor::source_subject::{
+    OriginalExactSwitchSource, original_exact_switch_source_at_analysis,
 };
+use tcl_ide_model::source_structure::SourceSyntaxStructure;
+use tcl_lexer::{LexerConfig, LineIndex};
 use tcl_registry::ArgRole;
 use tcl_source::segment::segment_script_image_with_offset_and_config;
 
@@ -94,7 +94,9 @@ fn suggest(source: &str) -> Vec<Value> {
 
 /// Heuristic report candidates and independent current extraction eligibility.
 fn suggest_for_analysis(source: &str, analysis: &AnalysisResult) -> Vec<Value> {
-    let Some((_, config)) = tcl_compiler::source_graph::current_analysis(source, analysis) else {
+    let Some((_, config)) =
+        tcl_binding::command_binding::body_report::current_analysis(source, analysis)
+    else {
         return Vec::new();
     };
     let Some(input) = analysis.resolved_input.as_ref() else {
@@ -119,12 +121,12 @@ fn suggest_for_analysis(source: &str, analysis: &AnalysisResult) -> Vec<Value> {
         let mut cand = original_exact_switch_source_at_analysis(source, analysis, cursor)
             .and_then(|original| analyse_switch(&original, line, config));
         if cand.is_none() {
-            let words = tcl_compiler::registry_invocation::source_structure::source_registry_words(
+            let words = tcl_binding::registry_invocation::source_structure::source_registry_words(
                 source, analysis, command,
             );
             let plan = words.as_ref().filter(|words| {
                 words.origins().len() == command.texts.len() && words.origins().iter().enumerate().skip(1).all(|(index, origin)| {
-                    matches!(origin, tcl_compiler::registry_invocation::InvocationWordOrigin::Written(written) if *written == index)
+                    matches!(origin, tcl_binding::registry_invocation::InvocationWordOrigin::Written(written) if *written == index)
                 })
             }).and_then(|words| {
                 words.with_source_schema(&context, |schema| {
@@ -633,13 +635,13 @@ mod tests {
         let profile = tcl_dialect::DialectProfile::plain_tcl();
         let context = tcl_registry::model::ingress::static_context_for("tcl9.0")
             .with_command_store(std::sync::Arc::new(registry));
-        let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+        let input = tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
             std::sync::Arc::new(context),
             LexerConfig::from_grammar(profile.grammar),
         );
-        let mut lexical = tcl_compiler::analyser::Analyser::new()
+        let mut lexical = tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(input)
             .analyse(source, profile.name);
         assert!(lexical.allows_lexical_declaration_advice());
@@ -649,7 +651,7 @@ mod tests {
         // The shared supplied-source extractor checks the output handler at
         // this source horizon. A report candidate alone cannot restore it.
         let replaced_source = format!("proc class args {{}}; {source}");
-        let replaced = tcl_compiler::analyser::Analyser::new()
+        let replaced = tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(lexical.resolved_input.as_ref().unwrap().clone())
             .analyse(&replaced_source, profile.name);
         let replaced_candidates = suggest_for_analysis(&replaced_source, &replaced);

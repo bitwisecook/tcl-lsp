@@ -448,14 +448,7 @@ pub enum ChildInterpreterSafety {
     Unknown,
 }
 
-/// Whether a `TclOO` definition mutates class-wide or per-object dispatch.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum ObjectDispatchLayer {
-    /// Class configuration inherited by instances and subclasses.
-    Class,
-    /// Configuration attached only to one object.
-    Object,
-}
+pub use tcl_native_model::native_tcloo_registration::ObjectDispatchLayer;
 
 /// The externally visible command identity of a newly-created `TclOO` object.
 ///

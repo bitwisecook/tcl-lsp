@@ -19,37 +19,41 @@
 //! Call-graph edges from callbacks: command prefixes, traces, registry-declared invokers and instance methods.
 
 use super::*;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 
 #[test]
 fn command_prefix_head_reads_each_shape() {
     crate::install_surfaces();
     let registry = tcl_registry::CommandRegistry::build_default();
-    assert_eq!(command_prefix_head(&registry, "cb").as_deref(), Some("cb"));
     assert_eq!(
-        command_prefix_head(&registry, "cb -nocase").as_deref(),
+        command_prefix_head(registry.facts(), "cb").as_deref(),
+        Some("cb")
+    );
+    assert_eq!(
+        command_prefix_head(registry.facts(), "cb -nocase").as_deref(),
         Some("cb"),
     );
     assert_eq!(
-        command_prefix_head(&registry, "[list cb $x]").as_deref(),
+        command_prefix_head(registry.facts(), "[list cb $x]").as_deref(),
         Some("[list"),
     );
     assert_eq!(
-        command_prefix_head(&registry, "[pick]").as_deref(),
+        command_prefix_head(registry.facts(), "[pick]").as_deref(),
         Some("[pick]")
     );
     assert_eq!(
-        command_prefix_head(&registry, "{cb name} tail").as_deref(),
+        command_prefix_head(registry.facts(), "{cb name} tail").as_deref(),
         Some("cb name")
     );
     assert_eq!(
-        command_prefix_head(&registry, "\"cb name\" tail").as_deref(),
+        command_prefix_head(registry.facts(), "\"cb name\" tail").as_deref(),
         Some("cb name")
     );
     assert_eq!(
-        command_prefix_head(&registry, r"cb\ name tail").as_deref(),
+        command_prefix_head(registry.facts(), r"cb\ name tail").as_deref(),
         Some("cb name")
     );
-    assert_eq!(command_prefix_head(&registry, "{unterminated"), None);
+    assert_eq!(command_prefix_head(registry.facts(), "{unterminated"), None);
 }
 
 #[test]
@@ -63,8 +67,8 @@ fn instance_method_callback_is_a_direct_call() {
     let selected = entry(registry, &[Provider::Graph]);
     let cu = CompilationUnit::build_with_source_entry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             dialect: Some(environment.analyser_profile()),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_profile(registry.profile()),
@@ -73,7 +77,7 @@ fn instance_method_callback_is_a_direct_call() {
         },
         &selected,
     )
-    .with_interprocedural(registry, Some(environment.analyser_profile()));
+    .with_interprocedural(registry.facts(), Some(environment.analyser_profile()));
     let actual = cu.interproc.as_ref().expect("interproc");
     let summary = fixture_proc(actual, "::build").expect("authored build summary");
     assert!(
@@ -82,7 +86,7 @@ fn instance_method_callback_is_a_direct_call() {
             .any(|call| call == "::onNode"),
         "the actual loaded graph's callback must reach onNode: {:?}; candidates={:?}; argv={:?}",
         summary.direct_calls,
-        tcl_compiler::object_types::object_handle_classes(&cu, registry),
+        tcl_unit::object_types::object_handle_classes(&cu, registry.facts()),
         cu.procedures
             .get(&fixture_id(&cu.ir_module.procedures, "::build"))
             .into_iter()
@@ -90,7 +94,7 @@ fn instance_method_callback_is_a_direct_call() {
             .flat_map(|block| &block.statements)
             .filter_map(|statement| {
                 let tokens = statement.tokens()?;
-                let binding = tokens.source_binding.as_ref()?;
+                let binding = tokens.source_binding()?;
                 Some((
                     tokens.argv_texts.first(),
                     binding.evaluated_command_word(),
@@ -106,8 +110,8 @@ fn instance_method_callback_is_a_direct_call() {
     );
     let unprovided = CompilationUnit::build_with_source_entry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             dialect: Some(environment.analyser_profile()),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_profile(registry.profile()),
@@ -116,7 +120,7 @@ fn instance_method_callback_is_a_direct_call() {
         },
         &entry(registry, &[]),
     )
-    .with_interprocedural(registry, Some(environment.analyser_profile()));
+    .with_interprocedural(registry.facts(), Some(environment.analyser_profile()));
     assert!(
         !fixture_proc(unprovided.interproc.as_ref().expect("interproc"), "::build").is_some_and(
             |summary| edge_labels(
@@ -133,14 +137,14 @@ fn instance_method_callback_is_a_direct_call() {
 /// The call-graph edges recorded for `caller` in `src`, sorted.
 fn calls_of(src: &str, caller: &str, dialect: &'static tcl_dialect::DialectProfile) -> Vec<String> {
     let registry = tcl_registry::model::ingress::static_context_for_profile(dialect).commands();
-    let ir = tcl_compiler::lowering::lower_to_ir(src, registry);
+    let ir = tcl_lowering::lowering::lower_to_ir(src, registry.facts());
     // The module's own realm bindings (public), in place of rebuilding them
     // with the crate-private `with_resolved_analysis_input`.
-    let identities = tcl_compiler::realm::document_realm_bindings_for_module(&ir, registry)
+    let identities = tcl_binding::realm::document_realm_bindings_for_module(&ir, registry.facts())
         .expect("fixture's retained Module source owner");
     let ia = build_interprocedural_analysis(
         &ir,
-        registry,
+        registry.facts(),
         Some(dialect),
         ObjectTypeMap::none(),
         &identities,
@@ -166,9 +170,9 @@ fn procedure_and_method_callback_advice_requires_the_module_source_producer() {
     let source = "proc ::cb args {}; proc ::direct args {}; \
                       proc ::caller {} {::direct; ::lsort -command ::cb {x y}}; \
                       oo::class create C {method run {} {::direct; ::lsort -command ::cb {x y}}}";
-    let module = tcl_compiler::lowering::lower_to_ir_with_dialect(
+    let module = tcl_lowering::lowering::lower_to_ir_with_dialect(
         source,
-        registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
         Some(profile),
     );
@@ -176,12 +180,13 @@ fn procedure_and_method_callback_advice_requires_the_module_source_producer() {
         .source_metadata_input
         .as_ref()
         .expect("retained source input");
-    let identities = tcl_compiler::realm::document_realm_bindings_for_module(&module, registry)
-        .expect("retained Module source owner");
-    let analysis = |module: &tcl_compiler::ir::Module| {
+    let identities =
+        tcl_binding::realm::document_realm_bindings_for_module(&module, registry.facts())
+            .expect("retained Module source owner");
+    let analysis = |module: &tcl_binding::command_binding::ir::Module| {
         build_interprocedural_analysis(
             module,
-            registry,
+            registry.facts(),
             // A display profile cannot replace the source producer.
             tcl_dialect::DialectProfile::find("tcl9.1"),
             ObjectTypeMap::none(),
@@ -212,7 +217,7 @@ fn procedure_and_method_callback_advice_requires_the_module_source_producer() {
     let mut missing = module.clone();
     missing.source_metadata_input = None;
     let mut foreign = module.clone();
-    foreign.source_metadata_input = Some(tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    foreign.source_metadata_input = Some(tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),

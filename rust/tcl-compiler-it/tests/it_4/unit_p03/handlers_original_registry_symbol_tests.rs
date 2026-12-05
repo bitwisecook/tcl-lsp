@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/handlers/original_registry_symbol_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/handlers/original_registry_symbol_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn original_registry_symbol_names_keep_opaque_inputs_without_command_identity_from_labels() {
@@ -77,7 +77,7 @@ fn original_registry_symbol_names_keep_opaque_inputs_without_command_identity_fr
     );
     assert_eq!(
         shadow.all_defined_symbols,
-        [] as [tcl_compiler::analyser::types::DefinedSymbol; 0]
+        [] as [tcl_binding::declarations::DefinedSymbol; 0]
     );
 }
 
@@ -109,9 +109,13 @@ fn original_conditional_registry_symbol_cards_retain_unknown_applicability() {
             &tcl_lexer::SourceImage::document(&format!("# changed\n{source}")),
             result.body_lexer_config.unwrap()
         ));
-        assert!(!metadata.matches_registry(
-            tcl_registry::model::ingress::static_context_for("jimtcl").commands()
-        ));
+        assert!(
+            !metadata.matches_registry(
+                tcl_registry::model::ingress::static_context_for("jimtcl")
+                    .commands()
+                    .facts()
+            )
+        );
     }
     assert!(
         result.original_completed_command_world().is_none(),
@@ -132,7 +136,7 @@ fn original_registry_symbol_cards_retain_the_actual_namespace_geometry() {
         .global_scope
         .children
         .iter()
-        .find(|scope| scope.kind == tcl_compiler::analyser::types::ScopeKind::Namespace)
+        .find(|scope| scope.kind == tcl_model::scope::ScopeKind::Namespace)
         .unwrap();
     assert!(cards[0].original_namespace().is_some());
     assert_eq!(cards[0].original_namespace(), scope.naming_scope.as_ref());
@@ -171,14 +175,14 @@ fn original_registry_symbol_advice_preserves_hosted_source_event_declarations() 
     let invalid = Analyser::new().analyse("when HTTP_REQUEST set", "f5-irules");
     assert_eq!(
         invalid.all_defined_symbols,
-        [] as [tcl_compiler::analyser::types::DefinedSymbol; 0]
+        [] as [tcl_binding::declarations::DefinedSymbol; 0]
     );
     let shadowed =
         Analyser::new().analyse("proc when {args} {}; when HTTP_REQUEST {}", "f5-irules");
     assert_eq!(shadowed.original_vendor_symbol_declarations().count(), 0);
     assert_eq!(
         shadowed.all_defined_symbols,
-        [] as [tcl_compiler::analyser::types::DefinedSymbol; 0]
+        [] as [tcl_binding::declarations::DefinedSymbol; 0]
     );
     let uncertain = Analyser::new().analyse("unknown_mutator; when HTTP_REQUEST {}", "f5-irules");
     assert_eq!(
@@ -192,7 +196,7 @@ fn original_registry_symbol_advice_preserves_hosted_source_event_declarations() 
 fn original_formal_counts_survive_procedure_and_signature_records() {
     // naming.procedure.original-formal-count-shape
     // docs/design/analysis/name-resolution-proofs/procedure-original-formal-count-shape.md
-    use tcl_compiler::signature_scan::formal_count::SourceFormalCountOrigin;
+    use tcl_model::procedure::SourceFormalCountOrigin;
     crate::install_surfaces();
     let cases: &[(&str, &[usize], &[usize])] = &[
         ("", &[0], &[0]),
@@ -208,7 +212,7 @@ fn original_formal_counts_survive_procedure_and_signature_records() {
             let source = format!("proc target {{{formals}}} {{return ok}}");
             let analysis = Analyser::new().analyse(&source, profile);
             let proc = analysis.all_procs.get("::target").expect(profile);
-            let scan = tcl_compiler::signature_scan::extract_signatures(
+            let scan = tcl_binding::signature_scan::extract_signatures(
                 &source,
                 analysis.resolved_registry().unwrap(),
             );

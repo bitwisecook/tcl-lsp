@@ -26,7 +26,7 @@ use crate::documents::{DocumentPublication, DocumentSourceResult, DocumentSource
 use crate::{Backend, DocumentState, readonly_reference_reports};
 
 /// A source-rehoming read that never waits for live publication while holding
-/// [`crate::BackendState::rehoming_gate`].
+/// [`tcl_lsp_session::workspace_state::WorkspaceState::rehoming_gate`].
 pub(in super::super) enum RehomingDocumentSnapshot {
     /// Published source bytes for independently leased source-view capture.
     Ready(Box<DocumentState>),
@@ -62,20 +62,22 @@ impl Backend {
             if attempt != 0 {
                 let _ = crate::rt::timeout(
                     readonly_reference_reports::source_views::SOURCE_VIEW_CONTENTION_BACKOFF,
-                    self.live_publication_advanced.notified(),
+                    self.session.live_publication.subscribe_progress(),
                 )
                 .await;
             }
             let Some(settlement) = self.refresh_original_source_view_graph().await? else {
                 break;
             };
-            let guard = self.rehoming_gate.lock().await;
+            let guard = self.session.workspace.rehoming_gate.lock().await;
             if self.original_source_view_settlement_views_are_indexed(&settlement) {
                 return Ok(guard);
             }
             retired = "source-view settlement retired";
         }
         let uri = self
+            .session
+            .workspace
             .workspace_index
             .read()
             .await
@@ -96,7 +98,7 @@ impl Backend {
         uri: &Uri,
     ) -> DocumentSourceResult<RehomingDocumentSnapshot> {
         let admission = self.document_path_admission(uri).await?;
-        let docs = self.documents.lock("refresh_source_rehoming").await;
+        let docs = self.session.documents.lock("refresh_source_rehoming").await;
         let live = match docs.get(uri) {
             Some(doc) if doc.publication != DocumentPublication::Indexed => {
                 return Ok(RehomingDocumentSnapshot::Pending);
@@ -114,8 +116,8 @@ impl Backend {
         }
 
         let snapshot = {
-            let db = self.db.lock().await;
-            let files = self.db_files.lock().await;
+            let db = self.session.database.db.lock().await;
+            let files = self.session.database.db_files.lock().await;
             files.get(uri).copied().map(|file| {
                 DocumentState::new(file.text(&*db).clone(), file.dialect(&*db).clone())
                     .with_path_admission(Arc::clone(&admission))
@@ -124,6 +126,7 @@ impl Backend {
         };
         Ok(
             if self
+                .session
                 .documents
                 .lock("refresh_source_rehoming_currency")
                 .await

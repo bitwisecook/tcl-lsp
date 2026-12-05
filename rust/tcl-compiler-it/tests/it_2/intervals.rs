@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Interval analysis suites for `tcl-compiler`:
+//! Interval analysis suites for `tcl-unit`:
 //!   * Interval-driven dynamic bounds checks (W230 lindex / W231 lset / W232
 //!     string index / W233 divide-by-zero).
 //!   * The CFG-driven integer interval lattice (arithmetic, join/meet/widen,
@@ -95,13 +95,13 @@
 use crate::body_identity;
 use body_identity::fixture_id;
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::cfg::Terminator;
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::intervals::{
+use tcl_analysis::intervals::{
     Interval, compute_intervals_with, constant, numbers_for_dialect, refine_interval,
 };
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit};
 
 /// Default dialect for the shared helpers below (8.6 and 9.0 agree on every
 /// Tcl fact they exercise). The numeral-grammar tests name their dialect
@@ -146,8 +146,13 @@ fn messages(src: &str, code: &str) -> Vec<String> {
 
 /// Build `src` and return its `::f` `FunctionUnit` (the lower→cfg→ssa→sccp
 /// pipeline collapsed into the shared `CompilationUnit` build).
-fn func(src: &str) -> (CompilationUnit, tcl_compiler::ir::ProcedureId) {
-    let unit = CompilationUnit::build_for(src, static_context_for(D).commands(), false);
+fn func(
+    src: &str,
+) -> (
+    CompilationUnit,
+    tcl_binding::command_binding::ir::ProcedureId,
+) {
+    let unit = CompilationUnit::build_for(src, static_context_for(D).commands().facts(), false);
     let id = fixture_id(&unit.ir_module.procedures, "::f");
     (unit, id)
 }
@@ -166,14 +171,14 @@ fn intervals_of(fu: &FunctionUnit) -> impl Fn(&str, u32) -> Option<Interval> + '
 /// real comparison (`$i < N`/`$i < [llength …]`), i.e. the loop's exit test.
 /// (`for` lowers to a rotated loop where the latch — not the synthetic
 /// `for_header` with its constant `1` guard — carries the comparison.)
-fn loop_body_block(fu: &FunctionUnit) -> tcl_compiler::cfg::BlockId {
+fn loop_body_block(fu: &FunctionUnit) -> tcl_binding::command_binding::cfg::BlockId {
     fu.cfg
         .blocks
         .values()
         .find_map(|b| match &b.terminator {
             Some(Terminator::Branch {
                 true_target,
-                condition: tcl_compiler::expr_ast::ExprNode::Binary { .. },
+                condition: tcl_expr::ast::ExprNode::Binary { .. },
                 ..
             }) => Some(*true_target),
             _ => None,
@@ -915,7 +920,7 @@ mod guard_narrowing {
     use super::*;
 
     /// The version of `i` the loop body of `fu` reads, with the body.
-    fn body_read(fu: &FunctionUnit) -> (tcl_compiler::cfg::BlockId, u32) {
+    fn body_read(fu: &FunctionUnit) -> (tcl_binding::command_binding::cfg::BlockId, u32) {
         let body = loop_body_block(fu);
         let sym = fu.ssa.var_symbol("i").expect("i interned");
         let version = fu
@@ -1072,7 +1077,8 @@ mod dialect_numerals {
     fn guard_ceiling(literal: &str, dialect: &str) -> Option<i64> {
         let src =
             format!("proc f {{}} {{ set i 0\n while {{$i < {literal}}} {{ puts $i\n incr i }} }}");
-        let cu = CompilationUnit::build_for(&src, static_context_for(dialect).commands(), false);
+        let cu =
+            CompilationUnit::build_for(&src, static_context_for(dialect).commands().facts(), false);
         let fu = cu
             .procedures
             .get(&fixture_id(&cu.procedures, "::f"))
@@ -1087,7 +1093,7 @@ mod dialect_numerals {
         let body = fu.cfg.blocks.values().find_map(|b| match &b.terminator {
             Some(Terminator::Branch {
                 true_target,
-                condition: tcl_compiler::expr_ast::ExprNode::Binary { .. },
+                condition: tcl_expr::ast::ExprNode::Binary { .. },
                 ..
             }) => Some(*true_target),
             _ => None,
@@ -1171,7 +1177,11 @@ mod dialect_numerals {
     fn leading_zero_const_value_abstains() {
         crate::install_surfaces();
         let x1 = |src: &str, dialect: &str| -> Option<Interval> {
-            let cu = CompilationUnit::build_for(src, static_context_for(dialect).commands(), false);
+            let cu = CompilationUnit::build_for(
+                src,
+                static_context_for(dialect).commands().facts(),
+                false,
+            );
             let fu = cu
                 .procedures
                 .get(&fixture_id(&cu.procedures, "::f"))

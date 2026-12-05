@@ -21,7 +21,8 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use tcl_lsp_core::{code_actions as core_code_actions, diagnostic_policy as core_policy};
+use tcl_ide_diagnostics::diagnostic_policy as core_policy;
+use tcl_ide_edit::code_actions as core_code_actions;
 use tower_lsp_server::jsonrpc;
 
 use crate::Backend;
@@ -67,7 +68,7 @@ impl Backend {
     /// the source stabilises.
     ///
     /// "Safe" is a property of the individual fix, read from the
-    /// [`FixSafety`](tcl_compiler::analyser::FixSafety) the emitter attached
+    /// [`FixSafety`](tcl_model::diagnostic::FixSafety) the emitter attached
     /// to it — not of the diagnostic's code.  A whitelist of codes (`W100`,
     /// `W110`, …) would promise a guarantee it cannot establish: the same code
     /// emits an equivalent rewrite for one call and a behaviour-changing one
@@ -152,7 +153,9 @@ impl Backend {
                 let policy = document_policy(
                     &worker_configuration.policy,
                     worker_configuration.decode_report.as_ref(),
-                    tcl_lsp_core::profile_for_dialect(&worker_configuration.dialect),
+                    tcl_registry::model::ingress::profile_for_dialect(
+                        &worker_configuration.dialect,
+                    ),
                     core_policy::Directives::from_analysis(&analysis, &source),
                 );
                 let report = core_policy::apply(analyser_findings(&analysis.diagnostics), &policy);

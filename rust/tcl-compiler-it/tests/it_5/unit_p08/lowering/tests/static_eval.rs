@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/tests/static_eval.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/tests/static_eval.rs` (item 264a, package P08).
 
 //! Static `eval` and `uplevel`: level parsing, inlined bodies and the dynamic barriers that stop inlining.
 
@@ -25,7 +25,7 @@ use super::*;
 #[test]
 fn uplevel_resolves_the_original_level_and_requires_a_single_body_word() {
     crate::install_surfaces();
-    let module = lower_to_ir("uplevel #0x0 {set x 1}", &reg());
+    let module = lower_to_ir("uplevel #0x0 {set x 1}", reg().facts());
     assert!(matches!(
         module.top_level.statements.first(),
         Some(Statement::UpFrame {
@@ -42,7 +42,7 @@ fn uplevel_resolves_the_original_level_and_requires_a_single_body_word() {
         "uplevel 1",
         "uplevel foo {set x 1}",
     ] {
-        let module = lower_to_ir(program, &reg());
+        let module = lower_to_ir(program, reg().facts());
         assert!(
             !matches!(
                 module.top_level.statements.first(),
@@ -59,7 +59,7 @@ fn uplevel_static_body_no_level() {
     // A bare `uplevel {body}` means level 1, which raises `bad level "1"`
     // at the global level in every C release, so the form is lowered
     // where it runs: inside a procedure.
-    let m = lower_to_ir("proc f {} {uplevel {set x 1}}", &reg());
+    let m = lower_to_ir("proc f {} {uplevel {set x 1}}", reg().facts());
     let proc = fixture_id_if_present(&m.procedures, "::f")
         .and_then(|id| m.procedures.get(&id))
         .expect("proc registered");
@@ -79,7 +79,7 @@ fn uplevel_static_body_no_level() {
 fn uplevel_static_body_with_level_one() {
     crate::install_surfaces();
     // `uplevel 1` raises `bad level "1"` at the global level.
-    let m = lower_to_ir("proc f {} {uplevel 1 {set x 1}}", &reg());
+    let m = lower_to_ir("proc f {} {uplevel 1 {set x 1}}", reg().facts());
     let proc = fixture_id_if_present(&m.procedures, "::f")
         .and_then(|id| m.procedures.get(&id))
         .expect("proc registered");
@@ -99,7 +99,7 @@ fn uplevel_static_body_with_level_one() {
 #[test]
 fn uplevel_static_body_with_hash_zero() {
     crate::install_surfaces();
-    let m = lower_to_ir("uplevel #0 {set x 1}", &reg());
+    let m = lower_to_ir("uplevel #0 {set x 1}", reg().facts());
     match &m.top_level.statements[0] {
         Statement::UpFrame {
             frame_shift,
@@ -119,7 +119,7 @@ fn uplevel_static_body_with_bare_zero_is_relative() {
     // `uplevel 0 {body}` evaluates the body in the *current* frame, not
     // the global one. It shares the magnitude 0 with `#0` and is told
     // apart only by `absolute`.
-    let m = lower_to_ir("uplevel 0 {set x 1}", &reg());
+    let m = lower_to_ir("uplevel 0 {set x 1}", reg().facts());
     match &m.top_level.statements[0] {
         Statement::UpFrame {
             frame_shift,
@@ -139,7 +139,7 @@ fn uplevel_dynamic_body_falls_back_to_default() {
     // ``uplevel 1 $body`` body is a $var, not a brace literal —
     // can't be statically resolved without const-propagation.
     // Falls back to ``lower_default`` (Statement::Call).
-    let m = lower_to_ir("uplevel 1 $body", &reg());
+    let m = lower_to_ir("uplevel 1 $body", reg().facts());
     assert!(matches!(
         m.top_level.statements[0],
         Statement::Call { .. } | Statement::Barrier { .. }
@@ -151,7 +151,7 @@ fn uplevel_dynamic_level_falls_back_to_default() {
     crate::install_surfaces();
     // ``uplevel $lvl {body}`` — level is dynamic, can't pick a
     // ``frame_shift``. Falls back to default lowering.
-    let m = lower_to_ir("uplevel $lvl {set x 1}", &reg());
+    let m = lower_to_ir("uplevel $lvl {set x 1}", reg().facts());
     assert!(matches!(
         m.top_level.statements[0],
         Statement::Call { .. } | Statement::Barrier { .. }
@@ -434,7 +434,7 @@ fn try_lower_eval_static_rejects_nested_dynamic_barrier() {
     // ``Statement::Block``; with the barrier gate, the nested
     // ``eval $x`` poisons the relaxation and we fall back to
     // ``Statement::Barrier``.
-    let m = lower_to_ir(r"eval { eval $x }", &reg());
+    let m = lower_to_ir(r"eval { eval $x }", reg().facts());
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     assert_runtime_opaque_call(stmt, &reg(), "eval");
 }
@@ -443,7 +443,7 @@ fn try_lower_eval_static_rejects_nested_dynamic_barrier() {
 fn try_lower_eval_static_clean_body_relaxes() {
     crate::install_surfaces();
     // No nested barrier — relaxes to Block.
-    let m = lower_to_ir("eval { set x 1 }", &reg());
+    let m = lower_to_ir("eval { set x 1 }", reg().facts());
     let stmt = m.top_level.statements.first().expect("at least one stmt");
     let Statement::Block { error_context, .. } = stmt else {
         panic!("expected Block (relaxed), got {stmt:?}");

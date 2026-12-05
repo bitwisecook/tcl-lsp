@@ -22,7 +22,7 @@
 //!
 //! Tcl's frame-crossing primitives are few but their argument grammars are
 //! all different, and every consumer that reasons about caller-frame
-//! injection (`tcl_compiler`'s frame-effect summaries, the parameter-trait
+//! injection (`tcl_unit`'s frame-effect summaries, the parameter-trait
 //! inference, the analyser's alias handlers) needs the same three answers:
 //!
 //! 1. **Is there a level word, and where?** `upvar` probes its leading word
@@ -292,7 +292,8 @@ impl FrameLevel {
     /// abstaining behaviour, which is the same answer that consumer would have
     /// got before it had a release to name.
     #[must_use]
-    pub fn parse_in(word: &str, registry: &crate::registry::CommandRegistry) -> Option<Self> {
+    pub fn parse_in(word: &str, registry: crate::facts::FactView<'_>) -> Option<Self> {
+        let registry = registry.registry();
         registry.profile().map_or_else(
             || Self::parse_for(word, registry.runtime_version()),
             |profile| {
@@ -863,13 +864,14 @@ impl FrameEffectSpec {
     pub fn resolve_in<'a, T: AsRef<str>>(
         &self,
         args: &'a [T],
-        registry: &crate::registry::CommandRegistry,
+        registry: crate::facts::FactView<'_>,
     ) -> (FrameLevel, &'a [T]) {
+        let registry = registry.registry();
         let words: Vec<&str> = args.iter().map(AsRef::as_ref).collect();
         let taken = self.level_word_len_for_version(&words, registry.runtime_version());
         let level = match words.first() {
             Some(word) if taken > 0 => {
-                FrameLevel::parse_in(word, registry).unwrap_or(FrameLevel::Dynamic)
+                FrameLevel::parse_in(word, registry.facts()).unwrap_or(FrameLevel::Dynamic)
             }
             _ => FrameLevel::DEFAULT,
         };

@@ -39,7 +39,11 @@ fn main() {
         let registry = static_context_for(profile.name).commands();
         let mut names: Vec<&str> = registry
             .command_names()
-            .filter(|name| ctx_for(profile).resolve_spec(registry, name).is_some())
+            .filter(|name| {
+                ctx_for(profile)
+                    .resolve_spec(registry.facts(), name)
+                    .is_some()
+            })
             .collect();
         names.sort_unstable();
         names.dedup();

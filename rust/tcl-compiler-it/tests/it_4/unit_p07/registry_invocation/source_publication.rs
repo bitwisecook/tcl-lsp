@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/registry_invocation/source_publication.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/registry_invocation/source_publication.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::registry_invocation::source_structure::source_command_publication_at;
+use tcl_binding::registry_invocation::source_structure::source_command_publication_at;
+use tcl_diagnostics::analyser::state::Analyser;
 
 #[test]
 fn source_publications_keep_original_factory_alias_and_refuse_shadowed_labels() {

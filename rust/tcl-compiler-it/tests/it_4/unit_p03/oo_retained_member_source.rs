@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/oo/tests/retained_member_source.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/oo/tests/retained_member_source.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn original_vendor_class_declarations_keep_selected_source_role_and_unavailable_units() {

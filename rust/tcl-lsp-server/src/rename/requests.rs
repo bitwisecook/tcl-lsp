@@ -20,8 +20,7 @@
 
 use crate::{
     Backend, ControlFlow, PrepareRenameResponse, RenameParams, TextDocumentPositionParams,
-    WorkspaceEdit, core_definition, core_rename, jsonrpc, lift_lsp_range,
-    readonly_reference_reports,
+    WorkspaceEdit, core_rename, jsonrpc, lift_lsp_range, readonly_reference_reports,
 };
 
 impl Backend {
@@ -62,7 +61,7 @@ impl Backend {
         // A rename started from a `-force`-shadowed call must offer the
         // definition that call reaches, not the local one the import deleted —
         // the same view definition uses.
-        let exports = self.export_snapshot().await;
+        let exports = self.session.workspace.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
         let result = crate::rt::spawn_blocking(move || {
             core_rename::prepare_rename_in_program(
@@ -70,8 +69,8 @@ impl Backend {
                 pos.line,
                 pos.character,
                 &analysis_for_worker,
-                core_definition::CallResolution::document_only().in_program(
-                    core_definition::ProgramExports {
+                tcl_ide_names::call_resolution::CallResolution::document_only().in_program(
+                    tcl_ide_names::call_resolution::ProgramExports {
                         uri: &uri_key,
                         oracle: exports.as_ref(),
                     },
@@ -97,9 +96,9 @@ impl Backend {
             return prepared.map(Some).ok_or_else(refusal_error);
         }
         if Self::original_namespace_cursor_retained(&doc.text, &analysis, pos)
-            || tcl_lsp_core::variable_symbol::select(&doc.text, &analysis, pos.line, pos.character)
+            || tcl_ide_names::variable_symbol::select(&doc.text, &analysis, pos.line, pos.character)
                 .is_break()
-            || tcl_lsp_core::method_symbol::select(&doc.text, &analysis, pos.line, pos.character)
+            || tcl_ide_names::method_symbol::select(&doc.text, &analysis, pos.line, pos.character)
                 .is_break()
         {
             return Err(refusal_error());
@@ -140,7 +139,7 @@ impl Backend {
             if attempt != 0 {
                 let _ = crate::rt::timeout(
                     readonly_reference_reports::source_views::SOURCE_VIEW_CONTENTION_BACKOFF,
-                    self.live_publication_advanced.notified(),
+                    self.session.live_publication.subscribe_progress(),
                 )
                 .await;
             }

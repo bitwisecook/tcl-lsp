@@ -8,11 +8,11 @@
 //
 // This program is distributed in the hope that it will be useful,
 // but WITHOUT ANY WARRANTY; without even the implied warranty of
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
 // GNU Affero General Public License for more details.
 //
 // You should have received a copy of the GNU Affero General Public License
-// along with this program. If not, see <https://www.gnu.org/licenses/>.
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -323,7 +323,7 @@ async fn coarse_semantic_tokens_are_returned_for_current_source() {
         .pointer("/result/data")
         .and_then(serde_json::Value::as_array)
         .expect("semantic token data");
-    assert!(!tokens.is_empty());
+    assert_ne!(tokens.len(), 0);
     session.stop().await;
 }
 
@@ -364,6 +364,6 @@ async fn actual_code_action_endpoint_preserves_the_open_document_version() {
         document.pointer("/textDocument/version"),
         Some(&serde_json::json!(23))
     );
-    assert!(!document["edits"].as_array().unwrap().is_empty());
+    assert_ne!(document["edits"].as_array().unwrap().len(), 0);
     session.stop().await;
 }

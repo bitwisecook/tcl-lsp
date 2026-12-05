@@ -30,7 +30,7 @@ fn runtime_selected_method_command_poisons_cross_file_param_evidence() {
     let reg = registry();
     let evidence = scan_source_call_sites(
         "::helper prod\noo::class create C { method run {} { hook } }\n",
-        &reg,
+        reg.facts(),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &known(&["::helper"]),
@@ -52,7 +52,7 @@ fn absolute_only_method_keeps_cross_file_param_evidence_exact() {
     let reg = registry();
     let evidence = scan_source_call_sites(
         "proc ::helper {mode} {return $mode}\n::helper prod\noo::class create C { method run {} { ::puts ok } }\n",
-        &reg,
+        reg.facts(),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &known(&["::helper"]),
@@ -223,7 +223,7 @@ fn a_cross_file_dispatch_never_seeds_another_files_handler_1044() {
     let reg = registry();
     let evidence = scan_source_call_sites(
         "oo::class create Dog { method bark {} { return woof } }\nDog new\n",
-        &reg,
+        reg.facts(),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         &known(&["::unknown"]),
@@ -319,7 +319,7 @@ fn an_unenumerable_dispatch_reaches_whatever_the_host_says_it_links_to() {
     ] {
         let opaque = scan_source_call_sites(
             src,
-            &reg,
+            reg.facts(),
             None,
             tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
             &known,
@@ -346,7 +346,7 @@ fn an_unenumerable_dispatch_does_not_reach_an_unlinked_project_file() {
     let known: HashSet<String> = ["::theirs".to_owned()].into_iter().collect();
     let opaque = scan_source_call_sites(
         "proc mine {x} { return $x }\nset cmd [gets stdin]\n$cmd dev\n",
-        &reg,
+        reg.facts(),
         None,
         tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile(),
         &known,

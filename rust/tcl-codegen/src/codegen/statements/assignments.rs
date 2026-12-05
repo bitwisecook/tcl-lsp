@@ -20,8 +20,8 @@
 
 use super::super::values::split_array_ref;
 use super::super::{CodegenCtx, Op, Operand};
-use tcl_compiler::codegen_helpers::has_unescaped_subst;
-use tcl_compiler::ir::Statement;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_native_plan::codegen_helpers::has_unescaped_subst;
 use tcl_source::words::WordExpr;
 
 /// A static store's name word, resolved by

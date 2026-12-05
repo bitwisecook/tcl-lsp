@@ -37,8 +37,8 @@ use std::process::Command;
 use std::time::Duration;
 
 use tcl_codegen::codegen::wasm::{WasmCompileOptions, compile_wasm};
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 use crate::harness::{Outcome, Verdict, compare_outcomes, run_backend, write_script};
 
@@ -218,10 +218,15 @@ pub fn check(
 
     let registry = CommandRegistry::build_default();
     let program = case.program();
-    let unit = CompilationUnit::build_for_dialect(&program, &registry, false, "tcl9.0");
+    let unit = CompilationUnit::build_for_dialect(&program, registry.facts(), false, "tcl9.0");
     let user_path = scratch.join(format!("linked-user-{seed}.wasm"));
     let bootstrap_path = scratch.join(format!("linked-bootstrap-{seed}.wat"));
-    let user = compile_wasm(&unit, &registry, WasmCompileOptions::runtime_linked()).to_bytes();
+    let user = compile_wasm(
+        &unit,
+        registry.facts(),
+        WasmCompileOptions::runtime_linked(),
+    )
+    .to_bytes();
     if let Err(error) = std::fs::write(&user_path, user) {
         return LinkedVerdict::Unrunnable(format!("user WASM: {error}"));
     }

@@ -16,17 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Rewritten from `tcl-compiler/src/ssa/tests/phi_placement.rs` (item 264a).
+//! Rewritten from `tcl-unit/src/ssa/tests/phi_placement.rs` (item 264a).
 //! The originals called the private `compute_idom`,
 //! `compute_dominance_frontier` and `compute_phi_vars`; these read where
 //! the public `build_ssa` places phis.
 
 use super::*;
-use tcl_compiler::Statement;
+use tcl_binding::command_binding::ir::Statement;
 
 /// The names that get a phi in each block of `func`'s SSA.
-fn phi_names(func: &tcl_compiler::cfg::Function) -> HashMap<BlockId, Vec<String>> {
-    let ssa = build_ssa(func, &CommandRegistry::build_default());
+fn phi_names(func: &tcl_binding::command_binding::cfg::Function) -> HashMap<BlockId, Vec<String>> {
+    let ssa = build_ssa(func, CommandRegistry::build_default().facts());
     ssa.blocks
         .iter()
         .map(|(&block, data)| {

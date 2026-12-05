@@ -16,21 +16,35 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/native_integer_proof.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/native_integer_proof.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_cmd_core::partial_value::Interval;
-use tcl_compiler::common_aot_plan::CommonAotEnvironment;
-use tcl_compiler::common_aot_plan::CommonAotProofPlan;
-use tcl_compiler::common_aot_plan::DirectProcDecision;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::native_integer_proof::*;
-use tcl_compiler::semantic_optimisation::SemanticOptimisationConfig;
-use tcl_compiler::semantic_optimisation::SemanticOptimisationPassId;
-use tcl_compiler::ssa::SsaSourceView;
+use tcl_lowering::ssa::SsaSourceView;
+use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
+use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
+use tcl_native_plan::api::*;
+use tcl_native_plan::common_aot_plan::CommonAotEnvironment;
+use tcl_native_plan::common_aot_plan::CommonAotProofPlan;
+use tcl_native_plan::common_aot_plan::DirectProcDecision;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::semantic::SemanticContext;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
+
+fn prove_native_integer_adds(
+    unit: &CompilationUnit,
+    function: &str,
+    registry: tcl_registry::facts::FactView<'_>,
+    optimisations: SemanticOptimisationConfig,
+    policy: NativeIntegerPolicy,
+    common_plan: &CommonAotProofPlan,
+) -> NativeIntegerProof {
+    let body_id = unit.function(function).expect("function unit").body_id;
+    prove_native_integer_adds_for_body(unit, body_id, registry, optimisations, policy, common_plan)
+}
 
 fn native_unit(
     source: &str,
@@ -39,20 +53,20 @@ fn native_unit(
 ) -> crate::unit_support::native_entry::RetainedNativeUnit {
     let (owner, captured) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(dialect);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(captured)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(dialect)),
         native_compilation: tcl_registry::native_compilation::NativeCompilationContext {
             mode: tcl_registry::native_compilation::NativeCompilationMode::Direct,
             ..Default::default()
         },
-        ..tcl_compiler::command_binding::SourceAnalysisEntry::default()
+        ..tcl_binding::command_binding::SourceAnalysisEntry::default()
     };
     let context = std::sync::Arc::new(
         tcl_registry::model::ingress::static_context_for_profile(dialect)
             .with_command_store(registry.snapshot().shared_registry()),
     );
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         dialect,
         dialect,
         context,
@@ -60,8 +74,8 @@ fn native_unit(
     );
     let unit = CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
             dialect: Some(dialect),
@@ -84,12 +98,19 @@ fn prove(
     let unit = native_unit(source, dialect, registry);
     let plan = CommonAotProofPlan::build(
         &unit,
-        registry,
+        registry.facts(),
         Some(SemanticContext::for_profile(dialect)),
         optimisations,
         CommonAotEnvironment::Hosted,
     );
-    prove_native_integer_adds(&unit, "::add", registry, optimisations, policy, &plan)
+    prove_native_integer_adds(
+        &unit,
+        "::add",
+        registry.facts(),
+        optimisations,
+        policy,
+        &plan,
+    )
 }
 
 fn checked_i64() -> NativeIntegerPolicy {
@@ -128,6 +149,7 @@ fn native_integer_consumer_retains_implicit_math_validation_obligation() {
     let proof = unit
         .ir_module
         .top_level
+        .facts
         .implicit_math_invocations
         .first()
         .unwrap()
@@ -138,17 +160,25 @@ fn native_integer_consumer_retains_implicit_math_validation_obligation() {
     }
     .unwrap()
     .cfg
+    .facts
     .required_math_invocations
     .push(proof);
     let plan = CommonAotProofPlan::build(
         &unit,
-        registry,
+        registry.facts(),
         Some(SemanticContext::for_profile(dialect)),
         enabled(),
         CommonAotEnvironment::Hosted,
     );
     assert_eq!(
-        prove_native_integer_adds(&unit, "::add", registry, enabled(), checked_i64(), &plan),
+        prove_native_integer_adds(
+            &unit,
+            "::add",
+            registry.facts(),
+            enabled(),
+            checked_i64(),
+            &plan
+        ),
         NativeIntegerProof::MathBindingPrerequisiteRequired,
     );
     let direct = plan.direct_calls().collect::<Vec<_>>();
@@ -156,7 +186,7 @@ fn native_integer_consumer_retains_implicit_math_validation_obligation() {
     assert!(direct.into_iter().all(|(_, decision)| matches!(
         decision,
         DirectProcDecision::Declined(
-            tcl_compiler::common_aot_plan::DirectProcDecline::MathBindingPrerequisiteRequired
+            tcl_native_plan::common_aot_plan::DirectProcDecline::MathBindingPrerequisiteRequired
         )
     )));
 }
@@ -179,7 +209,7 @@ fn def_use_physical_queries_use_the_actual_native_function_inventory() {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
     let unit = native_unit(&format!("{ADD_BODY}add 2 4\n"), profile, registry);
-    assert!(unit.ir_module.source_entry.native_entry.is_some());
+    assert!(unit.ir_module.source_entry().native_entry.is_some());
     let id = fixture_id(&unit.procedures, "::add");
     let function = unit.function_for_body(Some(id)).unwrap();
     let return_blocks = function
@@ -189,7 +219,7 @@ fn def_use_physical_queries_use_the_actual_native_function_inventory() {
         .filter(|(_, block)| {
             matches!(
                 block.terminator,
-                Some(tcl_compiler::cfg::Terminator::Return { .. })
+                Some(tcl_binding::command_binding::cfg::Terminator::Return { .. })
             )
         })
         .map(|(id, _)| *id)
@@ -231,11 +261,11 @@ fn closed_world_add_proves_ssa_ranges_and_no_overflow() {
     let NativeAddDecision::Proven(evidence) = decision else {
         panic!("expected proof, got {decision:?}");
     };
-    assert_eq!(evidence.left.range, tcl_compiler::intervals::constant(2));
-    assert_eq!(evidence.right.range, tcl_compiler::intervals::constant(4));
+    assert_eq!(evidence.left.range, tcl_analysis::intervals::constant(2));
+    assert_eq!(evidence.right.range, tcl_analysis::intervals::constant(4));
     assert_eq!(
         evidence.result_interval,
-        Some(tcl_compiler::intervals::constant(6))
+        Some(tcl_analysis::intervals::constant(6))
     );
     assert_eq!(evidence.execution, NativeAddExecution::OverflowImpossible);
     assert_eq!(
@@ -245,7 +275,7 @@ fn closed_world_add_proves_ssa_ranges_and_no_overflow() {
     assert_eq!(evidence.site.result, NativeAddResult::FunctionReturn);
     assert_ne!(
         evidence.composition.direct_calls,
-        [] as [tcl_compiler::common_aot_plan::DirectCallSiteId; 0]
+        [] as [tcl_native_plan::common_aot_plan::DirectCallSiteId; 0]
     );
     assert!(evidence.composition.requires_frame_plan);
     assert!(
@@ -256,21 +286,21 @@ fn closed_world_add_proves_ssa_ranges_and_no_overflow() {
 }
 
 fn assert_captured_writer_uses_original_point_tokens(
-    caller: &tcl_compiler::compilation_unit::FunctionUnit,
+    caller: &tcl_unit::compilation_unit::FunctionUnit,
     view: SsaSourceView<'_>,
-    tokens: &tcl_compiler::ir::CommandTokens,
+    tokens: &tcl_binding::command_binding::ir::CommandTokens,
     argument: usize,
     config: tcl_lexer::LexerConfig,
     registry: &CommandRegistry,
 ) {
-    let nested = tcl_compiler::value_shapes::command_substitution_tokens(
+    let nested = tcl_analysis::value_shapes::command_substitution_tokens(
         &tokens.words()[1],
         Some(tokens),
         config,
     )
     .unwrap();
     let contents = view
-        .read_word_contents(&nested[0].words()[argument + 1], registry)
+        .read_word_contents(&nested[0].words()[argument + 1], registry.facts())
         .unwrap();
     let [(block, index)] = contents.writes.as_slice() else {
         panic!("one original earlier argv-value writer");
@@ -280,13 +310,13 @@ fn assert_captured_writer_uses_original_point_tokens(
         writer
             .statement
             .tokens()
-            .and_then(|tokens| tokens.source_binding.as_ref())
+            .and_then(|tokens| tokens.source_binding())
             .is_none()
     );
     assert!(
         SsaSourceView::at_statement(&caller.ssa, *block, *index)
             .source_tokens()
-            .and_then(|tokens| tokens.source_binding.as_ref())
+            .and_then(|tokens| tokens.source_binding())
             .is_some()
     );
 }
@@ -358,11 +388,15 @@ fn native_integer_requires_entry_call_and_selected_expression_handler() {
     crate::install_surfaces();
     let dialect = tcl_dialect::DialectProfile::find("tcl9.0").unwrap();
     let registry = tcl_registry::model::ingress::static_context_for_profile(dialect).commands();
-    let missing_entry =
-        CompilationUnit::build_for_profile(&format!("{ADD_BODY}add 1 2"), registry, false, dialect);
+    let missing_entry = CompilationUnit::build_for_profile(
+        &format!("{ADD_BODY}add 1 2"),
+        registry.facts(),
+        false,
+        dialect,
+    );
     let missing_plan = CommonAotProofPlan::build(
         &missing_entry,
-        registry,
+        registry.facts(),
         Some(SemanticContext::for_profile(dialect)),
         enabled(),
         CommonAotEnvironment::Hosted,
@@ -370,7 +404,7 @@ fn native_integer_requires_entry_call_and_selected_expression_handler() {
     let NativeIntegerProof::Analysed(decisions) = prove_native_integer_adds(
         &missing_entry,
         "::add",
-        registry,
+        registry.facts(),
         enabled(),
         checked_i64(),
         &missing_plan,
@@ -561,10 +595,10 @@ fn a_formal_spelling_retargeted_to_a_global_cannot_inherit_its_caller_range() {
                 evidence.left.source,
                 NativeRangeSource::BindingSafeDirectCaller
             );
-            assert_eq!(evidence.left.range, tcl_compiler::intervals::constant(100));
+            assert_eq!(evidence.left.range, tcl_analysis::intervals::constant(100));
             assert_eq!(
                 evidence.result_interval,
-                Some(tcl_compiler::intervals::constant(107))
+                Some(tcl_analysis::intervals::constant(107))
             );
         }
     }
@@ -646,11 +680,11 @@ fn caller_literals_follow_the_registry_dialect() {
     };
     assert_eq!(
         tcl8.result_interval,
-        Some(tcl_compiler::intervals::constant(9))
+        Some(tcl_analysis::intervals::constant(9))
     );
     assert_eq!(
         tcl9.result_interval,
-        Some(tcl_compiler::intervals::constant(11))
+        Some(tcl_analysis::intervals::constant(11))
     );
 }
 
@@ -695,7 +729,8 @@ fn nested_argument_value_dependency_does_not_remove_execution_barriers() {
             .flat_map(|block| &block.statements)
             .any(|statement| {
                 statement.statement.tokens().is_some_and(|tokens| {
-                    tokens.synthetic == Some(tcl_compiler::ir::SyntheticMarker::RegistryBarrier)
+                    tokens.synthetic
+                        == Some(tcl_binding::command_binding::ir::SyntheticMarker::RegistryBarrier)
                 })
             })
     );
@@ -714,7 +749,7 @@ fn nested_argument_value_dependency_does_not_remove_execution_barriers() {
                 })
         })
         .unwrap();
-    let _site = tcl_compiler::common_aot_plan::DirectCallSiteId {
+    let _site = tcl_native_plan::common_aot_plan::DirectCallSiteId {
         module_id: unit.ir_module.procedure_ids.module_id(),
         body_id: None,
         function: caller.name.clone(),
@@ -725,6 +760,7 @@ fn nested_argument_value_dependency_does_not_remove_execution_barriers() {
     let view = SsaSourceView::at_statement(&caller.ssa, block, index);
     for (argument, spelling, _value) in [(0, "$d", 2), (1, "$e", 4)] {
         let original = tokens
+            .facts
             .variable_accesses
             .iter()
             .find(|access| access.original_spelling == spelling)

@@ -16,23 +16,23 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/compiler_checks.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/compiler_checks.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn shimmer_variables(src: &str, function: &str) -> Vec<(DiagCode, String)> {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry: &CommandRegistry = context.commands();
-    let cu = CompilationUnit::build_for_profile(src, registry, false, profile);
+    let cu = CompilationUnit::build_for_profile(src, registry.facts(), false, profile);
     assert!(cu.function(function).is_some(), "function unit {function}");
     // The shimmer family as `tcl diag` reports it; each source holds one proc.
-    run_all_checks(&cu, registry, Some(profile))
+    run_all_checks(&cu, registry.facts(), Some(profile))
         .into_iter()
         .filter(|d| d.code.as_str().starts_with('S'))
         .filter_map(|d| {

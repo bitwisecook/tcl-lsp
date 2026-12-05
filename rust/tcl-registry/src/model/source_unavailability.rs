@@ -75,7 +75,7 @@ impl ResolvedContext {
         // naming.diagnostic.original-command-source-unavailability
         // docs/design/analysis/name-resolution-proofs/diagnostic-original-command-source-unavailability.md
         if self
-            .resolve_spec_in_realm(registry, command, realm)
+            .resolve_spec_in_realm(registry.facts(), command, realm)
             .is_some()
         {
             return None;

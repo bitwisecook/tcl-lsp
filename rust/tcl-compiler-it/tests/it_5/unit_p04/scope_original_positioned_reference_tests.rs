@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/scope/original_positioned_reference_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/scope/original_positioned_reference_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 /// tclsh 8.5.19, 8.6.18, 9.0.4 and 9.1.0 print `foo: bar` for this script:
 /// the create installs `::e` and nothing else, so every later command
@@ -28,7 +28,7 @@ use tcl_compiler::analyser::Analyser;
 fn literal_ensemble_creation_keeps_later_references_and_dispatches_to_its_target() {
     crate::install_surfaces();
     let source = "namespace eval ::e {\n    namespace ensemble create -map {\n        foo ::e::Foo\n    }\n}\nproc ::e::Foo {args} { return \"foo: $args\" }\n\nputs [e foo bar]\n";
-    let at = |analysis: &tcl_compiler::analyser::AnalysisResult, word: &str| {
+    let at = |analysis: &tcl_diagnostics::analyser::AnalysisResult, word: &str| {
         let offset = u32::try_from(source.rfind(word).unwrap()).unwrap();
         analysis
             .command_invocations
@@ -219,7 +219,7 @@ fn opaque_head_reference_uses_original_slot_and_allocation_after_ui_maps_are_cle
 // Implementation contract: naming.variable.trace-source-receiver-purpose
 // docs/design/analysis/name-resolution-proofs/trace-source-receiver-purpose.md
 fn original_trace_references_use_selected_subject_and_preserve_source_currency() {
-    use tcl_compiler::signature_scan::variable_symbol::OriginalVariableSymbolReceiver;
+    use tcl_binding::signature_scan::variable_symbol::OriginalVariableSymbolReceiver;
     use tcl_registry::resolved_invocation::VariableReceiverOperandForm::TraceSubject;
     crate::install_surfaces();
     let source = "set ::v\\uD800 1\ntrace info variable ::v\\uD800(k)\n";
@@ -269,7 +269,7 @@ fn original_trace_references_use_selected_subject_and_preserve_source_currency()
 // docs/design/analysis/name-resolution-proofs/trace-source-receiver-purpose.md
 fn original_trace_reference_aliases_and_unknown_scope_remain_independent() {
     // #2427: a bare undefined command no longer widens the command table; an autoload index entry in view keeps this device unbounded.
-    use tcl_compiler::signature_scan::variable_symbol::{
+    use tcl_binding::signature_scan::variable_symbol::{
         OriginalVariableSymbolReceiver, SignatureSourceVariableSlot,
     };
     use tcl_registry::resolved_invocation::VariableReceiverOperandForm::TraceSubject;

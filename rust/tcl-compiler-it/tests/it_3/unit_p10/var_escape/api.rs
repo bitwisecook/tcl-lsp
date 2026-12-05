@@ -16,20 +16,20 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/var_escape/api.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/var_escape/api.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::HashMap; // p10-parent-use
-use tcl_compiler::Module;
+use tcl_binding::command_binding::ir::Module;
 // p10-parent-use
-use tcl_compiler::lowering::lower_to_ir;
-use tcl_compiler::var_escape::api::*;
-// p10-parent-use
-// p10-parent-use
+use tcl_lowering::lowering::lower_to_ir;
+use tcl_unit::var_escape::api::*;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::var_escape::types::ProcEscapeSummary; // p10-parent-use
+// p10-parent-use
+// p10-parent-use
+use tcl_unit::var_escape::types::ProcEscapeSummary; // p10-parent-use
 // p10-parent-use
 // p10-parent-use
 use tcl_core_types::BodyFrameId; // p10-parent-use
@@ -43,7 +43,7 @@ fn release_registry() -> CommandRegistry {
 }
 
 fn summaries(src: &str) -> (Module, HashMap<BodyFrameId, ProcEscapeSummary>) {
-    let module = lower_to_ir(src, &release_registry());
+    let module = lower_to_ir(src, release_registry().facts());
     let values = analyse_var_escape(&module, true);
     (module, values)
 }
@@ -62,18 +62,19 @@ fn fixture_key(module: &Module, display: &str) -> BodyFrameId {
 fn implicit_escape_driver_uses_the_retained_actual_registry() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let module = lower_to_ir("info exists literal", &registry);
+    let module = lower_to_ir("info exists literal", registry.facts());
     let implicit = analyse_var_escape(&module, false);
-    let explicit = analyse_var_escape_with_registry(&module, false, &registry);
+    let explicit = analyse_var_escape_with_registry(&module, false, registry.facts());
     assert_eq!(implicit, explicit);
     let mut detached = module;
     detached.registry_snapshot = None;
     for statement in &mut detached.top_level.statements {
         if let Some(tokens) = statement.tokens_mut() {
-            tokens.source_binding = None;
+            tokens.facts.source_binding = None;
         }
     }
-    detached.top_level.command_binding_sites = tcl_compiler::ir::CommandBindingSites::default();
+    detached.top_level.command_binding_sites =
+        tcl_binding::command_binding::ir::CommandBindingSites::default();
     assert!(
         analyse_var_escape(&detached, false)
             .values()
@@ -139,7 +140,7 @@ fn interprocedural_flag_off_keeps_pure_leaf() {
     // pass, so a genuinely pure leaf is flagged without the fixpoint.
     let module = lower_to_ir(
         "proc ::add {a b} { return [expr {$a + $b}] }",
-        &release_registry(),
+        release_registry().facts(),
     );
     let raw = analyse_var_escape(&module, false);
     assert!(

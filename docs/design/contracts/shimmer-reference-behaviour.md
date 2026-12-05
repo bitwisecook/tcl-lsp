@@ -45,7 +45,7 @@ Each detector diagnostic maps to specific C functions that trigger `FreeInternal
 ### Numeric interchangeability
 
 BOOLEAN → INT promotion is **not** flagged because it matches Tcl 9.0's O(1)
-conversion path. `shimmer::hints::is_numeric_compatible(current, expected)`
+conversion path. `tcl_model::commit_state::is_numeric_compatible(current, expected)`
 implements this as an **equivalence class**, not a subtype hierarchy:
 `Boolean`, `Int`, `Double`, and `Numeric` are mutually interchangeable in
 arithmetic and boolean contexts, in either direction, and no intrep
@@ -116,7 +116,7 @@ required type — a well-formed list (`Tcl_SplitList` succeeds), an even-length
 list for a dict, or a parseable number — so a genuine runtime error (`incr` on
 `hello`) still fires. `foreach $bracedList` (issue #940) is the anchor case,
 pinned as `FP-SH-21` in
-`rust/tcl-compiler/src/analyser/diagnostics/fp/sh.rs`. The
+`rust/tcl-diagnostics/src/analyser/diagnostics/fp/sh.rs`. The
 `cargo xtask fp-sweep` harness ([fp-sweep.md](../compiler/fp-sweep.md)) is
 what a shimmer-emitter change is measured against before it lands.
 
@@ -179,7 +179,7 @@ compiler.
 
 ## Detection scope
 
-Shimmer analysis (`rust/tcl-compiler/src/shimmer/`) runs over every
+Shimmer analysis (`rust/tcl-unit/src/shimmer/`) runs over every
 analysable function unit in a compilation unit — top-level code, `proc`
 bodies, TclOO method bodies (`cu.methods`), and synthetic body units such as
 `namespace eval` bodies and `apply` lambdas (`cu.body_units`) — not just
@@ -194,7 +194,7 @@ statically trusted, since the trace callback may rewrite it.
 
 Diagnostic spans are tightened to the offending argument (or substitution)
 rather than the whole statement — see `shimmer::use_site::InvocationSite`
-and `value_shapes::parse_command_substitution_with_spans`. The one
+and `tcl_binding::word_subst::parse_command_substitution_with_spans_and_config`. The one
 documented exception is `expr {...}` bodies: `ExprNode` offsets have no
 absolute-position anchor without a larger IR change, so shimmer inside an
 expression string still spans the whole statement.
@@ -330,18 +330,18 @@ dedicated `Statement::Incr` node.
   the braced / quoted / bare triple for both a non-evaluating and an
   evaluating command, `a_braced_argument_commits_no_intrep_for_later_reads`
   the commit half) and the `FP-SH-24` fixtures.
-- Unit tests co-located with each shimmer module (`rust/tcl-compiler/src/shimmer/*.rs`) and in `rust/tcl-compiler-it/tests/it_5/checks.rs`.
-- TP/FP/TN/FN regression fixtures in `rust/tcl-compiler/src/analyser/diagnostics/fp/sh.rs` (the `FP-SH-NN` series).
+- Unit tests co-located with each shimmer module (`rust/tcl-unit/src/shimmer/*.rs`) and in `rust/tcl-compiler-it/tests/it_5/checks.rs`.
+- TP/FP/TN/FN regression fixtures in `rust/tcl-diagnostics/src/analyser/diagnostics/fp/sh.rs` (the `FP-SH-NN` series).
 - Native `lsp_e2e` coverage in `rust/tcl-lsp-server/tests/e2e/diagnostics.rs` and `rust/tcl-lsp-server/tests/e2e/code_actions.rs` (the noqa suppress quick fix).
 - VS Code integration coverage in `editors/vscode/src/test/shimmerPrecision.test.ts` against `editors/vscode/testFixture/shimmerPrecision.tcl`.
 
 ## Cross-links
 
-- Implementation: `rust/tcl-compiler/src/shimmer/` — `mod.rs` (the
+- Implementation: `rust/tcl-unit/src/shimmer/` — `mod.rs` (the
   per-unit entry points), `hints.rs` (registry hints, numeric
   compatibility, the uncommitted-first-conversion rule), `use_site.rs`,
   `expr.rs`, `commit.rs` (the committed-intrep dataflow), `thunking.rs`,
   `sharing.rs` (S103), `byte_array.rs` (S110), `phi.rs`, `graph.rs`,
   `span.rs`.
 - Registry data: `rust/tcl-registry/src/commands/**` (`arg_types` on each `CommandSpec`/`SubCommand`).
-- Suppression: `rust/tcl-compiler/src/analyser/utils.rs` (`parse_noqa_line_suppressions`, `apply_preceding_noqa`), applied to the shimmer findings by the policy step (`Directives::reason_for` in `rust/tcl-lsp-core/src/diagnostic_policy.rs`) on every surface.
+- Suppression: `rust/tcl-diagnostics/src/analyser/utils.rs` (`parse_noqa_line_suppressions`, `apply_preceding_noqa`), applied to the shimmer findings by the policy step (`Directives::reason_for` in `rust/tcl-ide-diagnostics/src/diagnostic_policy.rs`) on every surface.

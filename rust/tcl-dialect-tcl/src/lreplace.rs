@@ -109,7 +109,7 @@
 // first {last}` (list a literal with no `$`/`[`, last braced), is the
 // identical `HEAD NAME BRACED BRACED` four-token shape the proc-factory
 // signature scanner
-// (`tcl_compiler::signature_scan::handlers::maybe_record_factory_candidate`)
+// (`tcl_binding::signature_scan::handlers::maybe_record_factory_candidate`)
 // misreads as a factory wrapper — same reasoning as `lrange`
 // (commands/tcl/lrange.rs) and `lindex` (commands/tcl/lindex.rs) — so
 // it needs `NOT_PROC_FACTORY` too. Deterministic given its arguments

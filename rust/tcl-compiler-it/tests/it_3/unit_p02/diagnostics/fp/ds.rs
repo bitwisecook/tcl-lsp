@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/fp/ds.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/fp/ds.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 //! DS family — dead-store / unused (W220/W211).
@@ -449,7 +449,7 @@ proc demo {} {
 ";
 
 fn computed_head_liveness_diagnostics(source: &str) -> Vec<(String, tcl_lexer::Span, String)> {
-    let mut diagnostics = tcl_compiler::analyser::Analyser::new()
+    let mut diagnostics = tcl_diagnostics::analyser::Analyser::new()
         .analyse(source, D)
         .diagnostics
         .into_iter()
@@ -457,23 +457,26 @@ fn computed_head_liveness_diagnostics(source: &str) -> Vec<(String, tcl_lexer::S
             (
                 diagnostic.code.to_string(),
                 diagnostic.span,
-                diagnostic.message,
+                diagnostic.diagnostic.message,
             )
         })
         .collect::<Vec<_>>();
     let registry = tcl_registry::model::ingress::static_context_for(D).commands();
     let profile = tcl_registry::model::ingress::resolve_environment(D).analyser_profile();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
-        source, registry, false, profile,
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
+        source,
+        registry.facts(),
+        false,
+        profile,
     );
     diagnostics.extend(
-        tcl_compiler::compiler_checks::run_all_checks(&unit, registry, Some(profile))
+        tcl_diagnostics::compiler_checks::run_all_checks(&unit, registry.facts(), Some(profile))
             .into_iter()
             .map(|diagnostic| {
                 (
                     diagnostic.code.to_string(),
                     diagnostic.span,
-                    diagnostic.message,
+                    diagnostic.diagnostic.message,
                 )
             }),
     );

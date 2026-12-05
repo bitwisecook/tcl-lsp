@@ -19,7 +19,7 @@
 //! `mro_eval` — the `TclOO` MRO/class-lattice **experiment harness**.
 //!
 //! Runs the prototype dispatch resolver
-//! ([`tcl_compiler::analyser::class_lattice`]) over a corpus of Tcl files
+//! ([`tcl_diagnostics::analyser::class_lattice`]) over a corpus of Tcl files
 //! and reports the metrics that characterise how much the object→class lattice
 //! can resolve:
 //!
@@ -47,13 +47,13 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use tcl_compiler::analyser::class_lattice::{
+use tcl_binding::declarations::ClassDef;
+use tcl_diagnostics::analyser::class_lattice::{
     AblationConfig, DispatchStats, DispatchVerdict, NsContext, TopReason, analyse_dispatch,
 };
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::ClassDef;
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_diagnostics::analyser::state::Analyser;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Lossless-for-realistic-counts `usize`→`f64` conversion used for the
 /// percentage/throughput metrics below (counts never exceed `u32::MAX`).
@@ -138,7 +138,7 @@ fn collect_tcl_files(root: &Path, out: &mut Vec<PathBuf>) {
 /// Per-file analysis product we need for resolution.
 struct Analysed {
     cu: CompilationUnit,
-    sites: Vec<tcl_compiler::analyser::state::VarCommandSite>,
+    sites: Vec<tcl_diagnostics::analyser::state::VarCommandSite>,
     classes: HashMap<String, ClassDef>,
     ns: NsContext,
     lines: usize,
@@ -159,8 +159,8 @@ fn analyse_file(path: &Path, reg: &CommandRegistry) -> Option<Analysed> {
         // class index lives on the returned value, not on `a.result`.  The
         // deferred `var_command_sites` stay on the analyser field.
         let result = a.analyse(&src, "tcl8.6");
-        let cu = CompilationUnit::build_for(&src, reg, false).with_interprocedural(
-            reg,
+        let cu = CompilationUnit::build_for(&src, reg.facts(), false).with_interprocedural(
+            reg.facts(),
             Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
         );
         let ns = NsContext::from_result(&result);

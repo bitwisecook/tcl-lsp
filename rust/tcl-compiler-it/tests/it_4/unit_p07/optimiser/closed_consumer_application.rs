@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser/closed_consumer/application.rs` (item 264a): these tests read the
+//! Moved from `tcl-optimiser/src/closed_consumer/application.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_registry::CommandRegistry; // p07-parent-use
@@ -25,7 +25,7 @@ use tcl_runtime_api::closed_native_consumer::ClosedSourceRefusal; // p07-parent-
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::optimiser::closed_consumer::*;
+use tcl_optimiser::closed_consumer::*;
 
 fn profile() -> &'static tcl_dialect::DialectProfile {
     tcl_registry::model::ingress::resolve_known_environment("tcl9.1")
@@ -39,8 +39,8 @@ fn selection_names_the_request_without_running_it() {
     let profile = profile();
     let registry = CommandRegistry::build_default().project_for_profile(profile);
     let source = "set s abc\nputs [string length $s]\n";
-    let selected =
-        select_application_folds(source, &registry, profile).expect("top-level source selects");
+    let selected = select_application_folds(source, registry.facts(), profile)
+        .expect("top-level source selects");
     let [fold] = selected.as_slice() else {
         panic!("one selected fold: {selected:?}");
     };
@@ -56,13 +56,17 @@ fn selection_refuses_procedures_and_oversized_source() {
     let profile = profile();
     let registry = CommandRegistry::build_default().project_for_profile(profile);
     assert_eq!(
-        select_application_folds("proc p {} {string length abc}\np\n", &registry, profile)
-            .unwrap_err(),
+        select_application_folds(
+            "proc p {} {string length abc}\np\n",
+            registry.facts(),
+            profile
+        )
+        .unwrap_err(),
         ClosedSourceRefusal::Source
     );
     let long = format!("set s {}\n", "x".repeat(MAX_APPLICATION_SOURCE_BYTES));
     assert_eq!(
-        select_application_folds(&long, &registry, profile).unwrap_err(),
+        select_application_folds(&long, registry.facts(), profile).unwrap_err(),
         ClosedSourceRefusal::Budget
     );
 }

@@ -1152,10 +1152,12 @@ The dialect is selected automatically using the following priority chain
    those extensions with the editor itself as the pack loads, so the file
    opens as Tcl in the first place — see
    [A file extension my SpecTcl pack claims opens as plain text](docs/kcs/kcs-issue-a-pack-claimed-file-extension-opens-as-plain-text.md).
-8. **User setting** -- the `tclLsp.dialect` configuration value (per
-   folder, per workspace, or from the XDG `config.ini`) is the default for
-   files that have no per-file hint. A value that names no environment is
-   reported as a warning in the server log and the fallback applies.
+8. **Configured default** -- set `tclLsp.dialect` in the editor, `dialect`
+   under `[project]` in the workspace's `.tcl-lsp.ini`, or `dialect` under
+   `[global]` in `config.ini`. For a Jim Tcl project, use `dialect = jim`
+   in `.tcl-lsp.ini`. These settings apply to files with no per-file hint.
+   A value that names no environment is reported as a warning in the server
+   log and the fallback applies.
 9. **Fallback** -- `tcl8.6` when nothing else matches.
 
 Content outranks the filename: a `.tcl` file's contents are a stronger

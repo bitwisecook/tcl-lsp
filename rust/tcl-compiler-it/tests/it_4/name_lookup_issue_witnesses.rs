@@ -18,13 +18,13 @@
 
 //! Naming consumers agree on original words, cells and executable bodies.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
-use tcl_compiler::optimiser::manager::optimise_source_multipass;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_dialect::TclVersion;
+use tcl_optimiser::manager::optimise_source_multipass;
 use tcl_registry::model::ingress::{resolve_environment, static_context_for};
+use tcl_unit::compilation_unit::CompilationUnit;
 
 const ROOT_BODY: &str = include_str!(
     "../../../tcl-test-support/tests/data/name_lookup_issues/2417-root-body-collision.tcl"
@@ -56,18 +56,18 @@ fn diagnostics(source: &str, dialect: &str) -> Vec<(DiagCode, String)> {
         .analyse(source, dialect)
         .diagnostics
         .into_iter()
-        .map(|diagnostic| (diagnostic.code, diagnostic.message))
+        .map(|diagnostic| (diagnostic.code, diagnostic.diagnostic.message))
         .collect();
     let registry = static_context_for(dialect).commands();
-    let unit = CompilationUnit::build_for_dialect(source, registry, false, dialect);
+    let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, dialect);
     result.extend(
         run_all_checks(
             &unit,
-            registry,
+            registry.facts(),
             Some(resolve_environment(dialect).analyser_profile()),
         )
         .into_iter()
-        .map(|diagnostic| (diagnostic.code, diagnostic.message)),
+        .map(|diagnostic| (diagnostic.code, diagnostic.diagnostic.message)),
     );
     result
 }
@@ -80,7 +80,7 @@ fn original_and_rewritten_print(source: &str, expected: &str) {
         let registry = static_context_for(dialect).commands();
         let (rewritten, _) = optimise_source_multipass(
             source,
-            registry,
+            registry.facts(),
             Some(resolve_environment(dialect).analyser_profile()),
             8,
         );
@@ -100,7 +100,7 @@ fn root_and_a_procedure_named_top_have_independent_trace_versions() {
     for version in TclVersion::ALL {
         let dialect = version.dialect_profile_name();
         let registry = static_context_for(dialect).commands();
-        let unit = CompilationUnit::build_for_dialect(ROOT_BODY, registry, false, dialect);
+        let unit = CompilationUnit::build_for_dialect(ROOT_BODY, registry.facts(), false, dialect);
         assert_eq!(unit.procedures.len(), 1);
         let _ = diagnostics(ROOT_BODY, dialect);
     }

@@ -479,15 +479,26 @@ fn parse_naive_iso(body: &str) -> Option<(DateTime, bool)> {
 /// strptime defaults unmatched fields.
 fn parse_strptime(value: &str, fmt: &str) -> Option<DateTime> {
     let parsed = jiff::fmt::strtime::parse(fmt, value).ok()?;
-    let date = parsed.to_date().ok()?;
+    let date = parsed.to_date().ok();
     if let Some(timestamp) = parsed.timestamp() {
         let datetime = Offset::UTC.to_datetime(timestamp);
-        return Some(if datetime.date() == date {
-            datetime
+        let matches = parsed.year().is_none_or(|v| v == datetime.year())
+            && parsed.month().is_none_or(|v| v == datetime.month())
+            && parsed.day().is_none_or(|v| v == datetime.day())
+            && parsed.hour().is_none_or(|v| v == datetime.hour())
+            && parsed.minute().is_none_or(|v| v == datetime.minute())
+            && parsed.second().is_none_or(|v| v == datetime.second())
+            && parsed.weekday().is_none_or(|v| v == datetime.weekday())
+            && parsed
+                .day_of_year()
+                .is_none_or(|v| v == datetime.day_of_year());
+        return if matches {
+            Some(datetime)
         } else {
-            date.at(0, 0, 0, 0)
-        });
+            date.map(|d| d.at(0, 0, 0, 0))
+        };
     }
+    let date = date?;
     let missing_meridiem =
         (fmt.contains("%I") || fmt.contains("%l")) && parsed.meridiem().is_none();
     if parsed.hour().is_some() && parsed.minute().is_some() && !missing_meridiem {
@@ -518,6 +529,11 @@ mod tests {
             parse_strptime("2024-01-02 14", "%Y-%m-%d %H"),
             Some(Date::constant(2024, 1, 2).at(0, 0, 0, 0))
         );
+        assert_eq!(
+            parse_strptime("1700000000", "%s"),
+            Some(Date::constant(2023, 11, 14).at(22, 13, 20, 0))
+        );
+        assert_eq!(parse_strptime("2020 1700000000", "%Y %s"), None);
     }
 
     #[test]

@@ -31,8 +31,8 @@ fn an_import_shadowing_a_declared_proc_distrusts_only_its_namespace() {
     crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     let shadowed = "namespace eval ::evil { proc answer {} {return EVIL} ; namespace export answer }\n             namespace eval ::ns { proc answer {} { return 42 } ; namespace import -force ::evil::answer }\n";
-    let cu = CompilationUnit::build_for(shadowed, &reg, false);
-    let m = scan_module_command_mutations(&cu.ir_module, &reg);
+    let cu = CompilationUnit::build_for(shadowed, reg.facts(), false);
+    let m = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(
         !m.trusts_proc_binding("::ns::answer"),
         "the import shadows the declared proc"
@@ -44,8 +44,8 @@ fn an_import_shadowing_a_declared_proc_distrusts_only_its_namespace() {
 
     // A wildcard import makes only its target namespace opaque.
     let wildcard = "namespace eval ::lib { proc helper {} { return 1 } ; namespace export helper }\n             namespace eval ::app { namespace import ::lib::* }\n";
-    let cu = CompilationUnit::build_for(wildcard, &reg, false);
-    let m = scan_module_command_mutations(&cu.ir_module, &reg);
+    let cu = CompilationUnit::build_for(wildcard, reg.facts(), false);
+    let m = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(!m.trusts_proc_binding("::app::helper"));
     assert!(
         m.trusts_proc_binding("::lib::helper"),
@@ -72,8 +72,8 @@ fn an_ordinary_method_body_scopes_its_opacity_to_its_own_frame() {
         let src = format!(
             "oo::class create ::A {{\n    method m {{}} {{ {body} }}\n}}\nproc p {{}} {{ return 1 }}\n"
         );
-        let cu = CompilationUnit::build_for(&src, &reg, false);
-        let m = scan_module_command_mutations(&cu.ir_module, &reg);
+        let cu = CompilationUnit::build_for(&src, reg.facts(), false);
+        let m = scan_module_command_mutations(&cu.ir_module, reg.facts());
         assert!(
             m.has_runtime_selected_frames(),
             "{body}: the frame itself stays opaque"
@@ -105,8 +105,8 @@ fn a_binding_change_in_a_runtime_selected_frame_distrusts_the_module() {
         let src = format!(
             "oo::class create ::A {{\n    method m {{}} {{ {body} }}\n}}\nproc p {{}} {{ return 1 }}\n"
         );
-        let cu = CompilationUnit::build_for(&src, &reg, false);
-        let m = scan_module_command_mutations(&cu.ir_module, &reg);
+        let cu = CompilationUnit::build_for(&src, reg.facts(), false);
+        let m = scan_module_command_mutations(&cu.ir_module, reg.facts());
         assert!(
             !m.trusts_proc_binding("::p"),
             "{body}: an unspellable subject must distrust the module"
@@ -131,8 +131,8 @@ fn a_rebinding_inside_a_lowered_eval_or_uplevel_still_distrusts_the_module() {
         let src = format!(
             "oo::class create ::A {{\n    method m {{}} {{ {body} }}\n}}\nproc p {{}} {{ return 1 }}\n"
         );
-        let cu = CompilationUnit::build_for(&src, &reg, false);
-        let m = scan_module_command_mutations(&cu.ir_module, &reg);
+        let cu = CompilationUnit::build_for(&src, reg.facts(), false);
+        let m = scan_module_command_mutations(&cu.ir_module, reg.facts());
         assert!(
             !m.trusts("string"),
             "{body}: a rebinding in a lowered body must distrust the module"
@@ -147,8 +147,8 @@ fn an_absolute_only_method_body_leaves_no_frame_opacity() {
     crate::install_surfaces();
     let reg = CommandRegistry::build_default();
     let src = "oo::class create ::A {\n    method m {} { ::puts hi }\n}\nproc p {} { return 1 }\n";
-    let cu = CompilationUnit::build_for(src, &reg, false);
-    let m = scan_module_command_mutations(&cu.ir_module, &reg);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
+    let m = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(!m.has_runtime_selected_frames());
     assert!(m.trusts_proc_binding("::p"));
     assert!(m.trusts("puts"));
@@ -162,8 +162,8 @@ fn the_frame_fact_survives_a_snapshot_round_trip() {
     let reg = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let src = "oo::class create ::A {\n    method m {} { puts hi }\n}\n";
-    let cu = CompilationUnit::build_for(src, &reg, false);
-    let m = scan_module_command_mutations(&cu.ir_module, &reg);
+    let cu = CompilationUnit::build_for(src, reg.facts(), false);
+    let m = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(m.has_runtime_selected_frames());
     assert!(m.snapshot().to_mutations().has_runtime_selected_frames());
     assert_ne!(
@@ -181,23 +181,23 @@ fn module_mutations_distrust_rebound_builtins_only() {
     // (over-approximation); a fresh user proc untrusts nothing.
     let cu = CompilationUnit::build_for(
         "proc clobber {} { rename string {} }\nproc myproc {} { return 1 }",
-        &reg,
+        reg.facts(),
         false,
     );
-    let m = scan_module_command_mutations(&cu.ir_module, &reg);
+    let m = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(!m.trusts("string"), "string is rebound in a proc body");
     assert!(m.trusts("lappend"), "an untouched builtin stays trusted");
     assert!(m.trusts("myproc"), "a fresh user proc untrusts nothing");
 
     // An actual unknown Value formal keeps the mutation subject unknown.
-    let cu2 = CompilationUnit::build_for("proc clobber {x} {rename $x bar}", &reg, false);
-    let m2 = scan_module_command_mutations(&cu2.ir_module, &reg);
+    let cu2 = CompilationUnit::build_for("proc clobber {x} {rename $x bar}", reg.facts(), false);
+    let m2 = scan_module_command_mutations(&cu2.ir_module, reg.facts());
     assert!(!m2.trusts("string") && !m2.trusts("lappend"));
 
     // A frozen absent subject errors before moving any command. Its
     // written substitution does not turn the subject into a dynamic one.
-    let cu3 = CompilationUnit::build_for("set x foo\nrename $x bar", &reg, false);
-    let m3 = scan_module_command_mutations(&cu3.ir_module, &reg);
+    let cu3 = CompilationUnit::build_for("set x foo\nrename $x bar", reg.facts(), false);
+    let m3 = scan_module_command_mutations(&cu3.ir_module, reg.facts());
     assert!(m3.trusts("string") && m3.trusts("lappend"));
 }
 
@@ -207,8 +207,8 @@ fn trusts_proc_binding_true_for_untouched_proc() {
     // TP control: a proc never named by any `rename` / `interp alias`
     // is trusted.
     let reg = CommandRegistry::build_default();
-    let cu = CompilationUnit::build_for("proc myproc {} { return 1 }", &reg, false);
-    let m = scan_module_command_mutations(&cu.ir_module, &reg);
+    let cu = CompilationUnit::build_for("proc myproc {} { return 1 }", reg.facts(), false);
+    let m = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(m.trusts_proc_binding("myproc"));
     assert!(m.trusts_proc_binding("::myproc"));
 }
@@ -222,10 +222,10 @@ fn trusts_proc_binding_false_for_rename_source_and_target() {
     let reg = CommandRegistry::build_default();
     let cu = CompilationUnit::build_for(
         "proc double {n} { expr {$n * 2} }\nproc triple {n} { expr {$n * 3} }\nrename triple double\n",
-        &reg,
+        reg.facts(),
         false,
     );
-    let m = scan_module_command_mutations(&cu.ir_module, &reg);
+    let m = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(!m.trusts_proc_binding("double"), "rename target");
     assert!(!m.trusts_proc_binding("triple"), "rename source");
 }
@@ -236,10 +236,10 @@ fn trusts_proc_binding_false_for_interp_alias_name() {
     let reg = CommandRegistry::build_default();
     let cu = CompilationUnit::build_for(
         "proc answer {} { return 42 }\nproc other {} { return 99 }\ninterp alias {} answer {} other\n",
-        &reg,
+        reg.facts(),
         false,
     );
-    let m = scan_module_command_mutations(&cu.ir_module, &reg);
+    let m = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(!m.trusts_proc_binding("answer"));
     // The alias *target* itself is untouched — still trusted.
     assert!(m.trusts_proc_binding("other"));
@@ -253,10 +253,10 @@ fn trusts_proc_binding_follows_alias_resolved_mutations() {
         "proc p {} {return P}\nproc q {} {return Q}\n\
              interp alias {} r {} rename\n\
              r p oldp\nr q p\n",
-        &reg,
+        reg.facts(),
         false,
     );
-    let mutations = scan_module_command_mutations(&renamed.ir_module, &reg);
+    let mutations = scan_module_command_mutations(&renamed.ir_module, reg.facts());
     for name in ["p", "q", "oldp"] {
         assert!(
             !mutations.trusts_proc_binding(name),
@@ -268,10 +268,10 @@ fn trusts_proc_binding_follows_alias_resolved_mutations() {
         "proc p {} {return P}\nproc q {} {return Q}\n\
              interp alias {} replace {} interp alias {} p {} q\n\
              replace\n",
-        &reg,
+        reg.facts(),
         false,
     );
-    let mutations = scan_module_command_mutations(&aliased.ir_module, &reg);
+    let mutations = scan_module_command_mutations(&aliased.ir_module, reg.facts());
     assert!(!mutations.trusts_proc_binding("p"));
     assert!(mutations.trusts_proc_binding("q"));
 }
@@ -285,10 +285,10 @@ fn trusts_proc_binding_unaffected_by_unrelated_rename() {
     let reg = CommandRegistry::build_default();
     let cu = CompilationUnit::build_for(
         "proc double {n} { expr {$n * 2} }\nproc triple {n} { expr {$n * 3} }\nrename triple somethingElse\n",
-        &reg,
+        reg.facts(),
         false,
     );
-    let m = scan_module_command_mutations(&cu.ir_module, &reg);
+    let m = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(m.trusts_proc_binding("double"));
 }
 
@@ -314,10 +314,10 @@ fn qualified_proc_shadowing_a_builtin_distrusts_it() {
     let reg = CommandRegistry::build_default();
     let cu = CompilationUnit::build_for(
         "namespace eval ::n {}\nproc ::n::expr {s} { return $s }\nproc ::n::f {r} { return [expr {$r ** 2}] }\n",
-        &reg,
+        reg.facts(),
         false,
     );
-    let m = scan_module_command_mutations(&cu.ir_module, &reg);
+    let m = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(
         !m.trusts("expr"),
         "a qualified shadow distrusts the builtin"
@@ -338,10 +338,10 @@ fn an_alias_installed_qualified_shadow_is_distrusted() {
     let reg = CommandRegistry::build_default();
     let cu = CompilationUnit::build_for(
         "namespace eval ::n {}\ninterp alias {} make {} proc ::n::expr\nmake {s} { return \"SHADOW:$s\" }\nproc ::n::f {r} { return [expr {$r ** 2}] }\n",
-        &reg,
+        reg.facts(),
         false,
     );
-    let m = scan_module_command_mutations(&cu.ir_module, &reg);
+    let m = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(
         !m.trusts("expr"),
         "an alias-installed qualified shadow distrusts the builtin",
@@ -356,10 +356,10 @@ fn an_alias_installing_a_non_builtin_tail_keeps_trust() {
     let reg = CommandRegistry::build_default();
     let cu = CompilationUnit::build_for(
         "namespace eval ::n {}\ninterp alias {} make {} proc ::n::helper\nmake {s} { return $s }\nproc ::n::f {r} { return [expr {$r ** 2}] }\n",
-        &reg,
+        reg.facts(),
         false,
     );
-    let m = scan_module_command_mutations(&cu.ir_module, &reg);
+    let m = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(m.trusts("expr"), "an unrelated alias keeps trust");
 }
 
@@ -371,10 +371,10 @@ fn qualified_shadow_distrust_is_not_specific_to_expr() {
     let reg = CommandRegistry::build_default();
     let cu = CompilationUnit::build_for(
         "namespace eval ::n {}\nproc ::n::llength {s} { return 99 }\n",
-        &reg,
+        reg.facts(),
         false,
     );
-    let m = scan_module_command_mutations(&cu.ir_module, &reg);
+    let m = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(!m.trusts("llength"), "any shadowed builtin tail distrusts");
     assert!(m.trusts("expr"), "and only the one that was shadowed");
 }
@@ -387,10 +387,10 @@ fn qualified_proc_with_a_non_builtin_tail_keeps_trust() {
     let reg = CommandRegistry::build_default();
     let cu = CompilationUnit::build_for(
         "namespace eval ::n {}\nproc ::n::helper {s} { return $s }\nproc ::n::f {r} { return [expr {$r ** 2}] }\n",
-        &reg,
+        reg.facts(),
         false,
     );
-    let m = scan_module_command_mutations(&cu.ir_module, &reg);
+    let m = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(m.trusts("expr"), "an unrelated qualified proc keeps trust");
 }
 
@@ -407,10 +407,10 @@ fn trusts_proc_binding_false_for_namespace_relative_rename() {
     let reg = CommandRegistry::build_default();
     let cu = CompilationUnit::build_for(
         "namespace eval ::ns {\n    proc double {n} { expr {$n * 2} }\n    proc triple {n} { expr {$n * 3} }\n}\nproc ::ns::doit {} { rename triple double }\n",
-        &reg,
+        reg.facts(),
         false,
     );
-    let m = scan_module_command_mutations(&cu.ir_module, &reg);
+    let m = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(
         !m.trusts_proc_binding("::ns::double"),
         "namespace-relative rename target"
@@ -451,10 +451,10 @@ fn module_mutations_do_not_distrust_proc_named_like_mathop_word() {
     let reg = CommandRegistry::build_default();
     let cu = CompilationUnit::build_for(
         "proc max {a b} {\n    if {$a > $b} { return $a } else { return $b }\n}\nset v [max 3 7]\n",
-        &reg,
+        reg.facts(),
         false,
     );
-    let m = scan_module_command_mutations(&cu.ir_module, &reg);
+    let m = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert!(
         m.trusts("max"),
         "a plain proc sharing a name with an (incorrectly bare-registered) \
@@ -477,8 +477,8 @@ fn the_trust_snapshot_round_trips_every_scanned_summary() {
         "oo::class create ::A {\n    method m {} { puts hi }\n}\n",
         "set tcl_precision 3\n",
     ] {
-        let cu = CompilationUnit::build_for(src, &reg, false);
-        let scanned = scan_module_command_mutations(&cu.ir_module, &reg);
+        let cu = CompilationUnit::build_for(src, reg.facts(), false);
+        let scanned = scan_module_command_mutations(&cu.ir_module, reg.facts());
         let restored = scanned.snapshot().to_mutations();
         assert_eq!(restored, scanned, "{src:?}");
         for name in ["llength", "list", "set"] {
@@ -512,8 +512,8 @@ fn the_trust_snapshot_round_trips_every_scanned_summary() {
 fn independently_analysed_summaries_are_semantically_equal() {
     crate::install_surfaces();
     let (cu, reg) = analyse("interp alias {} e {} expr\ne {1 + 1}");
-    let first = scan_module_command_mutations(&cu.ir_module, &reg);
-    let second = scan_module_command_mutations(&cu.ir_module, &reg);
+    let first = scan_module_command_mutations(&cu.ir_module, reg.facts());
+    let second = scan_module_command_mutations(&cu.ir_module, reg.facts());
     assert_eq!(first, second);
     assert_eq!(first.snapshot(), second.snapshot());
 }

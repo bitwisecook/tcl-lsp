@@ -28,7 +28,7 @@ impl Backend {
     /// and publication owners. Missing is unavailable, never namespace absence.
     pub(in super::super) async fn finish_conditional_namespace_advice(
         &self,
-        advice: &tcl_lsp_core::workspace_index::ConditionalNamespaceImportAdvice,
+        advice: &tcl_ide_workspace::workspace_index::ConditionalNamespaceImportAdvice,
     ) -> DocumentSourceResult<Option<Vec<String>>> {
         retry_readonly_attempt(None, move || {
             self.finish_conditional_namespace_advice_attempt(advice)
@@ -38,10 +38,10 @@ impl Backend {
 
     async fn finish_conditional_namespace_advice_attempt(
         &self,
-        advice: &tcl_lsp_core::workspace_index::ConditionalNamespaceImportAdvice,
+        advice: &tcl_ide_workspace::workspace_index::ConditionalNamespaceImportAdvice,
     ) -> DocumentSourceResult<ControlFlow<Option<Vec<String>>>> {
         let inputs_epoch = self.diag_inputs_epoch();
-        let factory_generation = *self.class_factory_generation.read().await;
+        let factory_generation = *self.session.workspace.class_factory_generation.read().await;
         let mut documents = Vec::new();
         for source in advice.documents() {
             let Some(text) = source.source() else {
@@ -58,24 +58,25 @@ impl Backend {
             }
             documents.push(document);
         }
-        let _inputs = self.analyser_inputs_gate.read().await;
-        let generation = self.class_factory_generation.read().await;
-        let open = self.documents.lock("namespace_advice_final_snapshot").await;
-        let index = self.workspace_index.read().await;
-        let Ok(db) = self.db.try_lock() else {
+        let _inputs = self.session.database.analyser_inputs_gate.read().await;
+        let generation = self.session.workspace.class_factory_generation.read().await;
+        let open = self
+            .session
+            .documents
+            .lock("namespace_advice_final_snapshot")
+            .await;
+        let index = self.session.workspace.workspace_index.read().await;
+        let Ok(db) = self.session.database.db.try_lock() else {
             return Ok(ControlFlow::Continue(()));
         };
-        let Ok(files) = self.db_files.try_lock() else {
+        let Ok(files) = self.session.database.db_files.try_lock() else {
             return Ok(ControlFlow::Continue(()));
         };
         let published = self
             .source_path_admissions
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let uri_generations = self
-            .live_publication_uri_generations
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let uri_generations = self.session.live_publication.uri_generations();
         if self.diag_inputs_epoch() != inputs_epoch
             || *generation != factory_generation
             || !advice.matches_index(&index)
@@ -89,7 +90,7 @@ impl Backend {
             .iter()
             .map(|document| document.admission.as_ref())
             .collect::<Vec<_>>();
-        DocumentPathAdmission::with_current(&admissions, self.store.as_ref(), || {
+        DocumentPathAdmission::with_current(&admissions, self.session.store.as_ref(), || {
             Some(
                 advice
                     .compatibility_report()
@@ -99,5 +100,6 @@ impl Backend {
             )
         })
         .map(ControlFlow::Break)
+        .map_err(Into::into)
     }
 }

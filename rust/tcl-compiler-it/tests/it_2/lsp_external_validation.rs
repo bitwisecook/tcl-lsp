@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 
 fn codes(source: &str, code: DiagCode) -> Vec<String> {
     Analyser::new()
@@ -25,7 +25,7 @@ fn codes(source: &str, code: DiagCode) -> Vec<String> {
         .diagnostics
         .into_iter()
         .filter(|diagnostic| diagnostic.code == code)
-        .map(|diagnostic| diagnostic.message)
+        .map(|diagnostic| diagnostic.diagnostic.message)
         .collect()
 }
 

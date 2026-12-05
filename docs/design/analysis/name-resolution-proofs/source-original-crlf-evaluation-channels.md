@@ -40,8 +40,8 @@ No appliance execution answers this exact question.
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/auto_path_eval/source_expression.rs](../../../../rust/tcl-compiler/src/auto_path_eval/source_expression.rs), `capture_source_path_expression`: Retain exact original source path parts and their actual channel; the finite direct CRLF projection does not borrow C file-loading translation.
-- [rust/tcl-compiler/src/auto_path_eval/source_expression.rs](../../../../rust/tcl-compiler/src/auto_path_eval/source_expression.rs), `auto_path_eval::source_expression::tests::original_source_path_parts_keep_selected_variable_roots_and_missing_premises` (linked): The fixed direct literal CRLF source projects /ROOT/one CR LF two$literal without translating it to LF; selected variable grammar and missing/stale/foreign owner refusals stay independent. Native330 separately measures direct/file channels; this authored source assertion grants no editor equivalence or successful Rust execution.
+- [rust/tcl-diagnostics/src/auto_path_eval/source_expression.rs](../../../../rust/tcl-diagnostics/src/auto_path_eval/source_expression.rs), `capture_source_path_expression`: Retain exact original source path parts and their actual channel; the finite direct CRLF projection does not borrow C file-loading translation.
+- [rust/tcl-diagnostics/src/auto_path_eval/source_expression.rs](../../../../rust/tcl-diagnostics/src/auto_path_eval/source_expression.rs), `auto_path_eval::source_expression::tests::original_source_path_parts_keep_selected_variable_roots_and_missing_premises` (linked): The fixed direct literal CRLF source projects /ROOT/one CR LF two$literal without translating it to LF; selected variable grammar and missing/stale/foreign owner refusals stay independent. Native330 separately measures direct/file channels; this authored source assertion grants no editor equivalence or successful Rust execution.
 
 ## Evidence
 

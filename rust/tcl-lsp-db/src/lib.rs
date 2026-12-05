@@ -21,7 +21,7 @@
 //! A single memoised query graph replaces the server's
 //! hand-maintained caches.  Inputs ([`SourceFile`], [`AnalyserConfig`]) feed
 //! tracked queries that wrap the existing sync pure functions in
-//! `tcl-compiler` / `tcl-lsp-core`; salsa owns memoisation and
+//! `tcl-unit` and the IDE providers; salsa owns memoisation and
 //! dependency-tracked invalidation, so there is no manual cache eviction.
 //!
 //! Priorities, in order: correctness (queries are pure deterministic
@@ -205,22 +205,23 @@
 use std::collections::{HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::Diagnostic as CompilerCheck;
+use tcl_diagnostics::compiler_checks::Diagnostic as CompilerCheck;
+use tcl_optimiser::Optimisation;
+use tcl_unit::compilation_unit::CompilationUnit;
 #[cfg(test)]
-use tcl_compiler::interprocedural::ProcSummary;
-use tcl_compiler::optimiser::Optimisation;
-use tcl_compiler::unit_scope::CallSiteEvidence;
+use tcl_unit::interprocedural::ProcSummary;
+use tcl_unit::unit_scope::CallSiteEvidence;
 // The compiler's per-proc return-taint summary (the colour-aware transfer
 // function the interprocedural fixpoint converges) — aliased to avoid clashing
 // with this crate's `ProcTaintSummary` (the *interproc-analysis* projection in
 // `TaintSummaryKey`).  Used to memoise the summary fixpoint per procedure.
-use tcl_compiler::taint_interproc::InterprocTaintResult;
+use tcl_unit::taint_interproc::InterprocTaintResult;
 
-use tcl_compiler::analyser::{
+use tcl_diagnostics::analyser::{
     AnalysisResult, ClassHierarchy, FileDecls, ItemSig, ItemTree, NonAsciiMode,
 };
-use tcl_lsp_core::semantic_tokens::{SemanticTokens, VarNameArgRoles};
+use tcl_ide_tokens::SemanticTokens;
+use tcl_ide_tokens::semantic_tokens::{TokenHighlighter, VarNameArgRoles};
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::{DeclaredSurface, KeyedVersions, OverlayMiss};
 
@@ -274,12 +275,13 @@ pub use declarations::{
     project_proc_names,
 };
 pub use declared_commands::{
-    declared_command_surface, merged_workspace_procedure_declarations,
+    declared_command_surface, merged_workspace_procedure_declarations, procedure_stub_lines,
     world_preserving_procedure_declarations, world_preserving_procedure_stubs,
 };
 pub use display_queries::{
     FileTokenFacts, document_symbols, file_token_facts, folding_ranges, project_class_index,
     project_named_instance_index, project_proc_var_index, semantic_tokens, semantic_tokens_project,
+    standalone_token_analysis,
 };
 use display_queries::{
     merge_project_classes, merge_project_named_instances, token_facts_from_analysis,
@@ -306,10 +308,12 @@ pub use project_calls::{
 };
 use project_calls::{conditional_source_links, merge_dispatch_components};
 
-/// Database trait exposing the durable (non-salsa) command registry to
-/// tracked queries.
+/// Host inputs that remain stable across snapshots of the query database.
 #[salsa::db]
 pub trait TclDb: salsa::Database {
+    /// The host's token contributors, fixed for the lifetime of this storage.
+    fn token_highlighter(&self) -> TokenHighlighter<'static>;
+
     /// The dialect-loaded command registry (built once per canonical dialect
     /// key, then shared).  Immutable for the process lifetime.
     fn registry(&self, dialect: &str) -> &'static CommandRegistry;
@@ -343,6 +347,7 @@ pub trait TclDb: salsa::Database {
 #[derive(Clone)]
 pub struct TclDatabase {
     storage: salsa::Storage<Self>,
+    token_highlighter: TokenHighlighter<'static>,
 }
 
 /// How many resolved overlay generations the process's queries hold.
@@ -422,16 +427,30 @@ impl salsa::Database for TclDatabase {}
 
 impl Default for TclDatabase {
     fn default() -> Self {
-        Self::with_storage(salsa::Storage::default())
+        Self::with_token_highlighter(TokenHighlighter::default())
     }
 }
 
 impl TclDatabase {
+    /// Register the host's token contributors when creating the storage.
+    /// Clones keep the same registration, so memoised queries always see the
+    /// same contributors at a given Salsa key.
+    #[must_use]
+    pub fn with_token_highlighter(token_highlighter: impl Into<TokenHighlighter<'static>>) -> Self {
+        Self::with_storage(salsa::Storage::default(), token_highlighter.into())
+    }
+
     /// A database over `storage`, its [`EvaluatorEpoch`] created at 0 before
     /// any query can run: a query that read the epoch's absence would record
     /// no dependency, and a later epoch would never reach it.
-    fn with_storage(storage: salsa::Storage<Self>) -> Self {
-        let db = Self { storage };
+    fn with_storage(
+        storage: salsa::Storage<Self>,
+        token_highlighter: TokenHighlighter<'static>,
+    ) -> Self {
+        let db = Self {
+            storage,
+            token_highlighter,
+        };
         let _epoch = EvaluatorEpoch::new(&db, 0);
         let _overlays = OverlayEpoch::new(&db, 0);
         let _modules = memoised_units::RetainedModules::new(&db, Arc::default());
@@ -450,7 +469,7 @@ impl TclDatabase {
                 logger(format!("{database_key:?}"));
             }
         })));
-        Self::with_storage(storage)
+        Self::with_storage(storage, TokenHighlighter::default())
     }
 
     /// Construct a database that forwards, for every interned-slot **reuse**
@@ -473,7 +492,7 @@ impl TclDatabase {
                 logger(format!("{key:?}"));
             }
         })));
-        Self::with_storage(storage)
+        Self::with_storage(storage, TokenHighlighter::default())
     }
 }
 
@@ -606,6 +625,10 @@ pub fn database_revision(db: &TclDatabase) -> salsa::Revision {
 
 #[salsa::db]
 impl TclDb for TclDatabase {
+    fn token_highlighter(&self) -> TokenHighlighter<'static> {
+        self.token_highlighter
+    }
+
     fn registry(&self, dialect: &str) -> &'static CommandRegistry {
         // The environment's **registry generation**, not a locally-assembled
         // registry: the name resolves through the one ingress seam (so an
@@ -617,7 +640,7 @@ impl TclDb for TclDatabase {
         // registry. Every registry-derived behaviour query keys off that
         // stamp: without it `FoldPolicy::from_registry` reads the LSP's
         // iRules documents as plain Tcl and declines every word-operator fold.
-        tcl_lsp_core::registry_for_dialect(dialect)
+        tcl_registry::model::ingress::registry_for_dialect(dialect)
     }
 
     fn registry_with_overlay(
@@ -625,7 +648,7 @@ impl TclDb for TclDatabase {
         dialect: &str,
         overlay: u64,
     ) -> Result<Arc<CommandRegistry>, OverlayMiss> {
-        let environment = tcl_lsp_core::environment_for_dialect(dialect);
+        let environment = tcl_registry::model::ingress::resolve_environment(dialect);
         let generations = overlay_generations();
         let key = (environment.id().to_owned(), overlay);
         if let Some(held) = generations.held(&key) {
@@ -707,7 +730,7 @@ pub struct SourceFile {
     /// does not move invalidates nothing, and almost no edit moves it, since
     /// almost no document declares a metaclass.
     #[returns(ref)]
-    pub workspace_class_factories: Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
+    pub workspace_class_factories: Option<Arc<tcl_model::class_factories::ClassFactoryIndex>>,
     /// Instance methods dispatchable on some workspace **descendant** of each
     /// class, keyed by ancestor qualified name — the cross-file half of the
     /// template-method W308 abstention: a base class calling
@@ -724,7 +747,8 @@ pub struct SourceFile {
     /// *analysis* queries, never [`item_tree`] — which methods a subclass
     /// provides changes no declaration structure.
     #[returns(ref)]
-    pub workspace_subclass_methods: Option<Arc<tcl_compiler::analyser::SubclassProvidedMethods>>,
+    pub workspace_subclass_methods:
+        Option<Arc<tcl_model::class_factories::SubclassProvidedMethods>>,
     /// Monotonic revision of workspace sidecar stubs. The server advances this
     /// input for every `<dialect>.tcl.stubs` create/change/delete, so Salsa
     /// invalidates analyses that read an external declaration bundle.
@@ -739,8 +763,7 @@ pub struct SourceFile {
     /// Sibling files this document may auto-load: each offers the classes it
     /// defines, sourced in full when the document calls one while absent.
     #[returns(ref)]
-    pub workspace_source_modules:
-        Option<Arc<Vec<tcl_compiler::command_binding::TrustedSourceModuleLoader>>>,
+    pub workspace_source_modules: Option<Arc<Vec<tcl_model::input::TrustedSourceModuleLoader>>>,
 }
 
 impl SourceFile {
@@ -823,7 +846,7 @@ pub struct AnalyserConfig {
     /// driver decoded the document with.
     #[default]
     #[returns(copy)]
-    pub script_encoding: tcl_registry::value_transfer::ScriptEncoding,
+    pub script_encoding: tcl_cmd_core::encoding::ScriptEncoding,
 }
 
 /// Immutable values of the actual selected diagnostic configuration.
@@ -839,7 +862,7 @@ pub struct DiagnosticConfigurationSnapshot {
     spec_pack_key: u64,
     targets: Vec<(String, String)>,
     package_provides: Vec<(String, Vec<String>)>,
-    script_encoding: tcl_registry::value_transfer::ScriptEncoding,
+    script_encoding: tcl_cmd_core::encoding::ScriptEncoding,
 }
 
 impl AnalyserConfig {
@@ -865,7 +888,7 @@ impl AnalyserConfig {
 }
 
 /// The set of files in a workspace/project — the salsa-native replacement for the
-/// off-graph [`tcl_lsp_core::workspace_index::WorkspaceIndex`] file set.
+/// off-graph [`tcl_ide_workspace::workspace_index::WorkspaceIndex`] file set.
 /// Lifting the project onto the salsa graph is what
 /// lets cross-file queries (below) get *precise reverse-dependency invalidation*
 /// for free: editing one file recomputes only the cross-file facts that actually

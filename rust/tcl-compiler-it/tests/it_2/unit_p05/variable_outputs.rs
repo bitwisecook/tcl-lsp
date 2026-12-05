@@ -16,19 +16,19 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/variable_outputs.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/variable_outputs.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
 
-use tcl_compiler::var_resolve::ContentsPresence;
+use tcl_binding::var_resolve::ContentsPresence;
 
-use tcl_compiler::var_resolve::RootContentsKind;
+use tcl_binding::var_resolve::RootContentsKind;
 
 use tcl_registry::CommandRegistry;
 
-use tcl_compiler::command_binding::SourceCommandBindings;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::*;
 
 fn after(source: &str, name: &str) -> (SourceCommandBindings, Arc<CommandRegistry>, u32) {
     let registry =
@@ -46,7 +46,7 @@ fn after(source: &str, name: &str) -> (SourceCommandBindings, Arc<CommandRegistr
     let bindings = SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        &registry,
+        registry.facts(),
         options,
     );
     (
@@ -65,11 +65,11 @@ fn matched_native_outputs_establish_only_closed_physical_stores() {
     ] {
         let (bindings, registry, offset) = after(source, "puts");
         let point = bindings.invocation_at_source("puts", offset);
-        let target = tcl_compiler::var_resolve::resolve_literal_access(
+        let target = tcl_binding::var_resolve::resolve_literal_access(
             "n",
             &point.variable_context,
             false,
-            &registry,
+            registry.facts(),
             tcl_registry::TraceOperation::Read,
         );
         assert_eq!(
@@ -79,7 +79,7 @@ fn matched_native_outputs_establish_only_closed_physical_stores() {
         );
         assert!(matches!(
             point.variable_context.contents_origin(&target),
-            tcl_compiler::var_resolve::ContentsOrigin::WrittenAt(_)
+            tcl_binding::var_resolve::ContentsOrigin::WrittenAt(_)
         ));
     }
 }
@@ -90,11 +90,11 @@ fn unknown_input_keeps_a_bounded_output_possibly_missing() {
     let source = "proc f {input} {scan $input %d n; puts $n}";
     let (bindings, registry, offset) = after(source, "puts");
     let point = bindings.invocation_at_source("puts", offset);
-    let target = tcl_compiler::var_resolve::resolve_literal_access(
+    let target = tcl_binding::var_resolve::resolve_literal_access(
         "n",
         &point.variable_context,
         false,
-        &registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Read,
     );
     assert_eq!(
@@ -113,7 +113,7 @@ fn unknown_input_keeps_a_bounded_output_possibly_missing() {
     assert!(
         !point
             .variable_context
-            .read_produces_value(&target, &registry)
+            .read_produces_value(&target, registry.facts())
     );
 }
 
@@ -123,22 +123,22 @@ fn failed_later_output_preserves_earlier_store_and_existing_array() {
     let source = "proc f {} {array set b {old OLD}; catch {scan {42 43} {%d %d} a b}; puts $a; array size b}";
     let (bindings, registry, offset) = after(source, "puts");
     let point = bindings.invocation_at_source("puts", offset);
-    let a = tcl_compiler::var_resolve::resolve_literal_access(
+    let a = tcl_binding::var_resolve::resolve_literal_access(
         "a",
         &point.variable_context,
         false,
-        &registry,
+        registry.facts(),
         tcl_registry::TraceOperation::Read,
     );
     assert_eq!(
         point.variable_context.contents_presence(&a),
         ContentsPresence::Defined
     );
-    let b = tcl_compiler::var_resolve::resolve_literal_place(
+    let b = tcl_binding::var_resolve::resolve_literal_place(
         "b",
         &point.variable_context,
         false,
-        &registry,
+        registry.facts(),
     );
     assert_eq!(
         point.variable_context.root_contents_kind(&b),

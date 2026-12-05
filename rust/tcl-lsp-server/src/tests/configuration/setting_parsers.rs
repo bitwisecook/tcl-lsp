@@ -160,14 +160,16 @@ fn normalize_config_payload_survives_mixed_shape_collision() {
 
 #[test]
 fn parse_non_ascii_mode_maps_settings() {
-    assert_eq!(parse_non_ascii_mode("off"), NonAsciiMode::Off);
-    assert_eq!(parse_non_ascii_mode("strict"), NonAsciiMode::Strict);
-    assert_eq!(
-        parse_non_ascii_mode("confusables"),
-        NonAsciiMode::Confusables
-    );
-    assert_eq!(parse_non_ascii_mode("common"), NonAsciiMode::Common);
-    assert_eq!(parse_non_ascii_mode("bogus"), NonAsciiMode::Default);
+    for (name, mode) in [
+        ("off", NonAsciiMode::Off),
+        ("strict", NonAsciiMode::Strict),
+        ("confusables", NonAsciiMode::Confusables),
+        ("common", NonAsciiMode::Common),
+        ("bogus", NonAsciiMode::Default),
+    ] {
+        let settings = serde_json::json!({"tclLsp.style.nonAscii": name});
+        assert_eq!(settings_non_ascii_mode(&settings), Some(mode));
+    }
 }
 
 #[test]

@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_walk/native_definition.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_walk/native_definition.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::command_binding::SourceCommandBindings;
+use tcl_binding::command_binding::SourceCommandBindings;
 
-use tcl_compiler::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceAnalysisOptions;
 
 fn analyse(source: &str, dialect: &str) -> SourceCommandBindings {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
@@ -29,10 +29,10 @@ fn analyse(source: &str, dialect: &str) -> SourceCommandBindings {
     SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
-        registry,
+        registry.facts(),
         SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-            native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+            native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
             ..Default::default()
         },
     )

@@ -16,12 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/native_lowering/cells.rs` (item 264a): these tests read the
-//! command registry, so they run here with the shipped surfaces installed.
+//! Native lowering's cells and `tcl_values::references`' word places. These tests read
+//! the command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::native_lowering::cells::*;
-use tcl_compiler::native_lowering::ir::NativeValueId;
+use tcl_native_plan::native_lowering::cells::*;
+use tcl_native_plan::native_lowering::ir::NativeValueId;
 use tcl_source::words::SourceSite;
+use tcl_values::references::{
+    CellPlace, VariableWordDecline, variable_word_place, whole_reference,
+};
 
 fn config() -> tcl_lexer::LexerConfig {
     tcl_lexer::LexerConfig::for_profile(
@@ -29,18 +32,6 @@ fn config() -> tcl_lexer::LexerConfig {
             .commands()
             .profile(),
     )
-}
-
-/// The exact name input of one whole variable reference under `config`,
-/// read through the lexer's public `whole_var_ref` (native lowering's
-/// private `whole_reference` is this projection).
-fn whole_reference(word: &str, config: tcl_lexer::LexerConfig) -> Option<String> {
-    let reference = tcl_lexer::word_parts::whole_var_ref(word.as_bytes(), config).ok()??;
-    if reference.index.is_some() {
-        word.get(1..).map(str::to_owned)
-    } else {
-        String::from_utf8(reference.name.to_vec()).ok()
-    }
 }
 
 #[test]
@@ -74,10 +65,7 @@ fn variable_reference_close_uses_the_actual_release() {
             .profile(),
     );
     assert_eq!(whole_reference("${a{b}c}", old), None);
-    assert_eq!(
-        whole_reference("${a{b}c}", config()).as_deref(),
-        Some("a{b}c")
-    );
+    assert_eq!(whole_reference("${a{b}c}", config()), Some("a{b}c"));
 }
 
 #[test]
@@ -161,10 +149,6 @@ fn whole_reference_uses_native_braced_and_bare_grammar() {
         ("[f]", None),
         ("a$b", None),
     ] {
-        assert_eq!(
-            whole_reference(word, config()).as_deref(),
-            expected,
-            "{word}"
-        );
+        assert_eq!(whole_reference(word, config()), expected, "{word}");
     }
 }

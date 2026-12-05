@@ -24,7 +24,7 @@
 #                        `thiserror`, iterators, enums. Reusable by any
 #                        downstream Rust consumer.
 #
-#   rust/tcl-lsp-core/   Pure Rust LSP feature providers (folding, symbols,
+#   rust/tcl-ide-*/      Pure Rust IDE feature providers (folding, symbols,
 #                        diagnostics projection). The native LSP server
 #                        links against this.
 #
@@ -34,7 +34,7 @@
 #                        + dispatch.
 #
 #   rust/tcl-lsp-server/ Native LSP server binary built on tower-lsp-server.
-#                        Links tcl-lsp-core / tcl-compiler / tcl-registry.
+#                        Links Tcl IDE features, the compiler and registry.
 #
 # `editors/zed/` is a pre-existing standalone cdylib targeting wasm32-wasip2;
 # it is intentionally excluded from this workspace so it continues to build
@@ -53,7 +53,17 @@ members = [
     "rust/tcl-expr",
     "rust/tcl-syntax",
     "rust/tcl-source",
+    "rust/tcl-source-store",
     "rust/tcl-names",
+    "rust/tcl-ir",
+    "rust/tcl-binding",
+    "rust/tcl-lowering",
+    "rust/tcl-analysis",
+    "rust/tcl-native-plan",
+    "rust/tcl-optimiser",
+    "rust/tcl-diagnostics",
+    "rust/tcl-values",
+    "rust/tcl-model",
     "rust/tcl-platform",
     "rust/tcl-userdirs",
     "rust/tcl-host-native",
@@ -308,10 +318,11 @@ members = [
     "rust/tcl-spectcl-it",
     "rust/tcl-sslictcl",
     "rust/tcl-regex",
-    "rust/tcl-compiler",
+    "rust/tcl-unit",
     "rust/tcl-compiler-it",
     "rust/tcl-codegen",
     "rust/tcl-codegen-it",
+    "rust/tcl-compile",
     "rust/tcl-diagram",
     "rust/tcl-diagram-it",
     "rust/tcl-vm",
@@ -339,10 +350,30 @@ members = [
     "rust/tcl-f5mku",
     "rust/tcl-irules",
     "rust/tcl-irules-it",
-    "rust/tcl-lsp-core",
-    "rust/tcl-lsp-core-it",
+    "rust/tcl-ide-assist",
+    "rust/tcl-ide-diagnostics",
+    "rust/tcl-ide-diagnostics-fixtures",
+    "rust/tcl-ide-edit",
+    "rust/tcl-ide-f5",
+    "rust/tcl-ide-format",
+    "rust/tcl-session",
+    "rust/tcl-ide-model",
+    "rust/tcl-ide-names",
+    "rust/tcl-ide-nav",
+    "rust/tcl-ide-sslictcl",
+    "rust/tcl-ide-symbols",
+    "rust/tcl-ide-tokens",
+    "rust/tcl-ide-views",
+    "rust/tcl-ide-workspace",
+    "rust/tcl-lsp-it",
     "rust/tcl-lsp-db",
     "rust/tcl-lsp-db-it",
+    "rust/tcl-lsp-commands",
+    "rust/tcl-lsp-diagnostics",
+    "rust/tcl-lsp-documents",
+    "rust/tcl-lsp-navigation",
+    "rust/tcl-lsp-session",
+    "rust/tcl-lsp-workspace",
     "rust/tcl-lsp-server",
     "rust/tcl-lsp-server-it",
     "rust/tcl-explorer",
@@ -367,6 +398,7 @@ members = [
     "rust/xtask-backing",
 ]
 exclude = [
+    "vendor/russh-util",
     "editors/zed",
     # PyO3 bindings for the BIG-IP query engine (built with maturin, not cargo).
     # Excluded for the same reason as `editors/zed`: PyO3's generated glue trips
@@ -450,8 +482,8 @@ authors = ["tcl-lsp contributors"]
 
 [workspace.dependencies]
 # Non-cryptographic FxHash maps/sets (rustc's hasher). Used in the
-# per-keystroke HOT analysis/fixpoint/per-request paths in tcl-compiler,
-# tcl-registry, and tcl-lsp-core to avoid the default SipHash cost. See
+# per-keystroke HOT analysis/fixpoint/per-request paths in tcl-unit,
+# tcl-registry, and the IDE features to avoid the default SipHash cost. See
 # PR #693 / AQ §D1 (O10).
 rustc-hash = "2"
 
@@ -521,3 +553,7 @@ opt-level = 2
 # The SpecTcl cache digests every pack source on each load.
 [profile.dev.package.xxhash-rust]
 opt-level = 3
+
+[patch.crates-io]
+# Upstream removed chrono after 0.52.0; drop this when a fixed release ships.
+russh-util = { path = "vendor/russh-util" }

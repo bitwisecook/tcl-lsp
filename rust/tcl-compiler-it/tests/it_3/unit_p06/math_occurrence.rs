@@ -16,20 +16,20 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/math_occurrence.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/math_occurrence.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::command_binding::*;
+use tcl_binding::command_binding::*;
 
 fn authored_calls(source: &str, profile: &str) -> Vec<SourceMathInvocation> {
     let selected = tcl_dialect::DialectProfile::find(profile).unwrap();
     let registry = tcl_registry::model::ingress::static_context_for_profile(selected).commands();
-    let bindings = tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+    let bindings = tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
         source,
         tcl_lexer::LexerConfig::for_profile(Some(selected)),
-        registry,
-        tcl_compiler::command_binding::SourceAnalysisOptions {
+        registry.facts(),
+        tcl_binding::command_binding::SourceAnalysisOptions {
             invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(selected)),
             ..Default::default()
         },
@@ -40,7 +40,7 @@ fn authored_calls(source: &str, profile: &str) -> Vec<SourceMathInvocation> {
         0,
     )
     .unwrap();
-    bindings.math_invocations_for_script(registry, &original)
+    bindings.math_invocations_for_script(registry.facts(), &original)
 }
 
 #[test]
@@ -58,8 +58,8 @@ fn conditional_math_occurrence_keeps_original_topology_without_native_authority(
         assert_eq!(call.function, "abs");
         assert_eq!(conditional.arity(), 1);
         assert_eq!(conditional.source().try_text().unwrap(), "abs(-3)");
-        assert!(tcl_compiler::math_function_binding::native_fold_dependency(call).is_none());
-        let bindings = tcl_compiler::math_function_binding::ExpressionMathBindings::for_origin(
+        assert!(tcl_binding::math_function_binding::native_fold_dependency(call).is_none());
+        let bindings = tcl_binding::math_function_binding::ExpressionMathBindings::for_origin(
             &calls,
             Some(conditional.source()),
             Some(call.site),
@@ -109,11 +109,11 @@ fn actual_function_observations_do_not_inherit_declared_preview_issuer() {
                 "proc f {} {expr {abs(-3)}}"
             };
             let bindings =
-                tcl_compiler::command_binding::SourceCommandBindings::analyse_with_options(
+                tcl_binding::command_binding::SourceCommandBindings::analyse_with_options(
                     source,
                     tcl_lexer::LexerConfig::for_profile(Some(profile)),
-                    registry,
-                    tcl_compiler::command_binding::SourceAnalysisOptions {
+                    registry.facts(),
+                    tcl_binding::command_binding::SourceAnalysisOptions {
                         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(
                             profile,
                         )),
@@ -127,7 +127,7 @@ fn actual_function_observations_do_not_inherit_declared_preview_issuer() {
                 0,
             )
             .unwrap();
-            let calls = bindings.math_invocations_for_script(registry, &original);
+            let calls = bindings.math_invocations_for_script(registry.facts(), &original);
             assert_eq!(calls.len(), 1, "{name}: entered={entered}");
             if entered {
                 assert!(calls[0].reached().is_some(), "{name}");
@@ -136,8 +136,7 @@ fn actual_function_observations_do_not_inherit_declared_preview_issuer() {
                 assert!(calls[0].reached().is_none(), "{name}");
                 assert!(calls[0].conditional().is_some());
                 assert!(
-                    tcl_compiler::math_function_binding::native_fold_dependency(&calls[0])
-                        .is_none()
+                    tcl_binding::math_function_binding::native_fold_dependency(&calls[0]).is_none()
                 );
             }
         }

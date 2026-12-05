@@ -20,7 +20,7 @@
 //!
 //! Translates F5 BIG-IP iRules into XC-native constructs (L7 routes,
 //! service policies, header processing, origin pool references) by walking
-//! the IR produced by [`tcl_compiler::lowering::lower_to_ir`], and emits the
+//! the IR produced by `tcl_lowering::lowering::lower_to_ir`, and emits the
 //! **XC100-301** translatability diagnostics for the LSP pipeline.
 //!
 //! Public API

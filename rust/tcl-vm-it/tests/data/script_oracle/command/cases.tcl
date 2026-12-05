@@ -20,6 +20,18 @@ list [catch {format %f bad} m] $m $::errorCode
 set ::errorCode {SEEDED CODE}
 list [catch {fconfigure stdout -blocking bad} m] $m $::errorCode
 
+## fconfigure_blocking_requires_a_strict_boolean
+set results {}
+foreach value {bad 2 0.5 0x1 o {no way} 0 1 tru off} {
+    set code [catch {fconfigure stdout -blocking $value} message]
+    if {$code} {
+        lappend results [list $code $message $::errorCode]
+    } else {
+        lappend results [list $code $message]
+    }
+}
+set results
+
 ## checked_expression_power_operator
 list [catch {expr {2 ** 3}} m] $m
 
@@ -40,6 +52,15 @@ list [catch {incr n} m] $m
 
 ## incr_of_a_missing_array_element_follows_the_release
 list [catch {incr a(k)} m] $m
+
+## incr_of_a_missing_array_element_through_a_variable_name_follows_the_release
+proc incrementGlobalElement {} {
+    global b
+    set code [catch {incr b(k)} message]
+    list $code $message [array exists b]
+}
+set variableName a(k)
+list [catch {incr $variableName} m] $m [incrementGlobalElement]
 
 ## legacy_bareword_errors_name_the_function
 list [catch {expr {nope}} m] $m $::errorCode [catch {expr {abs}} m] $m $::errorCode

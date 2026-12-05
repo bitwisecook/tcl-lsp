@@ -19,8 +19,8 @@
 //! The solver end to end: φ joins, executable edges, constant branches, loop summaries and widening across aliases and up-frames.
 
 use super::*;
-use tcl_compiler::Statement;
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
+use tcl_binding::command_binding::ir::Statement;
+use tcl_values::expr::FoldPolicy;
 
 #[test]
 fn sccp_marks_entry_executable_and_propagates_const() {
@@ -162,7 +162,7 @@ fn sccp_unknown_branch_executes_both_targets() {
     assert!(r.executable_blocks.contains(&e));
     assert_eq!(
         r.constant_branches,
-        [] as [tcl_compiler::sccp::ConstantBranch; 0]
+        [] as [tcl_analysis::sccp::ConstantBranch; 0]
     );
 }
 
@@ -344,7 +344,7 @@ fn barrier_own_defs_become_overdefined() {
     crate::install_surfaces();
     let mut ssa = bare_ssa();
     let x = ssa.intern_var("x");
-    let mut defs: HashMap<Symbol, tcl_compiler::ssa::Version> = HashMap::new();
+    let mut defs: HashMap<Symbol, tcl_lowering::ssa::Version> = HashMap::new();
     defs.insert(x, 2);
     let barrier = SsaStatement {
         statement: Statement::Barrier {

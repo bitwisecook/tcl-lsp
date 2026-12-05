@@ -22,9 +22,9 @@ use super::compilation_units::{compilation_unit_for_config, lexer_cfg_key};
 use super::{AnalyserConfig, OverlayEpoch, SourceFile, TclDb};
 use std::collections::HashSet;
 use std::sync::Arc;
-use tcl_compiler::analyser::per_item::{BodyFragment, DeferredBody, analyse_proc_body_isolated};
-use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
-use tcl_compiler::signature_scan::types::ParamDef;
+use tcl_diagnostics::analyser::per_item::{BodyFragment, DeferredBody, analyse_proc_body_isolated};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult, NonAsciiMode};
+use tcl_model::procedure::ParamDef;
 use tcl_registry::model::{DeclaredSurface, OverlayMiss};
 
 pub(super) fn document_analyser_without_factory_oracle(
@@ -64,7 +64,7 @@ pub(crate) fn walked_document_input(
     db: &dyn salsa::Database,
     file: SourceFile,
     config: AnalyserConfig,
-) -> Result<Arc<tcl_compiler::analyser::ResolvedAnalysisInput>, OverlayMiss> {
+) -> Result<Arc<tcl_model::input::ResolvedAnalysisInput>, OverlayMiss> {
     let _modules = file.workspace_source_modules(db);
     document_analysis_input(db, file, config)
 }
@@ -79,7 +79,7 @@ pub fn document_analysis_input(
     db: &dyn salsa::Database,
     file: SourceFile,
     config: AnalyserConfig,
-) -> Result<Arc<tcl_compiler::analyser::ResolvedAnalysisInput>, OverlayMiss> {
+) -> Result<Arc<tcl_model::input::ResolvedAnalysisInput>, OverlayMiss> {
     if config.spec_pack_key(db) != 0 {
         let _epoch = OverlayEpoch::try_get(db).map_or(0, |epoch| epoch.generation(db));
     }
@@ -157,7 +157,7 @@ pub fn file_analysis(
 #[salsa::interned]
 pub struct ItemBodyKey<'db> {
     /// The proc / method body source, shared with the
-    /// [`tcl_compiler::analyser::per_item::DeferredBody`] the aggregator built
+    /// [`tcl_diagnostics::analyser::per_item::DeferredBody`] the aggregator built
     /// it from rather than copied out of it.  Interning is content-addressed, so
     /// the text must be *in* the key; what it must not be is a fresh `String`
     /// per proc per edit — on a 114-proc file that is 114 full body copies
@@ -190,7 +190,7 @@ pub struct ItemBodyKey<'db> {
     /// body with a fold candidate, paired with the instance-side `TclOO`
     /// defining class (`[self class]`'s answer) when the body is such a
     /// method — mirrors
-    /// [`tcl_compiler::analyser::per_item::DeferredBody::command_trust`] /
+    /// [`tcl_diagnostics::analyser::per_item::DeferredBody::command_trust`] /
     /// `oo_defining_class`. One field because the class fact is only ever
     /// consumed under a trust snapshot (no snapshot ⇒ the fold distrusts
     /// everything and never reads the class). Part of the key so a `rename`
@@ -199,7 +199,7 @@ pub struct ItemBodyKey<'db> {
     /// the key untouched by unrelated renames.
     #[returns(ref)]
     pub fold_ctx: Option<(
-        Arc<tcl_compiler::command_binding::CommandTrustSnapshot>,
+        Arc<tcl_binding::command_binding::CommandTrustSnapshot>,
         Option<String>,
     )>,
     /// The body's enclosing-environment snapshot, several halves in one field
@@ -211,14 +211,14 @@ pub struct ItemBodyKey<'db> {
     ///   pair:
     ///   - `.0.0` — the ensemble `subcommand → target` maps visible to this
     ///     body, mirroring
-    ///     [`tcl_compiler::analyser::per_item::DeferredBody::ensemble_targets`]
+    ///     [`tcl_diagnostics::analyser::per_item::DeferredBody::ensemble_targets`]
     ///     (already canonically sorted and filtered to ensembles the body
     ///     mentions, so an unrelated ensemble edit re-keys no body). Part of
     ///     the key so an `<ensemble> <sub> …` call inside the body
     ///     re-analyses when the mapping it resolves through changes.
     ///   - `.0.1` — the `-prefixes 0` opt-out for those same ensembles,
     ///     mirroring
-    ///     [`tcl_compiler::analyser::per_item::DeferredBody::prefixless_ensembles`].
+    ///     [`tcl_diagnostics::analyser::per_item::DeferredBody::prefixless_ensembles`].
     ///     **Bound to `.0.0` by type on purpose.**
     ///     `AnalysisResult::resolve_ensemble_subcommand` reads the two
     ///     together — the map says which subcommands exist, this says
@@ -232,7 +232,7 @@ pub struct ItemBodyKey<'db> {
     ///     other.
     /// - `.1` — the complete original conditional child-visibility receipt,
     ///   mirroring
-    ///   [`tcl_compiler::analyser::per_item::DeferredBody::safe_interp_ctx`].
+    ///   [`tcl_diagnostics::analyser::per_item::DeferredBody::safe_interp_ctx`].
     ///   Its hash retains full source/configuration, immutable editing input,
     ///   scoped visible slots and independent hidden-token relationships.
     ///   It never supplies selected callability or native hidden-table identity.
@@ -254,14 +254,14 @@ pub struct ItemBodyKey<'db> {
                 String,
                 Vec<(
                     String,
-                    tcl_compiler::analyser::types::EnsembleSubcommandTarget,
+                    tcl_diagnostics::analyser::types::EnsembleSubcommandTarget,
                 )>,
             )>,
             Vec<String>,
         ),
-        Option<tcl_compiler::analyser::SourceInterpreterVisibilitySnapshot>,
-        Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
-        Option<tcl_compiler::analyser::ResolvedAnalysisInput>,
+        Option<tcl_diagnostics::analyser::SourceInterpreterVisibilitySnapshot>,
+        Option<Arc<tcl_model::class_factories::ClassFactoryIndex>>,
+        Option<tcl_model::input::ResolvedAnalysisInput>,
         Option<Arc<DeclaredSurface>>,
     ),
     #[returns(ref)]

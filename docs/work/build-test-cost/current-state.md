@@ -106,7 +106,7 @@ artifacts. All 15 harness contract tests and Python lint checks pass.
 | 4 | Monolithic crates compiled twice | **Landed**: the emitters split into `tcl-codegen`; test parity with the base proven | `rust/tcl-codegen`, `docs/design/contracts/project-layout.md` |
 | 5 | Hundreds of fat test binaries | **Landed**: integration tests merged per (crate, shard); no test lost | `rust/*/tests/it_<k>/`, `scripts/dev/rust-test-binary-shards.tsv`, test-tiers contract |
 | 6 | Broken and racing CI caches | **Landed, awaiting first CI run**: shard cache keyed per runner class; sccache outlives the test phase | `.github/workflows/ci.yml`, `scripts/dev/test-rust-tests-runner.sh` |
-| 7 | Exhaustive checks in unoptimised unit tests | **Landed for the registry; the lsp-core depth tests are down 4–8% and blocked on the naming owners**: registration slots indexed per dialect (38 s → 0.6 s, registry harness 51 s → 23 s); lazy image geometry and cached source maps for the depth tests | `rust/tcl-registry/src/registry.rs`, `rust/tcl-lexer/src/source_map.rs`, `rust/tcl-compiler/src/analyser/` |
+| 7 | Exhaustive checks in unoptimised unit tests | **Landed for the registry; the lsp-core depth tests are down 4–8% and blocked on the naming owners**: registration slots indexed per dialect (38 s → 0.6 s, registry harness 51 s → 23 s); lazy image geometry and cached source maps for the depth tests | `rust/tcl-registry/src/registry.rs`, `rust/tcl-lexer/src/source_map.rs`, `rust/tcl-diagnostics/src/analyser/` |
 | 8 | Version stamp reruns on every cargo call | **Landed**: dev-profile builds no longer re-run the stamp on every call; a no-op `cargo build -p tcl-lsp-server` went from 65 s to 0.3 s | `rust/tcl-version/build.rs` |
 | 9 | Duplicate WASM builds | **Landed, awaiting first CI run**: `lsp-server-wasm` builds the browser module once and `test-ext-web` downloads it | `.github/workflows/ci.yml`, `scripts/dev/test-release-dependency-graph.sh` |
 | 10 | Runner queueing in bursts | **Landed**: superseded resolution-oracle PR runs are cancelled; Dependabot's weekly PRs are spread over the week | `.github/workflows/resolution-oracles.yml`, `.github/dependabot.yml` |
@@ -272,7 +272,7 @@ take the crates above `tcl-names` out of `tcl-compiler`.
 ### Item 246 (step 0, `tcl-compiler`): before → after
 
 `cargo test -p tcl-compiler --lib --no-run` after appending one line to
-`rust/tcl-compiler/src/analyser/diagnostics/widget_command.rs`, warm target,
+`rust/tcl-diagnostics/src/analyser/diagnostics/widget_command.rs`, warm target,
 same machine, 26 November 2026:
 
 - before (`24b32a5c^`): 9 crates, 10 units (`tcl-compiler` lib and test
@@ -295,7 +295,19 @@ workspace packages in `cargo tree -e normal,build,dev`.
 | 270 | `tcl-lsp-core` | `src/folding.rs` | 2 crates (`tcl-lsp-core`, `tcl-spectcl`), 11.3 s | 1 crate, 8.5 s | 29 → 21 |
 | 271 | `tcl-lsp-db` | `rust/tcl-vm/src/lib.rs` (a crate below the removed edges) | 5 crates (`tcl-vm`, `tcl-lsp-db`, `tcl-engine-tclvm`, `tcl-spec-hooks`, `tcl-spectcl`), 9.0 s | 0 crates, 0.3 s | 30 → 22 |
 | 271 | `tcl-lsp-db` | `src/display_queries.rs` | 1 crate, 8.2 s | 1 crate, 6.6 s | |
-| 272 | `tcl-vm` | `rust/tcl-compiler/src/analyser/diagnostics/widget_command.rs` (a crate above the edges) | 3 crates (`tcl-compiler`, `tcl-codegen`, `tcl-vm`: lib test harness, 15 test binaries), 21.9 s | 0 crates, 0.12 s | 19 → 17 |
+| 272 | `tcl-vm` | `rust/tcl-diagnostics/src/analyser/diagnostics/widget_command.rs` (a crate above the edges) | 3 crates (`tcl-compiler`, `tcl-codegen`, `tcl-vm`: lib test harness, 15 test binaries), 21.9 s | 0 crates, 0.12 s | 19 → 17 |
+
+### Item 261 (registry split): a registry-spec edit
+
+3 December 2026, `work` (`02ec6b10d`), with the repository build environment, measured in place on the warm target, not a fresh worktree. `cargo check --workspace --all-targets` stands in for `cargo build` to save disk; it rebuilds the same crates. Each probe appends `const _: u32 = 261;` to the file after a fully fresh check, collects the non-fresh workspace artifacts from `--message-format=json`, then restores the bytes and rechecks.
+
+| Edit | `cargo check --workspace --all-targets` | `cargo test -p tcl-compiler --lib --no-run` |
+|---|---|---|
+| Before the split (item 269's row): `rust/tcl-registry/src/commands/irules/active_members.rs` | not measured | 11 crates, the compiler among them |
+| `rust/tcl-lib-irules/src/active_members.rs` (item 259's `registry` row) | 36 crates, 303 units, 73 s: `tcl-lib-irules`, `tcl-catalogue` and the 34 crates that link it | 0 crates, 0.2 s |
+| `rust/tcl-dialect-tcl/src/cd.rs` (a Tcl core spec) | 37 crates, 305 units, 68 s: `tcl-dialect-tcl`, `tcl-dialect-jim` (it borrows Tcl's rows), `tcl-catalogue` and the same 34 | 0 crates, 0.5 s |
+
+The 34 are the binaries (`tcl-cli`, `tcl-lsp-server`, `tcl-mcp`, `f5-cli`, `bpf-tcl`, `tcl-vm-cli`, `tcl-debugger`, `tcl-fuzz`, `bigip-report-gen-rust`), `xtask`, `xtask-backing`, `tcl-runtime` (the WASM runtime, a dependency of `tcl-spec-hooks-it` and `xtask-backing`) and the 22 `-it` crates. Each rebuilt set equals the edited crate's `cargo tree --workspace -i <crate> -e normal,build,dev`. The eight WASM and Python host workspaces were not built; each names `tcl-catalogue` directly and no surface crate, so an edit reaches them only through the catalogue.
 
 ### Item 318a (`tcl-spectcl`'s hook runner behind a feature): before → after
 
@@ -484,6 +496,61 @@ one owner of the two columns.
 Not changed: `bigip-report-gen-rust`'s own build script still watches the git
 refs for its report footer; it is outside `tcl-lsp-server`'s graph and
 rebuilds only itself and its binary.
+
+### IDE hover and BIG-IP model edits
+
+On 4 December 2026, the hosted item 259 probe ran locked Clippy with
+`--workspace --all-targets -- -D warnings` before and after one inert
+edit. Each measurement used a separate Ubuntu runner with two Cargo jobs.
+
+| Revision and edit | Workspace packages rebuilt | Cargo units rebuilt | Elapsed |
+| --- | ---: | ---: | ---: |
+| `fe504447` LSP core hover | 17 | 152 | 73.8 s |
+| `1a63110b` IDE assist hover | 5 | 70 | 48.8 s |
+| `1a63110b` BIG-IP application model | 16 | 139 | 69.0 s |
+
+The assist edit rebuilds `tcl-ide-assist`, `tcl-lsp-it`,
+`tcl-lsp-server`, `tcl-lsp-server-it` and `tcl-mcp`. The BIG-IP model
+edit rebuilds `tcl-ide-f5` as its only IDE crate.
+[Hosted proof and artifacts](https://github.com/bitwisecook/tcl-lsp/actions/runs/47297414862)
+
+### Server and navigation hover edits
+
+On 4 December 2026, the same fully warmed workspace Clippy edit probe
+ran once per source layout on separate hosted Ubuntu runners. Both ran
+with two Cargo jobs and Rust 1.100.1.
+
+| Revision and edit | Workspace packages rebuilt | Cargo units rebuilt | Elapsed |
+| --- | ---: | ---: | ---: |
+| `1a63110b` server navigation hover | 2 | 53 | 35.3 s |
+| `59670f486` navigation crate hover | 3 | 55 | 363.7 s |
+
+The pre-split edit rebuilt `tcl-lsp-server` and `tcl-lsp-server-it`.
+The post-split edit rebuilt both of those packages and
+`tcl-lsp-navigation`. Item 594 tracks a repeat comparison on one runner.
+[Pre-split run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47297414862/job/144920273069) · [Post-split run](https://github.com/bitwisecook/tcl-lsp/actions/runs/47300417667/job/144930270031)
+
+### Diagnostics fixtures (item 316)
+
+On 4 December 2026 at `1a63110b`, the native `tcl-lsp-it`,
+`tcl-lsp-db-it` and `tcl-lsp-server-it` run and the subsequent optimized
+test-profile build of `tcl-cli` and `tcl-mcp` each compiled
+`tcl-ide-diagnostics` once. Cargo recorded the same empty feature set
+for both. The two selections created distinct compilation units as
+their resolved dependency units differed, including `serde`,
+`serde_json` and `tcl-compiler`. The shared fixture crate appears in
+the integration build through dev dependencies.
+
+The combined CLI, MCP and server selection at `1a63110b` produced one
+featureless diagnostics compiler artifact under `cargo test --no-run`.
+The subsequent `cargo build --profile test` with the same package and
+target selection reported that exact artifact as fresh. The CLI, MCP
+and server fixture results match the pre-split revision by all seven
+test names.
+[Build and test receipts](https://github.com/bitwisecook/tcl-lsp/actions/runs/47301248726)
+
+The [item 316 handover](../name-handling/handover/316/README.md) records
+the fixture consumers and wire checks.
 
 ## 1. CLI start-ups in tests
 

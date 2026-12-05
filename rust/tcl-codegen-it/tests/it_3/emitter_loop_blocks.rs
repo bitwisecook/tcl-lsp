@@ -16,15 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::cfg::{Function as CfgFunction, Terminator};
-use tcl_compiler::ir::Statement;
+use tcl_binding::command_binding::cfg::{Function as CfgFunction, Terminator};
+use tcl_binding::command_binding::ir::Statement;
 
 use tcl_codegen::codegen::emitter::loop_blocks::*;
 
 fn loop_cfg(source: &str) -> CfgFunction {
     let registry = tcl_registry::CommandRegistry::build_default();
-    let module = tcl_compiler::lowering::lower_to_ir(source, &registry);
-    tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&module, false, &registry).top_level
+    let module = tcl_lowering::lowering::lower_to_ir(source, registry.facts());
+    tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(&module, false, registry.facts())
+        .top_level
 }
 
 #[test]
@@ -41,7 +42,7 @@ fn foreach_detection_uses_typed_loop_owners_instead_of_reported_command_names() 
         let header = cfg.block_id(original.keys().next().unwrap()).unwrap();
         let statement = cfg.blocks.get_mut(&header).unwrap().statements.iter_mut().find(
                 |statement| matches!(statement, Statement::Call { tokens: Some(tokens), .. }
-                    if matches!(tokens.synthetic, Some(tcl_compiler::ir::SyntheticMarker::IterationBindings(_)))),
+                    if matches!(tokens.synthetic, Some(tcl_binding::command_binding::ir::SyntheticMarker::IterationBindings(_)))),
             ).unwrap();
         let Statement::Call {
             command,
@@ -76,7 +77,7 @@ fn foreach_detection_refuses_missing_or_changed_operation_correspondence() {
     let header = cfg.block_id(selected.keys().next().unwrap()).unwrap();
     let index = cfg.blocks[&header].statements.iter().position(
             |statement| matches!(statement, Statement::Call { tokens: Some(tokens), .. }
-                if matches!(tokens.synthetic, Some(tcl_compiler::ir::SyntheticMarker::IterationBindings(_)))),
+                if matches!(tokens.synthetic, Some(tcl_binding::command_binding::ir::SyntheticMarker::IterationBindings(_)))),
         ).unwrap();
     let mut changed = cfg.clone();
     changed.loop_nodes.clear();
@@ -120,7 +121,7 @@ fn foreach_detection_refuses_missing_or_changed_operation_correspondence() {
     else {
         unreachable!("selected iterator condition");
     };
-    *condition = tcl_compiler::expr_ast::ExprNode::Raw {
+    *condition = tcl_expr::ast::ExprNode::Raw {
         text: "$condition".to_owned(),
     };
     assert!(detect_foreach(&changed).is_none());

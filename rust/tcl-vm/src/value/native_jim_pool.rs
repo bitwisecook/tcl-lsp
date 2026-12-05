@@ -156,6 +156,7 @@ pub(super) fn construct(parts: ObjectRepresentations) -> Rc<Obj> {
         jim_allocation: RefCell::new(allocation),
         incarnation,
         lifetime_pins: Cell::new(0),
+        host_lifetime_pins: Cell::new(0),
         retired: Cell::new(false),
         string: parts.string,
         string_storage: parts.string_storage,

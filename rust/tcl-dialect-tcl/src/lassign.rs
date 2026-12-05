@@ -92,9 +92,7 @@ pub fn spec() -> CommandSpec {
             return_value: "The empty string when every list element was assigned to a variable; otherwise a list of the elements left over after the last variable was assigned.",
         }),
         codegen_hook: Some(CodegenHookId::Lassign),
-        semantics: SemanticsDeclaration::Declared(
-            &tcl_registry::value_transfer::destructure::LASSIGN,
-        ),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::destructure::LASSIGN),
         forms: FORMS,
         world_effects: tcl_registry::knowledge::Knowledge::Partial(
             tcl_registry::WorldEffectDescriptor::VARIABLE_WRITE,

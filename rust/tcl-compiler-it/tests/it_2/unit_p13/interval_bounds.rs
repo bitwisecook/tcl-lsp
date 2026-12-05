@@ -16,19 +16,23 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/interval_bounds/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/interval_bounds/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 /// The `op` of every W233 divide-by-zero finding for `src`'s top level.
 fn divzero(src: &str) -> Vec<&'static str> {
-    use tcl_compiler::compilation_unit::CompilationUnit;
-    let context = tcl_registry::model::ingress::static_context_for("tcl9.0");
+    divzero_for(src, "tcl9.0")
+}
+
+fn divzero_for(src: &str, dialect: &str) -> Vec<&'static str> {
+    use tcl_unit::compilation_unit::CompilationUnit;
+    let context = tcl_registry::model::ingress::static_context_for(dialect);
     let profile = context.commands().profile().expect("actual C9 profile");
-    let cu = CompilationUnit::build_for_profile(src, context.commands(), false, profile);
+    let cu = CompilationUnit::build_for_profile(src, context.commands().facts(), false, profile);
     let fu = &cu.top_level;
-    tcl_compiler::interval_bounds::find_divide_by_zero_with(
+    tcl_analysis::interval_bounds::find_divide_by_zero_with(
         &fu.cfg,
         &fu.ssa,
         (&fu.sccp, &fu.types),
@@ -294,4 +298,89 @@ fn string_index_const_var_past_end_fires_w232() {
         bounds("proc f {} { set s \"hello\"\n set i 5\n return [string index $s $i] }").len(),
         1
     );
+}
+
+/// Bare words whose truthiness the guard folds, in the spellings C Tcl and Jim
+/// disagree about: full words, mixed case, unique prefixes, an ambiguous
+/// prefix and non-words.
+const GUARD_WORDS: &[&str] = &[
+    "true", "TRUE", "tRuE", "tr", "t", "tru", "yes", "YES", "ye", "y", "n", "no", "NO", "nO",
+    "off", "OFF", "of", "oFf", "on", "On", "ON", "o", "f", "fa", "fals", "false", "x", "tt",
+    "yess", "1", "0", "2",
+];
+
+/// Prints `word op forced` when `word op 1/0` evaluates its right-hand side
+/// (the division fails), and `word op other` for every other outcome.
+const GUARD_PROBE: &str = r#"
+foreach w $::guard_words {
+  foreach op {|| &&} {
+    set e "$w $op 1/0"
+    set failed [catch {expr $e} message]
+    set first [string tolower [lindex [split $message "\n"] 0]]
+    set forced [expr {$failed && [lsearch -exact {{divide by zero} {division by zero}} $first] >= 0}]
+    puts "$w $op [expr {$forced ? {forced} : {other}}]"
+  }
+}
+"#;
+
+/// Whether the reference interpreter evaluated the right-hand side of
+/// `word op 1/0`, from its `word op outcome` lines.
+fn guard_oracle(
+    interpreter: &std::path::Path,
+) -> std::collections::BTreeMap<(String, String), bool> {
+    let words = GUARD_WORDS.join(" ");
+    let script = format!("set ::guard_words {{{words}}}\n{GUARD_PROBE}");
+    let mut child = std::process::Command::new(interpreter)
+        .env_remove("TCL_LIBRARY")
+        .env("LC_ALL", "C.UTF-8")
+        .env("LANG", "C.UTF-8")
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .expect("spawn reference interpreter");
+    std::io::Write::write_all(&mut child.stdin.take().expect("stdin"), script.as_bytes())
+        .expect("write script");
+    let output = child.wait_with_output().expect("reference interpreter ran");
+    let text = String::from_utf8(output.stdout).expect("UTF-8 output");
+    let rows: std::collections::BTreeMap<_, _> = text
+        .lines()
+        .map(|line| {
+            let parts: Vec<_> = line.split(' ').collect();
+            let [word, op, outcome] = parts[..] else {
+                panic!("unexpected probe line {line:?}");
+            };
+            ((word.to_owned(), op.to_owned()), outcome == "forced")
+        })
+        .collect();
+    assert_eq!(rows.len(), GUARD_WORDS.len() * 2, "{text}");
+    rows
+}
+
+fn guard_findings_match(dialect: &str, interpreter: &std::path::Path, label: &str) {
+    for ((word, op), forced) in guard_oracle(interpreter) {
+        let source = format!("expr {{{word} {op} 1/0}}");
+        let found = !divzero_for(&source, dialect).is_empty();
+        assert_eq!(found, forced, "{label}: {source}");
+    }
+}
+
+#[test]
+fn boolean_word_guards_match_every_c_tcl_release() {
+    crate::install_surfaces();
+    for tclsh in tcl_test_support::required_tclshs(&tcl_dialect::TclVersion::ALL)
+        .expect("original C Tcl matrix")
+    {
+        guard_findings_match(
+            tclsh.version.dialect_profile_name(),
+            &tclsh.path,
+            &tclsh.patchlevel,
+        );
+    }
+}
+
+#[test]
+fn boolean_word_guards_match_current_jim() {
+    crate::install_surfaces();
+    let jim = tcl_test_support::require_jimsh().expect("required current Jim oracle");
+    guard_findings_match("jim", &jim.path, "jim");
 }

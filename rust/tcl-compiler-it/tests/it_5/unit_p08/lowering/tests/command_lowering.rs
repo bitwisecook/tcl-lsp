@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/tests/command_lowering.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/tests/command_lowering.rs` (item 264a, package P08).
 
 //! What one command lowers to: a smoke test per statement kind, and the runtime barriers of the default call.
 
@@ -25,17 +25,17 @@ use super::*;
 #[test]
 fn empty_source() {
     crate::install_surfaces();
-    let m = lower_to_ir("", &reg());
+    let m = lower_to_ir("", reg().facts());
     assert_eq!(
         m.top_level.statements,
-        [] as [tcl_compiler::ir::Statement; 0]
+        [] as [tcl_binding::command_binding::ir::Statement; 0]
     );
 }
 
 #[test]
 fn simple_set() {
     crate::install_surfaces();
-    let m = lower_to_ir("set x 1", &reg());
+    let m = lower_to_ir("set x 1", reg().facts());
     assert_eq!(m.top_level.statements.len(), 1);
     assert!(matches!(
         &m.top_level.statements[0],
@@ -46,7 +46,7 @@ fn simple_set() {
 #[test]
 fn set_with_variable_value() {
     crate::install_surfaces();
-    let m = lower_to_ir("set x [gets stdin]\nset y $x", &reg());
+    let m = lower_to_ir("set x [gets stdin]\nset y $x", reg().facts());
     assert_eq!(m.top_level.statements.len(), 2);
     assert!(matches!(
         &m.top_level.statements[1],
@@ -57,7 +57,7 @@ fn set_with_variable_value() {
 #[test]
 fn incr_command() {
     crate::install_surfaces();
-    let m = lower_to_ir("incr i", &reg());
+    let m = lower_to_ir("incr i", reg().facts());
     assert_eq!(m.top_level.statements.len(), 1);
     assert!(matches!(
         &m.top_level.statements[0],
@@ -68,7 +68,7 @@ fn incr_command() {
 #[test]
 fn proc_definition() {
     crate::install_surfaces();
-    let m = lower_to_ir("proc greet {name} {puts $name}", &reg());
+    let m = lower_to_ir("proc greet {name} {puts $name}", reg().facts());
     // proc emits a Statement::Call + registers a procedure.
     assert!(fixture_id_if_present(&m.procedures, "::greet").is_some());
     let p = m
@@ -81,7 +81,7 @@ fn proc_definition() {
 #[test]
 fn if_statement() {
     crate::install_surfaces();
-    let m = lower_to_ir("if {1} {set x 1}", &reg());
+    let m = lower_to_ir("if {1} {set x 1}", reg().facts());
     assert_eq!(m.top_level.statements.len(), 1);
     assert!(matches!(&m.top_level.statements[0], Statement::If { .. }));
 }
@@ -89,7 +89,7 @@ fn if_statement() {
 #[test]
 fn for_loop() {
     crate::install_surfaces();
-    let m = lower_to_ir("for {set i 0} {$i < 10} {incr i} {puts $i}", &reg());
+    let m = lower_to_ir("for {set i 0} {$i < 10} {incr i} {puts $i}", reg().facts());
     assert_eq!(m.top_level.statements.len(), 1);
     assert!(matches!(&m.top_level.statements[0], Statement::For { .. }));
 }
@@ -97,7 +97,7 @@ fn for_loop() {
 #[test]
 fn while_loop() {
     crate::install_surfaces();
-    let m = lower_to_ir("while {1} {puts loop}", &reg());
+    let m = lower_to_ir("while {1} {puts loop}", reg().facts());
     assert_eq!(m.top_level.statements.len(), 1);
     assert!(matches!(
         &m.top_level.statements[0],
@@ -108,7 +108,7 @@ fn while_loop() {
 #[test]
 fn foreach_loop() {
     crate::install_surfaces();
-    let m = lower_to_ir("foreach x {a b c} {puts $x}", &reg());
+    let m = lower_to_ir("foreach x {a b c} {puts $x}", reg().facts());
     assert_eq!(m.top_level.statements.len(), 1);
     assert!(matches!(
         &m.top_level.statements[0],
@@ -119,7 +119,7 @@ fn foreach_loop() {
 #[test]
 fn catch_statement() {
     crate::install_surfaces();
-    let m = lower_to_ir("catch {error oops} result", &reg());
+    let m = lower_to_ir("catch {error oops} result", reg().facts());
     assert_eq!(m.top_level.statements.len(), 1);
     assert!(matches!(
         &m.top_level.statements[0],
@@ -130,7 +130,7 @@ fn catch_statement() {
 #[test]
 fn generic_command() {
     crate::install_surfaces();
-    let m = lower_to_ir("puts hello", &reg());
+    let m = lower_to_ir("puts hello", reg().facts());
     assert_eq!(m.top_level.statements.len(), 1);
     assert!(matches!(
         &m.top_level.statements[0],
@@ -141,14 +141,14 @@ fn generic_command() {
 #[test]
 fn multiple_commands() {
     crate::install_surfaces();
-    let m = lower_to_ir("set x 1\nset y 2\nputs $x", &reg());
+    let m = lower_to_ir("set x 1\nset y 2\nputs $x", reg().facts());
     assert_eq!(m.top_level.statements.len(), 3);
 }
 
 #[test]
 fn return_statement() {
     crate::install_surfaces();
-    let m = lower_to_ir("return 42", &reg());
+    let m = lower_to_ir("return 42", reg().facts());
     assert_eq!(m.top_level.statements.len(), 1);
     assert!(matches!(
         &m.top_level.statements[0],
@@ -161,7 +161,7 @@ fn deferred_tk_callback_does_not_hide_constructor_variable_defs() {
     crate::install_surfaces();
     let m = lower_to_ir(
         "entry .e -textvariable input -validatecommand {return 1}",
-        &reg(),
+        reg().facts(),
     );
     let stmt = m.top_level.statements.first().expect("entry call");
     match stmt {
@@ -178,7 +178,7 @@ fn immediate_tcltest_body_remains_a_runtime_barrier() {
     crate::install_surfaces();
     let m = lower_to_ir(
         "tcltest::test sample description -body {error failure}",
-        &reg(),
+        reg().facts(),
     );
     let stmt = m.top_level.statements.first().expect("test call");
     assert_runtime_opaque_call(stmt, &reg(), "tcltest::test");
@@ -189,7 +189,7 @@ fn same_invocation_command_prefix_is_a_runtime_barrier() {
     crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
-    let m = lower_to_ir("lsort -command compare {b a}", &reg());
+    let m = lower_to_ir("lsort -command compare {b a}", reg().facts());
     let stmt = m.top_level.statements.first().expect("lsort call");
     assert_runtime_opaque_call(stmt, &reg(), "lsort");
 }
@@ -203,7 +203,7 @@ fn deferred_command_prefix_does_not_create_a_runtime_barrier() {
         ("scrollbar .s -command moved", "scrollbar"),
         ("trace add variable v write changed", "trace"),
     ] {
-        let m = lower_to_ir(source, &reg());
+        let m = lower_to_ir(source, reg().facts());
         let stmt = m.top_level.statements.first().expect("callback host call");
         assert!(
             matches!(stmt, Statement::Call { command, .. } if command == expected_command),
@@ -217,7 +217,7 @@ fn reference_only_command_prefix_does_not_create_a_runtime_barrier() {
     crate::install_surfaces();
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
-    let m = lower_to_ir("trace remove variable v write changed", &reg());
+    let m = lower_to_ir("trace remove variable v write changed", reg().facts());
     let stmt = m.top_level.statements.first().expect("trace remove call");
     assert!(
         matches!(stmt, Statement::Call { command, .. } if command == "trace"),

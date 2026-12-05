@@ -25,11 +25,11 @@
 //! reaches the lattice at all.
 
 use std::sync::Arc;
-use tcl_compiler::analyser::NonAsciiMode;
-use tcl_compiler::analyses::{ConstValue, LatticeValue};
-use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::analyser::NonAsciiMode;
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_lsp_db::*;
+use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
+use tcl_values::lattice::{ConstValue, LatticeValue};
 
 fn configuration(db: &TclDatabase, overlay: u64) -> AnalyserConfig {
     AnalyserConfig::new(
@@ -57,7 +57,7 @@ fn both_paths(db: &TclDatabase, file: SourceFile) -> (Arc<CompilationUnit>, Comp
     let direct = CompilationUnit::build_with_options(
         file.text(db),
         UnitBuildOptions {
-            registry,
+            registry: registry.facts(),
             defer_top_level: false,
             config,
             dialect: Some(environment.unit_profile()),
@@ -71,7 +71,7 @@ fn both_paths(db: &TclDatabase, file: SourceFile) -> (Arc<CompilationUnit>, Comp
 fn fixture_function<'a>(
     unit: &'a CompilationUnit,
     display: &str,
-) -> &'a tcl_compiler::compilation_unit::FunctionUnit {
+) -> &'a tcl_unit::compilation_unit::FunctionUnit {
     let mut declarations = unit.ir_module.procedures.iter().filter(|(_, procedure)| {
         procedure.qualified_name == display
             && procedure
@@ -100,7 +100,7 @@ fn top_lattice_of(unit: &CompilationUnit) -> Vec<(String, u32, String)> {
     lattice_values(&unit.top_level)
 }
 
-fn lattice_values(fu: &tcl_compiler::compilation_unit::FunctionUnit) -> Vec<(String, u32, String)> {
+fn lattice_values(fu: &tcl_unit::compilation_unit::FunctionUnit) -> Vec<(String, u32, String)> {
     let mut values: Vec<(String, u32, String)> = fu
         .sccp
         .values
@@ -603,8 +603,13 @@ fn a_lattice_that_read_another_procedure_reaches_the_checks_and_rewrites() {
             Vec::new(),
         ),
     );
-    let want =
-        compiler_check_diagnostics_uncached(source, db.registry("tcl8.6"), "tcl8.6", None, None);
+    let want = compiler_check_diagnostics_uncached(
+        source,
+        db.registry("tcl8.6").facts(),
+        "tcl8.6",
+        None,
+        None,
+    );
     assert!(
         want.checks.iter().any(|check| check.code == DiagCode::O100),
         "{:?}",
@@ -649,8 +654,13 @@ fn a_call_through_a_name_parameter_decides_in_the_editor() {
             Vec::new(),
         ),
     );
-    let want =
-        compiler_check_diagnostics_uncached(source, db.registry("tcl8.6"), "tcl8.6", None, None);
+    let want = compiler_check_diagnostics_uncached(
+        source,
+        db.registry("tcl8.6").facts(),
+        "tcl8.6",
+        None,
+        None,
+    );
     assert!(
         want.checks.iter().any(|check| check.code == DiagCode::O100),
         "{:?}",

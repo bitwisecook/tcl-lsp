@@ -21,16 +21,16 @@ use crate::body_identity::fixture_id_if_present;
 use self::src_scope::*;
 mod src_scope {
 
-    pub use tcl_compiler::compilation_unit::CompilationUnit;
-    pub use tcl_compiler::irules_checks::*;
     pub use tcl_core_types::DiagCode;
     pub use tcl_dialect::model::Family;
     pub use tcl_dialect::model::SurfaceQuery;
+    pub use tcl_unit::compilation_unit::CompilationUnit;
+    pub use tcl_unit::irules_checks::*;
 
     pub use tcl_registry::CommandRegistry;
 }
 use std::sync::Arc;
-use tcl_compiler::compilation_unit::UnitBuildOptions;
+use tcl_unit::compilation_unit::UnitBuildOptions;
 
 fn supplied(
     text: &str,
@@ -58,7 +58,7 @@ fn supplied(
         base_line: 23,
         ..tcl_lexer::LexerConfig::from_grammar(environment.grammar())
     };
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         environment.analyser_profile(),
         environment.unit_profile(),
         Arc::clone(&context),
@@ -67,7 +67,7 @@ fn supplied(
     let unit = CompilationUnit::build_with_analysis_input(
         text,
         UnitBuildOptions {
-            registry: context.commands(),
+            registry: context.commands().facts(),
             defer_top_level: false,
             config,
             dialect: Some(environment.unit_profile()),
@@ -83,7 +83,8 @@ fn supplied(
 fn event_warnings(unit: &CompilationUnit, registry: &CommandRegistry) -> Vec<(DiagCode, String)> {
     let surface = Some(SurfaceQuery::any_release(Family::F5Irules));
     let mut warnings = Vec::new();
-    if let Some(advice) = find_conditional_collection_source_pairing_advice(unit, registry, surface)
+    if let Some(advice) =
+        find_conditional_collection_source_pairing_advice(unit, registry.facts(), surface)
     {
         if let Some(flow) = advice.conditional_source_flow() {
             warnings.extend(
@@ -214,8 +215,8 @@ fn ordinary_procedure_with_an_event_shaped_name_has_no_event_semantics() {
         [] as [(DiagCode, String); 0]
     );
     assert_eq!(
-        find_collect_flow_warnings(&unit, context.commands(), surface),
-        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
+        find_collect_flow_warnings(&unit, context.commands().facts(), surface),
+        [] as [tcl_unit::irules_checks::IrulesCheckWarning; 0]
     );
 }
 
@@ -271,7 +272,7 @@ fn event_projection_withdraws_changed_or_missing_complete_owners() {
         match axis {
             0 => changed.source.push_str("foreign"),
             1 => changed.ir_module.source_metadata_input = None,
-            2 => changed.ir_module.retained_source_bindings = None,
+            2 => changed.ir_module.facts.retained_source_bindings = None,
             3 => changed.ir_module.lexer_config.leading_bom = tcl_lexer::LeadingBom::Content,
             4 => {
                 changed.ir_module.lexer_config.strict_quoting =
@@ -306,7 +307,7 @@ fn event_projection_withdraws_changed_or_missing_complete_owners() {
     assert!(
         find_conditional_collection_source_pairing_advice(
             &unit,
-            foreign.commands(),
+            foreign.commands().facts(),
             Some(SurfaceQuery::any_release(Family::F5Irules))
         )
         .is_none(),
@@ -340,7 +341,7 @@ fn explicitly_standalone_source_retains_events_without_report_name_assistance() 
     let (original, context) = supplied("when HTTP_REQUEST {drop}", false);
     let mut unit = CompilationUnit::build_for_with_config(
         &original.source,
-        context.commands(),
+        context.commands().facts(),
         false,
         original.ir_module.lexer_config,
     );
@@ -359,6 +360,6 @@ fn explicitly_standalone_source_retains_events_without_report_name_assistance() 
         .irules_event_body = None;
     assert_eq!(
         find_unguarded_drop_warnings(&unit, Some(SurfaceQuery::any_release(Family::F5Irules))),
-        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
+        [] as [tcl_unit::irules_checks::IrulesCheckWarning; 0]
     );
 }

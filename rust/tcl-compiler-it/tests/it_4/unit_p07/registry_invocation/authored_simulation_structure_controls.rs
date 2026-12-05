@@ -25,8 +25,10 @@
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::ir::CommandTokens;
-use tcl_compiler::registry_invocation::*;
+use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::registry_invocation::*;
 
 #[test]
 fn authored_declaration_coverage_keeps_completed_static_original_name() {
@@ -38,12 +40,12 @@ fn authored_declaration_coverage_keeps_completed_static_original_name() {
         ("proc [unknown] {} {return VALUE}", false),
         ("proc {*}$names {} {return VALUE}", false),
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.4");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.4");
         let input = analysis.resolved_input.as_ref().unwrap();
         let registry = input.borrowed_context_registry().commands();
         let config = input.lexer_config();
         let context = InvocationMetadataContext::for_source_input(
-            registry,
+            registry.facts(),
             input,
             config,
             Some(input.unit_profile()),
@@ -59,8 +61,12 @@ fn authored_declaration_coverage_keeps_completed_static_original_name() {
             .unwrap()
             .stamp_original_tokens(&mut tokens);
         assert_eq!(
-            original_authored_procedure_declaration_for_source_coverage(registry, context, &tokens)
-                .is_some(),
+            original_authored_procedure_declaration_for_source_coverage(
+                registry.facts(),
+                context,
+                &tokens
+            )
+            .is_some(),
             expected,
             "{source}"
         );
@@ -69,7 +75,9 @@ fn authored_declaration_coverage_keeps_completed_static_original_name() {
             changed.argv_texts[1] = "other".to_owned();
             assert!(
                 original_authored_procedure_declaration_for_source_coverage(
-                    registry, context, &changed
+                    registry.facts(),
+                    context,
+                    &changed
                 )
                 .is_none()
             );
@@ -77,18 +85,18 @@ fn authored_declaration_coverage_keeps_completed_static_original_name() {
     }
 }
 
-fn module(source: &str) -> tcl_compiler::ir::Module {
+fn module(source: &str) -> tcl_binding::command_binding::ir::Module {
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
-    tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         source,
-        context.commands(),
+        context.commands().facts(),
         false,
         context.commands().profile().unwrap(),
     )
     .ir_module
 }
 
-fn switch_tokens(module: &tcl_compiler::ir::Module) -> CommandTokens {
+fn switch_tokens(module: &tcl_binding::command_binding::ir::Module) -> CommandTokens {
     let mut pending = module
         .procedures
         .values()
@@ -118,12 +126,12 @@ fn authored_simulation_case_structure_retains_source_purpose_without_native_fram
     let tokens = switch_tokens(&module);
     let registry = module.resolved_registry();
     let context = InvocationMetadataContext::for_module(registry, &module).unwrap();
-    let binding = tokens.source_binding.as_ref().unwrap();
+    let binding = tokens.source_binding().unwrap();
     assert_eq!(
         binding.original_source_advice_purpose(&tokens, context, registry),
-        Some(tcl_compiler::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation)
+        Some(tcl_binding::native::OriginalInvocationSourcePurpose::AuthoredSimulation)
     );
-    assert!(module.source_entry.native_entry.is_none());
+    assert!(module.source_entry().native_entry.is_none());
     assert_eq!(
         binding.native_compilation_admission_selection(),
         tcl_registry::native_compilation::NativeCompilationSelection::Generic

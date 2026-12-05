@@ -15,7 +15,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::registry_invocation::source_structure::original_project_source_load_at;
+use tcl_binding::registry_invocation::source_structure::original_project_source_load_at;
 //
 //
 //
@@ -23,9 +23,9 @@ use tcl_compiler::registry_invocation::source_structure::original_project_source
 
 fn source_load(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     text: &str,
-) -> tcl_compiler::registry_invocation::source_structure::OriginalProjectSourceLoad {
+) -> tcl_binding::registry_invocation::source_structure::OriginalProjectSourceLoad {
     original_project_source_load_at(
         source,
         analysis,
@@ -38,10 +38,10 @@ fn source_load(
 fn completed_conditional_world_keeps_exact_prefix_owner_and_opaque_refusal() {
     crate::install_surfaces();
     let source = "source child.tcl; proc run {} {return [helper 21]}";
-    let parent = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let parent = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let load = source_load(source, &parent, "source child");
     let point = load.source_point_entry(&parent).unwrap();
-    let child = tcl_compiler::analyser::Analyser::new()
+    let child = tcl_diagnostics::analyser::Analyser::new()
         .analyse_with_source_point_entry("proc helper {value} {return $value}", "tcl8.6", &point)
         .unwrap();
     let regions = load
@@ -57,7 +57,7 @@ fn completed_conditional_world_keeps_exact_prefix_owner_and_opaque_refusal() {
         &tcl_lexer::SourceImage::document(source)
     );
     assert!(world.declarations().count() >= 2);
-    let foreign = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let foreign = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     assert!(outcome.original_completed_command_world(&foreign).is_none());
     let mut detached = parent.clone();
     detached.resolved_input = None;
@@ -72,10 +72,10 @@ fn completed_conditional_world_keeps_exact_prefix_owner_and_opaque_refusal() {
         "proc recurse {} {recurse}; recurse",
     ] {
         let source = format!("source child.tcl; {suffix}");
-        let parent = tcl_compiler::analyser::Analyser::new().analyse(&source, "tcl8.6");
+        let parent = tcl_diagnostics::analyser::Analyser::new().analyse(&source, "tcl8.6");
         let load = source_load(&source, &parent, "source child");
         let point = load.source_point_entry(&parent).unwrap();
-        let child = tcl_compiler::analyser::Analyser::new()
+        let child = tcl_diagnostics::analyser::Analyser::new()
             .analyse_with_source_point_entry("", "tcl8.6", &point)
             .unwrap();
         let regions = load
@@ -92,16 +92,16 @@ fn deep_return_uses_the_completed_chain_without_renewing_the_opaque_child_prefix
     crate::install_surfaces();
     let source = "source child.tcl; set resumed YES";
     let child_source = "source leaf.tcl";
-    let parent = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let parent = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let load = source_load(source, &parent, "source child");
     let point = load.source_point_entry(&parent).unwrap();
-    let child = tcl_compiler::analyser::Analyser::new()
+    let child = tcl_diagnostics::analyser::Analyser::new()
         .analyse_with_source_point_entry(child_source, "tcl8.6", &point)
         .unwrap();
     assert!(load.conditional_continuation(&parent, &child).is_none());
     let inner_load = source_load(child_source, &child, "source leaf");
     let leaf_point = inner_load.source_point_entry(&child).unwrap();
-    let leaf = tcl_compiler::analyser::Analyser::new()
+    let leaf = tcl_diagnostics::analyser::Analyser::new()
         .analyse_with_source_point_entry("", "tcl8.6", &leaf_point)
         .unwrap();
     let inner = inner_load
@@ -124,7 +124,7 @@ fn deep_return_uses_the_completed_chain_without_renewing_the_opaque_child_prefix
     );
     // Ordinary child root result stays unavailable, even after a complete chain.
     assert!(load.conditional_continuation(&parent, &child).is_none());
-    let foreign_child = tcl_compiler::analyser::Analyser::new()
+    let foreign_child = tcl_diagnostics::analyser::Analyser::new()
         .analyse_with_source_point_entry(child_source, "tcl8.6", &point)
         .unwrap();
     assert!(!outcome.matches_prefix_analysis(&foreign_child));
@@ -138,10 +138,10 @@ fn deep_return_uses_the_completed_chain_without_renewing_the_opaque_child_prefix
 fn suffix_view_reuses_the_same_kernel_and_refuses_whole_document_or_foreign_parent() {
     crate::install_surfaces();
     let source = "source first.tcl; set after ONE; source second.tcl";
-    let parent = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let parent = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let load = source_load(source, &parent, "source first");
     let point = load.source_point_entry(&parent).unwrap();
-    let child = tcl_compiler::analyser::Analyser::new()
+    let child = tcl_diagnostics::analyser::Analyser::new()
         .analyse_with_source_point_entry("", "tcl8.6", &point)
         .unwrap();
     let continuation = load.conditional_continuation(&parent, &child).unwrap();
@@ -158,7 +158,7 @@ fn suffix_view_reuses_the_same_kernel_and_refuses_whole_document_or_foreign_pare
     let regions = continuation.source_regions(&parent, &child).unwrap();
     assert_eq!(regions.regions().first(), Some(&retained_region));
     let region = &regions.regions()[0];
-    let view = tcl_compiler::analyser::Analyser::new()
+    let view = tcl_diagnostics::analyser::Analyser::new()
         .analyse_source_region(region, &parent, &child)
         .unwrap();
     assert!(region.matches_region_analysis(&view));
@@ -180,9 +180,9 @@ fn suffix_view_reuses_the_same_kernel_and_refuses_whole_document_or_foreign_pare
             .source_point_entry(&view)
             .is_some()
     );
-    let foreign_parent = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let foreign_parent = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     assert!(
-        tcl_compiler::analyser::Analyser::new()
+        tcl_diagnostics::analyser::Analyser::new()
             .analyse_source_region(region, &foreign_parent, &child)
             .is_none()
     );
@@ -195,10 +195,10 @@ fn suffix_view_reuses_the_same_kernel_and_refuses_whole_document_or_foreign_pare
 fn ordered_namespace_suffixes_restore_the_actual_inner_frame_before_outer_walk() {
     crate::install_surfaces();
     let source = "namespace eval app {source child.tcl; set inner INSIDE}; set outer OUTSIDE";
-    let parent = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let parent = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let load = source_load(source, &parent, "source child");
     let point = load.source_point_entry(&parent).unwrap();
-    let child = tcl_compiler::analyser::Analyser::new()
+    let child = tcl_diagnostics::analyser::Analyser::new()
         .analyse_with_source_point_entry("", "tcl8.6", &point)
         .unwrap();
     let regions = load
@@ -216,15 +216,15 @@ fn ordered_namespace_suffixes_restore_the_actual_inner_frame_before_outer_walk()
             .unwrap()
             .matches_prefix_analysis(&parent)
     );
-    let inner_view = tcl_compiler::analyser::Analyser::new()
+    let inner_view = tcl_diagnostics::analyser::Analyser::new()
         .analyse_source_region(inner, &parent, &child)
         .unwrap();
-    let outer_view = tcl_compiler::analyser::Analyser::new()
+    let outer_view = tcl_diagnostics::analyser::Analyser::new()
         .analyse_source_region(outer, &parent, &child)
         .unwrap();
     assert!(inner.matches_region_analysis(&inner_view));
     assert!(!inner.matches_region_analysis(&outer_view));
-    let mut reused = tcl_compiler::analyser::Analyser::new();
+    let mut reused = tcl_diagnostics::analyser::Analyser::new();
     let same_inner = reused
         .analyse_source_region(inner, &parent, &child)
         .unwrap();

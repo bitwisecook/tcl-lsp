@@ -142,6 +142,7 @@ fn authored_summary(source: &str, name: Option<&str>) -> ProcSummary {
     let (context, unit) = original_reference_unit(source);
     let id = *unit
         .ir_module
+        .facts
         .original_authored_declaration_body_units
         .keys()
         .find(|id| {
@@ -152,7 +153,7 @@ fn authored_summary(source: &str, name: Option<&str>) -> ProcSummary {
         })
         .expect("authored declaration body");
     let profile = unit.ir_module.dialect_profile;
-    unit.with_interprocedural(context.commands(), profile)
+    unit.with_interprocedural(context.commands().facts(), profile)
         .interproc
         .expect("the summaries")
         .procedures

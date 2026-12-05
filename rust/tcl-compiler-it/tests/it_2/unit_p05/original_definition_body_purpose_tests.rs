@@ -53,12 +53,14 @@
 fn definition_body_command_tokens(
     body: &str,
     parent_config: tcl_lexer::LexerConfig,
-) -> impl Iterator<Item = tcl_compiler::ir::CommandTokens> + '_ {
+) -> impl Iterator<Item = tcl_binding::command_binding::ir::CommandTokens> + '_ {
     let config = parent_config.nested();
     let map = tcl_lexer::SourceMap::new(body);
     tcl_source::segment::segment_commands_with_offset_and_config(body, 0, config)
         .into_iter()
-        .map(move |segment| tcl_compiler::ir::CommandTokens::from_segmented(&map, config, &segment))
+        .map(move |segment| {
+            tcl_binding::command_binding::ir::CommandTokens::from_segmented(&map, config, &segment)
+        })
 }
 
 #[test]
@@ -67,7 +69,7 @@ fn original_definition_body_projection_keeps_bom_geometry_and_parent_config_sepa
     // naming.source.original-configured-script-completeness
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Local syntax shared by validation/publication, never a member or Native admission receipt.
-    let mut prepared = tcl_compiler::analyser::Analyser::new();
+    let mut prepared = tcl_diagnostics::analyser::Analyser::new();
     let input = prepared.prepare_analysis_input("tcl9.1").unwrap();
     let body = "\u{feff}method hidden {} {}; method shown {} {}";
     for bom in [tcl_lexer::LeadingBom::Skip, tcl_lexer::LeadingBom::Content] {
@@ -86,7 +88,7 @@ fn original_definition_body_projection_keeps_bom_geometry_and_parent_config_sepa
         assert!(
             tokens
                 .iter()
-                .all(|command| command.source_binding.is_none())
+                .all(|command| command.facts.source_binding.is_none())
         );
         assert_eq!(config.leading_bom, bom);
 
@@ -108,6 +110,6 @@ fn original_definition_body_projection_keeps_bom_geometry_and_parent_config_sepa
             nested.words()[1],
             tcl_source::words::WordExpr::Template { .. }
         ));
-        assert!(nested.source_binding.is_none());
+        assert!(nested.facts.source_binding.is_none());
     }
 }

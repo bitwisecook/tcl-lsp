@@ -21,15 +21,15 @@ result stays *sound* under Tcl's runtime dynamism.
 "Efficiently Computing Static Single Assignment Form and the Control Dependence
 Graph," *ACM TOPLAS* 13(4):451–490, 1991 (doi:10.1145/115372.115320).
 
-**Where.** `rust/tcl-compiler/src/ssa.rs` (`build_ssa`, `compute_phi_vars`,
+**Where.** `rust/tcl-lowering/src/ssa.rs` (`build_ssa`, `compute_phi_vars`,
 the `RenameWalk` dominator-tree rename).
 
 **Adaptation.** Phi placement uses the iterated dominance frontier exactly as in
 Cytron et al.  Tcl-specific: variables that escape the frame
 (`upvar`/`global`/`variable`/`namespace upvar`, traced vars) are detected via
-the shared `rust/tcl-compiler/src/var_scoping.rs` grammar and handled conservatively by
+the shared `rust/tcl-binding/src/var_scoping.rs` grammar and handled conservatively by
 downstream passes rather than being renamed away; command substitutions inside
-words are descended for variable *reads* (`rust/tcl-compiler/src/var_refs.rs`) so SSA use
+words are descended for variable *reads* (`rust/tcl-binding/src/var_refs.rs`) so SSA use
 sets are not blind to `[expr {$x}]`-style hidden references.
 
 ## Dominators
@@ -38,9 +38,9 @@ sets are not blind to `[expr {$x}]`-style hidden references.
 Algorithm," Rice University TR, 2001 (the iterative O(N²)-in-practice
 dominator/df formulation).
 
-**Where.** `rust/tcl-compiler/src/ssa.rs` (`compute_idom_fast`,
+**Where.** `rust/tcl-lowering/src/ssa.rs` (`compute_idom_fast`,
 `compute_dominance_frontier`, `build_dom_tree`),
-`rust/tcl-compiler/src/loops.rs` (`dominates`).
+`rust/tcl-lowering/src/loops.rs` (`dominates`).
 
 **Adaptation.** Used as published over the per-function CFG.  The CFG itself is
 Tcl-shaped: control structures (`if`/`while`/`for`/`foreach`/`switch`/`catch`/
@@ -69,7 +69,7 @@ loop-invariant scan is the one consumer that needs it.
 nodes reaching *tail* without leaving through *header*) — as in the dragon book
 and the dominance literature above.
 
-**Where.** `rust/tcl-compiler/src/loops.rs` (`build_loop_forest`, `NaturalLoop`,
+**Where.** `rust/tcl-lowering/src/loops.rs` (`build_loop_forest`, `NaturalLoop`,
 `LoopForest`).
 
 **Adaptation.** Built from the SSA `idom` map over the SCCP-executable
@@ -97,8 +97,8 @@ a different block keying, and the shimmer one deliberately disagrees.
 **Reference.** M. N. Wegman, F. K. Zadeck, "Constant Propagation with Conditional
 Branches," *ACM TOPLAS* 13(2):181–210, 1991 (doi:10.1145/103135.103136).
 
-**Where.** `rust/tcl-compiler/src/sccp.rs` (`sccp`, `join`, `SccpResult`),
-`rust/tcl-compiler/src/analyses.rs` (`LatticeValue`, `ConstValue`).
+**Where.** `rust/tcl-analysis/src/sccp.rs` (`sccp`, `join`, `SccpResult`),
+`rust/tcl-values/src/lattice.rs` (`LatticeValue`, `ConstValue`).
 
 **Adaptation.** The optimistic constant lattice and executable-edge worklist are
 as published, extended with a `ConstSet` (small finite value-set) kind for Tcl's
@@ -125,7 +125,7 @@ any other proven condition, and the decided branch is an ordinary
 Improvements to the Construction and Destruction of Static Single Assignment
 Form," *Software: Practice and Experience* 28(8):859–881, 1998.
 
-**Where.** `rust/tcl-compiler/src/ssa.rs` (`nonlocal_names_and_defsites`,
+**Where.** `rust/tcl-lowering/src/ssa.rs` (`nonlocal_names_and_defsites`,
 `compute_phi_vars`).
 
 **Adaptation.** The non-local (upward-exposed-use) set is computed over the Tcl
@@ -138,7 +138,7 @@ use/value/liveness/diagnostic result unchanged, with a smaller
 SCCP/type/liveness/taint fixpoint.
 Placing fewer phis is only safe once every read is tracked: a read the use
 tracker misses makes an omitted phi look like a dead store.  The structural read
-recovery in `rust/tcl-compiler/src/place_bridge.rs` closes that gap — reads
+recovery in `rust/tcl-binding/src/place_bridge.rs` closes that gap — reads
 hidden inside command-substituted `expr` bodies and other nested forms are
 recovered — so dropping the now-dead phis surfaces no latent false positive.
 
@@ -149,7 +149,7 @@ Model for Static Analysis of Programs by Construction or Approximation of
 Fixpoints," *POPL* 1977, pp. 238–252 (introduces the widening/narrowing
 framework that guarantees termination over infinite-height domains).
 
-**Where.** `rust/tcl-compiler/src/intervals.rs` (`Interval`, `widen`, `compute_intervals`,
+**Where.** `rust/tcl-analysis/src/intervals.rs` (`Interval`, `widen`, `compute_intervals`,
 `refine_interval`).
 
 **Adaptation.** A small integer-interval domain runs **after** SCCP (it reads,
@@ -182,7 +182,7 @@ under-approximation.
 Variables in Programs," *POPL* 1988 (the value-partitioning basis of value
 numbering).
 
-**Where.** `rust/tcl-compiler/src/gvn.rs`.
+**Where.** `rust/tcl-unit/src/gvn.rs`.
 
 **Adaptation.** Value numbering plus loop-invariant code-motion hints.
 `find_loop_invariants` derives its own header → block-set map from a back-edge
@@ -209,7 +209,7 @@ Colouring," *SIGPLAN Symp. on Compiler Construction*, 1982 (interference-graph
 colouring); M. Poletto, V. Sarkar, "Linear Scan Register Allocation," *ACM
 TOPLAS* 21(5):895–913, 1999 (single-pass live-range allocation).
 
-**Where.** `rust/tcl-compiler/src/slot_allocation.rs` (`build_interference`,
+**Where.** `rust/tcl-lowering/src/slot_allocation.rs` (`build_interference`,
 `coalesce_slots`).
 
 **Adaptation.** Coalesces *variable-name* slots (not machine registers): two
@@ -228,11 +228,11 @@ exercises it.
 Optimization," *POPL* 1973 (the monotone-framework fixpoint that underlies the
 worklist solvers).
 
-**Where.** `rust/tcl-compiler/src/slot_allocation.rs` (`live_out_by_name`) and
-`rust/tcl-compiler/src/dead_stores.rs` (liveness),
-`rust/tcl-compiler/src/type_infer.rs` (`propagate_types`),
-`rust/tcl-compiler/src/rendered_properties.rs` (`propagate_rendered_props`),
-`rust/tcl-compiler/src/taint.rs`.  `analyses.rs` holds only the shared lattice
+**Where.** `rust/tcl-lowering/src/slot_allocation.rs` (`live_out_by_name`) and
+`rust/tcl-diagnostics/src/dead_stores.rs` (liveness),
+`rust/tcl-analysis/src/type_infer.rs` (`propagate_types`),
+`rust/tcl-unit/src/rendered_properties.rs` (`propagate_rendered_props`),
+`rust/tcl-unit/src/taint.rs`.  `analyses.rs` holds only the shared lattice
 types.
 
 **Adaptation.** Standard monotone worklists over the SSA value graph, sharing one
@@ -248,7 +248,7 @@ across an edge a no-op.  Tcl barriers act as ⊤-introducing transfer functions.
 **Basis.** Not a single classic paper — the standard incremental/demand-driven
 recomputation idea: recompute a unit only when its inputs change.
 
-**Where.** `rust/tcl-compiler/src/compilation_unit.rs`; the salsa-backed
+**Where.** `rust/tcl-unit/src/compilation_unit.rs`; the salsa-backed
 query layer in `rust/tcl-lsp-db/src/lib.rs`.
 
 **Adaptation.** The salsa `function_lattice` query is keyed by `FnLatticeKey`,

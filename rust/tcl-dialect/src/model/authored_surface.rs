@@ -124,6 +124,8 @@ impl SpecSurface {
     pub const TCL90: &'static [Self] = &[Self::core_in(Family::Tcl, &W_TCL90)];
     /// Tcl 9.1 only.
     pub const TCL91: &'static [Self] = &[Self::core_in(Family::Tcl, &W_TCL91)];
+    /// Tcl 8.5 and 8.6, the releases of the script clock library.
+    pub const TCL85_86: &'static [Self] = &[Self::core_in(Family::Tcl, &W_TCL85_86)];
     /// The whole Tcl 8.x line — 8.4 through 8.6, not 9.x.
     pub const TCL8X: &'static [Self] = &[Self::core_in(Family::Tcl, &W_TCL8X)];
     /// Tcl 8.5 through the top of the ladder.
@@ -176,6 +178,7 @@ const W_TCL85: [SpecWindow; 1] = [("8.5", Some("8.6"))];
 const W_TCL86: [SpecWindow; 1] = [("8.6", Some("8.7"))];
 const W_TCL90: [SpecWindow; 1] = [("9.0", Some("9.1"))];
 const W_TCL91: [SpecWindow; 1] = [("9.1", Some("9.2"))];
+const W_TCL85_86: [SpecWindow; 1] = [("8.5", Some("8.7"))];
 const W_TCL8X: [SpecWindow; 1] = [("8.4", Some("8.7"))];
 const W_TCL85_PLUS: [SpecWindow; 1] = [("8.5", Some("9.2"))];
 const W_TCL86_PLUS: [SpecWindow; 1] = [("8.6", Some("9.2"))];

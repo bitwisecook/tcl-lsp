@@ -18,9 +18,9 @@
 
 //! The workspace-index view of an open document's current revision.
 
-use super::super::analysis::FreshAnalysisSeed;
 use super::super::documents::{DocumentPathAdmission, DocumentPublication, DocumentSourceResult};
 use super::super::{Backend, DocumentState};
+use crate::FreshAnalysisSeed;
 use std::collections::HashMap;
 use std::future::Future;
 use std::sync::Arc;
@@ -49,7 +49,11 @@ impl Backend {
         version: i32,
         publication: DocumentPublication,
     ) -> DocumentSourceResult<bool> {
-        let mut docs = self.documents.lock("did_open_salsa_published").await;
+        let mut docs = self
+            .session
+            .documents
+            .lock("did_open_salsa_published")
+            .await;
         let Some(doc) = docs.get_mut(uri) else {
             return Ok(false);
         };
@@ -57,15 +61,19 @@ impl Backend {
             return Ok(false);
         }
         let admission = doc.path_admission.clone().map_or_else(
-            || DocumentPathAdmission::capture(uri, self.store.as_ref()).map(Arc::new),
+            || DocumentPathAdmission::capture(uri, self.session.store.as_ref()).map(Arc::new),
             Ok,
         )?;
         admission.check_uri(uri)?;
-        DocumentPathAdmission::with_current(&[admission.as_ref()], self.store.as_ref(), || {
-            doc.publication = publication;
-        })?;
+        DocumentPathAdmission::with_current(
+            &[admission.as_ref()],
+            self.session.store.as_ref(),
+            || {
+                doc.publication = publication;
+            },
+        )?;
         drop(docs);
-        self.live_publication_advanced.notify_waiters();
+        self.session.live_publication.notify_progress();
         Ok(true)
     }
 
@@ -131,12 +139,14 @@ impl Backend {
         matches: impl Fn(&DocumentState) -> bool,
         sites: IndexPublicationSites,
     ) -> DocumentSourceResult<bool> {
-        seed.path_admission.check_for(uri, self.store.as_ref())?;
+        seed.path_admission
+            .check_for(uri, self.session.store.as_ref())?;
         let uri_generation = self.live_publication_uri_generation(uri);
         loop {
-            let analyser_inputs_guard = self.analyser_inputs_gate.read().await;
-            let rehoming_guard = self.rehoming_gate.lock().await;
-            let class_factory_generation = self.class_factory_generation.read().await;
+            let analyser_inputs_guard = self.session.database.analyser_inputs_gate.read().await;
+            let rehoming_guard = self.session.workspace.rehoming_gate.lock().await;
+            let class_factory_generation =
+                self.session.workspace.class_factory_generation.read().await;
             if self.diag_inputs_epoch() != seed.analyser_inputs_epoch
                 || *class_factory_generation != seed.class_factory_generation
             {
@@ -152,26 +162,31 @@ impl Backend {
                 documents.get(uri).is_some_and(&matches)
                     && self.live_publication_uri_generation(uri) == uri_generation
             };
-            if !current(&*self.documents.lock(sites.currency).await) {
+            if !current(&*self.session.documents.lock(sites.currency).await) {
                 return Ok(false);
             }
-            let mut index = self.workspace_index.write().await;
+            let mut index = self.session.workspace.workspace_index.write().await;
             if self.live_publication_uri_generation(uri) != uri_generation {
                 return Ok(false);
             }
             let index_revision = DocumentPathAdmission::with_current(
                 &[seed.path_admission.as_ref()],
-                self.store.as_ref(),
+                self.session.store.as_ref(),
                 || index.replace_document_with_revision(uri.as_str(), &seed.analysis),
             )?;
             drop(index);
-            self.rehomed_source_seeds.lock().await.remove(uri.as_str());
-            let mut documents = self.documents.lock(sites.complete).await;
+            self.session
+                .workspace
+                .rehomed_source_seeds
+                .lock()
+                .await
+                .remove(uri.as_str());
+            let mut documents = self.session.documents.lock(sites.complete).await;
             let committed = if current(&documents) {
                 // The provider mapping is authenticated with the document commit.
                 DocumentPathAdmission::with_current(
                     &[seed.path_admission.as_ref()],
-                    self.store.as_ref(),
+                    self.session.store.as_ref(),
                     || {
                         documents.retag(sites.commit);
                         documents
@@ -186,13 +201,15 @@ impl Backend {
             };
             drop(documents);
             if !matches!(committed, Ok(true)) {
-                self.workspace_index
+                self.session
+                    .workspace
+                    .workspace_index
                     .write()
                     .await
                     .remove_document_if_revision(uri.as_str(), index_revision);
-                return committed;
+                return committed.map_err(Into::into);
             }
-            self.live_publication_advanced.notify_waiters();
+            self.session.live_publication.notify_progress();
             return Ok(true);
         }
     }
@@ -208,14 +225,14 @@ impl Backend {
         current: impl Fn(&DocumentState) -> bool,
     ) -> Option<T> {
         loop {
-            let advanced = self.live_publication_advanced.notified();
+            let advanced = self.session.live_publication.subscribe_progress();
             tokio::pin!(advanced);
             advanced.as_mut().enable();
             // `work` stays polled while the check waits for the map. A seed
             // parked in the map's fair queue is handed the map on release and
             // only a poll lets it take and release it; waiting for the check
             // alone left the map assigned to a future nobody polled (#1657).
-            let check = self.documents.lock("index_seed_currency");
+            let check = self.session.documents.lock("index_seed_currency");
             tokio::pin!(check);
             let still_current = tokio::select! {
                 biased;
@@ -245,7 +262,11 @@ impl Backend {
             return Ok(true);
         }
         {
-            let docs = self.documents.lock("did_change_restore_index").await;
+            let docs = self
+                .session
+                .documents
+                .lock("did_change_restore_index")
+                .await;
             let Some(doc) = docs.get(uri) else {
                 return Ok(false);
             };

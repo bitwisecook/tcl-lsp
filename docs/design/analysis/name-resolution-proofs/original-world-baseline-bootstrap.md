@@ -28,6 +28,6 @@ No native observation is asserted; the Rust contract has independent exact test 
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/command_binding/source_command_world.rs](../../../../rust/tcl-compiler/src/command_binding/source_command_world.rs), `OriginalSourceCommandWorld::for_baseline`: Once-only source baseline selection before any branch or command operation.
-- [rust/tcl-compiler/src/command_binding.rs](../../../../rust/tcl-compiler/src/command_binding.rs), `ModuleCommandBindings::initial_from_baseline`: Build the original world alongside the same immutable canonical table baseline.
-- [rust/tcl-compiler/src/command_binding/source_command_world.rs](../../../../rust/tcl-compiler/src/command_binding/source_command_world.rs), `command_binding::source_command_world::tests::original_world_baseline_is_selected_before_branching` (linked): Initial and unchanged selected branches share an equal policy/world; joining them stays available, while unavailable and unknown history cannot be reseeded.
+- [rust/tcl-binding/src/command_binding/source_command_world.rs](../../../../rust/tcl-binding/src/command_binding/source_command_world.rs), `OriginalSourceCommandWorld::for_baseline`: Once-only source baseline selection before any branch or command operation.
+- [rust/tcl-binding/src/command_binding.rs](../../../../rust/tcl-binding/src/command_binding.rs), `ModuleCommandBindings::initial_from_baseline`: Build the original world alongside the same immutable canonical table baseline.
+- [rust/tcl-binding/src/command_binding/source_command_world.rs](../../../../rust/tcl-binding/src/command_binding/source_command_world.rs), `command_binding::source_command_world::tests::original_world_baseline_is_selected_before_branching` (linked): Initial and unchanged selected branches share an equal policy/world; joining them stays available, while unavailable and unknown history cannot be reseeded.

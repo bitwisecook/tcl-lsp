@@ -19,15 +19,15 @@
 //! The fold arms answer to the command-binding trust fact: renames, shadowing procedures and unnameable subjects.
 
 use super::*;
-use tcl_compiler::tcl_expr_eval::FoldPolicy;
+use tcl_values::expr::FoldPolicy;
 
 // The fold arms answer to the command-binding trust fact.
 
 /// The whole-module mutation summary for `src`.
-fn mutations_for(src: &str) -> tcl_compiler::command_binding::ModuleCommandMutations {
+fn mutations_for(src: &str) -> tcl_binding::command_binding::ModuleCommandMutations {
     let reg = registry();
-    let ir = tcl_compiler::lowering::lower_to_ir(src, &reg);
-    tcl_compiler::command_binding::scan_module_command_mutations(&ir, &reg)
+    let ir = tcl_lowering::lowering::lower_to_ir(src, reg.facts());
+    tcl_binding::command_binding::scan_module_command_mutations(&ir, reg.facts())
 }
 
 // Item 264a: the two stance helpers below drove the private per-statement
@@ -39,7 +39,7 @@ fn evaluate_under_unit(
     stmt: &SsaStatement,
     ssa: &SsaFunction,
     registry: &CommandRegistry,
-    mutations: &tcl_compiler::command_binding::ModuleCommandMutations,
+    mutations: &tcl_binding::command_binding::ModuleCommandMutations,
 ) -> LatticeValue {
     settle_statement(
         stmt,
@@ -48,7 +48,7 @@ fn evaluate_under_unit(
         FoldPolicy::default(),
         BuiltinFoldInputs {
             source_metadata_input: None,
-            registry,
+            registry: registry.facts(),
             mutations,
             dialect: None,
             defining_class: None,
@@ -65,7 +65,7 @@ fn evaluate_under_lattice_stance(
     stmt: &SsaStatement,
     ssa: &SsaFunction,
     registry: &CommandRegistry,
-    mutations: &tcl_compiler::command_binding::ModuleCommandMutations,
+    mutations: &tcl_binding::command_binding::ModuleCommandMutations,
 ) -> LatticeValue {
     settle_statement(
         stmt,
@@ -74,7 +74,7 @@ fn evaluate_under_lattice_stance(
         FoldPolicy::default(),
         BuiltinFoldInputs {
             source_metadata_input: None,
-            registry,
+            registry: registry.facts(),
             mutations,
             dialect: None,
             defining_class: None,

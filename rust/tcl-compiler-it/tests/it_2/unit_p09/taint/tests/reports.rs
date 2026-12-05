@@ -19,6 +19,7 @@
 //! Function and unit reports: retained source owners, sink candidates, replay availability and deterministic order.
 
 use super::*;
+use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
 #[test]
 fn original_module_sink_candidates_keep_conditional_source_and_refuse_foreign_owners() {
@@ -28,17 +29,17 @@ fn original_module_sink_candidates_keep_conditional_source_and_refuse_foreign_ow
     let registry = context.commands();
     let profile = environment.unit_profile();
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-    let input = tcl_compiler::analyser::ResolvedAnalysisInput::new(
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         std::sync::Arc::clone(&context),
         config,
     );
     let build = |source| {
-        tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+        tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
             source,
-            tcl_compiler::compilation_unit::UnitBuildOptions {
-                registry,
+            tcl_unit::compilation_unit::UnitBuildOptions {
+                registry: registry.facts(),
                 defer_top_level: false,
                 config,
                 dialect: Some(profile),
@@ -48,7 +49,7 @@ fn original_module_sink_candidates_keep_conditional_source_and_refuse_foreign_ow
             None,
             &input,
         )
-        .with_interprocedural(registry, Some(profile))
+        .with_interprocedural(registry.facts(), Some(profile))
     };
     let source =
         "proc pass {x} {return $x}; proc danger {} {set u [gets stdin]; set p [pass $u]; exec $p}";
@@ -65,21 +66,21 @@ fn original_module_sink_candidates_keep_conditional_source_and_refuse_foreign_ow
         .unwrap();
     assert_eq!(
         procedure.body_kind,
-        tcl_compiler::ir::ProcedureBodyKind::OriginalDeclaration
+        tcl_binding::command_binding::ir::ProcedureBodyKind::OriginalDeclaration
     );
     assert!(!unit.ir_module.procedures.contains_key(body));
-    assert!(unit.ir_module.source_entry.native_entry.is_none());
-    let warnings = |unit: &tcl_compiler::compilation_unit::CompilationUnit,
+    assert!(unit.ir_module.source_entry().native_entry.is_none());
+    let warnings = |unit: &tcl_unit::compilation_unit::CompilationUnit,
                     registry: &CommandRegistry| {
-        let solved = tcl_compiler::taint_interproc::solve_interprocedural_taints(
+        let solved = tcl_unit::taint_interproc::solve_interprocedural_taints(
             unit,
-            registry,
+            registry.facts(),
             Some(profile),
         );
         let mut warnings = Vec::new();
-        let _ = tcl_compiler::compiler_checks::push_taint_and_module_checks(
+        let _ = tcl_diagnostics::compiler_checks::push_taint_and_module_checks(
             unit,
-            registry,
+            registry.facts(),
             Some(profile),
             &solved,
             None,
@@ -93,7 +94,7 @@ fn original_module_sink_candidates_keep_conditional_source_and_refuse_foreign_ow
             .any(|warning| warning.code == DiagCode::T100)
     );
     let mut missing = unit.clone();
-    missing.ir_module.retained_source_bindings = None;
+    missing.ir_module.facts.retained_source_bindings = None;
     assert!(
         !warnings(&missing, registry)
             .iter()
@@ -134,7 +135,7 @@ fn whole_unit_warning_query_requires_its_retained_positioned_source_owner() {
         "set payload [gets stdin]\nregexp -- $payload haystack",
         &current,
     );
-    let positive = find_taint_warnings_for_cu(&unit, registry, None);
+    let positive = find_taint_warnings_for_cu(&unit, registry.facts(), None);
     assert!(
         positive
             .iter()
@@ -142,18 +143,21 @@ fn whole_unit_warning_query_requires_its_retained_positioned_source_owner() {
         "the actual original source keeps its warning: {positive:?}"
     );
     let mut missing = unit.clone();
-    missing.ir_module.retained_source_bindings = None;
+    missing.ir_module.facts.retained_source_bindings = None;
     let mut changed = unit.clone();
     changed.ir_module.source = tcl_lexer::SourceImage::document("regexp -- fixed haystack");
     let mut missing_snapshot = unit.clone();
     missing_snapshot.ir_module.registry_snapshot = None;
     for refused in vec![missing, changed, missing_snapshot].into_boxed_slice() {
         assert_eq!(
-            find_taint_warnings_for_cu(&refused, registry, None),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            find_taint_warnings_for_cu(&refused, registry.facts(), None),
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
-    assert_eq!(find_taint_warnings_for_cu(&unit, registry, None), positive);
+    assert_eq!(
+        find_taint_warnings_for_cu(&unit, registry.facts(), None),
+        positive
+    );
 }
 
 #[test]
@@ -170,13 +174,13 @@ fn actual_warning_wrapper_uses_the_retained_context_and_lexer() {
         "set payload [gets stdin]; puts [string length $payload]",
         &current,
     );
-    let warnings = find_taint_warnings_for_cu(&wrapped, registry, None);
+    let warnings = find_taint_warnings_for_cu(&wrapped, registry.facts(), None);
     assert!(
         warnings.iter().all(|warning| warning.variable != "payload"),
         "the sanitising wrapper consumes the payload: {warnings:?}"
     );
     let (_owner, bare) = retained_warning_unit("set payload [gets stdin]; puts $payload", &current);
-    let warnings = find_taint_warnings_for_cu(&bare, registry, None);
+    let warnings = find_taint_warnings_for_cu(&bare, registry.facts(), None);
     assert!(
         warnings.iter().any(|warning| warning.variable == "payload"),
         "{warnings:?}"
@@ -196,16 +200,16 @@ fn public_module_warning_projection_requires_matching_source_owners() {
     let registry = context.commands();
     let (_owner, native) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
-    let entry = tcl_compiler::command_binding::SourceAnalysisEntry {
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         native_entry: Some(std::sync::Arc::new(native)),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
-        native_compilation: tcl_compiler::environment_ingress::authoring_native_compilation(),
+        native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
-    let mut unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
+    let mut unit = tcl_unit::compilation_unit::CompilationUnit::build_with_context_registry(
         "set payload [gets stdin]; puts $payload",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
-            registry,
+        tcl_unit::compilation_unit::UnitBuildOptions {
+            registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
             dialect: Some(profile),
@@ -216,17 +220,17 @@ fn public_module_warning_projection_requires_matching_source_owners() {
         std::sync::Arc::clone(&context),
     );
     let input = unit.ir_module.source_metadata_input.clone().unwrap();
-    let has_sink = |unit: &tcl_compiler::compilation_unit::CompilationUnit| {
-        let traces = tcl_compiler::compilation_unit::ModuleTraceFacts {
+    let has_sink = |unit: &tcl_unit::compilation_unit::CompilationUnit| {
+        let traces = tcl_analysis::trace_facts::ModuleTraceFacts {
             traced_variables: &unit.ir_module.traced_variables,
             has_dynamic_variable_trace: unit.ir_module.has_dynamic_variable_trace,
-            deferred_writes: &tcl_compiler::ir::NO_DEFERRED_WRITES,
+            deferred_writes: &tcl_binding::command_binding::ir::NO_DEFERRED_WRITES,
         };
         find_taint_warnings_for_module_function(
             &unit.top_level,
             &unit.top_level.taints,
             &unit.top_level.sccp.executable_blocks,
-            registry,
+            registry.facts(),
             &unit.ir_module,
             &HashSet::<String>::new(),
             traces,
@@ -249,22 +253,22 @@ fn public_module_warning_projection_requires_matching_source_owners() {
 
 #[test]
 fn taint_warnings_emitted_in_deterministic_proc_order() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_registry::model::ingress::resolve_environment;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
 
     // Later declaration aaa sorts first. Each eval has one warning. On the
     // older C releases and Jim, exec also has two independent policies at $p.
-    let source = "proc bbb {p} { set v [exec $p]\n eval $v }\n\
-                  proc aaa {p} { set v [exec $p]\n eval $v }\n";
+    let source = "proc bbb {} { set p [gets stdin]; set v [exec $p]\n eval $v }\n\
+                  proc aaa {} { set p [gets stdin]; set v [exec $p]\n eval $v }\n";
     for release in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let environment = resolve_environment(release);
         let context = environment.default_context_registry();
         let registry = context.commands();
         let profile = Some(environment.analyser_profile());
-        let unit = CompilationUnit::build_for_dialect(source, registry, false, release)
-            .with_interprocedural(registry, profile);
-        let warnings = find_taint_warnings_for_cu(&unit, registry, profile);
+        let unit = CompilationUnit::build_for_dialect(source, registry.facts(), false, release)
+            .with_interprocedural(registry.facts(), profile);
+        let warnings = find_taint_warnings_for_cu(&unit, registry.facts(), profile);
         let tuple =
             |warning: &TaintWarning| (warning.code, warning.span.start(), warning.span.end());
         let eval: Vec<_> = warnings
@@ -275,8 +279,8 @@ fn taint_warnings_emitted_in_deterministic_proc_order() {
         assert_eq!(
             eval,
             [
-                ("v", (DiagCode::T100, 79, 81)),
-                ("v", (DiagCode::T100, 37, 39))
+                ("v", (DiagCode::T100, 117, 119)),
+                ("v", (DiagCode::T100, 56, 58))
             ],
             "{release}"
         );
@@ -294,12 +298,12 @@ fn taint_warnings_emitted_in_deterministic_proc_order() {
             assert_eq!(
                 all,
                 [
-                    ("exec", "p", (DiagCode::T100, 69, 71)),
-                    ("exec", "p", (DiagCode::T102, 69, 71)),
-                    ("eval", "v", (DiagCode::T100, 79, 81)),
-                    ("exec", "p", (DiagCode::T100, 27, 29)),
-                    ("exec", "p", (DiagCode::T102, 27, 29)),
-                    ("eval", "v", (DiagCode::T100, 37, 39)),
+                    ("exec", "p", (DiagCode::T100, 107, 109)),
+                    ("exec", "p", (DiagCode::T102, 107, 109)),
+                    ("eval", "v", (DiagCode::T100, 117, 119)),
+                    ("exec", "p", (DiagCode::T100, 46, 48)),
+                    ("exec", "p", (DiagCode::T102, 46, 48)),
+                    ("eval", "v", (DiagCode::T100, 56, 58)),
                 ],
                 "{release}"
             );
@@ -317,24 +321,27 @@ fn hosted_taint_diagnostics_use_current_source_metadata_without_native_handler_c
     let registry = context.commands();
     let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
     let source = "when HTTP_REQUEST {set x [HTTP::query]; HTTP::respond 200 content $x}";
-    let options = tcl_compiler::compilation_unit::UnitBuildOptions {
-        registry,
+    let options = tcl_unit::compilation_unit::UnitBuildOptions {
+        registry: registry.facts(),
         defer_top_level: false,
         config,
         dialect: Some(tcl_dialect::DialectProfile::irules()),
         external_call_sites: None,
         declared_commands: None,
     };
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_with_context_registry(
         source,
         options,
         None,
         std::sync::Arc::clone(&context),
     )
-    .with_interprocedural(registry, Some(tcl_dialect::DialectProfile::irules()));
-    let diagnostics = tcl_compiler::compiler_checks::run_all_checks(
+    .with_interprocedural(
+        registry.facts(),
+        Some(tcl_dialect::DialectProfile::irules()),
+    );
+    let diagnostics = tcl_diagnostics::compiler_checks::run_all_checks(
         &cu,
-        registry,
+        registry.facts(),
         Some(tcl_dialect::DialectProfile::irules()),
     );
     let diagnostic = diagnostics
@@ -346,7 +353,13 @@ fn hosted_taint_diagnostics_use_current_source_metadata_without_native_handler_c
         "HTTP::respond"
     );
     assert_eq!(
-        diagnostic.source_context.as_ref().unwrap().image().bytes(),
+        diagnostic
+            .evidence
+            .source_context
+            .as_ref()
+            .unwrap()
+            .image()
+            .bytes(),
         source.as_bytes()
     );
     for negative in [
@@ -355,7 +368,7 @@ fn hosted_taint_diagnostics_use_current_source_metadata_without_native_handler_c
         "when HTTP_REQUEST {HTTP::respond 200 content \"$x$tail\"}",
         "proc HTTP::respond {args} {}; when HTTP_REQUEST {HTTP::respond 200 content $x}",
     ] {
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_context_registry(
             negative,
             options,
             None,
@@ -363,7 +376,7 @@ fn hosted_taint_diagnostics_use_current_source_metadata_without_native_handler_c
         );
         let warnings = find_taint_warnings_for_cu(
             &unit,
-            registry,
+            registry.facts(),
             Some(tcl_dialect::DialectProfile::irules()),
         );
         assert!(
@@ -376,14 +389,17 @@ fn hosted_taint_diagnostics_use_current_source_metadata_without_native_handler_c
     // An unavailable TMM transition does not prove that a later event's
     // command is deleted. Its conditional hosted descriptor remains advice.
     let uncertain = "rename HTTP::respond {}; when HTTP_REQUEST {HTTP::respond 200 content $x}";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_context_registry(
         uncertain,
         options,
         None,
         std::sync::Arc::clone(&context),
     );
-    let warnings =
-        find_taint_warnings_for_cu(&unit, registry, Some(tcl_dialect::DialectProfile::irules()));
+    let warnings = find_taint_warnings_for_cu(
+        &unit,
+        registry.facts(),
+        Some(tcl_dialect::DialectProfile::irules()),
+    );
     assert!(
         warnings
             .iter()
@@ -398,19 +414,13 @@ fn required_replay_empty_success_differs_from_withdrawn_source_owner() {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = context.commands();
     let (_owner, unit) = retained_warning_unit("set value 1", &context);
-    let current = taint_warning_report_for_cu(&unit, registry, None);
-    assert_eq!(
-        current.warnings,
-        [] as [tcl_compiler::taint::TaintWarning; 0]
-    );
+    let current = taint_warning_report_for_cu(&unit, registry.facts(), None);
+    assert_eq!(current.warnings, [] as [tcl_unit::taint::TaintWarning; 0]);
     assert!(current.replays.is_complete());
     let mut withdrawn = unit.clone();
-    withdrawn.ir_module.retained_source_bindings = None;
-    let missing = taint_warning_report_for_cu(&withdrawn, registry, None);
-    assert_eq!(
-        missing.warnings,
-        [] as [tcl_compiler::taint::TaintWarning; 0]
-    );
+    withdrawn.ir_module.facts.retained_source_bindings = None;
+    let missing = taint_warning_report_for_cu(&withdrawn, registry.facts(), None);
+    assert_eq!(missing.warnings, [] as [tcl_unit::taint::TaintWarning; 0]);
     assert!(!missing.replays.is_complete());
     assert!(matches!(
         missing.replays,
@@ -426,7 +436,7 @@ fn unavailable_nested_replay_retains_original_site_and_independent_warnings() {
     let registry = context.commands();
     let source = "set payload [gets stdin]\nregexp $payload haystack\n[eval $payload]";
     let (_owner, unit) = retained_warning_unit(source, &context);
-    let proven = taint_warning_report_for_cu(&unit, registry, None).warnings;
+    let proven = taint_warning_report_for_cu(&unit, registry.facts(), None).warnings;
     assert!(proven.iter().any(|warning| warning.code == DiagCode::T103));
 }
 
@@ -446,7 +456,7 @@ fn public_report_keeps_constructor_refusal_beside_an_independent_warning() {
     let registry = context.commands();
     let source = "set payload [gets stdin]\nregexp $payload haystack\nrename puts replacement\n[puts $payload]";
     let (_owner, unit) = retained_warning_unit(source, &context);
-    let report = taint_warning_report_for_cu(&unit, registry, None);
+    let report = taint_warning_report_for_cu(&unit, registry.facts(), None);
     assert!(
         report
             .warnings
@@ -465,7 +475,7 @@ fn public_report_keeps_constructor_refusal_beside_an_independent_warning() {
             .source
             .as_ref()
             .unwrap()
-            .matches_module(&unit.ir_module, registry)
+            .matches_module(&unit.ir_module, registry.facts())
     );
     assert_eq!(
         unit.ir_module

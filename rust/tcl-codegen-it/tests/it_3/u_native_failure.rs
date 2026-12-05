@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::command_binding::SourceAnalysisOptions;
+use tcl_binding::command_binding::SourceAnalysisOptions;
 use tcl_registry::native_compilation::{
     NativeCompilationContext, NativeCompilationFrame, NativeCompilationMode,
 };
 use tcl_runtime_api::CommandBindingGuard;
 
 fn module() -> (
-    crate::test_support::RetainedNativeFixture<tcl_compiler::ir::Module>,
+    crate::test_support::RetainedNativeFixture<tcl_binding::command_binding::ir::Module>,
     std::sync::Arc<tcl_registry::CommandRegistry>,
 ) {
     module_for("set earlier 1; set x extra bad")
@@ -32,7 +32,7 @@ fn module() -> (
 fn module_for(
     source: &str,
 ) -> (
-    crate::test_support::RetainedNativeFixture<tcl_compiler::ir::Module>,
+    crate::test_support::RetainedNativeFixture<tcl_binding::command_binding::ir::Module>,
     std::sync::Arc<tcl_registry::CommandRegistry>,
 ) {
     let profile = tcl_dialect::DialectProfile::find("tcl8.4").unwrap();
@@ -48,7 +48,7 @@ fn module_for_entry(
     source: &str,
     native_entry: Option<&std::sync::Arc<tcl_runtime_api::NativeCompilationEntry>>,
 ) -> (
-    tcl_compiler::ir::Module,
+    tcl_binding::command_binding::ir::Module,
     std::sync::Arc<tcl_registry::CommandRegistry>,
 ) {
     module_for_entry_history(source, native_entry, false)
@@ -61,17 +61,17 @@ fn module_for_entry_history(
     native_entry: Option<&std::sync::Arc<tcl_runtime_api::NativeCompilationEntry>>,
     unknown_entry: bool,
 ) -> (
-    tcl_compiler::ir::Module,
+    tcl_binding::command_binding::ir::Module,
     std::sync::Arc<tcl_registry::CommandRegistry>,
 ) {
     let profile = tcl_dialect::DialectProfile::find("tcl8.4").unwrap();
     let registry = tcl_registry::model::ingress::static_context_for_profile(profile)
         .commands()
         .clone();
-    let module = tcl_compiler::lowering::lower_proc_body_module_for_bytecode_with_options(
+    let module = tcl_lowering::lowering::lower_proc_body_module_for_bytecode_with_options(
         source,
         "",
-        &registry,
+        registry.facts(),
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
         Some(profile),
         false,
@@ -118,9 +118,12 @@ fn compiler_registration<'a>(
 fn original_c84_inline_script_parse_cut_retains_compiler_failure_context() {
     crate::install_surfaces();
     let (module, registry) = module_for("foreach i {A} {set broken \"}");
-    let execution =
-        tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&module, false, &registry);
-    let function = tcl_codegen::codegen::codegen_module(&execution, &module, &registry)
+    let execution = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(
+        &module,
+        false,
+        registry.facts(),
+    );
+    let function = tcl_codegen::codegen::codegen_module(&execution, &module, registry.facts())
         .expect("original source namespace")
         .top_level;
     let error = function.native_compilation_failure.as_ref().unwrap();
@@ -152,9 +155,12 @@ fn original_c84_inline_script_parse_cut_retains_compiler_failure_context() {
 fn unknown_entry_keeps_compiler_rejection_as_an_admission_obligation() {
     crate::install_surfaces();
     let (module, registry) = module_for_entry_history("set x extra bad", None, true);
-    let execution =
-        tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&module, false, &registry);
-    let function = tcl_codegen::codegen::codegen_module(&execution, &module, &registry)
+    let execution = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(
+        &module,
+        false,
+        registry.facts(),
+    );
+    let function = tcl_codegen::codegen::codegen_module(&execution, &module, registry.facts())
         .expect("original source namespace")
         .top_level;
     assert_eq!(
@@ -170,10 +176,14 @@ fn unknown_entry_keeps_compiler_rejection_as_an_admission_obligation() {
 #[test]
 fn an_entry_less_fresh_compile_presents_its_own_compiler_rejection() {
     crate::install_surfaces();
-    let present = |module: &tcl_compiler::ir::Module, registry: &tcl_registry::CommandRegistry| {
-        let execution =
-            tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(module, false, registry);
-        tcl_codegen::codegen::codegen_module(&execution, module, registry)
+    let present = |module: &tcl_binding::command_binding::ir::Module,
+                   registry: &tcl_registry::CommandRegistry| {
+        let execution = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(
+            module,
+            false,
+            registry.facts(),
+        );
+        tcl_codegen::codegen::codegen_module(&execution, module, registry.facts())
             .expect("original source namespace")
             .top_level
     };
@@ -199,9 +209,12 @@ fn an_entry_less_fresh_compile_presents_its_own_compiler_rejection() {
 fn unknown_entry_does_not_invent_a_guest_compiler_error() {
     crate::install_surfaces();
     let (module, registry) = module_for_entry_history("", None, true);
-    let execution =
-        tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&module, false, &registry);
-    let function = tcl_codegen::codegen::codegen_module(&execution, &module, &registry)
+    let execution = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(
+        &module,
+        false,
+        registry.facts(),
+    );
+    let function = tcl_codegen::codegen::codegen_module(&execution, &module, registry.facts())
         .expect("original source namespace")
         .top_level;
     assert!(function.native_compilation_failure.is_none());
@@ -210,9 +223,12 @@ fn unknown_entry_does_not_invent_a_guest_compiler_error() {
         Err(tcl_runtime_api::NativeCompilationAdmissionError::NativePreflightRequired),
     );
     let (module, registry) = module_for("");
-    let execution =
-        tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&module, false, &registry);
-    let function = tcl_codegen::codegen::codegen_module(&execution, &module, &registry)
+    let execution = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(
+        &module,
+        false,
+        registry.facts(),
+    );
+    let function = tcl_codegen::codegen::codegen_module(&execution, &module, registry.facts())
         .expect("original source namespace")
         .top_level;
     assert!(function.native_compilation_failure.is_none());
@@ -223,7 +239,8 @@ fn unknown_entry_does_not_invent_a_guest_compiler_error() {
 fn compiler_rejection_retains_undispatched_native_guard_and_no_analysis_effects() {
     crate::install_surfaces();
     let (module, registry) = module();
-    let analysis = tcl_compiler::cfg_builder::build_cfg_with_registry(&module, false, &registry);
+    let analysis =
+        tcl_lowering::cfg_builder::build_cfg_with_registry(&module, false, registry.facts());
     assert!(
         analysis
             .top_level
@@ -234,12 +251,15 @@ fn compiler_rejection_retains_undispatched_native_guard_and_no_analysis_effects(
     let entry = &analysis.top_level.blocks[&analysis.top_level.entry];
     assert!(matches!(
         entry.terminator,
-        Some(tcl_compiler::cfg::Terminator::Complete { .. })
+        Some(tcl_binding::command_binding::cfg::Terminator::Complete { .. })
     ));
 
-    let execution =
-        tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&module, false, &registry);
-    let bytecode = tcl_codegen::codegen::codegen_module(&execution, &module, &registry)
+    let execution = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(
+        &module,
+        false,
+        registry.facts(),
+    );
+    let bytecode = tcl_codegen::codegen::codegen_module(&execution, &module, registry.facts())
         .expect("original source namespace");
     let function = &bytecode.top_level;
     let error = function.native_compilation_failure.as_ref().unwrap();
@@ -264,9 +284,12 @@ fn rejected_command_compiler_guard_withdraws_on_original_registration_mutation()
         crate::test_support::captured_native_entry(profile);
     let (module, registry) =
         module_for_entry("set x extra bad", Some(&std::sync::Arc::new(entry.clone())));
-    let execution =
-        tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&module, false, &registry);
-    let function = tcl_codegen::codegen::codegen_module(&execution, &module, &registry)
+    let execution = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(
+        &module,
+        false,
+        registry.facts(),
+    );
+    let function = tcl_codegen::codegen::codegen_module(&execution, &module, registry.facts())
         .expect("original source namespace")
         .top_level;
     let required = compiler_registration(&function, "set");
@@ -338,9 +361,12 @@ fn closed_fixed_math_absence_is_the_original_rejection_before_later_catch() {
         "expr {future_function(1)}; catch {error CHILD} result options; list ignored",
         Some(&entry),
     );
-    let execution =
-        tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&module, false, &registry);
-    let function = tcl_codegen::codegen::codegen_module(&execution, &module, &registry)
+    let execution = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(
+        &module,
+        false,
+        registry.facts(),
+    );
+    let function = tcl_codegen::codegen::codegen_module(&execution, &module, registry.facts())
         .expect("original source namespace")
         .top_level;
     let error = function.native_compilation_failure.as_ref().unwrap();
@@ -374,9 +400,12 @@ fn entry_rejection_retains_original_prefix_guards_without_later_emission() {
     let (module, registry) = module_for(
         "incr before; catch {error CHILD} result options; expr {future_function(1)}; list ignored",
     );
-    let execution =
-        tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&module, false, &registry);
-    let function = tcl_codegen::codegen::codegen_module(&execution, &module, &registry)
+    let execution = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(
+        &module,
+        false,
+        registry.facts(),
+    );
+    let function = tcl_codegen::codegen::codegen_module(&execution, &module, registry.facts())
         .expect("original source namespace")
         .top_level;
     let error = function.native_compilation_failure.as_ref().unwrap();
@@ -416,9 +445,12 @@ fn entry_rejection_retains_the_original_prefix_fixed_math_table() {
         "expr {abs(1)}; catch {error CHILD} result options",
         Some(&entry),
     );
-    let execution =
-        tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&module, false, &registry);
-    let function = tcl_codegen::codegen::codegen_module(&execution, &module, &registry)
+    let execution = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(
+        &module,
+        false,
+        registry.facts(),
+    );
+    let function = tcl_codegen::codegen::codegen_module(&execution, &module, registry.facts())
         .expect("original source namespace")
         .top_level;
     assert_eq!(
@@ -447,9 +479,12 @@ fn unresolved_earlier_compiler_visit_withdraws_later_rejection_presentation() {
         "expr {future_function(1)}; catch {error CHILD} result options; list ignored",
         Some(&std::sync::Arc::new(entry.clone())),
     );
-    let execution =
-        tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&module, false, &registry);
-    let function = tcl_codegen::codegen::codegen_module(&execution, &module, &registry)
+    let execution = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(
+        &module,
+        false,
+        registry.facts(),
+    );
+    let function = tcl_codegen::codegen::codegen_module(&execution, &module, registry.facts())
         .expect("original source namespace")
         .top_level;
     assert!(function.native_compilation_failure.is_none());
@@ -468,16 +503,20 @@ fn unresolved_earlier_compiler_visit_withdraws_later_rejection_presentation() {
 fn unpresented_failure_is_a_host_admission_obligation() {
     crate::install_surfaces();
     let (module, registry) = module();
-    let mut execution =
-        tcl_compiler::cfg_builder::build_cfg_codegen_with_registry(&module, false, &registry);
+    let mut execution = tcl_lowering::cfg_builder::build_cfg_codegen_with_registry(
+        &module,
+        false,
+        registry.facts(),
+    );
     execution
         .top_level
+        .facts
         .native_compilation_failure
         .as_mut()
         .unwrap()
         .failure
         .message = None;
-    let bytecode = tcl_codegen::codegen::codegen_module(&execution, &module, &registry)
+    let bytecode = tcl_codegen::codegen::codegen_module(&execution, &module, registry.facts())
         .expect("original source namespace");
     let function = &bytecode.top_level;
     assert!(function.native_compilation_failure.is_none());
