@@ -730,30 +730,51 @@ pub struct EncodedOutput {
 /// embedded line feeds and is omitted if conversion fails first.
 #[must_use]
 pub fn encode_output(text: &str, newline: bool, config: ChannelConfig) -> EncodedOutput {
-    let ending = config.translation.line_ending();
-    let mut translated = String::with_capacity(text.len() + usize::from(newline));
-    for character in text.chars() {
-        if character == '\n' {
-            translated.push_str(ending);
-        } else {
-            translated.push(character);
-        }
-    }
-    if newline {
-        translated.push_str(ending);
-    }
-
     if config.encoding == ChannelEncoding::Utf8 {
-        return EncodedOutput {
-            bytes: translated.into_bytes(),
-            error: None,
-        };
+        return translate_utf8_bytes(text.as_bytes(), newline, config.translation);
     }
+    encode_points(text.chars().map(u32::from), newline, config)
+}
 
-    let mut bytes = Vec::with_capacity(translated.len());
-    for character in translated.chars() {
-        let point = u32::from(character);
+/// Encode Tcl value text, retaining isolated surrogates through UTF-8 and
+/// UTF-16 channels.
+#[must_use]
+pub fn encode_text_output(
+    text: &tcl_syntax::text::TclText,
+    newline: bool,
+    config: ChannelConfig,
+) -> EncodedOutput {
+    if config.encoding == ChannelEncoding::Utf8 {
+        return encode_output_bytes(text.as_bytes(), newline, config);
+    }
+    encode_points(text.codepoints(), newline, config)
+}
+
+fn encode_points(
+    points: impl IntoIterator<Item = u32>,
+    newline: bool,
+    config: ChannelConfig,
+) -> EncodedOutput {
+    let mut ending = config.translation.line_ending().bytes().map(u32::from);
+    let line = [ending.next(), ending.next()];
+    let translated = points
+        .into_iter()
+        .chain(newline.then_some(u32::from('\n')))
+        .flat_map(|point| {
+            if point == u32::from('\n') {
+                line
+            } else {
+                [Some(point), None]
+            }
+        })
+        .flatten();
+    let mut bytes = Vec::new();
+    for point in translated {
         match config.encoding {
+            ChannelEncoding::Utf8 => {
+                let ch = char::from_u32(point).unwrap_or(char::REPLACEMENT_CHARACTER);
+                bytes.extend_from_slice(ch.encode_utf8(&mut [0; 4]).as_bytes());
+            }
             ChannelEncoding::Iso88591 if point <= 0xff => {
                 bytes.push(u8::try_from(point).expect("checked Latin-1 scalar"));
             }
@@ -762,9 +783,13 @@ pub fn encode_output(text: &str, newline: bool, config: ChannelConfig) -> Encode
             }
             ChannelEncoding::Tcl8Binary => bytes.push(point.to_le_bytes()[0]),
             ChannelEncoding::Unicode => {
-                let mut units = [0_u16; 2];
-                for unit in character.encode_utf16(&mut units) {
+                if let Ok(unit) = u16::try_from(point) {
                     bytes.extend_from_slice(&unit.to_ne_bytes());
+                } else {
+                    let ch = char::from_u32(point).unwrap_or(char::REPLACEMENT_CHARACTER);
+                    for unit in ch.encode_utf16(&mut [0; 2]) {
+                        bytes.extend_from_slice(&unit.to_ne_bytes());
+                    }
                 }
             }
             ChannelEncoding::Iso88591 | ChannelEncoding::Ascii
@@ -776,7 +801,6 @@ pub fn encode_output(text: &str, newline: bool, config: ChannelConfig) -> Encode
                 };
             }
             ChannelEncoding::Iso88591 | ChannelEncoding::Ascii => bytes.push(b'?'),
-            ChannelEncoding::Utf8 => unreachable!("UTF-8 returned above"),
         }
     }
     EncodedOutput { bytes, error: None }
@@ -794,11 +818,23 @@ pub fn encode_output_bytes(bytes: &[u8], newline: bool, config: ChannelConfig) -
         return encode_output(text, newline, config);
     }
     if config.encoding != ChannelEncoding::Utf8 {
+        if tcl_syntax::text::TclText::is_text(bytes) {
+            let text = tcl_syntax::text::TclText::from_bytes(bytes.to_vec());
+            return encode_text_output(&text, newline, config);
+        }
         let text: String = bytes.iter().copied().map(char::from).collect();
         return encode_output(&text, newline, config);
     }
 
-    let ending = config.translation.line_ending().as_bytes();
+    translate_utf8_bytes(bytes, newline, config.translation)
+}
+
+fn translate_utf8_bytes(
+    bytes: &[u8],
+    newline: bool,
+    translation: OutputTranslation,
+) -> EncodedOutput {
+    let ending = translation.line_ending().as_bytes();
     let mut output = Vec::with_capacity(bytes.len() + usize::from(newline));
     for &byte in bytes {
         if byte == b'\n' {

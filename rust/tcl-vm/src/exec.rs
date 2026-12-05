@@ -35,7 +35,6 @@ use tcl_bytecode::{
 };
 use tcl_runtime_api::{Code, CommandEvaluation, Completion, FatalTail, ScriptCompileTarget};
 use tcl_syntax::expr::{BinOp, UnaryOp};
-use tcl_syntax::value::string_char_len;
 
 use crate::command::{Command, ProcDef, command_lookup_error};
 use crate::expr;
@@ -349,7 +348,7 @@ pub(crate) struct CatchReq {
 /// into a subst activation (see [`Frame::subst`]), so a `yield` inside a `[…]`
 /// stays yieldable.
 pub(crate) struct SubstReq {
-    pub(crate) template: String,
+    pub(crate) template: tcl_syntax::text::TclText,
     pub(crate) backslashes: bool,
     pub(crate) commands: bool,
     pub(crate) variables: bool,
@@ -898,12 +897,19 @@ impl Vm {
         &mut self,
         v: &Value,
     ) -> Result<Vec<(String, Value)>, Completion<Value>> {
-        let pairs = tcl_syntax::value::ValueOps::dict_pairs(self, v)
-            .map_err(|e| dict_parse_err(&e.message()))?;
-        Ok(pairs
+        Ok(self
+            .dict_value_pairs(v)?
             .into_iter()
             .map(|(k, val)| (k.to_str().to_string(), val))
             .collect())
+    }
+
+    fn dict_value_pairs(
+        &mut self,
+        value: &Value,
+    ) -> Result<Vec<(Value, Value)>, Completion<Value>> {
+        tcl_syntax::value::ValueOps::dict_pairs(self, value)
+            .map_err(|error| dict_parse_err(&error.message()))
     }
 
     /// Set the nested `keys` path of dict `cur` to `value`, creating
@@ -1114,20 +1120,6 @@ fn slice(items: &[Value], lo: isize, hi: isize) -> Value {
         return Value::list(Vec::new());
     }
     Value::list(items[lo..=hi].to_vec())
-}
-
-/// Character substring `[lo..=hi]` (clamped), empty when the range is empty.
-fn char_range(chars: &[char], lo: isize, hi: isize) -> Value {
-    let len = isize::try_from(chars.len()).unwrap_or(isize::MAX);
-    if hi < 0 || lo >= len {
-        return Value::string("");
-    }
-    let lo = usize::try_from(lo.max(0)).unwrap_or(0);
-    let hi = usize::try_from(hi.min(len - 1)).unwrap_or(0);
-    if lo > hi {
-        return Value::string("");
-    }
-    Value::string(chars[lo..=hi].iter().collect::<String>())
 }
 
 /// Character index of `needle` in `hay` (`string first`/`last`), or -1.
@@ -2863,15 +2855,20 @@ impl Vm {
     fn fold_subst_bracket(parent: &mut Frame, c: Completion<Value>) -> SubstFold {
         match c.code {
             Code::Ok | Code::Return | Code::Other(_) => {
-                let v = c.result.to_str();
-                parent.subst.as_mut().expect("subst state").out.push_str(&v);
+                let value = c.result.to_text();
+                parent
+                    .subst
+                    .as_mut()
+                    .expect("subst state")
+                    .out
+                    .extend_from_slice(value.as_bytes());
                 SubstFold::Resume
             }
             Code::Continue => SubstFold::Resume,
             Code::Break => {
                 let out = std::mem::take(&mut parent.subst.as_mut().expect("subst state").out);
                 parent.subst = None;
-                SubstFold::Unwind(ok(Value::string(out)))
+                SubstFold::Unwind(ok(Value::text(tcl_syntax::text::TclText::from_bytes(out))))
             }
             Code::Error => {
                 parent.subst = None;
@@ -2970,7 +2967,7 @@ impl Vm {
             crate::subst::subst_scan_step(self, st)
         };
         match step {
-            crate::subst::SubstStep::Done(out) => Tick::Return(ok(Value::string(out))),
+            crate::subst::SubstStep::Done(out) => Tick::Return(ok(Value::text(out))),
             crate::subst::SubstStep::Error(msg) => Tick::Return(err(msg)),
             crate::subst::SubstStep::Bracket(inner) => match self.compile_script_cached(&inner) {
                 Ok(script) => Tick::PushScript {
@@ -3484,11 +3481,7 @@ impl Vm {
                     return Tick::Return(err("strcat: stack underflow"));
                 }
                 let parts = f.stack.split_off(f.stack.len() - n);
-                let mut s = String::new();
-                for p in &parts {
-                    s.push_str(&p.to_str());
-                }
-                f.stack.push(Value::string(s));
+                f.stack.push(Value::concatenate(&parts));
             }
             Op::START_CMD => {
                 let current_epoch = self.trace_deopt_epoch();
@@ -4582,7 +4575,7 @@ impl Vm {
             Op::STR_CMP => {
                 let b = pop(f);
                 let a = pop(f);
-                let ord = (*a.to_str()).cmp(&b.to_str());
+                let ord = a.to_text().as_bytes().cmp(b.to_text().as_bytes());
                 f.stack.push(Value::int(match ord {
                     std::cmp::Ordering::Less => -1,
                     std::cmp::Ordering::Equal => 0,
@@ -4612,11 +4605,10 @@ impl Vm {
 
             // String ops (inline; char-based, mirroring the reference VM)
             Op::STR_LEN => {
-                let s = pop(f).to_char_str();
-                f.stack.push(Value::int(ilen(string_char_len(
-                    &s,
-                    self.runtime_version(),
-                ))));
+                let text = pop(f).to_char_text();
+                f.stack.push(Value::int(ilen(
+                    text.char_len(self.runtime_version().string_character_model()),
+                )));
             }
             // C `INST_STR_INDEX` (`tclExecute.c:5336-5380`): the index goes
             // through `TclGetIntForIndexM` and a *syntactically* bad spec is
@@ -4627,8 +4619,8 @@ impl Vm {
             Op::STR_INDEX => {
                 let idx = pop(f);
                 let string = pop(f);
-                let s = string.to_char_str();
-                let chars: Vec<char> = s.chars().collect();
+                let model = self.runtime_version().string_character_model();
+                let chars = string.to_char_text().index_units(model);
                 let i = match checked_index_value(self, &idx, chars.len()) {
                     Ok(i) => i,
                     Err(c) => {
@@ -4640,7 +4632,9 @@ impl Vm {
                     usize::try_from(i)
                         .ok()
                         .and_then(|i| chars.get(i))
-                        .map_or_else(Value::empty, |c| Value::string(c.to_string())),
+                        .map_or_else(Value::empty, |&point| {
+                            Value::text(tcl_syntax::text::TclText::from_codepoints([point]))
+                        }),
                 );
             }
             // C `INST_STR_RANGE` (`tclExecute.c:5382-5406`): *both* indices go
@@ -4653,8 +4647,8 @@ impl Vm {
             Op::STR_RANGE => {
                 let to = pop(f);
                 let from = pop(f);
-                let s = pop(f).to_char_str();
-                let chars: Vec<char> = s.chars().collect();
+                let model = self.runtime_version().string_character_model();
+                let chars = pop(f).to_char_text().index_units(model);
                 let lo = match checked_index_value(self, &from, chars.len()) {
                     Ok(i) => i,
                     Err(c) => return Tick::Return(c),
@@ -4663,14 +4657,18 @@ impl Vm {
                     Ok(i) => i,
                     Err(c) => return Tick::Return(c),
                 };
-                f.stack.push(char_range(&chars, lo, hi));
+                f.stack.push(Value::text(tcl_cmd_core::string::range_units(
+                    &chars, lo as i64, hi as i64,
+                )));
             }
             Op::STR_RANGE_IMM => {
-                let s = pop(f).to_char_str();
-                let chars: Vec<char> = s.chars().collect();
+                let model = self.runtime_version().string_character_model();
+                let chars = pop(f).to_char_text().index_units(model);
                 let lo = imm_index(imm0(instr), chars.len());
                 let hi = imm_index(imm_at(instr, 1), chars.len());
-                f.stack.push(char_range(&chars, lo, hi));
+                f.stack.push(Value::text(tcl_cmd_core::string::range_units(
+                    &chars, lo as i64, hi as i64,
+                )));
             }
             Op::STR_FIND => {
                 let s = pop(f).to_char_str();
@@ -5286,16 +5284,16 @@ impl Vm {
                 let keys = f.stack.split_off(f.stack.len() - nkeys);
                 let mut cur = pop(f);
                 for k in &keys {
-                    let ps = match self.dict_pairs(&cur) {
+                    let ps = match self.dict_value_pairs(&cur) {
                         Ok(p) => p,
                         Err(c) => return Tick::Return(c),
                     };
-                    let ks = k.to_str();
-                    match ps.iter().find(|(pk, _)| pk == &*ks) {
+                    let ks = k.to_text();
+                    match ps.iter().find(|(pk, _)| pk.to_text() == ks) {
                         Some((_, v)) => cur = v.clone(),
                         None => {
                             return Tick::Return(
-                                self.cmd_error(tcl_cmd_core::dict::key_not_known(&ks)),
+                                self.cmd_error(tcl_cmd_core::dict::key_not_known(&ks.to_unicode())),
                             );
                         }
                     }
@@ -5317,12 +5315,12 @@ impl Vm {
                 let mut cur = pop(f);
                 let mut found = true;
                 for k in &keys {
-                    let ps = match self.dict_pairs(&cur) {
+                    let ps = match self.dict_value_pairs(&cur) {
                         Ok(p) => p,
                         Err(c) => return Tick::Return(c),
                     };
-                    let ks = k.to_str();
-                    if let Some((_, v)) = ps.iter().find(|(pk, _)| pk == &*ks) {
+                    let ks = k.to_text();
+                    if let Some((_, v)) = ps.iter().find(|(pk, _)| pk.to_text() == ks) {
                         cur = v.clone();
                     } else {
                         found = false;
@@ -5342,12 +5340,12 @@ impl Vm {
                 let mut cur = pop(f);
                 let mut found = true;
                 for k in &keys {
-                    let Ok(ps) = self.dict_pairs(&cur) else {
+                    let Ok(ps) = self.dict_value_pairs(&cur) else {
                         found = false;
                         break;
                     };
-                    let ks = k.to_str();
-                    if let Some((_, v)) = ps.iter().find(|(pk, _)| pk == &*ks) {
+                    let ks = k.to_text();
+                    if let Some((_, v)) = ps.iter().find(|(pk, _)| pk.to_text() == ks) {
                         cur = v.clone();
                     } else {
                         found = false;

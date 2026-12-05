@@ -368,7 +368,9 @@ fn str_length(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() != 3 {
         return interp.wrong_args(b"string length string");
     }
-    let n = char_count(&obj_bytes(argv[2]));
+    let bytes = obj_bytes(argv[2]);
+    let model = interp.runtime_version().string_character_model();
+    let n = tcl_syntax::text::TclText::from_bytes(bytes).char_len(model);
     interp.set_result(obj::new_wide_int_obj(n as i64));
     Code::Ok
 }
@@ -376,6 +378,23 @@ fn str_length(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 fn str_index(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() != 4 {
         return interp.wrong_args(b"string index string charIndex");
+    }
+    let release = interp.runtime_version();
+    if release < tcl_dialect::TclVersion::V9_0 {
+        let result = tcl_cmd_core::string::index_with_model(
+            interp,
+            &argv[2],
+            &argv[3],
+            release.number_syntax(),
+            release.string_character_model(),
+        );
+        return match result {
+            Ok(value) => {
+                interp.set_result(value);
+                Code::Ok
+            }
+            Err(error) => interp.report_cmd_error(error),
+        };
     }
     let s = obj_bytes(argv[2]);
     let n = char_count(&s);
@@ -396,6 +415,23 @@ fn str_index(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 fn str_range(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() != 5 {
         return interp.wrong_args(b"string range string first last");
+    }
+    let release = interp.runtime_version();
+    if release < tcl_dialect::TclVersion::V9_0 {
+        let result = tcl_cmd_core::string::range(
+            interp,
+            &argv[2],
+            &argv[3],
+            &argv[4],
+            release.number_syntax(),
+        );
+        return match result {
+            Ok(value) => {
+                interp.set_result(value);
+                Code::Ok
+            }
+            Err(error) => interp.report_cmd_error(error),
+        };
     }
     let s = obj_bytes(argv[2]);
     let n = char_count(&s);

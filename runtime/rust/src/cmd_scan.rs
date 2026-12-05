@@ -18,12 +18,12 @@
 
 //! `scan` — parse a string under a format (the `sscanf` analogue). The matching
 //! engine is shared (`tcl_cmd_core::scan`); this is the runtime's thin adapter:
-//! it reads argv as code points, calls [`scan_match`], then either assigns the
+//! it reads argv as code points, calls [`scan_text`], then either assigns the
 //! scanned values to `varName`s (returning the conversion count, `-1` on EOF
 //! before any conversion) or, with no vars, collects them into a list (*inline*
 //! mode).
 
-use tcl_cmd_core::scan::{scan_match, validate_format, Scanned};
+use tcl_cmd_core::scan::{scan_text, validate_format, Scanned};
 
 use crate::interp::{drop_fresh, obj_bytes, Code, Interp};
 use crate::obj::{new_double_obj, new_string_bytes, new_wide_int_obj, TclObj};
@@ -47,9 +47,7 @@ fn scan_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 3 {
         return interp.wrong_args(b"scan string format ?varName ...?");
     }
-    let input: Vec<char> = String::from_utf8_lossy(&obj_bytes(argv[1]))
-        .chars()
-        .collect();
+    let input = tcl_syntax::text::TclText::from_bytes(obj_bytes(argv[1]));
     let fmt: Vec<char> = String::from_utf8_lossy(&obj_bytes(argv[2]))
         .chars()
         .collect();
@@ -61,7 +59,11 @@ fn scan_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.set_error(msg.as_bytes());
     }
 
-    let outcome = scan_match(&input, &fmt);
+    let outcome = scan_text(
+        &input,
+        &fmt,
+        interp.runtime_version().string_character_model(),
+    );
 
     if inline {
         // The list of scanned values; a failed (trailing) conversion renders as
@@ -144,6 +146,24 @@ mod tests {
             String::from_utf8_lossy(&i.result_bytes())
         );
         i.result_bytes()
+    }
+
+    #[test]
+    fn indexed_tcl86_units_survive_list_and_string_operations() {
+        leak_free(|i| {
+            i.set_runtime_version(tcl_dialect::TclVersion::V8_6);
+            let script = r"
+                set emoji 😀
+                set hi [string index $emoji 0]
+                set lo [string index $emoji end]
+                set serialized [format %s [list $hi $lo]]
+                list [scan [lindex $serialized 0] %c] [scan [lindex $serialized 1] %c] \
+                     [string length $hi] [llength [split $emoji {}]] \
+                     [string equal [join [list $hi $lo] {}] $emoji] \
+                     [binary encode hex [encoding convertto utf-8 $hi]]
+            ";
+            assert_eq!(ok(i, script.as_bytes()), b"55357 56832 1 1 1 eda0bd");
+        });
     }
 
     #[test]

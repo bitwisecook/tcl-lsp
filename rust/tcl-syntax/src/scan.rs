@@ -71,18 +71,28 @@ impl CharSet {
     /// Whether `c` is a member (before applying [`negated`](Self::negated)).
     #[must_use]
     pub fn contains(&self, c: char) -> bool {
-        self.members.contains(&c)
+        self.contains_codepoint(u32::from(c))
+    }
+
+    /// Whether a Tcl code point, including a lone surrogate, is a member.
+    fn contains_codepoint(&self, point: u32) -> bool {
+        self.members.iter().any(|&c| u32::from(c) == point)
             || self
                 .ranges
                 .iter()
-                .any(|&(a, b)| (a..=b).contains(&c) || (b..=a).contains(&c))
+                .any(|&(a, b)| (u32::from(a.min(b))..=u32::from(a.max(b))).contains(&point))
     }
 
-    /// Whether `c` matches the set, accounting for `^` negation — the predicate
-    /// the matcher consumes a run by.
+    /// Whether `c` matches the set, accounting for `^` negation.
     #[must_use]
     pub fn matches(&self, c: char) -> bool {
-        self.contains(c) != self.negated
+        self.matches_codepoint(u32::from(c))
+    }
+
+    /// Match a Tcl code point, accounting for `^` negation.
+    #[must_use]
+    pub fn matches_codepoint(&self, point: u32) -> bool {
+        self.contains_codepoint(point) != self.negated
     }
 }
 

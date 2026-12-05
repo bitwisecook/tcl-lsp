@@ -29,6 +29,7 @@ use tcl_syntax::format::{
     FmtFlags, ParseSpecError, SizeModifier, Spec, parse_spec_with_limit_diagnostic,
 };
 use tcl_syntax::number::Radix;
+use tcl_syntax::text::TclText;
 use tcl_syntax::value::{IntegerMagnitude, ValueOps};
 
 use crate::error::CmdError;
@@ -62,12 +63,23 @@ pub fn format_cmd_with_syntax<O: ValueOps>(
     args: &[O::Value],
     syntax: tcl_dialect::NumberSyntax,
 ) -> Result<O::Value, CmdError> {
+    let model = ops.string_character_model();
+    format_cmd_with_model(ops, args, syntax, model)
+}
+
+/// Render using the given release's character model and numeral grammar.
+pub fn format_cmd_with_model<O: ValueOps>(
+    ops: &mut O,
+    args: &[O::Value],
+    syntax: tcl_dialect::NumberSyntax,
+    model: tcl_dialect::StringCharacterModel,
+) -> Result<O::Value, CmdError> {
     let Some((fmt, rest)) = args.split_first() else {
         return Err(CmdError::wrong_args("format formatString ?arg ...?"));
     };
-    let fmt = ops.as_str(fmt).to_string();
-    let rendered = render(ops, &fmt, rest, syntax)?;
-    Ok(ops.new_string(rendered))
+    let fmt = ops.as_text(fmt);
+    let rendered = render(ops, fmt.as_bytes(), rest, syntax, model)?;
+    Ok(ops.new_text(TclText::from_bytes(rendered)))
 }
 
 const MAX_RUNTIME_FIELD: usize = i32::MAX as usize;
@@ -81,24 +93,22 @@ fn value_too_large() -> CmdError {
 /// Render `fmt` against `args`, consuming arguments left-to-right.
 fn render<O: ValueOps>(
     ops: &mut O,
-    fmt: &str,
+    bytes: &[u8],
     args: &[O::Value],
     syntax: tcl_dialect::NumberSyntax,
-) -> Result<String, CmdError> {
-    let bytes = fmt.as_bytes();
-    let mut out = String::new();
+    model: tcl_dialect::StringCharacterModel,
+) -> Result<Vec<u8>, CmdError> {
+    let mut out = Vec::new();
     let mut i = 0;
     let mut arg_state = FormatArgState::default();
     while i < bytes.len() {
         if bytes[i] != b'%' {
-            // Copy a whole UTF-8 char, not a single byte.
-            let ch_len = utf8_len(bytes[i]);
-            out.push_str(&fmt[i..(i + ch_len).min(bytes.len())]);
-            i += ch_len;
+            out.push(bytes[i]);
+            i += 1;
             continue;
         }
         if bytes.get(i + 1) == Some(&b'%') {
-            out.push('%');
+            out.push(b'%');
             i += 2;
             continue;
         }
@@ -163,7 +173,7 @@ fn render<O: ValueOps>(
                 .max(precision as u64);
             (out.len() as u64).saturating_add(field)
         })?;
-        out.push_str(&render_spec(ops, &spec, arg, syntax)?);
+        render_field(ops, &spec, arg, (syntax, model), &mut out)?;
         i = j;
     }
     Ok(out)
@@ -294,15 +304,6 @@ fn consume_conversion_args<'a, O: ValueOps>(
     Ok(arg)
 }
 
-fn utf8_len(b: u8) -> usize {
-    match b {
-        0x00..=0x7f => 1,
-        0xc0..=0xdf => 2,
-        0xe0..=0xef => 3,
-        _ => 4,
-    }
-}
-
 /// Coerce a fixed-width integer conversion through Tcl 8.5+/9's bignum
 /// magnitude seam. Tcl's `TclFormatInt` family first reduces arbitrary integer
 /// objects modulo 2^64, then applies the conversion's selected width. Tcl 8.4
@@ -356,9 +357,6 @@ fn render_spec<O: ValueOps>(
     syntax: tcl_dialect::NumberSyntax,
 ) -> Result<String, CmdError> {
     let verb = spec.verb;
-    if let Some(size) = spec.size {
-        reject_unknown_modifier(size, syntax)?;
-    }
     if verb == b'p' && syntax != tcl_dialect::NumberSyntax::Tcl90 {
         return Err(CmdError::new("bad field specifier \"p\""));
     }
@@ -413,14 +411,6 @@ fn render_spec<O: ValueOps>(
                 .unsigned(fixed_integer_value(ops, arg, syntax)?);
             Ok(pad_unsigned_number(&based_digits(u, spec, syntax), spec))
         }
-        b'c' => {
-            let n = ops.as_c_int(arg)?;
-            let ch = u32::try_from(n)
-                .ok()
-                .and_then(char::from_u32)
-                .map_or_else(|| '\u{fffd}'.to_string(), |c| c.to_string());
-            Ok(justify(&ch, spec))
-        }
         b'f' | b'e' | b'E' | b'g' | b'G' => {
             let x = ops.as_double(arg)?;
             // C renders through `snprintf`, whose `int` count cannot reach a
@@ -433,13 +423,6 @@ fn render_spec<O: ValueOps>(
                 x.is_sign_negative(),
                 spec,
             ))
-        }
-        b's' => {
-            let mut s = ops.as_str(arg).to_string();
-            if let Some(p) = spec.precision {
-                s = s.chars().take(p).collect();
-            }
-            Ok(justify(&s, spec))
         }
         other => Err(CmdError::new(format!(
             "bad field specifier \"{}\"",
@@ -804,24 +787,66 @@ fn pad_unsigned_number(body: &str, spec: &Spec) -> String {
 }
 
 /// Apply width / left-justify to a string conversion.
-fn justify(s: &str, spec: &Spec) -> String {
-    let Some(width) = spec.width else {
-        return s.to_string();
-    };
-    let len = s.chars().count();
-    if len >= width {
-        return s.to_string();
+fn render_field<O: ValueOps>(
+    ops: &mut O,
+    spec: &Spec,
+    arg: &O::Value,
+    (syntax, model): (tcl_dialect::NumberSyntax, tcl_dialect::StringCharacterModel),
+    out: &mut Vec<u8>,
+) -> Result<(), CmdError> {
+    if let Some(size) = spec.size {
+        reject_unknown_modifier(size, syntax)?;
     }
-    let pad_char = if spec.flags.contains(FmtFlags::ZERO) {
-        '0'
+    match spec.verb {
+        b's' => render_text(&ops.as_text(arg), spec, model, out),
+        b'c' => {
+            let n = u32::try_from(ops.as_c_int(arg)?).unwrap_or(0xfffd);
+            let n = match model {
+                tcl_dialect::StringCharacterModel::Utf16CodeUnits if n <= 0xffff => n,
+                tcl_dialect::StringCharacterModel::Utf16CodeUnits
+                | tcl_dialect::StringCharacterModel::BmpCharsElseUtf8Bytes
+                    if n > 0xffff =>
+                {
+                    0xfffd
+                }
+                _ => u32::from(char::from_u32(n).unwrap_or(char::REPLACEMENT_CHARACTER)),
+            };
+            render_text(&TclText::from_codepoints([n]), spec, model, out);
+        }
+        _ => out.extend_from_slice(render_spec(ops, spec, arg, syntax)?.as_bytes()),
+    }
+    Ok(())
+}
+
+fn render_text(
+    text: &TclText,
+    spec: &Spec,
+    model: tcl_dialect::StringCharacterModel,
+    out: &mut Vec<u8>,
+) {
+    let len = text.char_len(model);
+    let count = if spec.verb == b's' {
+        spec.precision.unwrap_or(len).min(len)
     } else {
-        ' '
+        len
     };
-    let pad = pad_char.to_string().repeat(width - len);
-    if spec.flags.contains(FmtFlags::MINUS) {
-        format!("{s}{pad}")
+    let pad = spec.width.unwrap_or(0).saturating_sub(count);
+    let pad_byte = if spec.flags.contains(FmtFlags::ZERO) {
+        b'0'
     } else {
-        format!("{pad}{s}")
+        b' '
+    };
+    if !spec.flags.contains(FmtFlags::MINUS) {
+        out.extend(std::iter::repeat_n(pad_byte, pad));
+    }
+    if count == len {
+        out.extend_from_slice(text.as_bytes());
+    } else {
+        let truncated = TclText::from_codepoints(text.index_units(model).into_iter().take(count));
+        out.extend_from_slice(truncated.as_bytes());
+    }
+    if spec.flags.contains(FmtFlags::MINUS) {
+        out.extend(std::iter::repeat_n(pad_byte, pad));
     }
 }
 

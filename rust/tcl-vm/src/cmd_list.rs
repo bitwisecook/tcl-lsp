@@ -347,9 +347,10 @@ fn cmd_join(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 }
 
 fn cmd_split(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
+    let model = vm.runtime_version().string_character_model();
     match args {
-        [s] => ok(list_core::split(vm, s, None)),
-        [s, c] => ok(list_core::split(vm, s, Some(c))),
+        [s] => ok(list_core::split_with_model(vm, s, None, model)),
+        [s, c] => ok(list_core::split_with_model(vm, s, Some(c), model)),
         _ => err_wrong_args("split string ?splitChars?"),
     }
 }
