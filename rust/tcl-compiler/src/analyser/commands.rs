@@ -1896,7 +1896,7 @@ impl Analyser {
             args,
             arg_tokens,
             numbers,
-            self.word_rules(),
+            &self.lexer_config(),
         );
         let lset_diags = super::bounds_checks::lset_index_diagnostics(
             cmd_name,

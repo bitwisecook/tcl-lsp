@@ -970,8 +970,9 @@ pub(crate) fn list_index_diagnostics(
     args: &[String],
     arg_tokens: &[Token],
     numbers: tcl_dialect::NumberSyntax,
-    rules: tcl_syntax::word_rules::WordValueRules,
+    config: &tcl_lexer::LexerConfig,
 ) -> Vec<Diagnostic> {
+    let rules = tcl_syntax::word_rules::WordValueRules::from_config(config);
     // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
     if !matches!(cmd_name, "lindex" | "lrange" | "lreplace")
         || args.len() < 2
@@ -987,13 +988,23 @@ pub(crate) fn list_index_diagnostics(
     // segmenter, so split the list content directly — a second
     // `strip_braces` here would wrongly peel a single-element list like
     // `{{a b c}}` (segmented to `{a b c}`) down to its three inner words.
-    let length = i64::try_from(crate::tcl_expr_eval::split_tcl_list(&args[0], rules).len())
-        .unwrap_or(i64::MAX);
+    let Some(value) = crate::value_transfer::recorded_word_value(
+        &args[0],
+        list_tok.kind == TokenType::Str,
+        config,
+    ) else {
+        return Vec::new();
+    };
 
     // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
     if cmd_name == "lindex" {
-        return lindex_diagnostics(args, arg_tokens, numbers, rules);
+        return lindex_diagnostics(value, &args[1..], &arg_tokens[1..], numbers, rules);
     }
+
+    let Ok(items) = rules.split_list(&value) else {
+        return Vec::new();
+    };
+    let length = i64::try_from(items.len()).unwrap_or(i64::MAX);
 
     // lrange / lreplace: a (first, last) pair that resolves to an empty
     // slice.
@@ -1081,12 +1092,13 @@ fn list_index_path<'a>(
 /// The nested `lindex` arm of W230. Each component selects the list that
 /// the following component indexes, including the length used for `end`.
 fn lindex_diagnostics(
+    mut list: std::borrow::Cow<'_, str>,
     args: &[String],
     arg_tokens: &[Token],
     numbers: tcl_dialect::NumberSyntax,
     rules: tcl_syntax::word_rules::WordValueRules,
 ) -> Vec<Diagnostic> {
-    let Some(path) = list_index_path(&args[1..], &arg_tokens[1..], rules) else {
+    let Some(path) = list_index_path(args, arg_tokens, rules) else {
         return Vec::new();
     };
     if path
@@ -1095,7 +1107,6 @@ fn lindex_diagnostics(
     {
         return Vec::new();
     }
-    let mut list = std::borrow::Cow::Borrowed(args[0].as_str());
     for (index, span) in path {
         let Ok(elements) = rules.split_list(&list) else {
             break;
@@ -2444,6 +2455,30 @@ mod tests {
                         .filter(|d| d.code == DiagCode::W230)
                         .count(),
                     usize::from(warns),
+                    "{dialect}: {source}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn w230_counts_the_evaluated_list_word() {
+        let calls = [
+            ("puts [lindex a\\ b\\ c 2]\n", false),
+            ("puts [list [lindex a\\ b\\ c 3]]\n", true),
+            ("puts [list [lindex {a\\ b\\ c} 2]]\n", true),
+            (
+                "proc p {} {set idx 2; puts [lindex a\\ b\\ c $idx]}; p\n",
+                false,
+            ),
+            ("proc p {} {set idx 2; lindex a\\ b\\ c $idx}; p\n", false),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for (source, warns) in calls {
+                let result = Analyser::new().analyse(source, dialect);
+                assert_eq!(
+                    result.diagnostics.iter().any(|d| d.code == DiagCode::W230),
+                    warns,
                     "{dialect}: {source}"
                 );
             }

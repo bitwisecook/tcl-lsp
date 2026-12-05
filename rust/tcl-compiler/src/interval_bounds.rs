@@ -34,7 +34,7 @@
 //! finding is reported **only** when the *whole* interval lies outside the valid
 //! range — never on "might be out of range".
 
-use std::collections::HashMap;
+use std::{borrow::Cow, collections::HashMap};
 use tcl_core_types::DiagCode;
 use tcl_dialect::{NumberSyntax, StringCharacterModel};
 
@@ -225,6 +225,7 @@ pub struct BoundsFinding {
 struct Candidate {
     command: &'static str,
     list_arg: String,
+    list_value: Option<String>,
     index_arg: String,
     is_lset: bool,
 }
@@ -391,6 +392,15 @@ fn classify(
     None
 }
 
+fn list_operand_value(
+    text: &str,
+    kind: tcl_lexer::TokenType,
+    config: &tcl_lexer::LexerConfig,
+) -> Option<String> {
+    crate::value_transfer::recorded_word_value(text, kind == tcl_lexer::TokenType::Str, config)
+        .map(Cow::into_owned)
+}
+
 /// If `text` is exactly `[lindex …]` / `[string index …]`, its candidate; else
 /// `None`.  `lset` is excluded (its first arg is a var *name*).
 fn parse_index_sub(text: &str, grammar: tcl_dialect::LexerGrammar) -> Option<Candidate> {
@@ -402,17 +412,23 @@ fn parse_index_sub(text: &str, grammar: tcl_dialect::LexerGrammar) -> Option<Can
         tcl_lexer::LexerConfig::from_grammar(grammar),
     );
     let cmd = cmds.first()?;
+    if cmds.len() != 1 || cmd.expand_word.is_some() {
+        return None;
+    }
     let args = cmd.args();
+    let config = tcl_lexer::LexerConfig::from_grammar(grammar);
     match cmd.name() {
         "lindex" if args.len() == 2 => Some(Candidate {
             command: LINDEX,
             list_arg: args[0].clone(),
+            list_value: list_operand_value(&args[0], cmd.arg_tokens().first()?.kind, &config),
             index_arg: args[1].clone(),
             is_lset: false,
         }),
         "string" if args.len() == 3 && args[0] == "index" => Some(Candidate {
             command: STRING_INDEX,
             list_arg: args[1].clone(),
+            list_value: None,
             index_arg: args[2].clone(),
             is_lset: false,
         }),
@@ -532,11 +548,21 @@ fn walk_eager_at(expr: &ExprNode, visit: &mut impl FnMut(&ExprNode), depth: u32)
 fn statement_candidates(stmt: &Statement, grammar: tcl_dialect::LexerGrammar) -> Vec<Candidate> {
     let mut out = Vec::new();
     match stmt {
-        Statement::Call { command, args, .. } => {
+        Statement::Call {
+            command,
+            args,
+            tokens,
+            ..
+        } => {
             if command == LINDEX && args.len() == 2 {
                 out.push(Candidate {
                     command: LINDEX,
                     list_arg: args[0].clone(),
+                    list_value: tokens.as_ref().and_then(|seen| {
+                        let kind = *seen.argv_kinds.get(1)?;
+                        let config = tcl_lexer::LexerConfig::from_grammar(grammar);
+                        list_operand_value(&args[0], kind, &config)
+                    }),
                     index_arg: args[1].clone(),
                     is_lset: false,
                 });
@@ -544,6 +570,7 @@ fn statement_candidates(stmt: &Statement, grammar: tcl_dialect::LexerGrammar) ->
                 out.push(Candidate {
                     command: LSET,
                     list_arg: args[0].clone(),
+                    list_value: None,
                     index_arg: args[1].clone(),
                     is_lset: true,
                 });
@@ -756,11 +783,17 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
                 &mut visited,
             );
         }
-        // A *value* arg: literal list, or `$l`.
-        if let Some(lit) = literal_list_length(
-            &cand.list_arg,
-            tcl_syntax::word_rules::WordValueRules::from_grammar(&self.grammar),
-        ) {
+        // A *value* arg: a cooked literal list, or a reference to a list.
+        if let Some(value) = &cand.list_value {
+            let rules = tcl_syntax::word_rules::WordValueRules::from_grammar(&self.grammar);
+            return i64::try_from(rules.split_list(value).ok()?.len()).ok();
+        }
+        if !cand.list_arg.contains('\\')
+            && let Some(lit) = literal_list_length(
+                &cand.list_arg,
+                tcl_syntax::word_rules::WordValueRules::from_grammar(&self.grammar),
+            )
+        {
             return Some(lit);
         }
         let list_name = plain_var_name(&cand.list_arg)?;

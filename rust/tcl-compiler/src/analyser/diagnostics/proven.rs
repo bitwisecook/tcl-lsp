@@ -543,14 +543,14 @@ impl Analyser {
     /// is not drawn again.
     fn rerun_index_checks(&mut self, site: &ProvenSite, words: &ProvenWords) {
         let numbers = self.grammar().numbers;
-        let rules = self.word_rules();
+        let config = self.lexer_config();
         let run = |args: &[String], tokens: &[Token]| {
             let mut found = super::super::bounds_checks::list_index_diagnostics(
                 &site.cmd_name,
                 args,
                 tokens,
                 numbers,
-                rules,
+                &config,
             );
             found.extend(super::super::bounds_checks::string_index_diagnostics(
                 &site.cmd_name,
