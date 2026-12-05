@@ -1,6 +1,6 @@
 # Item 292: `tcl-codegen` splits into emitters and `tcl-compile`
 
-**[completed]** 4 December 2026, for the split; the `cargo tree` and rebuild lines of "done when" wait for items 257 and 258 (follow-up item FOLLOWUP). Started from `de3d6b298e` (`origin/work`). The design is [292-codegen.md](../../../../design/build-time/292-codegen.md); the owner decision of 26 November 2026 split `tcl-codegen` in two. Item 256 (`tcl-native-plan`) ran at the same time in another session; its wip had landed on `work` by this item's first merge, so the native-plan paths below are its.
+**[completed]** 4 December 2026, for the split; the `cargo tree` and rebuild lines of "done when" wait for items 257 and 258 (follow-up item 659). Started from `de3d6b298e` (`origin/work`). The design is [292-codegen.md](../../../../design/build-time/292-codegen.md); the owner decision of 26 November 2026 split `tcl-codegen` in two. Item 256 (`tcl-native-plan`) ran at the same time in another session; its wip had landed on `work` by this item's first merge, so the native-plan paths below are its.
 
 Done when (plan): `cargo tree -p tcl-codegen -e normal` lists no `tcl-diagnostics`, `tcl-optimiser` or unit crate; consumers that need only emitters depend on `tcl-codegen` alone; and an analyser edit rebuilds neither crate.
 
@@ -24,7 +24,13 @@ Commits: `5835a7c071` (the move), `dfaf372db0` (consumers, ledgers, gates), `72a
 
 ## Evidence
 
-RESULTS
+- Done when, line 2: `tcl-cli` and `tcl-mcp` call only `compile_wasm` and the emitters and depend on `tcl-codegen` alone; `cargo tree -p tcl-codegen -e dev --depth 1` shows no `test-support` feature. Lines 1 and 3 do not pass: `cargo tree -p tcl-codegen -e normal` (109 crates) lists `tcl-compiler`, directly and through `tcl-native-plan`, and `tcl-diagnostics`/`tcl-optimiser` are not crates yet. Item 659 carries them.
+- Rebuilds (`cargo test -p <crate> --no-run`, test profile, after a one-line edit): a `tcl-compile` edit compiles no `tcl-codegen` unit and `tcl-compile` alone (5–8 s); an emitter edit (`codegen/peephole.rs`) compiles `tcl-codegen` (14–16 s), then `tcl-compile`; an analyser edit (`analyser/bounds_checks.rs`) compiles `tcl-compiler`, `tcl-native-plan` and `tcl-codegen`, then `tcl-compile`. 25 workspace crates depend on `tcl-compile` and 26 on `tcl-codegen` (normal edges): most consumers reach both through `tcl-explorer`.
+- `-it` suites (`RUST_MIN_STACK=67108864`, `TCL_LIBRARY` unset, `TCL_LSP_JIMSH` set), failures by test name against item 117b's runs: `tcl-codegen-it` 111 = 111 after one fix (below), `tcl-vm-it` 42 = 42, `tcl-compiler-it` 1,577 against 1,579 (no new failure; `core_analyses::flow_sensitive_narrowing::{an_undefined_right_operand_never_reaches_the_arm, and_pure_right_keeps_both_facts}` pass after the analyser fix merged from `work`, `03c4156a92`). The first `tcl-codegen-it` run had one new failure, `inliner_containment::no_production_source_calls_the_procedure_inliner`, which scans production sources for `inline_module(` and found the new gate test's fixture line; the fixture now spells a `use`, and the test passes. `tcl-compile`: 20 unit and 25 `wasm_real_link` tests pass; `tcl-codegen`: 90 pass.
+- Bytecode: `tcl dis` from the `tcl` CLI at this item's HEAD against item 255's outputs, on the 39-file corpus for 8.4, 8.6, 9.0 and 9.1: 156 of 156 identical. WASM: no file under `codegen/wasm` changed in this item except the removed re-export; `wasm_real_link` (25) passes and `wasm_tiers` gives the same outcomes as item 117b's run (its `framing_budgets_match_the_committed_golden` fails at both). No byte-for-byte WASM comparison against a base binary was taken.
+- Gates (`make xtask-gates`, merged tree): 48 of 50. The two failures are on `work` already: `owner-resolution` (`method_resolution.rs`, item 639) and `file-sizes` (`optimiser/elimination.rs`). On the way, `workflow-sync` caught the pages workflow's canonical copy (fixed), and `crate-layer` caught duplicate `tcl-native-plan` rows in `crate-layers.tsv` and `crate-roles.tsv` that had reached `work` (removed).
+- `cargo clippy --workspace --all-targets -- -D warnings` (before the last merge): one finding, `must_use_candidate` on `var_escape/original_slots.rs:93`, from item 256's wip (the file has since moved to `tcl-native-plan`); with that lint allowed, clean, with no LSP findings. `cargo xtask module-layers` fails only on item 256's in-progress rows (stale `backend_registry`, `codegen_helpers`, `common_aot_plan`, `compile_84`, `mixed_region_plan`, `native_integer_proof`); no row names this item's modules.
+- `cargo test -p xtask retired_api_gate`: 19 passed. `check-host-lockfiles` passes.
 
 ## Departures from the design
 
@@ -35,4 +41,6 @@ RESULTS
 
 ## Leftovers
 
-FOLLOWUPS
+- **Item 659:** the rest of "done when": `tcl-codegen`'s direct `tcl-compiler` reads (`compilation_unit`, `expr_ast`, `expr_parser`, `var_escape`), its path to the unit crate through `tcl-native-plan`, and step 3's binding reads (item 50), after items 257 and 258.
+- Item 296: `tcl-codegen-it` and `tcl-compiler-it` still enable `tcl-compiler/test-support`.
+- Stale commands outside this item: `samples/wasm/README.md`, `budgets.tsv` and `scripts/dev/run-resolution-oracles.sh` run `-p tcl-codegen` for tests that live in `tcl-codegen-it`.

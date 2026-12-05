@@ -12,7 +12,7 @@ explorer work build on it.
 State (4 December 2026): the split is built (see [As built](#as-built)).
 `tcl-compile` holds the compile service and inlining; the WASM pipeline stayed
 with the emitters. The first and third "done when" lines wait for items 257
-and 258 and for `tcl-native-plan`'s edge to the unit crate.
+and 258 and for `tcl-native-plan`'s edge to the unit crate (item 659).
 
 ## Problem
 
