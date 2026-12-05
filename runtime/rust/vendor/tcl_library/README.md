@@ -25,10 +25,11 @@ and are omitted to keep the binary small.
 source-relative path, its SHA-256 digest, and whether it is part of the embedded
 read-closure. `cargo xtask runtime-stdlib` verifies the manifest, the exact
 `init.tcl` patch requirement, the `embedded_stdlib.rs` `FILES` table, and that
-`EMBEDDED_STDLIB_REVISION` (`rust/tcl-runtime-api/src/manifest.rs`), the
-revision every compiled artefact states of this library, names the manifest's
-patchlevel, commit and embedded-file hashes, offline. It is part of
-`make rust-check`.
+every file here is byte-identical to the same file of the pinned 9.0.4 library
+in [`rust/tcl-platform/vendor/tcl_library/tcl9.0.4`](../../../../rust/tcl-platform/vendor/tcl_library/tcl9.0.4),
+whose revision (`manifest::embedded_stdlib_revision("9.0")` in
+`rust/tcl-runtime-api`) every artefact compiled for 9.0 states, offline. It is
+part of `make rust-check`.
 
 ## Licence
 
@@ -39,7 +40,7 @@ under that licence.
 
 ## Updating
 
-To re-vendor for a new Tcl version, trace the read-closure from the official
-source tree, copy those files without modification, and update `manifest.json`
-and `EMBEDDED_STDLIB_REVISION` (the gate prints the value it expects).
+To re-vendor for a new Tcl version, re-vendor the pinned library first
+(`scripts/dev/vendor-tcl-library.py`), then trace the read-closure from it,
+copy those files without modification, and update `manifest.json`.
 If the closure changes, update the `FILES` table in `embedded_stdlib.rs` too.

@@ -301,20 +301,41 @@ autoloader (`bootstrap.rs:636`). The `tclshX.Y` wrappers on `PATH` unset
 works and whether init succeeds (runs below).
 
 - The library is selected per release by the platform-bootstrap owner
-  (`tcl-platform`'s `bootstrap`, the owner map's "interpreter platform
-  bootstrap" row), from the pinned tree of that release: `init.tcl`,
-  `clock.tcl` and its `msgs`/`tzdata`, `tcltest`, `package.tcl`, `auto.tcl`
-  and `word.tcl`. A native build embeds each pinned release's read-closure
-  the way `runtime/rust` already embeds 9.0.4's
-  (`runtime/rust/vendor/tcl_library/manifest.json`, checked by `cargo xtask
-  runtime-stdlib`).
-- `TCL_LIBRARY` is honoured only when its `init.tcl` names the selected
-  release. Otherwise the VM writes one line to stderr naming both releases
-  and uses the embedded library. It never fails init on another release's
-  library, and never runs `clock` with no library.
-- The manifest's `embedded_stdlib_revision`
-  (`tcl-runtime-api/src/manifest.rs:51`, today `9.0.4+…`) becomes per
-  release, so a unit compiled against one release's library is checked
+  (`tcl-platform`'s `bootstrap::library`, the owner map's "interpreter
+  platform bootstrap" row), from the pinned tree of that release, vendored
+  unmodified under `rust/tcl-platform/vendor/tcl_library/tcl<patchlevel>` by
+  `scripts/dev/vendor-tcl-library.py` for every release `tclvm` runs (8.4.20,
+  8.5.19, 8.6.18, 9.0.4, 9.1.0). Each tree is the release's `library/` less
+  `encoding/`, `tzdata/` and `msgs/`: the VM's encodings and `clock` are
+  native and read none of them (its zones come from the host's zoneinfo), so
+  the three would only grow the binary. `cargo xtask runtime-stdlib` checks
+  each tree against its `manifest.json` (provenance, hashes, inventory,
+  revision, the release `init.tcl` requires), and holds `runtime/rust`'s
+  9.0.4 read-closure to byte-identical files of the pinned 9.0.4 tree.
+- A build with `tcl-platform`'s `embedded-library` feature (`tclvm` enables
+  it) embeds the files. `Vm::select_release_library` writes the selected
+  release's library once, whole, through the host `Filesystem`
+  (`bootstrap::library::materialise`: staged, then renamed into place) under
+  the per-user cache (`tcl-userdirs`' `cache_dir()/tcl-library/<revision>/
+  lib/tcl<x.y>`), and sets `::tcl_library` to it before `Tcl_Init`, so the
+  ordinary `source`, `glob` and `package` machinery reads it. With no
+  writable cache the release search runs as before.
+- `TCL_LIBRARY` is honoured when its `init.tcl` names the selected release
+  (`package require -exact tcl <patchlevel>`, or 8.4's `Tcl 8.4`) or names
+  none (an embedder's own library). Otherwise the VM writes one line to
+  stderr naming both releases (`tclvm: TCL_LIBRARY is Tcl 9.0.4's library;
+  Tcl 8.6.18 uses its own`) and uses the pinned library. It never fails init
+  on another release's library, and never runs `clock` with no library.
+- C 8.5 and 8.6 implement `clock add`, `format` and `scan` in `clock.tcl`,
+  and their `init.tcl` replaces those commands (8.5: `clock` itself) with
+  procedures that source it. The VM registers the C helpers `clock.tcl`
+  calls (`ParseFormatArgs`, `GetDateFields`, `Oldscan`, …;
+  `NativeClock::clock_library_workers`), so the release's own `clock.tcl`
+  answers, as in tclsh.
+- The manifest's `embedded_stdlib_revision` is per release
+  (`tcl-runtime-api`'s `manifest::embedded_stdlib_revision(release)`, read
+  from the release's manifest; an environment with no Tcl release states the
+  9.0 base's), so a unit compiled against one release's library is checked
   against that release's.
 
 **3. The commands 9.1 has.** `info commands` under `tclvm --tcl-version 9.1`
@@ -457,6 +478,25 @@ line names its `--tcl-version` (none means the 9.0 default) and whether
 5. **Missing and extra commands** (the table above): seven 9.1 commands, ten
    9.0 commands, and a global `my`. `chan names`, default, unset: `invalid
    command name "chan"`.
+
+Status (2 December 2026, `work`): bug 2 is fixed by the release-matched
+library above; bug 3's abort no longer reproduced on `work` before the fix (a
+library search per release had landed), but the 8.6 run with the 8.6 library
+failed `clock format` with `invalid command name "ParseFormatArgs"`, fixed by
+registering the library's C clock workers. `tclvm` now flushes stdout whatever ends the run, a
+panicking worker included. `rust/tcl-vm-cli/tests/release_library.rs` holds
+`clock format`, `scan -format` and `add` to tclsh at 8.6, 9.0 and 9.1, with
+`TCL_LIBRARY` unset, set to every other release's library, and set to the
+release's own. Running 9.1's own `init.tcl` exposed a leak in the native
+`tcl::InitAutoPath`: with `auto_path` and `TCLLIBPATH` unset, the failed read
+of `env(TCLLIBPATH)` left its `TCL READ VARNAME` staged, and a later caught
+`close` of a failed pipeline reported that code instead of `CHILDSTATUS`. Its
+reads now count a failure as absence and restore the error state they found,
+as `Tcl_GetVar2` without `TCL_LEAVE_ERR_MSG` leaves it. Two native `clock` gaps remain, independent of the library:
+free-form `clock scan` (no `-format`) is refused at every release, and 8.5 and
+8.6 read a bad clock value with 9.x's grammar (`bad seconds "x": must be now
+or integer`, `now` accepted) where tclsh says `expected integer but got "x"`
+(`format`, `scan -base`) or `expected number but got "x"` (`add`).
 
 Bugs 1–3 and 5's first row are 312's. Bug 4 is 420's. 5's other rows go on
 the deferred engine list.

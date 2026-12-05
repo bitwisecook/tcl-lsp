@@ -237,25 +237,4 @@ tclsh_group!(control_scripts_match_tclsh, "control", CONTROL_DIVERGENCES);
 const CONTROL_DIVERGENCES: &[Divergence] = &[];
 
 /// Known divergences of the `lists_strings` group.
-const LISTS_STRINGS_DIVERGENCES: &[Divergence] = &[
-    Divergence {
-        case: "prefix_error_options_are_checked_before_a_match",
-        shell: "tclsh-8.4.20",
-        plan_item: 520,
-    },
-    Divergence {
-        case: "prefix_error_options_are_checked_before_a_match",
-        shell: "tclsh-8.5.19",
-        plan_item: 520,
-    },
-    Divergence {
-        case: "prefix_numeric_key_and_table",
-        shell: "tclsh-8.4.20",
-        plan_item: 520,
-    },
-    Divergence {
-        case: "prefix_numeric_key_and_table",
-        shell: "tclsh-8.5.19",
-        plan_item: 520,
-    },
-];
+const LISTS_STRINGS_DIVERGENCES: &[Divergence] = &[];

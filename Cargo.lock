@@ -8042,6 +8042,7 @@ version = "0.1.0"
 dependencies = [
  "jiff",
  "libc",
+ "serde_json",
 ]
 
 [[package]]
@@ -8147,6 +8148,7 @@ dependencies = [
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
+ "tcl-platform",
  "tcl-syntax",
  "tcl-test-support",
 ]
@@ -8487,10 +8489,12 @@ dependencies = [
  "tcl-engine-tclvm",
  "tcl-lexer",
  "tcl-lowering",
+ "tcl-platform",
  "tcl-registry",
  "tcl-runtime-api",
  "tcl-syntax",
  "tcl-test-support",
+ "tcl-userdirs",
  "tcl-vm",
 ]
 
@@ -9757,6 +9761,7 @@ dependencies = [
  "tcl-lexer",
  "tcl-model",
  "tcl-optimiser",
+ "tcl-platform",
  "tcl-registry",
  "tcl-runtime-api",
  "tcl-source",

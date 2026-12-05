@@ -296,10 +296,15 @@ fn clock_shared_core() {
     let (ok, msg, _) = run("clock scan {2023-13-01} -format {%Y-%m-%d} -gmt 1");
     assert!(!ok);
     assert_eq!(msg, "unable to convert input string: invalid month");
-    // Free-form scan (no -format) is the remaining piece.
-    let (ok, msg, _) = run("clock scan tomorrow");
-    assert!(!ok);
-    assert_eq!(msg, "free-form clock scan is not yet supported");
+    // Free-form scan (no -format) goes through `clock.tcl`'s `FreeScan`.
+    out_eq(
+        "puts [clock scan {2023-11-14 22:13:20} -gmt 1]\n",
+        "1700000000\n",
+    );
+    out_eq(
+        "puts [clock scan {1 month} -base 1706659200 -gmt 1]\n",
+        "1709164800\n",
+    );
 }
 
 /// `-timezone` through jiff's zone database, pinned against tclsh 9.0.4.

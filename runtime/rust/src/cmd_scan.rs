@@ -18,13 +18,13 @@
 
 //! `scan` — parse a string under a format (the `sscanf` analogue). The matching
 //! engine is shared (`tcl_cmd_core::scan`); this is the runtime's thin adapter:
-//! it reads argv as code points, calls [`scan_match`], then either assigns the
+//! it reads argv as code points, calls [`scan_match_in`], then either assigns the
 //! scanned values to `varName`s (returning the conversion count, `-1` on EOF
 //! before any conversion) or, with no vars, collects them into a list (*inline*
 //! mode).
 
 use tcl_cmd_core::scan::{
-    plan_c86_character_scan, scan_match, validate_format, ScanOutcome, Scanned,
+    plan_c86_character_scan, scan_match_in, validate_format_in, ScanOutcome, Scanned,
 };
 use tcl_syntax::{naming::NamePolicyAuthority, native_string::NativeStringProtocol};
 
@@ -77,11 +77,12 @@ fn scan_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let vars = &argv[3..];
 
     // Reject malformed format strings up front, as C's `ValidateFormat` does.
-    if let Err(msg) = validate_format(&fmt, vars.len()) {
-        return interp.set_error(msg.as_bytes());
+    let grammar = interp.runtime_version().release_policy().scan;
+    if let Err(error) = validate_format_in(&fmt, vars.len(), grammar) {
+        return interp.report_cmd_error(error);
     }
 
-    let outcome = scan_match(&input, &fmt);
+    let outcome = scan_match_in(&input, &fmt, grammar);
     apply_scan_outcome(interp, vars, &outcome)
 }
 
@@ -100,8 +101,9 @@ fn scan_native_c86(
         .position(|&byte| byte == 0)
         .unwrap_or(format.len());
     let fmt: Vec<char> = String::from_utf8_lossy(&format[..end]).chars().collect();
-    if let Err(message) = validate_format(&fmt, argv.len() - 3) {
-        return interp.set_error(message.as_bytes());
+    let grammar = interp.runtime_version().release_policy().scan;
+    if let Err(error) = validate_format_in(&fmt, argv.len() - 3, grammar) {
+        return interp.report_cmd_error(error);
     }
     let input = match arguments.bytes(1) {
         Ok(input) => input,
@@ -113,7 +115,7 @@ fn scan_native_c86(
     };
     let outcome = native.unwrap_or_else(|| {
         let characters: Vec<char> = String::from_utf8_lossy(&input).chars().collect();
-        scan_match(&characters, &fmt)
+        scan_match_in(&characters, &fmt, grammar)
     });
     apply_scan_outcome(interp, &argv[3..], &outcome)
 }

@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "tcl_patchlevel": "8.5.19",
+  "source_url": "https://github.com/tcltk/tcl/tree/core-8-5-19",
+  "source_revision": "160d612a6b2b1c2c0db27236d648b7bc1364570c",
+  "revision": "8.5.19+160d612a6b2b.af874a070475",
+  "files": [
+    {
+      "path": "auto.tcl",
+      "source": "library/auto.tcl",
+      "sha256": "f33b4e6ca8ac8a86ace39ad57628d7588ef04ec3d8d86c700f54ccba77b242fc",
+      "embedded": true
+    },
+    {
+      "path": "clock.tcl",
+      "source": "library/clock.tcl",
+      "sha256": "71966a6cecd4d718b8b6286573bf50539c1d4bffad26a1126d056a5da48a66e4",
+      "embedded": true
+    },
+    {
+      "path": "dde/pkgIndex.tcl",
+      "source": "library/dde/pkgIndex.tcl",
+      "sha256": "21668d84700b94eb650c902000b9490106267b444c632148dfcf5b60e3621fcd",
+      "embedded": true
+    },
+    {
+      "path": "history.tcl",
+      "source": "library/history.tcl",
+      "sha256": "f136e0db9e71468e4d9d93200cd2d04e6915d5546681bfeca6cb9a620ba648ba",
+      "embedded": true
+    },
+    {
+      "path": "http/http.tcl",
+      "source": "library/http/http.tcl",
+      "sha256": "425f41cbee04fe48b5803a77f1649257e4dcb475491c01f6d58704c3af4399c1",
+      "embedded": true
+    },
+    {
+      "path": "http/pkgIndex.tcl",
+      "source": "library/http/pkgIndex.tcl",
+      "sha256": "f33a19dafa35af4765cd1a6dd8557047a73a21b2b8a7288d52cec6bdf7cea6cc",
+      "embedded": true
+    },
+    {
+      "path": "http1.0/http.tcl",
+      "source": "library/http1.0/http.tcl",
+      "sha256": "88220b059956d3f331b29c514f0d4ad77fbd840efb27f0c2621510800a9b9094",
+      "embedded": true
+    },
+    {
+      "path": "http1.0/pkgIndex.tcl",
+      "source": "library/http1.0/pkgIndex.tcl",
+      "sha256": "420c4b3088c9dacd21bc348011cac61d7cb283b9bee78ae72eed764ab094651c",
+      "embedded": true
+    },
+    {
+      "path": "init.tcl",
+      "source": "library/init.tcl",
+      "sha256": "21a5aad2ed6d69e15c032be72da55dcca8b56580c869e863d87caf2848e5c2b1",
+      "embedded": true
+    },
+    {
+      "path": "license.terms",
+      "source": "license.terms",
+      "sha256": "8c6262c5c5f0983f49cb13804050f06f4fb0d22b84084447065817db12820bd3",
+      "embedded": false
+    },
+    {
+      "path": "msgcat/msgcat.tcl",
+      "source": "library/msgcat/msgcat.tcl",
+      "sha256": "2efa43679969abd5748f6e7d64408617396300b469e1ec9d0b6c1a7764c886e5",
+      "embedded": true
+    },
+    {
+      "path": "msgcat/pkgIndex.tcl",
+      "source": "library/msgcat/pkgIndex.tcl",
+      "sha256": "8989f8e8d7f96da5fd51f5271cd32aadc4fa5c23d7c4010838378d921c3d8d1e",
+      "embedded": true
+    },
+    {
+      "path": "opt/optparse.tcl",
+      "source": "library/opt/optparse.tcl",
+      "sha256": "217074e45fc877ceddb0eb10fca94fcf43dc235dd8dc4bd1c9b6ec3121ae726c",
+      "embedded": true
+    },
+    {
+      "path": "opt/pkgIndex.tcl",
+      "source": "library/opt/pkgIndex.tcl",
+      "sha256": "a088e549d18ade683273e31c004daa7e614642fe801afb3861eb85445250186b",
+      "embedded": true
+    },
+    {
+      "path": "package.tcl",
+      "source": "library/package.tcl",
+      "sha256": "be3df25f0cf653c20b69784aee0fd719634d5421746b5b1141bc0592a59841c9",
+      "embedded": true
+    },
+    {
+      "path": "parray.tcl",
+      "source": "library/parray.tcl",
+      "sha256": "ebe5a2b4cbbcd7fd3f7a6f76d68d7856301db01b350c040942a7b806a46e0014",
+      "embedded": true
+    },
+    {
+      "path": "platform/pkgIndex.tcl",
+      "source": "library/platform/pkgIndex.tcl",
+      "sha256": "1d808c59aaf46b7a24ea360246a5fa3824a510d703750eb234b702f8106c708c",
+      "embedded": true
+    },
+    {
+      "path": "platform/platform.tcl",
+      "source": "library/platform/platform.tcl",
+      "sha256": "d4b3d9601454ea4828dff3be426c33fb845d005e98d2cc139dbb0d69cad3168b",
+      "embedded": true
+    },
+    {
+      "path": "platform/shell.tcl",
+      "source": "library/platform/shell.tcl",
+      "sha256": "2f812a0550716b88930174a8ca245698427cd286680c0968558ae269ab52440d",
+      "embedded": true
+    },
+    {
+      "path": "reg/pkgIndex.tcl",
+      "source": "library/reg/pkgIndex.tcl",
+      "sha256": "24561d73e6fced367e6a09b824afd107ef20de2d476425b15019dfa6130662df",
+      "embedded": true
+    },
+    {
+      "path": "safe.tcl",
+      "source": "library/safe.tcl",
+      "sha256": "953bc6cbf03a7ff492de59828c6d31a12d80b45873d85c03cb62a6099fed976c",
+      "embedded": true
+    },
+    {
+      "path": "tclIndex",
+      "source": "library/tclIndex",
+      "sha256": "d652ac15f4a17285f9e48baf62a02c3df13fa40645a3bebe1a00695fa3793632",
+      "embedded": true
+    },
+    {
+      "path": "tcltest/pkgIndex.tcl",
+      "source": "library/tcltest/pkgIndex.tcl",
+      "sha256": "29c57ad6fe369a9fed7d378471aec5a7bdd5bd153c57222f83485245a3f23e44",
+      "embedded": true
+    },
+    {
+      "path": "tcltest/tcltest.tcl",
+      "source": "library/tcltest/tcltest.tcl",
+      "sha256": "db4e5898291e7fd3cf522e9c9c5b714d81d6d148ba53ed2052073d12327f8d8d",
+      "embedded": true
+    },
+    {
+      "path": "tm.tcl",
+      "source": "library/tm.tcl",
+      "sha256": "5d86054b2ce7ecb7ad39a6a2ee7afc98816a837e9819ce7b7c31c19ba0b123cf",
+      "embedded": true
+    },
+    {
+      "path": "word.tcl",
+      "source": "library/word.tcl",
+      "sha256": "64585c5327b0710d31bff61c14564ff289acaad8743174f95544d8c04306d8c7",
+      "embedded": true
+    }
+  ]
+}

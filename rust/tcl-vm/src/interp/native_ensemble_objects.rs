@@ -39,7 +39,7 @@ pub(super) struct OriginalEnsembleInvocation<'a> {
 }
 
 impl Vm {
-    pub(super) fn borrow_native_argument_usage(
+    pub(crate) fn borrow_native_argument_usage(
         usage: &[crate::command::NativeArgumentUsageRewrite],
     ) -> Vec<crate::command::NativeArgumentUsageRewrite> {
         usage

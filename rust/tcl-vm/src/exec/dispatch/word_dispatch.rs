@@ -118,6 +118,7 @@ impl Vm {
                 invoked: req.invoked,
                 argv: req.arguments,
                 lambda_registration: Some(req.registration),
+                usage: Vec::new(),
             });
         }
         // An `eval`/`uplevel`/`apply`-style builtin defers its body to the
@@ -404,6 +405,7 @@ impl Vm {
             invoked: words[0].clone(),
             argv: words[1..].to_vec(),
             lambda_registration: None,
+            usage: Self::borrow_native_argument_usage(dispatch.usage),
         }))
     }
 

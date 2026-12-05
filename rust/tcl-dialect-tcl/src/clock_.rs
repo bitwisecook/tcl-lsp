@@ -468,6 +468,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "monotonic",
+        native_compilation: Some(clock_reading_compiler!("monotonic", Monotonic)),
         // Added in Tcl 9.1 — absent from the Tcl 9.0 synopsis and
         // description, present in 9.1's.  A genuinely new subcommand,
         // not merely a documentation change, so it needs its own
@@ -693,8 +694,8 @@ pub fn getenv_spec() -> CommandSpec {
         hover: Some(HoverSnippet {
             summary: "Read a process environment value for Tcl's clock library.",
             synopsis: &["::tcl::clock::getenv name"],
-            snippet: "Internal Tcl 8.5 and 8.6 clock worker. Reads the named process environment variable and returns its value, or an empty string if it is unset.",
-            source: "Tcl 8.5/8.6 generic/tclClock.c: ClockGetenvObjCmd",
+            snippet: "Internal Tcl clock worker. Reads the named process environment variable and returns its value, or an empty string if it is unset.",
+            source: "Tcl generic/tclClock.c: ClockGetenvObjCmd",
             examples: "info commands ::tcl::clock::getenv",
             return_value: "The process environment value, or an empty string.",
         }),
@@ -704,11 +705,44 @@ pub fn getenv_spec() -> CommandSpec {
             body: tcl_registry::native_compilation::NativeBodyCompilation::Inherit,
         }),
         runtime_backing: RuntimeBacking::shipped("tcl::clock::getenv"),
-        surface: Some(SpecSurface::TCL85_86),
+        surface: Some(SpecSurface::TCL85_PLUS),
         arity: Arity::exact(1),
         return_type: Some(TclType::String),
         ..CommandSpec::DEFAULT
     }
+}
+
+/// Tcl 9's `GetDateFields` names a time zone whose table it reads from
+/// `::tcl::clock::TZData`.
+pub fn get_date_fields_zone_spec() -> CommandSpec {
+    CommandSpec {
+        hover: Some(HoverSnippet {
+            synopsis: &["::tcl::clock::GetDateFields seconds timezone changeover"],
+            snippet: "Internal Tcl 9 clock worker. Converts Posix seconds using the transition table ::tcl::clock::TZData holds for the time zone and a Gregorian calendar changeover Julian day. Returns a dictionary containing the time and calendar fields.",
+            source: "Tcl 9 generic/tclClock.c: ClockGetdatefieldsObjCmd",
+            ..get_date_fields_spec().hover.expect("clock worker hover")
+        }),
+        surface: Some(SpecSurface::TCL90_PLUS),
+        ..get_date_fields_spec()
+    }
+}
+
+/// Tcl 9's state-preserving `catch` for its clock library.
+pub fn safe_catch_spec() -> CommandSpec {
+    library_worker_spec(
+        "tcl::clock::catch",
+        HoverSnippet {
+            summary: "Catch a script without disturbing the interpreter's error state.",
+            synopsis: &["::tcl::clock::catch script ?resultVarName? ?optionVarName?"],
+            snippet: "Internal Tcl 9 clock worker. Behaves as catch, then restores errorInfo, errorCode and the error stack as they were before the script ran.",
+            source: "Tcl 9 generic/tclClock.c: ClockSafeCatchCmd",
+            examples: "::tcl::clock::catch {expr {1/0}} result",
+            return_value: "The completion code of the script.",
+        },
+        Arity::new(1, 3),
+        TclType::Int,
+        SpecSurface::TCL90_PLUS,
+    )
 }
 
 fn library_worker_spec(
@@ -886,15 +920,15 @@ mod tests {
         }
     }
     #[test]
-    fn private_date_worker_is_c8_library_only_shipped_dict_and_null_hook() {
+    fn private_date_worker_is_a_shipped_dict_with_a_null_hook_from_8_5() {
         crate::install_test_surface();
         let registry = tcl_registry::CommandRegistry::build_default();
         for version in TclVersion::ALL {
             let dialect = tcl_native_model::InvocationDialect::for_version(version);
-            let selected = c8_library(version);
+            let selected = version >= TclVersion::V8_5;
             assert_eq!(
                 dialect.clock_get_date_fields_registration().is_some(),
-                selected
+                c8_library(version)
             );
             let spec =
                 registry.get_for_surface("tcl::clock::GetDateFields", dialect.authoring_query());
@@ -918,7 +952,7 @@ mod tests {
     }
 
     #[test]
-    fn private_environment_worker_has_only_the_measured_c8_library_surface_and_null_hook() {
+    fn private_environment_worker_has_the_measured_surface_and_null_hook_from_8_5() {
         crate::install_test_surface();
         let registry = tcl_registry::CommandRegistry::build_default();
         for version in TclVersion::ALL {
@@ -929,7 +963,7 @@ mod tests {
                 dialect.clock_getenv_registration().is_some(),
                 c8_library(version)
             );
-            assert_eq!(compiler.is_some(), c8_library(version));
+            assert_eq!(compiler.is_some(), version >= TclVersion::V8_5);
             if let Some(compiler) = compiler {
                 assert_eq!(compiler.compiler_hook_presence(dialect), Some(false));
             }
