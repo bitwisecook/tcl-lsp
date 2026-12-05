@@ -992,7 +992,7 @@ pub(crate) fn list_index_diagnostics(
 
     // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
     if cmd_name == "lindex" {
-        return lindex_diagnostics(args, arg_tokens, length, numbers);
+        return lindex_diagnostics(args, arg_tokens, numbers, rules);
     }
 
     // lrange / lreplace: a (first, last) pair that resolves to an empty
@@ -1041,39 +1041,85 @@ pub(crate) fn list_index_diagnostics(
     )]
 }
 
-/// The per-index `lindex` arm of W230.
+/// Read a flat path or one Tcl index-list operand. Jim accepts each word
+/// as one index, so a grouped path does not describe a Jim invocation.
+fn list_index_path<'a>(
+    words: &'a [String],
+    tokens: &[Token],
+    rules: tcl_syntax::word_rules::WordValueRules,
+) -> Option<Vec<(std::borrow::Cow<'a, str>, tcl_lexer::Span)>> {
+    use std::borrow::Cow;
+    if words.len() != tokens.len()
+        || words
+            .iter()
+            .zip(tokens)
+            .any(|(word, token)| has_subst(word, token))
+    {
+        return None;
+    }
+    if let ([only], [token]) = (words, tokens)
+        && rules.list == tcl_dialect::ListParse::Strict
+    {
+        return Some(
+            rules
+                .split_list(only)
+                .ok()?
+                .into_iter()
+                .map(|word| (word, token.span))
+                .collect(),
+        );
+    }
+    Some(
+        words
+            .iter()
+            .zip(tokens)
+            .map(|(word, token)| (Cow::Borrowed(word.as_str()), token.span))
+            .collect(),
+    )
+}
+
+/// The nested `lindex` arm of W230. Each component selects the list that
+/// the following component indexes, including the length used for `end`.
 fn lindex_diagnostics(
     args: &[String],
     arg_tokens: &[Token],
-    length: i64,
     numbers: tcl_dialect::NumberSyntax,
+    rules: tcl_syntax::word_rules::WordValueRules,
 ) -> Vec<Diagnostic> {
-    let mut out = Vec::new();
-    for (pos, idx_text) in args.iter().enumerate().skip(1) {
-        let Some(idx_tok) = arg_tokens.get(pos) else {
-            continue;
-        };
-        if has_subst(idx_text, idx_tok) || !is_literal_index(idx_text, numbers) {
-            continue;
-        }
-        let Some(resolved) = resolve_index(idx_text, length, numbers) else {
-            continue;
-        };
-        if (0..length).contains(&resolved) {
-            continue;
-        }
-        out.push(crate::analyser::types::Diagnostic::new(
-            DiagCode::W230,
-            idx_tok.span,
-            format!(
-                "Index '{}' {}; lindex silently returns empty string.",
-                idx_text.trim(),
-                describe_index(resolved, length)
-            ),
-            Severity::Warning,
-        ));
+    let Some(path) = list_index_path(&args[1..], &arg_tokens[1..], rules) else {
+        return Vec::new();
+    };
+    if path
+        .iter()
+        .any(|(index, _)| !is_literal_index(index, numbers))
+    {
+        return Vec::new();
     }
-    out
+    let mut list = std::borrow::Cow::Borrowed(args[0].as_str());
+    for (index, span) in path {
+        let Ok(elements) = rules.split_list(&list) else {
+            break;
+        };
+        let length = i64::try_from(elements.len()).unwrap_or(i64::MAX);
+        let Some(resolved) = resolve_index(&index, length, numbers) else {
+            break;
+        };
+        if let Some(value) = usize::try_from(resolved).ok().and_then(|i| elements.get(i)) {
+            list = std::borrow::Cow::Owned(value.as_ref().to_owned());
+        } else {
+            return vec![Diagnostic::new(
+                DiagCode::W230,
+                span,
+                format!(
+                    "Index '{}' {}; lindex silently returns empty string.",
+                    index.trim(),
+                    describe_index(resolved, length)
+                ),
+                Severity::Warning,
+            )];
+        }
+    }
+    Vec::new()
 }
 
 /// W231: an `lset` with a constant index known to be out of range.
@@ -2373,6 +2419,35 @@ mod tests {
 
     fn idx_codes(src: &str) -> Vec<String> {
         idx_codes_for(src, "tcl8.6")
+    }
+
+    #[test]
+    fn w230_follows_each_nested_list_index() {
+        let calls = [
+            ("puts [lindex {{a b c}} 0 2]\n", false),
+            ("puts [list [lindex {{a} b c} 0 2]]\n", true),
+            ("puts [lindex {{a b c} z} 0 end-2]\n", false),
+            (
+                "proc p {} {\n set xs {{a b c}}\n set idx 2\n puts [lindex $xs 0 $idx]\n}\np\n",
+                false,
+            ),
+            ("puts [lindex {{a b c}} {0 2}]\n", false),
+            ("puts [list [lindex {{a b c}} 2 0]]\n", true),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for (source, warns) in calls {
+                let result = Analyser::new().analyse(source, dialect);
+                assert_eq!(
+                    result
+                        .diagnostics
+                        .iter()
+                        .filter(|d| d.code == DiagCode::W230)
+                        .count(),
+                    usize::from(warns),
+                    "{dialect}: {source}"
+                );
+            }
+        }
     }
 
     #[test]
