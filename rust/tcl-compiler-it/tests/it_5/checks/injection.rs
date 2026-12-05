@@ -769,7 +769,7 @@ mod script_concatenation {
     fn namespace_eval_fp_mangled_body_word_keeps_its_proc_scopes_1051() {
         crate::install_surfaces();
         let src = "namespace eval ::ns1 {\n    proc p1 {} {\n        scan \"1 2\" \"%d %d\" sx sy\n    }\n    proc t2 {greeting} {\n        # probe (``$gre``, ``${gre``, midword)\n    }\n}\nset \"weird}name\" 1\n";
-        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let mut analyser = tcl_diagnostics::analyser::Analyser::new();
         let result = analyser.analyse(src, D);
         let ns = result
             .global_scope
@@ -836,7 +836,7 @@ mod script_concatenation {
     fn eval_offsets_of_the_walked_script_land_on_real_source_bytes_1051() {
         crate::install_surfaces();
         let src = "proc foo {} {}\neval {} foo\n";
-        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let mut analyser = tcl_diagnostics::analyser::Analyser::new();
         let result = analyser.analyse(src, D);
         let expected = u32::try_from(src.rfind("foo").expect("fixture")).unwrap();
         let inv = result

@@ -2,7 +2,7 @@
 # applied. Modules carry the names planned for `diagnostics/validity.rs`, with
 # arity split by whose signature is checked. Nothing but the module list stays
 # in the parent.
-file = "rust/tcl-compiler/src/analyser/diagnostics/tests/validity.rs"
+file = "rust/tcl-diagnostics/src/analyser/diagnostics/tests/validity.rs"
 
 [[module]]
 name = "arity"

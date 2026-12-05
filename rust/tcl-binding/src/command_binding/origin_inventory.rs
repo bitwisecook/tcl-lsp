@@ -31,7 +31,6 @@ use tcl_names::origin::{ExecutedScriptSource, SourceOriginId};
 /// `AuthoredSimulation` retains a selected software naming policy for model source
 /// advice only; it supplies no Native entry, dispatch or trace-absence owner.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[doc(hidden)]
 pub enum OriginalInvocationSourcePurpose {
     Execution,
     Logical,
@@ -1361,7 +1360,6 @@ pub trait ModuleInvocationSource {
     /// an actual invocation receiver. Availability and raw Logical eligibility
     /// cannot select its purpose; Native entries still need a separate token
     /// owner before any trace absence is usable.
-    #[doc(hidden)]
     #[must_use]
     fn original_invocation_source_purpose(
         &self,
@@ -1371,7 +1369,6 @@ pub trait ModuleInvocationSource {
 }
 
 impl ModuleInvocationSource for crate::command_binding::ir::Module {
-    #[doc(hidden)]
     fn original_invocation_source_purpose(
         &self,
         registry: tcl_registry::facts::FactView<'_>,

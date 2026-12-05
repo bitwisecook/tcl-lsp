@@ -22,7 +22,7 @@
 //! Docstring handling spans three behaviours, exposed through a narrow
 //! public API split across the tree:
 //!
-//!   * EXTRACTION — `tcl_compiler::analyser::utils::extract_body_docstring`
+//!   * EXTRACTION — `tcl_diagnostics::analyser::utils::extract_body_docstring`
 //!     pulls the leading `#`-comment block out of a proc *body*, stripping
 //!     decoration lines and stopping at the first blank line / code line.
 //!   * PARSE + RENDER — the `@brief`/`@param`/`@return` parser and its
@@ -54,8 +54,8 @@
 //! `proc name {params} body` binds those params — is what lets the
 //! generate/parse fixtures use a real `proc` as the carrier.
 
-use tcl_compiler::analyser::utils::extract_body_docstring;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::utils::extract_body_docstring;
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_assist::hover::hover;
 use tcl_ide_edit::code_actions::{code_actions, code_actions_in_program};
 use tcl_ide_edit::{ActionKind, CodeAction};

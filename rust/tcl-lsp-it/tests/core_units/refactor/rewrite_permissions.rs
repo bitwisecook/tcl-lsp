@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_edit::refactor::{RefactorEdit, brace_expr, if_to_switch, switch_to_dict};
 use tcl_lexer::LineIndex;
 

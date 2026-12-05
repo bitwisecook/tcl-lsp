@@ -153,7 +153,7 @@ mod tests {
             false
         }));
         owner.set_buffered_ready(true);
-        let result = tcl_compiler::analyser::Analyser::new().try_analyse_owned(
+        let result = tcl_diagnostics::analyser::Analyser::new().try_analyse_owned(
             "set x 1",
             "tcl",
             None,

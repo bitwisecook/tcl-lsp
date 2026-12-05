@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/analyser/diagnostics/validity/original_expression_assistance_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 fn input(braced_var: tcl_dialect::BracedVarStyle) -> tcl_model::input::ResolvedAnalysisInput {
     let selected = tcl_dialect::DialectProfile::find("tcl8.4").expect("authored Tcl 8.4 grammar");
     let mut profile = tcl_dialect::DialectProfile::plain_tcl().clone();

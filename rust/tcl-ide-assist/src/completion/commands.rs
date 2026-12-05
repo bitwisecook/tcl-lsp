@@ -30,7 +30,7 @@ use super::{
 };
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_binding::declarations::ProcDef;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::document_floor::DocumentFloor;
 use tcl_ide_model::positions::byte_offset_at;
 use tcl_ide_names::object_dispatch::object_member_state_at;

@@ -20,8 +20,8 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 use tcl_dialect::model::bigip_execution_context::BigIpExecutionContext;
 use tcl_lexer::{LexerConfig, SourceImage};
 use tcl_model::input::ResolvedAnalysisInput;

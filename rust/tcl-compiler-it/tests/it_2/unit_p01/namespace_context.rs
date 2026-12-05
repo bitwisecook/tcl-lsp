@@ -97,7 +97,7 @@ fn global_seed_is_the_plain_analysis_m9() {
 //     (proc frames never had the fallback)
 
 /// The recorded reference spans of the global-scope variable `name`.
-fn global_var_refs(result: &tcl_compiler::analyser::AnalysisResult, name: &str) -> usize {
+fn global_var_refs(result: &tcl_diagnostics::analyser::AnalysisResult, name: &str) -> usize {
     result
         .global_scope
         .variables

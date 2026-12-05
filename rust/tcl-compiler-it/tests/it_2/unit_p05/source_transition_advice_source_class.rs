@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_binding::registry_invocation::source_structure::source_constructor_call_at;
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 
 #[test]
 fn original_abstract_constructor_defaults_and_exports_keep_selected_native_source_grammar() {
@@ -709,7 +709,7 @@ fn original_factory_attempt_keeps_source_incarnation_without_constructor_visibil
     }
 }
 
-fn class_object_member_names(analysis: &tcl_compiler::analyser::AnalysisResult) -> Vec<Vec<u8>> {
+fn class_object_member_names(analysis: &tcl_diagnostics::analyser::AnalysisResult) -> Vec<Vec<u8>> {
     let mut records = analysis.original_class_declarations();
     let record = records.next().expect("one source class");
     assert!(records.next().is_none());

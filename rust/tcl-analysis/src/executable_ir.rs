@@ -1142,7 +1142,6 @@ fn build_executable_ir_with_metadata_context(
 mod tests;
 
 #[cfg(any(test, feature = "test-support"))]
-#[doc(hidden)]
 #[must_use]
 /// An executable function whose one invocation carries a captured
 /// lifecycle region, for the region and native-lowering tests.

@@ -822,6 +822,7 @@ dependencies = [
  "tcl-model",
  "tcl-names",
  "tcl-native-model",
+ "tcl-native-plan",
  "tcl-registry",
  "tcl-runtime-api",
  "tcl-source",
@@ -884,7 +885,6 @@ dependencies = [
  "tcl-syntax",
  "tcl-values",
  "thiserror",
- "unicode-general-category",
 ]
 
 [[package]]
@@ -2727,6 +2727,7 @@ version = "0.1.0"
 dependencies = [
  "tcl-analysis",
  "tcl-binding",
+ "tcl-bytecode-tables",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
@@ -2914,12 +2915,6 @@ name = "typenum"
 version = "1.20.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
-
-[[package]]
-name = "unicode-general-category"
-version = "1.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b993bddc193ae5bd0d623b49ec06ac3e9312875fdae725a975c51db1cc1677f"
 
 [[package]]
 name = "unicode-ident"

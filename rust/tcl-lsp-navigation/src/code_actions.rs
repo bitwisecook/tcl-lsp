@@ -22,7 +22,7 @@ use ls_types::{
     CodeAction, CodeActionOrCommand, DocumentChanges, OneOf,
     OptionalVersionedTextDocumentIdentifier, TextDocumentEdit, TextEdit, Uri, WorkspaceEdit,
 };
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::DialectProfile;
 use tcl_ide_diagnostics::diagnostic_policy::Report;
 use tcl_ide_edit::code_actions as core_code_actions;

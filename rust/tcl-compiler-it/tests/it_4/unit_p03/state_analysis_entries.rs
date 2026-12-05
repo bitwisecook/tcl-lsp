@@ -19,9 +19,9 @@
 //! Moved from `tcl-compiler/src/analyser/state/tests/analysis_entries.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::*;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::types::*;
 use tcl_lexer::Span;
 
 // Incremental analysis differential oracle
@@ -88,7 +88,7 @@ fn original_incremental_completeness_retains_the_supplied_parser_configuration()
     // naming.source.original-configured-script-completeness
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Incremental source analysis must converge; this grants no entry.
-    let environment = tcl_model::environment_ingress::resolve_environment("tcl9.1");
+    let environment = tcl_registry::model::ingress::resolve_environment("tcl9.1");
     let previous = "puts before";
     let source = "puts \"${a{}\"";
     for braced_var in [
@@ -161,7 +161,7 @@ fn analyse_empty_source_is_empty_result() {
     assert_eq!(r.all_procs.len(), 0);
     assert_eq!(
         r.diagnostics,
-        [] as [tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
 }
 

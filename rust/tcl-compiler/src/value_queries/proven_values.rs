@@ -50,7 +50,9 @@ impl<'a> ProvenReadFacts<'a> {
         }
     }
 
-    pub(crate) fn diagnostic(facts: tcl_analysis::sccp::DiagnosticValueFacts<'a>) -> Self {
+    /// Facts that read a function's diagnostic values.
+    #[must_use]
+    pub fn diagnostic(facts: tcl_analysis::sccp::DiagnosticValueFacts<'a>) -> Self {
         Self {
             values: facts.values(),
             folded_types: None,
@@ -59,7 +61,9 @@ impl<'a> ProvenReadFacts<'a> {
         }
     }
 
-    pub(crate) const fn with_folds(self, registry: FactView<'a>) -> Self {
+    /// The same facts, reading registry constant folds from `registry`.
+    #[must_use]
+    pub const fn with_folds(self, registry: FactView<'a>) -> Self {
         Self {
             folds: Some(registry),
             ..self
@@ -100,7 +104,9 @@ pub fn proven_word_value(
     )
 }
 
-pub(crate) fn proven_word_value_with_facts(
+/// [`proven_word_value`] under the caller's read facts.
+#[must_use]
+pub fn proven_word_value_with_facts(
     fu: &crate::compilation_unit::FunctionUnit,
     statement: StatementId,
     word: usize,
@@ -283,7 +289,9 @@ pub fn proven_return_word_value(
     )
 }
 
-pub(crate) fn proven_return_word_value_with_facts(
+/// [`proven_return_word_value`] under the caller's read facts.
+#[must_use]
+pub fn proven_return_word_value_with_facts(
     fu: &crate::compilation_unit::FunctionUnit,
     block: tcl_binding::command_binding::cfg::BlockId,
     tokens: &CommandTokens,
@@ -332,7 +340,9 @@ pub fn proven_substituted_word_value(
     )
 }
 
-pub(crate) fn proven_substituted_word_value_with_facts(
+/// [`proven_substituted_word_value`] under the caller's read facts.
+#[must_use]
+pub fn proven_substituted_word_value_with_facts(
     fu: &crate::compilation_unit::FunctionUnit,
     host: SubstitutionHost,
     calls: &[tcl_binding::word_subst::LiftedCall],
@@ -411,7 +421,7 @@ fn proven_command_word(
     let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
         registry, input,
     )?;
-    let calls = tcl_binding::word_subst::checked_lifted_calls(host, input.lexer_config().nested())?;
+    let calls = tcl_binding::native::checked_lifted_calls(host, input.lexer_config().nested())?;
     // The word's span stops before its `]`; the call's covers it.
     let mut selected = calls
         .iter()

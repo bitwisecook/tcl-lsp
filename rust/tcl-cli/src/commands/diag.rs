@@ -28,8 +28,8 @@ use std::collections::HashSet;
 use serde::Serialize;
 use tcl_cli_support::diagnostics::{StandaloneDocument, standalone_findings};
 use tcl_cli_support::{InputDocument, OutputTarget, registry_for_dialect, write_text_output};
-use tcl_compiler::analyser::Severity;
 use tcl_compiler::unit_scope::CallSiteEvidence;
+use tcl_diagnostics::analyser::Severity;
 use tcl_ide_diagnostics::diagnostic_policy::{Directives, Policy, PolicyBuilder, Reason, Report};
 use tcl_ide_diagnostics::diagnostic_report::{
     DocumentSource, SourcePass, document_report_with_sources,
@@ -244,7 +244,7 @@ fn cross_file_call_site_evidence(
         // Each file's call sites are read on its *own* command surface: a
         // stub declared there names the callbacks and script bodies this scan
         // must credit, exactly as the catalogue does for a shipped command.
-        let declared = tcl_compiler::analyser::utils::document_declared_surface(
+        let declared = tcl_binding::stubs::document_declared_surface(
             &source,
             file_path.as_deref(),
             dialect.name,

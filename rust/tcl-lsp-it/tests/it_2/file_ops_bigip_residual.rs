@@ -38,7 +38,7 @@
 //! therefore warranted.
 
 use std::path::{Path, PathBuf};
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_edit::file_ops::{FileRenameSourceAction, RenameEdit};
 use tcl_ide_f5::bigip::{document_symbols, is_bigip_conf_name};
 use tcl_ide_symbols::document_symbols::{DocumentSymbol, SymbolKind};

@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/analyser/diagnostics/dataflow/original_body_parser_config_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_model::input::ResolvedAnalysisInput;
 
 /// Whether the unused-parameter finding (W214) is withdrawn for `parameter`,
@@ -48,7 +48,7 @@ fn original_body_reference_suppression_follows_the_references_in_the_body() {
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Unknown literal heads cannot grant a script role to inert argument data.
     let config = tcl_lexer::LexerConfig::for_file_grammar(
-        tcl_model::environment_ingress::resolve_environment("tcl9.1").grammar(),
+        tcl_registry::model::ingress::resolve_environment("tcl9.1").grammar(),
     );
     assert!(body_references_param(
         "puts $parameter",

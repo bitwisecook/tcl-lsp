@@ -1,6 +1,6 @@
 # The facade keeps the module docs, the `source_channel` module and
 # `original_expression_parser_context`, which the expression checks share.
-file = "rust/tcl-compiler/src/analyser/diagnostics/usage.rs"
+file = "rust/tcl-diagnostics/src/analyser/diagnostics/usage.rs"
 
 [[module]]
 name = "unbraced_words"

@@ -27,12 +27,12 @@ use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_compiler::gvn::{
     find_loop_invariants_for_cu, find_partial_redundancies_for_cu, find_redundancies_for_cu,
 };
-use tcl_compiler::optimiser::{find_dead_stores, optimise_unit};
 use tcl_compiler::shimmer::{
     find_byte_array_warnings_for_cu, find_shimmer_warnings_for_cu, find_thunking_warnings_for_cu,
 };
 use tcl_compiler::taint::taint_warning_report_for_cu;
 use tcl_lexer::{LineIndex, Span};
+use tcl_optimiser::{find_dead_stores, optimise_unit};
 
 /// One source-callout annotation, before serialisation.
 struct Ann {

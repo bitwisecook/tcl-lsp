@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/snapshot.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 
 #[test]
 fn restoring_an_empty_snapshot_withdraws_the_previous_temporal_world() {

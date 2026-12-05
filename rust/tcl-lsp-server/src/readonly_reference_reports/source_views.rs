@@ -33,7 +33,7 @@ use crate::LibraryPublicationSource;
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::OriginalSourcePointEntry;
 use tcl_binding::registry_invocation::source_structure::OriginalProjectSourceCurrentCut;
-use tcl_compiler::auto_path_eval::FoldedPathConstants;
+use tcl_diagnostics::auto_path_eval::FoldedPathConstants;
 use tower_lsp_server::ls_types::Uri;
 
 mod call_hierarchy;

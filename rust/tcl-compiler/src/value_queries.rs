@@ -34,7 +34,7 @@ pub use proven_values::{
     StatementId, SubstitutionHost, proven_return_word_value, proven_substituted_word_value,
     proven_word_value, return_command_tokens, substitution_calls,
 };
-pub(crate) use proven_values::{
+pub use proven_values::{
     proven_return_word_value_with_facts, proven_substituted_word_value_with_facts,
     proven_word_value_with_facts,
 };
@@ -43,7 +43,7 @@ pub(crate) use proven_values::{
 /// separately authenticated diagnostic contents. Only executable facts carry
 /// a representation projection.
 #[derive(Clone, Copy)]
-pub(crate) struct ProvenReadFacts<'a> {
+pub struct ProvenReadFacts<'a> {
     values: &'a HashMap<ValueKey, LatticeValue>,
     folded_types: Option<&'a HashMap<ValueKey, FoldedType>>,
     reached: &'a HashSet<tcl_binding::command_binding::cfg::BlockId>,

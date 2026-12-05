@@ -688,7 +688,7 @@ fn a_guard_under_and_narrows_the_read() {
 fn w210_reads_after_lassign_and_dict_with_are_set_2501_2502() {
     crate::install_surfaces();
     let w210 = |source: &str| {
-        tcl_compiler::analyser::Analyser::new()
+        tcl_diagnostics::analyser::Analyser::new()
             .analyse(source, "tcl8.6")
             .diagnostics
             .into_iter()
@@ -715,4 +715,33 @@ fn an_element_store_defines_its_array_for_a_later_element_read() {
     crate::install_surfaces();
     let source = "proc q {} {\n set c(x) 1\n puts $c(x)\n}\nq\n";
     assert_eq!(w210_codes(source), [] as [String; 0], "{source}");
+}
+
+/// `upvar 0` links two names to one variable in the same frame, so a write
+/// or `unset` through either name is seen through the other. tclsh 8.4–9.1
+/// print `1`, `2` and `1` for the silent rows and raise `can't read` for the
+/// rest (#2658).
+#[test]
+fn w210_w213_follow_same_frame_upvar_alias_2658() {
+    crate::install_surfaces();
+    let codes = |src: &str| -> Vec<DiagCode> {
+        lifecycle_findings(src)
+            .into_iter()
+            .map(|(code, _)| code)
+            .collect()
+    };
+    for src in [
+        "proc p {} {\n upvar 0 x y\n set y 1\n puts $x\n}\np\n",
+        "proc p {} {\n upvar 0 x y\n set y 1\n unset x\n set y 2\n puts $x\n}\np\n",
+        "proc p {} {upvar 0 a(k) y; set y 1; puts $a(k)}\np\n",
+    ] {
+        assert_eq!(codes(src), [], "{src}");
+    }
+    for src in [
+        "proc p {} {\n set x 1\n upvar 0 x y\n unset y\n puts $x\n}\np\n",
+        "proc p {} {\n upvar 0 x y\n puts $x\n}\np\n",
+        "proc p {} {upvar 0 a(k) y; set y 1; puts $a(j)}\np\n",
+    ] {
+        assert_eq!(codes(src), [DiagCode::W210], "{src}");
+    }
 }

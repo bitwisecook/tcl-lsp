@@ -72,7 +72,7 @@
 //! ```
 
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::NumberSyntax;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_names::call_resolution;

@@ -74,7 +74,6 @@ impl SignatureSourceNameKey {
     /// Capture readonly Unicode source units under the actual Document grammar.
     /// The authored naming abstraction is independent of that grammar and does
     /// not supply a Native string, literal pool, cell or execution capability.
-    #[doc(hidden)]
     #[must_use]
     pub fn from_original_logical_source_word(
         original: &NativeWord,

@@ -20,7 +20,7 @@
 
 use std::ops::Range;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::LspRange;
 use tcl_lexer::{LineIndex, Span};
 

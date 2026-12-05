@@ -25,8 +25,8 @@
 //! codes W211/W220 where they overlap with the optimiser surface).
 
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
-use tcl_compiler::optimiser::manager::{apply_optimisations, optimise_with_dialect};
+use tcl_diagnostics::compiler_checks::run_all_checks;
+use tcl_optimiser::manager::{apply_optimisations, optimise_with_dialect};
 use tcl_registry::model::ingress::static_context_for;
 
 use super::D;

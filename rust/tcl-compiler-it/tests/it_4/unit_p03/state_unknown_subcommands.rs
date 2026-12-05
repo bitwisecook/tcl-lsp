@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/analyser/state/tests/unknown_subcommands.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 
 // -- W001 unknown-subcommand emitter
 
@@ -42,7 +42,7 @@ fn analyse_emits_w001_for_unknown_string_subcommand() {
     );
     assert!(matches!(
         w001[0].severity,
-        tcl_compiler::analyser::Severity::Warning
+        tcl_diagnostics::analyser::Severity::Warning
     ));
 }
 

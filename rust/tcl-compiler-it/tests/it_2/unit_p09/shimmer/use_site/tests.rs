@@ -513,10 +513,19 @@ fn an_unknown_abstract_input_does_not_close_the_result_store() {
     crate::install_surfaces();
     // Entered by an embedding host that registers its own native commands:
     // its object types may carry conversion hooks that run anything.
-    let result = tcl_compiler::analyser::Analyser::analyse_in_extensible_host_for_test(
-        "proc f {lst} {set x [llength $lst]; lindex $x 0}",
-        "tcl9.1",
+    let source = "proc f {lst} {set x [llength $lst]; lindex $x 0}";
+    let input = tcl_diagnostics::analyser::Analyser::new()
+        .analyse(source, "tcl9.1")
+        .resolved_input
+        .expect("a supplied document resolves its input");
+    let entry = tcl_binding::command_binding::SourceAnalysisEntry::extensible_host_for_test(
+        input.borrowed_context_registry().commands().facts(),
+        &input,
     );
+    let result = tcl_diagnostics::analyser::Analyser::new()
+        .with_resolved_input(input.clone())
+        .with_source_analysis_entry(std::sync::Arc::new(entry))
+        .analyse(source, "tcl9.1");
     let shimmers: Vec<_> = result
         .diagnostics
         .iter()

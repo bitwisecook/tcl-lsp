@@ -249,15 +249,15 @@ impl CodegenCtx<'_> {
             let Some(words) = self.original_constant_command_words(value) else {
                 return false;
             };
-            if let Ok(tcl_lowering::native_byte_compilation::NativeByteCommandPlan::Registered(
-                selected,
-            )) = tcl_lowering::native_byte_compilation::native_byte_command_plan(
-                &words,
-                entry,
-                self.registry,
-                self.native_compilation,
-            ) && selected.spec.grammar
-                == tcl_registry::native_compilation::NativeCompilationGrammar::ArgumentList
+            if let Ok(tcl_lowering::native::NativeByteCommandPlan::Registered(selected)) =
+                tcl_lowering::native::native_byte_command_plan(
+                    &words,
+                    entry,
+                    self.registry,
+                    self.native_compilation,
+                )
+                && selected.spec.grammar
+                    == tcl_registry::native_compilation::NativeCompilationGrammar::ArgumentList
             {
                 let start = self.instructions.len();
                 self.emit_native_words(&words);
@@ -278,7 +278,7 @@ impl CodegenCtx<'_> {
                     namespace_context: self
                         .invocation_tokens
                         .as_deref()
-                        .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
+                        .and_then(tcl_binding::native::compiled_namespace_context),
                     version: self
                         .dialect
                         .and_then(tcl_dialect::DialectProfile::const_fold_version),
@@ -294,7 +294,7 @@ impl CodegenCtx<'_> {
                 // script; any other literal leaves such a result to its
                 // command.
                 fold.inline_codegen_hook == Some(tcl_registry::hooks::InlineCodegenHookId::List)
-                    || !tcl_lowering::const_subst::folded_literal_reads_apart(
+                    || !tcl_lowering::native::folded_literal_reads_apart(
                         &fold.value.bytes,
                         self.vm_release(),
                     )

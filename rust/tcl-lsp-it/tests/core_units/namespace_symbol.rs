@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 mod namespace_queries {
-    use tcl_compiler::analyser::AnalysisResult;
+    use tcl_diagnostics::analyser::AnalysisResult;
     use tcl_ide_names::namespace_symbol::{
         NamespaceFacts, namespace_all_spans, namespace_cell_at_offset, namespace_declaration_spans,
         namespace_facts, namespace_hover_markdown, namespace_hover_text,
@@ -26,7 +26,7 @@ mod namespace_queries {
     };
     use tcl_lexer::Span;
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     fn analyse(source: &str) -> AnalysisResult {
         let mut a = Analyser::new();
@@ -457,7 +457,7 @@ mod namespace_queries {
         let source =
             "namespace eval a: {namespace eval b {}}; namespace eval a {namespace eval :b {}}";
         for engine in ["tcl8.6", "tcl9.0", "tcl9.1"] {
-            let mut analyser = tcl_compiler::analyser::Analyser::new();
+            let mut analyser = tcl_diagnostics::analyser::Analyser::new();
             let analysis = analyser.analyse(source, engine);
             assert!(
                 retained_namespace_for_report(&analysis, "::a:::b").is_none(),
@@ -855,7 +855,7 @@ mod namespace_queries {
 
 mod original_namespace_queries {
     use std::ops::ControlFlow;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_names::namespace_symbol::{
         original_namespace_at_offset, original_namespace_declaration_spans,
         original_namespace_facts, original_namespace_hover_text, original_namespace_spans,

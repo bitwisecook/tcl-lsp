@@ -64,8 +64,8 @@ No appliance execution answers this Jim class-package chronology question. Stock
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/analyser/original_definer.rs](../../../../rust/tcl-compiler/src/analyser/original_definer.rs), `analyser::original_definer::tests::original_jim_members_accumulate_in_canonical_source_metadata_without_reporting_maps` (linked): Motivated by the separately retained public Jim chronology, this Rust source control checks conditional canonical member accumulation/source horizons and report-map independence; it does not execute a provider or establish successful allocation/activation.
-- [rust/tcl-compiler/src/analyser/original_definer.rs](../../../../rust/tcl-compiler/src/analyser/original_definer.rs), `analyser::original_definer::tests::original_jim_two_word_members_keep_earlier_and_later_procedure_producers` (linked): This Rust source control retains exact earlier/later canonical procedure producers independently of the actual public Jim BEFORE AFTER row; it is a coverage binding, not a native process or pass claim.
+- [rust/tcl-diagnostics/src/analyser/original_definer.rs](../../../../rust/tcl-diagnostics/src/analyser/original_definer.rs), `analyser::original_definer::tests::original_jim_members_accumulate_in_canonical_source_metadata_without_reporting_maps` (linked): Motivated by the separately retained public Jim chronology, this Rust source control checks conditional canonical member accumulation/source horizons and report-map independence; it does not execute a provider or establish successful allocation/activation.
+- [rust/tcl-diagnostics/src/analyser/original_definer.rs](../../../../rust/tcl-diagnostics/src/analyser/original_definer.rs), `analyser::original_definer::tests::original_jim_two_word_members_keep_earlier_and_later_procedure_producers` (linked): This Rust source control retains exact earlier/later canonical procedure producers independently of the actual public Jim BEFORE AFTER row; it is a coverage binding, not a native process or pass claim.
 
 ## Evidence
 

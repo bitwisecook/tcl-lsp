@@ -57,7 +57,7 @@ fn original_request_context_keeps_retained_unit_profile_and_current_source() {
             input.context_registry(),
             config,
         );
-        let changed = tcl_compiler::analyser::Analyser::new()
+        let changed = tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(changed_input)
             .analyse(source, analyser.name);
         assert!(

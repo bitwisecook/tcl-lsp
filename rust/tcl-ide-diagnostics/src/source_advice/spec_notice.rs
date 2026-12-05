@@ -20,7 +20,7 @@
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex, OnceLock};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, SourceImage};
 use tcl_registry::RegistrySemanticKey;
 use tcl_registry::facts::FactView;

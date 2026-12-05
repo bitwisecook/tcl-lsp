@@ -25,7 +25,7 @@ use tcl_binding::command_binding::SourceCommandBindings;
 use std::sync::Arc;
 // p05-parent-use
 // p05-parent-use
-use tcl_binding::command_binding::*;
+use tcl_binding::native::RetainedSourceBodyInventory;
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_names::origin::ExecutedScriptSource;
 use tcl_names::origin::SourceOriginId;

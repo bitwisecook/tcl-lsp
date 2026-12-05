@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_model::input::ResolvedAnalysisInput;
 
-fn analyse(source: &str) -> tcl_compiler::analyser::AnalysisResult {
+fn analyse(source: &str) -> tcl_diagnostics::analyser::AnalysisResult {
     use tcl_dialect::{
         DialectProfile,
         model::{DialectPoint, Release},

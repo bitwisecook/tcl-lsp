@@ -22,7 +22,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 use tcl_model::input::ResolvedAnalysisInput;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_declaration::OriginalDeclarationRole;
 use tcl_ide_names::declarations as original_declaration;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;

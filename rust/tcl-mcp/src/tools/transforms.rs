@@ -21,7 +21,7 @@
 use super::{PolicyInputs, ToolResult, arg_str, registry, resolve_dialect, tool_error};
 use serde_json::{Value, json};
 use tcl_cli_support::optimise::optimise_under_policy;
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_lexer::{LexerConfig, LineIndex};
 
 pub(super) fn format_source(args: &Value) -> Value {
@@ -76,7 +76,7 @@ pub(super) fn optimize_with(args: &Value, inputs: &PolicyInputs) -> Value {
 }
 
 fn optimize_under(args: &Value, inputs: &PolicyInputs) -> ToolResult {
-    use tcl_compiler::optimiser::profiles::OptimisationProfile;
+    use tcl_optimiser::profiles::OptimisationProfile;
 
     let raw = arg_str(args, "source");
     let dialect = resolve_dialect(args, raw);

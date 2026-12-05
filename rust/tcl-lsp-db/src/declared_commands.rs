@@ -28,7 +28,7 @@ use tcl_registry::model::DeclaredSurface;
 /// The document's own command declarations — its inline `# tcl-lsp: stub`
 /// block and the nearest `<dialect>.tcl.stubs` sidecar, ingested through the
 /// analyser's one stub-ingestion path
-/// ([`tcl_compiler::analyser::utils::document_declared_surface`]).
+/// ([`tcl_binding::stubs::document_declared_surface`]).
 ///
 /// Every unit built for this file declares the same thing, so a stubbed
 /// command's `body` / `var` argument roles reach lowering and the
@@ -38,7 +38,7 @@ use tcl_registry::model::DeclaredSurface;
 #[salsa::tracked(returns(clone))]
 fn own_declared_command_surface(db: &dyn TclDb, file: SourceFile) -> Arc<DeclaredSurface> {
     let _sidecar_stubs_epoch = file.sidecar_stubs_epoch(db);
-    Arc::new(tcl_compiler::analyser::utils::document_declared_surface(
+    Arc::new(tcl_binding::stubs::document_declared_surface(
         file.text(db),
         file.path(db).as_deref(),
         file.dialect(db),
@@ -80,7 +80,7 @@ pub fn world_preserving_procedure_declarations(
             tcl_syntax::naming::root_unrooted_key(name)
         }
     };
-    let inferred = tcl_compiler::analyser::utils::workspace_procedure_declarations(
+    let inferred = tcl_binding::stubs::workspace_procedure_declarations(
         &world_preserving_procedure_stubs(db, file).join("\n"),
     );
     let own = own_declared_command_surface(db, file);

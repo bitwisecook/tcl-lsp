@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::signature_scan::original_name::*;
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 use tcl_lexer::SourceImage;
 
 #[test]

@@ -23,7 +23,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ls_types::{Diagnostic, Uri};
-use tcl_compiler::analyser::NonAsciiMode;
+use tcl_diagnostics::analyser::NonAsciiMode;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_lsp_diagnostics::package_refinement::SourceInheritance;
 use tcl_lsp_diagnostics::scheduling::DiagnosticSlot;

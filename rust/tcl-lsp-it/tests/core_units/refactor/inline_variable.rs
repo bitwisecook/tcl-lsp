@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_edit::refactor::inline_variable;
 use tcl_lexer::LineIndex;
 
@@ -121,4 +121,58 @@ fn no_inline_multiple_uses() {
 fn no_inline_read_form() {
     crate::install_surfaces();
     assert!(run("set x", 0).is_none());
+}
+
+fn run_in(source: &str, dialect: &str) -> Option<String> {
+    let registry = tcl_registry::model::resolve_environment(dialect)
+        .default_context_registry()
+        .commands()
+        .clone();
+    let analysis = Analyser::new().analyse(source, dialect);
+    let cursor = u32::try_from(source.find("set v").unwrap()).unwrap();
+    inline_variable(
+        source,
+        cursor,
+        &analysis,
+        registry.facts(),
+        &LineIndex::new(source),
+    )
+    .filter(|action| !action.edits.is_empty())
+    .map(|action| action.try_apply(source).unwrap())
+}
+
+/// The value would end the command (`;`) or the quoted word (`"`): the
+/// originals print `prea;bpost` and `prea"bpost` on tclsh 8.4–9.1, the
+/// spliced forms raise. A plain value still inlines (#2633).
+#[test]
+fn inline_refuses_a_value_that_changes_the_receiving_word_2633() {
+    crate::install_surfaces();
+    for dialect in ["tcl", "tcl8.4", "tcl8.6", "tcl9.0", "jim"] {
+        for source in [
+            "proc p {} {\n set v {a;b}\n puts pre${v}post\n}\np\n",
+            "proc p {} {\n set v {a\"b}\n puts \"pre${v}post\"\n}\np\n",
+        ] {
+            assert_eq!(run_in(source, dialect), None, "{dialect}: {source}");
+        }
+    }
+    assert_eq!(
+        run_in("set v ab\nputs pre${v}post\n", "tcl").as_deref(),
+        Some("puts preabpost\n")
+    );
+}
+
+/// Inlining past `set x B` would read the later `x`: the original prints
+/// `a` on tclsh 8.4–9.1, the moved form `b`. With no write between, the
+/// substitution moves (#2634).
+#[test]
+fn inline_refuses_to_move_a_substitution_past_a_write_2634() {
+    crate::install_surfaces();
+    let source = "proc p {} {\n set x A\n set v [string tolower $x]\n set x B\n puts $v\n}\np\n";
+    for dialect in ["tcl", "tcl8.4", "tcl8.6", "tcl9.0", "jim"] {
+        assert_eq!(run_in(source, dialect), None, "{dialect}");
+    }
+    assert_eq!(
+        run_in("set x A\nset v [string tolower $x]\nputs $v\n", "tcl").as_deref(),
+        Some("set x A\nputs [string tolower $x]\n")
+    );
 }

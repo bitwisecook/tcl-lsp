@@ -81,8 +81,8 @@ use common::command_tokens;
 use tcl_codegen::codegen::{CodegenCtx, Op};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::optimiser::manager::optimise_raw_for_profile;
-use tcl_compiler::optimiser::{Optimisation, PassContext, PassId, run_passes};
+use tcl_optimiser::manager::optimise_raw_for_profile;
+use tcl_optimiser::{Optimisation, PassContext, PassId, run_passes};
 use tcl_registry::CommandRegistry;
 
 // Shared helpers.

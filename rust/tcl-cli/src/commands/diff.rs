@@ -41,8 +41,8 @@ use tcl_cli_support::{
     OutputTarget, combine_sources, combined_effective_dialect, difflib, ensure_ascii,
     read_input_documents, registry_for_dialect, write_text_output,
 };
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_lexer::{LexerConfig, LineIndex};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
@@ -175,11 +175,8 @@ impl<'a> DiffDocument<'a> {
         let explorer = build_unit.then(|| {
             let registry = input.borrowed_context_registry().commands();
             let profile = input.unit_profile();
-            let declared = tcl_compiler::analyser::utils::document_declared_surface(
-                source,
-                None,
-                profile.name,
-            );
+            let declared =
+                tcl_binding::stubs::document_declared_surface(source, None, profile.name);
             let unit = CompilationUnit::build_with_analysis_input(
                 source,
                 UnitBuildOptions {

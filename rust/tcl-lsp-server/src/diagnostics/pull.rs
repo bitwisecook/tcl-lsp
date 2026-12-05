@@ -21,8 +21,8 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_lsp_diagnostics::command_refinement::{
     cross_file_arity_diagnostics, refine_workspace_index_w123, refine_workspace_w123,
 };
@@ -48,7 +48,7 @@ impl Backend {
         source: &str,
         analysis: &Arc<AnalysisResult>,
         disabled: &HashSet<String>,
-    ) -> Option<Vec<tcl_compiler::analyser::Diagnostic>> {
+    ) -> Option<Vec<tcl_diagnostics::analyser::Diagnostic>> {
         // naming.database.original-project-callback-projection
         // docs/design/analysis/name-resolution-proofs/database-original-project-callback-projection.md
         if !cross_file_on {
@@ -89,10 +89,10 @@ impl Backend {
     async fn refine_pull_analyser_diagnostics(
         &self,
         uri: &Uri,
-        analyser_diags: Vec<tcl_compiler::analyser::Diagnostic>,
+        analyser_diags: Vec<tcl_diagnostics::analyser::Diagnostic>,
         analysis: &AnalysisResult,
         inputs: &PullRefinementInputs<'_>,
-    ) -> Vec<tcl_compiler::analyser::Diagnostic> {
+    ) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
         let inheritance = if analyser_diags
             .iter()
             .any(|d| d.code == DiagCode::W120 || d.code == DiagCode::W123)
@@ -186,7 +186,7 @@ impl Backend {
         analysis: &Arc<AnalysisResult>,
         dialect: &'static tcl_dialect::DialectProfile,
         disabled: &HashSet<String>,
-    ) -> Vec<tcl_compiler::analyser::Diagnostic> {
+    ) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
         // Opt-in project callback arity: direct cross-file calls are settled
         // below against the workspace index for either toggle state. This pass
         // remains for callback metadata, which has no direct-call site to

@@ -35,10 +35,11 @@ mod completion;
 mod eager;
 mod transfer;
 
-pub(crate) use completion::CompletionWalk;
+pub use completion::CompletionWalk;
 pub(crate) use eager::DefinitionReach;
+pub(crate) use transfer::ModuleInputs;
+pub use transfer::ModuleProcedures;
 pub use transfer::TransferSummaries;
-pub(crate) use transfer::{ModuleInputs, ModuleProcedures};
 
 mod body_scan;
 mod call_by_name;
@@ -53,7 +54,7 @@ mod return_summaries;
 mod substitution_calls;
 mod summary_fixpoints;
 
-pub(crate) use call_by_name::collect_positioned_call_by_name_reads;
+pub use call_by_name::collect_positioned_call_by_name_reads;
 pub use call_by_name::{
     build_proc_index_from_summaries, collect_call_by_name_reads,
     collect_executable_opaque_callee_name_args, collect_opaque_callee_name_args,
@@ -63,7 +64,7 @@ pub use call_targets::command_prefix_head;
 #[cfg(test)]
 use call_targets::{namespace_parts_from_proc, resolve_call_target, resolve_internal_call};
 use exit_values::seedless_returns;
-pub(crate) use exit_values::{ExitBody, ExitReading, exit_value};
+pub use exit_values::{ExitBody, ExitReading, exit_value};
 use instance_taint::tainted_global_writes_from_cfg;
 pub(crate) use instance_taint::{
     enrich_instance_taint_cfg, global_instance_class_source, global_instance_classes,
@@ -873,7 +874,6 @@ impl<'a> ScanCtx<'a> {
 
 #[cfg(any(test, feature = "test-support"))]
 #[path = "test_body_identity.rs"]
-#[doc(hidden)]
 pub mod test_body_identity;
 
 #[cfg(test)]

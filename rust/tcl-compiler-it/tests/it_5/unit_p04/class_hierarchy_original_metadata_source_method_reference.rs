@@ -21,11 +21,11 @@
 
 mod tests {
 
-    use tcl_compiler::analyser::class_hierarchy::original_metadata::*;
+    use tcl_diagnostics::analyser::class_hierarchy::original_metadata::*;
 
     use tcl_lexer::Span;
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn readonly_self_selectors_follow_nested_potential_evaluation_bodies() {
@@ -215,9 +215,9 @@ mod original_source_correspondence_tests {}
 mod original_head_correspondence_tests {}
 
 mod original_head_applicability_tests {
-    use tcl_compiler::analyser::class_hierarchy::original_metadata::*;
+    use tcl_diagnostics::analyser::class_hierarchy::original_metadata::*;
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn readonly_self_reference_requires_the_selected_descriptor_for_original_head() {

@@ -2,7 +2,7 @@
 # `SourceInterpreterVisibilitySnapshot` with its slots, hide, expose and
 # observe, the reporting domain, the obligations and the conditional subject a
 # diagnostic carries.
-file = "rust/tcl-compiler/src/analyser/interp_visibility.rs"
+file = "rust/tcl-diagnostics/src/analyser/interp_visibility.rs"
 
 [[module]]
 name = "child_visibility"

@@ -21,7 +21,7 @@ use tcl_binding::registry_invocation::{
     original_authored_quiet_store_for_source_coverage,
     original_authored_result_completion_for_source_coverage,
 };
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_edit::original_command_rename::{
     OriginalCommandRenameRefusal, original_command_rename_edits,
 };

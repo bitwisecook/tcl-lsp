@@ -19,7 +19,7 @@
 //! Rewrites of a selected expression: De Morgan and comparison inversion.
 
 use crate::{ActionKind, CodeAction};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::{LspRange, TextEdit, byte_offset_at};
 use tcl_ide_model::{expr_context, original_invocation};
 use tcl_lexer::LineIndex;

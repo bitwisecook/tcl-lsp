@@ -23,7 +23,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use ls_types::Uri;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lsp_documents::fresh_analysis::{FreshAnalysisDriver, FreshAnalysisSeed};
 use tcl_lsp_documents::path_admission::{DocumentPathUnavailable, source_read_is_absent};
 use tcl_lsp_documents::provider_source::ClosedProviderDialect;

@@ -140,7 +140,6 @@ impl SourceMathInvocation {
         }
     }
 
-    #[doc(hidden)]
     #[must_use]
     pub fn fixed_prerequisite(
         &self,

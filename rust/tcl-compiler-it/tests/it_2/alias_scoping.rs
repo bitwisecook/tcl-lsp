@@ -83,9 +83,9 @@ use tcl_binding::command_binding::cfg::Function;
 use tcl_binding::var_scoping::{
     global_declaration_indices, upvar_local_declaration_indices, variable_declaration_indices,
 };
-use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_lowering::cfg_builder::build_cfg;
 use tcl_lowering::lowering::lower_to_ir;
 use tcl_lowering::memory_ssa::{MemorySsaFunction, build_memory_ssa};

@@ -20,9 +20,9 @@
 
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 
 fn fixture() -> serde_json::Value {
     serde_json::from_str(include_str!(

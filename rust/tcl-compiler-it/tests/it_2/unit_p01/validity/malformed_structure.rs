@@ -25,7 +25,7 @@ fn e007_needs_the_actual_store_and_the_same_initialised_constant() {
     crate::install_surfaces();
     let source = "const fixed 3\nset fixed\nset fixed 4\n";
     for profile in ["tcl9.0", "tcl9.1"] {
-        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let mut analyser = tcl_diagnostics::analyser::Analyser::new();
         let result = analyser.analyse(source, profile);
         let matches = result
             .diagnostics
@@ -85,7 +85,7 @@ const CONSTANT_AFTER_STDOUT: &str = include_str!(concat!(
 fn stock_process_stdout_preserves_original_variable_diagnostics() {
     crate::install_surfaces();
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let mut analyser = tcl_diagnostics::analyser::Analyser::new();
         let result = analyser.analyse(GLOBAL_AFTER_STDOUT, profile);
         let reads = result
             .diagnostics
@@ -137,7 +137,7 @@ fn stock_process_stdout_is_not_reissued_for_supplied_unknown_history() {
         ..fresh
     };
     for entry in [inherited, unknown] {
-        let mut analyser = tcl_compiler::analyser::Analyser::new()
+        let mut analyser = tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(input.clone())
             .with_source_analysis_entry(std::sync::Arc::from(entry));
         let result = analyser.analyse(CONSTANT_AFTER_STDOUT, dialect);
@@ -203,7 +203,7 @@ fn e006_requires_unanimous_actual_formal_grammar_after_alias_mapping() {
 #[test]
 fn e006_offers_only_the_structurally_unambiguous_parameter_repair() {
     crate::install_surfaces();
-    let mut analyser = tcl_compiler::analyser::Analyser::new();
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new();
     let result = analyser.analyse("proc invalid {{a b c}} {}\n", "tcl9.0");
     let diagnostic = result
         .diagnostics

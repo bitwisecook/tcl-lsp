@@ -68,7 +68,7 @@
 //!     -> ERR: invalid command name "greet".  The runnable form is `my greet`
 //!     -> hihi.  See `bug_*` tests below.
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_nav::references::{HighlightKind, document_highlights, references};
 

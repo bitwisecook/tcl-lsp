@@ -88,7 +88,7 @@
 // always fits u32, so the pedantic truncation the lint warns of can't occur.
 #![allow(clippy::cast_possible_truncation)]
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_nav::declaration::declaration;
 use tcl_ide_nav::definition::definition;

@@ -63,7 +63,6 @@ pub(crate) fn native_formal_parameter_bytes_valid(
 /// The immutable original parameter-list producer. Display metadata never
 /// supplies its storage keys, list extents, defaults, or argument topology.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[doc(hidden)]
 pub struct OriginalFormalTopology {
     producer: SignatureSourceNameKey,
     parameters: Vec<ByteFormalParameter>,

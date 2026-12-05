@@ -28,7 +28,7 @@ fn original_alias_source_schema_keeps_counted_controls_and_written_operands() {
     // docs/design/analysis/name-resolution-proofs/original-variable-alias-source-schema.md
     let source =
         "set shared 1\nproc first {argument} {global shared; upvar #0 shared link; puts $link}\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let image = tcl_lexer::SourceImage::document(source);
     let config = analysis.body_lexer_config.unwrap();
     let advice = analysis
@@ -59,7 +59,7 @@ fn original_alias_source_schema_keeps_counted_controls_and_written_operands() {
         "proc first {level} {upvar $level shared link}",
         "proc first {names} {global {*}$names}",
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         assert!(
             analysis
                 .original_variable_alias_advice_in_source(

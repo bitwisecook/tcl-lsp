@@ -41,7 +41,7 @@
 //! production Logical CALL identity or cast to Native source authority.
 
 use tcl_binding::declarations::{ClassDef, MethodDef, ProcDef};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::executable_regions;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::original_invocation;
@@ -266,7 +266,7 @@ fn span_contains_offset(span: tcl_lexer::Span, offset: u32) -> bool {
 /// method's / constructor's / destructor's body runs with `self` bound to
 /// the instance (`methods`) — the two tables are never merged (confirmed
 /// against tclsh 9.0.4, see
-/// [`tcl_compiler::analyser::diagnostics::var_command`]'s dispatch-scope
+/// [`tcl_diagnostics::analyser::diagnostics::var_command`]'s dispatch-scope
 /// note). Preferring whichever table the surrounding body belongs to
 /// resolves a name shared by both kinds (rare, but real) to the one
 /// actually reachable from the cursor's own scope.

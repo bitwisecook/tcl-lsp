@@ -21,9 +21,9 @@
 
 use std::collections::HashMap;
 use std::collections::HashSet;
-use tcl_compiler::analyser::param_traits::TraitScanEnv;
-use tcl_compiler::analyser::param_traits::infer_param_traits;
-use tcl_compiler::analyser::param_traits::infer_param_traits_deep;
+use tcl_diagnostics::analyser::param_traits::TraitScanEnv;
+use tcl_diagnostics::analyser::param_traits::infer_param_traits;
+use tcl_diagnostics::analyser::param_traits::infer_param_traits_deep;
 use tcl_lexer::LexerConfig;
 use tcl_model::procedure::*;
 use tcl_registry::CommandRegistry;

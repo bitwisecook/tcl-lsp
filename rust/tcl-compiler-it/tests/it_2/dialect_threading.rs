@@ -35,9 +35,9 @@
 //! pre-existing plain-Tcl constant condition still fires (FN guard).
 
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::expr_ast::{BinOp, ExprNode};
+use tcl_diagnostics::analyser::Analyser;
 use tcl_lowering::lowering::{lower_to_ir_with_config, lower_to_ir_with_dialect};
 use tcl_registry::model::ingress::static_context_for;
 

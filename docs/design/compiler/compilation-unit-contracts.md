@@ -65,7 +65,7 @@ handlers. Actual missing targets and opaque mutations remain barriers.
   `build_interprocedural_analysis`
 - `rust/tcl-lsp-db/src/lib.rs` — `compilation_unit`, `function_lattice`,
   `FnLatticeKey`, `CfgContext`
-- `rust/tcl-compiler/src/analyser/` — CU-assisted semantic diagnostics
+- `rust/tcl-diagnostics/src/analyser/` — CU-assisted semantic diagnostics
 
 ## Failure modes
 

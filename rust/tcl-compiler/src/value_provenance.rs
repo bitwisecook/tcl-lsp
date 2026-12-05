@@ -164,7 +164,7 @@ fn pre_invocation_operand_version(
             )
         } else {
             // Only the shared point issuer's explicit Standalone mode reaches here.
-            tcl_binding::word_subst::checked_lifted_calls(tokens, config)
+            tcl_binding::native::checked_lifted_calls(tokens, config)
         };
     let Some(calls) = calls else {
         return version;
@@ -239,7 +239,7 @@ fn fold_literal_list_call(
                 tokens, config, registry, actual,
             )?
         } else {
-            tcl_binding::word_subst::checked_lifted_calls(tokens, config)?
+            tcl_binding::native::checked_lifted_calls(tokens, config)?
         };
     let word = tokens.words().get(2)?;
     let mut nested = tcl_binding::word_subst::whole_word_command_tokens(word, config)?;

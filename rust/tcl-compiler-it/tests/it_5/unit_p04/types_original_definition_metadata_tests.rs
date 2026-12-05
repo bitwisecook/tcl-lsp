@@ -23,7 +23,7 @@
 fn positioned_procedure_reference_navigates_without_reported_maps() {
     crate::install_surfaces();
     let source = "proc p {} {return BODY}\np";
-    let mut result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl9.0");
+    let mut result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl9.0");
     let definition = result
         .command_invocations
         .iter()

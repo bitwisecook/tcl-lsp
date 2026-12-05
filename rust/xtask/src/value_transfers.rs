@@ -83,14 +83,14 @@ const LEDGER_PATH: &str = "docs/design/compiler/value-transfers-migration.md";
 /// or gone. A review that rewrites a file adds it here, and a file never
 /// leaves the list.
 const CLEAN_FILES: &[&str] = &[
-    "rust/tcl-compiler/src/analyser/bounds_checks.rs",
-    "rust/tcl-compiler/src/analyser/commands.rs",
-    "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
-    "rust/tcl-compiler/src/analyser/diagnostics/helpers.rs",
-    "rust/tcl-compiler/src/analyser/diagnostics/usage.rs",
-    "rust/tcl-compiler/src/analyser/diagnostics/var_command.rs",
-    "rust/tcl-compiler/src/analyser/param_traits.rs",
-    "rust/tcl-compiler/src/auto_path_eval.rs",
+    "rust/tcl-diagnostics/src/analyser/bounds_checks.rs",
+    "rust/tcl-diagnostics/src/analyser/commands.rs",
+    "rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs",
+    "rust/tcl-diagnostics/src/analyser/diagnostics/helpers.rs",
+    "rust/tcl-diagnostics/src/analyser/diagnostics/usage.rs",
+    "rust/tcl-diagnostics/src/analyser/diagnostics/var_command.rs",
+    "rust/tcl-diagnostics/src/analyser/param_traits.rs",
+    "rust/tcl-diagnostics/src/auto_path_eval.rs",
     "rust/tcl-lowering/src/cfg_builder/mod.rs",
     "rust/tcl-binding/src/command_binding.rs",
     "rust/tcl-compiler/src/compilation_unit.rs",
@@ -100,8 +100,8 @@ const CLEAN_FILES: &[&str] = &[
     "rust/tcl-analysis/src/intervals.rs",
     "rust/tcl-binding/src/ir_helpers.rs",
     "rust/tcl-compiler/src/lib.rs",
-    "rust/tcl-compiler/src/optimiser/chain_fold.rs",
-    "rust/tcl-compiler/src/optimiser/propagation.rs",
+    "rust/tcl-optimiser/src/chain_fold.rs",
+    "rust/tcl-optimiser/src/propagation.rs",
     "rust/tcl-analysis/src/sccp.rs",
     "rust/tcl-compiler/src/shimmer/commit.rs",
     "rust/tcl-compiler/src/shimmer/mod.rs",
@@ -123,7 +123,10 @@ const CLEAN_FILES: &[&str] = &[
 /// new file is reviewed there. A listed file answers for its child modules
 /// too (`listed_module_owner`), so splitting it into modules moves no pin.
 const RATCHET: &[(&str, usize)] = &[
-    ("rust/tcl-compiler/src/analyser/irules_event_checks.rs", 2),
+    (
+        "rust/tcl-diagnostics/src/analyser/irules_event_checks.rs",
+        2,
+    ),
     ("rust/tcl-codegen/src/codegen/cmd_subst.rs", 3),
     ("rust/tcl-codegen/src/codegen/emitter/bytecoded.rs", 4),
     ("rust/tcl-compiler/src/inline_uplevel.rs", 1),

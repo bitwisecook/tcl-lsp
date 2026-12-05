@@ -20,9 +20,9 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::{CheckPayload, Diagnostic, run_all_checks};
 use tcl_compiler::irules_checks::IrulesCheckPayload;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::compiler_checks::{CheckPayload, Diagnostic, run_all_checks};
 
 /// End-to-end sources. The payload contract is release-invariant: Tcl
 /// codes run under Tcl 9.0.4 and iRules codes under the F5 iRules dialect.

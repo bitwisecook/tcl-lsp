@@ -227,7 +227,7 @@ mod tests {
         let source = "proc p {c} {\n    set x 1\n    if {$c} {unset x}\n    puts $x\n}\n";
         let shimmers = shimmers_of_x(source);
         assert!(shimmers.is_empty(), "{shimmers:?}");
-        let reported = tcl_compiler::analyser::Analyser::new()
+        let reported = tcl_diagnostics::analyser::Analyser::new()
             .analyse(source, "tcl8.6")
             .diagnostics;
         assert!(

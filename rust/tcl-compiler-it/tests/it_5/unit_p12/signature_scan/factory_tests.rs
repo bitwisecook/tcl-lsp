@@ -89,7 +89,7 @@ fn original_factory_scans_keep_body_bom_distinct_from_definer_and_call_heads() {
     // naming.source.original-configured-script-completeness
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Conditional wrapper/header shape only; no entered procedure or manufactured command.
-    let mut prepared = tcl_compiler::analyser::Analyser::new();
+    let mut prepared = tcl_diagnostics::analyser::Analyser::new();
     let input = prepared.prepare_analysis_input("tcl9.1").unwrap();
     let context = input.context_registry();
     let registry = context.commands();

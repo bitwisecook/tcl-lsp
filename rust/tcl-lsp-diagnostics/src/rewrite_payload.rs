@@ -20,7 +20,7 @@
 
 use std::collections::HashMap;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
 use tcl_ide_edit::code_actions as core_code_actions;
 

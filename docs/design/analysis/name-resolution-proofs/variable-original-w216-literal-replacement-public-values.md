@@ -46,8 +46,8 @@ No appliance execution answers this exact question.
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/analyser/diagnostics/tests.rs](../../../../rust/tcl-compiler/src/analyser/diagnostics/tests.rs), `analyser::diagnostics::tests::w216_fixed_proposals_match_captured_public_value_examples` (linked): The eight genuine source proposals match the exact original executed325 source spellings; value equality applies only to those fixed stock-set examples with independent inserted-head review premise.
-- [rust/tcl-compiler/src/analyser/diagnostics/tests.rs](../../../../rust/tcl-compiler/src/analyser/diagnostics/tests.rs), `analyser::diagnostics::tests::w216_public_value_capture_keeps_whole_provider_rows` (linked): Every provider archive retains whole nine original public rows and empty stderr without native rerun, normalisation, private identity inference or editor permission.
+- [rust/tcl-diagnostics/src/analyser/diagnostics/tests.rs](../../../../rust/tcl-diagnostics/src/analyser/diagnostics/tests.rs), `analyser::diagnostics::tests::w216_fixed_proposals_match_captured_public_value_examples` (linked): The eight genuine source proposals match the exact original executed325 source spellings; value equality applies only to those fixed stock-set examples with independent inserted-head review premise.
+- [rust/tcl-diagnostics/src/analyser/diagnostics/tests.rs](../../../../rust/tcl-diagnostics/src/analyser/diagnostics/tests.rs), `analyser::diagnostics::tests::w216_public_value_capture_keeps_whole_provider_rows` (linked): Every provider archive retains whole nine original public rows and empty stderr without native rerun, normalisation, private identity inference or editor permission.
 
 ## Evidence
 

@@ -53,8 +53,8 @@ impl CodegenCtx<'_> {
         if self.emit_authored_original_expression(binding, &original) {
             return true;
         }
-        let Ok(tcl_lowering::native_byte_compilation::NativeByteCommandPlan::Registered(plan)) =
-            tcl_lowering::native_byte_compilation::native_byte_command_plan(
+        let Ok(tcl_lowering::native::NativeByteCommandPlan::Registered(plan)) =
+            tcl_lowering::native::native_byte_command_plan(
                 &original,
                 entry,
                 self.registry,
@@ -176,8 +176,8 @@ impl CodegenCtx<'_> {
         let Some(entry) = self.native_entry else {
             return false;
         };
-        let Ok(tcl_lowering::native_byte_compilation::NativeByteCommandPlan::Registered(plan)) =
-            tcl_lowering::native_byte_compilation::native_byte_command_plan(
+        let Ok(tcl_lowering::native::NativeByteCommandPlan::Registered(plan)) =
+            tcl_lowering::native::native_byte_command_plan(
                 &original,
                 entry,
                 self.registry,

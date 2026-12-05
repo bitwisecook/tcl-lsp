@@ -126,23 +126,23 @@ pub(super) fn seedless_returns(
 /// are read with, and the rewrite's registry, mutation facts and
 /// whole-module trust.
 #[derive(Clone, Copy)]
-pub(crate) struct ExitReading<'a> {
+pub struct ExitReading<'a> {
     /// The value semantics.
-    pub(crate) policy: tcl_values::expr::FoldPolicy,
+    pub policy: tcl_values::expr::FoldPolicy,
     /// The document's grammar.
-    pub(crate) grammar: tcl_dialect::LexerGrammar,
+    pub grammar: tcl_dialect::LexerGrammar,
     /// The registry, mutation facts and trust stance an expression is
     /// evaluated under.
-    pub(crate) folds: tcl_analysis::sccp::BuiltinFoldInputs<'a>,
+    pub folds: tcl_analysis::sccp::BuiltinFoldInputs<'a>,
     /// The module's procedures and the function the exits are read in,
     /// where a re-run reads them: a command a return's expression runs that
     /// names a procedure of the module is re-run for its result.
-    pub(crate) module: Option<(&'a ModuleProcedures<'a>, &'a ProcedureId)>,
+    pub module: Option<(&'a ModuleProcedures<'a>, &'a ProcedureId)>,
 }
 
 /// The body an exit reading reads: a flow graph and its SSA.
 #[derive(Clone, Copy)]
-pub(crate) struct ExitBody<'b> {
+pub struct ExitBody<'b> {
     /// The flow graph.
     pub(crate) cfg: &'b tcl_binding::command_binding::cfg::Function,
     /// Its SSA.
@@ -151,7 +151,7 @@ pub(crate) struct ExitBody<'b> {
 
 impl<'b> ExitBody<'b> {
     /// A unit's body.
-    pub(crate) const fn of(unit: &'b crate::compilation_unit::FunctionUnit) -> Self {
+    pub const fn of(unit: &'b crate::compilation_unit::FunctionUnit) -> Self {
         Self {
             cfg: &unit.cfg,
             ssa: &unit.ssa,
@@ -184,7 +184,7 @@ impl<'b> ExitBody<'b> {
 /// where no handler takes the throw, or a call whose completion it could
 /// not decide, means some call may not reach an exit at all, so no exit's
 /// value is the call's: `None`.
-pub(crate) fn exit_value(
+pub fn exit_value(
     fu: ExitBody<'_>,
     result: &tcl_analysis::sccp::SccpResult,
     reading: ExitReading<'_>,

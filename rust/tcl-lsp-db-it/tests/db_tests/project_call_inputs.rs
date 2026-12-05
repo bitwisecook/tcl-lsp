@@ -23,7 +23,7 @@ fn configuration(db: &TclDatabase) -> AnalyserConfig {
     AnalyserConfig::new(
         db,
         Vec::new(),
-        tcl_compiler::analyser::NonAsciiMode::Default,
+        tcl_diagnostics::analyser::NonAsciiMode::Default,
         Vec::new(),
         None,
         None,

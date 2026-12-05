@@ -19,10 +19,10 @@
 //! Conditional transfer queries over one unchanged original Logical source world.
 
 use tcl_binding::command_binding::ModuleInvocationSource;
-use tcl_binding::command_binding::OriginalInvocationSourcePurpose;
 use tcl_binding::command_binding::ir::{CommandTokens, Module, Procedure, Script, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::{ExecutedScriptWords, SourceOriginLexical};
+use tcl_binding::native::OriginalInvocationSourcePurpose;
 use tcl_binding::registry_invocation::{InvocationMetadataContext, ResolvedStatementInvocation};
 use tcl_lexer::LexerConfig;
 use tcl_registry::facts::FactView;
@@ -225,7 +225,7 @@ impl<'a> SourceSummaryContext<'a> {
         if self.logical() {
             return self.variable_operands().operation(tokens);
         }
-        tcl_binding::registry_invocation::original_source_model_operation_invocation_with_metadata_context(
+        tcl_binding::native::original_source_model_operation_invocation_with_metadata_context(
             self.registry,
             self.metadata(tokens)?,
             tokens,
@@ -272,13 +272,13 @@ impl<'a> SourceSummaryContext<'a> {
     pub(super) fn procedure_call(&self, tokens: &CommandTokens) -> Option<ProcedureCall<'a>> {
         self.metadata(tokens)?;
         let calls = if self.logical() {
-            tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
+            tcl_binding::native::original_logical_procedure_calls_for_module(
                 tokens,
                 self.module,
                 self.registry,
             )?
         } else {
-            tcl_binding::registry_invocation::original_authored_procedure_calls_for_module(
+            tcl_binding::native::original_authored_procedure_calls_for_module(
                 tokens,
                 self.module,
                 self.registry,

@@ -20,7 +20,7 @@
 
 use std::sync::Arc;
 use tcl_cli_support::graphs;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lsp_db::{AnalyserConfig, SourceFile, TclDatabase, file_analysis_incremental};
 
 fn document_analysis(source: &str, dialect: &str) -> Arc<AnalysisResult> {
@@ -28,7 +28,7 @@ fn document_analysis(source: &str, dialect: &str) -> Arc<AnalysisResult> {
     let config = AnalyserConfig::new(
         &db,
         Vec::new(),
-        tcl_compiler::analyser::NonAsciiMode::Default,
+        tcl_diagnostics::analyser::NonAsciiMode::Default,
         Vec::new(),
         None,
         None,

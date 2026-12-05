@@ -812,7 +812,9 @@ impl<'a> ByteCorruption<'a> {
     }
 }
 
-pub(crate) fn find_byte_array_warnings_with_context(
+/// Byte-array shimmer warnings for one function under the caller's value facts.
+#[must_use]
+pub fn find_byte_array_warnings_with_context(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     sccp: &tcl_analysis::sccp::SccpResult,

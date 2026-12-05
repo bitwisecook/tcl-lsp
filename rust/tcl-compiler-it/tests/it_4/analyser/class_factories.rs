@@ -18,7 +18,7 @@
 
 use super::*;
 use tcl_binding::declarations::ClassDef;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_model::class_def::MetaclassProvenance;
 
 mod computed_names;

@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/analyser/diagnostics/var_command/logical_enclosing_member_inventory_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 #[test]
 fn logical_receiver_inventory_uses_actual_frame_and_refuses_unknown_members() {
     crate::install_surfaces();

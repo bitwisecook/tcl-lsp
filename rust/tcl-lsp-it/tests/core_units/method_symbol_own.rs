@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::ops::ControlFlow;
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_names::method_symbol::{OriginalMethodCandidate, local_candidate};
 use tcl_lexer::LineIndex;
 

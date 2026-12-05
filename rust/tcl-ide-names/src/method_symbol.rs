@@ -32,8 +32,8 @@ use tcl_binding::declarations::{ClassDef, ProcDef};
 use tcl_binding::declarations::{OriginalSourceMemberDeclaration, OriginalSourceMethodMetadata};
 use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
-use tcl_compiler::analyser::AnalysisResult;
 use tcl_core_types::ByteCommandSlot;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::executable_regions::visit_analysis_executable_commands;
 use tcl_ide_model::hover::Hover;
 use tcl_ide_model::positions::byte_offset_at;
@@ -800,7 +800,7 @@ fn declared_self_query(
     analysis: &AnalysisResult,
     offset: u32,
 ) -> Option<ControlFlow<Option<OriginalMethodQuery>>> {
-    let references = tcl_compiler::analyser::class_hierarchy::original_metadata::
+    let references = tcl_diagnostics::analyser::class_hierarchy::original_metadata::
         original_source_self_method_references(source, analysis)?;
     let rows = references
         .iter()

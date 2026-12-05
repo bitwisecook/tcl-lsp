@@ -23,6 +23,9 @@ use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
 use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
 use tcl_model::types::TypeShape;
 use tcl_names::command::BindingKind;
+use tcl_native_plan::api::{
+    direct_call_argument_value, original_direct_expression_body_operations,
+};
 use tcl_native_plan::common_aot_plan::*;
 use tcl_native_plan::representation_plan::VarStorage;
 use tcl_registry::IntrinsicId;

@@ -237,9 +237,8 @@ impl TaintColour {
 }
 
 /// Provenance carried separately from Registry-owned mitigation colours.
-#[doc(hidden)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum TaintProvenance {
+pub(crate) enum TaintProvenance {
     /// No tainted contributor.
     None,
     /// Taint exists only because of a conservative global-writer seed.
@@ -259,8 +258,7 @@ pub struct TaintLattice {
     /// Bag of Registry-owned colours. `TAINTED` means "may be tainted".
     pub colours: TaintColour,
     /// Internal seed provenance, separate from the Registry colour domain.
-    #[doc(hidden)]
-    pub provenance: TaintProvenance,
+    pub(crate) provenance: TaintProvenance,
 }
 
 impl TaintLattice {

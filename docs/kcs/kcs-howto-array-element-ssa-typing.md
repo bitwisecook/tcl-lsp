@@ -78,4 +78,4 @@ and the dead-store/unused diagnostics, plus `rust/tcl-lsp-core` hover.
   `docs/design/compiler/type-tracking.md` §"Arrays as per-constant-key
   scalars" and `docs/design/contracts/shimmer-reference-behaviour.md`.
   The base-symbol exclusion cases (FP-SH-13) are pinned by the tests in
-  `rust/tcl-compiler/src/analyser/diagnostics/fp/sh.rs`.
+  `rust/tcl-diagnostics/src/analyser/diagnostics/fp/sh.rs`.

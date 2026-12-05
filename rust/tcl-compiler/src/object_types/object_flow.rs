@@ -222,7 +222,7 @@ fn scan_flow_edges(
     facts: &ObjectHandleFacts,
     scoped: Option<&OwnerIndex>,
     index: &FlowIndex,
-    source_analysis: Option<&crate::analyser::AnalysisResult>,
+    source_analysis: Option<&dyn tcl_binding::command_binding::BodyReport>,
 ) -> Vec<Binding> {
     let metadata_context = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
         registry,

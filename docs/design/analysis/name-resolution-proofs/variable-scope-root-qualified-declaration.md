@@ -54,9 +54,9 @@ No appliance capture for this exact program is attached; C Tcl and Jim outcomes 
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/auto_path_eval/path_constants.rs](../../../../rust/tcl-compiler/src/auto_path_eval/path_constants.rs), `constant_path_assignments`: Produces dialect-selected source path assignments under their source scope and explicit receiver rules.
-- [rust/tcl-compiler/src/auto_path_eval/path_constants.rs](../../../../rust/tcl-compiler/src/auto_path_eval/path_constants.rs), `FoldedPathConstants::lookup_at`: Queries the position-selected source abstraction; its optional path value does not grant native storage or entered execution.
-- [rust/tcl-compiler/src/auto_path_eval/path_constants.rs](../../../../rust/tcl-compiler/src/auto_path_eval/path_constants.rs), `auto_path_eval::path_constants::tests::original_native_jim_qualified_variable_at_root_writes_only_local_tail` (linked): Checks /TOP lookup at x versus ::a::x under the independently selected constant-path source projection.
+- [rust/tcl-diagnostics/src/auto_path_eval/path_constants.rs](../../../../rust/tcl-diagnostics/src/auto_path_eval/path_constants.rs), `constant_path_assignments`: Produces dialect-selected source path assignments under their source scope and explicit receiver rules.
+- [rust/tcl-diagnostics/src/auto_path_eval/path_constants.rs](../../../../rust/tcl-diagnostics/src/auto_path_eval/path_constants.rs), `FoldedPathConstants::lookup_at`: Queries the position-selected source abstraction; its optional path value does not grant native storage or entered execution.
+- [rust/tcl-diagnostics/src/auto_path_eval/path_constants.rs](../../../../rust/tcl-diagnostics/src/auto_path_eval/path_constants.rs), `auto_path_eval::path_constants::tests::original_native_jim_qualified_variable_at_root_writes_only_local_tail` (linked): Checks /TOP lookup at x versus ::a::x under the independently selected constant-path source projection.
 
 ## Evidence
 

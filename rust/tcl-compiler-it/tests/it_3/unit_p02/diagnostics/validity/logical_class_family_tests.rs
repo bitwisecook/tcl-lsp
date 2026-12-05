@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/analyser/diagnostics/validity/logical_class_family_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::types::AnalysisResult;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 use tcl_model::class_def::MetaclassProvenance;
 
 const SOURCE: &str = "oo::class create Dog { method bark {} { return woof } }\n[Dog new]\n";

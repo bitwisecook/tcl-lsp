@@ -225,7 +225,7 @@ resembles lossy decoding.
 - `rust/tcl-source-store/src/source_decode.rs` holds the byte-to-text
   decoder. `rust/tcl-ide-diagnostics/src/source_style/encoding_integrity.rs`
   renders its report as W107 and W109.
-- `rust/tcl-compiler/src/analyser/source_integrity.rs` — the canonical W305
+- `rust/tcl-diagnostics/src/analyser/source_integrity.rs` — the canonical W305
   producer, which filters nothing
 - `rust/tcl-ide-diagnostics/src/source_style.rs` — the source-text orchestrator
 

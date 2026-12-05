@@ -147,7 +147,7 @@ fn supplied_unknown_history_caller_scan_keeps_the_callee_opaque() {
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
-    let context = std::sync::Arc::new(tcl_model::environment_ingress::context_for_profile(profile));
+    let context = std::sync::Arc::new(tcl_registry::model::ingress::context_for_profile(profile));
     let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,

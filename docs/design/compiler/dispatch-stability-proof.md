@@ -530,7 +530,7 @@ Behavioural tests live in `rust/tcl-compiler/src/gvn.rs`, covering the pristine
 top-level proof, the live-execution-trace suppression, the dependency-coverage
 and operand-admissibility gates, volatile and versioned-world results, and the
 decline paths (no selected dialect, opaque structured source).
-`rust/tcl-compiler/src/compiler_checks.rs` pins the advisory tier — a
+`rust/tcl-diagnostics/src/compiler_checks.rs` pins the advisory tier — a
 proof-gated `O105` is a hint with no replacement and no fixes.
 `rust/tcl-spectcl-it/tests/it_5/registry_sweep.rs` sweeps the registry itself: a
 referentially transparent result claim must travel with closed world-effect and

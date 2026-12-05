@@ -311,7 +311,7 @@ fn close_tainted_global_writes(
                 return;
             };
             if let Some(targets) =
-                tcl_binding::registry_invocation::original_source_procedure_ids_for_word_for_module(
+                tcl_binding::native::original_source_procedure_ids_for_word_for_module(
                     tokens, command, ir_module, registry,
                 )
             {
@@ -368,7 +368,7 @@ pub(crate) fn enrich_instance_taint_cfg(
                     continue;
                 };
                 let Some(targets) =
-                    tcl_binding::registry_invocation::original_source_procedure_ids_for_word_for_module(
+                    tcl_binding::native::original_source_procedure_ids_for_word_for_module(
                         tokens, command, ir_module, registry,
                     )
                 else {

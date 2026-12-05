@@ -25,7 +25,7 @@ mod tests {
 
     use tcl_lexer::SourceImage;
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn logical_procedure_body_geometry_keeps_actual_input_and_original_word() {
@@ -245,7 +245,7 @@ mod tests {
 mod empty_body_header_tests {}
 
 mod unicode_procedure_insertion_controls {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn original_unicode_procedure_coordinate_is_source_data_not_display_label() {

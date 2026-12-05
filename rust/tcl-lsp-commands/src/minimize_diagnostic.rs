@@ -25,7 +25,7 @@
 /// for a bug report, so it has to stand on its own in a fresh checkout,
 /// not depend on the reporter's disabled-code set or spec packs.
 fn reproduces_diagnostic(source: &str, dialect: &str, code: &str) -> bool {
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .analyse(source, dialect)
         .diagnostics
         .iter()

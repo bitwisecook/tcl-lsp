@@ -161,7 +161,9 @@ pub(crate) fn committed_from_label(
     (fallback, type_name(fallback))
 }
 
-pub(crate) fn find_shimmer_warnings_with_context(
+/// Shimmer warnings for one function under the caller's value facts.
+#[must_use]
+pub fn find_shimmer_warnings_with_context(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     types: &HashMap<ValueKey, TypeLattice>,
@@ -300,7 +302,7 @@ pub fn find_shimmer_warnings_for_cu(
 
 /// Source-only conditional conversion observations for module diagnostics.
 /// The caller retains the distinction from per-function executable facts.
-pub(crate) fn conditional_source_shimmer_warnings(
+pub fn conditional_source_shimmer_warnings(
     cu: &crate::compilation_unit::CompilationUnit,
     registry: FactView<'_>,
 ) -> Vec<ShimmerWarning> {
@@ -379,7 +381,7 @@ fn conditional_source_variable_name(
 }
 
 /// Completed source-only loop witnesses under their retained premises.
-pub(crate) fn conditional_source_thunking_warnings(
+pub fn conditional_source_thunking_warnings(
     cu: &crate::compilation_unit::CompilationUnit,
     registry: FactView<'_>,
 ) -> Vec<ThunkingWarning> {
@@ -551,7 +553,9 @@ pub fn find_thunking_warnings_for_cu(
     out
 }
 
-pub(crate) fn find_thunking_warnings_with_context<S: std::hash::BuildHasher>(
+/// Thunking warnings for one function under the caller's value facts.
+#[must_use]
+pub fn find_thunking_warnings_with_context<S: std::hash::BuildHasher>(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     types: &HashMap<ValueKey, TypeLattice>,
@@ -575,7 +579,7 @@ pub(crate) fn find_thunking_warnings_with_context<S: std::hash::BuildHasher>(
 /// where both holders are provably alive — C Tcl duplicates the shared
 /// value before every such mutation. See [`sharing`] for the pattern and
 /// its deliberate exclusions.
-pub(crate) fn find_sharing_warnings_with_context<S: std::hash::BuildHasher>(
+pub fn find_sharing_warnings_with_context<S: std::hash::BuildHasher>(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     def_use: &tcl_lowering::def_use::DefUseFacts,
@@ -625,7 +629,7 @@ pub fn find_sharing_warnings_for_cu(
 /// (`*::payload replace`), or case-folded / re-encoded directly. See
 /// [`byte_array`]. `payload_layouts` is the dialect-gated `*::payload` byte
 /// command set (empty under non-iRules dialects).
-pub(crate) fn find_byte_array_warnings_with_context(
+pub fn find_byte_array_warnings_with_context(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     sccp: &tcl_analysis::sccp::SccpResult,

@@ -57,8 +57,7 @@ pub fn linked_option_definition_name(
     if value.is_empty() {
         return None;
     }
-    let variable = (purpose
-        != tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
+    let variable = (purpose != tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
         .then(|| key.policy().recipe().combined_variable_input(value));
     // Logical words retain Unicode values; they are not a Native string pool.
     let root = variable.as_ref().map_or_else(
@@ -336,7 +335,7 @@ pub(super) fn mirror_top_level_global_option_defs(
     func: &mut cfg::Function,
     registry: FactView<'_>,
 ) -> bool {
-    let Some(tcl_binding::registry_invocation::InvocationMetadataSelection::Retained(metadata)) =
+    let Some(tcl_binding::native::InvocationMetadataSelection::Retained(metadata)) =
         func.facts.metadata_context.metadata_context(registry)
     else {
         return false;
@@ -400,7 +399,7 @@ pub fn enrich_instance_option_defs_with_initial(
     registry: FactView<'_>,
     _initial: &tcl_model::class_factories::InstanceClassState,
 ) -> HashSet<String> {
-    let Some(tcl_binding::registry_invocation::InvocationMetadataSelection::Retained(metadata)) =
+    let Some(tcl_binding::native::InvocationMetadataSelection::Retained(metadata)) =
         func.facts.metadata_context.metadata_context(registry)
     else {
         return HashSet::new();

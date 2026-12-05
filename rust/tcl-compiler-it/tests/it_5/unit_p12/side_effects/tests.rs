@@ -542,7 +542,7 @@ fn a_declared_command_classifies_from_its_declaration() {
     use tcl_registry::model::DocumentCommandSurface;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(
+    let declared = tcl_binding::stubs::document_declared_surface(
         "# tcl-lsp: stubs-begin\n\
              # tcl-lsp: stub my_pure {} -pure\n\
              # tcl-lsp: stub my_mut {v:var} -mutator\n\
@@ -590,7 +590,7 @@ fn an_extension_declaration_is_a_barrier_until_it_states_its_effects() {
     use tcl_registry::model::DocumentCommandSurface;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(
+    let declared = tcl_binding::stubs::document_declared_surface(
         "# tcl-lsp: stubs-begin\n\
              # tcl-lsp: stub ext_any {} -extension\n\
              # tcl-lsp: stub ext_pure {} -extension -pure\n\

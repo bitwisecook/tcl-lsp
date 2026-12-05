@@ -21,7 +21,7 @@ mod rename_tests;
 
 mod editor_selection_tests {
     use std::ops::ControlFlow;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_names::variable_symbol::{declaration_spans, hover_text, reference_spans, select};
     #[test]
     fn original_variable_editor_selection_uses_bytes_and_complete_source_currency() {
@@ -55,7 +55,7 @@ info exists ::N::v\uD800";
 
 mod navigation_tests {
     use std::ops::ControlFlow;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_names::call_resolution::CallResolution;
     use tcl_ide_names::variable_symbol::{navigation_reference_spans, select};
     use tcl_ide_nav::definition::definition;

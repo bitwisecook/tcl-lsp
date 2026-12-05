@@ -22,8 +22,8 @@ use std::ops::ControlFlow;
 use std::sync::Arc;
 
 use futures_util::future::FutureExt;
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
 use tcl_lsp_documents::provider_source;
 use tower_lsp_server::ls_types::{MessageType, Uri};
@@ -526,7 +526,7 @@ async fn publish_fast_tier(
     analysis: &Arc<AnalysisResult>,
     lift_inputs: &LiftInputs<'_>,
 ) -> Option<tokio::sync::oneshot::Receiver<DiagnosticPublishOutcome>> {
-    let fast: Vec<tcl_compiler::analyser::Diagnostic> = analysis
+    let fast: Vec<tcl_diagnostics::analyser::Diagnostic> = analysis
         .diagnostics
         .iter()
         .filter(|d| is_fast_tier(d.code))

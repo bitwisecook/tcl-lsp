@@ -66,7 +66,7 @@ use tcl_source::words::SourceSite;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
 
-mod checked_inventory;
+pub(crate) mod checked_inventory;
 mod command_substitution;
 mod dependency_regions;
 mod nested_words;
@@ -100,7 +100,6 @@ pub use source_expressions::{LiftedSourceExpression, lifted_source_expressions};
 /// Original lexical values used by single-command source emitters.
 /// These retain raw escapes and grouping; they grant no command binding.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[doc(hidden)]
 pub struct SingleCommandSourcePart {
     pub text: String,
     pub braced: bool,
@@ -108,7 +107,6 @@ pub struct SingleCommandSourcePart {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[doc(hidden)]
 pub enum SingleCommandSourcePurpose {
     Script,
     CommandSubstitution,
@@ -116,7 +114,6 @@ pub enum SingleCommandSourcePurpose {
 
 /// Project one complete command through the shared configured word owner.
 /// Missing geometry, malformed tails and multiple commands remain unavailable.
-#[doc(hidden)]
 #[must_use]
 pub fn single_command_source_parts(
     text: &str,

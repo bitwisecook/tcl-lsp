@@ -24,10 +24,10 @@ use tcl_lexer::LineIndex;
 fn test_resolve(
     parent_uri: &str,
     _raw_path: &str,
-    expression: Option<&tcl_compiler::auto_path_eval::OriginalSourcePathExpression>,
+    expression: Option<&tcl_diagnostics::auto_path_eval::OriginalSourcePathExpression>,
     source_offset: u32,
-    raw_constants: &tcl_compiler::auto_path_eval::PathConstantAssignments,
-    imported: &tcl_compiler::auto_path_eval::FoldedPathConstants,
+    raw_constants: &tcl_diagnostics::auto_path_eval::PathConstantAssignments,
+    imported: &tcl_diagnostics::auto_path_eval::FoldedPathConstants,
 ) -> Option<String> {
     let parent = parent_uri.strip_prefix("file://")?;
     let dir = std::path::Path::new(parent).parent()?;
@@ -38,13 +38,13 @@ fn test_resolve(
     {
         return None;
     }
-    let constants = tcl_compiler::auto_path_eval::fold_constant_assignments_with_imports(
+    let constants = tcl_diagnostics::auto_path_eval::fold_constant_assignments_with_imports(
         raw_constants,
         Some(parent),
         imported,
     );
     let raw = expression.evaluate(Some(parent), &|name| {
-        tcl_compiler::auto_path_eval::PathConstantLookup::path_constant(
+        tcl_diagnostics::auto_path_eval::PathConstantLookup::path_constant(
             &constants.at(source_offset),
             name,
         )
@@ -57,11 +57,11 @@ fn test_resolve(
 /// [`test_resolve`], same URI-to-path convention.
 fn test_fold(
     uri: &str,
-    writes: &tcl_compiler::auto_path_eval::PathConstantAssignments,
-    imported: &tcl_compiler::auto_path_eval::FoldedPathConstants,
-) -> tcl_compiler::auto_path_eval::FoldedPathConstants {
+    writes: &tcl_diagnostics::auto_path_eval::PathConstantAssignments,
+    imported: &tcl_diagnostics::auto_path_eval::FoldedPathConstants,
+) -> tcl_diagnostics::auto_path_eval::FoldedPathConstants {
     let path = uri.strip_prefix("file://");
-    tcl_compiler::auto_path_eval::fold_constant_assignments_with_imports(writes, path, imported)
+    tcl_diagnostics::auto_path_eval::fold_constant_assignments_with_imports(writes, path, imported)
 }
 
 /// An index over `documents` with the `source`-path resolver installed —

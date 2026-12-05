@@ -636,7 +636,7 @@ impl UpvarBindings<'_> {
         visit: F,
     ) where
         F: for<'w> FnMut(
-            &'w tcl_binding::command_binding::ResolvedCommandTarget,
+            &'w tcl_binding::native::ResolvedCommandTarget,
             tcl_registry::InvocationWords<'w>,
         ),
     {

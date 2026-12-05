@@ -712,7 +712,7 @@ pub(super) fn validate_execution_name_policy_consumers(root: &Path) -> Result<Ve
             ));
         }
     }
-    let class_queries = read(root, "rust/tcl-compiler/src/analyser/class_hierarchy.rs")?;
+    let class_queries = read(root, "rust/tcl-diagnostics/src/analyser/class_hierarchy.rs")?;
     let written_query = class_queries
         .split_once("pub fn resolve_written_class_name_in_context(")
         .or_else(|| class_queries.split_once("pub fn resolve_written_class_name_in_context<"));

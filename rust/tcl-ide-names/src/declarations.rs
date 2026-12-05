@@ -21,7 +21,7 @@
 use tcl_binding::declarations::ClassDef;
 use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_binding::signature_scan::scope::SignatureSourceCommand;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 use tcl_lexer::SourceImage;
 

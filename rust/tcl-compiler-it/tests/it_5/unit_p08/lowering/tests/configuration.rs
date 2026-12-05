@@ -130,7 +130,7 @@ fn lower_to_ir_public_api() {
 fn analyser_settings_preserve_factory_through_original_unit_rebuild() {
     crate::install_surfaces();
     let source = "set value VALUE";
-    let mut analyser = tcl_compiler::analyser::Analyser::new();
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new();
     let settings = analyser.source_compilation_settings();
     let analysis = analyser.analyse(source, "tcl8.6");
     let input = analysis.resolved_input.as_ref().unwrap();
@@ -266,7 +266,7 @@ fn complete_logical_source_keeps_original_structure_and_native_absence() {
         .top_level
         .retained_source_tokens_for_statement(statement)
         .unwrap();
-    let literal = tcl_analysis::type_infer::original_literal_argument_contents(
+    let literal = tcl_analysis::native::original_literal_argument_contents(
         context.commands().facts(),
         &module,
         tokens,

@@ -26,7 +26,7 @@ use super::namespace_imports::{
     forced_import_shadows, proc_visible_via_wildcard_import, wildcard_import_source_namespace,
 };
 use super::{CallResolution, namespace_context_at};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::expr_context::mathfunc_call_at;
 use tcl_ide_model::original_context::CurrentSourceContext;
 

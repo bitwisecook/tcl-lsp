@@ -18,7 +18,7 @@
 
 //! Registry command authoring inside a genuine retained opaque-script operand.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::original_context::CurrentSourcePosition;
 use tcl_ide_model::source_structure::SourceStructure;

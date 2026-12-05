@@ -2,7 +2,7 @@
 # small pure helpers with no family of their own: body docstrings, literal
 # formatting, the paste fingerprint, word spans, the iRules top-level set and
 # `concat_script_window`.
-file = "rust/tcl-compiler/src/analyser/utils.rs"
+file = "rust/tcl-diagnostics/src/analyser/utils.rs"
 
 [[module]]
 name = "directives"

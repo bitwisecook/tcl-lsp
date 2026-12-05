@@ -19,7 +19,7 @@
 //! Cards for user commands: procedures with their docstrings, ensemble subcommands and aliases.
 
 use super::Hover;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::byte_offset_at;
 use tcl_ide_names::call_resolution::{
     CallResolution, ensemble_called_procedure, invocation_head_at, namespace_context_at,

@@ -151,10 +151,10 @@ pub(super) fn record_call_site_evidence(
         .filter(|metadata| {
             tokens.source_binding().and_then(|binding| {
                 binding.original_invocation_source_purpose(tokens, *metadata, ctx.registry)
-            }) == Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
+            }) == Some(tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
         })
         .and_then(|metadata| {
-            tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+            tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
                 ctx.registry,
                 metadata,
                 tokens,

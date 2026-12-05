@@ -24,7 +24,7 @@
 //!   run reads of its module's procedures.
 //! - [`type_infer`], [`intervals`] and [`interval_bounds`], [`static_loops`],
 //!   [`side_effects`], [`value_shapes`], [`dataflow_graph`],
-//!   [`condition_facts`], [`expression_rewrite`], [`scan_predicate`],
+//!   [`condition_facts`], [`expression_rewrite`], [`literal_numbers`], [`scan_predicate`],
 //!   [`scope_aliases`] and [`trace_facts`] are the per-function passes and
 //!   the facts they share.
 //! - [`executable_ir`], [`world_state_ssa`], [`dispatch_proof`] and
@@ -51,6 +51,8 @@ pub mod executable_ir;
 pub mod expression_rewrite;
 pub mod interval_bounds;
 pub mod intervals;
+pub mod literal_numbers;
+pub mod native;
 pub mod procedure_summaries;
 pub mod scan_predicate;
 pub mod sccp;

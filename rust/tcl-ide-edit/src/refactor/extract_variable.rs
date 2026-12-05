@@ -18,7 +18,7 @@
 
 //! Extract one original value word with the document's actual analysis axes.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::executable_regions;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_lexer::{LexerConfig, LineIndex, SourceImage, Span};

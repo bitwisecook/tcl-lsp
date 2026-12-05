@@ -83,7 +83,7 @@ fn full_registry() -> CommandRegistry {
 
 /// The analyser-hook stamps that replace the per-handler
 /// command-name checks in
-/// `tcl_compiler::analyser::commands::dispatch_command_handlers`.
+/// `tcl_diagnostics::analyser::commands::dispatch_command_handlers`.
 /// Keys are `(command, subcommand)`; a command-level stamp has an
 /// empty subcommand.
 #[test]

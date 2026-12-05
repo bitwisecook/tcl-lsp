@@ -18,7 +18,7 @@
 
 //! The complete census of one class member's source occurrences, and how a command names or relates the member.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 use tcl_lexer::Span;
 use tcl_syntax::native_string::NativeStringProtocol;
@@ -67,8 +67,8 @@ pub fn complete_member_source_census(
     identity: &OriginalDeclarationIdentity,
     source: &str,
     analysis: &AnalysisResult,
-    methods: &[tcl_compiler::analyser::class_hierarchy::original_metadata::OriginalSourceSelfMethodReference],
-    properties: &[tcl_compiler::analyser::class_hierarchy::original_metadata::OriginalSourceSelfPropertyReference],
+    methods: &[tcl_diagnostics::analyser::class_hierarchy::original_metadata::OriginalSourceSelfMethodReference],
+    properties: &[tcl_diagnostics::analyser::class_hierarchy::original_metadata::OriginalSourceSelfPropertyReference],
 ) -> bool {
     identity.input().is_some_and(|input| {
         complete_member_name_census(
@@ -89,8 +89,8 @@ pub fn complete_member_name_census(
     protocol: NativeStringProtocol,
     source: &str,
     analysis: &AnalysisResult,
-    methods: &[tcl_compiler::analyser::class_hierarchy::original_metadata::OriginalSourceSelfMethodReference],
-    properties: &[tcl_compiler::analyser::class_hierarchy::original_metadata::OriginalSourceSelfPropertyReference],
+    methods: &[tcl_diagnostics::analyser::class_hierarchy::original_metadata::OriginalSourceSelfMethodReference],
+    properties: &[tcl_diagnostics::analyser::class_hierarchy::original_metadata::OriginalSourceSelfPropertyReference],
 ) -> bool {
     if name.is_empty() || !name.is_ascii() {
         return false;
@@ -152,12 +152,12 @@ pub fn complete_member_name_census(
     walked.sort_by_key(|span| (span.start(), span.end()));
     let Some(mut recorded) = methods
         .iter()
-        .map(tcl_compiler::analyser::class_hierarchy::original_metadata::OriginalSourceSelfMethodReference::command_span)
+        .map(tcl_diagnostics::analyser::class_hierarchy::original_metadata::OriginalSourceSelfMethodReference::command_span)
         .collect::<Option<Vec<_>>>()
     else {
         return false;
     };
-    recorded.extend(properties.iter().map(tcl_compiler::analyser::class_hierarchy::original_metadata::OriginalSourceSelfPropertyReference::command_span));
+    recorded.extend(properties.iter().map(tcl_diagnostics::analyser::class_hierarchy::original_metadata::OriginalSourceSelfPropertyReference::command_span));
     recorded.sort_by_key(|span| (span.start(), span.end()));
     walked == recorded && !recorded.windows(2).any(|pair| pair[0] == pair[1])
 }

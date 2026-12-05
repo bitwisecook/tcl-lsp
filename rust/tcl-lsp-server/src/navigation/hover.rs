@@ -22,7 +22,7 @@ use std::ops::ControlFlow;
 use std::str::FromStr;
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_assist::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
 use tcl_ide_f5::ilx_navigation as core_ilx;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;

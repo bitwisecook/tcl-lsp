@@ -28,7 +28,7 @@ fn original_signature_root_and_bodies_keep_file_bom_and_parent_word_geometry() {
     // naming.source.original-configured-script-completeness
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Readonly signature/header geometry, not successful creation or body execution.
-    let mut prepared = tcl_compiler::analyser::Analyser::new();
+    let mut prepared = tcl_diagnostics::analyser::Analyser::new();
     let input = prepared.prepare_analysis_input("tcl9.1").unwrap();
     let context = input.context_registry();
     let registry = context.commands();

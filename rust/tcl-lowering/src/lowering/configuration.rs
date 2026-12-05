@@ -219,7 +219,7 @@ impl<'r> Lowerer<'r> {
             && self.metadata_origin == LoweringMetadataOrigin::Standalone
         {
             self.dialect_context = dialect.map(|profile| {
-                let context = tcl_model::environment_ingress::context_for_profile(profile);
+                let context = tcl_registry::model::ingress::context_for_profile(profile);
                 if context.commands().facts().snapshot().semantic_key()
                     == self.registry.snapshot().semantic_key()
                 {

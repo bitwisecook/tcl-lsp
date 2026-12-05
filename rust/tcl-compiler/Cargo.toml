@@ -49,7 +49,6 @@ tcl-runtime-api = { path = "../tcl-runtime-api" }
 tcl-ir = { path = "../tcl-ir" }
 bitflags = "2"
 thiserror = "2.0"
-unicode-general-category = "1.1.0"
 rustc-hash = { workspace = true }
 imbl = "7.0.2"
 regex = "1"

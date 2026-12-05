@@ -609,8 +609,10 @@ fn collect_caller_ranges(
                 // Each call contributes its own captured bytes. A uniform
                 // whole-callee seed is unnecessary for a range join and
                 // cannot supply missing evaluation-time argument evidence.
-                let value = crate::common_aot_plan::direct_call_argument_value(unit, id, index)
-                    .ok_or(NativeIntegerDeclineReason::DynamicCallerInput)?;
+                let value = crate::common_aot_plan::direct_calls::direct_call_argument_value(
+                    unit, id, index,
+                )
+                .ok_or(NativeIntegerDeclineReason::DynamicCallerInput)?;
                 tcl_analysis::intervals::constant(parse_caller_integer(&value, numeric_policy)?)
             };
             ranges

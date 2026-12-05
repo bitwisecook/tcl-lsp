@@ -669,7 +669,6 @@ pub fn resolve_command_tokens(
     )
 }
 
-#[doc(hidden)]
 pub fn resolve_command_tokens_with_metadata_context(
     registry: FactView<'_>,
     context: Option<InvocationMetadataContext<'_>>,

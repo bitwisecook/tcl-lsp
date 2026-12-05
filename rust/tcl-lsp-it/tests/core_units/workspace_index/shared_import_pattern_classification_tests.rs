@@ -33,7 +33,7 @@ fn escaped_import_patterns_retain_original_names_in_each_supported_oracle() {
                     format!("namespace eval ::Source {{proc {{{name}}} {{}} {{return OK}}; namespace export *}}"),
                     format!("namespace eval ::Target {{namespace import {{::Source::{pattern}}}; {{{name}}}}}"),
                 ].join("\n");
-            let analysis = tcl_compiler::analyser::Analyser::new().analyse(&source, dialect);
+            let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(&source, dialect);
             let mut index = WorkspaceIndex::new();
             index.add_document("original", &analysis);
             let candidates = vec![

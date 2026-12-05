@@ -333,13 +333,13 @@ fn scan_positioned_reachability(
         .as_ref()
         .is_some_and(tcl_model::input::ResolvedAnalysisInput::has_logical_source_name_context)
     {
-        tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
+        tcl_binding::native::original_logical_procedure_calls_for_module(
             tokens,
             ctx.source_module,
             ctx.registry,
         )
     } else {
-        tcl_binding::registry_invocation::original_authored_procedure_calls_for_module(
+        tcl_binding::native::original_authored_procedure_calls_for_module(
             tokens,
             ctx.source_module,
             ctx.registry,

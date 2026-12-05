@@ -31,7 +31,6 @@ use serde_json::{Value, json};
 use tcl_analysis::dataflow_graph::{FunctionInputs, extract_dataflow_graph};
 use tcl_binding::command_binding::ir::{Module as IrModule, ProcedureId};
 use tcl_binding::declarations::ProcDef;
-use tcl_compiler::analyser::{AnalysisResult, Scope};
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_compiler::taint::{
     TaintReplayAnalysis, find_destructive_file_warnings_for_module_function,
@@ -40,6 +39,7 @@ use tcl_compiler::taint::{
     taint_warning_report_for_module_function,
 };
 use tcl_compiler::uri_split::find_uri_split_suggestions;
+use tcl_diagnostics::analyser::{AnalysisResult, Scope};
 use tcl_ide_model::MAX_SCOPE_WALK_DEPTH;
 use tcl_ide_names::declarations::invocation_targets_declaration;
 use tcl_ide_names::procedure_symbol;

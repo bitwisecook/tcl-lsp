@@ -54,6 +54,8 @@ tcl-ide-workspace = { path = "../tcl-ide-workspace" }
 tcl-ide-format = { path = "../tcl-ide-format" }
 tcl-ide-names = { path = "../tcl-ide-names" }
 tcl-compiler = { path = "../tcl-compiler" }
+tcl-optimiser = { path = "../tcl-optimiser" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-codegen = { path = "../tcl-codegen" }
 # `live-entry`: `tcl dis` and `tcl explore --show asm` compile through a live
 # interpreter, whose entry admits the native command compilers.

@@ -27,7 +27,7 @@ use tcl_analysis::sccp::BuiltinFoldInputs; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::optimiser::helpers::expr_simplify::*;
+use tcl_optimiser::helpers::expr_simplify::*;
 
 /// A rewrite's fold inputs with no module mutations and no dialect.
 fn folds() -> BuiltinFoldInputs<'static> {

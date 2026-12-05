@@ -194,7 +194,7 @@ fn collect_extracted_comment_folds(
         let Some(body) = source.get(rule.body_start_offset..rule.body_end_offset) else {
             continue;
         };
-        let facts: FxHashSet<u32> = tcl_compiler::analyser::utils::script_comment_facts(
+        let facts: FxHashSet<u32> = tcl_diagnostics::analyser::utils::script_comment_facts(
             body,
             tcl_lexer::LexerConfig::for_file_dialect("f5-irules"),
             irules_registry.facts(),

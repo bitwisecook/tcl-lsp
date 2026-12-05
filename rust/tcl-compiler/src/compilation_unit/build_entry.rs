@@ -20,82 +20,10 @@
 
 use super::lattice_request::ProcLatticeCache;
 use super::{BodyLoweringCache, CompilationUnit, OriginalBodyCacheInputs, UnitBuildOptions};
-#[cfg(test)]
-use crate::compilation_unit::FunctionUnit;
-#[cfg(test)]
-use std::collections::HashMap;
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
 impl CompilationUnit {
-    #[cfg(test)]
-    pub(crate) fn from_branch_folding_fixture(source: &str, fu: FunctionUnit) -> Self {
-        CompilationUnit {
-            source: source.into(),
-            ir_module: tcl_binding::command_binding::ir::Module {
-                facts: tcl_binding::command_binding::ir_facts::ModuleFacts::default(),
-                source_metadata_input: None,
-                // dialect-drift-ok: a #[cfg(test)] fixture constructor
-                lexer_config: tcl_lexer::LexerConfig::default(),
-                installed_procedure_body_units: std::collections::BTreeMap::default(),
-                carried_installed_lowerings:
-                    tcl_binding::command_binding::ir::CarriedInstalledLowerings::default(),
-                original_declaration_body_units: std::collections::BTreeMap::default(),
-                declared_frame_bodies: std::collections::BTreeMap::default(),
-                irules_event_bodies: HashMap::new(),
-                top_level_kind: tcl_binding::command_binding::ir::TopLevelKind::Script,
-                top_level_evaluation: tcl_runtime_api::CommandEvaluation::Compiled,
-                source: tcl_lexer::SourceImage::default(),
-                native_namespace: None,
-                top_level_namespace: "::".to_owned(),
-                top_level_namespace_context: None,
-                dialect: None,
-                dialect_profile: None,
-                registry_snapshot: None,
-                plain_command_dispatch: false,
-                top_level: tcl_binding::command_binding::ir::Script::new(),
-                procedure_ids: tcl_binding::command_binding::ir::ProcedureIdIssuer::default(),
-                procedures: tcl_binding::command_binding::ir::ProcedureInventory::default(),
-                methods: tcl_binding::command_binding::ir::MethodInventory::default(),
-                body_units: tcl_binding::command_binding::ir::ProcedureInventory::default(),
-                lambda_body_units: std::collections::BTreeSet::new(),
-                redefined_procedures: std::collections::HashSet::new(),
-                redefined_methods: HashMap::new(),
-                oo_unanalysed_classes: std::collections::HashSet::new(),
-                oo_evidence: tcl_binding::command_binding::ir::OoDefinitionEvidence::default(),
-                class_relations: Vec::new(),
-                namespace_imports: Vec::new(),
-                namespace_exports: Vec::new(),
-                traced_commands: std::collections::BTreeSet::new(),
-                has_dynamic_trace: false,
-                traced_variables: std::collections::BTreeSet::new(),
-                has_dynamic_variable_trace: false,
-                deferred_writes: tcl_binding::command_binding::ir::DeferredWrites::default(),
-                reference_bodies: tcl_binding::command_binding::ir::ReferenceBodies::default(),
-                declared_frame_effects: std::collections::BTreeMap::new(),
-            },
-            cfg_module: tcl_binding::command_binding::cfg::CfgModule {
-                top_level: fu.cfg.clone(),
-                procedures: HashMap::new(),
-                declared_frame_procedures: HashMap::new(),
-            },
-            command_mutations: tcl_binding::command_binding::ModuleCommandMutations::default(),
-            source_class_facts: None,
-            top_level: fu,
-            procedures: HashMap::new(),
-            methods: HashMap::new(),
-            body_units: HashMap::new(),
-            carried_installed_lowerings: HashMap::new(),
-            source_body_cfgs: HashMap::new(),
-            interproc: None,
-            connection_scope: None,
-            caller_scope: crate::compilation_unit::UnitCallerScope::default(),
-            declared_commands: tcl_registry::model::DeclaredSurface::new(),
-            transfers: crate::interprocedural::TransferSummaries::default(),
-            optimiser_source_owner: None,
-        }
-    }
-
     /// Build a [`CompilationUnit`] by running the pipeline
     /// end-to-end: `lower_to_ir` → `build_cfg` → per-function
     /// SSA / def-use / SCCP.
@@ -201,7 +129,7 @@ impl CompilationUnit {
         // `resolve_known` promotion), everything else its same-named
         // catalogue profile, unknown names the permissive fallback.
         let effective_dialect =
-            tcl_model::environment_ingress::resolve_environment(dialect).unit_profile();
+            tcl_registry::model::ingress::resolve_environment(dialect).unit_profile();
         Self::build_with(
             source,
             UnitBuildOptions {

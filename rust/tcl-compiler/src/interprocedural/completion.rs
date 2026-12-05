@@ -43,7 +43,7 @@ use tcl_source::words::WordPart;
 /// Conditional no-error source walk under one genuine Logical Module.
 /// Every child retains its original point/vector; source syntax does not supply
 /// Native normal completion, entered frames or executable erasure permission.
-pub(crate) struct CompletionWalk<'w> {
+pub struct CompletionWalk<'w> {
     module: &'w Module,
     registry: FactView<'w>,
     registry_commands: bool,
@@ -52,7 +52,8 @@ pub(crate) struct CompletionWalk<'w> {
 }
 
 impl<'w> CompletionWalk<'w> {
-    pub(crate) fn for_module(
+    /// A walk over `module`, or `None` unless its retained source is logical.
+    pub fn for_module(
         module: &'w Module,
         registry: FactView<'w>,
         registry_commands: bool,
@@ -67,7 +68,7 @@ impl<'w> CompletionWalk<'w> {
                 tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
                     registry, module,
                 )?,
-            ) != Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
+            ) != Some(tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
         {
             return None;
         }
@@ -81,11 +82,17 @@ impl<'w> CompletionWalk<'w> {
     }
 
     /// One authentic written operand, evaluated in its original parent horizon.
-    pub(crate) fn word_in(&mut self, parent: &CommandTokens, word: &WordExpr) -> bool {
+    pub fn word_in(&mut self, parent: &CommandTokens, word: &WordExpr) -> bool {
         if !parent.words().contains(word) || !self.word(word) {
             return false;
         }
         self.substitutions(parent, Some(word.source().span))
+    }
+
+    /// The procedure calls the walk reached, with each call's word count.
+    #[must_use]
+    pub fn calls(&self) -> &[(tcl_binding::command_binding::ir::ProcedureId, usize)] {
+        &self.calls
     }
 
     fn command(&mut self, tokens: &CommandTokens) -> bool {
@@ -175,13 +182,11 @@ impl<'w> CompletionWalk<'w> {
     }
 
     fn select(&mut self, tokens: &CommandTokens) -> bool {
-        if let Some(calls) =
-            tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
-                tokens,
-                self.module,
-                self.registry,
-            )
-        {
+        if let Some(calls) = tcl_binding::native::original_logical_procedure_calls_for_module(
+            tokens,
+            self.module,
+            self.registry,
+        ) {
             if calls.iter().any(|call| !call.accepts_arguments()) {
                 return false;
             }
@@ -208,7 +213,7 @@ impl<'w> CompletionWalk<'w> {
         let metadata = tokens
             .source_binding()?
             .original_invocation_metadata_for_module(tokens, self.module, self.registry)?;
-        tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+        tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
             self.registry,
             metadata,
             tokens,
@@ -235,7 +240,7 @@ pub(super) fn procedures_complete(
         .procedures
         .iter()
         .filter_map(|(id, procedure)| {
-            let bound = tcl_binding::registry_invocation::original_procedure_scalar_bindings(
+            let bound = tcl_binding::native::original_procedure_scalar_bindings(
                 module, procedure, registry,
             )?;
             if !module.traced_commands.is_empty()
@@ -271,7 +276,7 @@ pub(super) fn procedures_complete(
                         .procedures
                         .get(callee)
                         .and_then(|procedure| {
-                            tcl_binding::registry_invocation::original_procedure_formal_count_shape(
+                            tcl_binding::native::original_procedure_formal_count_shape(
                                 module, procedure, registry,
                             )
                         })

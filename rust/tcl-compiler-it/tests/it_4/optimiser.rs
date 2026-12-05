@@ -19,10 +19,10 @@
 //! Optimiser tests that run the optimised program on the VM through
 //! `tcl-engine-tclvm`. Helpers copied from `tcl-compiler/tests/it_3/optimiser.rs`.
 
-use tcl_compiler::analyser::{Analyser, Severity};
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
-use tcl_compiler::optimiser::manager::{apply_optimisations, optimise_with_dialect};
+use tcl_diagnostics::analyser::{Analyser, Severity};
+use tcl_diagnostics::compiler_checks::run_all_checks;
+use tcl_optimiser::manager::{apply_optimisations, optimise_with_dialect};
 use tcl_registry::model::ingress::static_context_for;
 
 mod nested_reads_and_writes;

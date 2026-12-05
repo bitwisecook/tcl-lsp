@@ -23,7 +23,7 @@ use serde_json::{Value, json};
 use tcl_binding::command_binding::ir::Module;
 use tcl_binding::declarations::ProcDef;
 use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 use tcl_ide_names::declarations::invocation_targets_declaration;
 

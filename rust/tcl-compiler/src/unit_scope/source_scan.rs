@@ -246,7 +246,7 @@ pub(super) fn lower_source_callers(
     tcl_lowering::specialise_factories::specialise_factories(&mut ir_module, registry);
     crate::inline_uplevel::inline_uplevel_passthrough(&mut ir_module, registry);
     let prepared_cfg_context =
-        tcl_lowering::cfg_builder::prepare_cfg_context_bundle(&ir_module, registry);
+        tcl_lowering::native::prepare_cfg_context_bundle(&ir_module, registry);
     let config = ir_module.lexer_config;
     let cfg_module = tcl_lowering::cfg_builder::build_cfg_with_registry_and_context(
         &ir_module,

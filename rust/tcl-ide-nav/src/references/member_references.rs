@@ -19,7 +19,7 @@
 //! Class-member declarations and their reference spans: member bodies, member selection and inherited call sites.
 
 use super::self_dispatch_scan::scan_my_method_sites;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_names::member_selection::{MemberSel, resolve_member_span};
 use tcl_ide_names::next_dispatch::method_next_dispatch_spans;
 
@@ -46,7 +46,7 @@ pub fn collect_member_bodies(cd: &tcl_binding::declarations::ClassDef) -> Vec<tc
 /// the instance) or class-scoped (`true` — class methods only, where `self`
 /// is the class object itself).  The two tables never merge (confirmed
 /// against tclsh 9.0.4, see
-/// `tcl_compiler::analyser::diagnostics::var_command`'s dispatch-scope
+/// `tcl_diagnostics::analyser::diagnostics::var_command`'s dispatch-scope
 /// note): a `my` dispatch written in one can never reach a member of the
 /// other, so the re-segmented body set passed to [`scan_my_method_sites`]
 /// must stay scoped to the same table `is_classmethod` selects — unlike
@@ -131,7 +131,7 @@ pub(super) fn method_references_for_declaration(
         ),
     );
     calls.extend(
-        tcl_compiler::analyser::types::original_source_linked_member_reference_spans(
+        tcl_diagnostics::analyser::types::original_source_linked_member_reference_spans(
             analysis,
             source,
             class,

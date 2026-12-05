@@ -30,7 +30,7 @@ fn literal_variable_diagnostics_keep_defined_names_and_startup_advice_distinct()
         "puts ${$argv}",
         "set {$counter} VALUE; puts ${counter}; puts ${$counter}",
     ] {
-        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let mut analyser = tcl_diagnostics::analyser::Analyser::new();
         let analysis = analyser.analyse(source, "tcl");
         assert!(analysis.allows_retained_logical_declaration_advice());
         let reads: Vec<_> = analysis
@@ -46,7 +46,7 @@ fn literal_variable_diagnostics_keep_defined_names_and_startup_advice_distinct()
         };
         assert_eq!(reads, vec![expected], "{source:?}");
     }
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse("puts $argv", "tcl");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse("puts $argv", "tcl");
     assert!(analysis.allows_retained_logical_declaration_advice());
     assert!(
         !analysis
@@ -70,7 +70,7 @@ fn literal_scalar_parentheses_do_not_borrow_array_root_parameters() {
         ("proc f {é} {puts ${é(k)}}", vec![]),
         ("proc f {{$a}} {puts ${$a(k)}}", vec![]),
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
         assert!(analysis.allows_retained_logical_declaration_advice());
         let reads: Vec<_> = analysis
             .diagnostics

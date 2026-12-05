@@ -21,8 +21,8 @@
 
 use tcl_binding::command_binding::SourceCommandTransitionObligation;
 use tcl_binding::registry_invocation::source_structure::source_class_instance_words_at;
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 
 fn receiver(
     source: &str,

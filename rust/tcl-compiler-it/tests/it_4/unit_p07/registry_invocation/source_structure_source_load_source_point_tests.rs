@@ -22,8 +22,8 @@
 // p07-parent-use
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_binding::registry_invocation::source_structure::*;
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult; // p07-parent-use
 
 fn parent() -> (&'static str, AnalysisResult, OriginalProjectSourceLoad) {
     let source = "proc helper {} {return ROOT}; namespace eval lib {proc helper {} {return GOOD}}; namespace eval app {namespace path ::lib; source child.tcl}";

@@ -34,7 +34,7 @@
 //! a catalogued command answers alone — nearest wins.
 
 use tcl_cli_support::graphs;
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_registry::CommandRegistry;
 
 const DIALECT: &str = "tcl8.6";
@@ -621,7 +621,7 @@ fn summarised_unit(source: &str) -> tcl_compiler::compilation_unit::CompilationU
     use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
     let profile = tcl_registry::model::ingress::resolve_environment(DIALECT).analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for(DIALECT).commands();
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(source, None, DIALECT);
+    let declared = tcl_binding::stubs::document_declared_surface(source, None, DIALECT);
     CompilationUnit::build_with_options(
         source,
         UnitBuildOptions {
@@ -642,7 +642,7 @@ fn optimisation_codes(source: &str) -> Vec<String> {
     let profile = tcl_registry::model::ingress::resolve_environment(DIALECT).analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for(DIALECT).commands();
     let unit = summarised_unit(source);
-    tcl_compiler::optimiser::optimise_unit(&unit, registry.facts(), Some(profile))
+    tcl_optimiser::optimise_unit(&unit, registry.facts(), Some(profile))
         .iter()
         .map(|o| o.code.as_str().to_owned())
         .collect()

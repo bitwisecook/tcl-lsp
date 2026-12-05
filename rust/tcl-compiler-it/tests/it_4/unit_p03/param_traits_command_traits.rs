@@ -21,9 +21,9 @@
 
 use std::collections::HashMap;
 use std::collections::HashSet;
-use tcl_compiler::analyser::param_traits::TraitScanEnv;
-use tcl_compiler::analyser::param_traits::infer_param_traits;
-use tcl_compiler::analyser::param_traits::infer_param_traits_deep;
+use tcl_diagnostics::analyser::param_traits::TraitScanEnv;
+use tcl_diagnostics::analyser::param_traits::infer_param_traits;
+use tcl_diagnostics::analyser::param_traits::infer_param_traits_deep;
 use tcl_lexer::LexerConfig;
 use tcl_model::procedure::*;
 use tcl_registry::CommandRegistry;
@@ -414,7 +414,7 @@ fn stub_command_prefix_role_is_command() {
 # tcl-lsp: stub on_event {event:value handler:command_prefix}\n\
 # tcl-lsp: stubs-end\n\
 proc p {h} {on_event click $h}\n";
-    let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let procedure = result.all_procs.get("::p").expect("declared procedure");
     assert_trait(&procedure.param_traits, "h", ProcArgTrait::Command);
 }

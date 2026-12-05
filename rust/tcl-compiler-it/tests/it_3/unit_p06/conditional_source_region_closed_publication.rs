@@ -20,8 +20,8 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::*;
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 
 fn with_cut(
     source: &str,

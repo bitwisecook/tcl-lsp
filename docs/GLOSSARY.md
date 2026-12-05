@@ -181,7 +181,7 @@ before IR lowering. It combines the lexer's `args` and `arg_tokens` with the
 resolved `CommandSpec`, including command forms, options, subcommands,
 dialect availability, and argument roles. Command-validity, security,
 version, iRules-event, Tk, and scope diagnostics originate here; they do not
-require a typed IR statement. Implemented across `tcl_compiler::analyser`.
+require a typed IR statement. Implemented across `tcl_diagnostics::analyser`.
 
 KCS tag: `command-walk`.
 
@@ -417,7 +417,7 @@ because it does not guarantee the version on every path; a `try`
 `finally` script does, because it always runs. An explicit require can
 only *raise* the floor, never lower what the profile already ships. See
 `Analyser::package_version_floor` in
-`tcl_compiler::analyser::diagnostics::version_gate`.
+`tcl_diagnostics::analyser::diagnostics::version_gate`.
 
 See also: [W135](kcs/codes/kcs-diagnostic-w135-command-needs-newer-package.md).
 
@@ -435,7 +435,7 @@ and cannot straddle anything. The straddling case reports the ordinary
 requirement …") rather than the plain retirement wording, because the
 entity genuinely is available at the low end of the range. See
 `Analyser::requirement_straddle_diagnostic` in
-`tcl_compiler::analyser::diagnostics::version_gate`, and
+`tcl_diagnostics::analyser::diagnostics::version_gate`, and
 `tcl_registry::version::requirement_upper_bound`.
 
 See also: [W139](kcs/codes/kcs-diagnostic-w139-retired-at-resolved-version.md).
@@ -747,7 +747,7 @@ still be read) at each program point.  Liveness is computed where a
 consumer needs it rather than stashed on a per-function aggregate:
 `live_out_by_name()` (`rust/tcl-lowering/src/slot_allocation.rs`) for slot
 interference, and `liveness_dead_stores()`
-(`rust/tcl-compiler/src/dead_stores.rs`) for the `DeadStore` list, both
+(`rust/tcl-diagnostics/src/dead_stores.rs`) for the `DeadStore` list, both
 reading the `FunctionUnit` that `CompilationUnit::build_for()` builds.
 
 ```mermaid
@@ -1267,7 +1267,7 @@ with known constant arguments at compile time and replaces the call with
 the result.  Reported as `O103`.  The foldability facts come from the
 callee's [`ProcSummary`](#ipa) — `can_fold_static_calls` and
 `constant_return` in `tcl_compiler::interprocedural`.  Two sites in
-`tcl_compiler::optimiser::propagation` consume them:
+`tcl_optimiser::propagation` consume them:
 `try_o103_proc_fold()` rewrites a `[proc …]` command substitution
 inside another call's arguments, and `try_fold_static_proc_call()`
 handles the bare statement form, which stays hint-only because folding
@@ -1321,7 +1321,7 @@ suppressed on dialects whose base Tcl version predates `tailcall`
 (Tcl 8.6, TIP 327) — `f5-irules` and `tcl8.4` / `tcl8.5` profiles
 among them. `O123` is an accumulator-introduction hint for procs that are
 almost but not quite tail-recursive. Implemented in
-`tcl_compiler::optimiser::tail_call`.
+`tcl_optimiser::tail_call`.
 
 ```mermaid
 flowchart TD
@@ -1347,7 +1347,7 @@ whose value is a single command substitution counts as well, so
 anywhere else — inside `expr`, `catch`, `try`, a loop body, or a nested
 command substitution — is not in tail position, and `O121` / `O122`
 leave it alone. The walk that collects them is `collect_tail_sites` in
-`tcl_compiler::optimiser::tail_call`.
+`tcl_optimiser::tail_call`.
 
 See also: [Tail-call recursion optimisation](design/compiler/tail-call-recursion-optimisation.md).
 KCS tag: `tail-call`.
@@ -1360,7 +1360,7 @@ computation. Covers constant propagation (`O100`), integer expression
 folding (`O101`), a variable's single reaching literal load forwarded
 to its use sites (`O102`), redundant-nested-`[expr]` removal (`O115`),
 list folding (`O116`, `O118`), and string-compare simplification
-(`O117`). Implemented in `tcl_compiler::optimiser::propagation`.
+(`O117`). Implemented in `tcl_optimiser::propagation`.
 
 `O102` forwards a variable's literal value into its use sites — a
 pure-literal `[expr {...}]` substitution with no propagated variable
@@ -1386,7 +1386,7 @@ A family of peephole transformations that replace an expensive operation
 with a cheaper one that computes the same value: `$x ** 2` becomes
 `$x * $x`, `$x % 8` becomes `$x & 7`, and so on. The pass fires as
 part of expression simplification and is reported under `O113`.
-Implemented in `tcl_compiler::optimiser::propagation`.
+Implemented in `tcl_optimiser::propagation`.
 
 See also: [Optimisation passes](design/compiler/optimisation-passes.md).
 KCS tag: `strength-reduce`.
@@ -1403,7 +1403,7 @@ constant `set`s suggest a single `lassign` (`O119`, hint-only). Each
 rewrite is gated on the variable being provably safe to fold — an
 `O114` rewrite needs every SSA version of the name to be an integer,
 because `expr` promotes a float operand where `incr` raises an error.
-Implemented in `tcl_compiler::optimiser::pattern_recognition`.
+Implemented in `tcl_optimiser::pattern_recognition`.
 
 See also: [Optimisation passes](design/compiler/optimisation-passes.md).
 KCS tag: `pattern`.
@@ -1491,7 +1491,7 @@ KCS tag: `dataflow`.
 
 Dead Code Elimination — removes code whose result is never used.  `O107`
 (basic DCE), `O108` (aggressive DCE following statement liveness), `O109`
-(dead store elimination).  See `tcl_compiler::optimiser::elimination`.
+(dead store elimination).  See `tcl_optimiser::elimination`.
 
 ```mermaid
 flowchart TD
@@ -1510,7 +1510,7 @@ KCS tag: `dce`.
 Instruction Combine — canonicalises and simplifies expressions by
 applying algebraic identities (e.g. `$x * 1` → `$x`, DeMorgan's law).
 Reported as `O110`.  See
-`tcl_compiler::optimiser::helpers::expr_simplify`.
+`tcl_optimiser::helpers::expr_simplify`.
 
 See also: [Optimisation passes](design/compiler/optimisation-passes.md).
 KCS tag: `instcombine`.
@@ -1519,7 +1519,7 @@ KCS tag: `instcombine`.
 
 Loop Constant Propagation / Code Sinking — moves invariant assignments
 out of the hot path into the specific branch that uses them.  Reported
-as `O125`.  See `tcl_compiler::optimiser::code_sinking`.
+as `O125`.  See `tcl_optimiser::code_sinking`.
 
 ```mermaid
 flowchart TD
@@ -1540,7 +1540,7 @@ event or from another reachable proc. The pass walks the call graph
 from every event entry point, marks every reachable proc as live,
 and turns anything unreached into a `# ` commented-out block so the
 reader can see what the pass did. Reported as `O124`. Implemented in
-`tcl_compiler::optimiser::unused_procs`.
+`tcl_optimiser::unused_procs`.
 
 ```mermaid
 flowchart LR

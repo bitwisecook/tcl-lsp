@@ -454,7 +454,7 @@ fn lowered(source: &str, environment: &str) -> Vec<Statement> {
 /// The statements `source` lowers to with `environment`'s resolved analysis
 /// input (the context a document analysis lowers under).
 fn lowered_in_context(source: &str, environment: &str) -> Vec<Statement> {
-    let environment = tcl_model::environment_ingress::resolve_environment(environment);
+    let environment = tcl_registry::model::ingress::resolve_environment(environment);
     let context = environment.default_context_registry();
     let profile = environment.unit_profile();
     let input = tcl_model::input::ResolvedAnalysisInput::new(

@@ -29,7 +29,7 @@ s=s[:t]+helper+s[t:i]+body+s[j:]
 k=s.index("use super::*;")
 s=s[:k]+"use super::*;\nuse crate::var_resolve::VariableCellKey;"+s[k+len("use super::*;"):]
 open(p,'w').write(s)
-p='rust/tcl-compiler/src/analyser/interp_visibility/tests.rs'
+p='rust/tcl-diagnostics/src/analyser/interp_visibility/tests.rs'
 s=open(p).read()
 i=s.index("fn logical_lambda_namespace_retains_original_fields_and_scope_applicability()")
 j=s.index("\n}\n", i)

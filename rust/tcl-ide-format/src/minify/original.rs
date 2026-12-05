@@ -18,7 +18,7 @@
 
 //! Current source/configuration eligibility and independent minifier purposes.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::TextEdit;
 use tcl_ide_model::source_structure::SourceStructure;
 use tcl_lexer::{Lexer, LexerConfig, LineIndex, SourceImage, Span, Utf16Col};

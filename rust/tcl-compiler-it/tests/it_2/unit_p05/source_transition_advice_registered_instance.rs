@@ -21,7 +21,7 @@
 
 use tcl_binding::registry_invocation::source_structure::source_registered_handle_binding_at;
 use tcl_binding::registry_invocation::source_structure::source_registered_instance_words_at;
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 
 fn at(source: &str, marker: &str) -> u32 {
     u32::try_from(source.rfind(marker).unwrap()).unwrap()

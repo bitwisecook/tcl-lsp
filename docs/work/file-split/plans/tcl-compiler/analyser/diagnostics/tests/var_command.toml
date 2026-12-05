@@ -1,7 +1,7 @@
 # Second level of `diagnostics/tests.toml`; the file exists once that plan is
 # applied. Modules carry the names planned for `diagnostics/var_command.rs`.
 # The parent keeps `w30x_codes`, which the W307 and W308 groups share.
-file = "rust/tcl-compiler/src/analyser/diagnostics/tests/var_command.rs"
+file = "rust/tcl-diagnostics/src/analyser/diagnostics/tests/var_command.rs"
 
 [[module]]
 name = "computed_command_names"

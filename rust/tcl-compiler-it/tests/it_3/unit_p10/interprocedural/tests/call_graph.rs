@@ -266,10 +266,9 @@ fn original_logical_source_call_edges_keep_body_ids_without_execution_grants() {
         .body
         .retained_source_tokens_for_statement(&caller_body.body.statements[0])
         .unwrap();
-    let calls = tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
-        tokens, &module, registry,
-    )
-    .expect("actual conditional original call and declaration owners");
+    let calls =
+        tcl_binding::native::original_logical_procedure_calls_for_module(tokens, &module, registry)
+            .expect("actual conditional original call and declaration owners");
     assert_eq!(calls.len(), 1);
     assert_eq!(calls[0].id(), target);
     assert!(calls[0].accepts_arguments());
@@ -299,7 +298,7 @@ fn original_logical_source_call_edges_keep_body_ids_without_execution_grants() {
     let mut changed = tokens.clone();
     changed.argv_texts[0] = "different".to_owned();
     assert!(
-        tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
+        tcl_binding::native::original_logical_procedure_calls_for_module(
             &changed, &module, registry,
         )
         .is_none()
@@ -307,10 +306,8 @@ fn original_logical_source_call_edges_keep_body_ids_without_execution_grants() {
     let mut stale = module.clone();
     stale.source = tcl_lexer::SourceImage::document("proc different {} {return OK}");
     assert!(
-        tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
-            tokens, &stale, registry,
-        )
-        .is_none()
+        tcl_binding::native::original_logical_procedure_calls_for_module(tokens, &stale, registry,)
+            .is_none()
     );
 }
 

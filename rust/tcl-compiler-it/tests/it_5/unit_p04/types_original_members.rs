@@ -24,7 +24,7 @@ mod input_purpose_tests {}
 mod primary_source_declaration_tests {
     use tcl_model::class_members::MemberSide;
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn classmethod_source_name_selects_primary_without_removing_secondary_product() {

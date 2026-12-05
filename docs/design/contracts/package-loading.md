@@ -509,9 +509,9 @@ execute module initialisation.
 
 - `tcl-binding/src/signature_scan/types.rs` — `SignaturePackageRequire`,
   `SignatureSource`.
-- `tcl-compiler/src/analyser/handlers.rs` — `handle_source_command`, package
+- `tcl-diagnostics/src/analyser/handlers.rs` — `handle_source_command`, package
   require extraction.
-- `tcl-compiler/src/analyser/diagnostics/unresolved.rs` —
+- `tcl-diagnostics/src/analyser/diagnostics/unresolved.rs` —
   `emit_missing_package_require_diagnostics` (single-file W120).
 - `tcl-registry/src/spec.rs` — `CommandSpec.required_package`,
   `tcllib_package`, `owning_package()`.
@@ -531,9 +531,9 @@ execute module initialisation.
   `tcl-lsp-workspace/src/package_database.rs`.
 - `tcl-session/src/config_ini.rs` owns `settings_from_ini` (`entryPoints`,
   `libraryPaths`, `[packages.provides]`).
-- `tcl-compiler/src/analyser/state.rs` — `Analyser::with_package_provides`,
+- `tcl-diagnostics/src/analyser/state.rs` — `Analyser::with_package_provides`,
   `expand_implied_package_requires`, `implied_package_requires`.
-- `tcl-compiler/src/analyser/utils.rs` — `parse_provides_directives`.
+- `tcl-diagnostics/src/analyser/utils.rs` — `parse_provides_directives`.
 - `tcl-binding/src/signature_scan/types.rs` — `PackageRequireOrigin`.
 
 ## Failure modes
@@ -563,7 +563,7 @@ execute module initialisation.
   `source`-graph walk, and `package require` recording.
 - `tcl-lsp-core/src/source_graph.rs` (tests) — path resolution and ancestor
   reachability.
-- `tcl-compiler/src/analyser/tk_checks.rs` (tests) —
+- `tcl-diagnostics/src/analyser/tk_checks.rs` (tests) —
   `declared_package_provides_activates_tk`,
   `declared_package_provides_is_transitive_and_cycle_safe`,
   `declared_package_provides_agrees_across_walk_strategies`,
@@ -571,7 +571,7 @@ execute module initialisation.
   `provides_directive_without_the_require_is_inert`,
   `provides_directive_and_configured_edge_compose`,
   `provides_directive_agrees_across_walk_strategies`.
-- `tcl-compiler/src/analyser/utils.rs` (tests) —
+- `tcl-diagnostics/src/analyser/utils.rs` (tests) —
   `parse_provides_directives_read_edges_from_the_whole_file`,
   `parse_provides_directives_ignore_other_shapes`.
 - `tcl-lsp-server/tests/e2e/issue1331_crossfile_diagnostics.rs` checks W120

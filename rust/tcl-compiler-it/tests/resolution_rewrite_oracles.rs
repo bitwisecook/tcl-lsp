@@ -22,7 +22,7 @@
 use std::fs;
 use std::path::Path;
 
-use tcl_compiler::optimiser::manager::optimise_source_multipass;
+use tcl_optimiser::manager::optimise_source_multipass;
 use tcl_registry::model::ingress::{resolve_environment, static_context_for};
 use tcl_syntax::execution_conformance::{
     ExecutionDomain, RewriteCase, filesystem_cases, rewrite_cases, vectors,

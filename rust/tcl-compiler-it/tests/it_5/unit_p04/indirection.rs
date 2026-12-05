@@ -19,9 +19,9 @@
 //! Moved from `tcl-compiler/src/analyser/indirection.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::indirection::{LastHop, names_reaching, walk};
-use tcl_compiler::analyser::types::AnalysisResult;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::indirection::{LastHop, names_reaching, walk};
+use tcl_diagnostics::analyser::types::AnalysisResult;
 
 fn analyse(src: &str) -> AnalysisResult {
     let mut a = Analyser::new();

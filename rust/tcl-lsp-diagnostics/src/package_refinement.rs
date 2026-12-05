@@ -23,8 +23,8 @@ use std::future::Future;
 use std::path::Path;
 
 use ls_types::Uri;
-use tcl_compiler::analyser::AnalysisResult;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::PackagePrefer;
 use tcl_ide_workspace::package_resolver::PackageRequirementAdvice;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
@@ -183,7 +183,7 @@ impl W120Availability {
 
     /// Whether this availability set removes `d` — always `false` for anything
     /// that is not a W120.
-    fn suppresses(&self, d: &tcl_compiler::analyser::Diagnostic) -> bool {
+    fn suppresses(&self, d: &tcl_diagnostics::analyser::Diagnostic) -> bool {
         use tcl_registry::native_package::matches_package_descriptor;
 
         if d.code != DiagCode::W120 {
@@ -213,7 +213,7 @@ impl OriginalSourceInheritance {
     ) -> Vec<PackageRequirementAdvice> {
         let mut keys = self.ambient.clone();
         for placed in &self.placed {
-            if tcl_compiler::analyser::indirection::in_effect_within(placed.at, offset, body)
+            if tcl_diagnostics::analyser::indirection::in_effect_within(placed.at, offset, body)
                 && !keys.contains(&placed.name)
             {
                 keys.push(placed.name.clone());
@@ -276,13 +276,13 @@ impl SourceInheritance {
     /// by then.
     ///
     /// Order-gated with
-    /// [`in_effect_within`](tcl_compiler::analyser::indirection::in_effect_within),
+    /// [`in_effect_within`](tcl_diagnostics::analyser::indirection::in_effect_within),
     /// so a load-level `source` counts for a call written inside any proc body
     /// (the whole file loads before any body runs) but *not* for a call written
     /// above it at load level — which is what C Tcl 9.0.4 does: `package
     /// present` before the `source` statement raises, after it succeeds.
     fn available_at(&self, off: u32, enclosing_body: Option<tcl_lexer::Span>) -> Vec<String> {
-        use tcl_compiler::analyser::indirection::in_effect_within;
+        use tcl_diagnostics::analyser::indirection::in_effect_within;
         let mut out = self.ambient.clone();
         out.extend(
             self.placed
@@ -316,12 +316,12 @@ impl SourceInheritance {
 /// position pays for one scan. The host supplies a resolver read that is
 /// awaited only if that scan is needed.
 pub async fn refine_workspace_w120<'resolver>(
-    analyser_diags: Vec<tcl_compiler::analyser::Diagnostic>,
+    analyser_diags: Vec<tcl_diagnostics::analyser::Diagnostic>,
     analysis: &AnalysisResult,
     inheritance: &SourceInheritance,
     read_resolver: impl Future<Output = RwLockReadGuard<'resolver, PackageResolver>>,
     sources: &provider_source::ProviderSourceAccess<'_>,
-) -> Vec<tcl_compiler::analyser::Diagnostic> {
+) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
     if !analyser_diags.iter().any(|d| d.code == DiagCode::W120) {
         return analyser_diags;
     }
@@ -397,7 +397,7 @@ pub async fn refine_workspace_w120<'resolver>(
     // contents — so the overwhelmingly common "every W120 sees the same
     // packages" shape pays for exactly one.
     let mut scans: HashMap<Vec<String>, W120Availability> = HashMap::new();
-    let mut out: Vec<tcl_compiler::analyser::Diagnostic> = Vec::new();
+    let mut out: Vec<tcl_diagnostics::analyser::Diagnostic> = Vec::new();
     for diag in analyser_diags {
         if diag.code != DiagCode::W120 {
             out.push(diag);
@@ -532,7 +532,7 @@ pub fn compute_source_inheritance(
     let mut own_edges: Vec<tcl_ide_names::source_graph::RunEdge> = Vec::new();
     for src in &analysis.source_targets {
         if let Some(original) =
-            tcl_compiler::analyser::SourceTargetInterpreterLoad::interpreter_source_load(src)
+            tcl_diagnostics::analyser::SourceTargetInterpreterLoad::interpreter_source_load(src)
             && !original.matches_analysis(analysis)
         {
             unresolvable_source = true;
@@ -541,7 +541,7 @@ pub fn compute_source_inheritance(
         match resolve_source_edge(
             uri_str,
             &src.raw_path,
-            tcl_compiler::auto_path_eval::capture_source_target_path_expression(analysis, src)
+            tcl_diagnostics::auto_path_eval::capture_source_target_path_expression(analysis, src)
                 .as_ref(),
             src.range.start(),
             &analysis.path_constant_assignments,

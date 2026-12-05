@@ -19,14 +19,14 @@
 //! Moved from `tcl-compiler/src/analyser/bounds_checks/source_index.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::DiagnosticSubject;
-use tcl_compiler::analyser::RegistrySourceDiagnosticKind;
+use tcl_diagnostics::analyser::DiagnosticSubject;
+use tcl_diagnostics::analyser::RegistrySourceDiagnosticKind;
 
-use tcl_compiler::analyser::types::Diagnostic;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::types::Diagnostic;
 
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn input(
@@ -158,7 +158,7 @@ fn original_index_advice_retains_availability() {
     let (_, older_result) = analyse(source, &older_input);
     assert_eq!(
         indices(&older_result),
-        [] as [&tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [&tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
 }
 

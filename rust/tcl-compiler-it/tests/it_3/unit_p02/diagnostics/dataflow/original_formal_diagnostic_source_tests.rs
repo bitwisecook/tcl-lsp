@@ -36,7 +36,7 @@ fn w214_uses_original_tight_name_spans_and_quoted_markers() {
     );
     assert!(input.has_logical_source_name_context());
     let source = r#"proc p {"as" value extra} {return 1}"#;
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name);
     let hints = analysis

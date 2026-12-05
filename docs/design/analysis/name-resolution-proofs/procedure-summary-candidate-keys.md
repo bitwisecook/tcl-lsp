@@ -71,7 +71,7 @@ External bigip execution is not tested or applicable as proof of this pure metad
 - [rust/tcl-compiler/src/interprocedural.rs](../../../../rust/tcl-compiler/src/interprocedural.rs), `build_proc_index_from_summaries`: Retain every colliding candidate and no first-winner HashMap policy.
 - [rust/tcl-compiler/src/interprocedural.rs](../../../../rust/tcl-compiler/src/interprocedural.rs), `collect_call_by_name_reads`: Protective MAY name union only; exact neutral input keys or literal missing-target arguments, with actual binding/CFG/Native read owners remaining separate.
 - [rust/tcl-binding/src/command_binding/retained_source.rs](../../../../rust/tcl-binding/src/command_binding/retained_source.rs), `matches_original_procedure`: Existing full same-source procedure header/body correspondence; display keys cannot replace original retained declaration membership.
-- [rust/tcl-compiler/src/optimiser/elimination.rs](../../../../rust/tcl-compiler/src/optimiser/elimination.rs), `dead_store_observation_unbounded`: Existing opaque Native access/CFG observer refusal remains before store advice; this projection never proves Native read absence.
+- [rust/tcl-optimiser/src/elimination.rs](../../../../rust/tcl-optimiser/src/elimination.rs), `dead_store_observation_unbounded`: Existing opaque Native access/CFG observer refusal remains before store advice; this projection never proves Native read absence.
 - [rust/tcl-binding/src/command_binding/ir_facts.rs](../../../../rust/tcl-binding/src/command_binding/ir_facts.rs), `Module::original_source_procedure_bodies`: Enumerate primary procedures under the same issuing Module and OriginalDeclaration body units with their actual declaration site/allocation/image/body kind; retained signature correspondence is independently checked by the original Module owner.
 - [rust/tcl-binding/src/command_binding/ir_facts.rs](../../../../rust/tcl-binding/src/command_binding/ir_facts.rs), `Module::original_source_procedure_for_target`: Uniquely join the genuine target allocation/site and authored implementation image to an issued body in the same Module; independent retained owner checks validate current signatures and Native source_procedure_for_target admission remains unchanged.
 - [rust/tcl-lowering/src/cfg_builder/mod.rs](../../../../rust/tcl-lowering/src/cfg_builder/mod.rs), `prepare_cfg_context_bundle`: Retain the actual original Module owner alongside body-keyed parameter/frame/outer-write summaries and closed command bindings.
@@ -89,6 +89,6 @@ External bigip execution is not tested or applicable as proof of this pure metad
 - [rust/tcl-compiler](../../../../rust/tcl-compiler)
 - [rust/tcl-compiler/tests](../../../../rust/tcl-compiler/tests)
 - [rust/tcl-binding/src/command_binding](../../../../rust/tcl-binding/src/command_binding)
-- [rust/tcl-compiler/src/optimiser](../../../../rust/tcl-compiler/src/optimiser)
-- [rust/tcl-compiler/src/optimiser/elimination](../../../../rust/tcl-compiler/src/optimiser/elimination)
+- [rust/tcl-optimiser/src](../../../../rust/tcl-optimiser/src)
+- [rust/tcl-optimiser/src/elimination](../../../../rust/tcl-optimiser/src/elimination)
 - [rust/tcl-binding/src/registry_invocation](../../../../rust/tcl-binding/src/registry_invocation)

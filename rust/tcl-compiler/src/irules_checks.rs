@@ -73,7 +73,7 @@ pub use http_flow::find_http_flow_warnings;
 pub use unnormalised_getters::find_unnormalised_getter_warnings;
 #[cfg(test)]
 use unnormalised_getters::is_getter_form;
-pub(crate) use unnormalised_getters::{format_message, is_unnormalised_getter};
+pub use unnormalised_getters::{format_message, is_unnormalised_getter};
 
 /// Typed subject of one iRules check. The message is rendered from these
 /// fields; consumers read them, never the message.
@@ -245,7 +245,9 @@ impl<'unit> ConditionalCollectionSourcePairingAdvice<'unit> {
         &self.pairings
     }
 
-    pub(crate) fn diagnostic_source_owner_for(
+    /// The unit and registry that issued `pairing`, when it is one of this advice's.
+    #[must_use]
+    pub fn diagnostic_source_owner_for(
         &self,
         pairing: &ConditionalCollectionSourcePairing,
     ) -> Option<(&CompilationUnit, FactView<'_>)> {
@@ -287,7 +289,9 @@ impl ConditionalIruleSourceFlowAdvice<'_> {
         self.owner.obligations.iter()
     }
 
-    pub(crate) fn diagnostic_source_owner_for(
+    /// The unit and registry that issued `finding`, when it is one of this advice's.
+    #[must_use]
+    pub fn diagnostic_source_owner_for(
         &self,
         finding: &ConditionalIruleSourceFlowFinding,
     ) -> Option<(&CompilationUnit, FactView<'_>)> {

@@ -18,7 +18,7 @@
 
 //! Workspace command invocation records from one document's retained analysis.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::Span;
 
 /// One command-invocation (call) site recorded in the index.
@@ -87,7 +87,7 @@ pub struct WorkspaceInvocation {
     ///
     /// The call-side twin of [`crate::workspace_records::WorkspaceGlobImport::enclosing_body`], and for
     /// the same reason: ordering an import edge's events against a call is
-    /// [`tcl_compiler::analyser::indirection::in_effect_within`], not an
+    /// [`tcl_diagnostics::analyser::indirection::in_effect_within`], not an
     /// offset compare, because the whole file loads before any body runs.
     /// Carried per row so `WorkspaceIndex::invocation_resolves_to` — which
     /// has no calling-document `AnalysisResult` in hand — can build a complete
@@ -157,7 +157,7 @@ fn resolved_user_definition(
     }
 }
 
-/// [`tcl_compiler::analyser::AnalysisResult::innermost_definition_body_span`]
+/// [`tcl_diagnostics::analyser::AnalysisResult::innermost_definition_body_span`]
 /// for a whole column of offsets at once, in the order they were given.
 ///
 /// That single-offset lookup scans every recorded proc and class body, so

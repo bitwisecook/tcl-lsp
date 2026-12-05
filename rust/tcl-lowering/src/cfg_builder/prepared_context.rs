@@ -86,7 +86,6 @@ impl PreparedCfgContext {
 
     /// Borrow the closed binding lattice shared by downstream CFG and codegen
     /// consumers.
-    #[doc(hidden)]
     #[must_use]
     pub fn command_bindings(&self) -> &ModuleCommandBindings {
         &self.context.3
@@ -108,8 +107,9 @@ pub fn prepare_cfg_context_with_registry(module: &Module, registry: FactView<'_>
     prepare_cfg_context_bundle(module, registry).context
 }
 
+/// Prepare the CFG context together with the command classes read from the
+/// module's metadata input.
 #[must_use]
-#[doc(hidden)]
 pub fn prepare_cfg_context_bundle(module: &Module, registry: FactView<'_>) -> PreparedCfgContext {
     let command_bindings = ModuleCommandBindings::analyse(module, registry);
     let frame_effects::FrameEffectSummaries {

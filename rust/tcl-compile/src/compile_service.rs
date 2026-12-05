@@ -27,7 +27,7 @@ use tcl_codegen::codegen::emitter::{
     ModuleEmissionScope, codegen_module_with_emission_scope,
     codegen_procedure_module_with_emission_scope,
 };
-use tcl_lowering::cfg_builder::{
+use tcl_lowering::native::{
     build_cfg_codegen_with_registry_and_context, prepare_cfg_context_bundle,
 };
 use tcl_registry::facts::FactView;
@@ -460,12 +460,11 @@ impl BytecodeCompileService {
         let prepared = prepare_cfg_context_bundle(&ir, registry);
         let cfg =
             build_cfg_codegen_with_registry_and_context(&ir, false, registry, &prepared, config);
-        let command_mutations =
-            tcl_binding::command_binding::scan_module_command_mutations_with_bindings(
-                &ir,
-                registry,
-                prepared.command_bindings(),
-            );
+        let command_mutations = tcl_binding::native::scan_module_command_mutations_with_bindings(
+            &ir,
+            registry,
+            prepared.command_bindings(),
+        );
         let mut module = codegen_module_with_emission_scope(
             &cfg,
             &ir,
@@ -614,12 +613,11 @@ impl BytecodeCompileService {
         let prepared = prepare_cfg_context_bundle(&ir, registry);
         let cfg =
             build_cfg_codegen_with_registry_and_context(&ir, false, registry, &prepared, config);
-        let command_mutations =
-            tcl_binding::command_binding::scan_module_command_mutations_with_bindings(
-                &ir,
-                registry,
-                prepared.command_bindings(),
-            );
+        let command_mutations = tcl_binding::native::scan_module_command_mutations_with_bindings(
+            &ir,
+            registry,
+            prepared.command_bindings(),
+        );
         let params: Vec<_> = target
             .parameters
             .iter()
@@ -669,7 +667,7 @@ impl BytecodeCompileService {
         let prepared = prepare_cfg_context_bundle(&ir, registry);
         let cfg =
             build_cfg_codegen_with_registry_and_context(&ir, false, registry, &prepared, config);
-        let mutations = tcl_binding::command_binding::scan_module_command_mutations_with_bindings(
+        let mutations = tcl_binding::native::scan_module_command_mutations_with_bindings(
             &ir,
             registry,
             prepared.command_bindings(),
@@ -726,12 +724,11 @@ impl BytecodeCompileService {
             let prepared = prepare_cfg_context_bundle(ir, registry);
             let cfg =
                 build_cfg_codegen_with_registry_and_context(ir, false, registry, &prepared, config);
-            let mutations =
-                tcl_binding::command_binding::scan_module_command_mutations_with_bindings(
-                    ir,
-                    registry,
-                    prepared.command_bindings(),
-                );
+            let mutations = tcl_binding::native::scan_module_command_mutations_with_bindings(
+                ir,
+                registry,
+                prepared.command_bindings(),
+            );
             let mut module = codegen_procedure_module_with_emission_scope(
                 &cfg,
                 ir,
@@ -1043,7 +1040,7 @@ impl CompileService for BytecodeCompileService {
         source: &str,
         profile: &'static DialectProfile,
     ) -> Result<ScriptCommandPlan, CompileError> {
-        let segmented = tcl_lowering::lowering::command_at_time_script_with_config(
+        let segmented = tcl_lowering::native::command_at_time_script_with_config(
             source,
             LexerConfig::from_grammar(profile.grammar),
         )
@@ -1073,7 +1070,7 @@ impl CompileService for BytecodeCompileService {
         unit: tcl_runtime_api::CompileUnit,
     ) -> Option<tcl_runtime_api::CompileFailure> {
         let registry = self.registry.registry_for_profile(profile).ok()?;
-        tcl_native_plan::compile_84::compile_failure(source, registry.facts(), profile, unit)
+        tcl_native_plan::api::compile_failure(source, registry.facts(), profile, unit)
     }
 
     fn compile_procedure_for_profile(

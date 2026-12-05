@@ -218,7 +218,7 @@ impl PhysicalObjectTypeReadEvidence {
 
 /// Owner-attributed object-handle provenance for one
 /// [`CompilationUnit`], carried on
-/// [`crate::analyser::types::AnalysisResult`].
+/// the analyser's report.
 ///
 /// Every map is **best-effort**: an absent key means *no evidence was found*,
 /// never *proof that the name holds no object*. A consumer that needs a sound
@@ -408,7 +408,7 @@ pub fn object_handle_classes(
 pub fn logical_source_object_handle_classes(
     cu: &CompilationUnit,
     registry: FactView<'_>,
-    analysis: &crate::analyser::AnalysisResult,
+    analysis: &dyn tcl_binding::command_binding::BodyReport,
 ) -> Option<HashMap<String, HashSet<String>>> {
     logical_source_candidates::logical_source_unit_input(analysis, cu, registry)?;
     Some(
@@ -426,7 +426,6 @@ pub fn logical_source_object_handle_classes(
 /// quantify what it saves on a file with no object seeds.  Never call this
 /// from shipping code: it is strictly slower and, by construction, produces
 /// the same map.
-#[doc(hidden)]
 #[must_use]
 pub fn object_handle_classes_full_walk(
     cu: &CompilationUnit,
@@ -439,9 +438,8 @@ pub fn object_handle_classes_full_walk(
 
 /// The type-propagation edge a binding came from — the VTA edge taxonomy,
 /// carried so the measurement harness can report bindings by edge kind.
-#[doc(hidden)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ObjectFlowEdge {
+pub(crate) enum ObjectFlowEdge {
     /// `set A $B`.
     Alias,
     /// `set A [factoryProc …]`.
@@ -456,7 +454,6 @@ pub enum ObjectFlowEdge {
 
 /// Shape/cost counters for one lattice build — the measurement gate M1's
 /// per-file row (`examples/object_lattice_cost.rs`).  Not a shipping fact.
-#[doc(hidden)]
 #[derive(Debug, Clone, Default)]
 pub struct LatticeStats {
     /// Handles the harvest seeded before any propagation.
@@ -478,7 +475,6 @@ pub struct LatticeStats {
 }
 
 /// [`object_handle_facts`] plus the build's [`LatticeStats`].
-#[doc(hidden)]
 #[must_use]
 pub fn object_handle_facts_instrumented(
     cu: &CompilationUnit,
@@ -501,10 +497,10 @@ pub fn object_handle_facts(cu: &CompilationUnit, registry: FactView<'_>) -> Obje
 }
 
 /// Actual source interpretation supplies advisory constructor metadata only.
-pub(crate) fn object_handle_facts_for_analysis(
+pub fn object_handle_facts_for_analysis(
     cu: &CompilationUnit,
     registry: FactView<'_>,
-    analysis: &crate::analyser::AnalysisResult,
+    analysis: &dyn tcl_binding::command_binding::BodyReport,
 ) -> ObjectHandleFacts {
     build_facts_gated(cu, registry, FactMode::Full, true, Some(analysis)).0
 }
@@ -537,7 +533,7 @@ fn build_facts_gated(
     registry: FactView<'_>,
     mode: FactMode,
     empty_seed_fast_path: bool,
-    source_analysis: Option<&crate::analyser::AnalysisResult>,
+    source_analysis: Option<&dyn tcl_binding::command_binding::BodyReport>,
 ) -> (ObjectHandleFacts, LatticeStats) {
     let owners = OwnerIndex::build(cu, mode);
     let context = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(
@@ -894,7 +890,7 @@ struct FactSink<'a> {
     facts: ObjectHandleFacts,
     owners: &'a OwnerIndex,
     metadata_context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
-    source_analysis: Option<&'a crate::analyser::AnalysisResult>,
+    source_analysis: Option<&'a dyn tcl_binding::command_binding::BodyReport>,
     mode: FactMode,
     /// Whether the harvest saw an argument that could be a bracketed registry
     /// constructor — the one type-propagation edge that fires without any
@@ -951,7 +947,7 @@ struct ScanContext<'a> {
     owners: &'a OwnerIndex,
     registry: FactView<'a>,
     metadata_context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>>,
-    source_analysis: Option<&'a crate::analyser::AnalysisResult>,
+    source_analysis: Option<&'a dyn tcl_binding::command_binding::BodyReport>,
     unit: BodyFrameId,
     tokens: Option<&'a tcl_binding::command_binding::ir::CommandTokens>,
 }

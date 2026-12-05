@@ -64,15 +64,15 @@ use std::sync::Arc;
 
 use anyhow::{Context, Result, bail};
 use tcl_cli_support::{InputDocument, read_input_documents};
-use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::compiler_checks::run_all_checks;
-use tcl_compiler::optimiser::optimise_unit;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_ide_diagnostics::source_style::{
     DEFAULT_LINE_ENDING, DEFAULT_LINE_LENGTH, style_facts_from_analysis,
 };
 use tcl_lexer::LineIndex;
+use tcl_optimiser::optimise_unit;
 use tcl_registry::dialects::{is_skipped_scan_dir, is_tcl_source};
 use tcl_source_store::source_decode::{DecodeReport, decode_source};
 
@@ -471,7 +471,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
 
     // Both units use the analyser's document stub declarations.
     let doc_path = doc.input.path.as_ref().map(|p| p.display().to_string());
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(
+    let declared = tcl_binding::stubs::document_declared_surface(
         &doc.input.source,
         doc_path.as_deref(),
         dialect,
@@ -555,7 +555,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
 
 fn append_style_firings(
     doc: &SweepDocument,
-    result: &tcl_compiler::analyser::types::AnalysisResult,
+    result: &tcl_diagnostics::analyser::types::AnalysisResult,
     dialect: &str,
     wanted: &[DiagCode],
     out: &mut Vec<Firing>,

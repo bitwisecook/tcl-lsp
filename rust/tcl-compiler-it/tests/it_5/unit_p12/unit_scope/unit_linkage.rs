@@ -57,7 +57,7 @@ fn unit_linkage_keeps_supplied_availability_without_inventing_missing_boundaries
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     // Conditional Registry trait inventory only; no actual loading or export claim.
-    let baseline = tcl_model::environment_ingress::context_for_profile(
+    let baseline = tcl_registry::model::ingress::context_for_profile(
         tcl_dialect::DialectProfile::find("tcl8.6").unwrap(),
     );
     let mut registry = baseline
@@ -85,7 +85,7 @@ fn unit_linkage_keeps_supplied_availability_without_inventing_missing_boundaries
         Some(supplied_unit_input(&input, older)),
         Some(supplied_unit_input(
             &input,
-            tcl_model::environment_ingress::context_for_profile(
+            tcl_registry::model::ingress::context_for_profile(
                 tcl_dialect::DialectProfile::find("tcl9.1").unwrap(),
             ),
         )),

@@ -34,10 +34,10 @@ produced at every stage, with field-level detail.
 | **Taint source** | A command whose return value introduces tainted data (e.g. `HTTP::host`, `HTTP::uri`).  Declared as `taint_source: Option<TaintColour>` on the command's registry spec, resolved by `is_taint_source` / `taint_source_colour` (`rust/tcl-registry/src/taint.rs`). |
 | **Taint sink** | A dangerous argument position where tainted data can cause harm (XSS, header injection, SSRF).  Classified by `classify_sink()` (`rust/tcl-compiler/src/taint.rs`). |
 | **CSE** | Common Subexpression Elimination — detects when the same pure computation is evaluated more than once and suggests extracting it to a variable.  Part of the GVN pass, reported as `O105`.  See `rust/tcl-compiler/src/gvn.rs`. |
-| **ICIP** | Interprocedural Constant/Inline Propagation — evaluates procedure calls with known constant arguments at compile time and replaces the call with the result.  Reported as `O103`.  See `optimise_static_proc_calls()` (`rust/tcl-compiler/src/optimiser/propagation.rs`). |
-| **LCP** | Loop Constant Propagation / Code Sinking — moves invariant assignments out of the hot path into the specific branch that uses them.  Reported as `O125`.  See `rust/tcl-compiler/src/optimiser/code_sinking.rs`. |
-| **DCE** | Dead Code Elimination — removes code whose result is never used.  `O107` (basic DCE), `O108` (aggressive DCE tracking statement liveness), `O109` (dead store elimination).  See `rust/tcl-compiler/src/optimiser/elimination.rs`. |
-| **InstCombine** | Instruction Combine — canonicalises and simplifies expressions by applying algebraic identities (e.g. `$x * 1` → `$x`, DeMorgan's law).  Reported as `O110`.  See `rust/tcl-compiler/src/optimiser/helpers/expr_simplify.rs`. |
+| **ICIP** | Interprocedural Constant/Inline Propagation — evaluates procedure calls with known constant arguments at compile time and replaces the call with the result.  Reported as `O103`.  See `optimise_static_proc_calls()` (`rust/tcl-optimiser/src/propagation.rs`). |
+| **LCP** | Loop Constant Propagation / Code Sinking — moves invariant assignments out of the hot path into the specific branch that uses them.  Reported as `O125`.  See `rust/tcl-optimiser/src/code_sinking.rs`. |
+| **DCE** | Dead Code Elimination — removes code whose result is never used.  `O107` (basic DCE), `O108` (aggressive DCE tracking statement liveness), `O109` (dead store elimination).  See `rust/tcl-optimiser/src/elimination.rs`. |
+| **InstCombine** | Instruction Combine — canonicalises and simplifies expressions by applying algebraic identities (e.g. `$x * 1` → `$x`, DeMorgan's law).  Reported as `O110`.  See `rust/tcl-optimiser/src/helpers/expr_simplify.rs`. |
 | **CommandSpec** | The central metadata type for a Tcl command — describes its argument layout, purity, side effects, taint properties, event validity, and dialect membership.  See `rust/tcl-registry/src/spec.rs`. |
 | **SubCommand** | An ensemble operation selected by the first argument (e.g. `string length`, `HTTP::header value`).  Each has its own arity, purity, return type, and taint transform.  See `rust/tcl-registry/src/spec.rs`. |
 | **FormSpec** | The documentation descriptor for an invocation form of a command — getter (reads state) or setter (writes state).  See `rust/tcl-registry/src/hover.rs`; the behavioural twin that carries per-form arity and routing is `CommandForm` (`rust/tcl-registry/src/forms.rs`). |
@@ -483,7 +483,7 @@ return value of `sccp()` (`rust/tcl-analysis/src/sccp.rs`) — carries `values`,
 results.  Liveness itself is computed where a consumer needs it rather than
 being stashed on an aggregate: `live_out_by_name()`
 (`rust/tcl-lowering/src/slot_allocation.rs`) for slot interference, and
-`liveness_dead_stores()` (`rust/tcl-compiler/src/dead_stores.rs`) for the
+`liveness_dead_stores()` (`rust/tcl-diagnostics/src/dead_stores.rs`) for the
 `DeadStore` list.  Nothing populates the `live_in` / `live_out` fields above.
 
 #### Type lattice (`rust/tcl-compiler/src/types.rs`)
@@ -2788,7 +2788,7 @@ for each procedure.  For `::double`:
 ### Optimisation pass — O103
 
 `optimise_static_proc_calls()` in
-`rust/tcl-compiler/src/optimiser/propagation.rs`:
+`rust/tcl-optimiser/src/propagation.rs`:
 
 1. Encounters the `[double 21]` command substitution token.
 2. Resolves `double` → qualified name `::double`.
@@ -2846,7 +2846,7 @@ immediately overwritten.
 ### Optimisation pass — O125
 
 The pass entry point `run()` in
-`rust/tcl-compiler/src/optimiser/code_sinking.rs`, which walks the IR module
+`rust/tcl-optimiser/src/code_sinking.rs`, which walks the IR module
 via `walk_script()`:
 
 1. **Sinkability check** (`sinkable_assignment()`):
@@ -3007,7 +3007,7 @@ proc compute {x} {
 ### Elimination passes
 
 `elimination::run` in
-`rust/tcl-compiler/src/optimiser/elimination.rs`:
+`rust/tcl-optimiser/src/elimination.rs`:
 
 **O109 — Dead Store Elimination:**
 `unused₁` is assigned but never read.  The assignment `set unused 99` is
@@ -3037,7 +3037,7 @@ proc example {} {
 Tracks statement-level liveness backwards from live roots (return values,
 side-effecting calls).  A statement is dead if its defined values are never
 used AND it has no side effects (checked via `assignment_safe_to_delete()`
-in `rust/tcl-compiler/src/optimiser/elimination.rs`, which walks the
+in `rust/tcl-optimiser/src/elimination.rs`, which walks the
 assignment's RHS for an observably side-effecting command substitution).
 
 ---
@@ -3095,7 +3095,7 @@ SCCP determines `debug₁ = CONST("0")` → the `if` condition is always
 false → the body is unreachable.
 
 `structure_elimination::run` in
-`rust/tcl-compiler/src/optimiser/structure_elimination.rs`
+`rust/tcl-optimiser/src/structure_elimination.rs`
 replaces the entire `if {$debug} { ... }` block with nothing (O112),
 and a grouped O109 removes the dead `set debug 0`:
 

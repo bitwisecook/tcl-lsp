@@ -1066,7 +1066,7 @@ declare_traits! {
     ///
     /// The analyser consults this when it simulates a
     /// literal-list `foreach`'s remaining iterations
-    /// (`tcl_compiler::analyser::Analyser::handle_foreach_command`): the
+    /// (`tcl_diagnostics::analyser::Analyser::handle_foreach_command`): the
     /// loop variable takes a different concrete value each time round, so
     /// exactly the commands carrying this trait have to be re-dispatched
     /// per element to see the whole set of names the loop installs —

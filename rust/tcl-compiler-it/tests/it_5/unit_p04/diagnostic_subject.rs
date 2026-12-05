@@ -23,7 +23,7 @@ mod tests {}
 
 mod user_source_call_controls {
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_model::input::ResolvedAnalysisInput;
 
     #[test]

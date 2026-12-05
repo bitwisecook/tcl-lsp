@@ -313,7 +313,6 @@ impl SourceInvocationBinding {
 
     /// Original argv geometry under the actual whole Module. The synthetic
     /// argument boundary keeps its marker and grants no invocation effects.
-    #[doc(hidden)]
     #[must_use]
     pub fn original_argument_metadata_for_module<'a>(
         &'a self,
@@ -418,7 +417,6 @@ impl SourceInvocationBinding {
     /// vector uses its sealed original-declaration purpose; a present reached
     /// owner remains terminal on refusal. Native input requires the point route.
     /// This grants no execution, handler completion, body entry or physical frame.
-    #[doc(hidden)]
     #[must_use]
     pub fn original_invocation_metadata_for_input<'a>(
         &'a self,

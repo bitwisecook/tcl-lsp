@@ -25,7 +25,7 @@ fn authored_report_unit() -> (
     std::sync::Arc<tcl_registry::model::ContextRegistry>,
     CompilationUnit,
 ) {
-    let environment = tcl_model::environment_ingress::resolve_environment("tcl8.6");
+    let environment = tcl_registry::model::ingress::resolve_environment("tcl8.6");
     let context = environment.default_context_registry();
     // Explicit Standalone authoring is the dialect-blind build (see
     // `original_reference_unit`); a profiled build is a fresh document.
@@ -41,7 +41,7 @@ fn authored_report_unit() -> (
 #[test]
 fn authored_source_report_labels_keep_real_body_ids_and_current_source() {
     crate::install_surfaces();
-    let environment = tcl_model::environment_ingress::resolve_environment("tcl8.6");
+    let environment = tcl_registry::model::ingress::resolve_environment("tcl8.6");
     let (context, unit) = authored_report_unit();
     let registry = context.commands();
     let module = &unit.ir_module;
@@ -92,7 +92,7 @@ fn authored_source_report_labels_keep_real_body_ids_and_current_source() {
 #[test]
 fn authored_source_report_labels_refuse_foreign_and_changed_owners() {
     crate::install_surfaces();
-    let environment = tcl_model::environment_ingress::resolve_environment("tcl8.6");
+    let environment = tcl_registry::model::ingress::resolve_environment("tcl8.6");
     let (context, unit) = authored_report_unit();
     let registry = context.commands();
     let module = &unit.ir_module;
@@ -155,7 +155,7 @@ fn authored_source_report_labels_refuse_foreign_and_changed_owners() {
             .is_none()
     );
     let foreign_registry =
-        tcl_model::environment_ingress::resolve_environment("tcl9.0").default_context_registry();
+        tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry();
     assert!(
         module
             .original_procedure_report_label(id, foreign_registry.commands().facts())

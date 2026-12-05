@@ -22,7 +22,7 @@ use tcl_ide_assist::hover::hover;
 fn logical_math_hover_reports_conditional_headers_without_runtime_dispatch() {
     super::super::install_surfaces();
     let source = "namespace eval ::tcl::mathfunc {proc custom {first} {return $first}; proc custom {second} {return $second}}; expr {custom([unknown])}";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
     let offset = u32::try_from(source.rfind("custom(").unwrap()).unwrap();
     let answer = hover(source, 0, offset, &analysis, None)
         .expect("actual original source function metadata");

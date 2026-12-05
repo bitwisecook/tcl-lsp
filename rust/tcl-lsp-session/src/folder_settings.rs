@@ -20,7 +20,7 @@
 
 use std::collections::HashSet;
 
-use tcl_compiler::analyser::NonAsciiMode;
+use tcl_diagnostics::analyser::NonAsciiMode;
 use tcl_session::feature_toggles::FeatureToggles;
 
 use crate::analyser_inputs::{AnalyserConfigValues, AnalyserPolicyValues, ResourceAnalyserInputs};

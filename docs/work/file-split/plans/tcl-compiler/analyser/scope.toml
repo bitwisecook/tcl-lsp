@@ -2,7 +2,7 @@
 # (`scope_at`, `scope_at_mut`, `ancestor_paths`, `current_scope`,
 # `walk_scopes_from`), the `logical_array_indices` module and the small
 # `SourceInterpreterScopeRelation` query.
-file = "rust/tcl-compiler/src/analyser/scope.rs"
+file = "rust/tcl-diagnostics/src/analyser/scope.rs"
 
 [[module]]
 name = "command_namespaces"

@@ -110,7 +110,7 @@ pub(super) fn scan_proc(scan: ProcScan<'_>) -> LocalFacts {
 }
 
 pub(super) fn possible_body_id(word: &str, ctx: ScanCtx<'_>) -> Option<ProcedureId> {
-    let ids = tcl_binding::registry_invocation::original_source_procedure_ids_for_word_for_module(
+    let ids = tcl_binding::native::original_source_procedure_ids_for_word_for_module(
         ctx.current_tokens?,
         word,
         ctx.source_module,
@@ -179,10 +179,9 @@ fn scan_return_statement(
         binding.original_invocation_metadata_for_module(tokens, ctx.source_module, ctx.registry)?;
         let config = binding.original_lexer_config_for_tokens(tokens)?;
         if let Some(expression) = expr {
-            let (original_config, _) =
-                tcl_binding::registry_invocation::original_lowered_expression_syntax(
-                    expression, *expr_base, tokens,
-                )?;
+            let (original_config, _) = tcl_binding::native::original_lowered_expression_syntax(
+                expression, *expr_base, tokens,
+            )?;
             (original_config == config).then_some(())?;
         }
         Some(config)

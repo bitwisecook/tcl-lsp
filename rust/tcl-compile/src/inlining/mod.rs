@@ -140,13 +140,13 @@ impl InliningSummaries<'_> {
         {
             return Some(*id);
         }
-        let calls = tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
+        let calls = tcl_binding::native::original_logical_procedure_calls_for_module(
             tokens,
             self.module,
             self.registry,
         )
         .or_else(|| {
-            tcl_binding::registry_invocation::original_authored_procedure_calls_for_module(
+            tcl_binding::native::original_authored_procedure_calls_for_module(
                 tokens,
                 self.module,
                 self.registry,

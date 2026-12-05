@@ -107,7 +107,7 @@ impl CommandRegistry {
     ///
     /// Consumers pair this with their own "is this call site inside a
     /// `TclOO` method body?" fact
-    /// (`tcl_compiler::analyser::scope::innermost_scope_reaches_oo_helpers`)
+    /// (`tcl_diagnostics::analyser::scope::innermost_scope_reaches_oo_helpers`)
     /// — the registry knows *which* commands are scoped, the call site
     /// knows *where* it is, and neither needs the other's command names.
     ///

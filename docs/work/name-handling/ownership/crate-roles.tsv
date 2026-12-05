@@ -317,6 +317,8 @@ tcl-codegen	generic
 tcl-compile	generic
 tcl-compiler	generic
 tcl-native-plan	generic
+tcl-diagnostics	generic
+tcl-optimiser	generic
 tcl-cshim	generic
 tcl-diagram	generic
 tcl-engine-api	generic
@@ -362,7 +364,6 @@ tcl-ir	generic
 tcl-binding	generic
 tcl-lowering	generic
 tcl-analysis	generic
-tcl-native-plan	generic
 tcl-model	generic
 tcl-version	generic
 tcl-vm	generic

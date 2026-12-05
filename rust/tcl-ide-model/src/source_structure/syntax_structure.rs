@@ -20,7 +20,7 @@
 
 use super::SourceStructure;
 use std::sync::Arc;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{NativeWord, SourceImage, Span, Token};
 use tcl_source::segment::SegmentedCommand;
 

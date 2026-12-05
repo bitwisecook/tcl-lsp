@@ -91,11 +91,16 @@ impl OriginalProcedureSummaryOwners {
                 .ok()??,
         };
         if binding.original_invocation_source_purpose(tokens, metadata, registry)?
-            == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical
+            == tcl_binding::native::OriginalInvocationSourcePurpose::Logical
         {
-            if tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
-                registry, metadata, tokens).is_some() { return Some(Vec::new()); }
-            return tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
+            if tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
+                registry, metadata, tokens,
+            )
+            .is_some()
+            {
+                return Some(Vec::new());
+            }
+            return tcl_binding::native::original_logical_procedure_calls_for_module(
                 tokens, module?, registry,
             )?
             .into_iter()
@@ -129,16 +134,14 @@ impl OriginalProcedureSummaryOwners {
         &self,
         tokens: &CommandTokens,
         registry: FactView<'_>,
-    ) -> Option<tcl_binding::registry_invocation::OriginalProcedureMayDependencies> {
+    ) -> Option<tcl_binding::native::OriginalProcedureMayDependencies> {
         if let Some(calls) = self.calls(tokens, registry) {
-            return Some(
-                tcl_binding::registry_invocation::OriginalProcedureMayDependencies {
-                    bodies: calls.into_iter().map(|(id, _)| id).collect(),
-                    unknown_alternatives: false,
-                },
-            );
+            return Some(tcl_binding::native::OriginalProcedureMayDependencies {
+                bodies: calls.into_iter().map(|(id, _)| id).collect(),
+                unknown_alternatives: false,
+            });
         }
-        tcl_binding::registry_invocation::original_logical_procedure_may_dependencies_for_module(
+        tcl_binding::native::original_logical_procedure_may_dependencies_for_module(
             tokens,
             self.module(registry)?,
             registry,

@@ -33,10 +33,10 @@
 //!   filesystem units decline. The logical compatibility path resolves through
 //!   the **source graph's own**
 //!   path evaluator
-//!   ([`tcl_compiler::auto_path_eval::evaluate_auto_path_expr`]) — the
+//!   ([`tcl_diagnostics::auto_path_eval::evaluate_auto_path_expr`]) — the
 //!   `[file dirname [info script]]` / `[file join …]` idioms — plus the
 //!   shared single-assignment `set` constant map
-//!   ([`tcl_compiler::auto_path_eval::constant_path_vars`]), which folds
+//!   ([`tcl_diagnostics::auto_path_eval::constant_path_vars`]), which folds
 //!   chains, so a directory reached through an intermediate resolves as
 //!   readily as a direct one.  Anything outside that subset produces
 //!   **no link at all**:
@@ -68,7 +68,7 @@
 //!   relative arg.
 //! * A spec pack's `include NAME` row — see [`pack_include_links`].
 
-use tcl_compiler::auto_path_eval::carries_substitution;
+use tcl_diagnostics::auto_path_eval::carries_substitution;
 use tcl_lexer::{LineIndex, Token, TokenType};
 use tcl_registry::definer::DefinerFamily;
 use tcl_source::segment::segment_commands_with_offset_and_config;
@@ -107,7 +107,7 @@ pub struct LinkContext<'a> {
     /// (`WorkspaceIndex::imported_path_constants_for`).  `None`
     /// means no import view is available (single-file callers), which only
     /// costs coverage, never correctness.
-    pub imported_constants: Option<&'a tcl_compiler::auto_path_eval::FoldedPathConstants>,
+    pub imported_constants: Option<&'a tcl_diagnostics::auto_path_eval::FoldedPathConstants>,
     /// Directory relative paths resolve against — typically the document's
     /// own enclosing directory.  `None` leaves relative paths unresolvable,
     /// so only absolute ones produce links.
@@ -130,7 +130,7 @@ pub struct LinkContext<'a> {
 #[must_use]
 pub fn document_links_from_analysis(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     ctx: &LinkContext<'_>,
 ) -> Vec<DocumentLink> {
     let Some(config) = analysis.body_lexer_config else {
@@ -187,7 +187,7 @@ pub fn document_links_from_analysis(
 
 struct OriginalLinkSelection<'a> {
     source: &'a str,
-    analysis: &'a tcl_compiler::analyser::AnalysisResult,
+    analysis: &'a tcl_diagnostics::analyser::AnalysisResult,
     ctx: &'a LinkContext<'a>,
     line_index: &'a LineIndex,
 }
@@ -397,7 +397,7 @@ impl OriginalLinkSelection<'_> {
 #[must_use]
 fn lexical_document_links_in_context(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     ctx: &LinkContext<'_>,
 ) -> Vec<DocumentLink> {
     let Some(input) = analysis.resolved_input.as_ref() else {
@@ -419,9 +419,9 @@ fn lexical_document_links_in_context(
     // directory reached through an intermediate resolves, and
     // an import view from the host makes values sourced-in from ancestor
     // documents resolve exactly as they do for navigation.
-    let no_imports = tcl_compiler::auto_path_eval::FoldedPathConstants::default();
+    let no_imports = tcl_diagnostics::auto_path_eval::FoldedPathConstants::default();
     let Some(assignments) =
-        tcl_compiler::auto_path_eval::constant_path_assignments_from_analysis(source, analysis)
+        tcl_diagnostics::auto_path_eval::constant_path_assignments_from_analysis(source, analysis)
     else {
         return Vec::new();
     };
@@ -478,9 +478,9 @@ fn lexical_document_links_in_context(
 
 struct LexicalNavigationInputs<'a> {
     source: &'a str,
-    analysis: &'a tcl_compiler::analyser::AnalysisResult,
-    assignments: &'a tcl_compiler::auto_path_eval::PathConstantAssignments,
-    imported_constants: &'a tcl_compiler::auto_path_eval::FoldedPathConstants,
+    analysis: &'a tcl_diagnostics::analyser::AnalysisResult,
+    assignments: &'a tcl_diagnostics::auto_path_eval::PathConstantAssignments,
+    imported_constants: &'a tcl_diagnostics::auto_path_eval::FoldedPathConstants,
     line_index: &'a LineIndex,
     link_context: &'a LinkContext<'a>,
 }
@@ -520,7 +520,7 @@ fn lexical_navigation_link(
             let value = if let Some(bytes) = words.arguments().get(argument)?.literal_bytes() {
                 std::str::from_utf8(bytes).ok()?.to_owned()
             } else {
-                let expression = tcl_compiler::auto_path_eval::capture_source_path_expression(
+                let expression = tcl_diagnostics::auto_path_eval::capture_source_path_expression(
                     inputs.source,
                     inputs.analysis,
                     word,
@@ -548,13 +548,13 @@ fn lexical_navigation_link(
                 // simulation keeps its independent complete-inventory fold.
                 let prefix = logical.then(|| inputs.assignments.before(segment.span.start()));
                 let constants =
-                    tcl_compiler::auto_path_eval::fold_constant_assignments_with_imports(
+                    tcl_diagnostics::auto_path_eval::fold_constant_assignments_with_imports(
                         prefix.as_ref().unwrap_or(inputs.assignments),
                         inputs.link_context.script_path,
                         inputs.imported_constants,
                     );
                 expression.evaluate(inputs.link_context.script_path, &|name| {
-                    tcl_compiler::auto_path_eval::PathConstantLookup::path_constant(
+                    tcl_diagnostics::auto_path_eval::PathConstantLookup::path_constant(
                         &constants.at(segment.span.start()),
                         name,
                     )

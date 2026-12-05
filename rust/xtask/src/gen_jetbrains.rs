@@ -33,7 +33,7 @@ use std::process::ExitCode;
 use anyhow::{Context, Result};
 use tcl_core_types::{DiagCode, DocRow};
 
-use tcl_compiler::optimiser::profiles::{DEFAULT_EDITOR_PROFILE, OptimisationProfile};
+use tcl_optimiser::profiles::{DEFAULT_EDITOR_PROFILE, OptimisationProfile};
 
 use crate::util::{repo_root, write_if_changed};
 

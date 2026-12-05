@@ -92,7 +92,7 @@ impl ConfigLayers {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tcl_compiler::compiler_checks::DiagCode;
+    use tcl_diagnostics::compiler_checks::DiagCode;
     use tcl_ide_diagnostics::diagnostic_policy::Reason;
 
     #[test]

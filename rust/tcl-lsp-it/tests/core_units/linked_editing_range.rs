@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_nav::linked_editing_range::WORD_PATTERN;
 use tcl_lexer::{LineIndex, Span, Utf16Col};
 
@@ -30,7 +30,7 @@ fn byte_offset_at(index: &LineIndex, source: &str, line: u32, character: u32) ->
 
 mod tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     fn analyse(source: &str) -> AnalysisResult {
         let mut a = Analyser::new();
@@ -107,7 +107,7 @@ mod tests {
     fn linked_edits_select_the_actual_self_head_and_refuse_same_named_data() {
         super::super::install_surfaces();
         let source = "proc recur {} {puts recur; recur}\n";
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
         let index = LineIndex::new(source);
         let data = source.find("puts recur").unwrap() + "puts ".len();
         let call = source.rfind("recur").unwrap();
@@ -199,7 +199,7 @@ mod tests {
 
 mod original_linked_tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn original_linked_editing_keeps_qualified_unicode_tail_and_refuses_stale_source() {
@@ -249,7 +249,7 @@ mod original_linked_tests {
 
 mod retained_source_spelling_tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn logical_linked_spelling_uses_the_actual_header_and_direct_call_after_reports_are_removed() {

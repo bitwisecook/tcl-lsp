@@ -1175,7 +1175,7 @@ mod cross_file {
             &loaded
         };
         let context = Arc::new(
-            tcl_model::environment_ingress::context_for_profile(profile)
+            tcl_registry::model::ingress::context_for_profile(profile)
                 .with_command_store(reg.snapshot().shared_registry()),
         );
         let input = tcl_model::input::ResolvedAnalysisInput::new(
@@ -1209,7 +1209,7 @@ mod cross_file {
     ) -> CompilationUnit {
         let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("native profile");
         let context = Arc::new(
-            tcl_model::environment_ingress::context_for_profile(profile)
+            tcl_registry::model::ingress::context_for_profile(profile)
                 .with_command_store(reg.snapshot().shared_registry()),
         );
         CompilationUnit::build_with_context_registry(

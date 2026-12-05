@@ -144,7 +144,6 @@ impl OriginalNativeCompilerFormals {
 /// The exact original root and nominal compiler frame that consumed a request.
 /// Equal bytes in a foreign or nested source activation cannot borrow this scope.
 #[derive(Debug, Clone)]
-#[doc(hidden)]
 pub struct OriginalNativeCompilerFormalScope {
     owner: Arc<OriginalNativeCompilerFormals>,
     origin: Arc<tcl_names::origin::SourceOriginId>,

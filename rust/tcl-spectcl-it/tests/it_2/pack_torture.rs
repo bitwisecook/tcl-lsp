@@ -45,7 +45,7 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_spectcl::discovery::{DiscoveryOptions, Origin, PackFile, Tier};
 use tcl_spectcl::loader::evaluate_pack;
 use tcl_spectcl::pack::{self, PackSet};

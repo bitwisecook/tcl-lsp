@@ -20,8 +20,8 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::compiler_checks::*;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::compiler_checks::*;
 use tcl_model::input::ResolvedAnalysisInput;
 
 #[test]
@@ -58,7 +58,7 @@ fn taint_sink_retains_original_invocation_independently_of_report_labels() {
         .into_iter()
         .find(|diagnostic| diagnostic.code == DiagCode::T101)
         .expect("the original output sink warning");
-        let tcl_compiler::compiler_checks::CheckPayload::Taint(subject) =
+        let tcl_diagnostics::compiler_checks::CheckPayload::Taint(subject) =
             &diagnostic.evidence.payload
         else {
             panic!("T101 carries a taint payload");

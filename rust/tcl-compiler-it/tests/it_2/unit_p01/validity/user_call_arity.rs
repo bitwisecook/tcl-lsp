@@ -762,3 +762,25 @@ fn literal_expansion_counts_toward_procedure_arity_2674() {
         assert!(arity_codes(formal, dialect).is_empty(), "{dialect}");
     }
 }
+
+/// A procedure imported with `namespace import` keeps its formals under the
+/// imported name, a glob import and a rename of the import. tclsh 8.4–9.1
+/// raise `wrong # args` for every call except `f yes` (#2676).
+#[test]
+fn namespace_import_alias_carries_procedure_arity_2676() {
+    crate::install_surfaces();
+    let defined = "namespace eval N {\n namespace export f\n proc f {x} {puts $x}\n}\n";
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.1"] {
+        for (tail, expected) in [
+            ("namespace import N::f\nf\n", "E002"),
+            ("namespace import N::f\nN::f\n", "E002"),
+            ("namespace import N::*\nf a b\n", "E003"),
+            ("namespace import N::f\nrename f g\ng\n", "E002"),
+        ] {
+            let src = format!("{defined}{tail}");
+            assert_eq!(arity_codes(&src, dialect), [expected], "{dialect}: {src}");
+        }
+        let src = format!("{defined}namespace import N::f\nf yes\n");
+        assert_eq!(arity_codes(&src, dialect), [] as [String; 0], "{dialect}");
+    }
+}

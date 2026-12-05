@@ -23,7 +23,7 @@
 fn completed_world_survives_ui_clear_and_retains_moved_implementation() {
     crate::install_surfaces();
     let source = "proc P {} {}; rename P Q";
-    let mut result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let mut result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let declaration = result
         .original_procedure_declarations()
         .next()
@@ -54,14 +54,14 @@ fn abrupt_or_unknown_roots_cannot_transport_completed_world() {
         "proc P {} {}; eval $unknown",
         "proc P {} {}; rename $unknown Q",
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         assert!(
             result.original_completed_command_world().is_none(),
             "{source}"
         );
     }
     assert!(
-        tcl_compiler::analyser::types::AnalysisResult::default()
+        tcl_diagnostics::analyser::types::AnalysisResult::default()
             .original_completed_command_world()
             .is_none()
     );

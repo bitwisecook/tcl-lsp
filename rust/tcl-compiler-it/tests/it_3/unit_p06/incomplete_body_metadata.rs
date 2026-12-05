@@ -35,7 +35,7 @@ fn incomplete_original_braced_body_owns_geometry_without_a_complete_word() {
     // Implementation contract: naming.source.original-editor-body-structure
     // docs/design/analysis/name-resolution-proofs/original-editor-body-structure.md
     let source = "proc p {} {\n    puts [set x]\n    if {$flag} {puts x}\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let config = analysis.body_lexer_config.unwrap();
     let image = SourceImage::document(source);
     let registry = analysis.resolved_registry().unwrap();
@@ -57,7 +57,7 @@ fn incomplete_original_braced_body_owns_geometry_without_a_complete_word() {
             .is_none()
     );
     let shadowed = "proc proc args {}; proc p {} {\n    puts x\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(shadowed, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(shadowed, "tcl8.6");
     assert!(
         analysis
             .retained_command_realm()

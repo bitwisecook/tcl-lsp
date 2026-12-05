@@ -162,7 +162,7 @@ fn original_rule_references_require_guarded_metadata_and_current_owners() {
         context.clone(),
         LexerConfig::from_grammar(profile.grammar),
     );
-    let mut analyser = tcl_compiler::analyser::Analyser::new().with_resolved_input(input);
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new().with_resolved_input(input);
     analyser.set_owned_cu_override(unit);
     let mut analysis = analyser.analyse(source, profile.name);
     assert_eq!(

@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/oo/tests/definition_aborts.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_model::class_members::MemberRetractionRecord;
 use tcl_model::class_members::{DefinitionAbortKind, MemberSide};
 
@@ -43,7 +43,7 @@ fn logical_object_abort_analyser() -> Analyser {
 
 /// The `W315` messages an analysis produced, in emission order — the
 /// "this class definition cannot run" reports.
-fn w315_messages(r: &tcl_compiler::analyser::types::AnalysisResult) -> Vec<String> {
+fn w315_messages(r: &tcl_diagnostics::analyser::types::AnalysisResult) -> Vec<String> {
     r.diagnostics
         .iter()
         .filter(|d| d.code == tcl_core_types::DiagCode::W315)
@@ -51,7 +51,7 @@ fn w315_messages(r: &tcl_compiler::analyser::types::AnalysisResult) -> Vec<Strin
         .collect()
 }
 
-fn has_w315(r: &tcl_compiler::analyser::types::AnalysisResult) -> bool {
+fn has_w315(r: &tcl_diagnostics::analyser::types::AnalysisResult) -> bool {
     !w315_messages(r).is_empty()
 }
 

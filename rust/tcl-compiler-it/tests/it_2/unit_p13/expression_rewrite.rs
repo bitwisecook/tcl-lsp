@@ -67,12 +67,9 @@ fn witness(
 fn optimised_8_6(source: &str) -> String {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let optimisations = tcl_compiler::optimiser::manager::optimise_with_dialect(
-        source,
-        registry.facts(),
-        Some(profile),
-    );
-    tcl_compiler::optimiser::manager::apply_optimisations(source, &optimisations)
+    let optimisations =
+        tcl_optimiser::manager::optimise_with_dialect(source, registry.facts(), Some(profile));
+    tcl_optimiser::manager::apply_optimisations(source, &optimisations)
 }
 
 #[test]
@@ -224,7 +221,7 @@ fn native_numeric_inputs_do_not_license_selecting_the_result_object() {
         false,
         profile,
     );
-    let mut context = tcl_compiler::optimiser::PassContext::new(
+    let mut context = tcl_optimiser::PassContext::new(
         source,
         tcl_compiler::interprocedural::InterproceduralAnalysis::default(),
     );

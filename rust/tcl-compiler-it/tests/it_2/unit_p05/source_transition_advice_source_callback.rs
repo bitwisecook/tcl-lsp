@@ -19,13 +19,13 @@
 //! Moved from `tcl-compiler/src/command_binding/source_transition_advice/source_callback.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::types::AnalysisResult;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 
 use tcl_binding::command_binding::OriginalCallbackPrefix;
 use tcl_binding::command_binding::OriginalSourceCallbackProcedureRefusal;
 use tcl_binding::command_binding::OriginalSourceCallbackProcedureTargetKind;
 use tcl_binding::registry_invocation::source_structure::source_callback_procedure_target_at;
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 
 fn callback_prefix(analysis: &AnalysisResult, head: &[u8]) -> OriginalCallbackPrefix {
     analysis
@@ -259,7 +259,7 @@ fn original_callback_registration_retains_actual_installer_and_captured_operand_
             .command_invocations
             .iter()
             .filter_map(|invocation| {
-                tcl_compiler::analyser::InvocationCallbackSignature::callback_signature_lookup(
+                tcl_diagnostics::analyser::InvocationCallbackSignature::callback_signature_lookup(
                     invocation,
                 )
             })

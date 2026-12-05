@@ -46,7 +46,7 @@ fn logical_formal_source_geometry_survives_same_labels_and_missing_reports() {
     let registry = context.commands();
     let source = r#"proc p {first {"as" ""} {third value}} {return FIRST}
 proc p "other {last default}" {return SECOND}"#;
-    let mut analysis = tcl_compiler::analyser::Analyser::new()
+    let mut analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input.clone())
         .analyse(source, input.analyser_profile().name);
     let declarations = analysis
@@ -107,7 +107,7 @@ fn escaped_logical_formal_parent_keeps_names_without_fabricating_spans() {
     let context = input.context_registry();
     let registry = context.commands();
     let source = r#"proc p "first\x20second" {return VALUE}"#;
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input.clone())
         .analyse(source, input.analyser_profile().name);
     let declaration = analysis.original_procedure_declarations().next().unwrap();

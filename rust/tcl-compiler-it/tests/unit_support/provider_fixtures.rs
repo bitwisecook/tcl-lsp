@@ -152,8 +152,8 @@ pub fn analyse(
     source: &str,
     dialect: &str,
     providers: &[Provider],
-) -> tcl_compiler::analyser::types::AnalysisResult {
-    let mut analyser = tcl_compiler::analyser::Analyser::new();
+) -> tcl_diagnostics::analyser::types::AnalysisResult {
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new();
     let input = analyser
         .prepare_analysis_input(dialect)
         .expect("available provider fixture environment");

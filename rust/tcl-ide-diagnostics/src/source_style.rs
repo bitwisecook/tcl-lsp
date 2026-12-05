@@ -70,8 +70,8 @@ mod encoding_integrity;
 
 pub use encoding_integrity::encoding_integrity_diagnostics;
 
-use tcl_compiler::analyser::AnalysisResult;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::AnalysisResult;
 
 use tcl_ide_model::positions::{LspRange, utf16_len};
 
@@ -291,7 +291,7 @@ pub fn check_comment_continuation_for_dialect(
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> Vec<StyleDiagnostic> {
     let profile = dialect;
-    let comments = tcl_compiler::analyser::utils::script_comment_facts(
+    let comments = tcl_diagnostics::analyser::utils::script_comment_facts(
         source,
         tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar),
         tcl_registry::model::static_context_for_profile(profile)
@@ -308,10 +308,10 @@ pub fn check_comment_continuation_for_dialect(
 pub fn comment_facts_from_analysis(
     source: &str,
     analysis: &AnalysisResult,
-) -> Option<Vec<tcl_compiler::analyser::utils::ScriptCommentFact>> {
+) -> Option<Vec<tcl_diagnostics::analyser::utils::ScriptCommentFact>> {
     // naming.core.original-comment-source-context
     // docs/design/analysis/name-resolution-proofs/core-original-comment-source-context.md
-    tcl_compiler::analyser::utils::script_comment_facts_from_analysis(source, analysis)
+    tcl_diagnostics::analyser::utils::script_comment_facts_from_analysis(source, analysis)
 }
 
 /// W115 under the actual source image, full lexer policy and retained context.
@@ -329,7 +329,7 @@ pub fn check_comment_continuation_from_analysis(
 
 fn comment_continuation_diagnostics(
     source: &str,
-    comments: &[tcl_compiler::analyser::utils::ScriptCommentFact],
+    comments: &[tcl_diagnostics::analyser::utils::ScriptCommentFact],
 ) -> Vec<StyleDiagnostic> {
     let lines: Vec<&str> = source.split('\n').collect();
     let mut out = Vec::new();
@@ -430,7 +430,7 @@ pub fn comment_continuation_run(lines: &[&str], start_line: usize) -> Option<usi
 #[must_use]
 pub fn comment_continuation_run_with_facts(
     lines: &[&str],
-    comment_facts: &[tcl_compiler::analyser::utils::ScriptCommentFact],
+    comment_facts: &[tcl_diagnostics::analyser::utils::ScriptCommentFact],
     start_line: usize,
 ) -> Option<usize> {
     let comment = comment_facts.iter().find(|fact| fact.line == start_line)?;
@@ -506,7 +506,7 @@ pub fn style_diagnostics_from_analysis<
         .filter(|diagnostic| {
             !disabled.contains("*")
                 && !disabled.contains(diagnostic.code.as_str())
-                && !tcl_compiler::analyser::line_suppressed(
+                && !tcl_diagnostics::analyser::line_suppressed(
                     diagnostic.code.as_str(),
                     i32::try_from(diagnostic.range.start_line).unwrap_or(i32::MAX),
                     suppressed,

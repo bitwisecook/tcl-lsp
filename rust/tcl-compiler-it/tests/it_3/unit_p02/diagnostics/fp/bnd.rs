@@ -23,9 +23,9 @@
 //! interval domain.
 
 use super::D;
-use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_registry::model::ingress::static_context_for;
 
 /// Full `(code, message)` diagnostics for `src`, mirroring `tcl diag` (analyser

@@ -588,7 +588,6 @@ pub enum NativeOperationSelectionDecline {
 }
 
 /// Carry exact original namespace identity across compiler/runtime consumers.
-#[doc(hidden)]
 #[must_use]
 pub fn compiled_namespace_context(
     tokens: &CommandTokens,
@@ -767,13 +766,11 @@ pub fn native_compiler_dependency(
 }
 
 /// Independent registration and handler axes consumed by compilation.
-#[doc(hidden)]
 pub enum NativeCompilationDependency {
     Compiler(tcl_runtime_api::native_compilation::NativeCompilerSelectionPrerequisite),
     Implementation(tcl_runtime_api::CommandBindingIdentity),
 }
 
-#[doc(hidden)]
 #[must_use]
 pub fn native_compilation_dependency(
     dependency: &crate::command_binding::SourceNativeCompilationDependency,

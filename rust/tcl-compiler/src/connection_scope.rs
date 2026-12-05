@@ -48,7 +48,7 @@ use tcl_registry::events::{EventLifecycleRelation, EventRegistry, EventVariableF
 use crate::compilation_unit::FunctionUnit;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
-use tcl_binding::registry_invocation::InvocationMetadataSelection;
+use tcl_binding::native::InvocationMetadataSelection;
 use tcl_binding::var_resolve::event_resolve_context;
 use tcl_binding::variable_bindings::FunctionSourceTokens;
 use tcl_names::variable::{VariableCellKey, VariableCellSet, VariableCellTable};
@@ -473,7 +473,7 @@ fn point_metadata<'a>(
 /// Selected destruction at an authentic original operation. Unknown source,
 /// availability or member selection establishes neither destruction nor a
 /// preservation fact; independent physical cell proofs remain required.
-pub(crate) fn statement_destroys(
+pub fn statement_destroys(
     function: &FunctionUnit,
     block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
@@ -490,12 +490,13 @@ pub(crate) fn statement_destroys(
     }
     let tokens = function.cfg.source_tokens_at(block, index)?;
     let context = point_metadata(function, tokens, commands, module)?.context();
-    let invocation = tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
-        commands, context, tokens,
-    )
-    .or_else(|| {
-        let context = context?;
-        tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+    let invocation =
+        tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
+            commands, context, tokens,
+        )
+        .or_else(|| {
+            let context = context?;
+            tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
             commands, context, tokens,
         )
         .or_else(|| {
@@ -503,7 +504,7 @@ pub(crate) fn statement_destroys(
                 commands, context, tokens,
             )
         })
-    })?;
+        })?;
     if !matches!(
         invocation.facts.subcommand,
         tcl_registry::OwnedSubcommandResolution::NotApplicable
@@ -572,7 +573,9 @@ fn statement_clobbers(
     )
 }
 
-pub(crate) fn cell_from_place(place: &tcl_names::place::Place) -> Option<EventCell> {
+/// The event cell a static place names: a namespace cell or a connection-local one.
+#[must_use]
+pub fn cell_from_place(place: &tcl_names::place::Place) -> Option<EventCell> {
     if place.dynamic {
         return None;
     }

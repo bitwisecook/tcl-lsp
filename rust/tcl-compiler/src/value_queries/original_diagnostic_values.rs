@@ -62,7 +62,7 @@ impl<'a> OriginalDiagnosticValues<'a> {
             .then_some(())?;
         let metadata = function.invocation_metadata_context_for_module(registry, module)?;
         (module.original_invocation_source_purpose(registry, metadata)?
-            == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
+            == tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
             .then_some(())?;
         function.has_original_semantic_value_owner().then_some(())?;
         let input = metadata.source_analysis_input()?;
@@ -79,7 +79,9 @@ impl<'a> OriginalDiagnosticValues<'a> {
         })
     }
 
-    pub(crate) fn reaches(&self, block: BlockId) -> bool {
+    /// Whether `block` is executable under these facts.
+    #[must_use]
+    pub fn reaches(&self, block: BlockId) -> bool {
         self.facts.executable_blocks().contains(&block)
     }
 
@@ -129,7 +131,7 @@ impl<'a> OriginalDiagnosticValues<'a> {
                 metadata,
                 self.registry.registry().facts(),
             )?
-            == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
+            == tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
             .then_some(())?;
         let config = metadata.source_analysis_input()?.lexer_config();
         (config.nested().normalized() == self.function.source_lexer_config().nested().normalized())
@@ -214,7 +216,7 @@ impl<'a> OriginalDiagnosticValues<'a> {
     /// Every record still needs its reached original statement/vector. The
     /// consumer must separately join the effective operand and selected schema;
     /// these contents never alter execution-SCCP, Native stores or completion.
-    pub(crate) fn template_plans(&self) -> Vec<&'a tcl_analysis::sccp::TemplatePlanRecord> {
+    pub fn template_plans(&self) -> Vec<&'a tcl_analysis::sccp::TemplatePlanRecord> {
         self.facts
             .template_plans()
             .iter()
@@ -222,11 +224,15 @@ impl<'a> OriginalDiagnosticValues<'a> {
             .collect()
     }
 
-    pub(crate) fn substitution_calls(&self, host: SubstitutionHost) -> Option<Vec<LiftedCall>> {
+    /// The retained calls substituted at `host`.
+    #[must_use]
+    pub fn substitution_calls(&self, host: SubstitutionHost) -> Option<Vec<LiftedCall>> {
         self.original_calls(self.point_tokens(host)?)
     }
 
-    pub(crate) fn substituted_word_contents(
+    /// The proven contents of a substituted word.
+    #[must_use]
+    pub fn substituted_word_contents(
         &self,
         host: SubstitutionHost,
         calls: &[LiftedCall],
@@ -247,7 +253,9 @@ impl<'a> OriginalDiagnosticValues<'a> {
         value.as_str().ok().map(str::to_owned)
     }
 
-    pub(crate) fn return_tokens(&self, block: BlockId) -> Option<CommandTokens> {
+    /// The original tokens of the `return` closing `block`.
+    #[must_use]
+    pub fn return_tokens(&self, block: BlockId) -> Option<CommandTokens> {
         matches!(
             self.function.cfg.blocks.get(&block)?.terminator,
             Some(tcl_binding::command_binding::cfg::Terminator::Return { .. })
@@ -259,7 +267,9 @@ impl<'a> OriginalDiagnosticValues<'a> {
         )
     }
 
-    pub(crate) fn return_word_contents(
+    /// The proven contents of a `return` word.
+    #[must_use]
+    pub fn return_word_contents(
         &self,
         block: BlockId,
         tokens: &CommandTokens,

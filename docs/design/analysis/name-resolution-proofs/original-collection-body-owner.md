@@ -96,7 +96,7 @@ The inspected Rust original child-source, descriptive class-roster and inherited
 - [rust/tcl-compiler/src](../../../../rust/tcl-compiler/src)
 - [rust/tcl-compiler/src/interprocedural/transfer.rs](../../../../rust/tcl-compiler/src/interprocedural/transfer.rs)
 - [rust/tcl-lowering/src/lowering/mod.rs](../../../../rust/tcl-lowering/src/lowering/mod.rs)
-- [rust/tcl-compiler/src/optimiser/branch_folding.rs](../../../../rust/tcl-compiler/src/optimiser/branch_folding.rs)
+- [rust/tcl-optimiser/src/branch_folding.rs](../../../../rust/tcl-optimiser/src/branch_folding.rs)
 - [rust/tcl-binding/src/signature_scan/mod.rs](../../../../rust/tcl-binding/src/signature_scan/mod.rs)
 - [rust/tcl-binding/src/signature_scan/walker.rs](../../../../rust/tcl-binding/src/signature_scan/walker.rs)
 - [rust/tcl-lsp-db/src/lib.rs](../../../../rust/tcl-lsp-db/src/lib.rs)

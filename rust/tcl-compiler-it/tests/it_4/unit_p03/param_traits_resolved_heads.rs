@@ -21,10 +21,10 @@
 
 use std::collections::HashMap;
 use std::collections::HashSet;
-use tcl_compiler::analyser::param_traits::TraitScanEnv;
-use tcl_compiler::analyser::param_traits::caller_frame_literal_targets;
-use tcl_compiler::analyser::param_traits::caller_frame_upvar_params;
-use tcl_compiler::analyser::param_traits::infer_param_traits;
+use tcl_diagnostics::analyser::param_traits::TraitScanEnv;
+use tcl_diagnostics::analyser::param_traits::caller_frame_literal_targets;
+use tcl_diagnostics::analyser::param_traits::caller_frame_upvar_params;
+use tcl_diagnostics::analyser::param_traits::infer_param_traits;
 use tcl_lexer::LexerConfig;
 use tcl_model::procedure::*;
 use tcl_registry::CommandRegistry;
@@ -75,7 +75,7 @@ fn analysed_traits(
     body: &str,
 ) -> HashMap<String, HashSet<ProcArgTrait>> {
     let source = format!("{prelude}proc p {{{params}}} {{{body}}}\n");
-    let result = tcl_compiler::analyser::Analyser::new().analyse(&source, "tcl8.6");
+    let result = tcl_diagnostics::analyser::Analyser::new().analyse(&source, "tcl8.6");
     result
         .all_procs
         .get("::p")
@@ -212,9 +212,9 @@ fn param_traits_abstain_for_a_dynamic_binding() {
 fn conditional_own_body_traits_reach_whole_and_per_item_proc_consumers() {
     crate::install_surfaces();
     let source = "proc p {body} {set local $body; eval $local}";
-    let mut analyser = tcl_compiler::analyser::Analyser::new();
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new();
     let whole = analyser.analyse(source, "tcl8.6");
-    let mut analyser = tcl_compiler::analyser::Analyser::new();
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new();
     let per_item = analyser.analyse_per_item(source, "tcl8.6");
     for result in [whole, per_item] {
         let procedure = result.all_procs.get("::p").expect("original declaration");

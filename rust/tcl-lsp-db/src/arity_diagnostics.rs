@@ -32,8 +32,8 @@ use super::{
 };
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::compiler_checks::DiagCode;
 
 /// Build the cross-file wrong-argument-count diagnostic for a call to a workspace
 /// proc whose arg count fits none of the proc's arities.  Reuses the analyser's
@@ -50,8 +50,8 @@ fn cross_file_arity_diagnostic(
     span: tcl_lexer::Span,
     argc: (usize, Option<usize>),
     candidates: &[(usize, usize)],
-) -> Option<tcl_compiler::analyser::types::Diagnostic> {
-    use tcl_compiler::analyser::types::{Diagnostic, Severity};
+) -> Option<tcl_diagnostics::analyser::types::Diagnostic> {
+    use tcl_diagnostics::analyser::types::{Diagnostic, Severity};
     // `argc` is the caller's supplied arg-count RANGE `(lo, hi)`: an ordinary
     // call is exact (`(k, Some(k))`); a command-prefix callback with an
     // `AtLeast(n)` arity is open-ended (`(baked+n, None)`).  Flag too-few only
@@ -89,8 +89,8 @@ fn callback_exact_arity_diagnostic(
     span: tcl_lexer::Span,
     argc: usize,
     candidates: &[(usize, usize)],
-) -> Option<tcl_compiler::analyser::types::Diagnostic> {
-    use tcl_compiler::analyser::types::{Diagnostic, Severity};
+) -> Option<tcl_diagnostics::analyser::types::Diagnostic> {
+    use tcl_diagnostics::analyser::types::{Diagnostic, Severity};
 
     if candidates
         .iter()
@@ -117,9 +117,9 @@ fn callback_exact_arity_diagnostic(
 fn callback_source_target_signatures(
     db: &dyn TclDb,
     project: Project,
-    selection: &tcl_compiler::analyser::SourceCallbackSignatureLookup,
+    selection: &tcl_diagnostics::analyser::SourceCallbackSignatureLookup,
     mode: ProjectSourceInputMode,
-) -> Option<Arc<Vec<tcl_compiler::analyser::SourceDeclarationSignature>>> {
+) -> Option<Arc<Vec<tcl_diagnostics::analyser::SourceDeclarationSignature>>> {
     use tcl_binding::command_binding::OriginalSourceCallbackProcedureTargetKind as Kind;
     let original = selection.original();
     if let Some(target) = original.target() {
@@ -159,20 +159,20 @@ fn callback_source_target_signatures(
 
 fn apply_original_callback_arity_with_mode<'a>(
     source: (&dyn TclDb, Project, ProjectSourceInputMode),
-    out: &mut Vec<tcl_compiler::analyser::types::Diagnostic>,
+    out: &mut Vec<tcl_diagnostics::analyser::types::Diagnostic>,
     invocations: impl IntoIterator<
         Item = &'a tcl_binding::signature_scan::types::SignatureCommandInvocation,
     >,
     is_disabled: impl Fn(&str) -> bool,
 ) {
-    use tcl_compiler::analyser::{
+    use tcl_diagnostics::analyser::{
         Diagnostic, DiagnosticSubject, Severity, SourceCallbackArityIssue as Issue,
         SourceCallbackAritySubject,
     };
     let (db, project, mode) = source;
     for invocation in invocations {
         let Some(selection) =
-            tcl_compiler::analyser::InvocationCallbackSignature::callback_signature_lookup_arc(
+            tcl_diagnostics::analyser::InvocationCallbackSignature::callback_signature_lookup_arc(
                 invocation,
             )
         else {
@@ -230,7 +230,7 @@ pub fn project_diagnostics(
     file: SourceFile,
     config: AnalyserConfig,
     project: Project,
-) -> Arc<Vec<tcl_compiler::analyser::types::Diagnostic>> {
+) -> Arc<Vec<tcl_diagnostics::analyser::types::Diagnostic>> {
     // The analyser's production skip: the synthesised arity codes honour the
     // same production skip as the analyser's own; whether they show is the
     // policy step's decision.
@@ -257,7 +257,7 @@ pub fn project_diagnostics_for_inputs(
     file: SourceFile,
     config: AnalyserConfig,
     project: Project,
-) -> Arc<Vec<tcl_compiler::analyser::types::Diagnostic>> {
+) -> Arc<Vec<tcl_diagnostics::analyser::types::Diagnostic>> {
     let analysis = file_analysis_incremental(db, file, config);
     if project_token_inputs::configuration_for_file(db, project, file) != Some(config) {
         return Arc::new(analysis.diagnostics.clone());
@@ -353,7 +353,7 @@ fn retained_project_diagnostics(
     analysis: &AnalysisResult,
     original_sites: &OriginalSourceAritySites,
     logical_sites: &LogicalSourceAritySites,
-) -> Vec<tcl_compiler::analyser::Diagnostic> {
+) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
     let mut diagnostics = analysis
         .diagnostics
         .iter()
@@ -385,7 +385,7 @@ pub(super) fn project_source_diagnostics_for_analysis(
     text: &str,
     analysis: &AnalysisResult,
     is_disabled: impl Fn(&str) -> bool,
-) -> Vec<tcl_compiler::analyser::Diagnostic> {
+) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
     let (db, project, mode) = source;
     let Some(input) = analysis.resolved_input.as_ref() else {
         return analysis.diagnostics.clone();
@@ -478,13 +478,13 @@ fn retained_callback_invocations(
 ) -> impl Iterator<Item = &tcl_binding::signature_scan::types::SignatureCommandInvocation> {
     analysis.command_invocations.iter().filter(|invocation| {
         let Some(selection) =
-            tcl_compiler::analyser::InvocationCallbackSignature::callback_signature_lookup(
+            tcl_diagnostics::analyser::InvocationCallbackSignature::callback_signature_lookup(
                 *invocation,
             )
         else {
             return false;
         };
-        tcl_compiler::analyser::SourceCallbackSignatureLookup::from_original_lookup(
+        tcl_diagnostics::analyser::SourceCallbackSignatureLookup::from_original_lookup(
             analysis,
             Arc::new(selection.prefix().clone()),
             Arc::new(selection.original().clone()),
@@ -512,7 +512,7 @@ pub fn project_callback_diagnostics_for_analysis(
     source: &str,
     analysis: &AnalysisResult,
     is_disabled: impl Fn(&str) -> bool,
-) -> Vec<tcl_compiler::analyser::Diagnostic> {
+) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
     project_callback_diagnostics_with_mode(
         (db, project, ProjectSourceInputMode::Standalone),
         source,
@@ -525,7 +525,7 @@ fn apply_logical_source_callback_arity(
     source: (&dyn TclDb, Project, ProjectSourceInputMode),
     text: &str,
     analysis: &AnalysisResult,
-    out: &mut Vec<tcl_compiler::analyser::Diagnostic>,
+    out: &mut Vec<tcl_diagnostics::analyser::Diagnostic>,
     is_disabled: impl Fn(&str) -> bool,
 ) {
     let (db, project, mode) = source;
@@ -592,7 +592,7 @@ pub(super) fn project_callback_diagnostics_with_mode(
     source: &str,
     analysis: &AnalysisResult,
     is_disabled: impl Fn(&str) -> bool,
-) -> Vec<tcl_compiler::analyser::Diagnostic> {
+) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
     let (db, project, mode) = project_input;
     // naming.database.original-project-callback-projection
     // docs/design/analysis/name-resolution-proofs/database-original-project-callback-projection.md
@@ -630,7 +630,7 @@ pub fn project_callback_diagnostics(
     file: SourceFile,
     config: AnalyserConfig,
     project: Project,
-) -> Arc<Vec<tcl_compiler::analyser::types::Diagnostic>> {
+) -> Arc<Vec<tcl_diagnostics::analyser::types::Diagnostic>> {
     let disabled = config.disabled_diagnostics(db);
     let analysis = file_analysis_incremental(db, file, config);
     Arc::new(project_callback_diagnostics_for_analysis(

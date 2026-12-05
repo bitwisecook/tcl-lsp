@@ -64,7 +64,7 @@ pub(crate) fn logical_unit(
         config,
     );
     assert!(input.has_logical_source_name_context());
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(source, None, dialect);
+    let declared = tcl_binding::stubs::document_declared_surface(source, None, dialect);
     let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         logical_source_input: Some(input.clone()),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),
@@ -447,14 +447,14 @@ fn original_completion_retains_selected_jim_formal_binding_strategy() {
             .procedures
             .get(&fixture_id(&module.procedures, "::p"))
             .unwrap();
-        let shape = tcl_binding::registry_invocation::original_procedure_formal_count_shape(
+        let shape = tcl_binding::native::original_procedure_formal_count_shape(
             module,
             procedure,
             context.commands().facts(),
         )
         .unwrap();
         assert_eq!((shape.minimum, shape.maximum), (minimum, maximum));
-        let actual = tcl_binding::registry_invocation::original_procedure_scalar_bindings(
+        let actual = tcl_binding::native::original_procedure_scalar_bindings(
             module,
             procedure,
             context.commands().facts(),
@@ -471,7 +471,7 @@ fn original_completion_retains_selected_jim_formal_binding_strategy() {
         let p_id = fixture_id(&unit.ir_module.procedures, "::p");
         let procedure = unit.ir_module.procedures.get(&p_id).unwrap();
         assert!(
-            tcl_binding::registry_invocation::original_procedure_scalar_bindings(
+            tcl_binding::native::original_procedure_scalar_bindings(
                 &unit.ir_module,
                 procedure,
                 context.commands().facts(),

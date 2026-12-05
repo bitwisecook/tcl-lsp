@@ -62,7 +62,7 @@
 
 use rustc_hash::FxHashSet;
 use tcl_binding::command_binding::ir::MethodKind;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::{LspRange, byte_offset_at, span_to_range};
 use tcl_ide_model::{original_context, source_structure};
 use tcl_ide_names::{

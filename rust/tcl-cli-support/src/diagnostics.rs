@@ -20,16 +20,16 @@
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::compiler_checks::run_all_checks;
-use tcl_compiler::optimiser::{Optimisation, optimise_unit};
 use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_dialect::DialectProfile;
 use tcl_ide_diagnostics::diagnostic_policy::Finding;
 use tcl_ide_diagnostics::diagnostic_report::brace_expr_hints;
 use tcl_lexer::LexerConfig;
+use tcl_optimiser::{Optimisation, optimise_unit};
 use tcl_registry::facts::FactView;
 
 /// One document as a surface without the salsa database analyses it.
@@ -140,11 +140,8 @@ pub fn standalone_findings(
             };
         }
     };
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(
-        doc.source,
-        doc.file_path,
-        doc.dialect.name,
-    );
+    let declared =
+        tcl_binding::stubs::document_declared_surface(doc.source, doc.file_path, doc.dialect.name);
     let input = tcl_model::input::ResolvedAnalysisInput::new(
         doc.dialect,
         doc.dialect,

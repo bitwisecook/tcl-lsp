@@ -357,7 +357,7 @@ pub struct NativeTierReport {
 }
 
 impl NativeTierReport {
-    #[doc(hidden)]
+    /// Record the report for one compiled subject under its display label.
     pub fn record(&mut self, id: NativeFunctionId, name: &str, report: FunctionReport) {
         self.functions.insert(
             id,

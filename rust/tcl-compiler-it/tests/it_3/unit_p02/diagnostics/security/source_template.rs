@@ -20,9 +20,9 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::{AnalysisResult, DiagnosticSubject, RegistrySourceDiagnosticKind};
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::{AnalysisResult, DiagnosticSubject, RegistrySourceDiagnosticKind};
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn input(
@@ -48,7 +48,7 @@ fn analyse(source: &str, input: &ResolvedAnalysisInput) -> Analyser {
     analyser.result = analyser.analyse(source, "tcl");
     analyser
 }
-fn findings(result: &AnalysisResult) -> Vec<&tcl_compiler::analyser::Diagnostic> {
+fn findings(result: &AnalysisResult) -> Vec<&tcl_diagnostics::analyser::Diagnostic> {
     result
         .diagnostics
         .iter()
@@ -148,7 +148,7 @@ fn original_template_advice_keeps_actual_option_availability() {
     let current_analyser = analyse(source, &current);
     assert_eq!(
         findings(&current_analyser.result),
-        [] as [&tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [&tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
     let older = Arc::new(
         tcl_registry::model::ingress::static_context_for("tcl9.0")
@@ -205,7 +205,7 @@ fn original_template_advice_follows_the_supplied_availability_generation() {
     let unavailable = analyse(source, &input(older, supplied.lexer_config()));
     assert_eq!(
         findings(&unavailable.result),
-        [] as [&tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [&tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
 }
 

@@ -22,7 +22,7 @@
 
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::connection_scope::ConnectionScope;
-use tcl_compiler::optimiser::PassContext;
+use tcl_optimiser::PassContext;
 use tcl_registry::CommandRegistry;
 
 /// A [`PassContext`] over `cu` wired as the production entries wire it: the

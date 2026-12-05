@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::regex_source::*;
+use tcl_diagnostics::regex_source::*;
 use tcl_registry::CommandRegistry;
 
 fn spans_text(source: &str) -> Vec<String> {

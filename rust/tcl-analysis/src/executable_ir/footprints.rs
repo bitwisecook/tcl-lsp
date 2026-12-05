@@ -163,7 +163,7 @@ fn lowered_source_name_reference(
         (tokens.argv_texts.get(1).map(String::as_str) == Some(name)).then_some(())?;
         let (command, _) = tokens.source_binding()?.original_recorded_command()?;
         (command.span == statement.span()).then_some(())?;
-        tcl_binding::registry_invocation::original_literal_argument_data(tokens, 0)
+        tcl_binding::native::original_literal_argument_data(tokens, 0)
     };
     original_name().map_or(CellReference::Computed, |name| {
         CellReference::from_name_data(&name)
@@ -216,11 +216,7 @@ pub(super) fn expr_footprint(
 ) -> OperandFootprint {
     let mut result = OperandFootprint::exact();
     let syntax = original_tokens.and_then(|tokens| {
-        tcl_binding::registry_invocation::original_lowered_expression_syntax(
-            expr,
-            expression_base,
-            tokens,
-        )
+        tcl_binding::native::original_lowered_expression_syntax(expr, expression_base, tokens)
     });
     for node in expr.evaluation_nodes() {
         match node {

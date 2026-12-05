@@ -22,8 +22,8 @@ use std::panic::RefUnwindSafe;
 
 use rustc_hash::FxHashSet;
 use tcl_binding::realm::CommandBindingRealm;
-use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::DialectProfile;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_lexer::{LexerConfig, Span};

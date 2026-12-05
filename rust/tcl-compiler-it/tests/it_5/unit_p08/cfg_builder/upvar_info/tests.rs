@@ -83,7 +83,7 @@ fn logical_proc_info(src: &str, qname: &str) -> UpvarInfo {
 }
 
 fn module_proc_info_in(src: &str, qname: &str, logical: bool) -> UpvarInfo {
-    let environment = tcl_model::environment_ingress::resolve_environment("tcl9.0");
+    let environment = tcl_registry::model::ingress::resolve_environment("tcl9.0");
     let context = environment.default_context_registry();
     let registry = context.commands();
     let profile = if logical {
@@ -111,7 +111,7 @@ fn module_proc_info_in(src: &str, qname: &str, logical: bool) -> UpvarInfo {
 #[test]
 fn native_frame_aliases_distinguish_written_scalar_reads_from_literal_values() {
     crate::install_surfaces();
-    let environment = tcl_model::environment_ingress::resolve_environment("tcl9.0");
+    let environment = tcl_registry::model::ingress::resolve_environment("tcl9.0");
     let context = environment.default_context_registry();
     let registry = context.commands();
     let profile = environment.unit_profile();

@@ -673,7 +673,7 @@ fn native_admission_decline(
 fn selected_native_operand_argument(
     common: &tcl_native_plan::common_aot_plan::CommonAotProofPlan,
     direct: &tcl_native_plan::common_aot_plan::DirectProcEvidence,
-    operand: &tcl_native_plan::native_integer_proof::NativeOperandIdentity,
+    operand: &tcl_native_plan::api::NativeOperandIdentity,
 ) -> bool {
     super::native_add::selected_native_operand_argument(common, direct, operand)
 }

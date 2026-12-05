@@ -20,8 +20,8 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::*;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::compiler_checks::*;
 use tcl_model::diagnostic::{Category, FixSafety, Producer};
 use tcl_registry::CommandRegistry;
 
@@ -235,7 +235,7 @@ fn run_all_checks_does_not_double_report_irule3102() {
     );
 
     // The analyser stream owns the code (single, tight instance).
-    let mut analyser = tcl_compiler::analyser::Analyser::new();
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new();
     let result = analyser.analyse(
         "when HTTP_REQUEST {\n    set u [HTTP::uri]\n}\n",
         "f5-irules",
@@ -310,7 +310,7 @@ fn run_all_checks_on_empty_source_is_empty() {
     let cu = CompilationUnit::build_for("", registry().facts(), false);
     assert_eq!(
         run_all_checks(&cu, registry().facts(), None),
-        [] as [tcl_compiler::compiler_checks::Diagnostic; 0]
+        [] as [tcl_diagnostics::compiler_checks::Diagnostic; 0]
     );
 }
 

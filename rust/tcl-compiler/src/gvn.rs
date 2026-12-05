@@ -493,7 +493,7 @@ pub fn is_pure_command_with_traces(
 /// Purity of this original selected invocation and its exact argument inventory.
 /// Complete availability and closed original argument evaluation are separate
 /// premises. Missing metadata or child receipts cannot establish pure effects.
-pub(crate) fn is_pure_tokens_with_metadata_context(
+pub fn is_pure_tokens_with_metadata_context(
     registry: FactView<'_>,
     metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
     tokens: &tcl_binding::command_binding::ir::CommandTokens,
@@ -531,7 +531,7 @@ pub(crate) fn is_pure_tokens_with_metadata_context(
     {
         return false;
     }
-    let Some(calls) = tcl_binding::word_subst::checked_lifted_calls(
+    let Some(calls) = tcl_binding::native::checked_lifted_calls(
         tokens,
         tokens.native_lexer_config(tcl_lexer::LexerConfig::for_profile(registry.profile())),
     ) else {

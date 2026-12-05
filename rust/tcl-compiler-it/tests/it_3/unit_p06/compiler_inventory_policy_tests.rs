@@ -113,7 +113,7 @@ fn original_structured_preparation_retains_native_recipe_and_exact_source_owner(
         let offset = u32::try_from(source.find(child).unwrap()).unwrap();
         assert_eq!(
             inventory
-                .compiler_invocations
+                .compiler_invocations()
                 .keys()
                 .any(|site| site.offset == offset),
             visited

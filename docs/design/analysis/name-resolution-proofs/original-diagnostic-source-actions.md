@@ -30,7 +30,7 @@ This is a Rust source-consumer implementation contract. No native provider obser
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/compiler_checks.rs](../../../../rust/tcl-compiler/src/compiler_checks.rs), `push_taint_and_module_checks`: Retain actual module image/configuration and matching original command store on emitted warnings without constructing a native lookup or edit grant.
+- [rust/tcl-diagnostics/src/compiler_checks.rs](../../../../rust/tcl-diagnostics/src/compiler_checks.rs), `push_taint_and_module_checks`: Retain actual module image/configuration and matching original command store on emitted warnings without constructing a native lookup or edit grant.
 - [rust/tcl-ide-diagnostics/src/source_advice.rs](../../../../rust/tcl-ide-diagnostics/src/source_advice.rs#L53), `ContextDiagnosticData`: Transport a bounded retained actual warning subject through an opaque local handle and revalidate the current consumer independently.
 - [rust/tcl-ide-edit/src/code_actions/diagnostic_context.rs](../../../../rust/tcl-ide-edit/src/code_actions/diagnostic_context.rs), `selected_sink`: Select one actual current source command corresponding to the producer sink rather than to message prose.
 - [rust/tcl-ide-edit/src/code_actions/diagnostic_context.rs](../../../../rust/tcl-ide-edit/src/code_actions/diagnostic_context.rs), `selected_read`: Use original executable component extents; Native lexical reads require independent current Analysis membership and never re-encode the taint label into a key.

@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/analyser/state/tests/injection_warnings.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 
 // -- W304 missing-option-terminator emitter
 //
@@ -28,7 +28,7 @@ use tcl_core_types::DiagCode;
 // / two-diagnostic origin / code-fix logic lives in
 // ``analyser/diagnostics.rs``.
 
-fn w304_diags(src: &str) -> Vec<tcl_compiler::analyser::types::Diagnostic> {
+fn w304_diags(src: &str) -> Vec<tcl_diagnostics::analyser::types::Diagnostic> {
     let mut a = Analyser::new();
     let r = a.analyse(src, "tcl");
     r.diagnostics
@@ -43,7 +43,7 @@ fn w304_diags(src: &str) -> Vec<tcl_compiler::analyser::types::Diagnostic> {
 // (``is_canonical_list_command``); substitution-detection
 // approximation lives in the analyser.
 
-fn w101_diags(src: &str) -> Vec<tcl_compiler::analyser::types::Diagnostic> {
+fn w101_diags(src: &str) -> Vec<tcl_diagnostics::analyser::types::Diagnostic> {
     let mut a = Analyser::new();
     let r = a.analyse(src, "tcl");
     r.diagnostics
@@ -64,7 +64,7 @@ fn analyse_emits_w304_for_regexp_pattern_variable() {
     );
     assert!(matches!(
         diags[0].severity,
-        tcl_compiler::analyser::Severity::Suggestion
+        tcl_diagnostics::analyser::Severity::Suggestion
     ));
 }
 
@@ -236,7 +236,7 @@ fn analyse_w304_constant_propagation_dash_value_warns() {
         .expect("main diag");
     assert!(matches!(
         main.severity,
-        tcl_compiler::analyser::Severity::Warning
+        tcl_diagnostics::analyser::Severity::Warning
     ));
 }
 
@@ -252,7 +252,7 @@ fn analyse_emits_w101_for_eval_with_variable() {
     );
     assert!(matches!(
         diags[0].severity,
-        tcl_compiler::analyser::Severity::Warning
+        tcl_diagnostics::analyser::Severity::Warning
     ));
 }
 

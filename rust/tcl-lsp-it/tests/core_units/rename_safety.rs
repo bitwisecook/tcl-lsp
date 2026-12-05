@@ -17,13 +17,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 mod rename_hazards {
-    use tcl_compiler::analyser::AnalysisResult;
+    use tcl_diagnostics::analyser::AnalysisResult;
     use tcl_ide_edit::rename_safety::{
         MethodRenameTarget, method_rename_hazard, namespace_variable_rename_hazard,
     };
     use tcl_lexer::LineIndex;
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     fn analyse_as(source: &str, dialect: &'static tcl_dialect::DialectProfile) -> AnalysisResult {
         let mut a = Analyser::new();
@@ -854,7 +854,7 @@ mod original_receiver_hazard {
     use tcl_ide_edit::rename_safety::{MethodRenameTarget, method_rename_hazard};
     use tcl_lexer::LineIndex;
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn original_receiver_hazards_cannot_be_narrowed_by_detached_source_class_reports() {
@@ -864,7 +864,7 @@ mod original_receiver_hazard {
         let source = "oo::class create C {method method {} {}}; oo::class create Other {}; proc p {receiver} {$receiver method}";
         let mut analysis = Analyser::new().analyse(source, "tcl8.6");
         let family = ["::C".to_owned()];
-        let refuse = |analysis: &tcl_compiler::analyser::AnalysisResult| {
+        let refuse = |analysis: &tcl_diagnostics::analyser::AnalysisResult| {
             method_rename_hazard(
                 source,
                 analysis.resolved_profile().unwrap(),
@@ -890,14 +890,14 @@ mod original_receiver_hazard {
 }
 
 mod original_hazard_context {
-    use tcl_compiler::analyser::AnalysisResult;
+    use tcl_diagnostics::analyser::AnalysisResult;
     use tcl_ide_edit::rename_safety::{
         MethodRenameTarget, method_rename_hazard, namespace_variable_rename_hazard,
     };
     use tcl_lexer::LineIndex;
 
     use std::sync::Arc;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_model::input::ResolvedAnalysisInput;
 
     fn store() -> Arc<tcl_registry::CommandRegistry> {
@@ -1037,7 +1037,7 @@ mod original_hazard_context {
     fn supplied_variable_hazard_patterns_do_not_exclude_native_or_missing_targets() {
         // naming.core.original-dynamic-name-value-purpose
         // docs/design/analysis/name-resolution-proofs/core-original-dynamic-name-value-purpose.md
-        use tcl_compiler::analyser::Analyser;
+        use tcl_diagnostics::analyser::Analyser;
         crate::install_surfaces();
         let source = "set ::other::$n 1";
         for dialect in [
@@ -1169,11 +1169,11 @@ mod original_hazard_context {
 }
 
 mod configured_dispatch_receiver {
-    use tcl_compiler::analyser::AnalysisResult;
+    use tcl_diagnostics::analyser::AnalysisResult;
     use tcl_ide_edit::rename_safety::{MethodRenameTarget, RenameRefusal, method_rename_hazard};
     use tcl_lexer::LineIndex;
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_model::input::ResolvedAnalysisInput;
 
     fn analyse(source: &str, config: tcl_lexer::LexerConfig) -> AnalysisResult {
@@ -1279,13 +1279,13 @@ mod configured_dispatch_receiver {
 }
 
 mod checked_rename_hazard_census {
-    use tcl_compiler::analyser::AnalysisResult;
+    use tcl_diagnostics::analyser::AnalysisResult;
     use tcl_ide_edit::rename_safety::{
         MethodRenameTarget, RenameRefusal, method_rename_hazard, namespace_variable_rename_hazard,
     };
     use tcl_lexer::LineIndex;
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     fn refusals(
         source: &str,

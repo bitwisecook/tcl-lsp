@@ -64,7 +64,7 @@
 //!    firing case with a control snippet whose only difference is the feature
 //!    under test, so the structural delta is the load-bearing signal.
 
-use tcl_compiler::optimiser::manager::{
+use tcl_optimiser::manager::{
     apply_optimisations, optimise_source_multipass, optimise_with_dialect,
 };
 use tcl_registry::model::ingress::static_context_for;

@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::fmt::Write as _;
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_symbols::document_symbols::{
     DocumentSymbol, LineRange, SymbolKind, document_symbols_from_analysis,
 };
@@ -157,7 +157,7 @@ fn range_contains(outer: LineRange, inner: LineRange) -> bool {
 fn logical_outline_requires_current_complete_source_and_input() {
     super::install_surfaces();
     let source = "proc current {arg} {puts $arg}\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
     assert!(analysis.allows_retained_logical_declaration_advice());
     assert_eq!(
         document_symbols_from_analysis(source, &analysis)[0].name,
@@ -393,7 +393,7 @@ mod original_tests;
 
 mod registry_ledger_tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn original_registry_outline_uses_sealed_roles_and_names_after_reporting_maps_clear() {

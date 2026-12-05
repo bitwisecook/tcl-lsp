@@ -129,8 +129,8 @@ fn collection_dispatch_resolves_user_configurable_method() {
     // resolution.
     // Root registry calls because TclOO selects the receiver's private
     // namespace at runtime, where a relative command may be shadowed.
-    use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_diagnostics::analyser::Analyser;
     super::super::install_surfaces();
     let registry = release_reg("tcl9.0");
     let src = "oo::configurable create Pin { property node }\n\
@@ -183,8 +183,8 @@ fn dict_for_loop_var_dispatch_resolves() {
     // (the SpiceGenTcl `allNodes` / `floating` shape).
     // Root registry calls because TclOO selects the receiver's private
     // namespace at runtime, where a relative command may be shadowed.
-    use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_diagnostics::analyser::Analyser;
     super::super::install_surfaces();
     let registry = release_reg("tcl9.0");
     let src = "oo::configurable create Pin { property node }\n\
@@ -213,8 +213,8 @@ fn dict_for_loop_var_dispatch_resolves() {
 /// the stated line. A `false` row pins a receiver that states no class.
 #[test]
 fn receiver_dispatch_colours_the_method_word() {
-    use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_diagnostics::analyser::Analyser;
     super::super::install_surfaces();
     let registry = release_reg("tcl9.0");
     for (receiver, src, line, resolves) in [
@@ -311,8 +311,8 @@ fn widget_method_tokens_follow_the_resolved_tk_lifecycle() {
     // `current` belongs to ttk::treeview only from Tk 9.1. The semantic
     // provider must consume the registry's filtered object-method table,
     // not the raw class descriptor that contains future methods.
-    use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_diagnostics::analyser::Analyser;
     super::super::install_surfaces();
 
     let src = "package require Tk\nttk::treeview .tree\n.tree current\n";
@@ -347,8 +347,8 @@ fn widget_method_tokens_follow_the_resolved_tk_lifecycle() {
 /// namespace resolution, param traits and declarations apply.
 #[test]
 fn my_call_inside_apply_lambda_body_does_not_resolve() {
-    use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_diagnostics::analyser::Analyser;
     super::super::install_surfaces();
     let registry = reg();
     let src = "oo::class create C {\n\
@@ -376,8 +376,8 @@ fn snit_typemethod_call_does_not_type_handle() {
     // `set x [Engine spawn]` is a *typemethod* call, not a construction —
     // its result is not an Engine, so `$x run` must NOT resolve (soundness:
     // the bare-constructor scan excludes declared typemethods).
-    use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_diagnostics::analyser::Analyser;
     super::super::install_surfaces();
     let registry = reg();
     let src = "snit::type Engine { method run {} {} \n\
@@ -404,8 +404,8 @@ fn snit_typemethod_call_does_not_type_handle() {
 fn my_configure_property_options_resolve() {
     // `my configure -prop` inside an oo::configurable body colours the
     // property option too.
-    use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_diagnostics::analyser::Analyser;
     super::super::install_surfaces();
     let registry = reg();
     let src = "oo::configurable create C {\n\
@@ -654,8 +654,8 @@ const TCLOO_DISPATCH_CASES: &[(&str, &str, &str, u32, Expect)] = &[
 /// measured; flip an `Abstain` to `Resolve` when a form becomes supported.
 #[test]
 fn tcloo_dispatch_pattern_fixture() {
-    use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_diagnostics::analyser::Analyser;
     super::super::install_surfaces();
     let cases = TCLOO_DISPATCH_CASES;
     let registry = release_reg("tcl9.0");
@@ -713,7 +713,7 @@ fn cross_file_constructor_dispatch_resolves() {
     // file: the project's class cards supply the class, as the project
     // token query does. Without a provider the selector is not a method.
     use tcl_binding::registry_invocation::source_structure::OriginalProjectClassCards;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     super::super::install_surfaces();
     let library = Analyser::new().analyse(
         "oo::configurable create ::Pin { property node }\n",
@@ -755,8 +755,8 @@ fn dict_map_in_return_dispatch_resolves() {
     // `getPinsNodes` / `getParams` shape).
     // Root registry calls because TclOO selects the receiver's private
     // namespace at runtime, where a relative command may be shadowed.
-    use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_diagnostics::analyser::Analyser;
     super::super::install_surfaces();
     let registry = release_reg("tcl9.0");
     let src = "oo::configurable create Pin { property node }\n\
@@ -781,8 +781,8 @@ fn dict_map_in_return_dispatch_resolves() {
 
 #[test]
 fn malformed_braced_object_handle_does_not_resolve_a_method() {
-    use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_diagnostics::analyser::Analyser;
     super::super::install_surfaces();
     let registry = reg();
     let src = "oo::configurable create Pin { property node }\n\
@@ -817,7 +817,7 @@ fn object_handle_name_shapes() {
             registry.facts(),
             false,
         );
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(&source, profile.name);
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(&source, profile.name);
         let tokens = TokenHighlighter::default().full(
             &source,
             Some(&unit),
@@ -851,7 +851,7 @@ fn loop_var_binding_uses_tcl_list_grammar_and_abstains_when_dynamic() {
             registry.facts(),
             false,
         );
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(&source, profile.name);
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(&source, profile.name);
         let tokens = TokenHighlighter::default().full(
             &source,
             Some(&unit),

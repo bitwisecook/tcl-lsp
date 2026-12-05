@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/handlers/original_registry_symbol_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn original_registry_symbol_names_keep_opaque_inputs_without_command_identity_from_labels() {

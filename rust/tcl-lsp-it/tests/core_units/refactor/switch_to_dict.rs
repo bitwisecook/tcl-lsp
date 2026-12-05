@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_edit::refactor::switch_to_dict;
 use tcl_lexer::LineIndex;
 
@@ -110,7 +110,7 @@ fn original_dictionary_case_receipt_does_not_grant_native_rewrite_permissions() 
     // Implementation contract: naming.refactor.original-exact-case-source
     // docs/design/analysis/name-resolution-proofs/original-exact-case-source.md
     let source = "switch -exact -- {$x} {a {return one} b {return two}}";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let result = switch_to_dict(source, 0, &analysis, &LineIndex::new(source))
         .expect("selected source action with independent missing permission");
     assert_eq!(

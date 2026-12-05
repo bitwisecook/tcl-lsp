@@ -29,7 +29,7 @@ impl Backend {
         &self,
         uri: &Uri,
         source: &str,
-        analysis: &tcl_compiler::analyser::AnalysisResult,
+        analysis: &tcl_diagnostics::analyser::AnalysisResult,
         position: tower_lsp_server::ls_types::Position,
     ) -> DocumentSourceResult<std::ops::ControlFlow<Option<tcl_ide_assist::hover::Hover>>> {
         if !self
@@ -95,7 +95,7 @@ impl Backend {
         &self,
         uri: &Uri,
         source: &str,
-        analysis: &tcl_compiler::analyser::AnalysisResult,
+        analysis: &tcl_diagnostics::analyser::AnalysisResult,
     ) -> DocumentSourceResult<bool> {
         let local =
             tcl_ide_workspace::workspace_index::WorkspaceOriginalSourceView::source_edges_for_analysis(

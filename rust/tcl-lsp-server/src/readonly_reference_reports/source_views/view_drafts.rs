@@ -25,8 +25,8 @@ use super::{
 };
 use std::collections::HashSet;
 use tcl_binding::registry_invocation::source_structure::OriginalProjectSourceCurrentCut;
-use tcl_compiler::auto_path_eval::SourceCutPathAdvice;
-use tcl_compiler::auto_path_eval::{
+use tcl_diagnostics::auto_path_eval::SourceCutPathAdvice;
+use tcl_diagnostics::auto_path_eval::{
     FoldedPathConstants, PathConstantAssignments, PathConstantValue,
 };
 
@@ -152,7 +152,7 @@ impl OriginalSourceViewDraft {
             }
         }
         Some(
-            tcl_compiler::auto_path_eval::fold_constant_assignments_with_imports(
+            tcl_diagnostics::auto_path_eval::fold_constant_assignments_with_imports(
                 raw,
                 self.physical.admission.analyser_path(),
                 imported,

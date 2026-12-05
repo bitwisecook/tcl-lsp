@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/analyser/state/tests/flow_diagnostics.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 
 /// Helper: the RBS-family diagnostic codes (W210 read-before-set, W213
 /// unset-no-complain, W214 unused-param) emitted for `src`.

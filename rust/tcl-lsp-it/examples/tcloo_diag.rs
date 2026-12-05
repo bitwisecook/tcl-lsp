@@ -28,8 +28,8 @@ use std::sync::Arc;
 
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::word_subst::parse_command_substitution_with_config;
-use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+use tcl_diagnostics::analyser::Analyser;
 use tcl_lexer::{LexerConfig, LineIndex, TokenType};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;

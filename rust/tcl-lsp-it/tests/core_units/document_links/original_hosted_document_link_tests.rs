@@ -18,7 +18,7 @@
 
 use super::tests::path_analysis;
 use super::*;
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn original_hosted_links_keep_source_schema_and_name_purposes_independent() {

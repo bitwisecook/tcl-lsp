@@ -21,9 +21,9 @@
 
 use tcl_binding::command_binding::ModuleDefinitionScripts;
 use tcl_binding::command_binding::ir::*;
-use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compilation_unit::UnitBuildOptions;
+use tcl_diagnostics::analyser::state::Analyser;
 use tcl_lexer::SourceImage;
 
 fn original_module(source: &str) -> Module {

@@ -33,7 +33,6 @@ use tcl_compiler::gvn::{
 };
 #[cfg(test)]
 use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::optimiser::{apply_optimisations, find_dead_stores, optimise_unit};
 use tcl_compiler::shimmer::{
     find_byte_array_warnings_for_cu, find_shimmer_warnings_for_cu, find_thunking_warnings_for_cu,
 };
@@ -42,6 +41,7 @@ use tcl_lexer::{LexerConfig, LineIndex, Span};
 #[cfg(test)]
 use tcl_lowering::state_ssa::adapters::WorldRegionKind;
 use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
+use tcl_optimiser::{apply_optimisations, find_dead_stores, optimise_unit};
 // See the note in `lib.rs`: the explorer resolves against the active pack set.
 
 use crate::ExplorerResult;
@@ -149,8 +149,7 @@ fn rewritten_explorer_result(
     retained: &RetainedExplorerSource<'_>,
 ) -> ExplorerResult {
     let profile = retained.input.unit_profile();
-    let declared =
-        tcl_compiler::analyser::utils::document_declared_surface(source, None, profile.name);
+    let declared = tcl_binding::stubs::document_declared_surface(source, None, profile.name);
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {

@@ -7,7 +7,7 @@ studio's registry importer ([command-spec-studio.md](command-spec-studio.md)).
 
 ## Traits
 
-`tcl_compiler::analyser::types::ProcArgTrait`:
+`tcl_diagnostics::analyser::types::ProcArgTrait`:
 
 | Trait | Meaning | Example |
 |---|---|---|
@@ -181,6 +181,6 @@ observation fired at all, so a parameter's trait set is never empty.
 
 | File | Role |
 |---|---|
-| `rust/tcl-compiler/src/analyser/param_traits.rs` | shallow + deep inference |
-| `rust/tcl-compiler/src/analyser/types.rs` | `ProcArgTrait`, `ScriptParameter`, `ProcDef::param_traits`, `ProcDef::script_parameters` |
+| `rust/tcl-diagnostics/src/analyser/param_traits.rs` | shallow + deep inference |
+| `rust/tcl-diagnostics/src/analyser/types.rs` | `ProcArgTrait`, `ScriptParameter`, `ProcDef::param_traits`, `ProcDef::script_parameters` |
 | `rust/tcl-compiler/src/interprocedural.rs` | the dataflow-side trait enum and `ProcSummary::param_traits` |

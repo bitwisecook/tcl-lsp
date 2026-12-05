@@ -59,7 +59,7 @@ use tower::ServiceExt as _;
 
 /// Every Tokio worker thread's stack budget.
 ///
-/// The analyser's `analyse_body` recursion (`tcl_compiler::analyser`) and
+/// The analyser's `analyse_body` recursion (`tcl_diagnostics::analyser`) and
 /// the CFG builder's `lower_script` recursion (`tcl_lowering::cfg_builder`)
 /// each bound their nesting depth at a fixed cap (currently 256), but that
 /// cap only guarantees a *bounded* number of native stack frames — it says

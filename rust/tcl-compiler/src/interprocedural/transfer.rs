@@ -267,7 +267,7 @@ impl<'a> ModuleInputs<'a> {
 /// The module's procedures as a lattice run reads them: their parameters
 /// and defaults, whether a name still denotes one, and their transfer
 /// summaries.
-pub(crate) struct ModuleProcedures<'a> {
+pub struct ModuleProcedures<'a> {
     /// Actual lowered source owner for fresh CFGs and procedure reruns.
     ir: &'a tcl_binding::command_binding::ir::Module,
     procedures: &'a tcl_binding::command_binding::ir::ProcedureInventory,
@@ -529,7 +529,7 @@ impl<'a> ModuleProcedures<'a> {
     /// The procedures of a built unit, with the summaries its build
     /// computed, for a run made after the build: a seedless return run and
     /// O103's argument-sensitive re-run.
-    pub(crate) fn of_unit(
+    pub fn of_unit(
         cu: &'a crate::compilation_unit::CompilationUnit,
         registry: FactView<'a>,
     ) -> Self {
@@ -789,11 +789,7 @@ impl<'a> ModuleProcedures<'a> {
         callee: &tcl_binding::command_binding::ir::ProcedureId,
     ) -> Option<(Vec<FormalParameter>, tcl_dialect::ParameterGrammar)> {
         let declared = self.source.as_ref()?.procedure(callee)?;
-        tcl_binding::registry_invocation::original_procedure_parameters(
-            self.ir,
-            declared,
-            self.registry,
-        )
+        tcl_binding::native::original_procedure_parameters(self.ir, declared, self.registry)
     }
 }
 

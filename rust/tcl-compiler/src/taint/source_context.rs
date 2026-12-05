@@ -379,7 +379,7 @@ impl<'a> TaintSourceContext<'a> {
         word: &str,
         registry: FactView<'_>,
     ) -> Option<Vec<tcl_binding::command_binding::ir::ProcedureId>> {
-        tcl_binding::registry_invocation::original_source_procedure_ids_for_word_for_module(
+        tcl_binding::native::original_source_procedure_ids_for_word_for_module(
             tokens,
             word,
             self.module?,

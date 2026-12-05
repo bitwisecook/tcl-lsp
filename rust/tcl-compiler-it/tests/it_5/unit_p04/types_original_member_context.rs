@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 mod tests {
-    use tcl_compiler::analyser::types::AnalysisResult;
+    use tcl_diagnostics::analyser::types::AnalysisResult;
     use tcl_model::input::ResolvedAnalysisInput;
 
     use tcl_binding::declarations::OriginalLexicalMemberContext;
@@ -28,7 +28,7 @@ mod tests {
 
     use tcl_lexer::SourceImage;
 
-    use tcl_compiler::analyser::{Analyser, Scope};
+    use tcl_diagnostics::analyser::{Analyser, Scope};
 
     fn contexts(scope: &Scope) -> Vec<&OriginalLexicalMemberContext> {
         let mut found = scope

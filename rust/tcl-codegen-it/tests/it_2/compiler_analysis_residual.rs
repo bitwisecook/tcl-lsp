@@ -80,10 +80,10 @@ use tcl_binding::place_bridge::{
 use tcl_compile::inlining::{
     InlineDecision, SMALL_BODY_THRESHOLD, classify_proc, count_statements, inline_module,
 };
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::auto_path_eval::evaluate_auto_path_expr;
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_compiler::var_escape::{ProcEscapeSummary, analyse_var_escape};
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::auto_path_eval::evaluate_auto_path_expr;
 use tcl_names::place;
 use tcl_names::place::{Index, LOCAL_NS, Place, PlaceKind, overlap};
 use tcl_registry::CommandRegistry;
@@ -114,7 +114,7 @@ fn reg() -> CommandRegistry {
 /// (optimisation codes excluded) — the W210/W211/W220 surface used by the
 /// place-bridge and scan-predicate end-to-end proofs.
 fn codes(src: &str, dialect: &str) -> Vec<String> {
-    use tcl_compiler::compiler_checks::run_all_checks;
+    use tcl_diagnostics::compiler_checks::run_all_checks;
     let mut out: Vec<String> = Analyser::new()
         .analyse(src, dialect)
         .diagnostics
@@ -142,8 +142,8 @@ fn fires(src: &str, dialect: &str, code: &str) -> bool {
 /// analyser/`run_all_checks` diagnostic — union the optimiser output to test
 /// the reachability FP suppressor.
 fn o107_fires(src: &str, dialect: &str) -> bool {
-    use tcl_compiler::optimiser::manager::optimise_with_dialect;
     use tcl_core_types::DiagCode;
+    use tcl_optimiser::manager::optimise_with_dialect;
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());

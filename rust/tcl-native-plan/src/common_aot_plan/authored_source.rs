@@ -348,9 +348,9 @@ fn original_storage_template(
         .namespace()
         .clone();
     let name =
-        tcl_analysis::type_infer::original_literal_argument_contents(registry, module, tokens, 0)?;
+        tcl_analysis::native::original_literal_argument_contents(registry, module, tokens, 0)?;
     let literal =
-        tcl_analysis::type_infer::original_literal_argument_contents(registry, module, tokens, 1)?;
+        tcl_analysis::native::original_literal_argument_contents(registry, module, tokens, 1)?;
     let policy = module
         .source_entry()
         .options()
@@ -397,10 +397,9 @@ fn original_nested_procedures(
         {
             continue;
         }
-        let targets =
-            tcl_binding::registry_invocation::original_authored_procedure_calls_for_module(
-                child, module, registry,
-            )?;
+        let targets = tcl_binding::native::original_authored_procedure_calls_for_module(
+            child, module, registry,
+        )?;
         for target in targets {
             if !target.accepts_arguments() {
                 return None;

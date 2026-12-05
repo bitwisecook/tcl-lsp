@@ -96,7 +96,7 @@ pub struct UnitBuildOptions<'a> {
     /// The document's own command declarations — its inline `# tcl-lsp:
     /// stub` block and the nearest `<dialect>.tcl.stubs` sidecar, ingested
     /// by
-    /// [`analyser::utils::document_declared_surface`](crate::analyser::utils::document_declared_surface).
+    /// [`tcl_binding::stubs::document_declared_surface`].
     ///
     /// A stub is a per-document declaration, so it never enters the shared
     /// `registry`; it rides here instead and is unioned with the catalogue's
@@ -170,7 +170,7 @@ pub struct MethodBodyFacts {
     original_source: bool,
     /// Exact original formal declaration, without an execution grant.
     pub(crate) original_parameters:
-        Option<Arc<tcl_binding::command_binding::formal_topology::OriginalFormalTopology>>,
+        Option<Arc<tcl_binding::native::OriginalFormalTopology>>,
     /// Genuine entered receiver/provider state, retained before body effects.
     pub(crate) original_receiver_context: Option<
         Arc<tcl_binding::command_binding::original_receiver_body_context::OriginalReceiverBodyContext>,
@@ -235,10 +235,8 @@ pub struct FunctionUnit {
     original_lattice_worker: Option<Arc<original_lattice_worker::OriginalFunctionLatticeResult>>,
     original_lattice_callback_admission: Option<bool>,
     /// Complete immutable metadata generation retained by the actual build.
-    #[doc(hidden)]
     pub source_metadata_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     /// Exact source lexer configuration, including body-coordinate policy.
-    #[doc(hidden)]
     pub source_config: tcl_lexer::LexerConfig,
     /// Qualified function name (e.g. `::top`, `::foo::bar`).
     pub name: String,
@@ -906,7 +904,7 @@ impl PartialEq for CompilationUnit {
 pub(crate) mod original_lattice_worker;
 pub use original_lattice_worker::{OriginalFunctionLatticeInputs, OriginalFunctionLatticeTemplate};
 mod optimiser_source_owner;
-pub(crate) use optimiser_source_owner::OriginalOptimiserPreparedUnit;
+pub use optimiser_source_owner::OriginalOptimiserPreparedUnit;
 pub use optimiser_source_owner::{
     OriginalInterproceduralTaintRequest, OriginalOptimiserSourceOrigin,
 };

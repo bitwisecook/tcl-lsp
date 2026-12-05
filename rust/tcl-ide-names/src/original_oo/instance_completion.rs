@@ -22,7 +22,7 @@ use tcl_binding::command_binding::OriginalSourceClassInstanceWords;
 use tcl_binding::declarations::ClassDef;
 use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, NativeWord, SourceImage, Span};
 use tcl_names::word::SignatureSourceNameKey;
 

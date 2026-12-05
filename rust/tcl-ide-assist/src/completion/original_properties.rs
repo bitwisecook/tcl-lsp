@@ -24,8 +24,8 @@ use tcl_binding::command_binding::class_metadata::original_instance_metadata_ord
 use tcl_binding::declarations::ClassDef;
 use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
-use tcl_compiler::analyser::AnalysisResult;
 use tcl_core_types::NameBytes;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_names::original_oo;
 use tcl_lexer::{SourceImage, Span};
 use tcl_model::class_members::MemberSide;

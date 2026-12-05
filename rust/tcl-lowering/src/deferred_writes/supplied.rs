@@ -292,8 +292,7 @@ impl SourceScan<'_> {
             |schema| {
                 selected_values(
                     schema,
-                    source_purpose
-                        == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical,
+                    source_purpose == tcl_binding::native::OriginalInvocationSourcePurpose::Logical,
                     schema.semantics.procedure_definition.is_some()
                         && self.retains_original_frame_definition(tokens),
                 )
@@ -439,8 +438,7 @@ impl SourceScan<'_> {
             match answer.resolved().and_then(|schema| {
                 selected_values(
                     &schema,
-                    source_purpose
-                        == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical,
+                    source_purpose == tcl_binding::native::OriginalInvocationSourcePurpose::Logical,
                     false,
                 )
             }) {

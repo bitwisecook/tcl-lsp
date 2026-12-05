@@ -19,7 +19,7 @@
 //! Selected original case layouts and independent scalar subject advice.
 
 use tcl_binding::registry_invocation::source_structure::source_registry_words_at;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_command::configured_command_words;
 use tcl_lexer::{ExecutablePart, LexerConfig, NativeWord, SourceImage};
 use tcl_registry::facts::FactView;

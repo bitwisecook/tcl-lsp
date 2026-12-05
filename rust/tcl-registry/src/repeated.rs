@@ -93,7 +93,7 @@ pub struct RepeatedArgLayout {
     /// update` W210 false positive —
     /// `VarWrite` fed an unconditional SSA def, which pre-empted the
     /// key-aware suppression `harvest_dict_with_suppression`
-    /// (`tcl-compiler/src/analyser/diagnostics/helpers.rs`) had already
+    /// (`tcl-diagnostics/src/analyser/diagnostics/helpers.rs`) had already
     /// computed for the very same read.
     ///
     /// One consumer reads a *second* role as a definite def and subtracts

@@ -67,8 +67,8 @@ in [diagnostic-policy.md](diagnostic-policy.md).
 - `rust/tcl-ide-diagnostics/src/diagnostic_policy.rs`,
   `rust/tcl-lsp-core/src/diagnostic_report.rs` — the policy step every
   surface calls
-- `rust/tcl-compiler/src/analyser/` — semantic warning production
-- `rust/tcl-compiler/src/compiler_checks.rs` — `run_all_checks`
+- `rust/tcl-diagnostics/src/analyser/` — semantic warning production
+- `rust/tcl-diagnostics/src/compiler_checks.rs` — `run_all_checks`
 - `rust/tcl-lsp-server/tests/e2e/` — the diagnostic end-to-end suites
 
 ## Related

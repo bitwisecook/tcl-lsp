@@ -51,7 +51,7 @@ pub(super) mod diagnostics {
             [] as [&(
                 std::string::String,
                 std::string::String,
-                tcl_compiler::analyser::Severity
+                tcl_diagnostics::analyser::Severity
             ); 0]
         );
         assert!(errs.iter().any(|(_, m, _)| m.contains("Too few")));
@@ -71,7 +71,7 @@ pub(super) mod diagnostics {
             [] as [&(
                 std::string::String,
                 std::string::String,
-                tcl_compiler::analyser::Severity
+                tcl_diagnostics::analyser::Severity
             ); 0]
         );
         assert!(errs.iter().any(|(_, m, _)| m.contains("Too many")));
@@ -142,7 +142,7 @@ pub(super) mod diagnostics {
             [] as [&(
                 std::string::String,
                 std::string::String,
-                tcl_compiler::analyser::Severity
+                tcl_diagnostics::analyser::Severity
             ); 0]
         );
         assert!(
@@ -403,7 +403,10 @@ pub(super) mod diagnostics {
         // The error anchors at the start of the script. The diagnostic carries
         // a byte `span`; assert it starts at offset 0 (the `set` token).
         let r = Analyser::new().analyse("set", D);
-        assert_ne!(r.diagnostics, [] as [tcl_compiler::analyser::Diagnostic; 0]);
+        assert_ne!(
+            r.diagnostics,
+            [] as [tcl_diagnostics::analyser::Diagnostic; 0]
+        );
         assert_eq!(r.diagnostics[0].span.start(), 0);
     }
 

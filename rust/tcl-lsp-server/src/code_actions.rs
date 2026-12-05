@@ -25,7 +25,7 @@ use super::{Backend, DocumentState, readonly_reference_reports};
 use std::collections::HashSet;
 use std::ops::ControlFlow;
 use std::sync::Arc;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
 use tcl_lsp_navigation::code_actions::{
@@ -41,7 +41,7 @@ mod requests;
 /// [`code_action_report`]'s inputs beyond the document and its analysis,
 /// grouped so the call site does not spell out seven parameters.
 pub(super) struct CodeActionReportInputs {
-    pub(super) published: Vec<tcl_compiler::analyser::Diagnostic>,
+    pub(super) published: Vec<tcl_diagnostics::analyser::Diagnostic>,
     pub(super) registry: Arc<CommandRegistry>,
     pub(super) generic_patterns: Option<Vec<String>>,
     pub(super) evidence: Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
@@ -141,7 +141,7 @@ impl Backend {
         doc: &DocumentState,
         analysis: &Arc<AnalysisResult>,
         disabled_codes: &HashSet<String>,
-    ) -> Vec<tcl_compiler::analyser::Diagnostic> {
+    ) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
         self.published_analyser_diagnostics(
             uri,
             &doc.text,

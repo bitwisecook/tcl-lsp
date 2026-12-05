@@ -87,7 +87,7 @@ fn original_outline_does_not_borrow_tcl9_member_roles_under_tcl86() {
         ),
         ("oo::configurable create C {property x y}", None),
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let symbols = document_symbols_from_analysis(source, &analysis);
         assert!(
             symbols

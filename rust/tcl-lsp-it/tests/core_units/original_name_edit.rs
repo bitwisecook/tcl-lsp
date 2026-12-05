@@ -141,7 +141,7 @@ fn logical_formal_fields_remain_readonly_without_static_container() {
     crate::install_surfaces();
     let source = "apply {{first} {return $first}} ONE";
     let image = SourceImage::document(source);
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
     assert!(
         analysis
             .resolved_input

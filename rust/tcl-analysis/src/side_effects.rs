@@ -697,7 +697,7 @@ fn dialect_side_effect_hints(
     subcommand: Option<&str>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Option<Vec<SideEffect>> {
-    let generation = dialect.map(tcl_model::environment_ingress::context_for_profile);
+    let generation = dialect.map(tcl_registry::model::ingress::context_for_profile);
     let hints = tcl_registry::model::side_effect_hints_in_context(
         registry,
         generation

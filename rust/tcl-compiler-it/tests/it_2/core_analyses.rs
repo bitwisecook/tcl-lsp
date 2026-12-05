@@ -60,8 +60,8 @@ use tcl_registry::value_transfer::NumericValue;
 use crate::body_identity;
 use body_identity::fixture_id;
 
-use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_diagnostics::analyser::Analyser;
 use tcl_model::types::{TclType, TypeKind};
 use tcl_registry::model::ingress::static_context_for;
 use tcl_values::lattice::{ConstValue, LatticeKind, LatticeValue};
@@ -862,7 +862,7 @@ fn codes(src: &str, dialect: &str) -> Vec<String> {
     let cu = CompilationUnit::build_for(src, registry.facts(), false);
     let dialect_opt = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    for d in tcl_compiler::compiler_checks::run_all_checks(&cu, registry.facts(), dialect_opt) {
+    for d in tcl_diagnostics::compiler_checks::run_all_checks(&cu, registry.facts(), dialect_opt) {
         if d.code.is_optimisation() {
             continue;
         }

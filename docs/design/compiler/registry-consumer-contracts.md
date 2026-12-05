@@ -1010,7 +1010,7 @@ runs it, `::app::Dog helper 1` is a construction), which no other role
 says.
 
 **The walker.** `apply_oo_subcommand_in` in
-`rust/tcl-compiler/src/analyser/oo.rs` is one `match` on the row's landing
+`rust/tcl-diagnostics/src/analyser/oo.rs` is one `match` on the row's landing
 (`member_landing`, shared by the snit and itcl walkers): a `Relation` row
 folds through its `slot_op`, a `Callable` row lands in the table
 `MethodKind::from_effect` names from its `CallableRole` and
@@ -1515,7 +1515,7 @@ that every option with an `effect` names a declared family
 mentions only axes its options mention
 (`a_family_base_mentions_only_axes_its_options_mention`);
 `rust/tcl-registry-it/tests/it_5/tcl91_dialect.rs` pins the positive family's
-availability; and `rust/tcl-compiler/src/analyser/diagnostics/tests.rs`'s
+availability; and `rust/tcl-diagnostics/src/analyser/diagnostics/tests.rs`'s
 `w147_reports_mixed_subst_switch_families` pins the mixed-family error
 tclsh 9.1 raises.
 
@@ -2455,7 +2455,7 @@ flowchart LR
 - `rust/tcl-registry/src/definer.rs` — `DefinitionBodyGrammar`, `MemberSpec`, `MemberKind`, `SlotSpec`, `MemberRetraction`, `MemberVisibility`, `DeclaredMemberVisibility`, `member_body_indices_in`
 - `rust/tcl-registry/src/model/declaration.rs`, `registration.rs`, `capability.rs` — `DeclaredCommand`, `DocumentCommandSurface`, the one `untrusted(…)` predicate, and `CodegenCapability` with its `for_tier` matrix
 - `rust/tcl-registry/src/traits.rs` — `CREATES_SCOPE_ALIAS`, `CREATES_DYNAMIC_BARRIER`, `HAS_LOOP_BODY`, `UNSAFE`, `SAFE_INTERP_HIDDEN`, `CLAUSE_KEYWORDS_WITHOUT_COMMAND_SPEC`, `CLAUSE_NOISE_KEYWORDS`
-- `rust/tcl-compiler/src/analyser/handlers.rs`, `oo.rs`, `commands.rs`, `dispatch.rs`, `param_traits.rs`, `utils.rs`, `types.rs` — the hook dispatch and its generic tail (`apply_state_transitions`, `handle_var_binding_command`, `dispatch_body_arguments`), `member_landing` and `apply_oo_subcommand_in`, `parse_stub_flags`, and `StubCommandDef::to_declared_command`
+- `rust/tcl-diagnostics/src/analyser/handlers.rs`, `oo.rs`, `commands.rs`, `dispatch.rs`, `param_traits.rs`, `utils.rs`, `types.rs` — the hook dispatch and its generic tail (`apply_state_transitions`, `handle_var_binding_command`, `dispatch_body_arguments`), `member_landing` and `apply_oo_subcommand_in`, `parse_stub_flags`, and `StubCommandDef::to_declared_command`
 - `rust/tcl-lowering/src/lowering/structured.rs`, `lowering/mod.rs`, `ir.rs`, `executable_ir.rs`, `cfg_builder/cfg_lower.rs`, `signature_scan/walker.rs` — `lower_if`, `lower_try`, `MethodKind::from_effect`, `TryHandler`, `IfClause`, and the clause-plan readers
 - `rust/tcl-binding/src/dynamic_names.rs`, `analyser/diagnostics/security.rs` — the substitution barrier and W102
 - `rust/tcl-codegen/src/codegen/emitter/bytecoded.rs`, `codegen/cmd_subst.rs`, `codegen/statements.rs`, `codegen/values.rs` — the typed hook dispatch and the residual by-name sites

@@ -43,13 +43,13 @@ use std::path::{Path, PathBuf};
 
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::declarations::ClassDef;
-use tcl_compiler::analyser::class_lattice::{
+use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_diagnostics::analyser::class_lattice::{
     AblationConfig, ClassValue, DispatchVerdict, NsContext, TopReason, analyse_dispatch,
     class_values,
 };
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 use tcl_registry::CommandRegistry;
 
 /// Lossless-enough `usize`→`f64` for percentage reporting (counts fit u32).
@@ -92,7 +92,7 @@ struct FileUnit {
     ns: NsContext,
     result: AnalysisResult,
     src: String,
-    sites: Vec<tcl_compiler::analyser::state::VarCommandSite>,
+    sites: Vec<tcl_diagnostics::analyser::state::VarCommandSite>,
     values: HashMap<String, ClassValue>,
     scopes: Vec<Scope>,
 }

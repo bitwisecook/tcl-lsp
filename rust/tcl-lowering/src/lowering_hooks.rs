@@ -79,8 +79,7 @@ pub struct LoweringCommand<'a> {
 /// keeps lowering as the semantic owner of provenance: downstream IR/CFG and
 /// codegen never need to reconstruct a command head from source text and risk
 /// disagreeing with the registry context and alias selection used here.
-#[doc(hidden)]
-pub struct ResolvedLowering {
+pub(crate) struct ResolvedLowering {
     pub(crate) statement: Statement,
     /// Exact registry binding when the hook replaced ordinary command
     /// dispatch with specialised IR. A hook may still return a `Call` or
@@ -195,7 +194,7 @@ pub(crate) fn try_lower_hook_with_binding(
     .with_namespace_context(
         cmd.tokens
             .as_ref()
-            .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
+            .and_then(tcl_binding::native::compiled_namespace_context),
     );
     Some(finish_hook_statement(statement, binding))
 }
@@ -227,7 +226,7 @@ pub(crate) fn try_lower_logical_hook_with_binding(
     .with_namespace_context(
         cmd.tokens
             .as_ref()
-            .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
+            .and_then(tcl_binding::native::compiled_namespace_context),
     );
     Some(finish_hook_statement(statement, binding))
 }
@@ -270,7 +269,7 @@ pub(crate) fn try_lower_operand_evaluation_update_with_binding(
         name,
         selected.descriptor_key().label(),
     )
-    .with_namespace_context(tcl_binding::registry_invocation::compiled_namespace_context(tokens))
+    .with_namespace_context(tcl_binding::native::compiled_namespace_context(tokens))
     .with_guard(tcl_binding::registry_invocation::command_binding_guard(
         tokens,
     ));
@@ -401,7 +400,7 @@ pub(crate) fn try_lower_admitted_hook_with_binding(
     .with_namespace_context(
         cmd.tokens
             .as_ref()
-            .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
+            .and_then(tcl_binding::native::compiled_namespace_context),
     );
     Some(finish_hook_statement(statement, binding))
 }
@@ -771,7 +770,7 @@ fn set_expr_from_command_value(
             .with_namespace_context(
                 cmd.tokens
                     .as_ref()
-                    .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
+                    .and_then(tcl_binding::native::compiled_namespace_context),
             ),
         ),
         fallback_value: value.to_owned(),
@@ -1024,9 +1023,8 @@ pub(crate) fn make_call(cmd: &LoweringCommand<'_>) -> Statement {
 /// Extract a nested expression only after consulting its retained dispatch
 /// proof. Compatibility snapshots without any source query retain the legacy
 /// entry; queried snapshots require the exact nested command identity.
-#[doc(hidden)]
 #[must_use]
-pub fn extract_proved_expr_arg(
+pub(crate) fn extract_proved_expr_arg(
     source_word: (
         Option<&tcl_binding::command_binding::ir::CommandTokens>,
         usize,

@@ -223,7 +223,6 @@ fn recent_capture(
 /// The original parser and IR-vector checks own this immutable result. It
 /// carries no selected implementation, metadata, native entry or completion.
 #[derive(Debug)]
-#[doc(hidden)]
 pub struct OriginalSourceCommandProjection {
     native: Vec<NativeWord>,
     command: tcl_source::segment::SegmentedCommand,
@@ -322,10 +321,12 @@ impl OriginalSourceCommandProjection {
         })
     }
 
+    #[must_use]
     pub fn native_words(&self) -> &[NativeWord] {
         &self.native
     }
 
+    #[must_use]
     pub const fn command(&self) -> &tcl_source::segment::SegmentedCommand {
         &self.command
     }

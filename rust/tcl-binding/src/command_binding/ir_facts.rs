@@ -88,7 +88,6 @@ pub struct ScriptFacts {
 pub struct FunctionFacts {
     /// Actual availability owner from this CFG construction request. Missing
     /// supplied input remains unavailable, independently of source names.
-    #[doc(hidden)]
     pub metadata_context: crate::registry_invocation::OwnedInvocationMetadataContext,
     /// Original function occurrences across flattened source instances;
     /// conditional topology retains independent actual validation obligations.

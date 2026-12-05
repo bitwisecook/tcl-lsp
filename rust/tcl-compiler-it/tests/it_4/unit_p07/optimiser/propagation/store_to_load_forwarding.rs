@@ -24,7 +24,7 @@ use super::*;
 /// threaded — needed for the O127 store-to-load-forwarding pass,
 /// which bails without a registry.
 fn o127(source: &str) -> Vec<Optimisation> {
-    tcl_compiler::optimiser::optimise_raw_for_profile(
+    tcl_optimiser::optimise_raw_for_profile(
         source,
         registry().facts(),
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
@@ -57,10 +57,7 @@ fn o127_forwards_single_use_computed_assignment() {
 fn o127_observed_alias_receiver_keeps_its_original_store() {
     crate::install_surfaces();
     let source = "proc observe args {}; proc p {input} {set value [llength $input]; upvar 0 value pointer; trace add variable pointer write observe; puts $pointer}";
-    assert_eq!(
-        o127(source),
-        [] as [tcl_compiler::optimiser::Optimisation; 0]
-    );
+    assert_eq!(o127(source), [] as [tcl_optimiser::Optimisation; 0]);
 }
 
 #[test]
@@ -123,10 +120,7 @@ fn o127_forwards_past_extra_terminator_use() {
 fn o127_declines_a_later_unproved_call_after_an_opaque_endpoint() {
     crate::install_surfaces();
     let source = "proc p {y} {set x [llength $y]; baz $x; return $x}";
-    assert_eq!(
-        o127(source),
-        [] as [tcl_compiler::optimiser::Optimisation; 0]
-    );
+    assert_eq!(o127(source), [] as [tcl_optimiser::Optimisation; 0]);
 }
 
 #[test]

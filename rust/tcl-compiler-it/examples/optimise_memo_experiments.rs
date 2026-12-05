@@ -38,7 +38,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::optimiser::optimise_unit;
+use tcl_optimiser::optimise_unit;
 use tcl_registry::CommandRegistry;
 
 fn gather(dir: &Path, out: &mut Vec<PathBuf>, cap: usize) {

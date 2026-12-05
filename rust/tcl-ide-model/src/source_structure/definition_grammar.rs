@@ -19,7 +19,7 @@
 //! The definition-body vocabulary selected at a cursor, and the opaque script operands open to authoring.
 
 use super::{CapturePurpose, DefinitionCursorRegion, SourceStructure};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{SourceImage, Span, WordKind};
 use tcl_model::input::ResolvedAnalysisInput;
 

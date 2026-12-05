@@ -20,7 +20,7 @@ use tcl_binding::command_binding::*;
 //
 //
 //
-use tcl_binding::command_binding::compiler_inventory::SourceRuntimeReachability;
+use tcl_binding::command_binding::SourceRuntimeReachability;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
@@ -108,8 +108,8 @@ fn original(
 
 #[test]
 fn completed_source_values_keep_expression_and_admission_owners() {
-    use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+    use tcl_diagnostics::analyser::Analyser;
     crate::install_surfaces();
 
     let cases = [

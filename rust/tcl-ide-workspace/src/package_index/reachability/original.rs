@@ -23,7 +23,7 @@ use tcl_binding::registry_invocation::source_structure::{
     OriginalPackageIndexAdvertisement, OriginalPackageIndexControl,
     OriginalPackageIndexSourceSurvey, OriginalRegistrySource, OriginalRegistryWords,
 };
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_registry::facts::FactView;
 use tcl_registry::{ArgRole, Traits};
@@ -85,7 +85,7 @@ pub(super) fn scan_survey(
     config: LexerConfig,
     visit: &mut dyn FnMut(Reached<'_>),
 ) -> Option<super::OriginalSourceSurveyDisposition> {
-    let survey = tcl_compiler::analyser::registry_context::capture_package_index_survey(
+    let survey = tcl_diagnostics::analyser::registry_context::capture_package_index_survey(
         source, registry, config,
     );
     let context = survey.editing_input().context_registry();

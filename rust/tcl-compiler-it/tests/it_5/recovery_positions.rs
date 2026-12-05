@@ -30,7 +30,7 @@
 
 use std::collections::HashMap;
 use tcl_binding::declarations::ProcDef;
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 fn find_proc<'a>(procs: &'a HashMap<String, ProcDef>, name: &str) -> &'a ProcDef {
     procs

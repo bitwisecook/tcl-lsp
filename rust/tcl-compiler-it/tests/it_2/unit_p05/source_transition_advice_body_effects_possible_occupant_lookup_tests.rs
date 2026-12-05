@@ -22,7 +22,7 @@
 /// entered body command at all, so a shadow assertion on it is vacuous.
 fn advertised(source: &str) -> bool {
     let config = tcl_lexer::LexerConfig::default();
-    let survey = tcl_compiler::analyser::registry_context::capture_package_index_survey(
+    let survey = tcl_diagnostics::analyser::registry_context::capture_package_index_survey(
         source,
         tcl_registry::CommandRegistry::build_default().facts(),
         config,

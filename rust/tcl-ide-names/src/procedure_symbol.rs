@@ -22,7 +22,7 @@
 //! procedure, resolve aliases, or choose among redefinitions by document order.
 
 use tcl_binding::declarations::ProcDef;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::SourceImage;
 
 /// Original procedure metadata from this complete current source and grammar.

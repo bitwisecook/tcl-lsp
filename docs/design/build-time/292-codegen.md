@@ -9,6 +9,11 @@ step 11 (items 256 and 283, `tcl-native-plan` and named API), step 6 (item
 applies to its dev-dependency. Items 272 and 271's test crates and item 294's
 explorer work build on it.
 
+State (4 December 2026): the split is built (see [As built](#as-built)).
+`tcl-compile` holds the compile service and inlining; the WASM pipeline stayed
+with the emitters. The first and third "done when" lines wait for items 257
+and 258 and for `tcl-native-plan`'s edge to the unit crate (item 659).
+
 ## Problem
 
 `tcl-codegen` is 68,643 lines in 144 `src` files, of which 41 files and 16,521
@@ -344,3 +349,71 @@ The split is adopted. `tcl-codegen` keeps the emitters, and the new `tcl-compile
 ## Review fixes (26 November 2026, deep review)
 
 - **O7:** `tcl-compile` sits in layer 5 ranked above `tcl-codegen`, not in layer 4a; it depends on `tcl-optimiser` and the unit crate, while the emitters do not ("Layers and edges"). The overview and the integration design's edge table follow by handoff.
+
+## As built
+
+### 292 (4 December 2026)
+
+Handover: [`handover/292`](../../work/name-handling/handover/292/README.md).
+
+- **`rust/tcl-compile`** (32 files, about 11.3k lines with its tests) holds
+  `compile_service` (with `application_input` and `native_procedure_source`)
+  and `inlining`, moved unchanged apart from paths. Its integration test
+  `wasm_real_link` (and the `common` and `support` fixtures beside it) moved
+  from `tcl-codegen/tests`, so the `wasm-real-link` CI job runs
+  `-p tcl-compile`. Dependencies: `tcl-codegen`, `tcl-compiler`,
+  `tcl-native-plan`, `tcl-lowering`, `tcl-binding`, `tcl-model`, `tcl-ir`,
+  `tcl-source`, `tcl-names`, `tcl-dialect`, `tcl-lexer`, `tcl-syntax`,
+  `tcl-bytecode`, `tcl-registry`, `tcl-native-model`, `tcl-core-types`,
+  `tcl-runtime-api`, `rustc-hash`; dev: `tcl-vm`. Layer 5, rank 2 (between
+  `tcl-codegen` and `tcl-engine-tclvm`, which moved to rank 3;
+  `tcl-spec-hooks` to rank 4).
+- **`tcl-codegen`** keeps `codegen`, including the WASM pipeline
+  (`codegen::wasm::compile_wasm`). It no longer depends on `tcl-ir` or
+  `rustc-hash`, and its dev-dependencies are `tcl-vm` alone: its tests no
+  longer enable `tcl-compiler/test-support`, so its `crate-layer-exceptions`
+  row is gone. `inlining::reference::claim_for` became the emitter's private
+  `reference_claim`; `native_substitution` calls `tcl_binding`'s
+  `native_entry_config`/`native_entry_options` directly rather than through
+  `BytecodeCompileService`; the emitter-test fixture no longer installs a
+  compile service for a setup that never ran.
+- **Façades removed:** `codegen::helpers` (users name
+  `tcl_native_plan::codegen_helpers`) and `codegen::wasm`'s
+  `SemanticOptimisationConfig`/`SemanticOptimisationPassId` re-export (users
+  name `tcl_model::semantic_optimisation`). `retired-api-gate` rejects
+  `tcl_codegen::compile_service`, `tcl_codegen::inlining`,
+  `codegen::wasm::SemanticOptimisation{Config,PassId}` and `codegen::helpers::`.
+- **Consumers.** `tcl-engine-tclvm`, `tcl-debugger`, `tcl-irule-test` and
+  `tcl-vm-wasm` swapped `tcl-codegen` for `tcl-compile`; `tcl-explorer`,
+  `tcl-fuzz`, `tcl-codegen-it`, `tcl-vm-it` and `tcl-spectcl-it` name both;
+  `tcl-vm-cli` names `tcl-compile` and keeps `tcl-codegen` only as a
+  dev-dependency of its `eval` example. `tcl-cli` and `tcl-mcp` use only
+  `compile_wasm` and the emitters, so they depend on `tcl-codegen` alone.
+- **Visibility:** three declarations widened, all because `tcl-compile`
+  calls them: `codegen::native_substitution` (module),
+  `native_substitution::compile` and `emitter::module_manifest`.
+
+Departures:
+
+1. **The WASM pipeline stays in `tcl-codegen`.** `compile_wasm` builds no
+   unit today (the `UnitBuildOptions` sites this design cited were test code
+   that has since moved); it selects a plan over a built `CompilationUnit`,
+   which the WASM backend reads itself. Moving it would widen the backend's
+   internals (`emit_wasm`, the emission modes, the native-add selectors, the
+   semantic plan) to `pub` for no dependency gain. `tcl-cli` and `tcl-mcp`
+   therefore need only the emitter crate.
+2. **Inlining builds no unit either** (the open question): it is an IR-to-IR
+   pass that names `tcl_compiler::{expr_ast, expr_parser, var_escape}`. It
+   moved to `tcl-compile` as the owner decided, beside its one production
+   caller, the compile service.
+3. **Step 5 is partial.** `tcl-codegen`'s own tests needed no fixture, so its
+   feature edge went without moving any; `tcl-codegen-it` and
+   `tcl-compiler-it` keep theirs (item 296).
+
+Done-when status: `cargo tree -p tcl-codegen -e dev --depth 1` shows no
+`test-support` feature. `cargo tree -p tcl-codegen -e normal` still lists
+`tcl-compiler`, directly (`compilation_unit`, `expr_ast`, `expr_parser`,
+`var_escape`) and through `tcl-native-plan`, which sits above the unit crate;
+`tcl-diagnostics` and `tcl-optimiser` are not yet crates (item 257), so an
+analyser edit still rebuilds both crates. Those lines wait for items 257 and
+258 and the native-plan question above.

@@ -29,7 +29,7 @@
 //!
 //! Returns an empty vector when no class types the symbol.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::LineIndex;
 
 use tcl_ide_model::positions::{LspRange, byte_offset_at, span_to_range};
