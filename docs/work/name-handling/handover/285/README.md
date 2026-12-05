@@ -9,13 +9,13 @@ define the source ownership and acceptance checks.
 - `tcl-irules` holds the event and resolved-cell rules, the whole-unit flow
   checks and their typed payloads. The analyser supplies the same positioned
   source and binding facts through its rule interfaces.
-- `tcl_irules::analyser` registers the set for hosts that accept iRules. The
-  rules check the resolved analyser profile. Whole-unit compiler findings
-  keep their source evidence and the LSP database passes through the site's
-  configured generic variable patterns. Whole-document profile hints keep
-  the full-walk evidence boundary while incremental walks start with a
-  fresh rule memo. The rule set also supplies interpreter-visible built-in
-  names and the policy for dynamic bodies that can introduce commands.
+- Hosts use `tcl_irules::analyser` or register `tcl_irules::rules()` on their
+  configured analyser. The rules check the resolved profile. Whole-unit
+  compiler findings keep their source evidence. The LSP database passes
+  through the site's configured generic variable patterns. Whole-document
+  profile hints keep the full-walk evidence boundary while incremental walks
+  start with a fresh rule memo. The rule set also supplies interpreter-visible
+  built-in names and the policy for dynamic bodies that can introduce commands.
 - Compiler findings carry a library-owned payload in the generic envelope.
   The IDE adapter validates the typed iRules payload and projects its existing
   JSON fields.
@@ -34,20 +34,22 @@ conformance and LSP discovery changes from `18139a32f`.
 The source-boundary check passed. The three iRules rule modules are in
 `tcl-irules`, and `tcl-diagnostics` names no iRules-only module. CLI, LSP, MCP,
 and the other hosts register the set, including package and declaration
-discovery. `make xtask-gates` passed all 50 gates on the tree with the
-per-release runtime merge. `make rust-check-lint` passed at `38d80183b`.
-The full `tcl-lsp-it` comparison at `e2f0bdbc7` matched all 1,380 failing
-test names. The pre-push gate is pending. Item 258 recorded 1,576 compiler
-failures and 1,380 LSP failures in its own earlier runs.
+discovery. `make xtask-gates` passed 50 of 50 after the Tcl VM conformance and
+LSP discovery merge and the test-only dependency correction.
+`make rust-check-lint` passed at `38d80183b`. `make prep-pr` passed all 31
+smoke tests before the checkpoint push at `cb0069a7f`. The full `tcl-lsp-it`
+runs at `e2f0bdbc7` and at the checkpoint both matched all 1,380 failing test
+names. Item 258 recorded 1,576 compiler failures and 1,380 LSP failures in its
+own earlier runs.
 [Item 258 handover](../258/README.md)
 
-Four earlier compiler tests needed to call the registered analyser or compiler
+Four compiler tests now call the registered analyser or compiler
 pipeline and validate the library-owned payload. The two retained-evidence
 checks, the payload check and the loader-refusal check all pass in the merged
 build. The host lockfile check also passes.
 
-The full `tcl-compiler-it` comparison at `e2f0bdbc7` found 1,576 failures
-and no new failing names. The sole difference was
+The full `tcl-compiler-it` runs at `e2f0bdbc7` and at the checkpoint both
+found 1,576 failures and no new failing names. The sole difference was
 `phi_undef_memo::switch_empty_arm_stages_analyse_in_linear_time`, which
 passed. The baseline recorded a failure at the ten-second timing assertion.
 A focused retry of the merged binary passed in 2.93 seconds. The candidate's
@@ -63,7 +65,10 @@ and SHA-256 values are for the sorted lists of failing test names.
 | `tcl-lsp-it` | 1,380 | `8ecdfd7f852ceafe7d06c668656f51e339587248b1d33bc68572c8f5c8769ab2` |
 
 The runs used `RUST_MIN_STACK=67108864`, left `TCL_LIBRARY` unset and
-selected the pinned C Tcl and Jim executables.
+selected the pinned C Tcl and Jim executables. The checkpoint replay verified
+Jim's reported patchlevel with the build from `scripts/dev/ensure-jim-oracle.sh`
+before running the integration harnesses. The replay left `TCL_LSP_TCLVM`
+unset, as in the item 283 failure baseline.
 
 The starting and candidate CLIs both reproduced all 15 iRules outputs in the
 repository’s item 283 archive byte for byte. The public analyser produced byte-identical
@@ -86,8 +91,10 @@ inputs use `.irul` copies so the CLI accepts them. The baseline uses
 `4aaab76deb` and the command `tcl diag --dialect f5-irules --json`.
 Both CLIs emitted 6,269 diagnostics across all 418 inputs. The JSON and
 standard-error summaries were byte-identical, including after the per-release
-runtime merge. Their shared JSON SHA-256 is
+runtime and Tcl VM conformance merges. Their shared JSON SHA-256 is
 `ac7d0899753d57e66244a9d1fc14a1644cfcc63ba33b4ccd491e52544852697d`.
+The shared standard-error SHA-256 is
+`54cf5895e9f9daec8c11138bfc95c1a858b6b13bedd3eaf90925af69322e6ba1`.
 
 | Repository | Revision |
 |---|---|
