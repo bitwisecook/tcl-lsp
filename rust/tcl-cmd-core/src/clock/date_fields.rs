@@ -288,23 +288,16 @@ fn calendar_fields(
     changeover: i32,
     truncate: bool,
 ) -> C86CalendarResult<C86CalendarFields> {
-    let local_seconds = seconds
-        .checked_add(i64::from(offset))
-        .ok_or_else(c86_calendar_unavailable)?;
+    // C's 64-bit sums wrap.
+    let local_seconds = seconds.wrapping_add(i64::from(offset));
     let jday = if truncate {
-        local_seconds
-            .checked_add(210_866_803_200)
-            .ok_or_else(c86_calendar_unavailable)?
-            / 86_400
+        local_seconds.wrapping_add(210_866_803_200) / 86_400
     } else {
-        let quotient = local_seconds / 86_400;
-        quotient
-            .checked_sub(i64::from(local_seconds % 86_400 < 0))
-            .and_then(|floored| floored.checked_add(2_440_588))
-            .ok_or_else(c86_calendar_unavailable)?
+        local_seconds.div_euclid(86_400) + 2_440_588
     };
-    let jday = i32::try_from(jday).map_err(|_| c86_calendar_unavailable())?;
-    let date = c86_date_from_jday(jday, changeover)?;
+    // C's `(int)` cast keeps the low 32 bits.
+    let [a, b, c, d, ..] = jday.to_le_bytes();
+    let date = c86_date_from_jday(i32::from_le_bytes([a, b, c, d]), changeover)?;
     Ok(C86CalendarFields {
         seconds,
         local_seconds,

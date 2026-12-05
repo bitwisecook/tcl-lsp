@@ -58,20 +58,12 @@ fn register_clock(vm: &mut Vm) {
         return;
     }
     vm.register_stock_builtin("clock", cmd_clock);
-    if !vm
+    let members = vm
         .actual_native_invocation_dialect()
-        .clock_member_commands()
-    {
-        return;
-    }
-    let subs = crate::environment::release_subcommands(
-        vm.actual_native_execution_profile().name,
-        "clock",
-        CLOCK_SUBS,
-    );
+        .clock_member_commands();
     for &(member, handler) in CLOCK_MEMBERS
         .iter()
-        .filter(|(member, _)| subs.contains(member))
+        .filter(|(member, _)| members.contains(member))
     {
         vm.register_stock_builtin(
             &tcl_syntax::naming::rooted_member_key("::tcl::clock", member),

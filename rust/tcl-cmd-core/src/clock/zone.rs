@@ -40,6 +40,9 @@ enum Label {
     Literal(String),
     /// The numeric offset, as `:localtime` renders.
     Numeric,
+    /// The zone's abbreviation, with the padded short POSIX names jiff
+    /// needed spelled back as Tcl wrote them.
+    Renamed(Vec<(String, String)>),
 }
 
 /// A resolved `clock` time zone.
@@ -125,18 +128,31 @@ impl Zone {
         if let Some(name) = spec.strip_prefix(':') {
             return named(name).ok_or_else(|| not_found(spec));
         }
-        let posix = TimeZone::posix(spec).or_else(|error| {
-            with_default_rules(spec)
+        let (posix_spec, renamed) = pad_short_names(spec);
+        let posix = TimeZone::posix(&posix_spec).or_else(|error| {
+            with_default_rules(&posix_spec)
                 .ok_or(error)
                 .and_then(|full| TimeZone::posix(&full))
         });
         if let Ok(tz) = posix {
-            return Ok(Self {
-                tz,
-                label: Label::Abbreviation,
-            });
+            let label = if renamed.is_empty() {
+                Label::Abbreviation
+            } else {
+                Label::Renamed(renamed)
+            };
+            return Ok(Self { tz, label });
         }
-        named(spec).ok_or_else(|| not_found(&format!(":{spec}")))
+        if let Some(zone) = named(spec) {
+            return Ok(zone);
+        }
+        // Tcl 9's `SetupTimeZone` then tries its RFC 822 names, as the
+        // fixed offset each stands for.
+        let lower = spec.to_ascii_lowercase();
+        LEGACY_ZONES
+            .iter()
+            .find(|(name, _)| *name == lower)
+            .and_then(|(_, offset)| Self::parse(offset, clock).ok())
+            .ok_or_else(|| not_found(&format!(":{spec}")))
     }
 
     /// The offset and abbreviation in force at UTC second `secs`.
@@ -147,6 +163,13 @@ impl Zone {
             Label::Abbreviation => info.abbreviation().to_string(),
             Label::Literal(text) => text.clone(),
             Label::Numeric => format_offset(offset),
+            Label::Renamed(names) => {
+                let abbreviation = info.abbreviation();
+                names
+                    .iter()
+                    .find(|(padded, _)| padded == abbreviation)
+                    .map_or_else(|| abbreviation.to_string(), |(_, name)| name.clone())
+            }
         };
         Reading {
             offset,
@@ -197,6 +220,135 @@ fn timestamp(secs: i64) -> Timestamp {
 
 /// `spec` with C Tcl's default DST rules appended (`ProcessPosixTimeZone`),
 /// when it is a POSIX TZ string naming a DST zone but no transition rules:
+/// `clock.tcl`'s `LegacyTimeZone`.
+const LEGACY_ZONES: &[(&str, &str)] = &[
+    ("gmt", "+0000"),
+    ("ut", "+0000"),
+    ("utc", "+0000"),
+    ("bst", "+0100"),
+    ("wet", "+0000"),
+    ("wat", "-0100"),
+    ("at", "-0200"),
+    ("nft", "-0330"),
+    ("nst", "-0330"),
+    ("ndt", "-0230"),
+    ("ast", "-0400"),
+    ("adt", "-0300"),
+    ("est", "-0500"),
+    ("edt", "-0400"),
+    ("cst", "-0600"),
+    ("cdt", "-0500"),
+    ("mst", "-0700"),
+    ("mdt", "-0600"),
+    ("pst", "-0800"),
+    ("pdt", "-0700"),
+    ("yst", "-0900"),
+    ("ydt", "-0800"),
+    ("akst", "-0900"),
+    ("akdt", "-0800"),
+    ("hst", "-1000"),
+    ("hdt", "-0900"),
+    ("cat", "-1000"),
+    ("ahst", "-1000"),
+    ("nt", "-1100"),
+    ("idlw", "-1200"),
+    ("cet", "+0100"),
+    ("cest", "+0200"),
+    ("met", "+0100"),
+    ("mewt", "+0100"),
+    ("mest", "+0200"),
+    ("swt", "+0100"),
+    ("sst", "+0200"),
+    ("fwt", "+0100"),
+    ("fst", "+0200"),
+    ("eet", "+0200"),
+    ("eest", "+0300"),
+    ("bt", "+0300"),
+    ("it", "+0330"),
+    ("zp4", "+0400"),
+    ("zp5", "+0500"),
+    ("ist", "+0530"),
+    ("zp6", "+0600"),
+    ("wast", "+0700"),
+    ("wadt", "+0800"),
+    ("jt", "+0730"),
+    ("cct", "+0800"),
+    ("jst", "+0900"),
+    ("kst", "+0900"),
+    ("cast", "+0930"),
+    ("jdt", "+1000"),
+    ("kdt", "+1000"),
+    ("cadt", "+1030"),
+    ("east", "+1000"),
+    ("eadt", "+1030"),
+    ("gst", "+1000"),
+    ("nzt", "+1200"),
+    ("nzst", "+1200"),
+    ("nzdt", "+1300"),
+    ("idle", "+1200"),
+    ("a", "+0100"),
+    ("b", "+0200"),
+    ("c", "+0300"),
+    ("d", "+0400"),
+    ("e", "+0500"),
+    ("f", "+0600"),
+    ("g", "+0700"),
+    ("h", "+0800"),
+    ("i", "+0900"),
+    ("k", "+1000"),
+    ("l", "+1100"),
+    ("m", "+1200"),
+    ("n", "-0100"),
+    ("o", "-0200"),
+    ("p", "-0300"),
+    ("q", "-0400"),
+    ("r", "-0500"),
+    ("s", "-0600"),
+    ("t", "-0700"),
+    ("u", "-0800"),
+    ("v", "-0900"),
+    ("w", "-1000"),
+    ("x", "-1100"),
+    ("y", "-1200"),
+    ("z", "+0000"),
+];
+
+/// Tcl takes any run of letters as a POSIX zone name; jiff wants three or
+/// more, so a shorter standard or DST name is padded into `<...>` and the
+/// pairs map jiff's spelling back.
+fn pad_short_names(spec: &str) -> (String, Vec<(String, String)>) {
+    let mut out = String::with_capacity(spec.len() + 8);
+    let mut renamed = Vec::new();
+    let mut rest = spec;
+    for name_slot in 0..2 {
+        let letters = rest.bytes().take_while(u8::is_ascii_alphabetic).count();
+        let (name, after) = rest.split_at(letters);
+        if (1..3).contains(&letters) {
+            let padded = format!("{name}{}", &"00"[..3 - letters]);
+            out.push('<');
+            out.push_str(&padded);
+            out.push('>');
+            renamed.push((padded, name.to_owned()));
+        } else {
+            out.push_str(name);
+        }
+        rest = after;
+        if name_slot == 0 {
+            let offset = rest
+                .bytes()
+                .take_while(|byte| byte.is_ascii_digit() || b"+-:".contains(byte))
+                .count();
+            if offset == 0 {
+                break;
+            }
+            out.push_str(&rest[..offset]);
+            rest = &rest[offset..];
+        }
+    }
+    out.push_str(rest);
+    (out, renamed)
+}
+
 /// EU rules for a standard offset 0 to 12 hours east of UTC, US rules
 /// otherwise. jiff rejects such a string without rules.
 fn with_default_rules(spec: &str) -> Option<String> {

@@ -58,12 +58,27 @@ fn retained_c86_numeric_calendar_rows() {
     assert_eq!(compared, 16);
 }
 
+/// tclsh 8.5.19 and 8.6.18 wrap the sums and the `(int)` Julian day.
 #[test]
-fn unmeasured_native_calendar_overflow_refuses() {
-    for (seconds, offset) in [(i64::MAX, 1), (i64::MAX, 0)] {
-        assert!(matches!(
-            c86_calendar_fields(seconds, offset, 2_361_222),
-            Err(tcl_syntax::value::ValueError::CommandProtocolUnavailable(_))
-        ));
-    }
+fn native_calendar_extremes_wrap_like_c() {
+    let wide = super::calendar_fields(i64::MAX, 0, 2_361_222, false).unwrap();
+    assert_eq!(
+        (wide.julian_day, wide.year, wide.month, wide.day_of_month),
+        (581_465_808, 1_587_287, 3, 17)
+    );
+    let truncated = super::calendar_fields(i64::MAX, 0, 2_361_222, true).unwrap();
+    assert_eq!(
+        (
+            truncated.julian_day,
+            truncated.bce,
+            truncated.year,
+            truncated.day_of_month
+        ),
+        (-576_584_632, true, 1_583_316, 24)
+    );
+    let low = super::calendar_fields(i64::MIN, 0, 2_361_222, false).unwrap();
+    assert_eq!(
+        (low.julian_day, low.day_of_month, low.day_of_week),
+        (-576_584_633, 23, 6)
+    );
 }

@@ -58,14 +58,18 @@ impl crate::InvocationDialect {
         }
     }
 
-    /// Whether `clock`'s members are also `::tcl::clock::` commands: from
-    /// 8.5, where `clock.tcl` defines them; 8.4's `clock` is one C command.
+    /// `clock`'s members that are also C `::tcl::clock::` commands outside a
+    /// namespace ensemble: 8.5's readers; its `clock.tcl` defines the rest,
+    /// and 8.4's `clock` is one C command.
     #[must_use]
-    pub fn clock_member_commands(self) -> bool {
-        self.family() == Some(tcl_dialect::model::Family::Tcl)
-            && self
-                .tcl_version
-                .is_some_and(|version| version >= TclVersion::V8_5)
+    pub fn clock_member_commands(self) -> &'static [&'static str] {
+        if self.family() == Some(tcl_dialect::model::Family::Tcl)
+            && self.tcl_version.is_some_and(|version| version >= TclVersion::V8_5)
+        {
+            &["clicks", "microseconds", "milliseconds", "seconds"]
+        } else {
+            &[]
+        }
     }
 
     /// Whether `GetDateFields` truncates the Julian day toward zero, as 8.5's
