@@ -31,6 +31,13 @@ the merged source with the lowering lint fixes (664) and retired qualifier
 deduplication (665). The exact seeded test and all 22 retired-API tests
 passed.
 
+After the clock and grammar merge, the CLI build matched 155 of
+the 156 disassemblies. The difference was the Tcl 8.4 output for Tcl 9.0.4's
+`library/readfile.tcl`, which calls `tcl::prefix`. The merge includes
+`e93d2e60f`, which removes the Tcl 8.4 and 8.5 prefix ensemble registration.
+`info commands ::tcl::prefix` returned no command in the reference Tcl 8.4
+and 8.5 shells and one command in the 8.6, 9.0 and 9.1 shells.
+
 The [rebuild measurements](../../../build-test-cost/current-state.md#unit-extraction-items-258-660662)
 cover the diagnostics, native-plan and optimiser edges. The module check
 still reports zero back-edges after merging `f840fe3ba`. That merge also
