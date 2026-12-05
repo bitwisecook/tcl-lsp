@@ -54,8 +54,8 @@ use std::collections::HashSet;
 use tcl_dialect::model::{Family, SurfaceLayer};
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_tokens::legend_token_types;
+use tcl_ide_tokens::semantic_tokens::standalone_token_analysis;
 use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
-use tcl_lsp_db::standalone_token_analysis;
 use tcl_registry::model::ingress::static_context_for;
 use tcl_registry::{ArgRole, Arity, CommandRegistry, CommandSpec, Traits};
 

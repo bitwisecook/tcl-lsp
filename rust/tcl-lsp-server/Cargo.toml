@@ -64,7 +64,7 @@ tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-ide-workspace = { path = "../tcl-ide-workspace" }
 tcl-ide-format = { path = "../tcl-ide-format" }
 tcl-ide-names = { path = "../tcl-ide-names" }
-tcl-lsp-db = { path = "../tcl-lsp-db" }
+tcl-db = { path = "../tcl-db" }
 tcl-lsp-commands = { path = "../tcl-lsp-commands" }
 tcl-lsp-diagnostics = { path = "../tcl-lsp-diagnostics" }
 tcl-lsp-documents = { path = "../tcl-lsp-documents" }

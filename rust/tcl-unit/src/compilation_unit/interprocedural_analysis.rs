@@ -239,7 +239,7 @@ impl CompilationUnit {
 
     /// Like [`Self::with_interprocedural`] but routes each **procedure's**
     /// interprocedural taint re-run through `taint_cb`, a salsa-native memo (the
-    /// `tcl-lsp-db` `taint_cascade` query).  The interprocedural summary is still
+    /// `tcl-db` `taint_cascade` query).  The interprocedural summary is still
     /// built whole-module here (it is the memo's *input*); only the per-procedure
     /// `propagate_taints` re-run is memoised, so a procedure whose baseline and
     /// reachable-callee summaries are unchanged across an edit reuses its cached

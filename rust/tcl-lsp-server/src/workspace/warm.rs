@@ -115,11 +115,11 @@ impl Backend {
     /// queries it executes (`TclDatabase::with_event_logger`) instead of racing
     /// a fire-and-forget `tokio::spawn`.
     pub(in super::super) async fn warm_open_documents(
-        db: Arc<TrackedMutex<tcl_lsp_db::TclDatabase>>,
-        db_files: Arc<TrackedMutex<HashMap<Uri, tcl_lsp_db::SourceFile>>>,
+        db: Arc<TrackedMutex<tcl_db::TclDatabase>>,
+        db_files: Arc<TrackedMutex<HashMap<Uri, tcl_db::SourceFile>>>,
         documents: Arc<DocumentStore>,
-        db_config: Arc<Mutex<tcl_lsp_db::AnalyserConfig>>,
-        folder_db_configs: Arc<Mutex<Vec<(Uri, tcl_lsp_db::AnalyserConfig)>>>,
+        db_config: Arc<Mutex<tcl_db::AnalyserConfig>>,
+        folder_db_configs: Arc<Mutex<Vec<(Uri, tcl_db::AnalyserConfig)>>>,
     ) {
         let open_uris: Vec<Uri> = documents
             .lock("warm_open_documents")
@@ -132,7 +132,7 @@ impl Backend {
         }
         let global_config = *db_config.lock().await;
         let folder_configs = folder_db_configs.lock().await.clone();
-        let work: Vec<(tcl_lsp_db::SourceFile, tcl_lsp_db::AnalyserConfig)> = {
+        let work: Vec<(tcl_db::SourceFile, tcl_db::AnalyserConfig)> = {
             let files = db_files.lock().await;
             open_uris
                 .iter()
@@ -169,7 +169,7 @@ impl Backend {
                 let snapshot = db.snapshot("warm_open_documents").await;
                 let _ = crate::rt::spawn_blocking(move || {
                     let _ = cancellable_catch(&snapshot, || {
-                        tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config)
+                        tcl_db::file_analysis_incremental(&*snapshot, file, config)
                     });
                 })
                 .await;

@@ -29,7 +29,7 @@ commands:
 | `f5-xc` | `commands/xc_translate.rs`, `diagnostics/report.rs` |
 | `tcl-explorer`, `tcl-diagram` | `commands/document_views.rs` |
 | `tcl-spectcl` | 15 files (pack reload, notices, diagnostics delivery, the VFS) |
-| `salsa` | 21 files, though the database is `tcl-lsp-db`'s |
+| `salsa` | 21 files, though the database is `tcl-db`'s |
 
 `tcl-spectcl` links `tcl-spec-hooks`, `tcl-engine-tclvm`, `tcl-vm` and
 `tcl-codegen`, so the language server links the VM.
@@ -418,7 +418,7 @@ requests.
 `tcl-lsp-session::workspace_evidence` captures the tracked database, source
 handles, project membership and revision together. It computes pending
 cross-file call-site evidence using the snapshot, the checked queries in
-`tcl-lsp-db` and the path resolution in `tcl-ide-workspace::source_graph`.
+`tcl-db` and the path resolution in `tcl-ide-workspace::source_graph`.
 It applies pending updates only after checking the captured revision on the
 live database. [Session implementation](../../../rust/tcl-lsp-session/src/workspace_evidence.rs)
 
@@ -482,7 +482,7 @@ The server schedules Studio reloads and diagnostics, checks reload currency
 and publishes pack changes. The session owns pack publication and watcher state with the
 payload type supplied by the host. Navigation's normal dependency tree now
 omits the SpecTcl loader. The transport applies configuration and still names
-`tcl-lsp-db` when assembling publication locks. The session owns the direct
+`tcl-db` when assembling publication locks. The session owns the direct
 Salsa dependency.
 The session prepares checked analysis input for completeness and runs the
 incomplete-source recovery workers. It owns semantic-token refresh coalescing,
@@ -523,7 +523,7 @@ increase in edit-to-definition time. The corpus runs lost both servers
 during the scan and supplied no usable navigation timings.
 [Local release measurements](../../work/name-handling/handover/290/README.md#local-release-measurements-on-4-december-2026)
 
-The transport still names `tcl-lsp-db` for file handles, analysis inputs
+The transport still names `tcl-db` for file handles, analysis inputs
 and publication guards. Session owns the tracked database state, the
 document source and project updates, and package provider database
 capture and currency. Documents keep path admission and index
@@ -615,7 +615,7 @@ is 464. Browser and WASI measure 239 and 232 dependencies, respectively.
 1. **Session and Documents.** Move remaining editor and resource
    configuration ownership, edit and workspace readiness coordination,
    tracked document transforms and joint publication checks into their
-   existing owners. Route the transport's direct `tcl-lsp-db` access
+   existing owners. Route the transport's direct `tcl-db` access
    through Session. Preserve the source, lease and generation checks
    across capture, worker execution and final publication.
 2. **Workspace and Diagnostics.** Move folder, watcher and pack reload

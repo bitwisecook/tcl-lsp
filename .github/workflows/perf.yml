@@ -1150,7 +1150,7 @@ jobs:
           out = Path(os.environ["OUT"])
           root = Path.cwd()
           mounts = (root, Path(os.environ["RUNNER_TEMP"]))
-          packages = ("tcl-lsp-it", "tcl-lsp-db", "tcl-lsp-server")
+          packages = ("tcl-lsp-it", "tcl-db", "tcl-lsp-server")
           rows: list[Outcome] = [
               {"package": package, "state": "UNREACHED"} for package in packages
           ]

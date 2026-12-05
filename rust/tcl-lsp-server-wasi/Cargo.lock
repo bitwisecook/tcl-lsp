@@ -4181,7 +4181,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "tcl-lsp-db"
+name = "tcl-db"
 version = "0.1.0"
 dependencies = [
  "salsa",
@@ -4304,7 +4304,7 @@ dependencies = [
  "tcl-ide-workspace",
  "tcl-lexer",
  "tcl-lsp-commands",
- "tcl-lsp-db",
+ "tcl-db",
  "tcl-lsp-diagnostics",
  "tcl-lsp-documents",
  "tcl-lsp-navigation",
@@ -4363,7 +4363,7 @@ dependencies = [
  "tcl-ide-tokens",
  "tcl-ide-workspace",
  "tcl-lexer",
- "tcl-lsp-db",
+ "tcl-db",
  "tcl-model",
  "tcl-optimiser",
  "tcl-registry",

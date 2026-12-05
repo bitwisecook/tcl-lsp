@@ -67,12 +67,12 @@ pub(super) struct ScanAnalysisInputs {
 /// The handles [`sync_cross_file_evidence`] needs, cloned off a [`DiagInputs`]
 /// before [`run_diagnostics_core`] consumes it.
 pub(super) struct EvidenceHandles {
-    pub(super) db_config: Arc<Mutex<tcl_lsp_db::AnalyserConfig>>,
-    pub(super) folder_db_configs: Arc<Mutex<Vec<(Uri, tcl_lsp_db::AnalyserConfig)>>>,
-    pub(super) db: Arc<TrackedMutex<tcl_lsp_db::TclDatabase>>,
-    pub(super) db_files: Arc<TrackedMutex<HashMap<Uri, tcl_lsp_db::SourceFile>>>,
+    pub(super) db_config: Arc<Mutex<tcl_db::AnalyserConfig>>,
+    pub(super) folder_db_configs: Arc<Mutex<Vec<(Uri, tcl_db::AnalyserConfig)>>>,
+    pub(super) db: Arc<TrackedMutex<tcl_db::TclDatabase>>,
+    pub(super) db_files: Arc<TrackedMutex<HashMap<Uri, tcl_db::SourceFile>>>,
     pub(super) db_project_members: Arc<Mutex<HashSet<Uri>>>,
-    pub(super) db_project: Arc<Mutex<Option<tcl_lsp_db::Project>>>,
+    pub(super) db_project: Arc<Mutex<Option<tcl_db::Project>>>,
     pub(super) workspace_index: Arc<TrackedRwLock<core_workspace_index::WorkspaceIndex>>,
     /// The open-document map, so the unopened-consumer re-index
     /// can tell an open buffer — whose own diagnostics worker republishes it —

@@ -53,7 +53,7 @@ fast-tier diagnostic is never contradicted.
   `DeliveryCtx::deliver_fast_tier_if_current`, `refine_and_lift_diagnostics`,
   `published_findings`, `lifted_report`, `lift_report`
 - `rust/tcl-core-types/src/diag_code.rs` — `DiagCode::refined_by_workspace`
-- `rust/tcl-lsp-db/src/lib.rs` — `file_analysis`,
+- `rust/tcl-db/src/lib.rs` — `file_analysis`,
   `compiler_check_diagnostics`, `project_diagnostics` (the salsa queries the
   deep pass reads)
 - `rust/tcl-lsp-server/tests/e2e/` — the diagnostic end-to-end suites

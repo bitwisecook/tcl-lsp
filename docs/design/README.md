@@ -579,7 +579,7 @@ against, and how it stays fast under an editor's keystroke load.
   browser / wasi arms, what each host owes them, the WASI stdin driver, and
   how the WASI module ships.
 - [salsa-interned-gc.md](rust/salsa-interned-gc.md) — the interned garbage
-  collector that keeps the per-keystroke interned keys in `tcl-lsp-db`
+  collector that keeps the per-keystroke interned keys in `tcl-db`
   bounded, the two ways to disable it by accident, and the guardrails that
   pin it.
 - [target-architecture.md](rust/target-architecture.md) — superseded in part

@@ -19,8 +19,8 @@
 use super::*;
 use Expect::{Abstain, Resolve};
 use tcl_ide_tokens::SemanticTokens;
+use tcl_ide_tokens::semantic_tokens::standalone_token_analysis;
 use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter, WorkspaceTokenFacts};
-use tcl_lsp_db::standalone_token_analysis;
 fn reg() -> CommandRegistry {
     CommandRegistry::build_default()
 }

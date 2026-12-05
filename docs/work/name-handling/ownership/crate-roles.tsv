@@ -297,7 +297,7 @@ tcl-irule-test-it	test
 tcl-irules-it	test
 tcl-ide-diagnostics-fixtures	test
 tcl-lsp-it	test
-tcl-lsp-db-it	test
+tcl-db-it	test
 tcl-lsp-server-it	test
 tcl-registry-it	test
 tcl-spec-hooks-it	test
@@ -343,7 +343,7 @@ tcl-ide-symbols	generic
 tcl-ide-tokens	generic
 tcl-ide-views	generic
 tcl-ide-workspace	generic
-tcl-lsp-db	generic
+tcl-db	generic
 tcl-lsp-session	generic
 tcl-lsp-zed	generic
 tcl-names	generic

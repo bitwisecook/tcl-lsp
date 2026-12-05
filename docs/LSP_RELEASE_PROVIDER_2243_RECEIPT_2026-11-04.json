@@ -4,12 +4,12 @@
   "tested_source_base": "448eda47ebd3541f9691f69c5b68edff066bb5f8",
   "tested_source_sha256": {
     "Cargo.lock": "63cec0b406d8e4afd6d70033b279ff15b7e9b819a61f02cd14ebe3d7ac2424d4",
-    "rust/tcl-lsp-db/Cargo.toml": "e30b1f15296cccabc37762dabb4aadc1bf92d3f29ff3cc3be9d7af19136173dc",
-    "rust/tcl-lsp-db/tests/compiler_check_corpus.rs": "f56cc10b789389de67fb8755886b1b9360fae3c3088afd565f10312c5be43f43",
+    "rust/tcl-db/Cargo.toml": "e30b1f15296cccabc37762dabb4aadc1bf92d3f29ff3cc3be9d7af19136173dc",
+    "rust/tcl-db/tests/compiler_check_corpus.rs": "f56cc10b789389de67fb8755886b1b9360fae3c3088afd565f10312c5be43f43",
     "rust/tcl-test-support/src/fixed_corpus.rs": "2ede9af46c33f8c3fff4370269758d9dcaee7d66e0382d1f7aa726fc254640fa",
     "rust/tcl-test-support/data/tcllib-2.0-imap4.sha256": "7a384dcf6b914e1b39a7c5ed37521d82e0644dc91e34476c69263915ea281597",
     "scripts/dev/rust-test-binary-shard.sh": "04e87908e0d1ea5eb2fc173388a8d5e58690c7ec410f775043ed1cb1f0f6d238",
-    "rust/tcl-lsp-db/src/lib.rs": "a6e72d0379f0f00ee638a9bd28369692a33a67598ff0c2957f40a8ed9871d169",
+    "rust/tcl-db/src/lib.rs": "a6e72d0379f0f00ee638a9bd28369692a33a67598ff0c2957f40a8ed9871d169",
     "rust/tcl-compiler/src/taint.rs": "dacc3225307ed50223da929bf152ff4a1d77db730438835f2f80eba660911530",
     "rust/tcl-compiler/src/ssa.rs": "62de08d1b3f099cbcaf29069db67b947be06c4a842065e4b96a4d90d9553e9e8"
   },
@@ -41,7 +41,7 @@
     ]
   },
   "build": {
-    "command": "python3 /tmp/lsp-heavy-build.py cargo test --locked -j 1 -p tcl-lsp-db --test compiler_check_corpus --no-run",
+    "command": "python3 /tmp/lsp-heavy-build.py cargo test --locked -j 1 -p tcl-db --test compiler_check_corpus --no-run",
     "result": "passed",
     "log": "/tmp/lsp-2243-db-build.log"
   },
@@ -96,9 +96,9 @@
     "tested_source_sha256": {
       "/tmp/lsp-2243-nonvacuity-build-source.patch": "9965b8120340e7566bc2c709b4ddc78982bd1008ecac7c04bae5daa5381a7723",
       "Cargo.lock": "63cec0b406d8e4afd6d70033b279ff15b7e9b819a61f02cd14ebe3d7ac2424d4",
-      "rust/tcl-lsp-db/Cargo.toml": "e30b1f15296cccabc37762dabb4aadc1bf92d3f29ff3cc3be9d7af19136173dc",
-      "rust/tcl-lsp-db/src/lib.rs": "a1f93014ad336a53549e770bd14d25208600eac57259c2373b356b2bd84276b9",
-      "rust/tcl-lsp-db/tests/compiler_check_corpus.rs": "eb75943d357877f9f5c774e0b12ac96380d140839c6bd95ca1cbfb806bf2ab6a",
+      "rust/tcl-db/Cargo.toml": "e30b1f15296cccabc37762dabb4aadc1bf92d3f29ff3cc3be9d7af19136173dc",
+      "rust/tcl-db/src/lib.rs": "a1f93014ad336a53549e770bd14d25208600eac57259c2373b356b2bd84276b9",
+      "rust/tcl-db/tests/compiler_check_corpus.rs": "eb75943d357877f9f5c774e0b12ac96380d140839c6bd95ca1cbfb806bf2ab6a",
       "rust/tcl-test-support/src/fixed_corpus.rs": "2ede9af46c33f8c3fff4370269758d9dcaee7d66e0382d1f7aa726fc254640fa",
       "rust/tcl-test-support/data/tcllib-2.0-imap4.sha256": "7a384dcf6b914e1b39a7c5ed37521d82e0644dc91e34476c69263915ea281597",
       "scripts/dev/rust-test-binary-shard.sh": "0f37491a75fba6a70cd4fa5bd8e38be56d22f5865bbd7b6dc13b98492d53f2b9",
@@ -107,7 +107,7 @@
       "tmp/tcllib-2.0/modules/imap4/imap4.tcl": "5837f0296ab3a8efe67d4a385ea7da722099abcc406937141589d75628154b66"
     },
     "build": {
-      "command": "python3 /tmp/lsp-heavy-build.py cargo test --locked -j 1 -p tcl-lsp-db --lib --test compiler_check_corpus --no-run",
+      "command": "python3 /tmp/lsp-heavy-build.py cargo test --locked -j 1 -p tcl-db --lib --test compiler_check_corpus --no-run",
       "exit_status": 0,
       "log": "/tmp/lsp-2243-nonvacuity-build.log"
     },

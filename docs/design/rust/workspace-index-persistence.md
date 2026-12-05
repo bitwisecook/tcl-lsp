@@ -426,7 +426,7 @@ other's databases.
   goes in `tcl-lsp-server`.
 - **`work`**: under the one-database rule
   ([caching design](../../work/name-handling/caching-design.md#one-architected-layer)),
-  the module lives in the database crate (`tcl-lsp-db`, to become `tcl-db`),
+  the module lives in the database crate (`tcl-db`, to become `tcl-db`),
   and the global-inputs record is read off its versioned inputs once the
   registry, packs and profiles are database inputs. The index keeps the actual
   producer (`Arc<AnalysisResult>`) behind each source view. A restored document

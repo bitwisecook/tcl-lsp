@@ -29,7 +29,7 @@
 //! arguments, with no fixpoint.
 //!
 //! The type is still named [`UpvarInfo`] because the salsa interning layer
-//! (`tcl-lsp-db`) stores it by that path; it covers `uplevel` as well.
+//! (`tcl-db`) stores it by that path; it covers `uplevel` as well.
 //!
 //! ## What the summary records
 //!

@@ -47,7 +47,7 @@ struct CurrentPublishedReportBatch<'a, 'b> {
     pub(super) expected: &'a [DiagnosticReportExpectation],
     admissions: &'a [Arc<DocumentPathAdmission>],
     current: &'a [Result<CurrentDiagnosticInput, DiagnosticUnavailable>],
-    configurations: &'b [tcl_lsp_db::AnalyserConfig],
+    configurations: &'b [tcl_db::AnalyserConfig],
     purpose: DiagnosticCacheQuery<'b>,
     epoch: u64,
     pub(super) factory_generation: u64,
@@ -61,7 +61,7 @@ struct CurrentPublishedReportItem<'a, 'b> {
     pub(super) source: &'a DiagnosticReportExpectation,
     pub(super) admission: &'a Arc<DocumentPathAdmission>,
     current: &'a Result<CurrentDiagnosticInput, DiagnosticUnavailable>,
-    configuration: &'b tcl_lsp_db::AnalyserConfig,
+    configuration: &'b tcl_db::AnalyserConfig,
     purpose: DiagnosticCacheQuery<'b>,
     epoch: u64,
     pub(super) factory_generation: u64,
@@ -94,8 +94,8 @@ struct CurrentPublishedReportChecks<'a> {
         &'a Arc<DocumentPathAdmission>,
     )>,
     checked_configurations: Vec<(
-        tcl_lsp_db::AnalyserConfig,
-        tcl_lsp_db::DiagnosticConfigurationSnapshot,
+        tcl_db::AnalyserConfig,
+        tcl_db::DiagnosticConfigurationSnapshot,
     )>,
 }
 

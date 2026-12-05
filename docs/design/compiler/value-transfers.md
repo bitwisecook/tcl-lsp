@@ -2866,7 +2866,7 @@ rules:
 5. **Availability and revision are part of the contract.** A fast-tier
    request can lack a deep fact without that fact being false; the
    workspace-refinable policy and the lightweight structure queries stay.
-   `file_token_facts` in `rust/tcl-lsp-db/src/lib.rs` deliberately uses
+   `file_token_facts` in `rust/tcl-db/src/lib.rs` deliberately uses
    structure-only analysis, and its source records the reduction that
    choice bought on an 883-file workload; "every consumer shares the
    contracts" never becomes "every consumer eagerly computes every fact". A
@@ -3169,7 +3169,7 @@ unit-level lattice evaluates.
 - `rust/tcl-registry/src/frame_effect.rs` — `FrameLevel`
 - `rust/tcl-unit/src/connection_scope.rs`, `compilation_unit.rs` — `cross_event_defs`
 - `rust/tcl-unit/src/compilation_unit.rs`, `compiler_checks.rs` — `FunctionUnit::build`, the diagnostic envelope
-- `rust/tcl-lsp-db/src/lib.rs` — `FnLatticeKey`, `compilation_unit`, `file_token_facts`, `spec_pack_key`
+- `rust/tcl-db/src/lib.rs` — `FnLatticeKey`, `compilation_unit`, `file_token_facts`, `spec_pack_key`
 - `rust/tcl-lsp-core/src/diagnostic_report.rs` — `brace_expr_hints`, the O111 producer; `rust/tcl-lsp-server/src/lib.rs` — `lifted_report`, the LSP adapter
 - `rust/tcl-diagnostics/src/analyser/handlers.rs` — the native `Foreach` handler, `switch_body_is_selected`
 - `specs/sdc_base.tclspec` — `foreach_in_collection`

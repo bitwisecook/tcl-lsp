@@ -35,8 +35,8 @@ impl OriginalReadonlyReferenceDocument {
         &self,
         uri_generations: &UriGenerations<'_>,
         open: &std::collections::HashMap<Uri, super::super::DocumentState>,
-        db: &tcl_lsp_db::TclDatabase,
-        files: &std::collections::HashMap<Uri, tcl_lsp_db::SourceFile>,
+        db: &tcl_db::TclDatabase,
+        files: &std::collections::HashMap<Uri, tcl_db::SourceFile>,
         published: &std::collections::HashMap<Uri, super::super::PublishedSourcePath>,
     ) -> bool {
         self.matches_original_input()
@@ -118,7 +118,7 @@ impl OriginalReadonlyReferenceDocument {
             )
             && diagnostic.check(
                 "lease.db.analysis_input",
-                { tcl_lsp_db::document_analysis_input(state.db, self.file, self.config) }
+                { tcl_db::document_analysis_input(state.db, self.file, self.config) }
                     .is_ok_and(|input| input.as_ref() == self.input.as_ref()),
             )
     }
@@ -332,8 +332,8 @@ impl ReadonlySourceDocument {
         &self,
         uri_generations: &UriGenerations<'_>,
         open: &std::collections::HashMap<Uri, super::super::DocumentState>,
-        db: &tcl_lsp_db::TclDatabase,
-        files: &std::collections::HashMap<Uri, tcl_lsp_db::SourceFile>,
+        db: &tcl_db::TclDatabase,
+        files: &std::collections::HashMap<Uri, tcl_db::SourceFile>,
         published: &std::collections::HashMap<Uri, super::super::PublishedSourcePath>,
     ) -> bool {
         self.publication.matches_open_documents(open)
@@ -347,7 +347,7 @@ impl ReadonlySourceDocument {
             && self.file.text(db).as_str() == self.source.as_ref()
             && self.file.external_call_sites(db) == &self.external_call_sites
             && self.file.dialect(db) == &self.publication.document.dialect
-            && tcl_lsp_db::document_analysis_input(db, self.file, self.config)
+            && tcl_db::document_analysis_input(db, self.file, self.config)
                 .is_ok_and(|input| input.as_ref() == self.input.as_ref())
     }
 }

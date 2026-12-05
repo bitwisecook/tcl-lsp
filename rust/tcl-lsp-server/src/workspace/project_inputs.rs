@@ -175,7 +175,7 @@ pub(in super::super) async fn capture_cross_file_evidence_snapshot(
     .await
 }
 
-/// Refresh every project file's [`tcl_lsp_db::SourceFile::external_call_sites`]
+/// Refresh every project file's [`tcl_db::SourceFile::external_call_sites`]
 /// — the call sites in *other* files that reach the procedures it declares —
 /// and report the URIs whose evidence actually moved.
 ///
@@ -250,7 +250,7 @@ pub(in super::super) async fn sync_cross_file_evidence(
 }
 
 /// Refresh every file's
-/// [`tcl_lsp_db::SourceFile::workspace_subclass_methods`] — the
+/// [`tcl_db::SourceFile::workspace_subclass_methods`] — the
 /// subclass-provided-method view behind the cross-file half of the
 /// template-method W308 abstention — and report the URIs whose
 /// stored view actually moved.
@@ -284,7 +284,7 @@ pub(in super::super) async fn sync_cross_file_evidence(
 /// is taken (the global order puts `db` before `workspace_index`; holding
 /// neither across the other sidesteps the ordering entirely).
 /// Give every document the procedures the *other* documents define that a
-/// call may trust ([`tcl_lsp_db::world_preserving_procedure_declarations`])
+/// call may trust ([`tcl_db::world_preserving_procedure_declarations`])
 /// as declarations, so a cross-file call keeps the rest of the document proved.
 /// A document's own procedures are excluded: its definitions resolve them.
 ///
@@ -319,12 +319,12 @@ pub(super) async fn sync_workspace_declared_commands(handles: &EvidenceHandles) 
 /// unproved until a later sync.
 const DECLARED_COMMAND_ROUNDS: usize = 4;
 
-/// Memoise every file's [`tcl_lsp_db::world_preserving_procedure_declarations`]
+/// Memoise every file's [`tcl_db::world_preserving_procedure_declarations`]
 /// across the blocking pool before the merge reads them under the database
 /// lock: each is a structure walk of the whole file.
 async fn prefetch_procedure_declarations(handles: &EvidenceHandles) {
     prefetch_per_file(handles, "prefetch_procedure_declarations", |db, file| {
-        tcl_lsp_db::world_preserving_procedure_declarations(db, file);
+        tcl_db::world_preserving_procedure_declarations(db, file);
     })
     .await;
 }
@@ -335,7 +335,7 @@ async fn prefetch_procedure_declarations(handles: &EvidenceHandles) {
 pub(super) async fn prefetch_per_file(
     handles: &EvidenceHandles,
     site: &'static str,
-    read: impl Fn(&tcl_lsp_db::TclDatabase, tcl_lsp_db::SourceFile) + Send + Sync + 'static,
+    read: impl Fn(&tcl_db::TclDatabase, tcl_db::SourceFile) + Send + Sync + 'static,
 ) {
     let captured = {
         let db = handles.db.lock().await;

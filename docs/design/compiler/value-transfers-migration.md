@@ -268,7 +268,7 @@ pins 57 unwaived sites across 28 files. The split of the unreviewed
 sites between dataflow, another axis, irreducible, and shape heuristic is
 the review's reading of each, which the sections below give by kind.
 
-Three tiers are clean and serve as the reference: `tcl-lsp-db` keys its
+Three tiers are clean and serve as the reference: `tcl-db` keys its
 diagnostic projection on `DiagCode` alone, and `tcl-explorer` and
 `tcl-lexer` key on IR node kinds and grammar bits. Inside the compiler,
 `cfg_builder/global_write_info.rs`, `var_escape/walker.rs`,
@@ -599,7 +599,7 @@ renames or aliases with `RebindingSuspected`, the typed `incr` node
 included, and a run with no trust fact in hand declines every route
 (#2164). The memoised editor path and a whole-module build take the same
 stance under the same key: the interned `ValueTransferContext` in
-`rust/tcl-lsp-db/src/lib.rs` holds the command trust its
+`rust/tcl-db/src/lib.rs` holds the command trust its
 `CommandTrustSnapshot` stands for, rebuilt once per module, and a fresh
 build folds under the scan that snapshot was taken from, which it
 round-trips to.

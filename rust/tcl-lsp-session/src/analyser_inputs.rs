@@ -56,12 +56,12 @@ pub struct ResourceAnalyserInputs {
 }
 
 impl ResourceAnalyserInputs {
-    /// Read every input off a salsa [`AnalyserConfig`](tcl_lsp_db::AnalyserConfig)
+    /// Read every input off a salsa [`AnalyserConfig`](tcl_db::AnalyserConfig)
     /// handle.
     ///
     /// The handle already contains the resolved settings for the document.
     #[must_use]
-    pub fn from_db_config(config: tcl_lsp_db::AnalyserConfig, db: &dyn salsa::Database) -> Self {
+    pub fn from_db_config(config: tcl_db::AnalyserConfig, db: &dyn salsa::Database) -> Self {
         Self {
             package_provides: config.package_provides(db).clone(),
             bigip_version: config.bigip_version(db).clone(),
@@ -132,7 +132,7 @@ impl<Commands> StandaloneAnalyserInputs<Commands> {
 impl StandaloneAnalyserInputs<HashSet<String, RandomState>> {
     /// Capture the resolved standalone settings for a tracked source.
     #[must_use]
-    pub fn from_db_config(config: tcl_lsp_db::AnalyserConfig, db: &dyn salsa::Database) -> Self {
+    pub fn from_db_config(config: tcl_db::AnalyserConfig, db: &dyn salsa::Database) -> Self {
         Self {
             disabled: config.disabled_diagnostics(db).iter().cloned().collect(),
             mode: config.non_ascii_mode(db),
@@ -160,7 +160,7 @@ impl StandaloneAnalyserInputs<Arc<HashSet<String, RandomState>>> {
 /// Build the analyser for the database handle's resolved configuration.
 #[must_use]
 pub fn configured_analyser_from_db_config(
-    config: tcl_lsp_db::AnalyserConfig,
+    config: tcl_db::AnalyserConfig,
     db: &dyn salsa::Database,
 ) -> Analyser {
     StandaloneAnalyserInputs::from_db_config(config, db).into_analyser()

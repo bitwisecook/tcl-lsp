@@ -72,7 +72,7 @@ impl DbState {
             // The snapshot and retained analysis are read-only. Cancellation
             // discards this projection before any diagnostics are published.
             salsa::Cancelled::catch(std::panic::AssertUnwindSafe(|| {
-                tcl_lsp_db::project_callback_diagnostics_for_analysis_with_inputs(
+                tcl_db::project_callback_diagnostics_for_analysis_with_inputs(
                     &*db,
                     project,
                     &source,
@@ -109,7 +109,10 @@ impl DbState {
         let config = self.resolved_db_config(uri).await;
         let snapshot = self.db.snapshot("db_document_symbols").await;
         crate::rt::spawn_blocking(move || {
-            salsa::Cancelled::catch(|| tcl_lsp_db::document_symbols(&*snapshot, file, config)).ok()
+            salsa::Cancelled::catch(|| {
+                crate::display_queries::document_symbols(&*snapshot, file, config)
+            })
+            .ok()
         })
         .await
         .ok()
@@ -133,7 +136,10 @@ impl DbState {
         let config = self.resolved_db_config(uri).await;
         let snapshot = self.db.snapshot("db_folding_ranges").await;
         crate::rt::spawn_blocking(move || {
-            salsa::Cancelled::catch(|| tcl_lsp_db::folding_ranges(&*snapshot, file, config)).ok()
+            salsa::Cancelled::catch(|| {
+                crate::display_queries::folding_ranges(&*snapshot, file, config)
+            })
+            .ok()
         })
         .await
         .ok()
@@ -148,7 +154,7 @@ impl DbState {
     /// keeps the on-demand feature analyses (hover / definition / references /
     /// completion / code-actions) consistent with the published squiggles in a
     /// multi-root workspace.
-    pub async fn resolved_db_config(&self, uri: &Uri) -> tcl_lsp_db::AnalyserConfig {
+    pub async fn resolved_db_config(&self, uri: &Uri) -> tcl_db::AnalyserConfig {
         let folder = self.folder_db_configs.lock().await;
         match tcl_session::dialects::longest_folder_match(
             uri.as_str(),
@@ -177,7 +183,7 @@ impl DbState {
         let snapshot = self.db.snapshot("db_file_analysis_handle").await;
         Some(crate::rt::spawn_blocking(move || {
             cancellable_catch(&snapshot, || {
-                tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config)
+                tcl_db::file_analysis_incremental(&*snapshot, file, config)
             })
             .ok()
             .filter(|_| sidecar_revision.is_published_current())
@@ -210,7 +216,7 @@ impl DbState {
         let snapshot = self.db.snapshot("db_compilation_unit_handle").await;
         Some(crate::rt::spawn_blocking(move || {
             cancellable_catch(&snapshot, || {
-                tcl_lsp_db::document_compilation_unit_for(&*snapshot, file, config)
+                tcl_db::document_compilation_unit_for(&*snapshot, file, config)
             })
             .ok()
             // `None` from the query is an abstention: the workspace's packs
@@ -239,9 +245,9 @@ impl DbState {
     /// `db` mutex — so a stalled read here would stall the write, and the
     /// write holds the lock every other read waits on too. This only stays
     /// live because `semantic_tokens` calls the cancellable, per-item
-    /// [`tcl_lsp_db::file_analysis_incremental`] (checked at each proc/method
+    /// [`tcl_db::file_analysis_incremental`] (checked at each proc/method
     /// body boundary), not the coarse whole-file
-    /// [`tcl_lsp_db::file_analysis`]: an edit's `set_text` flips the cancel
+    /// [`tcl_db::file_analysis`]: an edit's `set_text` flips the cancel
     /// flag, this detached read unwinds at its next item boundary, and the
     /// write proceeds promptly. Routing this query back through the coarse
     /// `file_analysis` would be worse still: a single cold background token
@@ -264,10 +270,10 @@ impl DbState {
         Some(crate::rt::spawn_blocking(move || {
             cancellable_catch(&snapshot, || {
                 match project.filter(|project| project.files(&*snapshot).contains(&file)) {
-                    Some(project) => {
-                        tcl_lsp_db::semantic_tokens_project_for_inputs(&*snapshot, file, project)
-                    }
-                    None => tcl_lsp_db::semantic_tokens(&*snapshot, file, config),
+                    Some(project) => crate::display_queries::semantic_tokens_project_for_inputs(
+                        &*snapshot, file, project,
+                    ),
+                    None => crate::display_queries::semantic_tokens(&*snapshot, file, config),
                 }
             })
             .ok()

@@ -42,7 +42,7 @@ up to the binaries, and is enforced by cargo's own dependency graph.
 | `tcl-bigip`, `tcl-bigip-io`, `tcl-bigip-query`, `tcl-f5mku`, `bigip-report-gen` | F5 BIG-IP object model + config parser, config I/O, the `f5 query` DSL engine, the `f5mku` SecureVault envelope, and the standalone HTML estate report generator. |
 | `tcl-irules`, `f5-xc`, `tcl-diagram` | iRules metadata + analysis, the iRules → F5 Distributed Cloud translator, and the LSP-independent structural / control-flow diagram extractor. |
 | `tcl-ide-*` | Protocol-neutral editor features, workspace inventories and adapters for vendor extensions. |
-| `tcl-lsp-db` | Incremental LSP analysis, source publications and retained display queries. |
+| `tcl-db` | Incremental analysis, source publications and retained facts for CLI, MCP and LSP. |
 | `tcl-lsp-server` | Native LSP server binary (`tcl-lsp-server`), on `tower-lsp-server` 0.23. |
 | `tcl-cli`, `tcl-cli-support` | The unified `tcl` CLI binary + shared CLI plumbing. |
 | `f5-cli` | The `f5-query` CLI binary (F5 BIG-IP tooling). |

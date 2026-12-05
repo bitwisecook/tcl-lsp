@@ -25,7 +25,7 @@ use std::sync::Arc;
 
 use ls_types::Uri;
 use salsa::Setter as _;
-use tcl_lsp_db::{Project, SourceFile, TclDatabase};
+use tcl_db::{Project, SourceFile, TclDatabase};
 use tcl_model::class_factories::{ClassFactoryIndex, SubclassProvidedMethods};
 use tokio::sync::Mutex;
 
@@ -175,7 +175,7 @@ fn wanted_call_site_evidence(
 ) -> Option<Arc<tcl_unit::unit_scope::CallSiteEvidence>> {
     covered
         .contains(uri)
-        .then(|| tcl_lsp_db::file_external_call_sites_for_inputs(db, file, project))
+        .then(|| tcl_db::file_external_call_sites_for_inputs(db, file, project))
         .flatten()
 }
 
@@ -215,8 +215,7 @@ fn files_with_covered_load_targets(
         .iter()
         .filter(|(uri, _)| members.contains(uri))
         .filter(|(uri, file)| {
-            let Some(targets) = tcl_lsp_db::file_source_targets_for_inputs(db, *file, project)
-            else {
+            let Some(targets) = tcl_db::file_source_targets_for_inputs(db, *file, project) else {
                 return false;
             };
             let Some(parent) = uri.document_path().map(|p| p.to_path_buf()) else {
@@ -224,12 +223,10 @@ fn files_with_covered_load_targets(
             };
             targets.iter().all(|site| {
                 site.is_literal
-                    && known_paths.contains(
-                        &tcl_ide_workspace::source_graph::resolve_source_target(
-                            &parent,
-                            &site.raw_path,
-                        ),
-                    )
+                    && known_paths.contains(&tcl_binding::project_paths::resolve_source_target(
+                        &parent,
+                        &site.raw_path,
+                    ))
             })
         })
         .map(|(uri, _)| uri.clone())
@@ -301,7 +298,7 @@ pub fn replace_workspace_declared_commands(
     let wanted = providers
         .iter()
         .map(|&(uri, file)| {
-            let want = tcl_lsp_db::merged_workspace_procedure_declarations(
+            let want = tcl_db::merged_workspace_procedure_declarations(
                 db,
                 providers
                     .iter()

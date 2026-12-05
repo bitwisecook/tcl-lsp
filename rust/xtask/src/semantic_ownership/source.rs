@@ -139,7 +139,7 @@ const GRAMMAR_CONSUMERS: &[&str] = &[
     "tcl-irules",
     "tcl-lexer",
     "tcl-lsp-commands",
-    "tcl-lsp-db",
+    "tcl-db",
     "tcl-lsp-diagnostics",
     "tcl-lsp-documents",
     "tcl-lsp-navigation",

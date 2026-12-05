@@ -101,8 +101,7 @@ pub fn resolve_source_edge(
             name,
         )
     })?;
-    let child =
-        tcl_ide_workspace::source_graph::resolve_source_target(parent_path.as_ref(), &folded);
+    let child = tcl_binding::project_paths::resolve_source_target(parent_path.as_ref(), &folded);
     canonical_file_uri(&child).map(|u| u.as_str().to_owned())
 }
 
@@ -114,7 +113,7 @@ pub fn entry_point_uri(entry: &str, folder_root: Option<&Path>) -> Option<String
     let path = if raw.is_absolute() {
         raw.to_path_buf()
     } else {
-        tcl_ide_workspace::source_graph::resolve_under(folder_root?, entry)
+        tcl_binding::project_paths::resolve_under(folder_root?, entry)
     };
     canonical_file_uri(&path).map(|u| u.as_str().to_owned())
 }

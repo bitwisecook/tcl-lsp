@@ -310,7 +310,7 @@ Two properties are load-bearing:
 - **A user pack describes the workspace procedure it covers.** The server
   declares each document's world-preserving procedures to the others
   (`SourceFile::workspace_declared_commands`,
-  `tcl_lsp_db::world_preserving_procedure_declarations`). A procedure the
+  `tcl_db::world_preserving_procedure_declarations`). A procedure the
   defining document also stubs travels as that stub; any other is inferred
   from its formals (`DeclaredCommand::inferred_from_procedure`) under the
   document's parameter grammar: `args` is a rest formal only when last in
@@ -333,7 +333,7 @@ Two properties are load-bearing:
   in `::app`, as the interpreters' namespace-first lookup does
   ([evidence](../../../evidence/tcl/lsp-2532-namespace-procedure-shadows-global-command.md)).
   Every merge — the analyser's, the source-entry contracts' and
-  `tcl_lsp_db::declared_command_surface` — goes through
+  `tcl_db::declared_command_surface` — goes through
   `DeclaredSurface::over_workspace_procedures` or
   `DeclaredSurface::workspace_procedures_under`; a document's own stubs win
   over all of them.
@@ -392,7 +392,7 @@ lowering asked.
 `tcl_binding::stubs::document_declared_surface` is the one
 ingestion path all of them use: the analyser for its own
 `declared_commands`, and every host that supplies a unit through the
-`cu_override` seam (`tcl diag`, `tcl_lsp_db`, `xtask fp_sweep`), so the unit
+`cu_override` seam (`tcl diag`, `tcl_db`, `xtask fp_sweep`), so the unit
 it supplies declares exactly what the analyser's own unit would.
 
 ## Parsing

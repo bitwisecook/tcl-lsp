@@ -65,7 +65,7 @@ pub(super) fn code_action_report(
     analysis: &AnalysisResult,
     inputs: &CodeActionReportInputs,
 ) -> core_policy::Report {
-    let checks = tcl_lsp_db::compiler_check_diagnostics_uncached_from_analysis(
+    let checks = tcl_db::compiler_check_diagnostics_uncached_from_analysis(
         &doc.text,
         inputs.registry.facts(),
         analysis,

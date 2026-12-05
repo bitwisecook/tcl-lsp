@@ -245,7 +245,7 @@ fn ordering_compare_string_vs_numeric_literal_stays_silent() {
 fn shimmer_fires_inside_tcloo_method_body() {
     // TclOO method bodies must get shimmer coverage (the compiler-checks
     // aggregator walks method/body units, not just the top level and
-    // procedures). Exactly one, not two: `tcl-lsp-db::proc_taint_solve`
+    // procedures). Exactly one, not two: `tcl-db::proc_taint_solve`
     // (the live server's memoised path) has its own top-up loop for
     // methods/body units, independent of `compiler_checks.rs`'s direct
     // path — if both the top-up loop *and* the main loop covered

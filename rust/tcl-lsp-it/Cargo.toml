@@ -30,7 +30,7 @@ authors.workspace = true
 [dev-dependencies]
 tcl-binding = { path = "../tcl-binding" }
 tcl-session = { path = "../tcl-session" }
-tcl-lsp-db = { path = "../tcl-lsp-db" }
+tcl-db = { path = "../tcl-db" }
 tcl-ide-tokens = { path = "../tcl-ide-tokens" }
 tcl-ide-views = { path = "../tcl-ide-views" }
 tcl-ide-symbols = { path = "../tcl-ide-symbols" }

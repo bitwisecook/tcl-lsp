@@ -167,7 +167,7 @@ pub(super) struct TransformSource {
     decode_report: Option<tcl_source_store::source_decode::DecodeReport>,
     admission: Arc<DocumentPathAdmission>,
     input: CurrentDiagnosticInput,
-    configuration: tcl_lsp_db::DiagnosticConfigurationSnapshot,
+    configuration: tcl_db::DiagnosticConfigurationSnapshot,
     policy: PolicyLayers,
     epoch: u64,
     factory_generation: u64,

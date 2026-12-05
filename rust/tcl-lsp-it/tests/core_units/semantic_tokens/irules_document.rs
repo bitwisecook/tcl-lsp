@@ -18,8 +18,8 @@
 
 use super::*;
 use tcl_dialect::model::{Family, SurfaceLayer};
+use tcl_ide_tokens::semantic_tokens::standalone_token_analysis;
 use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
-use tcl_lsp_db::standalone_token_analysis;
 const IRULES_TOKENS: TokenHighlighter<'static> =
     TokenHighlighter::new(tcl_ide_f5::irules_tokens::IRULES_TOKEN_CONTRIBUTORS);
 

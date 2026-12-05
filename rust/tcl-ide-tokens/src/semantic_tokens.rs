@@ -446,3 +446,28 @@ fn collect_context_entries(
     // Sort by (line, column) so the delta encoding works.
     entries.sort_by_key(|(line, col, _, _, _)| (*line, *col));
 }
+
+/// Acquire source structure using the supplied profile and exact command store.
+///
+/// Also used for embedded Tcl in configuration documents, which has no
+/// retained database analysis.
+#[must_use]
+pub fn standalone_token_analysis(
+    source: &str,
+    profile: &'static tcl_dialect::DialectProfile,
+    registry: tcl_registry::facts::FactView<'_>,
+) -> AnalysisResult {
+    let context = tcl_registry::model::context_for_profile(profile);
+    let context =
+        std::sync::Arc::new(context.with_command_store(registry.snapshot().shared_registry()));
+    let input = tcl_model::input::ResolvedAnalysisInput::new(
+        profile,
+        profile,
+        context,
+        tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
+    );
+    tcl_diagnostics::analyser::Analyser::new()
+        .with_resolved_input(input)
+        .structure_only()
+        .analyse(source, profile.name)
+}

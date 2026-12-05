@@ -137,7 +137,7 @@ fn same_file_proc_call_too_few_args_fires_e002() {
 fn same_file_proc_required_after_default_forces_exact_count() {
     crate::install_surfaces();
     // Same regression as `cross_file_arity_required_after_default_forces_exact_count`
-    // (tcl-lsp-db), but exercised same-file: `proc opt {a {b 5} c}`
+    // (tcl-db), but exercised same-file: `proc opt {a {b 5} c}`
     // accepts exactly 3 arguments per real tclsh 9.0.4, not 2.
     let src = "proc opt {a {b 5} c} {}\nopt 1 2\n";
     assert_eq!(

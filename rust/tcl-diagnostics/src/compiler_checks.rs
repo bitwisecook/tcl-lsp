@@ -604,7 +604,7 @@ pub fn compiler_check_report_with_solved_and_patterns(
     // synthetic body unit (`apply` lambda, `namespace eval` body) too, so the
     // whole family this folds in (SCCP constant branches, GVN redundancies and
     // the shimmer half alike) reaches those places as well (no separate
-    // widening loop needed here: unlike `tcl-lsp-db::proc_taint_solve`'s
+    // widening loop needed here: unlike `tcl-db::proc_taint_solve`'s
     // memoised path, which still iterates the proc-only `analysable_functions`
     // and so keeps its own explicit `function_nontaint_checks` top-up pass over
     // methods/body units) — rebased to its offset. Factored into

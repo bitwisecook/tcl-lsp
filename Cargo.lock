@@ -4865,6 +4865,7 @@ dependencies = [
  "tcl-cli-support",
  "tcl-cmd-core",
  "tcl-codegen",
+ "tcl-db",
  "tcl-diagnostics",
  "tcl-diagram",
  "tcl-dialect",
@@ -5117,6 +5118,67 @@ dependencies = [
  "tcl-registry",
  "tcl-spec-hooks",
  "tcl-syntax",
+ "tcl-vm",
+]
+
+[[package]]
+name = "tcl-db"
+version = "0.1.0"
+dependencies = [
+ "rayon",
+ "salsa",
+ "serde_json",
+ "tcl-analysis",
+ "tcl-binding",
+ "tcl-cmd-core",
+ "tcl-core-types",
+ "tcl-diagnostics",
+ "tcl-dialect",
+ "tcl-ide-tokens",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-model",
+ "tcl-optimiser",
+ "tcl-registry",
+ "tcl-syntax",
+ "tcl-test-support",
+ "tcl-unit",
+]
+
+[[package]]
+name = "tcl-db-it"
+version = "0.1.0"
+dependencies = [
+ "rayon",
+ "salsa",
+ "serde_json",
+ "tcl-analysis",
+ "tcl-binding",
+ "tcl-bytecode",
+ "tcl-catalogue",
+ "tcl-cli-support",
+ "tcl-cmd-core",
+ "tcl-db",
+ "tcl-diagnostics",
+ "tcl-dialect",
+ "tcl-ide-diagnostics",
+ "tcl-ide-f5",
+ "tcl-ide-symbols",
+ "tcl-ide-tokens",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-lsp-session",
+ "tcl-model",
+ "tcl-native-model",
+ "tcl-optimiser",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-spectcl",
+ "tcl-syntax",
+ "tcl-test-support",
+ "tcl-unit",
+ "tcl-values",
  "tcl-vm",
 ]
 
@@ -7524,68 +7586,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tcl-lsp-db"
-version = "0.1.0"
-dependencies = [
- "rayon",
- "salsa",
- "serde_json",
- "tcl-analysis",
- "tcl-binding",
- "tcl-cmd-core",
- "tcl-core-types",
- "tcl-diagnostics",
- "tcl-dialect",
- "tcl-ide-symbols",
- "tcl-ide-tokens",
- "tcl-ide-workspace",
- "tcl-lexer",
- "tcl-lowering",
- "tcl-model",
- "tcl-optimiser",
- "tcl-registry",
- "tcl-syntax",
- "tcl-test-support",
- "tcl-unit",
-]
-
-[[package]]
-name = "tcl-lsp-db-it"
-version = "0.1.0"
-dependencies = [
- "rayon",
- "salsa",
- "serde_json",
- "tcl-analysis",
- "tcl-binding",
- "tcl-bytecode",
- "tcl-catalogue",
- "tcl-cli-support",
- "tcl-cmd-core",
- "tcl-diagnostics",
- "tcl-dialect",
- "tcl-ide-diagnostics",
- "tcl-ide-f5",
- "tcl-ide-symbols",
- "tcl-ide-tokens",
- "tcl-lexer",
- "tcl-lowering",
- "tcl-lsp-db",
- "tcl-model",
- "tcl-native-model",
- "tcl-optimiser",
- "tcl-registry",
- "tcl-runtime-api",
- "tcl-source",
- "tcl-spectcl",
- "tcl-syntax",
- "tcl-test-support",
- "tcl-unit",
- "tcl-values",
- "tcl-vm",
-]
-
-[[package]]
 name = "tcl-lsp-diagnostics"
 version = "0.1.0"
 dependencies = [
@@ -7650,6 +7650,7 @@ dependencies = [
  "tcl-cli-support",
  "tcl-cmd-core",
  "tcl-core-types",
+ "tcl-db",
  "tcl-diagnostics",
  "tcl-dialect",
  "tcl-ide-assist",
@@ -7670,7 +7671,6 @@ dependencies = [
  "tcl-lexer",
  "tcl-lib-itcl",
  "tcl-lib-sslictcl",
- "tcl-lsp-db",
  "tcl-model",
  "tcl-names",
  "tcl-native-model",
@@ -7723,6 +7723,7 @@ dependencies = [
  "tcl-catalogue",
  "tcl-cmd-core",
  "tcl-core-types",
+ "tcl-db",
  "tcl-diagnostics",
  "tcl-dialect",
  "tcl-ide-assist",
@@ -7740,7 +7741,6 @@ dependencies = [
  "tcl-ide-workspace",
  "tcl-lexer",
  "tcl-lsp-commands",
- "tcl-lsp-db",
  "tcl-lsp-diagnostics",
  "tcl-lsp-documents",
  "tcl-lsp-navigation",
@@ -7793,6 +7793,7 @@ dependencies = [
  "serde_json",
  "tcl-binding",
  "tcl-cmd-core",
+ "tcl-db",
  "tcl-diagnostics",
  "tcl-dialect",
  "tcl-ide-diagnostics",
@@ -7801,7 +7802,6 @@ dependencies = [
  "tcl-ide-tokens",
  "tcl-ide-workspace",
  "tcl-lexer",
- "tcl-lsp-db",
  "tcl-model",
  "tcl-optimiser",
  "tcl-registry",
@@ -7853,6 +7853,7 @@ dependencies = [
  "tcl-cli-support",
  "tcl-cmd-core",
  "tcl-codegen",
+ "tcl-db",
  "tcl-diagnostics",
  "tcl-diagram",
  "tcl-dialect",

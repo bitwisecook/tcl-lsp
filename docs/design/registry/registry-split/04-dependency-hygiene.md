@@ -16,7 +16,7 @@ Step 3 makes the cut, and nothing keeps it.
 - **The existing gate cannot express the rule.** The `crate-layer` gate
   (`rust/xtask/src/semantic_ownership/layering.rs`) reads `deny.toml`'s
   `[bans] deny` wrappers for four protected crates (`PROTECTED`, line 26:
-  `tcl-compiler`, `tcl-codegen`, `tcl-lsp-core`, `tcl-lsp-db`).
+  `tcl-compiler`, `tcl-codegen`, `tcl-lsp-core`, `tcl-db`).
   - It checks every direct edge in `cargo metadata --no-deps`, whatever its
     kind. Its `Dependency` struct (line 52) has no `kind` field.
   - cargo-deny 0.20.2 (pinned in the `Makefile`, `rust-deny`) counts dev edges
@@ -36,7 +36,7 @@ Step 3 makes the cut, and nothing keeps it.
   | `tcl-compiler` | 135 | 15 | 16 | 6 | 3 | 104 |
   | `tcl-lsp-core` | 47 | 9 | 9 | 6 | 1 | 41 |
   | `tcl-vm` | 5 | 0 | 1 | 0 | 1 | 97 |
-  | `tcl-lsp-db` | 9 | 3 | 0 | 1 | 1 | 9 |
+  | `tcl-db` | 9 | 3 | 0 | 1 | 1 | 9 |
   | `tcl-codegen` | 4 | 0 | 0 | 0 | 0 | 10 |
 
   In `tcl-compiler`, 94 of those files are `src` test modules and 44 are under
@@ -166,7 +166,7 @@ fn surface_edge(from: Role, to: Role, kind: EdgeKind) -> Verdict;
      stubs and prints each stub once.
 2. **A test that exercises another surface lives in the crate's test crate.**
    That is `tcl-compiler-it` (item 266), or the test crates items 269–272
-   create for `tcl-registry`, `tcl-lsp-core`, `tcl-lsp-db` and `tcl-vm`. The
+   create for `tcl-registry`, `tcl-lsp-core`, `tcl-db` and `tcl-vm`. The
    test crate takes `tcl-catalogue` and installs the full set. An iRules spec
    edit then rebuilds that small test binary, not the generic crate's own
    test target.
@@ -179,7 +179,7 @@ fn surface_edge(from: Role, to: Role, kind: EdgeKind) -> Verdict;
    dev-dependency, as a row in `docs/work/name-handling/ownership/surface-dev-edges.tsv`
    (columns `crate`, `surface`, `reason`). The list may only shrink. A new row
    fails the gate. The first rows are `tcl-compiler`, `tcl-lsp-core` and
-   `tcl-lsp-db`, which the table above shows using four or more surfaces.
+   `tcl-db`, which the table above shows using four or more surfaces.
    **Split crates inherit no known-list row.** When item 90 splits a crate
    out of one of these, the `src` tests that name a surface move to the
    matching `-it` crate in the same step. Otherwise `tcl-binding` and
@@ -281,7 +281,7 @@ Recorded in [the split-test decisions](../../../work/name-handling/ownership/spl
 
 Plan item 265 built the gate in `rust/xtask/src/semantic_ownership/layering/roles.rs`, called by `cargo xtask crate-layer` (in `make xtask-gates`). The ledger is [`crate-roles.tsv`](../../../work/name-handling/ownership/crate-roles.tsv), the known list [`surface-dev-edges.tsv`](../../../work/name-handling/ownership/surface-dev-edges.tsv), and the macro `tcl_registry::testing::install!`. Where the build differs from the text above:
 
-- **No known-list rows.** Owner decision, 3 December 2026: no generic crate keeps an edge of any kind on `tcl-catalogue`. Item 264a had already moved the tests that read the shipped set into `-it` crates, so `tcl-compiler`, `tcl-lsp-core` and `tcl-lsp-db` take neither the catalogue nor any surface, and the list is empty. The ratchet still works as rule 4 says: an unlisted dev edge to the catalogue fails, and so does a row whose edge is gone.
+- **No known-list rows.** Owner decision, 3 December 2026: no generic crate keeps an edge of any kind on `tcl-catalogue`. Item 264a had already moved the tests that read the shipped set into `-it` crates, so `tcl-compiler`, `tcl-lsp-core` and `tcl-db` take neither the catalogue nor any surface, and the list is empty. The ratchet still works as rule 4 says: an unlisted dev edge to the catalogue fails, and so does a row whose edge is gone.
 - **A `foundation` role.** The ledger names the foundation crates (the eight above and their own dependencies: `tcl-expr`, `tcl-platform`, `tcl-value-syntax`) with a role of their own. A foundation, data or schema crate's normal and build edges may reach only foundation crates. `generic` also covers the crates that do not reach `tcl-registry`, such as the Zed extension.
 - **Every audited workspace.** The gate reads every workspace with a tracked `Cargo.lock`, the set `make rust-deny` audits, not only the root and `runtime/rust`. The ledger has a row for each of their crates, and fails on a crate with no row or a row with no crate.
 - **Cones, not only edges.** A generic or core crate also fails on a normal or build edge to any crate whose normal cone holds a surface or the catalogue, such as an entry point or a test crate's harness library. This holds the done-when's `cargo tree -e normal` form, which a direct-edge rule alone would miss.

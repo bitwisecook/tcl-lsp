@@ -240,7 +240,7 @@ Production files naming `tcl_compiler::ir` or `cfg` today:
    `.evaluated_body` and `.hosted_taint_context` to go through `.facts`.
 5. Rewrite the consumers' paths: inside `tcl-compiler`, then `tcl-codegen`,
    `bpf-tcl-ir`, `tcl-explorer`, `tcl-diagram`, `f5-xc`, `tcl-lsp-core`,
-   `tcl-lsp-db` and `tcl-cli`. Delete the root re-export
+   `tcl-db` and `tcl-cli`. Delete the root re-export
    (`lib.rs:230`, `pub use ir::{Module, Procedure, Script, Statement}`).
 6. Add `deny.toml`'s wrappers. Re-point `walker-ownership` (statement walks)
    and the IR-statement range rule in the syntax-tree contract.

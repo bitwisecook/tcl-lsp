@@ -45,8 +45,8 @@ pub(super) struct LogicalCallPublicationStamp {
 pub(super) struct LogicalCallDocumentStamp {
     pub(super) uri: Uri,
     pub(super) source: Arc<str>,
-    pub(super) file: tcl_lsp_db::SourceFile,
-    pub(super) config: tcl_lsp_db::AnalyserConfig,
+    pub(super) file: tcl_db::SourceFile,
+    pub(super) config: tcl_db::AnalyserConfig,
     pub(super) input: Arc<ResolvedAnalysisInput>,
     pub(super) admission: Arc<DocumentPathAdmission>,
     pub(super) database_revision: DatabaseRevision,

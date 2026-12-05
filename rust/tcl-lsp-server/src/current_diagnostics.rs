@@ -35,8 +35,8 @@ mod published_reports;
 
 #[derive(Clone)]
 pub(super) struct DiagnosticPass {
-    configuration: tcl_lsp_db::DiagnosticConfigurationSnapshot,
-    source_file: Option<tcl_lsp_db::SourceFile>,
+    configuration: tcl_db::DiagnosticConfigurationSnapshot,
+    source_file: Option<tcl_db::SourceFile>,
     path_admission: Arc<DocumentPathAdmission>,
     source: Arc<str>,
     dialect: String,
@@ -109,7 +109,7 @@ pub(super) struct PublishedDiagnosticReport {
 /// Transform results reborrow this existing metadata owner independently of
 /// push delivery, diagnostic suppression or the direct-report pipeline.
 pub(super) struct CurrentDiagnosticInput {
-    file: tcl_lsp_db::SourceFile,
+    file: tcl_db::SourceFile,
     pub(super) input: Arc<tcl_model::input::ResolvedAnalysisInput>,
     database_revision: DatabaseRevision,
 }
@@ -119,8 +119,8 @@ impl CurrentDiagnosticInput {
         &self,
         uri: &Uri,
         admission: &DocumentPathAdmission,
-        db: &tcl_lsp_db::TclDatabase,
-        files: &HashMap<Uri, tcl_lsp_db::SourceFile>,
+        db: &tcl_db::TclDatabase,
+        files: &HashMap<Uri, tcl_db::SourceFile>,
         published: &HashMap<Uri, PublishedSourcePath>,
     ) -> Result<(), DiagnosticUnavailable> {
         if !self.database_revision.is_current(db) || files.get(uri) != Some(&self.file) {
@@ -313,7 +313,7 @@ impl Backend {
         if file.text(&*db) != tcl_lexer::normalise_lone_cr(source).as_ref() {
             return Err(DiagnosticUnavailable::Stale);
         }
-        let input = tcl_lsp_db::document_analysis_input(&*db, file, config)
+        let input = tcl_db::document_analysis_input(&*db, file, config)
             .map_err(|_| DiagnosticUnavailable::Context)?;
         Ok(CurrentDiagnosticInput {
             file,

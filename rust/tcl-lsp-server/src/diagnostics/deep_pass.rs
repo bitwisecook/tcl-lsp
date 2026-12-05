@@ -53,8 +53,8 @@ use super::{
 pub(in super::super) fn deep_provider_completion(
     _uri: &Uri,
     cross_file_resolution: bool,
-    project: Option<tcl_lsp_db::Project>,
-    compiler_result: &ControlFlow<bool, Option<Arc<tcl_lsp_db::CompilerDiagnostics>>>,
+    project: Option<tcl_db::Project>,
+    compiler_result: &ControlFlow<bool, Option<Arc<tcl_db::CompilerDiagnostics>>>,
     project_result: &ControlFlow<bool, Option<Vec<tcl_diagnostics::analyser::Diagnostic>>>,
 ) -> Result<(), DiagnosticUnavailable> {
     if cross_file_resolution && project.is_none() {
@@ -204,7 +204,7 @@ pub(super) async fn run_deep_diagnostics(
     salsa_ctx: &SalsaAnalysisCtx<'_>,
     lift_inputs: &LiftInputs<'_>,
     inputs: &AnalyserPathInputs<'_>,
-    project: Option<tcl_lsp_db::Project>,
+    project: Option<tcl_db::Project>,
     timing: PublishTiming<'_>,
     (base, gate): (
         impl std::future::Future<Output = ControlFlow<bool, Arc<AnalysisResult>>>,
@@ -268,7 +268,7 @@ pub(in super::super) async fn compute_deep_diagnostic_report(
     salsa_ctx: &SalsaAnalysisCtx<'_>,
     lift_inputs: &LiftInputs<'_>,
     inputs: &AnalyserPathInputs<'_>,
-    project: Option<tcl_lsp_db::Project>,
+    project: Option<tcl_db::Project>,
     base: impl std::future::Future<Output = ControlFlow<bool, Arc<AnalysisResult>>>,
 ) -> ControlFlow<(bool, DiagnosticUnavailable), ProducedDiagnosticReport> {
     compute_deep_diagnostic_report_with_read_cancellations(
@@ -289,7 +289,7 @@ pub(in super::super) async fn compute_deep_diagnostic_report_with_read_cancellat
     salsa_ctx: &SalsaAnalysisCtx<'_>,
     lift_inputs: &LiftInputs<'_>,
     inputs: &AnalyserPathInputs<'_>,
-    project: Option<tcl_lsp_db::Project>,
+    project: Option<tcl_db::Project>,
     production: (
         impl std::future::Future<Output = ControlFlow<bool, Arc<AnalysisResult>>>,
         Option<&DiagnosticReadCancellations>,
@@ -335,7 +335,7 @@ pub(in super::super) async fn compute_deep_diagnostic_report_with_read_cancellat
             ));
         }
     };
-    let compiler_diags: Arc<tcl_lsp_db::CompilerDiagnostics> = match compiler_result {
+    let compiler_diags: Arc<tcl_db::CompilerDiagnostics> = match compiler_result {
         ControlFlow::Continue(Some(d)) => d,
         // Cancellation → retry the latest state.
         ControlFlow::Break(false) => {

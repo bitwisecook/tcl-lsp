@@ -249,7 +249,7 @@ across an edge a no-op.  Tcl barriers act as ⊤-introducing transfer functions.
 recomputation idea: recompute a unit only when its inputs change.
 
 **Where.** `rust/tcl-unit/src/compilation_unit.rs`; the salsa-backed
-query layer in `rust/tcl-lsp-db/src/lib.rs`.
+query layer in `rust/tcl-db/src/lib.rs`.
 
 **Adaptation.** The salsa `function_lattice` query is keyed by `FnLatticeKey`,
 which retains a `BodyLatticeInputs` value plus the qualified name, parameters,

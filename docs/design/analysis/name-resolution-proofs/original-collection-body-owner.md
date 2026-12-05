@@ -16,7 +16,7 @@ The actual CompilationUnit factory checks full original source/input/config/stor
 
 ## Scope
 
-Current Rust source/API contract in tcl-compiler and actual tcl-lsp-db source-owner propagation, authentic module/test registrations and eleven unexecuted software controls. Whole original CU/Module/FU/source/Registry input/configuration, retained original vector/ordinal, child namespace and descriptive immutable class roster remain required. Positively tagged standalone ingress is explicit and separate. Primary and secondary analyses share descriptive facts only; source labels and semantic Eq supply no allocation identity. Conditional mutation/trace/deferred-write and existence facts carry no enclosing event descriptor, connection-entry names, parameter constants, physical caller state, Native compiler receipt, worker/body entry, Normal completion, variable/store permission or BIG-IP/TMM grant. Dynamic-definer completeness, runtime class identity and the cost of always invoking the selected signature producer are unproved.
+Current Rust source/API contract in tcl-compiler and actual tcl-db source-owner propagation, authentic module/test registrations and eleven unexecuted software controls. Whole original CU/Module/FU/source/Registry input/configuration, retained original vector/ordinal, child namespace and descriptive immutable class roster remain required. Positively tagged standalone ingress is explicit and separate. Primary and secondary analyses share descriptive facts only; source labels and semantic Eq supply no allocation identity. Conditional mutation/trace/deferred-write and existence facts carry no enclosing event descriptor, connection-entry names, parameter constants, physical caller state, Native compiler receipt, worker/body entry, Normal completion, variable/store permission or BIG-IP/TMM grant. Dynamic-definer completeness, runtime class identity and the cost of always invoking the selected signature producer are unproved.
 
 ## Provider answers
 
@@ -99,4 +99,4 @@ The inspected Rust original child-source, descriptive class-roster and inherited
 - [rust/tcl-optimiser/src/branch_folding.rs](../../../../rust/tcl-optimiser/src/branch_folding.rs)
 - [rust/tcl-binding/src/signature_scan/mod.rs](../../../../rust/tcl-binding/src/signature_scan/mod.rs)
 - [rust/tcl-binding/src/signature_scan/walker.rs](../../../../rust/tcl-binding/src/signature_scan/walker.rs)
-- [rust/tcl-lsp-db/src/lib.rs](../../../../rust/tcl-lsp-db/src/lib.rs)
+- [rust/tcl-db/src/lib.rs](../../../../rust/tcl-db/src/lib.rs)

@@ -111,7 +111,7 @@ Its consumers use the drivers almost exclusively:
 
 | Consumer | Uses |
 |---|---|
-| `tcl-vm` tests (57), `tcl-engine-tclvm` (5), `tcl-irule-test` (4), `tcl-debugger`, `tcl-vm-cli`, `tcl-lsp-db` tests | `compile_service` |
+| `tcl-vm` tests (57), `tcl-engine-tclvm` (5), `tcl-irule-test` (4), `tcl-debugger`, `tcl-vm-cli`, `tcl-db` tests | `compile_service` |
 | `tcl-cli` (3), `tcl-mcp` (4) | `codegen::wasm::{compile_wasm, WasmCompileOptions, WasmSemanticDecline, WasmModule}` |
 | `tcl-explorer` (14 + 1), `tcl-fuzz` (3 + 2) | emitters (`codegen_module`, `format::format_module_asm_named`, `ModuleAsm`, `Instruction`) and `compile_service` |
 
@@ -125,7 +125,7 @@ the drivers need the unit crate by definition.
 | Crate | Holds | Depends on | Consumers |
 |---|---|---|---|
 | `tcl-codegen` (emitters) | `codegen` minus the WASM `pipeline` driver: bytecode and WASM emission, peephole, operand widths, format | `tcl-ir`, `tcl-native-plan`, `tcl-lowering`, `tcl-analysis`, `tcl-values`, `tcl-model`, `tcl-bytecode`, the registry core | `tcl-compile`, `tcl-explorer`'s bytecode view (item 294), `tcl-fuzz`'s emitter differential |
-| `tcl-compile` (new; drivers) | `compile_service`, the WASM `pipeline` and `compile_wasm`, `inlining` | the unit crate, `tcl-optimiser`, `tcl-codegen` | `tcl-engine-tclvm`, `tcl-vm-cli`, `tcl-debugger`, `tcl-irule-test`, `tcl-cli`, `tcl-mcp`, `tcl-fuzz`, and the test crates `tcl-vm-it` and `tcl-lsp-db-it` |
+| `tcl-compile` (new; drivers) | `compile_service`, the WASM `pipeline` and `compile_wasm`, `inlining` | the unit crate, `tcl-optimiser`, `tcl-codegen` | `tcl-engine-tclvm`, `tcl-vm-cli`, `tcl-debugger`, `tcl-irule-test`, `tcl-cli`, `tcl-mcp`, `tcl-fuzz`, and the test crates `tcl-vm-it` and `tcl-db-it` |
 
 Before, every consumer takes the one crate, and through it the whole compiler:
 

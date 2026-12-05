@@ -296,7 +296,7 @@ fn scan_source_call_sites_with_entry<S: std::hash::BuildHasher>(
     // fact, not a file one — `source` puts two files in one interpreter in
     // both directions, so a library reaches its sourcer's procedures just as
     // its sourcer reaches the library's.  Only the host knows that graph, so
-    // it supplies the set (`tcl_lsp_db::file_dispatch_reach`); with none
+    // it supplies the set (`tcl_db::file_dispatch_reach`); with none
     // given, the file's own declarations are the honest bound.
     let reach: Vec<String> = if dispatch_reach.is_empty() {
         let mut own: Vec<String> = ir_module

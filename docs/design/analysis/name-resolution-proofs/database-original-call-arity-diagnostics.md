@@ -28,10 +28,10 @@ This authentic-call diagnostic selection invariant is a Rust implementation cont
 
 ## Consumer bindings
 
-- [rust/tcl-lsp-db/src/lib.rs](../../../../rust/tcl-lsp-db/src/lib.rs), `original_lookup_command_arities`: Demand original call lookup candidate arities through byte/policy publication matching.
-- [rust/tcl-lsp-db/src/lib.rs](../../../../rust/tcl-lsp-db/src/lib.rs), `project_diagnostics`: Retain original call-site identity and unknown lookup in cross-file direct-call diagnostic settlement.
-- [rust/tcl-lsp-db/src/lib.rs](../../../../rust/tcl-lsp-db/src/lib.rs), `tests::original_project_diagnostics_select_opaque_call_slots_and_namespace_priority` (linked): The first opaque call receives E003, the independently keyed two-formal call does not, and an unrelated namespace tail cannot suppress W123 with the original only_here subject.
+- [rust/tcl-db/src/lib.rs](../../../../rust/tcl-db/src/lib.rs), `original_lookup_command_arities`: Demand original call lookup candidate arities through byte/policy publication matching.
+- [rust/tcl-db/src/lib.rs](../../../../rust/tcl-db/src/lib.rs), `project_diagnostics`: Retain original call-site identity and unknown lookup in cross-file direct-call diagnostic settlement.
+- [rust/tcl-db/src/lib.rs](../../../../rust/tcl-db/src/lib.rs), `tests::original_project_diagnostics_select_opaque_call_slots_and_namespace_priority` (linked): The first opaque call receives E003, the independently keyed two-formal call does not, and an unrelated namespace tail cannot suppress W123 with the original only_here subject.
 
 ## Evidence
 
-- [rust/tcl-lsp-db/src/lib.rs](../../../../rust/tcl-lsp-db/src/lib.rs)
+- [rust/tcl-db/src/lib.rs](../../../../rust/tcl-db/src/lib.rs)

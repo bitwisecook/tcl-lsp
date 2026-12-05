@@ -75,7 +75,7 @@ fn pos(line: u32, character: u32) -> Position {
 /// exercise the dialect-resolution helpers. Construct the client and backend
 /// through `LspService::new`.
 pub(super) fn test_backend() -> Backend {
-    test_backend_over(tcl_lsp_db::TclDatabase::with_token_highlighter(
+    test_backend_over(tcl_db::TclDatabase::with_token_highlighter(
         crate::semantic_tokens::IRULES_TOKENS,
     ))
 }
@@ -85,7 +85,7 @@ pub(super) fn test_backend() -> Backend {
 /// a handler actually executes.  The `AnalyserConfig` input must be created
 /// against the same database, which is why it cannot simply be swapped in
 /// after the fact.
-fn test_backend_over(db: tcl_lsp_db::TclDatabase) -> Backend {
+fn test_backend_over(db: tcl_db::TclDatabase) -> Backend {
     let (service, _socket) = tower_lsp_server::LspService::new(|client| {
         let client: Arc<dyn ClientSink> = Arc::new(crate::service::client::TowerClientSink(client));
         let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(Arc::clone(&client)));

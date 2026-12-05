@@ -62,8 +62,7 @@ pub(super) fn violations(root: &Path, packages: &[Package]) -> Result<BTreeSet<S
         let Some(&owner) = relative.ancestors().find_map(|dir| directories.get(dir)) else {
             continue;
         };
-        // tcl-lsp-db is the current name of tcl-db.
-        if matches!(owner, "tcl-db" | "tcl-lsp-db" | "tcl-lsp-session") {
+        if matches!(owner, "tcl-db" | "tcl-lsp-session") {
             continue;
         }
         let full = root.join(relative);

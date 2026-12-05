@@ -43,7 +43,7 @@
 //! diverges from `analyse` on dynamic `${…}` names and body-nested procs). So
 //! the item tree is built from the **authoritative [`AnalysisResult`]** the
 //! analyser already produces from the CST — it therefore *cannot* diverge from
-//! `analyse`. The [`FileDecls`] corpus gate (`tcl-lsp-db`'s
+//! `analyse`. The [`FileDecls`] corpus gate (`tcl-db`'s
 //! `file_decls_corpus` test) is the permanent guard that would protect a swap
 //! to a cheap, independent CST extractor, where it becomes load-bearing
 //! alongside the fuzzer.

@@ -227,7 +227,7 @@ impl MethodBodyFacts {
 /// Analysis artefacts for one function (top-level or procedure).
 ///
 /// `PartialEq` enables salsa early-cutoff: when [`crate`]'s salsa-native
-/// [`function_lattice`](../../tcl_lsp_db/fn.function_lattice.html) query rebuilds
+/// [`function_lattice`](../../tcl_db/fn.function_lattice.html) query rebuilds
 /// a procedure whose interned body changed but whose lattice came out identical,
 /// the equal comparison lets dependents skip re-execution.
 #[derive(Debug, Clone)]
@@ -273,7 +273,7 @@ pub struct FunctionUnit {
     ///
     /// Computed by the intra-procedural taint-propagation pass, then replaced
     /// by the interprocedural re-run ([`Self::interproc_taints`], memoised by
-    /// `tcl-lsp-db`'s `taint_cascade`).
+    /// `tcl-db`'s `taint_cascade`).
     ///
     /// Shared behind an `Arc` — see [`Self::def_use`]. That also makes the
     /// `taint_cascade` memo hit a refcount bump rather than a deep copy of the
@@ -819,7 +819,7 @@ impl SourceFunctionPhaseTrace {
 /// Built once, consumed many times across the diagnostics cycle.
 ///
 /// `PartialEq` enables the salsa-native [`compilation_unit`] query (in
-/// `tcl-lsp-db`) to return `Arc<CompilationUnit>` — both diagnostics consumers
+/// `tcl-db`) to return `Arc<CompilationUnit>` — both diagnostics consumers
 /// share one build per edit — using salsa's equality-backed memoisation, exactly
 /// as `FunctionUnit` does for [`function_lattice`].
 #[derive(Debug, Clone)]

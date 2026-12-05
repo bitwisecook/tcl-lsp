@@ -12,7 +12,7 @@ and `#[cfg(test)]` modules, plus 33k in `tests/` (a brace-matching scan, 26
 November 2026). It has 80 top-level modules, and 49 of them form one
 strongly connected graph of `crate::` references (Tarjan over production
 code). An edit to any feature rebuilds all of it and its 10 direct
-dependents: `tcl-lsp-db`, `tcl-lsp-server`, `tcl-mcp`, `tcl-cli`,
+dependents: `tcl-db`, `tcl-lsp-server`, `tcl-mcp`, `tcl-cli`,
 `tcl-cli-support`, `f5-cli`, `f5-xc`, `tcl-spec-studio`, `xtask` and, until
 288, `tcl-spectcl`.
 
@@ -26,7 +26,7 @@ Most consumers want a sliver (`rg tcl_lsp_core::`, production code):
 | `tcl-spec-studio` | `formatting`, `procedure_symbol`, `optional_profile_for_dialect` |
 | `tcl-cli-support` | `source_decode`, `SourceSyntaxStructure`, `context_for_dialect_profile` |
 | `xtask` | `semantic_tokens`, `file_uri`, `source_style`, `source_decode`, profile helpers |
-| `tcl-lsp-db` | `semantic_tokens`, `folding`, `document_symbols`, `workspace_index`, `source_graph`, `diagnostic_policy`, profile helpers (item 286 removes the edge) |
+| `tcl-db` | `semantic_tokens`, `folding`, `document_symbols`, `workspace_index`, `source_graph`, `diagnostic_policy`, profile helpers (item 286 removes the edge) |
 | `tcl-mcp` | 21 modules, led by `refactor` (20), `diagnostic_policy` (10), `formatting`, `graphs`, `document_symbols` |
 | `tcl-lsp-server` | 40 modules |
 
@@ -48,7 +48,7 @@ flowchart LR
   studio["tcl-spec-studio"]
   cliSupport["tcl-cli-support"]
   xtask["xtask"]
-  lspDb["tcl-lsp-db"]
+  lspDb["tcl-db"]
   tclMcp["tcl-mcp"]
   tclCli["tcl-cli"]
   lspServer["tcl-lsp-server"]
@@ -521,7 +521,7 @@ rename afterimages, formatter analysis and optimisation use host callbacks
 or entry-point analysis. Readonly lens and reference providers receive the
 existing exact member occurrence census from the host.
 
-The current `tcl-lsp-db` retains its tracked display queries, including
+The current `tcl-db` retains its tracked display queries, including
 their cancellation and input keys. It sits above the feature projections
 at layer 7 rank 7. The compiler split still owns the generic lower
 `tcl-db` boundary. No generic IDE provider depends on the LSP database or

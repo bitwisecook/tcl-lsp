@@ -125,6 +125,8 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("tcl_registry::commands::"),
     // The old feature facade and its SpecTcl edge were removed by 288 and 289.
     anywhere("tcl_lsp_core"),
+    // The analysis database moved to tcl-db.
+    anywhere("tcl_lsp_db"),
     // The unit crate replaced the compiler façade.
     anywhere(RETIRED_COMPILER),
     anywhere("tcl_registry::value_transfer::ScriptEncoding"),
@@ -534,7 +536,7 @@ const OWNED: &[OwnedPattern] = &[
             "rust/tcl-lowering/src/lowering/",
             "rust/tcl-optimiser/src/optimiser/branch_folding.rs",
             "rust/tcl-unit/src/unit_scope.rs",
-            "rust/tcl-lsp-db/src/",
+            "rust/tcl-db/src/",
             "rust/tcl-cli/src/commands/diag.rs",
         ],
     },

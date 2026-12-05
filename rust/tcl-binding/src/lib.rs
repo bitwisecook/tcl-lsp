@@ -59,6 +59,7 @@ pub mod native;
 pub mod native_compilation_admission;
 pub mod native_numeric;
 pub mod place_bridge;
+pub mod project_paths;
 pub mod raw_binding;
 pub mod realm;
 pub mod registry_invocation;

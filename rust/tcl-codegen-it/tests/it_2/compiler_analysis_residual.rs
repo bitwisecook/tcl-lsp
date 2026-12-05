@@ -218,7 +218,7 @@ fn places_of_with(r: &CommandRegistry, src: &str, qname: &str) -> (Vec<Place>, V
 }
 
 /// Build `src` through the per-procedure lattice memo, exactly the way
-/// `tcl-lsp-db`'s `function_lattice` does: a single-CFG rebuild under the
+/// `tcl-db`'s `function_lattice` does: a single-CFG rebuild under the
 /// request's analysis context, whose command-trust snapshot is the module's
 /// whole-module view. Returns the unit, how many times the memo callback was
 /// reached, and the analysis context each request carried.

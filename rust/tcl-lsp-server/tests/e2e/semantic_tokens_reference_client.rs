@@ -1014,7 +1014,7 @@ fn large_file_semantic_tokens_refresh_delivers_enriched_result() {
     // which one served the request — useless for detecting which tier
     // actually won. Append a provably-constant regex source
     // (the same shape `semantic_tokens_retags_constant_regex_source_true_positive`
-    // in tcl-lsp-db proves the enriched tier retags) so `same_tokens` below
+    // in tcl-db proves the enriched tier retags) so `same_tokens` below
     // can actually tell the two tiers apart.
     let big = format!(
         "{}\nset s subject\nset my_re \".*abc\"\nregexp $my_re $s\n",

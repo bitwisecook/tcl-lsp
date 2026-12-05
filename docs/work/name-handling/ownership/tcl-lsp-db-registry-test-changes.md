@@ -1,6 +1,6 @@
 # `tcl-lsp-db` test migration record
 
-Registry-reading tests were moved to `tcl-lsp-db-it`. Tests now install shipped registry surfaces through one per-binary helper. Private test setup was not made public. This note records source test identifiers removed during migration, the assertions they contained, and retained public replacements where applicable.
+Registry-reading tests were moved to `tcl-db-it`. Tests now install shipped registry surfaces through one per-binary helper. Private test setup was not made public. This note records source test identifiers removed during migration, the assertions they contained, and retained public replacements where applicable.
 
 ## Removed test identifiers and assertions
 
@@ -89,7 +89,7 @@ Registry-reading tests were moved to `tcl-lsp-db-it`. Tests now install shipped 
 
 ## Verification and failure comparison
 
-- Focused corrected run: `/tmp/264a-db-focused-final-verified.log` — `tcl-lsp-db-it --test db_tests`: **126 passed, 32 failed, 0 ignored**.
+- Focused corrected run: `/tmp/264a-db-focused-final-verified.log` — `tcl-db-it --test db_tests`: **126 passed, 32 failed, 0 ignored**.
 - Fallback-on source baseline: `/tmp/tcl-lsp-db-fallback-on.log` — `tcl-lsp-db --lib`: 53 failed names.
 - Name-normalized comparison used `scripts/dev/failset.py compare` with `/tmp/264a-db-old-normalized.fail` and `/tmp/264a-db-new-normalized.fail`: **0 new names**, 21 old failure names absent from this focused target. The targets have different inventories, so the absent cases include removed query/cache tests and cases moved to other test binaries; this is a name comparison, not a same-arguments `failset.py check`.
 - The earlier apparent new name was the migrated structure-only index test. After removing unsupported role-index equality assertions and retaining only the class projection behavior, the corrected test passes.

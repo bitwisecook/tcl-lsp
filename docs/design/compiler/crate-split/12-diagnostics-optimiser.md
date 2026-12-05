@@ -158,7 +158,7 @@ The consumers rewritten are the ones in item 284's "done when":
 
 - `tcl-spec-hooks`, `tcl-engine-tclvm`, `tcl-spectcl` (5 files) and the CLI
   (4);
-- `tcl-lsp-core` (9), `tcl-lsp-db` (7), `tcl-lsp-server` (5),
+- `tcl-lsp-core` (9), `tcl-db` (7), `tcl-lsp-server` (5),
   `tcl-explorer` (4), `xtask` (3), `tcl-codegen` (3) and `tcl-mcp` (1).
 
 ### iRules rules in tcl-irules (item 285)

@@ -60,7 +60,7 @@ async fn salsa_store_contention_names_holder_and_waiter_1849() {
 #[test]
 fn a_cancelled_clone_unwinds_at_the_next_compiler_checkpoint() {
     use tcl_model::analysis_control::{AnalysisCheckpoint, checkpoint};
-    let db = tcl_lsp_db::TclDatabase::default();
+    let db = tcl_db::TclDatabase::default();
     let reached = std::sync::atomic::AtomicBool::new(false);
     assert_eq!(
         cancellable_catch(&db, || !checkpoint(AnalysisCheckpoint::Command)).ok(),
@@ -81,7 +81,7 @@ fn a_cancelled_clone_unwinds_at_the_next_compiler_checkpoint() {
 
 #[tokio::test]
 async fn a_live_publication_cancels_outstanding_database_clones() {
-    let store = TrackedMutex::new("db", tcl_lsp_db::TclDatabase::default());
+    let store = TrackedMutex::new("db", tcl_db::TclDatabase::default());
     let snapshot = store.snapshot("test-stale-reader").await;
     let token = salsa::Database::cancellation_token(&*snapshot);
     assert!(!token.is_cancelled(), "a fresh reader runs uncancelled");
@@ -117,7 +117,7 @@ async fn a_live_publication_cancels_outstanding_database_clones() {
 /// Driven against an isolated census so its counts are exact.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_snapshot_census_tracks_live_clones_and_retires_dropped_ones() {
-    let store = TrackedMutex::new("db", tcl_lsp_db::TclDatabase::default());
+    let store = TrackedMutex::new("db", tcl_db::TclDatabase::default());
     assert_eq!(
         store.snapshot_report().outstanding,
         0,
@@ -166,7 +166,7 @@ async fn the_snapshot_census_tracks_live_clones_and_retires_dropped_ones() {
     // And the handle really is the database: the deref is what lets every
     // call site pass `&*snapshot` where it passed `&snapshot` before.
     let third = store.snapshot("test-deref").await;
-    let _: &tcl_lsp_db::TclDatabase = &third;
+    let _: &tcl_db::TclDatabase = &third;
     drop(third);
 }
 

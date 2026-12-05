@@ -445,7 +445,7 @@ driver decoded the file with (`source_decode::decode_source_as`, recorded as
 `DecodeReport::encoding`), so the analysed text is the text the target reads
 and every release admits the operand. `TargetSemantics::source_utf8`
 records the admission. The declaration travels on `ResolvedAnalysisInput`
-into every unit build and on `tcl-lsp-db`'s `AnalyserConfig`, so it is part
+into every unit build and on `tcl-db`'s `AnalyserConfig`, so it is part
 of the memo key. A registry const-fold hook receives only the release, so
 `value_transfer::with_declared_script_encoding` supplies the declaration to
 the `evaluate_literal` calls it makes.
@@ -1453,7 +1453,7 @@ its value and its existence, the two the sketch's `TargetState` carries.
 | a `rename`, `proc` redefinition, or namespace opacity change | every entry whose `depends` names the affected binding, and every per-procedure lattice in the file | `ModuleCommandMutations` in the context; `CommandTrustSnapshot` is its hashable form |
 | a registry or overlay generation change | every entry | `RegistryGeneration` in `depends` |
 | a trace or escape fact | the affected place's transfers, through the solver | the existing observability owners |
-| a plan publish or a quarantine, made visible to every worker sharing the database | every per-procedure lattice memoised in `tcl-lsp-db`, on the next analysis | `tcl_lsp_db::EvaluatorEpoch`, a salsa singleton the server bumps |
+| a plan publish or a quarantine, made visible to every worker sharing the database | every per-procedure lattice memoised in `tcl-db`, on the next analysis | `tcl_db::EvaluatorEpoch`, a salsa singleton the server bumps |
 
 A stale memo is an invalidation defect, not something an optimiser re-run
 repairs. A second run is justified only by additional explicit assumptions
@@ -2224,7 +2224,7 @@ implementation against the library's real behaviour.
 - `rust/tcl-spectcl/src/hooks.rs`, `loader.rs`, `export.rs`, `discovery.rs` — the pack seam, `hook_source`, `HookSource`, the native-ID tables, `Tier` and `Origin`
 - `rust/tcl-spec-studio/src/coverage.rs`, `render_spectcl.rs`, `schema.rs`, `draft.rs`, `help.rs` — the four-surface gates, `Surface::Excluded`, `GAPS`
 - `rust/tcl-mcp/src/spectcl.rs` — `spectcl_check`, `CtxScan`, `shape_cacheability`, `declaration_conflict`
-- `rust/tcl-lsp-db/src/lib.rs` — `FnLatticeKey`, `compilation_unit`, `function_lattice`
+- `rust/tcl-db/src/lib.rs` — `FnLatticeKey`, `compilation_unit`, `function_lattice`
 - `rust/tcl-binding/src/command_binding.rs` — `CommandTrustSnapshot`
 - `rust/tcl-irule-test/tcl/_mock_stubs.tcl` — the generated simulator stubs, which are not evaluators
 - `docs/references/command-spec/fields.md` — the generated field reference, the three route statements included

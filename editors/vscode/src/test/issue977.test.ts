@@ -19,7 +19,7 @@
 // A condition over a procedure parameter is never folded from the file's
 // calls, whether or not a `source`ing file passes a different literal.
 // The deep TP/FP/TN/FN coverage lives in `tcl-compiler`'s `unit_scope` /
-// `call_site_param_constants` unit tests, `tcl-lsp-db`'s
+// `call_site_param_constants` unit tests, `tcl-db`'s
 // `cross_file_call_sites` module, and the native `e2e` suite; these prove the
 // same behaviour arrives through a real VS Code session, where the workspace
 // (not a single buffer) is the compilation scope.

@@ -104,7 +104,7 @@ impl Backend {
                 &doc.text,
                 range,
                 registry.facts(),
-                tcl_lsp_db::standalone_token_analysis,
+                tcl_ide_tokens::semantic_tokens::standalone_token_analysis,
             ));
         }
         if Self::is_bigip_dialect(&doc.dialect) {
@@ -113,7 +113,7 @@ impl Backend {
                 &doc.text,
                 range,
                 registry.facts(),
-                tcl_lsp_db::standalone_token_analysis,
+                tcl_ide_tokens::semantic_tokens::standalone_token_analysis,
             ));
         }
         None

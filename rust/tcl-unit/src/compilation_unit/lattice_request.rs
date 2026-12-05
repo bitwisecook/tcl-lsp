@@ -29,7 +29,7 @@ use tcl_registry::facts::FactView;
 ///
 /// The body has already been normalised to offset 0 (every span shifted by
 /// `-body_offset`), so a shifted-but-unchanged procedure produces an identical
-/// request — the salsa-native memo (`tcl-lsp-db`'s `function_lattice`) keys on
+/// request — the salsa-native memo (`tcl-db`'s `function_lattice`) keys on
 /// it position-independently for ordinary procedures. Event requests also retain
 /// their full original descriptor, and the builder rebases the returned unit back to
 /// the procedure's real offset.  Carries exactly what

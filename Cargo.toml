@@ -366,8 +366,8 @@ members = [
     "rust/tcl-ide-views",
     "rust/tcl-ide-workspace",
     "rust/tcl-lsp-it",
-    "rust/tcl-lsp-db",
-    "rust/tcl-lsp-db-it",
+    "rust/tcl-db",
+    "rust/tcl-db-it",
     "rust/tcl-lsp-commands",
     "rust/tcl-lsp-diagnostics",
     "rust/tcl-lsp-documents",
@@ -466,7 +466,7 @@ edition = "2024"
 # 2021 / 2024). MSRV tracks the toolchain the workspace is built and tested
 # against — the floating `stable` pinned by rust-toolchain.toml — so it bumps
 # whenever stable does. Current stable is 1.100.0, released 2026-11-09.
-# (≥ 1.85 was already required for salsa 0.28 / tcl-lsp-db and the runtime/rust
+# (≥ 1.85 was already required for salsa 0.28 / tcl-db and the runtime/rust
 # port's is_none_or.)
 #
 # Because CI resolves `stable` at run time, a new release can start failing

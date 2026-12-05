@@ -66,7 +66,7 @@ impl DiagInputs {
             {
                 None
             } else {
-                tcl_lsp_db::document_analysis_input(&*db, file, job.config).ok()
+                tcl_db::document_analysis_input(&*db, file, job.config).ok()
             }
         } else {
             None
@@ -218,8 +218,8 @@ impl DeliveryCtx<'_> {
 impl DiagnosticPass {
     pub(super) fn matches_source_publication(
         &self,
-        db: &tcl_lsp_db::TclDatabase,
-        files: &HashMap<Uri, tcl_lsp_db::SourceFile>,
+        db: &tcl_db::TclDatabase,
+        files: &HashMap<Uri, tcl_db::SourceFile>,
         published: &HashMap<Uri, PublishedSourcePath>,
     ) -> bool {
         let Some(file) = self.source_file else {

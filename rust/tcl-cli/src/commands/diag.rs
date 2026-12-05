@@ -233,7 +233,7 @@ fn cross_file_call_site_evidence(
     // Naming several files on one command line asserts they are one program,
     // so an unenumerable dispatch in any of them may reach any of their
     // procedures.  The editor derives the same bound from the `source` graph
-    // (`tcl_lsp_db::file_dispatch_reach`); here the user has stated it.
+    // (`tcl_db::file_dispatch_reach`); here the user has stated it.
     let mut reach: Vec<String> = known.iter().cloned().collect();
     reach.sort();
     let mut merged = CallSiteEvidence::default();

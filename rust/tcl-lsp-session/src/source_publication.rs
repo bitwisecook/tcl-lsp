@@ -31,26 +31,26 @@ use crate::tracked_locks::TrackedMutexGuard;
 
 /// Database write set acquired by the host in its established lock order.
 pub struct SourcePublicationLocks<'a> {
-    db: TrackedMutexGuard<'a, tcl_lsp_db::TclDatabase>,
-    files: TrackedMutexGuard<'a, HashMap<Uri, tcl_lsp_db::SourceFile>>,
-    tombstones: MutexGuard<'a, HashMap<Uri, tcl_lsp_db::SourceFile>>,
+    db: TrackedMutexGuard<'a, tcl_db::TclDatabase>,
+    files: TrackedMutexGuard<'a, HashMap<Uri, tcl_db::SourceFile>>,
+    tombstones: MutexGuard<'a, HashMap<Uri, tcl_db::SourceFile>>,
     project_members: MutexGuard<'a, HashSet<Uri>>,
-    project: MutexGuard<'a, Option<tcl_lsp_db::Project>>,
-    global_config: MutexGuard<'a, tcl_lsp_db::AnalyserConfig>,
-    folder_configs: MutexGuard<'a, Vec<(Uri, tcl_lsp_db::AnalyserConfig)>>,
+    project: MutexGuard<'a, Option<tcl_db::Project>>,
+    global_config: MutexGuard<'a, tcl_db::AnalyserConfig>,
+    folder_configs: MutexGuard<'a, Vec<(Uri, tcl_db::AnalyserConfig)>>,
 }
 
 impl<'a> SourcePublicationLocks<'a> {
     /// Bundle guards already acquired by the host; this does not acquire locks.
     #[must_use]
     pub fn new(
-        db: TrackedMutexGuard<'a, tcl_lsp_db::TclDatabase>,
-        files: TrackedMutexGuard<'a, HashMap<Uri, tcl_lsp_db::SourceFile>>,
-        tombstones: MutexGuard<'a, HashMap<Uri, tcl_lsp_db::SourceFile>>,
+        db: TrackedMutexGuard<'a, tcl_db::TclDatabase>,
+        files: TrackedMutexGuard<'a, HashMap<Uri, tcl_db::SourceFile>>,
+        tombstones: MutexGuard<'a, HashMap<Uri, tcl_db::SourceFile>>,
         project_members: MutexGuard<'a, HashSet<Uri>>,
-        project: MutexGuard<'a, Option<tcl_lsp_db::Project>>,
-        global_config: MutexGuard<'a, tcl_lsp_db::AnalyserConfig>,
-        folder_configs: MutexGuard<'a, Vec<(Uri, tcl_lsp_db::AnalyserConfig)>>,
+        project: MutexGuard<'a, Option<tcl_db::Project>>,
+        global_config: MutexGuard<'a, tcl_db::AnalyserConfig>,
+        folder_configs: MutexGuard<'a, Vec<(Uri, tcl_db::AnalyserConfig)>>,
     ) -> Self {
         Self {
             db,

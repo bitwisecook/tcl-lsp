@@ -110,7 +110,7 @@ pub(in super::super) async fn reindex_unopened_factory_consumers(
                 .map(|(uri, file, config, analyser)| {
                     let text = file.text(&*snapshot).clone();
                     let dialect = file.dialect(&*snapshot).clone();
-                    let input = tcl_lsp_db::document_analysis_input(&*snapshot, file, config);
+                    let input = tcl_db::document_analysis_input(&*snapshot, file, config);
                     let analysis = match &input {
                         Ok(input) => without_query_memos(
                             analyser
@@ -156,7 +156,7 @@ fn without_query_memos(analysis: AnalysisResult) -> AnalysisResult {
 
 struct FactoryIndexSeed {
     pub(in super::super) uri: Uri,
-    pub(in super::super) file: tcl_lsp_db::SourceFile,
+    pub(in super::super) file: tcl_db::SourceFile,
     pub(in super::super) text: String,
     pub(in super::super) dialect: String,
     pub(in super::super) input:
@@ -210,7 +210,7 @@ async fn publish_factory_index_seeds(
                 || files.get(&row.uri) != Some(&row.file)
                 || row.file.text(&*db) != &row.text
                 || row.file.dialect(&*db) != &row.dialect
-                || tcl_lsp_db::document_analysis_input(&*db, row.file, config) != row.input
+                || tcl_db::document_analysis_input(&*db, row.file, config) != row.input
             {
                 continue;
             }
@@ -221,7 +221,7 @@ async fn publish_factory_index_seeds(
     }
 }
 
-/// Refresh every project file's [`tcl_lsp_db::SourceFile::workspace_class_factories`]
+/// Refresh every project file's [`tcl_db::SourceFile::workspace_class_factories`]
 /// — the workspace's user-defined `TclOO` metaclasses — to a
 /// **fixpoint**, and report the union of the URIs whose oracle moved across
 /// all rounds.
@@ -234,7 +234,7 @@ async fn publish_factory_index_seeds(
 /// index and settles in exactly one round that writes nothing.
 ///
 /// **Why a fixpoint and not a single round.**  The index is
-/// computed from [`tcl_lsp_db::project_class_factories_for_inputs`], which reads
+/// computed from [`tcl_db::project_class_factories_for_inputs`], which reads
 /// each file's checked structure-only item tree, which reads the very input this function writes.  A
 /// metaclass that is *itself* manufactured by another file's metaclass is
 /// therefore provable only once the manufacturing metaclass is already
@@ -377,7 +377,7 @@ pub(in super::super) async fn sync_workspace_class_factories_round(
             handles,
             "prefetch_project_source_facts",
             move |db, file| {
-                tcl_lsp_db::file_source_targets_for_inputs(db, file, project);
+                tcl_db::file_source_targets_for_inputs(db, file, project);
             },
         )
         .await;
@@ -398,7 +398,7 @@ pub(in super::super) async fn sync_workspace_class_factories_round(
                 // round could learn.
                 return ClassFactoryRound::Settled;
             };
-            let files: Vec<(Uri, tcl_lsp_db::SourceFile)> =
+            let files: Vec<(Uri, tcl_db::SourceFile)> =
                 db_files.iter().map(|(u, &f)| (u.clone(), f)).collect();
             let snapshot = handles
                 .db
@@ -420,9 +420,9 @@ pub(in super::super) async fn sync_workspace_class_factories_round(
     // anything, so no torn state can be observed afterwards.
     let computed = crate::rt::spawn_blocking(move || {
         cancellable_catch(&snapshot, || {
-            let index = tcl_lsp_db::project_class_factories_for_inputs(&*snapshot, project);
+            let index = tcl_db::project_class_factories_for_inputs(&*snapshot, project);
             let want = (!index.is_empty()).then_some(index);
-            let pending: Vec<(Uri, tcl_lsp_db::SourceFile)> = files
+            let pending: Vec<(Uri, tcl_db::SourceFile)> = files
                 .into_iter()
                 .filter(|(_, file)| {
                     file.workspace_class_factories(&*snapshot).as_deref() != want.as_deref()
@@ -446,7 +446,7 @@ pub(in super::super) async fn apply_workspace_class_factories_if_current(
     handles: &EvidenceHandles,
     revision: DatabaseRevision,
     want: Option<Arc<tcl_model::class_factories::ClassFactoryIndex>>,
-    pending: Vec<(Uri, tcl_lsp_db::SourceFile)>,
+    pending: Vec<(Uri, tcl_db::SourceFile)>,
 ) -> ClassFactoryRound {
     // Keep the existing generation-writer/database ordering. A source,
     // configuration, project mapping or oracle edit invalidates the captured

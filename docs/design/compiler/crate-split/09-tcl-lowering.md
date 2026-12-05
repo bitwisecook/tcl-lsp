@@ -117,7 +117,7 @@ memory_ssa, lowering_hooks, cfg_layout}` today:
 | `tcl-codegen` | 36 |
 | `tcl-vm` (tests only; its normal dependencies exclude `tcl-compiler`) | 25 |
 | `tcl-lsp-core` | 7 |
-| `tcl-lsp-db` | 7 |
+| `tcl-db` | 7 |
 | `tcl-explorer` | 4 |
 | `bpf-tcl-ir` | 3 |
 | `tcl-cli`, `f5-xc` | 2 each |
@@ -266,7 +266,7 @@ Handover: [`handover/254`](../../../work/name-handling/handover/254/README.md).
   this crate too.
 - **Consumers** name `tcl_lowering::<module>` directly: `tcl-compiler`,
   `tcl-compiler-it` (153 files), `tcl-codegen` and `tcl-codegen-it`,
-  `tcl-vm-it` (27), `tcl-explorer`, `tcl-lsp-db`, `bpf-tcl-ir`, `tcl-cli`,
+  `tcl-vm-it` (27), `tcl-explorer`, `tcl-db`, `bpf-tcl-ir`, `tcl-cli`,
   `tcl-vm-cli`, `tcl-spectcl` and the `tcl-ide-*` crates. `tcl-vm-it`
   depends on `tcl-lowering` and no longer on `tcl-compiler`. `tcl-debugger`
   depended on `tcl-compiler` without using it (one doc comment named

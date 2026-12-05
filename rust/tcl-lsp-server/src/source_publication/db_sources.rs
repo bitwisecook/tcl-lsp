@@ -37,9 +37,9 @@ impl Backend {
     /// Admit every source before applying a directly seeded test write.
     #[cfg(test)]
     fn set_db_sources_locked<'a>(
-        db: &mut tcl_lsp_db::TclDatabase,
-        files: &mut HashMap<Uri, tcl_lsp_db::SourceFile>,
-        tombstones: &mut HashMap<Uri, tcl_lsp_db::SourceFile>,
+        db: &mut tcl_db::TclDatabase,
+        files: &mut HashMap<Uri, tcl_db::SourceFile>,
+        tombstones: &mut HashMap<Uri, tcl_db::SourceFile>,
         entries: impl IntoIterator<Item = (&'a Uri, &'a str, &'a str)>,
         store: &dyn vfs::SourceStore,
         published_paths: &PublishedSourcePaths,

@@ -1,13 +1,13 @@
 # The salsa interned garbage collector — the invariant the edit path rests on
 
-> Contract for `rust/tcl-lsp-db`. Companion to
+> Contract for `rust/tcl-db`. Companion to
 > [`incremental-analysis.md`](incremental-analysis.md) (the per-item cascade
 > this crate implements) and [`lsp-performance.md`](lsp-performance.md) (how
 > the edit path is measured).
 
 ## Summary
 
-Six interned structs in `tcl-lsp-db` key on procedure-body content or its
+Six interned structs in `tcl-db` key on procedure-body content or its
 interprocedural projections. Body edits can mint new interned ids, each retaining
 analysis payloads in its memo table. Salsa's interned garbage collector bounds
 this working set only when the keys are interned inside tracked queries at
@@ -16,7 +16,7 @@ this working set only when the keys are interned inside tracked queries at
 
 ## The six per-revision interned keys
 
-All are defined in `rust/tcl-lsp-db/src/lib.rs`.
+All are defined in `rust/tcl-db/src/lib.rs`.
 
 | Interned struct | Field that changes per revision | What the stale memo retains |
 |---|---|---|
@@ -109,19 +109,19 @@ lattice memos.
    sanctioned entry point is the tracked `compilation_unit` query.
 3. A new interned struct whose key contains per-revision content joins the
    table above, the crate documentation, and `PER_REVISION_INTERNED` in
-   `rust/tcl-lsp-db/tests/interned_gc.rs`.
+   `rust/tcl-db/tests/interned_gc.rs`.
 
 ## Where it is enforced
 
-All three tests live in `rust/tcl-lsp-db/tests/interned_gc.rs`.
+All three tests live in `rust/tcl-db/tests/interned_gc.rs`.
 
 | Guardrail | Kind | What it catches |
 |---|---|---|
-| `memoised_compilation_unit` is `pub(crate)` | compile-time | any caller outside `tcl-lsp-db` interning body keys from untracked code |
+| `memoised_compilation_unit` is `pub(crate)` | compile-time | any caller outside `tcl-db` interning body keys from untracked code |
 | `interned_slots_stay_bounded_across_an_edit_session` | test-time | the live interned working set tracking the edit count instead of the program, from any cause — a durability bump inside the crate's own graph, an untracked intern on the edit path, or a salsa upgrade that changes the policy |
 | `raising_input_durability_disables_the_collector` | test-time | a vacuous primary test: the raised-input control must exceed its slot-growth bound for all four body-keyed ingredients and report zero reuse for all six ingredients |
-| `no_input_durability_is_raised` | test-time | a `with_durability` / builder-`durability` call site in `tcl-lsp-db` or `tcl-lsp-server`, i.e. the hazard-1 shape written where the behavioural tests cannot see it |
-| `edit_session_memory_growth_plateaus` (`rust/tcl-lsp-db/tests/it_5/memory_growth.rs`) | test-time | the aggregate retained-bytes plateau (the #1035 regression class), of which this invariant is one contributor |
+| `no_input_durability_is_raised` | test-time | a `with_durability` / builder-`durability` call site in `tcl-db` or `tcl-lsp-server`, i.e. the hazard-1 shape written where the behavioural tests cannot see it |
+| `edit_session_memory_growth_plateaus` (`rust/tcl-db/tests/it_5/memory_growth.rs`) | test-time | the aggregate retained-bytes plateau (the #1035 regression class), of which this invariant is one contributor |
 | Doc comments at the six struct definitions and the four inputs | doc-only | a reviewer reaching the definition site with no context |
 
 ### What the behavioural tests measure
@@ -163,9 +163,9 @@ interns a value and dropping a slot from the LRU list when that maximum leaves
 ### Why the source-level test exists as well
 
 Durability is chosen at the *setter call site*, so a `Durability::HIGH` written
-in `tcl-lsp-server` would never appear in a database `tcl-lsp-db`'s own tests
+in `tcl-lsp-server` would never appear in a database `tcl-db`'s own tests
 build. `tcl-lsp-server` is the only crate in the workspace that depends on
-`tcl-lsp-db`, so those two crates are the whole search space.
+`tcl-db`, so those two crates are the whole search space.
 
 ## Related issues
 

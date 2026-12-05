@@ -48,7 +48,7 @@ touches. Five things decide that:
   it, because that puts the whole upper stack into every worktree that tests
   it. Step 0 removes today's cases, which are not only `tcl-compiler`'s:
   `tcl-registry` tests through `tcl-spectcl`; `tcl-lsp-core` through
-  `tcl-spectcl` and `tcl-codegen`; `tcl-lsp-db` through `tcl-vm`,
+  `tcl-spectcl` and `tcl-codegen`; `tcl-db` through `tcl-vm`,
   `tcl-spectcl` and `tcl-codegen`; and `tcl-vm` through `tcl-compiler` and
   `tcl-codegen` (items 246 and 269–272). The `module-layers` gate (item 247)
   checks dev-dependency edges from the start, with these cases as a known list
@@ -136,7 +136,7 @@ onto it, through `tcl-spectcl` and through `tcl-engine-tclvm`:
 ```mermaid
 flowchart TB
   lspServer["tcl-lsp-server"]
-  lspDb["tcl-lsp-db"]
+  lspDb["tcl-db"]
   lspCore["tcl-lsp-core"]
   spectcl["tcl-spectcl"]
   specHooks["tcl-spec-hooks"]
@@ -291,13 +291,13 @@ other.
 | 10 | `tcl-native-plan` | `native_lowering`, `common_aot_plan`, `codegen_helpers`, `backend_registry`, `representation_plan`; `target_contract` (no dependencies) goes to `tcl-model` | ~13k | `tcl-codegen` | |
 | 10 | `tcl-optimiser` | `optimiser` | ~20k | `tcl-compile`, `tcl-spec-hooks`, `tcl-engine-tclvm`, CLI | 244 |
 | 11 | `tcl-diagnostics` | `analyser` (without `irules_event_checks`), `compiler_checks`, `AnalysisResult` (which projects into `DocumentFacts`), the `AnalysisResult` half of `source_graph`, `auto_path_eval`; implements binding's body-report trait; defines the `UnitRule` and `SiteRule` traits through which `tcl-irules` and `bpf-tcl-rules` plug in (items 285, 464) | ~107k | `tcl-db`, `tcl-irules`, `bpf-tcl-rules` | 85 turns it into rules over `tcl-semantic` |
-| 12 | `tcl-db` (today's `tcl-lsp-db`, renamed by item 286) | the one database, above every analysis crate; no `tcl-lsp-core` dependency; a session-free batch constructor for the CLI and MCP | ~19k | `tcl-lsp-session`, `tcl-mcp`, the CLI | 90's step 14; later the tiers of 101, 103, 46–49, 73 |
+| 12 | `tcl-db` (today's `tcl-db`, renamed by item 286) | the one database, above every analysis crate; no `tcl-lsp-core` dependency; a session-free batch constructor for the CLI and MCP | ~19k | `tcl-lsp-session`, `tcl-mcp`, the CLI | 90's step 14; later the tiers of 101, 103, 46–49, 73 |
 
 The target layout, with each crate's rank and the main consumers. Each arrow
 points at the crate depended on, and only the nearest dependency is drawn:
 every crate also names the ones further down. Thick borders mark new crates
 and dashed borders the two renamed ones (`tcl-compiler` becomes `tcl-unit`,
-`tcl-lsp-db` becomes `tcl-db`). `tcl-db` needs no native-plan module
+`tcl-db` becomes `tcl-db`). `tcl-db` needs no native-plan module
 ([step 13](crate-split/13-unit-and-db.md)), so `tcl-native-plan` has no edge
 up to it:
 
@@ -484,7 +484,7 @@ flowchart LR
      removes the `tcl-spectcl` ↔ `tcl-compiler` dev cycle. Expected effect:
      after an edit, `cargo test -p tcl-compiler --lib` rebuilds one crate, not
      nine.
-   - 269 `tcl-registry`, 270 `tcl-lsp-core`, 271 `tcl-lsp-db` and 272
+   - 269 `tcl-registry`, 270 `tcl-lsp-core`, 271 `tcl-db` and 272
      `tcl-vm`: the other verified dev-dependency cascades.
 1. **Map before moving.** 247 adds the `module-layers` gate, which assigns
    each module its target crate and reports the back-edges (`use crate::X`
@@ -535,7 +535,7 @@ flowchart LR
     traits).
 13. **The unit crate and the database** (258, 286, 287). 258 retires the
     façade and renames what is left `tcl-unit`, below the crates of steps 11
-    and 12. 286 renames `tcl-lsp-db` to `tcl-db`, the one database at the top,
+    and 12. 286 renames `tcl-db` to `tcl-db`, the one database at the top,
     and removes its `tcl-lsp-core` dependency. 287 re-points `tcl-compiler-it`
     onto the split crates.
 14. **Caching.** Every memo gets a disposition. Three caches (binding per

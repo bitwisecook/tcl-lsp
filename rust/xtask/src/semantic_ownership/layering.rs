@@ -37,7 +37,7 @@ const LEGACY_PROTECTED: &[&str] = &[
     "tcl-unit",
     "tcl-codegen",
     "tcl-compile",
-    "tcl-lsp-db",
+    "tcl-db",
     "tcl-bigip-schema",
     "tcl-source",
     "tcl-names",

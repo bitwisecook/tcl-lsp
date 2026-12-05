@@ -24,9 +24,9 @@
 //! `if` are real commands (`info commands`), `$y` is a variable, `42` is a
 //! number, and `#…` in command position is a comment.
 
+use tcl_ide_tokens::semantic_tokens::standalone_token_analysis;
 use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
 use tcl_ide_tokens::{legend_token_modifiers, legend_token_types};
-use tcl_lsp_db::standalone_token_analysis;
 use tcl_registry::model::ingress::static_context_for;
 
 mod comments;

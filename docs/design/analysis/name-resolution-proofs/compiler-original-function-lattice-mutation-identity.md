@@ -31,10 +31,10 @@ No native execution of this Rust implementation question is claimed.
 - [rust/tcl-binding/src/command_binding.rs](../../../../rust/tcl-binding/src/command_binding.rs), `ModuleCommandMutations::snapshot`: Existing complete canonical sorted mutation snapshot and exact reconstruction, without a new trust classification.
 - [rust/tcl-unit/src/compilation_unit.rs](../../../../rust/tcl-unit/src/compilation_unit.rs), `build_procedure_units`: Pass exact mutation obligations in each original memo request and retain independent current CFG equality.
 - [rust/tcl-unit/src/compilation_unit.rs](../../../../rust/tcl-unit/src/compilation_unit.rs), `FunctionUnit::build_for_lattice`: Consume actual keyed mutation obligations for the fold owner rather than substituting an untouched module.
-- [rust/tcl-lsp-db/src/lib.rs](../../../../rust/tcl-lsp-db/src/lib.rs), `FnLatticeEntry`: Structurally retain full original event and module mutation identity in the interned function key.
-- [rust/tcl-lsp-db/src/lib.rs](../../../../rust/tcl-lsp-db/src/lib.rs), `function_lattice`: Reconstruct the exact canonical mutation snapshot while retaining all original source/configuration/Registry/context axes.
-- [rust/tcl-lsp-db/src/lib.rs](../../../../rust/tcl-lsp-db/src/lib.rs), `tests::original_event_lattice_cache_retains_conditional_entry_and_reuses_same_source` (linked): Two identical source files share the def-use memo while retaining conditional local/TMM event entry and no executing worker.
-- [rust/tcl-lsp-db/src/lib.rs](../../../../rust/tcl-lsp-db/src/lib.rs), `tests::original_event_lattice_key_rejects_foreign_source_body_config_and_registry` (linked): Full source/body/configuration/Registry/event correspondence remains required and a changed complete mutation snapshot mints a different key.
+- [rust/tcl-db/src/lib.rs](../../../../rust/tcl-db/src/lib.rs), `FnLatticeEntry`: Structurally retain full original event and module mutation identity in the interned function key.
+- [rust/tcl-db/src/lib.rs](../../../../rust/tcl-db/src/lib.rs), `function_lattice`: Reconstruct the exact canonical mutation snapshot while retaining all original source/configuration/Registry/context axes.
+- [rust/tcl-db/src/lib.rs](../../../../rust/tcl-db/src/lib.rs), `tests::original_event_lattice_cache_retains_conditional_entry_and_reuses_same_source` (linked): Two identical source files share the def-use memo while retaining conditional local/TMM event entry and no executing worker.
+- [rust/tcl-db/src/lib.rs](../../../../rust/tcl-db/src/lib.rs), `tests::original_event_lattice_key_rejects_foreign_source_body_config_and_registry` (linked): Full source/body/configuration/Registry/event correspondence remains required and a changed complete mutation snapshot mints a different key.
 
 ## Original source worker results
 

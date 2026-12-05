@@ -33,6 +33,7 @@ path = "src/main.rs"
 
 [dependencies]
 tcl-binding = { path = "../tcl-binding" }
+tcl-db = { path = "../tcl-db" }
 tcl-session = { path = "../tcl-session" }
 tcl-ide-edit = { path = "../tcl-ide-edit" }
 tcl-ide-assist = { path = "../tcl-ide-assist" }

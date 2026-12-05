@@ -20,8 +20,8 @@
 
 use std::sync::Arc;
 
+use tcl_db::{CompilerDiagnostics, Project};
 use tcl_diagnostics::analyser::{AnalysisResult, Diagnostic};
-use tcl_lsp_db::{CompilerDiagnostics, Project};
 use tcl_registry::{CommandRegistry, model::OverlayMiss};
 
 use crate::diagnostic_read_cancellation::{self, DiagnosticReadCancellations};
@@ -66,7 +66,7 @@ pub async fn read_base_analysis(
     let worker_cancellations = cancellations.cloned();
     let result = rt::spawn_blocking(move || {
         cancellable_catch(&snapshot, || {
-            tcl_lsp_db::file_analysis_incremental(&*snapshot, file, config)
+            tcl_db::file_analysis_incremental(&*snapshot, file, config)
         })
         .inspect_err(|reason| {
             diagnostic_read_cancellation::observe(worker_cancellations.as_ref(), reason);
@@ -92,10 +92,8 @@ pub async fn read_project_diagnostics(
     let worker_cancellations = cancellations.cloned();
     let result = rt::spawn_blocking(move || {
         cancellable_catch(&snapshot, || {
-            (*tcl_lsp_db::project_callback_diagnostics_for_inputs(
-                &*snapshot, file, config, project,
-            ))
-            .clone()
+            (*tcl_db::project_callback_diagnostics_for_inputs(&*snapshot, file, config, project))
+                .clone()
         })
         .inspect_err(|reason| {
             diagnostic_read_cancellation::observe(worker_cancellations.as_ref(), reason);
@@ -134,13 +132,13 @@ pub async fn read_compiler_diagnostics(
         let worker_cancellations = cancellations.cloned();
         let result = rt::spawn_blocking(move || {
             let diagnostics = cancellable_catch(&snapshot, || {
-                tcl_lsp_db::compiler_check_diagnostics_if_available(&*snapshot, file, config)
+                tcl_db::compiler_check_diagnostics_if_available(&*snapshot, file, config)
             })
             .inspect_err(|reason| {
                 diagnostic_read_cancellation::observe(worker_cancellations.as_ref(), reason);
             })
             .ok();
-            for miss in tcl_lsp_db::take_overlay_misses() {
+            for miss in tcl_db::take_overlay_misses() {
                 report_overlay_miss(&miss);
             }
             diagnostics
@@ -156,16 +154,14 @@ pub async fn read_compiler_diagnostics(
     let registry = Arc::clone(registry);
     let generic_variable_patterns = generic_variable_patterns.map(<[String]>::to_vec);
     let diagnostics = rt::spawn_blocking(move || {
-        Arc::new(
-            tcl_lsp_db::compiler_check_diagnostics_uncached_from_analysis(
-                &text,
-                registry.facts(),
-                &analysis,
-                generic_variable_patterns.as_deref(),
-                // No SourceFile means no stored cross-file evidence.
-                None,
-            ),
-        )
+        Arc::new(tcl_db::compiler_check_diagnostics_uncached_from_analysis(
+            &text,
+            registry.facts(),
+            &analysis,
+            generic_variable_patterns.as_deref(),
+            // No SourceFile means no stored cross-file evidence.
+            None,
+        ))
     })
     .await
     .unwrap_or_else(|_| unavailable_compiler_diagnostics());

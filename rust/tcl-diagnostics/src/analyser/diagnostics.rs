@@ -467,7 +467,7 @@ impl Analyser {
             // The *lexer* config is the document's own environment grammar,
             // and every host that supplies this unit through the
             // `cu_override` seam (`tcl diag`'s `collect_rows`,
-            // `tcl_lsp_db::analyse_per_item_with`, `xtask fp_sweep`) builds it
+            // `tcl_db::analyse_per_item_with`, `xtask fp_sweep`) builds it
             // the same way, so the supplied unit is the one this branch would
             // have built. A blanket `LexerConfig::default()` on all four would
             // agree but be wrong: an 8.x document would be lexed with the 9.0

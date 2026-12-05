@@ -271,6 +271,20 @@ summary-framework change. The unit still builds event-cell scope facts for
 its own CFG/SSA analyses. Item 285 owns moving the iRules diagnostics to
 `tcl-irules`, and item 391 owns the handle lifetime model.
 
+## State after the database move
+
+`tcl-db` owns the database, retained analysis, compilation-unit queries and
+project token facts. `tcl-lsp-session` renders outline, folding and semantic
+tokens from those queries. `tcl-ide-tokens` owns standalone highlighting
+input, and the declared project source path policy lives in
+`tcl_binding::project_paths`. Profile resolution uses
+`tcl_registry::model::ingress`.
+
+The CLI's `find-legacy` command and MCP's facts-only tools use the same
+session-free, single-script analysis entry. The full batch API for project
+inputs and migrating the remaining direct analyser callers follow the
+shared-input work in step 14. The database integration suite follows the crate as `tcl-db-it`.
+
 ## Work list
 
 1. Move `auto_path_eval` and the `AnalysisResult` half of `source_graph` to
