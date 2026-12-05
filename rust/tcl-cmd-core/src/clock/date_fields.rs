@@ -112,7 +112,7 @@ fn c86_era_year_day(fields: &mut C86Date, changeover: i32) -> C86CalendarResult<
     Ok(())
 }
 
-fn c86_leap(fields: &C86Date) -> C86CalendarResult<bool> {
+pub(super) fn c86_leap(fields: &C86Date) -> C86CalendarResult<bool> {
     let year = if fields.bce {
         c86_sub(1, fields.year)?
     } else {

@@ -1213,6 +1213,16 @@ fn date_error(release: Release, message: String, code: &str) -> CmdError {
     }
 }
 
+/// `Oldscan`'s six results, each `None` when absent.
+pub(super) struct Scanned {
+    pub date: Option<[i64; 3]>,
+    pub time: Option<i64>,
+    pub zone: Option<[i64; 2]>,
+    pub relative: Option<[i64; 3]>,
+    pub weekday: Option<[i64; 2]>,
+    pub ordinal_month: Option<[i64; 2]>,
+}
+
 /// `::tcl::clock::Oldscan stringToParse baseYear baseMonth baseDay`, C's
 /// `TclClockOldscanObjCmd`: the parsed `{year month day}`, time of day in
 /// seconds, `{minutesEast dstFlag}`, `{months days seconds}`,
@@ -1234,24 +1244,48 @@ pub fn oldscan<O: ValueOps>(
             "::tcl::clock::Oldscan stringToParse baseYear baseMonth baseDay",
         ));
     };
+    let bytes = ops.as_bytes(text);
+    let year = ops.as_c_int(year)?;
+    let month = ops.as_c_int(month)?;
+    let day = ops.as_c_int(day)?;
+    let scanned = scan_fields(&bytes, [year, month, day], grammar)?;
+    let fields = [
+        ints(ops, scanned.date.as_ref().map(<[i64; 3]>::as_slice)),
+        match scanned.time {
+            Some(time) => ops.new_int(time),
+            None => ops.empty(),
+        },
+        ints(ops, scanned.zone.as_ref().map(<[i64; 2]>::as_slice)),
+        ints(ops, scanned.relative.as_ref().map(<[i64; 3]>::as_slice)),
+        ints(ops, scanned.weekday.as_ref().map(<[i64; 2]>::as_slice)),
+        ints(
+            ops,
+            scanned.ordinal_month.as_ref().map(<[i64; 2]>::as_slice),
+        ),
+    ];
+    Ok(ops.new_list(fields.into()))
+}
+
+/// [`oldscan`] over the string's bytes and the base `[year, month, day]`.
+pub(super) fn scan_fields(
+    bytes: &[u8],
+    [year, month, day]: [i32; 3],
+    grammar: ClockFreeScan,
+) -> Result<Scanned, CmdError> {
     let grammar = match grammar {
         ClockFreeScan::Oldscan85 => &GRAMMAR_85,
         ClockFreeScan::GetDate84 | ClockFreeScan::Oldscan86 | ClockFreeScan::Tcl9 => &GRAMMAR_86,
     };
     let release = grammar.release;
-    let bytes = ops.as_bytes(text);
     // Tcl's strings carry NUL as the two bytes C0 80.
     let mut input = Vec::with_capacity(bytes.len());
-    for &byte in bytes.iter() {
+    for &byte in bytes {
         if byte == 0 {
             input.extend_from_slice(&[0xc0, 0x80]);
         } else {
             input.push(byte);
         }
     }
-    let year = ops.as_c_int(year)?;
-    let month = ops.as_c_int(month)?;
-    let day = ops.as_c_int(day)?;
     let mut info = DateInfo::new(i64::from(year), i64::from(month), i64::from(day));
     match parse(grammar, &input, &mut info) {
         Ok(()) => {}
@@ -1281,54 +1315,36 @@ pub fn oldscan<O: ValueOps>(
             ));
         }
     }
-    let date = ints(
-        ops,
-        info.have_date != 0,
-        &[c_int(info.year), c_int(info.month), c_int(info.day)],
-    );
-    let time = if info.have_time != 0 {
-        ops.new_int(c_int(info.to_seconds(release)))
-    } else {
-        ops.empty()
-    };
-    let zone = ints(
-        ops,
-        info.have_zone != 0,
-        &[c_int(info.timezone.wrapping_neg()), 1 - info.dst_mode],
-    );
     let relative_seconds = match release {
         Release::Tcl85 => c_int(info.relative_seconds),
         Release::Tcl86 => info.relative_seconds,
     };
-    let relative = ints(
-        ops,
-        info.have_relative != 0,
-        &[
-            c_int(info.relative_month),
-            c_int(info.relative_day),
-            relative_seconds,
-        ],
-    );
-    let weekday = ints(
-        ops,
-        info.have_day != 0 && info.have_date == 0,
-        &[c_int(info.day_ordinal), c_int(info.day_number)],
-    );
-    let ordinal_month = ints(
-        ops,
-        info.have_ordinal_month != 0,
-        &[c_int(info.month_ordinal), c_int(info.month)],
-    );
-    Ok(ops.new_list(vec![date, time, zone, relative, weekday, ordinal_month]))
+    Ok(Scanned {
+        date: (info.have_date != 0).then(|| [c_int(info.year), c_int(info.month), c_int(info.day)]),
+        time: (info.have_time != 0).then(|| c_int(info.to_seconds(release))),
+        zone: (info.have_zone != 0)
+            .then(|| [c_int(info.timezone.wrapping_neg()), 1 - info.dst_mode]),
+        relative: (info.have_relative != 0).then(|| {
+            [
+                c_int(info.relative_month),
+                c_int(info.relative_day),
+                relative_seconds,
+            ]
+        }),
+        weekday: (info.have_day != 0 && info.have_date == 0)
+            .then(|| [c_int(info.day_ordinal), c_int(info.day_number)]),
+        ordinal_month: (info.have_ordinal_month != 0)
+            .then(|| [c_int(info.month_ordinal), c_int(info.month)]),
+    })
 }
 
-/// A result field: the integers when `present`, else the empty list.
-fn ints<O: ValueOps>(ops: &mut O, present: bool, fields: &[i64]) -> O::Value {
-    let items = if present {
-        fields.iter().map(|&field| ops.new_int(field)).collect()
-    } else {
-        Vec::new()
-    };
+/// A result field: the integers when present, else the empty list.
+fn ints<O: ValueOps>(ops: &mut O, fields: Option<&[i64]>) -> O::Value {
+    let items = fields
+        .unwrap_or_default()
+        .iter()
+        .map(|&field| ops.new_int(field))
+        .collect();
     ops.new_list(items)
 }
 
