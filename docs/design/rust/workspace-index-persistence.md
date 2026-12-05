@@ -610,6 +610,11 @@ rehoming and 56 s in class-factory sync before it was killed in the subclass
 pass; Scid spent 326 s and 783–823 CPU-s in per-file analysis and was killed
 in source rehoming. An untraced run behaved the same.
 
+Root discovery includes open documents because editor providers use their
+settled source views. A closed document receives a fresh capture when an
+indexed source row can name a child or a captured source edge reaches the
+document. Publication still checks the current source and configuration.
+
 ### Restore cost
 
 The floor a restore can reach was measured as a cold start of a workspace

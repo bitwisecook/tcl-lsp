@@ -518,14 +518,21 @@ impl Backend {
     /// Root discovery never treats flattened edge rows as live compiler
     /// authority. Existing interpreted membership has no fresh-root fallback.
     ///
-    /// Indexed rows only decide which documents are worth a fresh capture: a
-    /// document with no source row that can name a child, and not reached by
-    /// a captured edge, would be a root of itself alone, which the ordinary
-    /// route already answers. Each capture is a complete analysis, retained
-    /// in its published view.
+    /// Open documents need a capture for editor requests. Indexed rows decide
+    /// which closed documents need a fresh capture: those that can name a
+    /// child or are reached by a captured edge. Each capture is a complete
+    /// analysis, retained in its published view.
     pub(super) async fn original_source_root_work(
         &self,
     ) -> DocumentSourceResult<Option<OriginalSourceRootWork>> {
+        let open_documents = self
+            .session
+            .documents
+            .lock("original_source_root_work")
+            .await
+            .keys()
+            .cloned()
+            .collect::<HashSet<_>>();
         let (uris, sourcing) = {
             let index = self.session.workspace.workspace_index.read().await;
             // `source_draft_target` reaches a child only through a row's
@@ -556,7 +563,7 @@ impl Backend {
                 });
                 continue;
             }
-            if !sources_another {
+            if !sources_another && !open_documents.contains(&uri) {
                 deferred.insert(uri);
                 continue;
             }

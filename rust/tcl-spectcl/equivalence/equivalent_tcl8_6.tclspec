@@ -3,7 +3,7 @@
 # The native `tcl8.6` command surface (2224 commands) as SpecTcl, for
 # like-for-like comparison with the compiled-in specs. Not loaded by any
 # product; see docs/design/registry/spectcl-compiled-surface-plan.md.
-# Fields the renderer cannot carry: 1802.
+# Fields the renderer cannot carry: 1803.
 
 # Rendered from the tcl-lsp command registry by the spec studio's SpecTcl
 #   renderer (rust/tcl-spec-studio/src/render_spectcl.rs).
@@ -7917,6 +7917,9 @@ clock add [clock seconds] 1 day -timezone :UTC}
         synopsis {clock monotonic}
         available {tcl 9.1}
         return_type Int
+        # TODO(spectcl): `native_compilation` is set on the source spec. The DSL
+        #   spells it `native_compilation -native CONTRACT`, but a draft records
+        #   only that the field is set, never the expression that set it.
         # TODO(spectcl): `result_stability` is set on the source spec. The DSL
         #   spells it `result_stability
         #   Unknown|ReferentiallyTransparent|Volatile|{ReadsVersionedWorld {D
@@ -40939,7 +40942,7 @@ command tcl::clock::ParseFormatArgs {
 }
 
 command tcl::clock::getenv {
-    available {tcl 8.5-9.0}
+    available {tcl 8.5-}
     arity 1
 
     return_type String
@@ -40952,8 +40955,8 @@ command tcl::clock::getenv {
     hover {
         summary {Read a process environment value for Tcl's clock library.}
         synopsis {::tcl::clock::getenv name}
-        description {Internal Tcl 8.5 and 8.6 clock worker. Reads the named process environment variable and returns its value, or an empty string if it is unset.}
-        source {Tcl 8.5/8.6 generic/tclClock.c: ClockGetenvObjCmd}
+        description {Internal Tcl clock worker. Reads the named process environment variable and returns its value, or an empty string if it is unset.}
+        source {Tcl generic/tclClock.c: ClockGetenvObjCmd}
         example {info commands ::tcl::clock::getenv}
         returns {The process environment value, or an empty string.}
     }
