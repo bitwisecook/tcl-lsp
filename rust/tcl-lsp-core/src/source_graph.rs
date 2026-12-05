@@ -77,12 +77,12 @@ pub fn resolve_source_target(parent_file: &Path, raw_path: &str) -> PathBuf {
 /// no edge. For a source site with static order, only preceding writes are
 /// visible. A relative result uses the same project convention as a literal.
 #[must_use]
-pub fn resolve_analysed_source_target(
+pub fn resolve_analysed_source_target<S: BuildHasher>(
     parent: &Path,
     raw: &str,
     is_literal: bool,
     writes: &[tcl_compiler::auto_path_eval::PathConstantWrite],
-    imported: &HashMap<String, String>,
+    imported: &HashMap<String, String, S>,
     before: Option<u32>,
 ) -> Option<PathBuf> {
     use tcl_compiler::auto_path_eval::{
