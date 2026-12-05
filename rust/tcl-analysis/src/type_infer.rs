@@ -463,7 +463,7 @@ fn written_variable_word_matches(word: &tcl_source::words::WordExpr, spelling: &
 /// *anywhere in the module* (`trace_facts`), or written by a callback script
 /// of the module — is forced `Overdefined` here,
 /// reusing the exact predicate [`crate::sccp::sccp_with_extra_escaping`] and
-/// `tcl_compiler::optimiser::propagation`'s O102 load-forwarding already apply to
+/// `tcl_optimiser::propagation`'s O102 load-forwarding already apply to
 /// their own (separate) lattices, rather than re-deriving a third,
 /// potentially-divergent notion of "externally mutable" for this one. A
 /// `set`-only view of such a name's literal types is not sound: a callee's

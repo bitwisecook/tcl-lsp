@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser/end_offset.rs` (item 264a): these tests read the
+//! Moved from `tcl-optimiser/src/end_offset.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_core_types::DiagCode; // p07-parent-use
@@ -29,9 +29,9 @@ use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::optimiser::Optimisation; // p07-parent-use
-use tcl_compiler::optimiser::PassContext; // p07-parent-use
-use tcl_compiler::optimiser::end_offset::*;
+use tcl_optimiser::Optimisation; // p07-parent-use
+use tcl_optimiser::PassContext; // p07-parent-use
+use tcl_optimiser::end_offset::*;
 use tcl_registry::CommandRegistry;
 
 fn registry() -> CommandRegistry {

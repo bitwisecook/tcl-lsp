@@ -28,9 +28,9 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Context;
 use serde::Serialize;
-use tcl_compiler::optimiser::optimise_source_multipass_admitting_with_analysis_input;
-use tcl_compiler::optimiser::profiles::{OptimisationProfile, profile_to_disabled};
 use tcl_diagnostics::analyser::Analyser;
+use tcl_optimiser::optimise_source_multipass_admitting_with_analysis_input;
+use tcl_optimiser::profiles::{OptimisationProfile, profile_to_disabled};
 use tcl_pkg::manifest::{ManifestAst, RequirementKind, append_manifest_requirement, load_manifest};
 use tcl_pkg::version::{DependencyVersion, TclPackageRequirement};
 use tcl_registry::dialects::{is_skipped_scan_dir, is_tcl_source};

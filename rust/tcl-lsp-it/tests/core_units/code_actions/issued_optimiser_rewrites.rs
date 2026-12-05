@@ -36,11 +36,9 @@ fn quick_fixes(source: &str, analysis: &AnalysisResult, report: &Report) -> Vec<
     .collect()
 }
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::optimiser::{
-    Optimisation, finalise_optimisations, optimise_unit, optimise_unit_raw,
-};
 use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_diagnostics::diagnostic_policy::{Policy, apply};
+use tcl_optimiser::{Optimisation, finalise_optimisations, optimise_unit, optimise_unit_raw};
 
 fn produced(source: &str, code: DiagCode) -> (AnalysisResult, Vec<Optimisation>) {
     let mut analyser = Analyser::new();

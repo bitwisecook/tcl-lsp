@@ -292,7 +292,7 @@ impl Analyser {
         fu: &tcl_compiler::compilation_unit::FunctionUnit,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> FxHashSet<String> {
-        tcl_compiler::optimiser::elimination::collect_rmw_hidden_reads(fu, registry)
+        tcl_compiler::source_reads::collect_rmw_hidden_reads(fu, registry)
             .into_iter()
             .collect()
     }

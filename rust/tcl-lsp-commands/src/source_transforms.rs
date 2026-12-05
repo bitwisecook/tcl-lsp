@@ -18,14 +18,12 @@
 
 //! Compute and render source transforms for workspace commands.
 
-use tcl_compiler::optimiser::{
-    Optimisation, optimise_source_multipass_admitting_with_analysis_input,
-};
 use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_diagnostics::diagnostic_policy::{Directives, Policy};
 use tcl_ide_diagnostics::diagnostic_report::admit_optimisations;
 use tcl_ide_edit::rename::TextEdit;
 use tcl_ide_format::minify::{self, MinifyOptions, MinifyTier};
+use tcl_optimiser::{Optimisation, optimise_source_multipass_admitting_with_analysis_input};
 
 /// Minify the admitted source with its retained analysis and requested options.
 #[must_use]
@@ -187,7 +185,7 @@ impl minify::MinifyHost for DocumentMinifyHost {
         registry: tcl_registry::facts::FactView<'_>,
         profile: &'static tcl_dialect::DialectProfile,
     ) -> Vec<tcl_lexer::SourceEdit> {
-        tcl_compiler::optimiser::optimise_with_dialect(source, registry, Some(profile))
+        tcl_optimiser::optimise_with_dialect(source, registry, Some(profile))
             .iter()
             .filter(|optimisation| !optimisation.hint_only)
             .map(|optimisation| tcl_lexer::SourceEdit {

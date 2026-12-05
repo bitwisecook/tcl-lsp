@@ -208,9 +208,9 @@ use std::sync::{Arc, Mutex};
 use tcl_compiler::compilation_unit::CompilationUnit;
 #[cfg(test)]
 use tcl_compiler::interprocedural::ProcSummary;
-use tcl_compiler::optimiser::Optimisation;
 use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_diagnostics::compiler_checks::Diagnostic as CompilerCheck;
+use tcl_optimiser::Optimisation;
 // The compiler's per-proc return-taint summary (the colour-aware transfer
 // function the interprocedural fixpoint converges) — aliased to avoid clashing
 // with this crate's `ProcTaintSummary` (the *interproc-analysis* projection in

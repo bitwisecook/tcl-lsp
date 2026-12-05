@@ -935,8 +935,8 @@ rust/tcl-analysis/src/expression_rewrite.rs::comparison_literal_cannot_be_numeri
 rust/tcl-analysis/src/expression_rewrite.rs::contents_only_result_equivalence	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-analysis/src/expression_rewrite.rs::numeric_result_operation	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-analysis/src/expression_rewrite.rs::numeric_string_comparison_equivalence	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/increment_rewrite.rs::prospective_increment	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/increment_rewrite.rs::prove_integer_read_store	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-optimiser/src/increment_rewrite.rs::prospective_increment	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-optimiser/src/increment_rewrite.rs::prove_integer_read_store	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/inline_uplevel.rs::concrete_body_selects_caller	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/inline_uplevel.rs::statement_has_completion_escape	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-analysis/src/interval_bounds.rs::const_bool	parse	review host operation	awaiting site review	—	—
@@ -1120,7 +1120,7 @@ rust/tcl-compiler/src/raw_binding.rs::RawBindingArena::active_array_member	delim
 rust/tcl-compiler/src/raw_binding.rs::ResolveContext::capture_original_static_declaration	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/raw_binding.rs::ResolveContext::detach_retained_binding_at_slot	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/raw_binding.rs::ResolveContext::raw_static_unset_error_at_slot	delimiter and control flow	review structural reader	awaiting site review	—	—
-rust/tcl-compiler/src/read_schedule.rs::RepeatedReadContentsWitness::prove	delimiter and control flow	review structural reader	awaiting site review	—	—
+rust/tcl-optimiser/src/read_schedule.rs::RepeatedReadContentsWitness::prove	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-compiler/src/realm.rs::RealmBinding::is_rebound	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-diagnostics/src/regex_source.rs::constant_value_word_span	delimiter and control flow	review structural reader	awaiting site review	—	—
 rust/tcl-diagnostics/src/regex_source.rs::delimited_word_span	delimiter and control flow	review structural reader	awaiting site review	—	—

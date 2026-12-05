@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser/structure_elimination.rs` (item 264a): these tests read the
+//! Moved from `tcl-optimiser/src/structure_elimination.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p07-parent-use
@@ -34,13 +34,13 @@ use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::optimiser::Optimisation; // p07-parent-use
+use tcl_optimiser::Optimisation; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::optimiser::structure_elimination::*;
 use tcl_lowering::ssa::SsaSourceView;
+use tcl_optimiser::structure_elimination::*;
 use tcl_registry::CommandRegistry;
 use tcl_values::lattice::ConstValue;
 use tcl_values::lattice::LatticeValue;

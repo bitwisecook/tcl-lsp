@@ -58,10 +58,10 @@
 
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::gvn::find_redundancies;
-use tcl_compiler::optimiser::manager::{
+use tcl_compiler::shimmer::{find_shimmer_warnings_for_cu, find_thunking_warnings_for_cu};
+use tcl_optimiser::manager::{
     apply_optimisations, optimise_source_multipass, optimise_with_dialect,
 };
-use tcl_compiler::shimmer::{find_shimmer_warnings_for_cu, find_thunking_warnings_for_cu};
 use tcl_registry::model::ingress::static_context_for;
 
 mod code_motion;

@@ -18,6 +18,7 @@ tcl-lowering = { path = "../tcl-lowering" }
 tcl-binding = { path = "../tcl-binding" }
 rustc-hash = { workspace = true }
 tcl-compiler = { path = "../tcl-compiler" }
+tcl-optimiser = { path = "../tcl-optimiser" }
 tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-dialect = { path = "../tcl-dialect" }

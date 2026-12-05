@@ -902,7 +902,7 @@ The contract therefore names three permissions, each with its own proof:
    implicit returns.
 
 The current `Statement::Incr` deletion predicate in
-`rust/tcl-compiler/src/optimiser/elimination.rs` is not generalised to
+`rust/tcl-optimiser/src/elimination.rs` is not generalised to
 every transfer; removal of a read-modify-write needs the old value proven
 well-formed for the operation, the place proven bound, and no trace — the
 totality proof the third permission names.
@@ -1412,7 +1412,7 @@ The solver records the fact each statement finds at every place it reads
 or writes, an element write's array included
 (`SccpResult::existence_before`). O109, O126 and O108 delete through one
 proof (`RaiseProof::permits_deletion` in
-`rust/tcl-compiler/src/optimiser/elimination.rs`), which reads the written
+`rust/tcl-optimiser/src/elimination.rs`), which reads the written
 place's fact as well as the read places': `set x(k) 1` raises when `x` is a
 scalar and `set x 1` when it is an array, so a store is deleted only where
 its place is unbound or bound as the kind it writes; a may-bound place or an
@@ -1988,7 +1988,7 @@ expr {$x + 3}      ;# 10000000000000004.0
 ```
 
 `instcombine_expr_typed` in
-`rust/tcl-compiler/src/optimiser/helpers/expr_simplify.rs` rewrites
+`rust/tcl-optimiser/src/helpers/expr_simplify.rs` rewrites
 `$x + 1 + 2` to `$x + 3` even with a present, empty `OperandTypes` context,
 because `reassociate_node` does not receive the numeric context; the
 production expression pass calls it. Reassociation must consume the
@@ -3140,7 +3140,7 @@ unit-level lattice evaluates.
 - `rust/tcl-binding/src/command_binding.rs` — `ModuleCommandMutations`, `CommandTrustSnapshot`, binding validity
 - `rust/tcl-lowering/src/var_observability.rs`, `dynamic_names.rs` — the escaping and dynamic-name gates
 - `rust/tcl-values/src/expr.rs`, `rust/tcl-expr/src/expr/eval.rs` — `FoldOps`, `ExprServices`, `eval_with_config`, `ExprOps`
-- `rust/tcl-compiler/src/optimiser/helpers/expr_simplify.rs`, `optimiser/propagation.rs` — `instcombine_expr_typed`, `reassociate_node`, the partial-simplification owners
+- `rust/tcl-optimiser/src/helpers/expr_simplify.rs`, `optimiser/propagation.rs` — `instcombine_expr_typed`, `reassociate_node`, the partial-simplification owners
 - `rust/tcl-lowering/src/cfg_builder/cfg_lower.rs` — `lower_switch`, `switch_subject_operand`, `lower_opaque_switch`, `lower_try`, `push_try_handler_exception_edges`
 - `rust/tcl-cmd-core/src/switch.rs`, `regex.rs` — `parse_options`, `select`, `RegexpResult::Count`
 - `rust/tcl-cmd-core/src/case.rs` — `select`, `splits_as_list`: `case`'s selection
@@ -3155,7 +3155,7 @@ unit-level lattice evaluates.
 - `rust/tcl-analysis/src/static_loops.rs` — `enumerate_loop`, `enumerate_script`, `LoopEnumeration`, `LoopState`, `Slot`, `DEFAULT_MAX_STATIC_LOOP_ITERS`, and the `summarise_for_statement` summaries over the enumeration
 - `rust/tcl-analysis/src/intervals.rs` — `transfer`, `widen`, `MAX_ITERS`, `refine_interval`
 - `rust/tcl-compiler/src/interprocedural.rs` — `ProcSummary`, `ProcArgTrait`, `ReturnKind`, `summarise_returns`, `MAX_INTERPROCEDURAL_WALK_DEPTH`
-- `rust/tcl-compiler/src/optimiser/propagation.rs` — `evaluate_proc_with_constants`, `seed_params_from_args`
+- `rust/tcl-optimiser/src/propagation.rs` — `evaluate_proc_with_constants`, `seed_params_from_args`
 - `rust/tcl-diagnostics/src/analyser/param_traits.rs`, `bounds_checks.rs` — the copy trackers over the `VarWrite` role and the W240–W242 loop-bound readers
 - `rust/tcl-lowering/src/cfg_builder/mod.rs` — `emit_opaque_catch`, `lower_try_dispatch`, `with_faithful_exceptions`, a statement's word effects (`Statement::word_effects`)
 - `rust/tcl-registry/src/completion.rs` — `CompletionDescriptor`, `CompletionCodeDomain`, `CompletionCode`
@@ -3171,8 +3171,8 @@ unit-level lattice evaluates.
 ## Test anchors
 
 - `rust/tcl-analysis/src/sccp.rs` — `evaluate_def_incr_*`, `evaluate_def_assign_value_folds_*`, `evaluate_def_foreach_*`: the dispatcher's arms
-- `rust/tcl-compiler/src/optimiser/branch_folding.rs` — `switch_dispatch_branches_are_skipped`
-- `rust/tcl-compiler/src/optimiser/propagation.rs` — `o103_folds_implicit_return_proc_cmd_subst`, `o103_folds_arg_sensitive_passthrough_cmd_subst`
+- `rust/tcl-optimiser/src/branch_folding.rs` — `switch_dispatch_branches_are_skipped`
+- `rust/tcl-optimiser/src/propagation.rs` — `o103_folds_implicit_return_proc_cmd_subst`, `o103_folds_arg_sensitive_passthrough_cmd_subst`
 - `rust/tcl-registry-it/tests/it_4/differential_fold.rs` — every fold against a real `tclsh`
 - `rust/tcl-spectcl-it/tests/it_4/analyser_hooks.rs` — the pinned-set shape
 - `rust/tcl-diagnostics/src/analyser/diagnostics/tests.rs` — `info_exists_*`, `emit_cfg_ssa_diagnostics_w210_*`, `emit_cfg_ssa_diagnostics_w213_*`, `w102_*`: the existence, read-before-set, and template-word answers

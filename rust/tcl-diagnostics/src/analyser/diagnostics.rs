@@ -630,7 +630,7 @@ impl Analyser {
             &cu.ir_module,
         );
         let mut traced_globals =
-            tcl_compiler::optimiser::elimination::scan_module_traced_globals_with_metadata_context(
+            tcl_compiler::source_reads::scan_module_traced_globals_with_metadata_context(
                 cu,
                 registry,
                 trace_context.as_deref().map(Into::into),
@@ -976,7 +976,7 @@ impl Analyser {
             Some(metadata),
         );
         let global_aliases =
-            tcl_compiler::optimiser::elimination::scan_global_scope_aliases_with_metadata_context(
+            tcl_compiler::source_reads::scan_global_scope_aliases_with_metadata_context(
                 &function.cfg,
                 registry.facts(),
                 Some(metadata),
@@ -1276,7 +1276,7 @@ impl Analyser {
             Some(metadata),
         );
         let global_aliases =
-            tcl_compiler::optimiser::elimination::scan_global_scope_aliases_with_metadata_context(
+            tcl_compiler::source_reads::scan_global_scope_aliases_with_metadata_context(
                 &function_unit.cfg,
                 scan_registry.facts(),
                 Some(metadata),
@@ -1292,12 +1292,11 @@ impl Analyser {
         let mut textually_referenced = HashSet::new();
         if has_statement_def {
             // This collection already includes the original hidden reads.
-            textually_referenced =
-                tcl_compiler::optimiser::elimination::collect_textual_var_references(
-                    &self.source,
-                    function_unit,
-                    scan_registry.facts(),
-                );
+            textually_referenced = tcl_compiler::source_reads::collect_textual_var_references(
+                &self.source,
+                function_unit,
+                scan_registry.facts(),
+            );
             textually_referenced.extend(cross_event_vars.iter().cloned());
         }
 

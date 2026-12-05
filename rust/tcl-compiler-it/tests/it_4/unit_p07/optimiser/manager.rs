@@ -24,11 +24,11 @@ use tcl_registry::CommandRegistry; // p07-parent-use // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::optimiser::Optimisation; // p07-parent-use
+use tcl_optimiser::Optimisation; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::optimiser::manager::*;
+use tcl_optimiser::manager::*;
 
 /// #2524: a stub that states `-frame own` keeps the caller's constants,
 /// so the optimiser folds a branch across the call; an unstated stub
@@ -145,7 +145,7 @@ fn registry() -> CommandRegistry {
 fn empty_source_yields_empty_result() {
     crate::install_surfaces();
     let opts = optimise("", registry().facts());
-    assert_eq!(opts, [] as [tcl_compiler::optimiser::Optimisation; 0]);
+    assert_eq!(opts, [] as [tcl_optimiser::Optimisation; 0]);
 }
 
 #[test]
@@ -170,7 +170,7 @@ fn cross_event_vars_reach_code_sinking_before_elimination() {
 /// (`propagation`, `expr_simplify`, `pattern_recognition`,
 /// `structure_elimination`, `code_sinking`) walks `Script`/`Statement`
 /// bodies recursively and is now depth-capped
-/// (`tcl_compiler::optimiser::manager::MAX_OPTIMISER_WALK_DEPTH`). In this end-to-end pipeline
+/// (`tcl_optimiser::manager::MAX_OPTIMISER_WALK_DEPTH`). In this end-to-end pipeline
 /// `lowering`'s own cap (`MAX_LOWER_NEST_DEPTH`, matching value) is the
 /// first line of defence — it truncates source nesting before the
 /// optimiser passes ever see it — so this asserts the *whole pipeline*

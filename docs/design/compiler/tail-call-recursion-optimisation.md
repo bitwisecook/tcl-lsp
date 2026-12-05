@@ -29,7 +29,7 @@ O122 subsumes O121 — when a proc is fully tail-recursive (all self-calls are i
 
 4. **O123 fires when** — exactly one non-tail self-call appears embedded in a return value (e.g. inside an `expr` or nested command substitution). This is a hint-only diagnostic; no source rewrite is produced. The hint indicates the recursion could be made tail-recursive by introducing an accumulator parameter. Doubly-recursive patterns (two or more self-calls in the same expression) are excluded.
 
-5. **Priority** — `opt_priority` (`rust/tcl-compiler/src/optimiser/mod.rs`) returns 6 for O122 and 5 for O121 and O123. `select_non_overlapping` prefers O122 over O121 when both cover the same range.
+5. **Priority** — `opt_priority` (`rust/tcl-optimiser/src/lib.rs`) returns 6 for O122 and 5 for O121 and O123. `select_non_overlapping` prefers O122 over O121 when both cover the same range.
 
 6. **`hint_only` contract** — O123 sets `hint_only: true` on its `Optimisation`, which causes `apply_optimisations` to skip it during source rewriting while still emitting it as a diagnostic.
 
@@ -140,10 +140,10 @@ Both rewrites take the arguments from the source text of the call, not from the 
 
 ## File-path anchors
 
-- `rust/tcl-compiler/src/optimiser/tail_call.rs` — pass implementation
-- `rust/tcl-compiler/src/optimiser/mod.rs` — `opt_priority`, the `Optimisation` struct's `hint_only` field
-- `rust/tcl-compiler/src/optimiser/manager.rs` — pass invocation, `hint_only` skip in `apply_optimisations`
-- `rust/tcl-compiler/src/optimiser/helpers/select.rs` — hint-only separation in `select_non_overlapping`
+- `rust/tcl-optimiser/src/tail_call.rs` — pass implementation
+- `rust/tcl-optimiser/src/lib.rs` — `opt_priority`, the `Optimisation` struct's `hint_only` field
+- `rust/tcl-optimiser/src/manager.rs` — pass invocation, `hint_only` skip in `apply_optimisations`
+- `rust/tcl-optimiser/src/helpers/select.rs` — hint-only separation in `select_non_overlapping`
 
 ## Failure modes
 
@@ -153,7 +153,7 @@ Both rewrites take the arguments from the source text of the call, not from the 
 
 ## Tests
 
-- `rust/tcl-compiler/src/optimiser/tail_call.rs` unit tests
+- `rust/tcl-optimiser/src/tail_call.rs` unit tests
 
 ## See also
 

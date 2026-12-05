@@ -137,12 +137,8 @@ fn large_literals(sizes: &[usize]) {
             drop(unit);
         });
         let ((), optimiser) = timed(|| {
-            let (text, _) = tcl_compiler::optimiser::optimise_source_multipass(
-                &source,
-                registry.facts(),
-                profile,
-                8,
-            );
+            let (text, _) =
+                tcl_optimiser::optimise_source_multipass(&source, registry.facts(), profile, 8);
             drop(text);
         });
         let trusts = |_: &str| true;

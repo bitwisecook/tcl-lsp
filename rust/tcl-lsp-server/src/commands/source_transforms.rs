@@ -134,7 +134,7 @@ impl Backend {
         &self,
         args: &[serde_json::Value],
     ) -> jsonrpc::Result<Option<serde_json::Value>> {
-        use tcl_compiler::optimiser::profiles::OptimisationProfile;
+        use tcl_optimiser::profiles::OptimisationProfile;
 
         let Some(request) = document_transform::TransformRequest::parse(args.first()) else {
             return Ok(None);

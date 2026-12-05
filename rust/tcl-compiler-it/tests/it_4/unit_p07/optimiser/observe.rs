@@ -20,8 +20,8 @@
 //! helpers: one pass, run over a unit the way the production entries run it.
 
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::optimiser::{Optimisation, PassId, run_passes};
 use tcl_core_types::DiagCode;
+use tcl_optimiser::{Optimisation, PassId, run_passes};
 
 /// The optimisations `pass` proposes for `source` under `dialect`.
 pub(crate) fn pass(source: &str, dialect: &str, pass: PassId) -> Vec<Optimisation> {

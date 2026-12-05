@@ -24,10 +24,10 @@
 
 use super::{D, fires};
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::optimiser::manager::optimise_with_dialect;
 use tcl_core_types::DiagCode;
 use tcl_diagnostics::analyser::Analyser;
 use tcl_diagnostics::compiler_checks::run_all_checks;
+use tcl_optimiser::manager::optimise_with_dialect;
 use tcl_registry::model::ingress::static_context_for;
 
 /// Full diagnostic codes for `src`, INCLUDING the optimiser's suggestions.

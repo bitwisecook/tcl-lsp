@@ -70,7 +70,7 @@ the same helper, extract it into an appropriate shared module.
   definitions).
 - Compiler-internal helpers shared across passes live in
   `rust/tcl-binding/src/ir_helpers.rs` and
-  `rust/tcl-compiler/src/optimiser/helpers/`.
+  `rust/tcl-optimiser/src/helpers/`.
 - Before adding a private helper, grep the tree for its body.
   If it already exists elsewhere, extract it into a shared location rather than
   copying it.

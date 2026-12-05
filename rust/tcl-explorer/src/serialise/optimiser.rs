@@ -25,8 +25,8 @@ use serde_json::{Value, json};
 use tcl_compiler::gvn::{
     find_loop_invariants_for_cu, find_partial_redundancies_for_cu, find_redundancies_for_cu,
 };
-use tcl_compiler::optimiser::{optimise_by_pass, optimise_unit};
 use tcl_lexer::LineIndex;
+use tcl_optimiser::{optimise_by_pass, optimise_unit};
 
 /// Serialise the `gvn` view: redundant-computation hints (GVN/CSE + PRE +
 /// LICM). — `{code, message, expression, range,

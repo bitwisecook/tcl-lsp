@@ -24,9 +24,9 @@ use super::document_analysis::walked_document_input;
 use super::{AnalyserConfig, SourceFile, TclDb};
 use std::sync::Arc;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::optimiser::Optimisation;
 use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_diagnostics::compiler_checks::Diagnostic as CompilerCheck;
+use tcl_optimiser::Optimisation;
 use tcl_registry::facts::FactView;
 
 /// [`abstain`] for the checks-and-optimisations pass: no findings, and no
@@ -93,7 +93,7 @@ fn compiler_diagnostics_from_unit(
     );
     CompilerDiagnostics {
         checks: report.diagnostics,
-        optimisations: tcl_compiler::optimiser::optimise_unit(cu, registry.facts(), dialect),
+        optimisations: tcl_optimiser::optimise_unit(cu, registry.facts(), dialect),
         taint_replays: report.taint_replays,
     }
 }

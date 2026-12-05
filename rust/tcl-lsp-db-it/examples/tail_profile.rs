@@ -156,7 +156,7 @@ fn main() {
         tcl_diagnostics::compiler_checks::run_all_checks(&cu, registry.facts(), Some(profile))
     });
     time("optimise_unit", 3, || {
-        tcl_compiler::optimiser::optimise_unit(&cu, registry.facts(), Some(profile))
+        tcl_optimiser::optimise_unit(&cu, registry.facts(), Some(profile))
     });
     println!("  (functions in unit: {})", cu.functions().count());
 

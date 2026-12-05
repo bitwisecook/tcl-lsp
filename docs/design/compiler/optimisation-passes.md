@@ -2,7 +2,7 @@
 
 The Rust optimiser consumes the retained `CompilationUnit` facts after CFG,
 SSA, SCCP, type, effect, and interprocedural analysis. Its implementation is
-under `rust/tcl-compiler/src/optimiser/`, with GVN in `src/gvn.rs`.
+under `rust/tcl-optimiser/src/`, with GVN in `src/gvn.rs`.
 
 ## Pass ownership
 

@@ -318,6 +318,7 @@ tcl-compile	generic
 tcl-compiler	generic
 tcl-native-plan	generic
 tcl-diagnostics	generic
+tcl-optimiser	generic
 tcl-cshim	generic
 tcl-diagram	generic
 tcl-engine-api	generic

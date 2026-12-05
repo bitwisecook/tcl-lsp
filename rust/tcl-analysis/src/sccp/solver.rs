@@ -710,7 +710,7 @@ pub(super) struct RungResults {
 /// `tcl_compiler::gvn::is_pure_command_with_traces`'s handling of
 /// `has_dynamic_trace`.
 ///
-/// `pub(crate)`: also consulted by `tcl_compiler::optimiser::propagation`'s
+/// `pub(crate)`: also consulted by `tcl_optimiser::propagation`'s
 /// def-use-chain-based load-forwarding (O102), which does not otherwise run
 /// through this module's lattice and so needs the same predicate applied
 /// directly.

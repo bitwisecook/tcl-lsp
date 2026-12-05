@@ -124,7 +124,7 @@ impl DiagSection {
 /// An optimisation-pass category. A profile enables a set of categories; the
 /// generated `readability`/`standard`/`full` columns and the runtime
 /// `profile_to_disabled` gate both key off this (see
-/// `tcl_compiler::optimiser::profiles`).
+/// `tcl_optimiser::profiles`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum OptCategory {
     /// Idiomatic rewrites, no code removal/restructuring.

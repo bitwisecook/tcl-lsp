@@ -541,7 +541,7 @@ fn compiler_check_memo_matches_uncached_for_hidden_writes() {
     use tcl_diagnostics::compiler_checks::DiagCode;
     crate::common::install_surfaces();
     let dialect = "tcl8.6";
-    let folds = |opts: &[tcl_compiler::optimiser::Optimisation]| {
+    let folds = |opts: &[tcl_optimiser::Optimisation]| {
         opts.iter().any(|o| {
             o.code == DiagCode::O112
                 || (matches!(o.code, DiagCode::O100 | DiagCode::O102) && o.replacement == "1")

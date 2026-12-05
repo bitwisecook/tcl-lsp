@@ -25,7 +25,7 @@ use super::function_lattices::{FnLatticeKey, function_lattice};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::optimiser::Optimisation;
+use tcl_optimiser::Optimisation;
 use tcl_registry::CommandRegistry;
 
 /// Hashable normalisation of a callee's `ConstantReturn` (`f64` isn't `Hash`/`Eq`)
@@ -169,11 +169,15 @@ pub struct OptDepsKey<'db> {
 pub fn function_optimisations<'db>(
     db: &'db dyn TclDb,
     deps: OptDepsKey<'db>,
-) -> Arc<tcl_compiler::optimiser::OriginalBodyOptimiserReport> {
+) -> Arc<tcl_optimiser::OriginalBodyOptimiserReport> {
     let capsule = deps.capsule(db);
     let registry = capsule.registry_snapshot().shared_registry();
     let dialect = deps.effective_dialect(db).map(|profile| profile.profile());
-    Arc::new(capsule.original_body_optimiser_report(registry.facts(), dialect))
+    Arc::new(tcl_optimiser::original_body_optimiser_report(
+        &capsule,
+        registry.facts(),
+        dialect,
+    ))
 }
 
 /// Whether `module` carries any whole-module trace fact (execution *or*
@@ -248,7 +252,7 @@ pub(super) fn solve_optimisations<'db>(
         || !every_proc_keyed
         || reads_module
     {
-        return tcl_compiler::optimiser::optimise_unit(cu, registry.facts(), dialect_opt);
+        return tcl_optimiser::optimise_unit(cu, registry.facts(), dialect_opt);
     }
 
     let retained = Arc::new(cu.clone());
@@ -264,7 +268,7 @@ pub(super) fn solve_optimisations<'db>(
         })
         .collect();
     let Some(capsules) = capsules else {
-        return tcl_compiler::optimiser::optimise_unit(cu, registry.facts(), dialect_opt);
+        return tcl_optimiser::optimise_unit(cu, registry.facts(), dialect_opt);
     };
     // Readonly source certificates retain the actual mutation/trace facts in
     // their dependency value. Reusing that same conservative analysis does not
@@ -276,13 +280,13 @@ pub(super) fn solve_optimisations<'db>(
         && (capsules.is_empty()
             || !capsules.values().all(tcl_compiler::body_analysis_capsule::BodyAnalysisCapsule::has_closed_readonly_source_correspondence))
     {
-        return tcl_compiler::optimiser::optimise_unit(cu, registry.facts(), dialect_opt);
+        return tcl_optimiser::optimise_unit(cu, registry.facts(), dialect_opt);
     }
     let body_capsules: Vec<_> = source_bodies
         .iter()
         .map(|id| capsules[id].clone())
         .collect();
-    let mut assembly = tcl_compiler::optimiser::OriginalOptimiserAssembly::for_body_partition(
+    let mut assembly = tcl_optimiser::OriginalOptimiserAssembly::for_body_partition(
         cu,
         registry.facts(),
         dialect_opt,
@@ -311,7 +315,7 @@ pub(super) fn solve_optimisations<'db>(
     // The same single raw worker and unchanged whole-module tail are reused.
     let top_unit = top_level_only_unit(&assembly);
     let top_report =
-        tcl_compiler::optimiser::optimise_unit_raw_report(&top_unit, registry.facts(), dialect_opt);
+        tcl_optimiser::optimise_unit_raw_report(&top_unit, registry.facts(), dialect_opt);
     assembly.append_top_level(&top_report);
     assembly.finish_report()
 }
@@ -319,8 +323,6 @@ pub(super) fn solve_optimisations<'db>(
 /// The source producer derives the existing top-level-only analysis view.
 /// Its actual root owns the complete body roster, full prepared analyses and
 /// effective dialect; a public clone-and-clear cannot supply that receipt.
-fn top_level_only_unit(
-    assembly: &tcl_compiler::optimiser::OriginalOptimiserAssembly,
-) -> CompilationUnit {
+fn top_level_only_unit(assembly: &tcl_optimiser::OriginalOptimiserAssembly) -> CompilationUnit {
     assembly.top_level_unit()
 }

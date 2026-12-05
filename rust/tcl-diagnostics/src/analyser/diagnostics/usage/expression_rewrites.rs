@@ -20,7 +20,7 @@
 
 use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
-use tcl_compiler::optimiser::helpers::expr_simplify::eq_ne_compares_as_strings;
+use tcl_analysis::literal_numbers::eq_ne_compares_as_strings;
 use tcl_core_types::DiagCode;
 use tcl_expr::ast::{BinOp, ExprNode};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;

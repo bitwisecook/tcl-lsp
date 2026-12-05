@@ -16,7 +16,7 @@ fold, though it frequently feeds one), and O112 (constant condition).
 
 Source: `rust/tcl-analysis/src/sccp.rs`, `rust/tcl-analysis/src/type_infer.rs`,
 and `rust/tcl-compiler/src/types.rs` (`TypeLattice`). Optimiser consumers
-live under `rust/tcl-compiler/src/optimiser/`.
+live under `rust/tcl-optimiser/src/`.
 
 ### Constant folding via SCCP
 

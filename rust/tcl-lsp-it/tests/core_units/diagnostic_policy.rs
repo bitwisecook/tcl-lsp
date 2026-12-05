@@ -19,7 +19,6 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 
 use serde_json::json;
-use tcl_compiler::optimiser::{Optimisation, profiles::OptimisationProfile};
 use tcl_core_types::{DiagCode, Severity};
 use tcl_diagnostics::analyser::{self, FILE_SUPPRESS_KEY};
 use tcl_dialect::DialectProfile;
@@ -36,6 +35,7 @@ use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{
 };
 use tcl_lexer::{LineIndex, Span};
 use tcl_model::diagnostic::Producer;
+use tcl_optimiser::{Optimisation, profiles::OptimisationProfile};
 
 #[test]
 fn default_off_codes_match_the_catalogue() {

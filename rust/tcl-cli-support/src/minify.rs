@@ -156,7 +156,7 @@ impl MinifyHost for CliMinifyHost {
         registry: FactView<'_>,
         profile: &'static tcl_dialect::DialectProfile,
     ) -> Vec<SourceEdit> {
-        tcl_compiler::optimiser::optimise_with_dialect(source, registry, Some(profile))
+        tcl_optimiser::optimise_with_dialect(source, registry, Some(profile))
             .into_iter()
             .filter(|optimisation| !optimisation.hint_only)
             .map(|optimisation| SourceEdit {

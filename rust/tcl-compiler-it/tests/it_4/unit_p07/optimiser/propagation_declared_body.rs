@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser/propagation/declared_body.rs` (item 264a): these tests read the
+//! Moved from `tcl-optimiser/src/propagation/declared_body.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p07-parent-use
@@ -32,11 +32,8 @@ fn raw_pipeline_folds_only_the_owned_closed_original_substitution() {
     crate::install_surfaces();
     let current = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let source = "proc p {} {set known [string length abcde]; return $known}\n";
-    let optimisations = tcl_compiler::optimiser::manager::optimise_raw(
-        source,
-        current.commands().facts(),
-        Some("tcl8.6"),
-    );
+    let optimisations =
+        tcl_optimiser::manager::optimise_raw(source, current.commands().facts(), Some("tcl8.6"));
     let folds = optimisations
         .iter()
         .filter(|optimisation| {
@@ -53,7 +50,7 @@ fn raw_pipeline_folds_only_the_owned_closed_original_substitution() {
         "proc p {} {set known [missing-command abcde]}\n",
         "proc p {value} {set known [string length $value]}\n",
     ] {
-        let optimisations = tcl_compiler::optimiser::manager::optimise_raw(
+        let optimisations = tcl_optimiser::manager::optimise_raw(
             source,
             current.commands().facts(),
             Some("tcl8.6"),

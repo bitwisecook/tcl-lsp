@@ -21,7 +21,6 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::optimiser::{Optimisation, optimise_unit};
 use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_core_types::DiagCode;
 use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
@@ -30,6 +29,7 @@ use tcl_dialect::DialectProfile;
 use tcl_ide_diagnostics::diagnostic_policy::Finding;
 use tcl_ide_diagnostics::diagnostic_report::brace_expr_hints;
 use tcl_lexer::LexerConfig;
+use tcl_optimiser::{Optimisation, optimise_unit};
 use tcl_registry::facts::FactView;
 
 /// One document as a surface without the salsa database analyses it.

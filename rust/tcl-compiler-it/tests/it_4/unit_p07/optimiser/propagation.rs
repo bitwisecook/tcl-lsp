@@ -23,12 +23,12 @@ use tcl_core_types::DiagCode; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::optimiser::Optimisation; // p07-parent-use
-use tcl_compiler::optimiser::PassContext; // p07-parent-use
+use tcl_optimiser::Optimisation; // p07-parent-use
+use tcl_optimiser::PassContext; // p07-parent-use
 // p07-parent-use
 use tcl_compiler::interprocedural::InterproceduralAnalysis;
 use tcl_compiler::interprocedural::test_body_identity::fixture_proc;
-use tcl_compiler::optimiser::propagation::*;
+use tcl_optimiser::propagation::*;
 use tcl_registry::CommandRegistry;
 
 mod command_substitution_folds;
@@ -97,7 +97,7 @@ fn run_pass(source: &str) -> Vec<Optimisation> {
 }
 
 fn fold(src: &str) -> Vec<String> {
-    tcl_compiler::optimiser::optimise_raw(src, registry().facts(), None)
+    tcl_optimiser::optimise_raw(src, registry().facts(), None)
         .into_iter()
         .filter(|o| o.code == DiagCode::O129)
         .map(|o| o.replacement)
@@ -111,11 +111,7 @@ fn run_passes_dispatches_propagation() {
     let cu = CompilationUnit::build_for("set x 9\nputs $x", reg.facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
     ctx.registry = Some(reg.facts());
-    tcl_compiler::optimiser::run_passes(
-        &mut ctx,
-        &cu,
-        &[tcl_compiler::optimiser::PassId::Propagation],
-    );
+    tcl_optimiser::run_passes(&mut ctx, &cu, &[tcl_optimiser::PassId::Propagation]);
     assert!(
         ctx.optimisations.iter().any(|o| o.code == DiagCode::O100),
         "expected O100 via run_passes, got {:?}",
