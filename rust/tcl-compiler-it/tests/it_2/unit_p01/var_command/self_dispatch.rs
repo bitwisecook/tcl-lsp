@@ -467,7 +467,12 @@ fn w308_tp_root_class_spellings_639() {
     crate::install_surfaces();
     // tclsh 8.6.18, 9.0.4 and 9.1.0: every spelling names `::oo::object`,
     // and `[B new] zz` raises `unknown method "zz": must be destroy`.
-    for base in ["::oo::object", "oo::object", "::::oo::object", "oo::::object"] {
+    for base in [
+        "::oo::object",
+        "oo::object",
+        "::::oo::object",
+        "oo::::object",
+    ] {
         let src = format!("oo::class create B {{ superclass {base} }}\n[B new] zz\n");
         assert_eq!(oo_dispatch_codes(&src), vec!["W308"], "for:\n{src}");
     }
