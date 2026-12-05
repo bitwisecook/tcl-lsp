@@ -118,3 +118,7 @@ At `b7d5b917d`, strict workspace Clippy passed in 8m 41s. The checked-out
 `xtask` batch list also passed all 50 gates using the executable built from
 the unchanged Rust sources at the published checkpoint. The four-dialect
 bytecode comparison reproduced the single archived Tcl 8.4 difference.
+
+The CLI rebuilt with the database move matches all 156 disassemblies captured
+from `18139a32f`. The item 283 archive still matches 155 of 156 outputs.
+The sole difference is the Tcl 8.4 `readfile.tcl` case described above.
