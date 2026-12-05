@@ -1408,8 +1408,9 @@ Compiler internals: the algorithm that types a call whose result *kind* moves wi
 | `Regsub` | regsub with or without varName |
 | `Scan` | scan inline or variable-writing |
 | `Pid` | pid with or without fileId |
-| `Lsort` | lsort with or without -indices |
+| `Lsort` | lsort -indices, -integer / -real, or a plain sort |
 | `Lseq` | lseq with integer or other numeric operands |
+| `Lmap` | lmap collecting its body's results |
 
 ### Script timing
 

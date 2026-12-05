@@ -3099,10 +3099,39 @@ impl CommandSpec {
     /// result); `None` means nothing is known about them for this call.
     #[must_use]
     pub fn return_element_type_for_call(&self, args: &[&str]) -> Option<TclType> {
+        match self.return_elements_for_call(args)? {
+            crate::return_type::CallElements::Typed(t) => Some(t),
+            crate::return_type::CallElements::SameAsArg(_)
+            | crate::return_type::CallElements::ScriptResults(_) => None,
+        }
+    }
+
+    /// Where the elements of `[<this command> args…]` come from when the
+    /// result is a non-empty list: a fixed type, the elements of a list
+    /// argument (`lrange`, a plain `lsort`), or the results of a script
+    /// argument (`lmap`). The hook answers first; a [`ReturnElements::SubListOf`]
+    /// fact answers for a command without one.
+    ///
+    /// `None` means nothing is known about the elements for this call.
+    #[must_use]
+    pub fn return_elements_for_call(
+        &self,
+        args: &[&str],
+    ) -> Option<crate::return_type::CallElements> {
         if !self.subcommands.is_empty() {
             return None;
         }
-        crate::return_type::resolve_elements(self.return_type_hook?, self, args)
+        if let Some(hook) = self.return_type_hook {
+            return crate::return_type::resolve_elements(hook, self, args);
+        }
+        match self.return_elements? {
+            ReturnElements::SubListOf { container_arg } => Some(
+                crate::return_type::CallElements::SameAsArg(usize::from(container_arg)),
+            ),
+            ReturnElements::ListOfArgs { .. }
+            | ReturnElements::DictOfPairs { .. }
+            | ReturnElements::ElementOf { .. } => None,
+        }
     }
 
     /// The canonical names of the switches in front of this call's first

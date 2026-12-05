@@ -2792,6 +2792,7 @@ const RETURN_TYPE_HOOKS: &[ReturnTypeHookId] = &[
     ReturnTypeHookId::Pid,
     ReturnTypeHookId::Lsort,
     ReturnTypeHookId::Lseq,
+    ReturnTypeHookId::Lmap,
 ];
 
 const ANALYSER_HOOKS: &[AnalyserHookId] = &[

@@ -531,6 +531,23 @@ struct WordTypingCtx<'a, S: std::hash::BuildHasher> {
     /// dialect-selected registry in [`propagate_types`] and threaded to every
     /// literal classifier — see [`numbers_of`].
     numbers: NumberSyntax,
+    /// What the run reads of the module beyond this function.
+    module: ModuleTyping<'a>,
+}
+
+/// What a type run reads of the module beyond its own function: the
+/// module's procedures, for the element type a call to one of them returns
+/// (#2612), and whether the run asked for them.
+#[derive(Clone, Copy)]
+pub(crate) struct ModuleTyping<'a> {
+    /// The module's procedures, where the caller holds them.
+    procedures: Option<&'a crate::interprocedural::ModuleProcedures<'a>>,
+    /// The qualified name of the function being typed.
+    function: &'a str,
+    /// Set when a word asked for a procedure of the module: a run without
+    /// them then answers less than one with them
+    /// ([`crate::sccp::SccpResult::reads_module`]).
+    asked: &'a std::cell::Cell<bool>,
 }
 
 impl<S: std::hash::BuildHasher> WordTypingCtx<'_, S> {
@@ -1461,14 +1478,33 @@ fn container_word_shape<S: std::hash::BuildHasher>(
     ctx: &WordTypingCtx<'_, S>,
     word: &str,
 ) -> Option<TypeShape> {
+    container_word_shape_within(ctx, word, ELEMENT_SOURCE_DEPTH)
+}
+
+/// How many element-preserving hops (`lrange` of `lreverse` of a variable
+/// joined at a phi …) [`container_word_shape`] follows before it abstains.
+const ELEMENT_SOURCE_DEPTH: u8 = 8;
+
+/// [`container_word_shape`] with `budget` element-source hops left.
+fn container_word_shape_within<S: std::hash::BuildHasher>(
+    ctx: &WordTypingCtx<'_, S>,
+    word: &str,
+    budget: u8,
+) -> Option<TypeShape> {
     let word = word.trim();
     if is_pure_var_ref(word) {
         let name = normalise_var_name(word);
         let shape = lookup_var_type(name, ctx.uses, ctx.types, ctx.ssa)
             .and_then(|t| t.single_shape().cloned());
         return match shape {
-            None | Some(TypeShape::List(Elements::Unknown)) => assigned_substitution(ctx, name)
-                .and_then(|value| substitution_element_list_shape(ctx, value))
+            None | Some(TypeShape::List(Elements::Unknown)) => ctx
+                .ssa
+                .var_symbol(name)
+                .and_then(|sym| Some((sym, *ctx.uses.get(&sym)?)))
+                .and_then(|(sym, version)| {
+                    version_element_shape(ctx, sym, version, budget, &mut HashSet::new())
+                })
+                .map(uniform_list)
                 .or(shape),
             known => known,
         };
@@ -1476,7 +1512,8 @@ fn container_word_shape<S: std::hash::BuildHasher>(
     if word.starts_with('[') && word.ends_with(']') {
         return match value_word_type(ctx, word).single_shape() {
             None | Some(TypeShape::List(Elements::Unknown)) => {
-                substitution_element_list_shape(ctx, word)
+                substitution_element_shape(ctx, word, budget)
+                    .map(uniform_list)
                     .or_else(|| value_word_type(ctx, word).single_shape().cloned())
             }
             Some(shape) => Some(shape.clone()),
@@ -1485,48 +1522,183 @@ fn container_word_shape<S: std::hash::BuildHasher>(
     None
 }
 
-/// The `[cmd …]` value word the reaching definition of `name` assigned —
-/// `set idx [lsearch -all …]` before `foreach i $idx` — so the container's
-/// per-call element type survives the variable hop (#2583).
-fn assigned_substitution<'a, S: std::hash::BuildHasher>(
-    ctx: &WordTypingCtx<'a, S>,
-    name: &str,
-) -> Option<&'a str> {
-    let sym = ctx.ssa.var_symbol(name)?;
-    let version = *ctx.uses.get(&sym)?;
-    ctx.ssa.blocks.values().find_map(|block| {
-        block.statements.iter().find_map(|st| match &st.statement {
-            Statement::AssignValue { value, .. }
-                if st.defs.get(&sym) == Some(&version)
-                    && value.starts_with('[')
-                    && value.ends_with(']') =>
-            {
-                Some(value.as_str())
-            }
-            _ => None,
-        })
-    })
+/// A list every element of which has `element`'s shape.
+fn uniform_list(element: TypeShape) -> TypeShape {
+    TypeShape::List(Elements::Uniform(Box::new(element)))
 }
 
-/// A list of the command's per-call element type, for a `[cmd …]` container
+/// The shape every element of the list `name` holds at `version` — the
+/// version's tracked list type, the `[cmd …]` its reaching definition
+/// assigned (`set idx [lsearch -all …]` before `foreach i $idx`, #2583), or
+/// the join over a phi's incoming versions (`set idx` in both arms of an
+/// `if`, #2612). Any version it cannot type, a loop back to a version under
+/// way, or an exhausted `budget` abstains.
+fn version_element_shape<S: std::hash::BuildHasher>(
+    ctx: &WordTypingCtx<'_, S>,
+    sym: Symbol,
+    version: u32,
+    budget: u8,
+    under_way: &mut HashSet<u32>,
+) -> Option<TypeShape> {
+    if version == 0 || budget == 0 || !under_way.insert(version) {
+        return None;
+    }
+    if let Some(TypeShape::List(elements)) = ctx
+        .types
+        .get(&(sym, version))
+        .and_then(|t| t.single_shape())
+        && let Some(element) = elements.uniform_shape()
+    {
+        return Some(element);
+    }
+    for block in ctx.ssa.blocks.values() {
+        if let Some(phi) = block
+            .phis
+            .iter()
+            .find(|phi| phi.name == sym && phi.version == version)
+        {
+            let mut joined: Option<TypeShape> = None;
+            for &incoming in phi.incoming.values() {
+                let shape = version_element_shape(ctx, sym, incoming, budget - 1, under_way)?;
+                joined = Some(match joined {
+                    None => shape,
+                    Some(prev) => shape_join(&prev, &shape)?,
+                });
+            }
+            return joined;
+        }
+        for st in &block.statements {
+            if st.defs.get(&sym) != Some(&version) {
+                continue;
+            }
+            return match &st.statement {
+                Statement::AssignValue { value, .. }
+                    if value.starts_with('[') && value.ends_with(']') =>
+                {
+                    substitution_element_shape(ctx, value, budget - 1)
+                }
+                _ => None,
+            };
+        }
+    }
+    None
+}
+
+/// The shape every element of the list `[cmd …]` holds, for a container
 /// whose result is not a guaranteed list (`lsearch -all`): an empty result
 /// iterates nothing, so only the elements' own type reaches the loop.
-fn substitution_element_list_shape<S: std::hash::BuildHasher>(
+///
+/// The registry says where the elements come from
+/// ([`tcl_registry::CommandSpec::return_elements_for_call`]): a fixed type, the
+/// elements of a list argument (`lrange`, `lreverse`, a plain `lsort`, which
+/// share the source's element objects and so keep their intrep), or the
+/// result of a script argument (`lmap`'s body).
+fn substitution_element_shape<S: std::hash::BuildHasher>(
     ctx: &WordTypingCtx<'_, S>,
     word: &str,
+    budget: u8,
 ) -> Option<TypeShape> {
+    use tcl_registry::return_type::CallElements;
     let (cmd, args) = parse_command_substitution_with_config(
         word,
         tcl_lexer::LexerConfig::for_profile(ctx.registry.profile()),
     )?;
     let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
-    let element = ctx
-        .registry
-        .get(&cmd)?
-        .return_element_type_for_call(&arg_refs)?;
-    Some(TypeShape::List(Elements::Uniform(Box::new(
-        TypeShape::from_coarse(element),
-    ))))
+    let Some(spec) = ctx.registry.get(&cmd) else {
+        return procedure_element_shape(ctx, &cmd);
+    };
+    match spec.return_elements_for_call(&arg_refs)? {
+        CallElements::Typed(element) => Some(TypeShape::from_coarse(element)),
+        CallElements::SameAsArg(index) => {
+            let source = arg_refs.get(index)?;
+            match container_word_shape_within(ctx, source, budget.checked_sub(1)?)? {
+                TypeShape::List(elements) => elements.uniform_shape(),
+                _ => None,
+            }
+        }
+        CallElements::ScriptResults(index) => script_result_shape(ctx, arg_refs.get(index)?),
+    }
+}
+
+/// The shape every element of the list a call to the module's procedure
+/// `head` returns holds ([`return_element_summary`]), where its binding
+/// stands. Asking marks the run as reading the module, held or not.
+fn procedure_element_shape<S: std::hash::BuildHasher>(
+    ctx: &WordTypingCtx<'_, S>,
+    head: &str,
+) -> Option<TypeShape> {
+    ctx.module.asked.set(true);
+    ctx.module
+        .procedures?
+        .return_elements(head, ctx.module.function)
+        .map(TypeShape::from_coarse)
+}
+
+/// The type every element of the list a procedure returns holds, when every
+/// value it can return is a call whose elements the registry types
+/// (`return [lsearch -all $m x]`, #2612). A bare `return` hands back the empty
+/// string, which iterates nothing. A body that can fall off its end (its
+/// last command's result) or returns anything else answers `None`.
+pub(crate) fn return_element_summary(
+    cfg: &CfgFunction,
+    registry: &CommandRegistry,
+) -> Option<TclType> {
+    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
+    let mut summary: Option<TclType> = None;
+    for id in cfg.reachable_blocks() {
+        let block = cfg.blocks.get(&id)?;
+        // A bare `return` hands back the empty string, which iterates
+        // nothing; a block that branches on is no exit.
+        let value = match &block.terminator {
+            Some(Terminator::Return {
+                value: Some(value), ..
+            }) => value,
+            Some(_) => continue,
+            None => return None,
+        };
+        let (cmd, args) = parse_command_substitution_with_config(value, config)?;
+        let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
+        let element = registry
+            .get(&cmd)?
+            .return_element_type_for_call(&arg_refs)?;
+        summary = Some(match summary {
+            None => element,
+            Some(prev) => shape_join(
+                &TypeShape::from_coarse(prev),
+                &TypeShape::from_coarse(element),
+            )?
+            .coarse(),
+        });
+    }
+    summary
+}
+
+/// The shape a script word's result always has, for a body that is one
+/// single-argument `expr` (`lmap j $l {expr {$j + 1}}`): the expression's
+/// operator decides its type whatever its operands hold. Any other body
+/// abstains.
+fn script_result_shape<S: std::hash::BuildHasher>(
+    ctx: &WordTypingCtx<'_, S>,
+    script: &str,
+) -> Option<TypeShape> {
+    let script = script.trim();
+    let body = script
+        .strip_prefix('{')
+        .and_then(|inner| inner.strip_suffix('}'))
+        .unwrap_or(script);
+    let (_, _, expression, _) = crate::lowering_hooks::extract_single_expr_arg_with_config(
+        body,
+        &crate::alias::CommandAliasMap::default(),
+        ctx.namespace,
+        ctx.registry,
+        ctx.context,
+        tcl_lexer::LexerConfig::for_profile(ctx.registry.profile()),
+    )?;
+    let node = crate::parse_expr_for_profile(&expression, ctx.registry.profile());
+    infer_expr_type(&node, &HashMap::new(), 0, ctx.numbers)
+        .single_shape()
+        .filter(|shape| shape.is_numeric_family())
+        .cloned()
 }
 
 /// The lattice for one `foreach` element variable — var `j` of an
@@ -1655,6 +1827,30 @@ pub fn propagate_types<S: std::hash::BuildHasher>(
     extra_global_escaping: &HashSet<String, S>,
     trace_facts: crate::compilation_unit::ModuleTraceFacts<'_>,
 ) -> HashMap<ValueKey, TypeLattice> {
+    propagate_types_in_module(
+        (cfg, ssa, sccp),
+        registry,
+        known_classes,
+        extra_global_escaping,
+        trace_facts,
+        None,
+    )
+    .0
+}
+
+/// [`propagate_types`] reading the module's `procedures` where the caller
+/// holds them — the element type a call to one of them returns (#2612).
+/// The flag says whether the run asked for them, held or not: a run that
+/// asked without them answers less than one with them.
+pub(crate) fn propagate_types_in_module<S: std::hash::BuildHasher>(
+    (cfg, ssa, sccp): (&CfgFunction, &SsaFunction, &SccpResult),
+    registry: &CommandRegistry,
+    known_classes: &HashSet<String, S>,
+    extra_global_escaping: &HashSet<String, S>,
+    trace_facts: crate::compilation_unit::ModuleTraceFacts<'_>,
+    procedures: Option<&crate::interprocedural::ModuleProcedures<'_>>,
+) -> (HashMap<ValueKey, TypeLattice>, bool) {
+    let asked = std::cell::Cell::new(false);
     let preds = cfg.predecessors();
     let order = crate::sccp::cfg_order(cfg);
     let mut escaping =
@@ -1687,6 +1883,11 @@ pub fn propagate_types<S: std::hash::BuildHasher>(
         has_dynamic_variable_trace: trace_facts.has_dynamic_variable_trace
             || trace_facts.deferred_writes.any,
         numbers: numbers_of(registry),
+        module: ModuleTyping {
+            procedures,
+            function: &cfg.name,
+            asked: &asked,
+        },
     };
 
     let mut types = registry_clobber_types(cfg, ssa, sccp, registry, known_classes);
@@ -1769,7 +1970,7 @@ pub fn propagate_types<S: std::hash::BuildHasher>(
         }
     }
 
-    types
+    (types, asked.get())
 }
 
 /// Type one block's statements under the type refinements in force there
@@ -1901,6 +2102,8 @@ struct StatementTypingCtx<'a, S: std::hash::BuildHasher> {
     has_dynamic_variable_trace: bool,
     /// The target release's numeric-literal grammar — see [`numbers_of`].
     numbers: NumberSyntax,
+    /// See [`WordTypingCtx::module`].
+    module: ModuleTyping<'a>,
 }
 
 /// Evaluate each statement's defs for one block, forcing every def of a name
@@ -1949,6 +2152,7 @@ fn type_infer_process_statements<S: std::hash::BuildHasher>(
                     namespace: ctx.namespace,
                     ssa: ctx.ssa,
                     numbers: ctx.numbers,
+                    module: ctx.module,
                 };
                 evaluate_type_def(stmt, &word_ctx)
             }
@@ -2192,6 +2396,7 @@ mod tests {
         let types = HashMap::new();
         let values = HashMap::new();
         let known_classes: HashSet<String> = HashSet::new();
+        let asked = std::cell::Cell::new(false);
         let ctx = WordTypingCtx {
             uses: &uses,
             context: None,
@@ -2202,6 +2407,11 @@ mod tests {
             namespace: "::",
             ssa,
             numbers: numbers_of(registry),
+            module: ModuleTyping {
+                procedures: None,
+                function: "::top",
+                asked: &asked,
+            },
         };
         match evaluate_type_def(stmt, &ctx) {
             DefTyping::Uniform(t) => t,

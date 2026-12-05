@@ -48,7 +48,6 @@ use crate::sccp::SccpResult;
 use crate::semantic_analysis::SemanticAnalysisBundle;
 use crate::ssa::{SsaFunction, ValueKey};
 use crate::taint::{TaintGraph, TaintLattice, instance_classes_for_function, propagate_taints};
-use crate::type_infer::propagate_types;
 use crate::types::TypeLattice;
 use crate::unit_scope::{
     build_extra_call_site_scan_contexts, collect_call_site_constants,
@@ -967,15 +966,18 @@ impl FunctionUnit {
             }),
             module: crate::sccp::ModuleRun::reading(procedures),
         });
-        let types = propagate_types(
-            &cfg,
-            &ssa,
-            &sccp,
+        let (types, types_read_module) = crate::type_infer::propagate_types_in_module(
+            (&cfg, &ssa, &sccp),
             registry,
             known_classes,
             extra_global_escaping,
             trace_facts,
+            procedures,
         );
+        // A type run that asked for the module's procedures rests on more
+        // than this procedure's body, exactly as an SCCP run that did.
+        let mut sccp = sccp;
+        sccp.reads_module |= types_read_module;
         let return_type = crate::type_infer::infer_function_return_type(
             &cfg,
             &sccp,

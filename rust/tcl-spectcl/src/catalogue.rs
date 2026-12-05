@@ -371,8 +371,9 @@ pub const RETURN_TYPE_HOOKS: &[Variant] = &[
     v("Regsub", "regsub with or without varName"),
     v("Scan", "scan inline or variable-writing"),
     v("Pid", "pid with or without fileId"),
-    v("Lsort", "lsort with or without -indices"),
+    v("Lsort", "lsort -indices, -integer / -real, or a plain sort"),
     v("Lseq", "lseq with integer or other numeric operands"),
+    v("Lmap", "lmap collecting its body's results"),
 ];
 
 /// [`AnalyserHookId`] — the per-command analyser handler family.
