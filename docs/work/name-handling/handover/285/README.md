@@ -23,7 +23,8 @@ define the source ownership and acceptance checks.
 
 The concurrent item 258 landed at `9ea9ba123` while this change was in progress.
 The merge keeps the unit extraction and uses its `tcl-unit` API from the domain
-rules. The integration suite is still named `tcl-compiler-it`.
+rules. The integration suite is still named `tcl-compiler-it`. The later merge of
+`db44473a` supplies the unit-split lint and ownership follow-ups.
 
 ## Checks
 
@@ -33,7 +34,12 @@ and the other hosts register the set, including package and declaration
 discovery. Full gates and integration failset comparisons are pending.
 
 The starting CLI reproduced all 15 iRules outputs in the repository’s item
-283 archive byte for byte.
+283 archive byte for byte. The public analyser produced byte-identical
+spans, severities, codes, messages and fixes before and after the move on
+those inputs. The paired output SHA-256 is
+`68130196825a7c5f26bde701cc4b279da69ae8f2e0f18ad26e5e43b716dbb383`.
+The public registration test passed with the rule absent, present and
+registered for plain Tcl.
 [Archived comparisons](../crate-split-comparisons/README.md)
 
 Five pinned C Tcl builds
