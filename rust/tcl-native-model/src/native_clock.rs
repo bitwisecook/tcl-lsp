@@ -64,7 +64,9 @@ impl crate::InvocationDialect {
     #[must_use]
     pub fn clock_member_commands(self) -> &'static [&'static str] {
         if self.family() == Some(tcl_dialect::model::Family::Tcl)
-            && self.tcl_version.is_some_and(|version| version >= TclVersion::V8_5)
+            && self
+                .tcl_version
+                .is_some_and(|version| version >= TclVersion::V8_5)
         {
             &["clicks", "microseconds", "milliseconds", "seconds"]
         } else {

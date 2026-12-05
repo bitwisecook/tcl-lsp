@@ -34,6 +34,15 @@ fn proc_usage(vm: &mut Vm, proc: &ProcDef, invoked: &Value) -> Result<Vec<u8>, C
     if let Some(words) = proc.usage_name.as_deref() {
         return procedure_usage_message(vm, &parameters, proc.parameter_grammar, words);
     }
+    // Reached through an ensemble, C's `Tcl_WrongNumArgs` names the
+    // ensemble's words instead.
+    if !vm.native_invocation.usage_rewrites.is_empty() {
+        let words = tcl_cmd_core::ensemble::rewrite_argument_usage(
+            std::slice::from_ref(invoked),
+            &vm.native_invocation.usage_rewrites,
+        );
+        return procedure_usage_message(vm, &parameters, proc.parameter_grammar, &words);
+    }
     let called = vm
         .native_name_operand_bytes_checked(invoked)
         .map_err(|error| crate::command::completion_from_cmd_error(vm, error))?;

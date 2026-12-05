@@ -895,13 +895,9 @@ pub fn format_values_in<O: FormatValueOps>(
     args: &[O::Value],
     formats: tcl_dialect::BinaryFormats,
 ) -> Result<Vec<u8>, CmdError> {
-    format_values_using(
-        ops,
-        fmt,
-        args,
-        formats,
-        &mut |field| CmdError::new(format!("bad field specifier \"{}\"", field[0] as char)),
-    )
+    format_values_using(ops, fmt, args, formats, &mut |field| {
+        CmdError::new(format!("bad field specifier \"{}\"", field[0] as char))
+    })
 }
 
 /// Pack through the same field worker with a selected diagnostic projection.
@@ -1362,6 +1358,8 @@ pub fn scan_values_using<E>(
                     break;
                 }
                 let mut vals: Vec<Vec<u8>> = Vec::with_capacity(n);
+                let garbles_wide_min = tcl_syntax::number::runtime_release()
+                    .is_some_and(tcl_dialect::TclVersion::garbles_wide_min);
                 for k in 0..n {
                     let off = cur + k * size;
                     let v = read_int(&data[off..off + size], size, end);
@@ -1373,7 +1371,10 @@ pub fn scan_values_using<E>(
                         };
                         vals.push(((v as u64) & mask).to_string().into_bytes());
                     } else {
-                        vals.push(v.to_string().into_bytes());
+                        vals.push(
+                            tcl_syntax::number::native_integer_string(v, garbles_wide_min)
+                                .into_bytes(),
+                        );
                     }
                 }
                 cur += n * size;
