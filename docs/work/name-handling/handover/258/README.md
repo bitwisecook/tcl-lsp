@@ -100,3 +100,4 @@ drift failures. The trampoline now binds the procedure-entry result before
 matching it. The clock tests use the shared Tcl list parser, and the scan
 format oracles sit in a smaller test module. Both generated ledgers were
 refreshed. All four focused drift checks and all 43 clock tests passed.
+The full reruns passed all 50 drift gates and strict workspace Clippy.
