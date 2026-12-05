@@ -439,5 +439,5 @@ fn standard_channel_dispatch_names_jims_channel_commands() {
             Some(Dispatch::ChannelTable)
         );
     }
-    assert!(Dispatch::ChannelTable.default_write_commands().is_empty());
+    assert_eq!(Dispatch::ChannelTable.default_write_commands(), &[] as &[&str]);
 }
