@@ -116,6 +116,18 @@ fn may_run_a_body(spec: &tcl_registry::CommandSpec) -> bool {
             .any(|sub| declares(sub.arg_roles, sub.arg_role_resolver_roles))
 }
 
+fn dynamic_eval_head(
+    view: &tcl_binding::registry_invocation::InvocationBodyAssistance,
+) -> Option<&str> {
+    view.definite_invocation
+        .as_ref()
+        .filter(|_| {
+            view.definite_traits
+                .contains(tcl_registry::Traits::DYNAMIC_EVAL_BODY)
+        })
+        .map(|invocation| invocation.facts.canonical_command.as_str())
+}
+
 fn body_written_effective_index(
     words: Option<&tcl_binding::registry_invocation::source_structure::OriginalRegistryWords>,
     written: usize,
@@ -322,19 +334,13 @@ impl Analyser {
             }
             return;
         }
-        let dynamic_eval = view.definite_invocation.as_ref().filter(|_| {
-            view.definite_traits
-                .contains(tcl_registry::Traits::DYNAMIC_EVAL_BODY)
-        });
-        if let Some(invocation) = dynamic_eval {
-            self.widen_dynamic_body_bindings(
-                &invocation.facts.canonical_command,
-                args,
-                arg_tokens,
-                &body_indices,
-                scope_path,
-            );
-        }
+        self.widen_dynamic_body_bindings(
+            dynamic_eval_head(&view),
+            args,
+            arg_tokens,
+            &body_indices,
+            scope_path,
+        );
         let source_words =
             tcl_binding::registry_invocation::source_structure::original_registry_words_for_tokens(
                 &self.source,
@@ -601,13 +607,13 @@ impl Analyser {
     /// to install commands the analyser cannot resolve from source.
     fn widen_dynamic_body_bindings(
         &mut self,
-        command: &str,
+        command: Option<&str>,
         args: &[String],
         arg_tokens: &[Token],
         body_indices: &[usize],
         scope_path: &[usize],
     ) {
-        let Some(rules) = &self.rules else {
+        let (Some(rules), Some(command)) = (&self.rules, command) else {
             return;
         };
         if self.result.has_dynamic_providers

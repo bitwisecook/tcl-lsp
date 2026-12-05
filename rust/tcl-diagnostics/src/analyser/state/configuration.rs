@@ -174,7 +174,7 @@ impl Analyser {
             took_fast_path: false,
             per_item_fallback: None,
             whole_document_site_rules: false,
-            site_rule_memo: Default::default(),
+            site_rule_memo: std::cell::RefCell::default(),
             deferred_class_creations: Vec::new(),
         }
     }
