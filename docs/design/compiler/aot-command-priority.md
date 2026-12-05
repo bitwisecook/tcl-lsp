@@ -201,7 +201,7 @@ than filesystem canonicalisation, but its relative result still depends on the
 selected host's working directory. The compiler's static evaluator deliberately
 returns no answer for a relative `file normalize` input; it folds already
 anchored paths without consulting the analysis process cwd
-(`rust/tcl-compiler/src/auto_path_eval.rs`). Operations that inspect or mutate
+(`rust/tcl-diagnostics/src/auto_path_eval.rs`). Operations that inspect or mutate
 the filesystem additionally require the selected `Host::filesystem()`
 provider. The census counts spellings and arguments only; it does not establish
 which implementation or host effects apply at a call site.

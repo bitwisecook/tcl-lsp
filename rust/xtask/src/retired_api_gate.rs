@@ -553,19 +553,19 @@ const OWNED: &[OwnedPattern] = &[
     // the analyser; nothing else may assemble either.
     OwnedPattern {
         needle: "CommandExistenceOracle",
-        owners: &["rust/tcl-compiler/src/analyser/"],
+        owners: &["rust/tcl-diagnostics/src/analyser/"],
     },
     OwnedPattern {
         needle: "command_existence_oracle",
-        owners: &["rust/tcl-compiler/src/analyser/"],
+        owners: &["rust/tcl-diagnostics/src/analyser/"],
     },
     OwnedPattern {
         needle: "builtin_command_names",
-        owners: &["rust/tcl-compiler/src/analyser/"],
+        owners: &["rust/tcl-diagnostics/src/analyser/"],
     },
     OwnedPattern {
         needle: "w123_registry_known_names",
-        owners: &["rust/tcl-compiler/src/analyser/"],
+        owners: &["rust/tcl-diagnostics/src/analyser/"],
     },
     // **Is this command available in this dialect?** — the registry's own
     // profile-visible surface. The compiler's constant folder is the one
@@ -699,7 +699,7 @@ const OWNED: &[OwnedPattern] = &[
             "rust/tcl-binding/src/declared_frame_effects.rs",
             "rust/tcl-lsp-session/src/fresh_analysis_cache.rs",
             "rust/tcl-lsp-session/src/proposal_diagnostics.rs",
-            "rust/tcl-compiler/src/analyser/",
+            "rust/tcl-diagnostics/src/analyser/",
             "rust/tcl-model/src/input/source_settings.rs",
             "rust/tcl-compiler/src/compilation_unit.rs",
             "rust/tcl-compiler/src/interprocedural.rs",
@@ -1357,7 +1357,7 @@ mod tests {
         assert_eq!(
             scan_owned(
                 line,
-                Path::new("rust/tcl-compiler/src/analyser/diagnostics/unresolved.rs")
+                Path::new("rust/tcl-diagnostics/src/analyser/diagnostics/unresolved.rs")
             )
             .len(),
             0

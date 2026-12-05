@@ -48,6 +48,7 @@ const LEGACY_PROTECTED: &[&str] = &[
     "tcl-lowering",
     "tcl-analysis",
     "tcl-native-plan",
+    "tcl-diagnostics",
 ];
 
 #[derive(Deserialize)]
@@ -155,6 +156,29 @@ const NATIVE_PLAN_FOUNDATION_OWNERS: &[&str] = &[
     "tcl-values",
 ];
 
+// `tcl-compiler` stands in for `tcl-unit` until item 258.
+const DIAGNOSTICS_FOUNDATION_OWNERS: &[&str] = &[
+    "tcl-analysis",
+    "tcl-binding",
+    "tcl-cmd-core",
+    "tcl-compiler",
+    "tcl-core-types",
+    "tcl-dialect",
+    "tcl-expr",
+    "tcl-ir",
+    "tcl-lexer",
+    "tcl-lowering",
+    "tcl-model",
+    "tcl-names",
+    "tcl-native-model",
+    "tcl-regex",
+    "tcl-registry",
+    "tcl-runtime-api",
+    "tcl-source",
+    "tcl-syntax",
+    "tcl-values",
+];
+
 /// The workspace crates a foundation crate may depend on, or `None` for a
 /// crate with no foundation owner list.
 fn foundation_owners(package: &str) -> Option<&'static [&'static str]> {
@@ -252,6 +276,7 @@ fn foundation_owners(package: &str) -> Option<&'static [&'static str]> {
         ]),
         "tcl-analysis" => Some(ANALYSIS_FOUNDATION_OWNERS),
         "tcl-native-plan" => Some(NATIVE_PLAN_FOUNDATION_OWNERS),
+        "tcl-diagnostics" => Some(DIAGNOSTICS_FOUNDATION_OWNERS),
         _ => None,
     }
 }

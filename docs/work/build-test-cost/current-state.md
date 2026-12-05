@@ -106,7 +106,7 @@ artifacts. All 15 harness contract tests and Python lint checks pass.
 | 4 | Monolithic crates compiled twice | **Landed**: the emitters split into `tcl-codegen`; test parity with the base proven | `rust/tcl-codegen`, `docs/design/contracts/project-layout.md` |
 | 5 | Hundreds of fat test binaries | **Landed**: integration tests merged per (crate, shard); no test lost | `rust/*/tests/it_<k>/`, `scripts/dev/rust-test-binary-shards.tsv`, test-tiers contract |
 | 6 | Broken and racing CI caches | **Landed, awaiting first CI run**: shard cache keyed per runner class; sccache outlives the test phase | `.github/workflows/ci.yml`, `scripts/dev/test-rust-tests-runner.sh` |
-| 7 | Exhaustive checks in unoptimised unit tests | **Landed for the registry; the lsp-core depth tests are down 4–8% and blocked on the naming owners**: registration slots indexed per dialect (38 s → 0.6 s, registry harness 51 s → 23 s); lazy image geometry and cached source maps for the depth tests | `rust/tcl-registry/src/registry.rs`, `rust/tcl-lexer/src/source_map.rs`, `rust/tcl-compiler/src/analyser/` |
+| 7 | Exhaustive checks in unoptimised unit tests | **Landed for the registry; the lsp-core depth tests are down 4–8% and blocked on the naming owners**: registration slots indexed per dialect (38 s → 0.6 s, registry harness 51 s → 23 s); lazy image geometry and cached source maps for the depth tests | `rust/tcl-registry/src/registry.rs`, `rust/tcl-lexer/src/source_map.rs`, `rust/tcl-diagnostics/src/analyser/` |
 | 8 | Version stamp reruns on every cargo call | **Landed**: dev-profile builds no longer re-run the stamp on every call; a no-op `cargo build -p tcl-lsp-server` went from 65 s to 0.3 s | `rust/tcl-version/build.rs` |
 | 9 | Duplicate WASM builds | **Landed, awaiting first CI run**: `lsp-server-wasm` builds the browser module once and `test-ext-web` downloads it | `.github/workflows/ci.yml`, `scripts/dev/test-release-dependency-graph.sh` |
 | 10 | Runner queueing in bursts | **Landed**: superseded resolution-oracle PR runs are cancelled; Dependabot's weekly PRs are spread over the week | `.github/workflows/resolution-oracles.yml`, `.github/dependabot.yml` |
@@ -272,7 +272,7 @@ take the crates above `tcl-names` out of `tcl-compiler`.
 ### Item 246 (step 0, `tcl-compiler`): before → after
 
 `cargo test -p tcl-compiler --lib --no-run` after appending one line to
-`rust/tcl-compiler/src/analyser/diagnostics/widget_command.rs`, warm target,
+`rust/tcl-diagnostics/src/analyser/diagnostics/widget_command.rs`, warm target,
 same machine, 26 November 2026:
 
 - before (`24b32a5c^`): 9 crates, 10 units (`tcl-compiler` lib and test
@@ -295,7 +295,7 @@ workspace packages in `cargo tree -e normal,build,dev`.
 | 270 | `tcl-lsp-core` | `src/folding.rs` | 2 crates (`tcl-lsp-core`, `tcl-spectcl`), 11.3 s | 1 crate, 8.5 s | 29 → 21 |
 | 271 | `tcl-lsp-db` | `rust/tcl-vm/src/lib.rs` (a crate below the removed edges) | 5 crates (`tcl-vm`, `tcl-lsp-db`, `tcl-engine-tclvm`, `tcl-spec-hooks`, `tcl-spectcl`), 9.0 s | 0 crates, 0.3 s | 30 → 22 |
 | 271 | `tcl-lsp-db` | `src/display_queries.rs` | 1 crate, 8.2 s | 1 crate, 6.6 s | |
-| 272 | `tcl-vm` | `rust/tcl-compiler/src/analyser/diagnostics/widget_command.rs` (a crate above the edges) | 3 crates (`tcl-compiler`, `tcl-codegen`, `tcl-vm`: lib test harness, 15 test binaries), 21.9 s | 0 crates, 0.12 s | 19 → 17 |
+| 272 | `tcl-vm` | `rust/tcl-diagnostics/src/analyser/diagnostics/widget_command.rs` (a crate above the edges) | 3 crates (`tcl-compiler`, `tcl-codegen`, `tcl-vm`: lib test harness, 15 test binaries), 21.9 s | 0 crates, 0.12 s | 19 → 17 |
 
 ### Item 261 (registry split): a registry-spec edit
 

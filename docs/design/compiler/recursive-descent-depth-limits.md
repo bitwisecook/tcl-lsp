@@ -235,7 +235,7 @@ follow the sibling in the same file that already does this.
 
 Standout tests:
 
-- `tcl_compiler::analyser::commands::tests` — TP/FP/TN coverage for `E207`
+- `tcl_diagnostics::analyser::commands::tests` — TP/FP/TN coverage for `E207`
   at the exact `MAX_BODY_DEPTH` boundary.
 - `tcl_compiler::depth_guard::tests::the_source_walk_cap_fits_its_stack_budget`
   — the derived cap fits its stated budget.

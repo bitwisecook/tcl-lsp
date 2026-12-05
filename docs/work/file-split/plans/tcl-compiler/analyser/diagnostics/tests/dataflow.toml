@@ -2,7 +2,7 @@
 # applied. Modules carry the names planned for `diagnostics/dataflow.rs` where
 # the tests line up with them. The parent keeps the collectors several groups
 # use (`codes_for`, `codes_for_in`, `w210_codes`, `w210_codes_in_dialect`, `lifecycle_findings`).
-file = "rust/tcl-compiler/src/analyser/diagnostics/tests/dataflow.rs"
+file = "rust/tcl-diagnostics/src/analyser/diagnostics/tests/dataflow.rs"
 
 [[module]]
 name = "dead_stores"

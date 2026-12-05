@@ -3,7 +3,7 @@
 # `BarewordDispatch`, `ResolvedAnalyserHook`) and the opt-in workspace-scan
 # timing, whose `thread_local!` cannot move. It also keeps the document source
 # image and `retained_invocation_tokens`, which every stage reads.
-file = "rust/tcl-compiler/src/analyser/commands.rs"
+file = "rust/tcl-diagnostics/src/analyser/commands.rs"
 
 [[module]]
 name = "body_walk"

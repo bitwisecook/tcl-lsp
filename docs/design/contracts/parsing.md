@@ -58,8 +58,8 @@ and parser-facing diagnostics steady across a partial edit or a syntax error.
   `segment_commands*`.
 - `rust/tcl-source/src/cst/` — the red-green CST (`green.rs`,
   `red.rs`, `build.rs`, `segment.rs`, `descend.rs`).
-- `rust/tcl-compiler/src/analyser/recovery.rs` — the in-place repairs.
-- `rust/tcl-compiler/src/analyser/syntax_checks.rs` — the detectors recovery
+- `rust/tcl-diagnostics/src/analyser/recovery.rs` — the in-place repairs.
+- `rust/tcl-diagnostics/src/analyser/syntax_checks.rs` — the detectors recovery
   and the diagnostics share.
 - `rust/tcl-lexer/src/` — tokens, spans, source map, range accessors.
 

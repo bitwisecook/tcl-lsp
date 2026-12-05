@@ -483,7 +483,7 @@ return value of `sccp()` (`rust/tcl-analysis/src/sccp.rs`) — carries `values`,
 results.  Liveness itself is computed where a consumer needs it rather than
 being stashed on an aggregate: `live_out_by_name()`
 (`rust/tcl-lowering/src/slot_allocation.rs`) for slot interference, and
-`liveness_dead_stores()` (`rust/tcl-compiler/src/dead_stores.rs`) for the
+`liveness_dead_stores()` (`rust/tcl-diagnostics/src/dead_stores.rs`) for the
 `DeadStore` list.  Nothing populates the `live_in` / `live_out` fields above.
 
 #### Type lattice (`rust/tcl-compiler/src/types.rs`)

@@ -102,7 +102,7 @@ acceptable for colour, wrong for diagnostics, and does not compose. It is
 why the shipping layer drives highlighting, hover, and completion but not
 receiver-dependent diagnostics.
 
-**The prototype layer** is `rust/tcl-compiler/src/analyser/class_lattice.rs`
+**The prototype layer** is `rust/tcl-diagnostics/src/analyser/class_lattice.rs`
 — the class-set lattice plus a precomputed per-class MRO graph, described
 above. It is explicitly not wired into any diagnostic; nothing under
 `analyser/diagnostics/` calls into it. It exists to measure whether

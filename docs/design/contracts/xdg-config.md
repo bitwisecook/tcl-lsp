@@ -399,7 +399,7 @@ max_files = 6000
 | Dismissal markers, notice text, presentation | `rust/tcl-lsp-session/src/environment_notice.rs` |
 | Layer application | `rust/tcl-lsp-server/src/lib.rs` — `Backend::apply_global_config`, and the folder-scoped overlay `Backend::resolved_feature_toggles` |
 | Effective-config query | `rust/tcl-lsp-server/src/lib.rs` — `get_effective_config_command` |
-| Inline / file-level suppression | `rust/tcl-compiler/src/analyser/utils.rs` — `parse_noqa_line_suppressions`, `apply_preceding_noqa` |
+| Inline / file-level suppression | `rust/tcl-diagnostics/src/analyser/utils.rs` — `parse_noqa_line_suppressions`, `apply_preceding_noqa` |
 | Formatter settings schema | `rust/tcl-ide-format/src/formatting/config.rs` |
 | Editor-settings generation | `cargo xtask gen-editor-settings` / `gen-vscode-package` |
 

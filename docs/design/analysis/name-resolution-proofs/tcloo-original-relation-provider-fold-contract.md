@@ -34,12 +34,12 @@ No native implementation source excerpt is attached. Native outputs cannot estab
 
 - [rust/tcl-binding/src/declarations/original_relations.rs](../../../../rust/tcl-binding/src/declarations/original_relations.rs), `OriginalSourceClassRelationLedger::resolve`: Joins independently selected providers before the shared Registry slot fold; it supplies no provider or execution grant.
 
-- [rust/tcl-compiler/src/analyser/original_members.rs](../../../../rust/tcl-compiler/src/analyser/original_members.rs), `analyser::original_members::tests::original_relations_preserve_opaque_operands_caller_scope_and_receiver_side` (linked): Checks the independently retained original inputs and allocation/provider/receiver-axis boundary stated in this contract.
+- [rust/tcl-diagnostics/src/analyser/original_members.rs](../../../../rust/tcl-diagnostics/src/analyser/original_members.rs), `analyser::original_members::tests::original_relations_preserve_opaque_operands_caller_scope_and_receiver_side` (linked): Checks the independently retained original inputs and allocation/provider/receiver-axis boundary stated in this contract.
 
-- [rust/tcl-compiler/src/analyser/original_members.rs](../../../../rust/tcl-compiler/src/analyser/original_members.rs), `analyser::original_members::tests::original_relation_removal_compares_joined_providers_and_renews_after_unknown` (linked): Checks the independently retained original inputs and allocation/provider/receiver-axis boundary stated in this contract.
+- [rust/tcl-diagnostics/src/analyser/original_members.rs](../../../../rust/tcl-diagnostics/src/analyser/original_members.rs), `analyser::original_members::tests::original_relation_removal_compares_joined_providers_and_renews_after_unknown` (linked): Checks the independently retained original inputs and allocation/provider/receiver-axis boundary stated in this contract.
 
 ## Evidence
 
 - [rust/tcl-binding/src/declarations/original_relations.rs](../../../../rust/tcl-binding/src/declarations/original_relations.rs)
-- [rust/tcl-compiler/src/analyser/original_members.rs](../../../../rust/tcl-compiler/src/analyser/original_members.rs)
+- [rust/tcl-diagnostics/src/analyser/original_members.rs](../../../../rust/tcl-diagnostics/src/analyser/original_members.rs)
 - [rust/tcl-registry/src/definer.rs](../../../../rust/tcl-registry/src/definer.rs)

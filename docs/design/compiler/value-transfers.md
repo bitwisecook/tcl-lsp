@@ -1649,7 +1649,7 @@ variables `Bind(Scalar)`. Across a call, the callee's transfer summary
 places it names; an unknown callee is a barrier.
 
 **Tests.** The `info_exists_*` and `emit_cfg_ssa_diagnostics_w210_*` /
-`w213_*` tests in `rust/tcl-compiler/src/analyser/diagnostics/tests.rs`
+`w213_*` tests in `rust/tcl-diagnostics/src/analyser/diagnostics/tests.rs`
 and the `existence_fold_abstains_*` and `upframe_body_models_*` tests in
 `sccp.rs` pin the answers. `sccp.rs` recognises no command by spelling.
 
@@ -2999,7 +2999,7 @@ scanning `$` and `[` in decoded values.
 **A vendor collection is not a Tcl list.** The bundled SDC pack declares
 `foreach_in_collection` (`specs/sdc_base.tclspec`) with `VarWrite` and
 `Body` roles, `LOOP_LIST_HEADER`, and `analyser_hook -native Foreach`; the
-native `Foreach` handler in `rust/tcl-compiler/src/analyser/handlers.rs`
+native `Foreach` handler in `rust/tcl-diagnostics/src/analyser/handlers.rs`
 can split a braced literal iterable as a Tcl list and simulate selected
 definition effects per element. Reusing a loop hook imports more than body
 walking. Vendor iteration is its own declared protocol — binder grammar,
@@ -3145,9 +3145,9 @@ unit-level lattice evaluates.
 - `rust/tcl-cmd-core/src/switch.rs`, `regex.rs` — `parse_options`, `select`, `RegexpResult::Count`
 - `rust/tcl-cmd-core/src/case.rs` — `select`, `splits_as_list`: `case`'s selection
 - `rust/tcl-dialect-tcl/src/value_transfer/selection.rs` — `SwitchSemantics`, `CaseSemantics`, the `Selection` transfer
-- `rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs` — `emit_read_before_set_diagnostics`, `record_chain_w210_uses`, `emit_unused_variable_diagnostics`, `existence_query_vars`, `is_existence_query_word`
-- `rust/tcl-compiler/src/analyser/diagnostics/helpers.rs` — `whole_unset_names`, `phi_can_undef`
-- `rust/tcl-compiler/src/analyser/diagnostics/security.rs` — `emit_w102_subst_injection`, `substitution_narrowing_switches`
+- `rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs` — `emit_read_before_set_diagnostics`, `record_chain_w210_uses`, `emit_unused_variable_diagnostics`, `existence_query_vars`, `is_existence_query_word`
+- `rust/tcl-diagnostics/src/analyser/diagnostics/helpers.rs` — `whole_unset_names`, `phi_can_undef`
+- `rust/tcl-diagnostics/src/analyser/diagnostics/security.rs` — `emit_w102_subst_injection`, `substitution_narrowing_switches`
 - `rust/tcl-registry/src/substitution.rs`, `value_transfer/template.rs` — `SubstitutionKinds`, `TemplateWordPlan`
 - `rust/tcl-lowering/src/lowering/mod.rs`, `specialise_factories.rs`, `subst_nocommands.rs` — `eval_subst_nocommands_body`, `SUBST_NOCOMMANDS_KINDS`, `extract_subst_nocommands_template`, `subst_nocommands`
 - `rust/tcl-ide-edit/src/refactor/extract_proc.rs`, `refactor/mod.rs` — `literal_word_holes`, `same_frame_regions`
@@ -3156,7 +3156,7 @@ unit-level lattice evaluates.
 - `rust/tcl-analysis/src/intervals.rs` — `transfer`, `widen`, `MAX_ITERS`, `refine_interval`
 - `rust/tcl-compiler/src/interprocedural.rs` — `ProcSummary`, `ProcArgTrait`, `ReturnKind`, `summarise_returns`, `MAX_INTERPROCEDURAL_WALK_DEPTH`
 - `rust/tcl-compiler/src/optimiser/propagation.rs` — `evaluate_proc_with_constants`, `seed_params_from_args`
-- `rust/tcl-compiler/src/analyser/param_traits.rs`, `bounds_checks.rs` — the copy trackers over the `VarWrite` role and the W240–W242 loop-bound readers
+- `rust/tcl-diagnostics/src/analyser/param_traits.rs`, `bounds_checks.rs` — the copy trackers over the `VarWrite` role and the W240–W242 loop-bound readers
 - `rust/tcl-lowering/src/cfg_builder/mod.rs` — `emit_opaque_catch`, `lower_try_dispatch`, `with_faithful_exceptions`, a statement's word effects (`Statement::word_effects`)
 - `rust/tcl-registry/src/completion.rs` — `CompletionDescriptor`, `CompletionCodeDomain`, `CompletionCode`
 - `rust/tcl-registry/src/frame_effect.rs` — `FrameLevel`
@@ -3164,7 +3164,7 @@ unit-level lattice evaluates.
 - `rust/tcl-compiler/src/compilation_unit.rs`, `compiler_checks.rs` — `FunctionUnit::build`, the diagnostic envelope
 - `rust/tcl-lsp-db/src/lib.rs` — `FnLatticeKey`, `compilation_unit`, `file_token_facts`, `spec_pack_key`
 - `rust/tcl-lsp-core/src/diagnostic_report.rs` — `brace_expr_hints`, the O111 producer; `rust/tcl-lsp-server/src/lib.rs` — `lifted_report`, the LSP adapter
-- `rust/tcl-compiler/src/analyser/handlers.rs` — the native `Foreach` handler, `switch_body_is_selected`
+- `rust/tcl-diagnostics/src/analyser/handlers.rs` — the native `Foreach` handler, `switch_body_is_selected`
 - `specs/sdc_base.tclspec` — `foreach_in_collection`
 - `rust/bpf-tcl-ir/src/unroll.rs` — `MAX_UNROLL`
 
@@ -3175,7 +3175,7 @@ unit-level lattice evaluates.
 - `rust/tcl-compiler/src/optimiser/propagation.rs` — `o103_folds_implicit_return_proc_cmd_subst`, `o103_folds_arg_sensitive_passthrough_cmd_subst`
 - `rust/tcl-registry-it/tests/it_4/differential_fold.rs` — every fold against a real `tclsh`
 - `rust/tcl-spectcl-it/tests/it_4/analyser_hooks.rs` — the pinned-set shape
-- `rust/tcl-compiler/src/analyser/diagnostics/tests.rs` — `info_exists_*`, `emit_cfg_ssa_diagnostics_w210_*`, `emit_cfg_ssa_diagnostics_w213_*`, `w102_*`: the existence, read-before-set, and template-word answers
+- `rust/tcl-diagnostics/src/analyser/diagnostics/tests.rs` — `info_exists_*`, `emit_cfg_ssa_diagnostics_w210_*`, `emit_cfg_ssa_diagnostics_w213_*`, `w102_*`: the existence, read-before-set, and template-word answers
 - `rust/tcl-analysis/src/sccp.rs` — `existence_fold_abstains_*`, `upframe_body_models_*`, `sccp_folds_post_loop_branch_via_static_summary`
 - `rust/tcl-analysis/src/static_loops.rs` — `summarise_*`: the bounded `for` simulation's answers over the enumeration
 - `rust/tcl-compiler-it/tests/it_2/value_transfer_witnesses.rs` — `the_iteration_cap_publishes_nothing`, `the_mirror_pairs_decline_as_correlated`, `a_loop_condition_reads_the_math_binding`, `the_argument_sensitive_rerun_runs_the_callees_loop`, `an_enumerated_loop_bounds_its_counter_after_it`

@@ -28,7 +28,7 @@ This is a current Rust implementation contract. No native provider observation o
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/analyser/diagnostic_subject.rs](../../../../rust/tcl-compiler/src/analyser/diagnostic_subject.rs), `SourceUnresolvedCommandSubject`: Retain the genuine emitting static name producer and original positioned binding.
+- [rust/tcl-diagnostics/src/analyser/diagnostic_subject.rs](../../../../rust/tcl-diagnostics/src/analyser/diagnostic_subject.rs), `SourceUnresolvedCommandSubject`: Retain the genuine emitting static name producer and original positioned binding.
 - [rust/tcl-binding/src/signature_scan/original_name.rs](../../../../rust/tcl-binding/src/signature_scan/original_name.rs), `SourcePackageName`: Retain original Input independently of the canonical selected package-purpose key.
 - [rust/tcl-ide-edit/src/code_actions/package_suggestions.rs](../../../../rust/tcl-ide-edit/src/code_actions/package_suggestions.rs#L195), `missing_package_for_head_at`: Join the current original head, its issuer and canonical requirements before suggesting reviewed package loading.
 - [rust/tcl-lsp-it/tests/core_units/code_actions.rs](../../../../rust/tcl-lsp-it/tests/core_units/code_actions/original_package_suggestions.rs#L41), `original_package_hint_uses_written_units_and_issuer_after_reporting_clear` (linked): Require the opaque original head to survive mutated reporting labels/messages; reject stale source and text-only diagnostic donation.

@@ -175,7 +175,7 @@ which is what populates `ProcDef::doc` / `ClassDef::doc`.
 
 ### 3. Error Recovery
 
-**File:** `rust/tcl-compiler/src/analyser/state/syntax_recovery.rs` — `segment_with_recovery()`
+**File:** `rust/tcl-diagnostics/src/analyser/state/syntax_recovery.rs` — `segment_with_recovery()`
 
 When the segmenter encounters an unclosed delimiter (`{`, `[`, `"`), recovery
 kicks in:
@@ -198,7 +198,7 @@ unterminated `[`, E202 = unterminated `"`, E203 = unterminated `{`).
 
 ### 4. Semantic Analyser
 
-**Module:** `rust/tcl-compiler/src/analyser/` — `Analyser` (state in
+**Module:** `rust/tcl-diagnostics/src/analyser/` — `Analyser` (state in
 `state.rs`, dispatch in `dispatch.rs`, per-command handlers in
 `handlers.rs` and `commands.rs`)
 
@@ -744,7 +744,7 @@ flowchart LR
 
 ### 12. Diagnostics Provider
 
-**Modules:** `rust/tcl-compiler/src/analyser/diagnostics/` (per-family emitters) and `compiler_checks.rs` (the downstream-pass aggregation)
+**Modules:** `rust/tcl-diagnostics/src/analyser/diagnostics/` (per-family emitters) and `compiler_checks.rs` (the downstream-pass aggregation)
 
 The aggregation layer is the policy boundary that merges analyser and pass
 findings, applies suppression / disable rules, and converts to LSP
@@ -944,9 +944,9 @@ tables.
 | `rust/tcl-source/src/segment.rs` | Command segmentation and chunking; registry-aware recovery belongs to the analyser |
 | `rust/tcl-source/src/cst/` | The lossless red-green concrete syntax tree |
 | `rust/tcl-syntax/src/expr/` | Expression parsing (`parser.rs`), AST (`ast.rs`), operators, and folding |
-| `rust/tcl-compiler/src/analyser/` | Semantic analysis, scope tracking, per-command handlers |
-| `rust/tcl-compiler/src/analyser/diagnostics/` | Diagnostic emitters by family — `usage.rs`, `security.rs`, `validity.rs`, `dataflow.rs`, `version_gate.rs`, … |
-| `rust/tcl-compiler/src/analyser/diagnostics/fp/` | False-positive suppression rules |
+| `rust/tcl-diagnostics/src/analyser/` | Semantic analysis, scope tracking, per-command handlers |
+| `rust/tcl-diagnostics/src/analyser/diagnostics/` | Diagnostic emitters by family — `usage.rs`, `security.rs`, `validity.rs`, `dataflow.rs`, `version_gate.rs`, … |
+| `rust/tcl-diagnostics/src/analyser/diagnostics/fp/` | False-positive suppression rules |
 | `rust/tcl-compiler/src/irules_checks.rs` | iRules-specific checks (IRULE series) |
 | `rust/tcl-ir/src/` | IR node definitions (`Module`, `Script`) |
 | `rust/tcl-lowering/src/lowering/` | IR construction from the token stream |
@@ -965,6 +965,6 @@ tables.
 | `rust/tcl-compile/src/` | The bytecode compile service and reference-body inlining (the drivers over the emitters) |
 | `rust/tcl-analysis/src/side_effects.rs` | Command side-effect classification |
 | `rust/tcl-compiler/src/types.rs` | Type lattice definitions |
-| `rust/tcl-compiler/src/compiler_checks.rs` | Downstream-pass aggregation into diagnostics |
+| `rust/tcl-diagnostics/src/compiler_checks.rs` | Downstream-pass aggregation into diagnostics |
 | `rust/tcl-lsp-server/src/lib.rs` | Tiered diagnostic scheduling and LSP publishing |
 | `rust/tcl-lsp-core/src/graphs.rs` | Call / symbol / data-flow graph queries |

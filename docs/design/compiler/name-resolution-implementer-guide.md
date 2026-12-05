@@ -7407,7 +7407,7 @@ complete input refuse the receipt.
 ```rust
 fn original_case_summary(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     head_offset: u32,
 ) -> Option<(String, usize)> {
     let case = tcl_lsp_core::refactor::original_exact_case_source_at_analysis(
@@ -9109,7 +9109,7 @@ this projection, not proof that execution has no children.
 ```rust
 fn potential_source_bodies(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     offset: u32,
 ) -> Option<Vec<tcl_binding::registry_invocation::OriginalSourceScriptBody>> {
     use tcl_binding::registry_invocation::{

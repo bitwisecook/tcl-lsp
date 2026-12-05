@@ -37,7 +37,7 @@ beyond the write itself.
 
 - `rust/tcl-compiler/src/connection_scope.rs` — the cross-event scope analysis
   and the `racy_static_defs` set.
-- `rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs` —
+- `rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs` —
   `emit_racy_static_diagnostics`.
 - `rust/tcl-compiler/src/compilation_unit.rs` — where the connection-scope
   result is attached and consumed.
@@ -60,7 +60,7 @@ beyond the write itself.
 
 - `rust/tcl-compiler/src/connection_scope.rs` (unit tests) — the
   `racy_static_defs` computation.
-- `rust/tcl-compiler/src/analyser/diagnostics/tests.rs` — the cross-event
+- `rust/tcl-diagnostics/src/analyser/diagnostics/tests.rs` — the cross-event
   firing and suppression cases.
 
 ## Discoverability

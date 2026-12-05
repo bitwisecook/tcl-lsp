@@ -166,7 +166,7 @@ LSP settings:
 | Inline | `# noqa: O124` comment on the line **before** the `proc` |
 
 The inline form must be a *preceding* comment: `apply_preceding_noqa`
-(`rust/tcl-compiler/src/analyser/utils.rs`) attaches a comment's codes to the
+(`rust/tcl-diagnostics/src/analyser/utils.rs`) attaches a comment's codes to the
 command that follows it, so a trailing `;# noqa: O124` suppresses the next
 command instead.
 

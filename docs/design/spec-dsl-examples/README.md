@@ -772,7 +772,7 @@ the shipped consumers do:
   contribution.
 - Its **`-invalid MESSAGE`** is discarded unless every value word it
   covers is literal. That half is not a design choice: `w141_hook_hit`
-  (`rust/tcl-compiler/src/analyser/diagnostics/security.rs`)
+  (`rust/tcl-diagnostics/src/analyser/diagnostics/security.rs`)
   already skips the hook outright when any value word contains `$` or
   `[`, precisely so a content check never fires against a word whose
   content is unknown.

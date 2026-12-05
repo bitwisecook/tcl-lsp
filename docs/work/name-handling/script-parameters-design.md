@@ -2,7 +2,7 @@
 
 A procedure that runs one of its arguments as a script (`proc t {label script} {uplevel 1 $script}`) hides that script from analysis today. A typo, a bad option, an unknown command or a variable read inside the argument is never reported, because the call site sees a plain string argument to a user procedure. This page designs the inference that lets the call site analyse the argument as a body. It is the caller-frame-script slice of item 55 (inferred contracts), raised by item 210 and the [overrides review](overrides-package-review.md).
 
-**Question and method:** where does Tcl run a script passed to a wrapper procedure, what does the analyser already infer about such parameters, and what is missing between the inference and the call site? The frame rule was measured under tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0. The inference was read from `rust/tcl-compiler/src/analyser/param_traits.rs` and its consumers.
+**Question and method:** where does Tcl run a script passed to a wrapper procedure, what does the analyser already infer about such parameters, and what is missing between the inference and the call site? The frame rule was measured under tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0. The inference was read from `rust/tcl-diagnostics/src/analyser/param_traits.rs` and its consumers.
 
 **Verdict:** the analyser already infers that a parameter is run as a script (`analyser::types::ProcArgTrait::Eval` and `Body`, from `param_traits.rs`), but nothing outside tests reads either trait. No call site analyses the argument, and the trait carries no frame, so a consumer could not place the script even if it tried. The work is a frame and timing fact on the trait, one call-site consumer that analyses a literal argument as a body unit in that frame, and a merge of the two `ProcArgTrait` enums.
 
@@ -31,7 +31,7 @@ tclsh 8.4.20 through 9.1.0 print `1 0 0 1`. So:
 
 ## Census
 
-- `rust/tcl-compiler/src/analyser/param_traits.rs` infers `ProcArgTrait::Eval` (the parameter reaches `eval`, `uplevel` or `subst`) and `ProcArgTrait::Body` (it reaches a loop or control body). The inference is shallow and deep, and forwards through other procedures. It records **no level**, so `eval $s`, `uplevel 1 $s` and `uplevel #0 $s` are indistinguishable.
+- `rust/tcl-diagnostics/src/analyser/param_traits.rs` infers `ProcArgTrait::Eval` (the parameter reaches `eval`, `uplevel` or `subst`) and `ProcArgTrait::Body` (it reaches a loop or control body). The inference is shallow and deep, and forwards through other procedures. It records **no level**, so `eval $s`, `uplevel 1 $s` and `uplevel #0 $s` are indistinguishable.
 - `ProcDef::caller_frame_params` records the missing level fact, but only for `upvar 1`. `tcl-lsp-core/src/caller_frame.rs` uses it for call-by-name variables, which is the precedent this design follows.
 - Nothing outside tests reads `Eval` or `Body`. `project_procedure_roles.rs`, semantic tokens and `caller_frame.rs` read only the variable and command traits.
 - A second enum, `interprocedural::ProcArgTrait` (passthrough, condition, forwarded, variable read and write, unused), duplicates part of the analyser's. Item 55 makes both projections of one contract.

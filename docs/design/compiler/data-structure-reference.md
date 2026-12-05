@@ -121,7 +121,7 @@ Every IR statement carries a `Span` for precise diagnostic mapping.
 Per-function results live on `FunctionUnit` (orchestration table below):
 `sccp: SccpResult` carries the SCCP lattice and constant branches, `types`
 carries type inference, and `liveness_dead_stores()`
-(`rust/tcl-compiler/src/dead_stores.rs`) returns the `DeadStore` list.
+(`rust/tcl-diagnostics/src/dead_stores.rs`) returns the `DeadStore` list.
 
 ### Stage 7 — Codegen types (`codegen/`, `rust/tcl-bytecode/src/lib.rs`)
 
