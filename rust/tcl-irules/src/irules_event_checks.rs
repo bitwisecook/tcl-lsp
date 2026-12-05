@@ -1016,8 +1016,6 @@ fn has_unseen_effects(
     }
 }
 
-/// Is `$var_name` referenced in *body*?  Matches
-
 /// Find the first `$var != 0` / `$var ne 0` / `0 != $var` / `0 ne $var`
 /// comparison and return the bare variable name.  Uses leftmost-match,
 /// alternation-A-then-B order.

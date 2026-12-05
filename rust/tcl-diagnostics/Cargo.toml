@@ -34,7 +34,6 @@ tcl-core-types = { path = "../tcl-core-types" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }
 tcl-ir = { path = "../tcl-ir" }
 rustc-hash = { workspace = true }
-regex = "1"
 unicode-general-category = "1.1.0"
 
 [lints]

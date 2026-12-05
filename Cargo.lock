@@ -5143,7 +5143,6 @@ dependencies = [
 name = "tcl-diagnostics"
 version = "0.1.0"
 dependencies = [
- "regex",
  "rustc-hash",
  "tcl-analysis",
  "tcl-binding",

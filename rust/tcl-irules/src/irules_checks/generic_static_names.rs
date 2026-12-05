@@ -89,14 +89,6 @@ fn matches_generic_variable_pattern(simple_name: &str, compiled: &[regex::Regex]
     compiled.iter().any(|re| re.is_match(&lower))
 }
 
-#[cfg(test)]
-pub(super) fn is_generic_static_name(var_name: &str, compiled: &[regex::Regex]) -> bool {
-    matches_generic_variable_pattern(
-        var_name.strip_prefix("static::").unwrap_or(var_name),
-        compiled,
-    )
-}
-
 /// Generic-static-name warnings for IRULE4002. `generic_patterns` follows the
 /// [`compile_generic_patterns`] convention (`None` → default set, `Some(&[])`
 /// → disabled, `Some(custom)` → replace defaults).
