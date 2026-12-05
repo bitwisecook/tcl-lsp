@@ -12,7 +12,6 @@ rust/tcl-diagnostics/src/analyser/diagnostics/usage/expression_rewrites.rs	analy
 rust/tcl-diagnostics/src/analyser/diagnostics/validity/expr_operators.rs	analysis-memo	TABLE:OnceLock	-	1
 rust/tcl-diagnostics/src/analyser/handlers/definition_warnings.rs	analysis-memo	SET:OnceLock	-	1
 rust/tcl-diagnostics/src/analyser/handlers/finite_foreach_source.rs	analysis-memo	FiniteForeachReportingState:OnceLock	-	1
-rust/tcl-irules/src/irules_event_checks.rs	analysis-memo	REGISTRY:OnceLock	-	2
 rust/tcl-diagnostics/src/analyser/types/result_caches.rs	analysis-memo	HierarchyCache:OnceLock	-	1
 rust/tcl-diagnostics/src/analyser/types/result_caches.rs	analysis-memo	SourceWordsMemo:Mutex	-	1
 rust/tcl-model/src/analysis_control.rs	analysis-memo	Active:thread_local	-	1
@@ -115,7 +114,9 @@ rust/tcl-ide-workspace/src/package_resolver/original_names/index_loader.rs	analy
 rust/tcl-ide-workspace/src/workspace_index.rs	analysis-memo	Derived:OnceLock	-	1
 rust/tcl-ir/src/lib.rs	analysis-memo	STRUCTURED_IR_SEGMENT_STACK:thread_local	-	1
 rust/tcl-irules/src/executable.rs	analysis-memo	IrulesExecutableCommand:thread_local	-	1
+rust/tcl-irules/src/irules_event_checks.rs	analysis-memo	REGISTRY:OnceLock	-	2
 rust/tcl-irules/src/lib.rs	analysis-memo	TABLES:OnceLock	-	1
+rust/tcl-irules/src/rules.rs	analysis-memo	RULES:OnceLock	-	1
 rust/tcl-lib-irules/src/policy.rs	analysis-memo	ROWS:LazyLock	-	1
 rust/tcl-lsp-server/src/current_diagnostics.rs	analysis-memo	DiagnosticPass:Mutex	-	1
 rust/tcl-lsp-server/src/current_diagnostics/proposal.rs	analysis-memo	ProposalAnalysisKeepalive:Mutex	-	2

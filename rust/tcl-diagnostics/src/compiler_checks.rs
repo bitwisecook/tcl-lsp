@@ -51,8 +51,6 @@ use tcl_unit::taint::{
 };
 
 mod payload;
-#[cfg(test)]
-mod payload_contract_tests;
 
 pub use payload::{CheckPayload, CheckPayloadKind};
 

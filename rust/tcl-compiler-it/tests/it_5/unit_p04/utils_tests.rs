@@ -481,9 +481,11 @@ fn irules_top_level_only_matches_registry() {
     // `{"proc"}`. Pinning the set surfaces registry-spec drift
     // here.
     let reg = CommandRegistry::build_default();
-    let cmds = irules_top_level_only(reg.facts());
+    let cmds = reg
+        .facts()
+        .commands_with_trait(tcl_registry::Traits::IRULES_TOP_LEVEL_ONLY);
     assert!(
-        cmds.contains("proc"),
+        cmds.contains(&"proc"),
         "expected `proc` in irules_top_level_only, got {cmds:?}",
     );
 }

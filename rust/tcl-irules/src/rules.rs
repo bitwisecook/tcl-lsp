@@ -114,6 +114,18 @@ impl SiteRule for Irules {
         )
     }
 
+    fn extend_builtin_names(&self, names: &mut std::collections::HashSet<String>) {
+        names.extend(
+            tcl_registry::irules_policy::compiler_refused_commands()
+                .iter()
+                .map(|&name| name.to_owned()),
+        );
+    }
+
+    fn dynamic_body_may_define_commands(&self, command: &str) -> bool {
+        tcl_registry::irules_policy::irules_disabled_class(command).is_none()
+    }
+
     fn suppresses_in_bodies(&self, site: &SiteContext<'_>) -> bool {
         super::irules_event_checks::suppresses_in_bodies(site)
     }

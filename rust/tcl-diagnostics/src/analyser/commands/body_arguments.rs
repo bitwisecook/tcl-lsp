@@ -116,15 +116,6 @@ fn may_run_a_body(spec: &tcl_registry::CommandSpec) -> bool {
             .any(|sub| declares(sub.arg_roles, sub.arg_role_resolver_roles))
 }
 
-fn is_dynamic_eval_body(view: &tcl_binding::registry_invocation::InvocationBodyAssistance) -> bool {
-    view.definite_traits
-        .contains(tcl_registry::Traits::DYNAMIC_EVAL_BODY)
-        && view.definite_invocation.as_ref().is_some_and(|invocation| {
-            tcl_registry::irules_policy::irules_disabled_class(&invocation.facts.canonical_command)
-                .is_none()
-        })
-}
-
 fn body_written_effective_index(
     words: Option<&tcl_binding::registry_invocation::source_structure::OriginalRegistryWords>,
     written: usize,
@@ -331,14 +322,19 @@ impl Analyser {
             }
             return;
         }
-        let dynamic_eval = is_dynamic_eval_body(&view);
-        self.widen_irules_dynamic_eval_bindings(
-            dynamic_eval,
-            args,
-            arg_tokens,
-            &body_indices,
-            scope_path,
-        );
+        let dynamic_eval = view.definite_invocation.as_ref().filter(|_| {
+            view.definite_traits
+                .contains(tcl_registry::Traits::DYNAMIC_EVAL_BODY)
+        });
+        if let Some(invocation) = dynamic_eval {
+            self.widen_dynamic_body_bindings(
+                &invocation.facts.canonical_command,
+                args,
+                arg_tokens,
+                &body_indices,
+                scope_path,
+            );
+        }
         let source_words =
             tcl_binding::registry_invocation::source_structure::original_registry_words_for_tokens(
                 &self.source,
@@ -601,49 +597,25 @@ impl Analyser {
         body_scope
     }
 
-    /// **Measurements §4c** — the iRules dynamic-code widening. The rule
-    /// compiler's load-time bans are *lexical*: they scan braced script
-    /// literals (so `eval {proc …}` is rejected like bare `proc` — the
-    /// recursion above handles that), but script text held in a variable
-    /// escapes the scan entirely. A dynamic `eval`/`uplevel` (any level
-    /// spelling) whose script head the analyser cannot read therefore
-    /// makes every literal-surface check abstain AND widens the realm
-    /// state: the hidden script may define procs, and a runtime-defined
-    /// proc is a **persistent per-TMM global** — created once (typically
-    /// in `RULE_INIT`), surviving across events, connections, and separate
-    /// requests on the same TMM (§4c: `persist=YES`, identical on a
-    /// second request). That is exactly the "runtime set of commands is
-    /// unknowable" fact the existing dynamic-provider machinery models
-    /// ([`super::super::types::AnalysisResult::has_dynamic_providers`] — the
-    /// oracle's `CommandDomainWidening::DynamicProviders`, under which
-    /// every head answers `BindingKnowledge::Unknown`), so it is wired
-    /// through that flag rather than new state: W123/W120-class
-    /// unresolved-name conclusions abstain for the rest of the document.
-    ///
-    /// Scope: iRules only, and only at top-level-or-event scope — the
-    /// scopes §4c measured; the load-time *lexical* rejections themselves
-    /// (a literal `proc` in a `when` body, a literal call head) are NOT
-    /// softened, because the rule compiler cannot see runtime definitions
-    /// either. Commands in the §4b disabled split never widen: an
-    /// interpreter-absent head does not run, and a compiler-refused head
-    /// never loads.
-    fn widen_irules_dynamic_eval_bindings(
+    /// At file scope or inside an event, a library may allow a dynamic body
+    /// to install commands the analyser cannot resolve from source.
+    fn widen_dynamic_body_bindings(
         &mut self,
-        dynamic_eval: bool,
+        command: &str,
         args: &[String],
         arg_tokens: &[Token],
         body_indices: &[usize],
         scope_path: &[usize],
     ) {
-        if self.result.has_dynamic_providers || !self.profile.is_irules() {
+        let Some(rules) = &self.rules else {
+            return;
+        };
+        if self.result.has_dynamic_providers
+            || (self.current_event.is_none()
+                && (self.body_depth != 0 || self.scope_path_in_proc_body(scope_path)))
+        {
             return;
         }
-        if !dynamic_eval {
-            return;
-        }
-        // The script *head* is hidden exactly when the first script word is
-        // a substitution (`$s`, `[build]`) or interpolates one; a bare
-        // literal head (`uplevel 1 helper`) is still resolved at load time.
         let hidden_head = body_indices.first().is_some_and(|&first| {
             arg_tokens.get(first).is_some_and(|tok| {
                 matches!(tok.kind, TokenType::Var | TokenType::Cmd)
@@ -652,15 +624,15 @@ impl Analyser {
                     })
             })
         });
-        if !hidden_head {
-            return;
-        }
-        if matches!(
-            self.irules_execution_context(scope_path),
-            tcl_registry::events::IrulesExecutionContext::TopLevel
-                | tcl_registry::events::IrulesExecutionContext::EventBody
-        ) {
-            self.result.record_unresolved_provider_effect();
+        if hidden_head {
+            let input = self.resolved_analysis_input();
+            if rules
+                .site
+                .iter()
+                .any(|rule| rule.applies(&input) && rule.dynamic_body_may_define_commands(command))
+            {
+                self.result.record_unresolved_provider_effect();
+            }
         }
     }
 
@@ -900,24 +872,5 @@ impl Analyser {
                 ns,
                 head_expanded: true,
             });
-    }
-}
-
-impl Analyser {
-    pub(super) fn irules_execution_context(
-        &self,
-        scope_path: &[usize],
-    ) -> tcl_registry::events::IrulesExecutionContext {
-        use tcl_registry::events::IrulesExecutionContext;
-
-        if self.current_event.is_some() {
-            IrulesExecutionContext::EventBody
-        } else if self.scope_path_in_proc_body(scope_path) {
-            IrulesExecutionContext::ProcedureBody
-        } else if self.body_depth == 0 {
-            IrulesExecutionContext::TopLevel
-        } else {
-            IrulesExecutionContext::InvalidNestedBody
-        }
     }
 }

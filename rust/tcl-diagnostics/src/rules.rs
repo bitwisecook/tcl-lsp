@@ -94,6 +94,14 @@ pub trait SiteRule: Send + Sync {
         None
     }
 
+    /// Supplement visible built-in names with commands present at runtime.
+    fn extend_builtin_names(&self, _names: &mut std::collections::HashSet<String>) {}
+
+    /// Whether a dynamic-evaluation command can introduce hidden bindings here.
+    fn dynamic_body_may_define_commands(&self, _command: &str) -> bool {
+        false
+    }
+
     /// Whether this rule's advisory context extends into the site's bodies.
     fn suppresses_in_bodies(&self, _site: &SiteContext<'_>) -> bool {
         false
