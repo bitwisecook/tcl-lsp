@@ -5,6 +5,12 @@
 The [item 659 handover](../659/README.md) records the current dependency and
 rebuild checks after the unit and diagnostics extractions.
 
+In the resumed check, the normal tree still reaches `tcl-unit`
+through the WASM emitter and native planner. The compile driver's
+`wasm_real_link` test now imports just the linker helper. Its dependency
+tree no longer reaches `tcl-diagnostics`; the timed analyser edit rerun
+is pending.
+
 Done when (plan): `cargo tree -p tcl-codegen -e normal` lists no `tcl-diagnostics`, `tcl-optimiser` or unit crate; consumers that need only emitters depend on `tcl-codegen` alone; and an analyser edit rebuilds neither crate.
 
 ## As built

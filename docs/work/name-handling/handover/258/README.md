@@ -113,3 +113,8 @@ on `tcl-unit` name it in Rust source. The unit root exposes only its own
 records through `api`; the remaining internal re-exports name unit modules.
 The earlier bytecode difference and integration baseline remain recorded
 above.
+
+At `b7d5b917d`, strict workspace Clippy passed in 8m 41s. The checked-out
+`xtask` batch list also passed all 50 gates using the executable built from
+the unchanged Rust sources at the published checkpoint. The four-dialect
+bytecode comparison reproduced the single archived Tcl 8.4 difference.
