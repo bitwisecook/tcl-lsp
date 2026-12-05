@@ -151,6 +151,9 @@ fn lsearch_elements(spec: &CommandSpec, args: &[&str]) -> Option<TclType> {
 ///   as an int), on tclsh 8.6.18 and 9.0.4.
 /// * Otherwise the result holds the list operand's own element objects.
 ///
+/// Only the last of `-ascii`/`-dictionary`/`-integer`/`-real` counts, as
+/// in Tcl's own option loop.
+///
 /// `-index` / `-stride` convert the *keys* inside each element, never the
 /// element itself, and a `-command` comparator sees each element and may
 /// shimmer it, so those forms are unknown.
@@ -166,13 +169,16 @@ fn lsort_elements(spec: &CommandSpec, args: &[&str]) -> Option<CallElements> {
     if given("-index") || given("-stride") || given("-command") {
         return None;
     }
-    if given("-integer") {
-        return Some(CallElements::Typed(TclType::Int));
+    // The last comparison-mode switch wins: `-integer -ascii` sorts strings.
+    let mode = switches
+        .iter()
+        .rev()
+        .find(|s| matches!(**s, "-ascii" | "-dictionary" | "-integer" | "-real"));
+    match mode.copied() {
+        Some("-integer") => Some(CallElements::Typed(TclType::Int)),
+        Some("-real") => Some(CallElements::Typed(TclType::Numeric)),
+        _ => args.len().checked_sub(1).map(CallElements::SameAsArg),
     }
-    if given("-real") {
-        return Some(CallElements::Typed(TclType::Numeric));
-    }
-    args.len().checked_sub(1).map(CallElements::SameAsArg)
 }
 
 /// `lmap varList list ?varList list …? command`: every element is one
@@ -546,6 +552,22 @@ mod tests {
             Some(SameAsArg(1))
         );
         assert_eq!(elements("lsort", &["$l"]), Some(SameAsArg(0)));
+        assert_eq!(
+            elements("lsort", &["-integer", "-ascii", "$l"]),
+            Some(SameAsArg(2))
+        );
+        assert_eq!(
+            elements("lsort", &["-real", "-dictionary", "$l"]),
+            Some(SameAsArg(2))
+        );
+        assert_eq!(
+            elements("lsort", &["-integer", "-real", "$l"]),
+            Some(Typed(TclType::Numeric))
+        );
+        assert_eq!(
+            elements("lsort", &["-real", "-integer", "$l"]),
+            Some(Typed(TclType::Int))
+        );
         assert_eq!(elements("lsort", &["-command", "cmp", "$l"]), None);
         assert_eq!(elements("lsort", &["-integer", "-index", "0", "$l"]), None);
         assert_eq!(elements("lsort", &["$mode", "$l"]), None);
