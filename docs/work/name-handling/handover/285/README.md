@@ -25,29 +25,34 @@ The concurrent item 258 landed at `9ea9ba123` while this change was in progress.
 The merge keeps the unit extraction and uses its `tcl-unit` API from the domain
 rules. The integration suite is still named `tcl-compiler-it`. The later merge of
 `db44473a` supplies the unit-split lint and ownership follow-ups.
-The final verification also incorporates the per-release Tcl runtime changes
-from `b6e835bde`.
+The first verification incorporates the per-release Tcl runtime
+changes from `b6e835bde`. The next merge brings in the additional Tcl VM
+conformance and LSP discovery changes from `18139a32f`.
 
 ## Checks
 
 The source-boundary check passed. The three iRules rule modules are in
 `tcl-irules`, and `tcl-diagnostics` names no iRules-only module. CLI, LSP, MCP,
 and the other hosts register the set, including package and declaration
-discovery. `make xtask-gates` passed all 50 gates again on the combined tree.
-The remaining pre-push and integration failset checks are pending. Before the
-runtime merge, all four `tcl-lsp-it` numbered shards matched the starting
-failure sets by name. Item 258 recorded 1,576 compiler failures and 1,380 LSP
-failures in its own runs before the runtime merge. [Item 258 handover](../258/README.md)
+discovery. `make xtask-gates` passed all 50 gates on the tree with the
+per-release runtime merge. `make rust-check-lint` passed at `38d80183b`.
+The full LSP failset and pre-push gate are pending. All four numbered LSP
+shards matched the starting failure sets by name. Item 258 recorded 1,576
+compiler failures and 1,380 LSP failures in its own earlier runs.
+[Item 258 handover](../258/README.md)
 
 Four earlier compiler tests needed to call the registered analyser or compiler
 pipeline and validate the library-owned payload. The two retained-evidence
 checks, the payload check and the loader-refusal check all pass in the merged
 build. The host lockfile check also passes.
 
-In the rebuilt numbered compiler shards the only difference observed so far
-is `phi_undef_memo::switch_empty_arm_stages_analyse_in_linear_time`, which
+The full `tcl-compiler-it` comparison at `e2f0bdbc7` found 1,576 failures
+and no new failing names. The sole difference was
+`phi_undef_memo::switch_empty_arm_stages_analyse_in_linear_time`, which
 passed. The baseline recorded a failure at the ten-second timing assertion.
-The focused retry of the merged binary passed in 2.93 seconds.
+A focused retry of the merged binary passed in 2.93 seconds. The candidate's
+sorted failset SHA-256 is
+`d956eb2722357c63ddc5f27fcefd8ca7a600464bbc770ab7d15036c3165fe958`.
 
 Both starting suites matched the published item 283 counts. The counts
 and SHA-256 values are for the sorted lists of failing test names.
