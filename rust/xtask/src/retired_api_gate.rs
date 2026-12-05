@@ -351,6 +351,11 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("var_escape::original_slots::OriginalScalarArgumentSlots"),
     anywhere("var_escape::original_slots::original_procedure_argument_slots"),
     anywhere("var_escape::original_slots::original_procedure_topology"),
+    // Item 284: the optimiser is the `tcl-optimiser` crate; the scans the unit
+    // and the analyser share are `tcl_compiler::source_reads`.
+    anywhere("tcl_compiler::optimiser"),
+    anywhere("tcl_compiler::increment_rewrite"),
+    anywhere("tcl_compiler::read_schedule"),
     anywhere("shimmer::commit::CommitState"),
     anywhere("shimmer::commit::MAX_MAY_TYPES"),
     anywhere("shimmer::hints::is_numeric_compatible"),
@@ -1076,6 +1081,24 @@ mod tests {
             "use tcl_native_plan::common_aot_plan::CommonAotProofPlan;",
             "use tcl_native_plan::mixed_region_plan::MixedPlans;",
             "use tcl_model::target_contract::TargetContract;",
+        ] {
+            assert!(super::scan(line, false).is_empty(), "{line}");
+        }
+    }
+
+    #[test]
+    fn optimiser_paths_cannot_return_to_the_compiler() {
+        for line in [
+            "use tcl_compiler::optimiser::Optimisation;",
+            "let opts = tcl_compiler::optimiser::optimise_unit(&cu, registry, None);",
+            "use tcl_compiler::read_schedule::RepeatedReadContentsWitness;",
+        ] {
+            assert_eq!(super::scan(line, false).len(), 1, "{line}");
+        }
+        for line in [
+            "use tcl_optimiser::Optimisation;",
+            "use tcl_compiler::source_reads::collect_rmw_hidden_reads;",
+            "use tcl_compiler::compilation_unit::OriginalOptimiserPreparedUnit;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");
         }

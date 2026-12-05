@@ -317,6 +317,7 @@ pub const ANALYSIS_TIER_ROOTS: &[&str] = &[
     "rust/tcl-lowering/src",
     "rust/tcl-analysis/src",
     "rust/tcl-native-plan/src",
+    "rust/tcl-optimiser/src",
     "rust/tcl-codegen/src",
     "rust/tcl-compile/src",
     "rust/tcl-ide-model/src",
