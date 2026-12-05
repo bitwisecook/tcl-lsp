@@ -282,7 +282,8 @@ impl Analyser {
                 return true;
             }
             for written in class.superclasses.iter().chain(&class.mixins) {
-                if OO_BASE.contains(&tcl_syntax::naming::normalise_qualified_name(written).as_str()) {
+                if OO_BASE.contains(&tcl_syntax::naming::normalise_qualified_name(written).as_str())
+                {
                     continue;
                 }
                 let Some((key, ancestor)) = super::super::class_hierarchy::resolved_relation(

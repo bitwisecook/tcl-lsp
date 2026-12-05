@@ -571,9 +571,13 @@ impl Analyser {
         cu: &tcl_compiler::compilation_unit::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
     ) {
-        if let (Some(rules), Some(environment)) = (self.rules.clone(), self.resolved_input.as_ref())
-        {
-            let found = rules.check_unit(environment, cu, registry);
+        if let Some(rules) = self.rules.clone() {
+            let environment = self
+                .result
+                .resolved_input
+                .clone()
+                .unwrap_or_else(|| self.resolved_analysis_input());
+            let found = rules.check_unit(&environment, cu, registry);
             self.result.diagnostics.extend(
                 found
                     .into_iter()

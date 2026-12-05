@@ -157,13 +157,22 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-cli/src/lib.rs", 1),
     ("rust/tcl-diagnostics/src/analyser/bounds_checks.rs", 3),
     ("rust/tcl-diagnostics/src/analyser/class_lattice.rs", 1),
-    ("rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs", 6),
-    ("rust/tcl-diagnostics/src/analyser/diagnostics/validity.rs", 4),
+    (
+        "rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs",
+        6,
+    ),
+    (
+        "rust/tcl-diagnostics/src/analyser/diagnostics/validity.rs",
+        4,
+    ),
     (
         "rust/tcl-diagnostics/src/analyser/diagnostics/var_command.rs",
         1,
     ),
-    ("rust/tcl-diagnostics/src/analyser/irules_event_checks.rs", 2),
+    (
+        "rust/tcl-diagnostics/src/analyser/irules_event_checks.rs",
+        2,
+    ),
     ("rust/tcl-diagnostics/src/analyser/per_item.rs", 4),
     ("rust/tcl-diagnostics/src/analyser/tk_checks.rs", 1),
     ("rust/tcl-codegen/src/codegen/cmd_subst.rs", 19),

@@ -865,7 +865,7 @@ impl Analyser {
     ) {
         let (Some(rules), Some(environment), Some(registry)) = (
             self.rules.as_deref(),
-            self.resolved_input.as_ref(),
+            self.result.resolved_input.as_ref(),
             self.registry.as_deref(),
         ) else {
             return;
