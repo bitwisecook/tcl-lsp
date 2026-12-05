@@ -6,8 +6,8 @@ The former `tcl-compiler` crate is now `tcl-unit`. It owns the unit build,
 whole-unit passes, retained-source queries and `ssa_source_view` (item 613).
 The `api` module exposes the unit records and build options. Consumers use
 `tcl-expr`, `tcl-syntax` and `tcl-native-model` directly for the former façade
-exports. Sixteen direct edges had no remaining source reference and were
-removed. No visibility was widened for tests.
+exports. Sixteen unused direct dependencies were removed. Test-visible
+entries retain their original visibility.
 
 The package rename and the edge swaps in 660–662 must land together because
 Cargo resolves all workspace manifests before compiling. The original source
@@ -20,6 +20,9 @@ belongs to item 391. No changes were made to either rule or scope semantics.
 The targeted check, host lockfile resolution and CI path checks passed.
 `module-layers --check` reports 27 modules and zero back-edges. The crate
 layer gate generated 325 bans, and `cargo deny check bans` passes with the
-new wrappers. The owner manifest and documentation link check pass.
-Workspace Clippy, the full gate batch, bytecode comparison, rebuild
-measurements and five integration suites remain open.
+new wrappers. `make xtask-gates` passed all 50 gates.
+
+The reference shells are Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0, plus
+Jim `0.84-15-g2f8e155`. The pre-change CLI was built at `4aaab76de`.
+Workspace Clippy, the bytecode comparison, rebuild measurements and the
+five integration-suite comparisons remain open.

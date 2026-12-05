@@ -171,13 +171,13 @@ The stages are:
 
 ```
 Source -> Lexer (rust/tcl-lexer/src/lexer.rs)
-      -> CST (rust/tcl-syntax/)
+      -> CST (rust/tcl-source/src/cst/)
       -> IR Lowering (rust/tcl-lowering/src/lowering/)
-      -> CFG Construction (rust/tcl-compiler/src/cfg.rs)
+      -> CFG Construction (rust/tcl-lowering/src/cfg_builder/)
       -> SSA Construction (rust/tcl-lowering/src/ssa.rs)
-      -> Core Analyses: SCCP, liveness, dead stores
-         (rust/tcl-compiler/src/analyses.rs, dead_stores.rs, …)
-      -> Diagnostics / codegen (rust/tcl-codegen/src/codegen/)
+      -> Per-function analysis (rust/tcl-analysis/src/)
+      -> Compilation unit and whole-unit passes (rust/tcl-unit/src/)
+      -> Diagnostics (rust/tcl-diagnostics/src/) and codegen (rust/tcl-codegen/src/)
 ```
 
 Types and functions with domain-specific names (e.g. `LatticeValue`, `sccp`)
