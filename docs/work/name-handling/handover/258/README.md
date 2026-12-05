@@ -35,7 +35,8 @@ The [rebuild measurements](../../../build-test-cost/current-state.md#unit-extrac
 cover the diagnostics, native-plan and optimiser edges. The module check
 still reports zero back-edges after merging `f840fe3ba`. That merge also
 brought in the archived bytecode baseline and two test binaries, which now
-have shard assignments. The locked metadata check covers 373 test targets.
+have shard assignments. The locked metadata check covers 374 test targets
+after the merge that added the per-release script library test.
 
 The drift rerun before the native-host merge passed 48 of 50. Its two ledger
 failures came from the merged scan changes. The focused rerun passed both
@@ -51,7 +52,7 @@ limit the number of test binaries held in the shared target at once.
 | `tcl-codegen-it` | 111 | 111 |
 | `tcl-vm-it` | 42 | 43 |
 | `tcl-lsp-it` | 1,380 | 1,380 |
-| `tcl-lsp-server-it` | 37 | Pending |
+| `tcl-lsp-server-it` | 37 | 76 before the open-document source-view fix |
 
 The compiler run completed all 14 test binaries, codegen completed all seven,
 and the LSP run completed all eight. These results precede the merge of the
@@ -68,3 +69,17 @@ The full VM rerun changed only that test's outcome, from failure to pass.
 The plain LSP suite count includes 808 conformance rows that stopped on the
 missing `TCL_LSP_TCLVM` setting. `cargo xtask conformance` builds that binary
 and the runtime `run_script` example and supplies both to the harness.
+
+The first server run completed 45 harnesses after the per-release VM library
+merge. Of 76 failures, three passed in isolation and 73 reproduced. The
+additional preview-ticket check also failed alone. The merged scan-budget
+change deferred standalone roots with no source edges, including open
+documents whose editor requests require a settled view. The fix admits open
+documents to root discovery and keeps closed-file capture bounded by the
+source graph.
+
+With that fix, `navigation_public` went from 21 failures to eight and
+`preview_tickets_e2e` from 16 to nine. Twenty-two previously failing cases
+passed. The workspace-symbol cap test timed out while the drift-gate build
+was running, and the known preview-ticket configuration case failed in the
+grouped run. The two cases have isolated reruns pending on the fixed source.
