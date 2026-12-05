@@ -3683,6 +3683,42 @@ fn puts_arity_respects_argument_roles_and_legacy_tail() {
 }
 
 #[test]
+fn arity_only_consumes_terminators_in_option_positions() {
+    let good = [
+        "puts [llength --]\n",
+        "puts [lrange -- 0 0]\n",
+        "puts [string length --]\n",
+        "puts [subst --]\n",
+        "puts [subst -nobackslashes]\n",
+        "puts [catch {error --} msg]\nputs $msg\n",
+        "puts [subst -nocommands {[bad]}]\n",
+        "switch -exact -- a {a {puts ok}}\n",
+        "puts [lsearch -all foo]\n",
+        "puts [lsort -decreasing]\n",
+    ];
+    let bad = [
+        ("llength\n", "E002"),
+        ("subst\n", "E002"),
+        ("llength -- x\n", "E003"),
+    ];
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+        for source in good {
+            assert!(
+                arity_shape_codes_in(source, dialect).is_empty(),
+                "{dialect}: {source}"
+            );
+        }
+        for (source, code) in bad {
+            assert_eq!(
+                arity_shape_codes_in(source, dialect),
+                [code],
+                "{dialect}: {source}"
+            );
+        }
+    }
+}
+
+#[test]
 fn switch_option_abbreviation_keeps_positional_arity() {
     let calls = [
         ("switch -ex -- a {a {puts ok}}\n", None),

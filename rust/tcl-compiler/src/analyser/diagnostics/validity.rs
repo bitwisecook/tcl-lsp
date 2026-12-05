@@ -183,21 +183,24 @@ fn leading_arity_option_words(
     args: &[String],
     expanded: impl Fn(usize) -> bool,
     prefix: tcl_registry::abbrev::PrefixMatching,
+    reserved_trailing_words: usize,
 ) -> usize {
     let mut index = 0;
-    while let Some(arg) = args.get(index) {
+    let scan_end = args.len().saturating_sub(reserved_trailing_words);
+    let option_words = &args[..scan_end];
+    while let Some(arg) = option_words.get(index) {
         if expanded(index) {
             break;
         }
         if arg == "--" {
-            return index + 1;
+            return index + usize::from(sig.leading_options.contains(arg));
         }
         if let Some(option) = tcl_registry::patterns::resolve_available_option_prefix_with(
             &sig.leading_option_specs,
             arg,
             prefix,
         ) {
-            index += 1 + option.value_word_count(args, index);
+            index += 1 + option.value_word_count(option_words, index);
         } else if sig.leading_options.contains(arg) {
             index += 1;
         } else {
@@ -2321,24 +2324,26 @@ impl Analyser {
         // dst src`) from having its value counted as a positional argument
         // — the same `value_word_count` skip the W004 dialect-option loop
         // uses.
-        let case_prefix = self
-            .analysis_context()
-            .commands()
-            .get(resolution_name)
+        let spec = self.analysis_context().resolve_command(resolution_name);
+        let case_prefix = spec
             .filter(|spec| spec.case_list.is_some())
             .map_or(tcl_registry::abbrev::PrefixMatching::Strict, |spec| {
                 spec.prefix_matching
             });
+        let reserved_trailing_words = spec
+            .filter(|spec| spec.case_list.is_none() && spec.subcommands.is_empty())
+            .map_or(0, |spec| spec.reserved_trailing_words);
         let raw_arity = self.raw_command_arity(resolution_name, words);
         let arity = raw_arity
             .or_else(|| literal_form_arity(sig, args, arg_expand))
             .unwrap_or(sig.arity);
-        let positional_start =
-            if raw_arity.is_some() || self.case_list_starts_with_subject(resolution_name, words) {
-                0
-            } else {
-                leading_arity_option_words(sig, args, expanded, case_prefix)
-            };
+        let positional_start = if raw_arity.is_some()
+            || self.case_list_starts_with_subject(resolution_name, words)
+        {
+            0
+        } else {
+            leading_arity_option_words(sig, args, expanded, case_prefix, reserved_trailing_words)
+        };
         let (nargs_min, positional_any_expand) =
             count_positionals(args, arg_expand, positional_start);
 
