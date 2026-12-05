@@ -39,7 +39,7 @@ use tcl_registry::CommandRegistry;
 
 /// The dialect the picker starts on, and the sink a name with no catalogue
 /// profile falls back to.
-pub const DEFAULT_DIALECT: &str = "tcl9.0";
+pub const DEFAULT_DIALECT: &str = tcl_dialect::model::DEFAULT_ENVIRONMENT_ID;
 
 /// Resolve a dialect **name** to the profile the studio threads — the
 /// environment-model form of `DialectProfile::by_name`.

@@ -242,6 +242,7 @@ pub struct ResolvedContext {
     /// and release the environment resolves to, plus its active packages.
     /// Cached at resolution — every availability answer reads it.
     authoring_scope: AuthoringScope,
+    availability_windows: Arc<tcl_dialect::model::AvailabilityWindows>,
 }
 
 impl ResolvedContext {
@@ -351,6 +352,7 @@ impl ResolvedContext {
             pack_ambient: Vec::new(),
             declared_targets: Vec::new(),
             authoring_scope: AuthoringScope::default(),
+            availability_windows: Arc::default(),
         };
         context.authoring_scope = compute_authoring_scope(&context);
         context
@@ -682,7 +684,9 @@ impl ResolvedContext {
     /// derives rather than an injected override.
     #[must_use]
     pub fn authoring_query(&self) -> SurfaceQuery<'_> {
-        self.authoring_scope.query()
+        self.authoring_scope
+            .query()
+            .with_availability_windows(&self.availability_windows)
     }
 
     /// The environment's authoring surface, owned — for a caller that
@@ -1378,6 +1382,7 @@ impl AuthoringScope {
                     .map(|(family, release)| (*family, release.as_ref().map(Version::as_str))),
             ),
             packages: &self.packages,
+            availability_windows: None,
         }
     }
 }
@@ -2155,6 +2160,7 @@ mod tests {
             SurfaceQuery {
                 core: CorePoints::two((Family::Jim, None), (Family::Tcl, Some("8.6"))),
                 packages: &[],
+                availability_windows: None,
             }
         );
         for gate in [
@@ -2523,6 +2529,7 @@ mod tests {
             SurfaceQuery {
                 core: plain.surface_query().core,
                 packages: &[PackageFloor::named("Tk")],
+                availability_windows: None,
             }
         );
         assert_eq!(tk.tcl_version_ceiling(), None);

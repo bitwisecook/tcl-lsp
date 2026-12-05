@@ -428,7 +428,7 @@ impl Analyser {
 
         // Tail: cross-item passes, canonicalising order.
         self.record_literal_parameter_definitions();
-        self.run_diagnostic_emitters(source);
+        self.run_diagnostic_emitters(source, false);
 
         // Correctness backstop: a syntax error
         // (`E…` diagnostic) means `analyse` engaged its error-*recovery* machinery
@@ -543,7 +543,7 @@ impl Analyser {
                 )
                 .commands(),
         ));
-        self.line_offsets = Some(super::state::compute_line_offsets(source));
+        self.refresh_line_index(source);
         // Same recovery known-command universe as `Analyser::analyse` — see
         // `recovery_known_commands` — so per-item analysis matches the
         // full-file walk byte-for-byte (the corpus `per_item == analyse`
@@ -900,10 +900,7 @@ impl Analyser {
     ) {
         // Rebase: body facts are relative to the body content start.
         let delta = db.body_tok.span.start() + u32::from(db.body_tok.content_offset);
-        let line_delta = self
-            .line_offsets
-            .as_deref()
-            .map_or(0, |lo| super::state::line_at_offset(lo, delta as usize));
+        let line_delta = i32::try_from(self.cached_line_index.line_at(delta)).unwrap_or(i32::MAX);
         rebase_fragment(&mut frag, delta, line_delta);
 
         let proc_scope = std::mem::replace(
@@ -1425,7 +1422,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
     a.registry = Some(std::sync::Arc::clone(
         tcl_registry::model::ingress::static_context_for_profile(a.profile).commands(),
     ));
-    a.line_offsets = Some(super::state::compute_line_offsets(&a.source));
+    a.refresh_line_index(&db.body_text);
     // Capture qualified (`::`/`static::`) reads that miss the (empty) enclosing
     // global scope, so the graft can replay them on the shell's real globals.
     a.capture_global_reads = Some(Vec::new());

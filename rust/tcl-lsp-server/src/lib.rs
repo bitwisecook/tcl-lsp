@@ -55,6 +55,10 @@ pub mod vfs;
 #[cfg(test)]
 mod policy_truth_table;
 
+/// VS Code's `package.json` defaults against the server's own.
+#[cfg(test)]
+mod editor_default_parity;
+
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::future::Future;
 use std::ops::ControlFlow;
@@ -4957,25 +4961,11 @@ async fn reindex_unopened_factory_consumers(
     if affected_factory_names.is_empty() {
         return;
     }
-    let (oracle, texts) = {
-        let db = handles.db.lock().await;
-        let files = handles.db_files.lock().await;
-        let oracle = Backend::published_class_factories(&db, &files);
-        let texts: HashMap<Uri, (String, String)> = files
-            .iter()
-            .map(|(uri, &file)| {
-                (
-                    uri.clone(),
-                    (file.text(&*db).clone(), file.dialect(&*db).clone()),
-                )
-            })
-            .collect();
-        (oracle, texts)
-    };
     let keys: HashSet<&str> = affected_factory_names
         .iter()
         .map(|k| k.trim_start_matches("::"))
         .collect::<HashSet<&str>>();
+    let _rehoming_guard = handles.rehoming_gate.lock().await;
     let candidates = handles
         .workspace_index
         .read()
@@ -4984,37 +4974,41 @@ async fn reindex_unopened_factory_consumers(
     if candidates.is_empty() {
         return;
     }
-    let _rehoming_guard = handles.rehoming_gate.lock().await;
-    let open: HashSet<String> = handles
-        .documents
-        .lock("warm_open_documents")
-        .await
-        .keys()
-        .map(|u| u.as_str().to_owned())
-        .collect();
-    let mut work: Vec<(Uri, String, String)> = Vec::new();
-    for uri_str in candidates {
-        if open.contains(&uri_str) {
-            continue;
-        }
-        let Ok(uri) = Uri::from_str(&uri_str) else {
-            continue;
-        };
-        if let Some((text, dialect)) = texts.get(&uri) {
-            work.push((uri, text.clone(), dialect.clone()));
-        }
-    }
-    if work.is_empty() {
+    let unopened: Vec<Uri> = {
+        let open = handles
+            .documents
+            .lock("reindex_unopened_factory_consumers")
+            .await;
+        candidates
+            .into_iter()
+            .filter_map(|uri| Uri::from_str(&uri).ok())
+            .filter(|uri| !open.contains_key(uri))
+            .collect()
+    };
+    if unopened.is_empty() {
         return;
     }
-    let oracle_for_task = oracle.clone();
+    let (oracle, work) = {
+        let db = handles.db.lock().await;
+        let files = handles.db_files.lock().await;
+        let work: Vec<_> = unopened
+            .into_iter()
+            .filter_map(|uri| {
+                let file = files.get(&uri)?;
+                Some((uri, file.text(&*db).clone(), file.dialect(&*db).clone()))
+            })
+            .collect();
+        if work.is_empty() {
+            return;
+        }
+        (Backend::published_class_factories(&db, &files), work)
+    };
     let analysed = crate::rt::spawn_blocking(move || {
         work.into_iter()
             .map(|(uri, text, dialect)| {
                 let analysis = Analyser::new()
-                    .with_workspace_class_factories(oracle_for_task.clone())
-                    .analyse(&text, &dialect)
-                    .clone();
+                    .with_workspace_class_factories(oracle.clone())
+                    .analyse(&text, &dialect);
                 (uri, analysis)
             })
             .collect::<Vec<_>>()
@@ -5500,8 +5494,7 @@ enum ClassFactoryRound {
 /// class-factory index off a fresh snapshot and compare-then-set it on every
 /// file.
 async fn sync_workspace_class_factories_round(handles: &EvidenceHandles) -> ClassFactoryRound {
-    use salsa::Setter as _;
-    let (snapshot, files, project) = {
+    let (snapshot, files, project, revision) = {
         let db = handles.db.lock().await;
         let db_files = handles.db_files.lock().await;
         let db_project = handles.db_project.lock().await;
@@ -5518,7 +5511,7 @@ async fn sync_workspace_class_factories_round(handles: &EvidenceHandles) -> Clas
         else {
             return ClassFactoryRound::Cancelled;
         };
-        (snapshot, files, project)
+        (snapshot, files, project, tcl_lsp_db::database_revision(&db))
     };
     // `AssertUnwindSafe`: the closure only *reads* the database, and a
     // cancellation unwind discards the whole `pending` list without applying
@@ -5541,12 +5534,26 @@ async fn sync_workspace_class_factories_round(handles: &EvidenceHandles) -> Clas
     let Ok(Some((want, pending))) = computed else {
         return ClassFactoryRound::Cancelled;
     };
+    apply_class_factory_round_if_current(handles, revision, want, pending).await
+}
+
+async fn apply_class_factory_round_if_current(
+    handles: &EvidenceHandles,
+    revision: salsa::Revision,
+    want: Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
+    pending: Vec<(Uri, tcl_lsp_db::SourceFile)>,
+) -> ClassFactoryRound {
+    use salsa::Setter as _;
+
     // Take the oracle-generation writer before the database. Standalone
     // analysis captures in that same order and holds a generation reader
     // through index publication, so its oracle cannot change underneath the
     // final replace.
     let mut class_factory_generation = handles.class_factory_generation.write().await;
     let mut db = handles.db.lock().await;
+    if tcl_lsp_db::database_revision(&db) != revision {
+        return ClassFactoryRound::Cancelled;
+    }
     let mut changed = Vec::with_capacity(pending.len());
     for (uri, file) in pending {
         if file.workspace_class_factories(&*db).as_deref() == want.as_deref() {
@@ -7937,8 +7944,10 @@ pub struct Backend {
     /// [`tcl_compiler::optimiser::profiles::DEFAULT_EDITOR_PROFILE`]
     /// (`readability`).
     optimiser_profile: Mutex<tcl_compiler::optimiser::profiles::OptimisationProfile>,
-    /// Resolved formatter line length (`tclLsp.formatting.lineLength`).
-    /// Surfaced by `getEffectiveConfig`; default 80.
+    /// Resolved formatter line length (`tclLsp.formatting.maxLineLength`, or
+    /// the legacy `lineLength`). Surfaced by `getEffectiveConfig`; defaults to
+    /// [`default_formatter_width`], the width Format Document uses when no
+    /// layer sets one.
     line_length: Mutex<u32>,
     /// Resolved source-style line length (`tclLsp.style.lineLength`) — the W111
     /// "line too long" threshold, distinct from the formatter width above.
@@ -8625,67 +8634,16 @@ struct FeatureToggles {
 
 impl FeatureToggles {
     /// camelCase feature keys reported by `getEffectiveConfig`.
-    const KEYS: &'static [&'static str] = &[
-        "hover",
-        "completion",
-        "diagnostics",
-        "semanticTokens",
-        "codeActions",
-        "definition",
-        "references",
-        "documentSymbols",
-        "folding",
-        "rename",
-        "signatureHelp",
-        "workspaceSymbols",
-        // Inlay hints split into two independently-toggled families:
-        // inferred-type hints and parameter-name hints.  Both
-        // default **off** (see `DEFAULT_OFF`).  The legacy `inlayHints`
-        // key is accepted on input as an alias for `inlayTypeHints`
-        // (see `apply`).
-        "inlayTypeHints",
-        "inlayParameterHints",
-        "callHierarchy",
-        "documentLinks",
-        "selectionRange",
-        "documentHighlight",
-        "codeLens",
-        "workspaceFileOps",
-        "implementation",
-        "typeDefinition",
-        "declaration",
-        "linkedEditingRange",
-        // Opt-in XC100-301 translatability diagnostics for
-        // `f5-irules` documents (default **off**).
-        "xcDiagnostics",
-        // Opt-in cross-file resolution: cross-file W120/W123 suppression
-        // and cross-file E002/E003 arity, for *every* dialect (default
-        // **off** — see `Backend::cross_file_resolution_enabled`).
-        // Deliberately separate from `xcDiagnostics`, which gates only the
-        // f5-irules-specific XC100-301 translatability lints, so a plain
-        // Tcl project can opt into cross-file analysis without also opting
-        // into an unrelated F5 migration feature.
-        "crossFileResolution",
-    ];
+    const KEYS: &'static [&'static str] = tcl_lsp_core::feature_toggles::KEYS;
 
-    /// camelCase feature keys that default **off** (opt-in) rather than
-    /// on.  `getEffectiveConfig` (`resolved_map`) and `is_enabled` must
-    /// report these as disabled until an editor sets them, so the
-    /// reported state matches the inlay handler's default-off gate
-    /// (otherwise an exported `config.ini` would claim the hints are on
-    /// and re-importing it would enable them).
-    const DEFAULT_OFF: &'static [&'static str] = &[
-        "inlayTypeHints",
-        "inlayParameterHints",
-        "xcDiagnostics",
-        "crossFileResolution",
-    ];
-
-    /// The default fallback for `feature` when no editor has set it:
-    /// `false` for the opt-in [`Self::DEFAULT_OFF`] keys, `true`
-    /// otherwise.
+    /// The default fallback for `feature` when no editor has set it: `false`
+    /// for the opt-in `tcl_lsp_core::feature_toggles::DEFAULT_OFF` keys,
+    /// `true` otherwise.  `getEffectiveConfig` (`resolved_map`) and
+    /// `is_enabled` both read it, so the reported state matches the inlay
+    /// handler's default-off gate (otherwise an exported `config.ini` would
+    /// claim the hints are on and re-importing it would enable them).
     fn default_enabled(feature: &str) -> bool {
-        !Self::DEFAULT_OFF.contains(&feature)
+        tcl_lsp_core::feature_toggles::default_enabled(feature)
     }
 
     /// Whether `feature` is enabled — explicitly-set value, else the
@@ -8961,9 +8919,8 @@ fn longest_folder_match<'a, T>(entries: &'a [(Uri, T)], uri: &Uri) -> Option<&'a
 /// which analyses its whole (bounded, per-event) file set in one
 /// pass; [`Backend::scan_workspace_folders`] needs to merge completed
 /// analyses into the index in batches rather than all at once (a large tree's
-/// `AnalysisResult`s must not all be live in memory together), so it runs the
-/// same acquire-before-spawn dispatch inline instead of reusing this return-a-
-/// `Vec` shape. Mirrors [`Backend::spawn_workspace_warm`]'s permit pattern: a
+/// `AnalysisResult`s must not all be live in memory together), so it drains
+/// its bounded task set as the scan runs. Mirrors [`Backend::spawn_workspace_warm`]'s permit pattern: a
 /// permit is held for the caller's whole future, so `concurrency` bounds files
 /// genuinely in flight, not merely tasks parked waiting for one.
 async fn run_bounded<R, F>(futures: Vec<F>, concurrency: usize) -> Vec<R>
@@ -9433,8 +9390,8 @@ impl Backend {
             analyser_inputs_gate: tokio::sync::RwLock::new(()),
             edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),
             optimiser_profile: Mutex::new(default_optimiser_profile()),
-            line_length: Mutex::new(80),
-            style_line_length: Mutex::new(120),
+            line_length: Mutex::new(default_formatter_width()),
+            style_line_length: Mutex::new(default_style_line_length()),
             db: Arc::new(TrackedMutex::new("db", db)),
             db_files: Arc::new(TrackedMutex::new("db_files", HashMap::new())),
             db_tombstones: Arc::new(Mutex::new(HashMap::new())),
@@ -18692,7 +18649,12 @@ impl Backend {
         // pushed cap to have landed before asserting on the rescan.
         let workspace_scan_max_files = *self.workspace_scan_max_files.lock().await;
         let (spec_packs, spec_packs_loaded, pack_file_extensions) = self.spec_pack_report().await;
-        let line_length = *self.line_length.lock().await;
+        // The width `willSaveWaitUntil` formats `uri` at: a folder override,
+        // else the session value.
+        let line_length = match &parsed_uri {
+            Some(uri) => self.resolved_line_length(uri).await,
+            None => *self.line_length.lock().await,
+        };
         let docstring_style_str = self.reported_docstring_style(parsed_uri.as_ref()).await;
         // Report the *per-folder* analyser settings (the same resolvers the
         // feature/diagnostics paths use), not the process-global ones: in a
@@ -19593,7 +19555,8 @@ impl Backend {
             .or_else(|| cfg.get("lineLength"))
             .and_then(serde_json::Value::as_u64)
         {
-            *self.line_length.lock().await = u32::try_from(len).unwrap_or(80);
+            *self.line_length.lock().await =
+                u32::try_from(len).unwrap_or_else(|_| default_formatter_width());
         }
         // The whole `tclLsp.formatting` section drives the formatter config
         // (indent size/style, brace/line-length, blank-line policy, …).
@@ -19601,14 +19564,15 @@ impl Backend {
             *self.formatting_settings.lock().await = formatting.clone();
         }
         // `tclLsp.style.lineLength` — the W111 threshold (distinct from the
-        // formatter width above). A positive value replaces the default 120.
+        // formatter width above). A positive value replaces the default.
         if let Some(len) = cfg
             .get("style")
             .and_then(|s| s.get("lineLength"))
             .and_then(serde_json::Value::as_u64)
             .filter(|&len| len > 0)
         {
-            *self.style_line_length.lock().await = u32::try_from(len).unwrap_or(120);
+            *self.style_line_length.lock().await =
+                u32::try_from(len).unwrap_or_else(|_| default_style_line_length());
         }
         if let Some(dialect) = cfg.get("dialect").and_then(serde_json::Value::as_str) {
             self.apply_configured_session_dialect(dialect).await
@@ -20100,8 +20064,8 @@ impl Backend {
 
     /// Handle `tcl-lsp.exportConfig`: write the resolved settings to the
     /// user config file (`$XDG_CONFIG_HOME/tcl-lsp/config.ini`, else
-    /// `~/.config/tcl-lsp/config.ini`) and return its path.  Only the resolved
-    /// feature / optimiser / style / disabled-diagnostic state is written.
+    /// `~/.config/tcl-lsp/config.ini`) and return its path.  What is written
+    /// is [`Self::render_config_ini`].
     async fn export_config_command(&self) -> serde_json::Value {
         let path = config_ini_path();
         let contents = self.render_config_ini().await;
@@ -20126,14 +20090,19 @@ impl Backend {
         }
     }
 
-    /// Render the resolved config as an INI document (the format the server
-    /// reads from `config.ini`): `[features]`, `[optimiser]`, `[style]`, and
-    /// the disabled `[diagnostics]` codes.
+    /// Render the resolved config as an INI document, in the keys
+    /// `config_ini::settings_from_ini` reads back: `[features]`,
+    /// `[optimiser]` enabled and profile, `[formatting] max_line_length`,
+    /// `[style]` W111 `line_length` and W108 `nonAscii`, and the disabled
+    /// `[diagnostics]` codes and exclude globs.
     async fn render_config_ini(&self) -> String {
         use std::fmt::Write as _;
         let features = self.feature_toggles.lock().await.resolved_map();
         let optimiser_enabled = *self.optimiser_enabled.lock().await;
+        let optimiser_profile = self.optimiser_profile.lock().await.name();
         let line_length = *self.line_length.lock().await;
+        let style_line_length = *self.style_line_length.lock().await;
+        let non_ascii = self.non_ascii_mode.lock().await.setting_name();
         let disabled = self.policy_layers.lock().await.disabled_codes();
         let exclude = self.diagnostics_exclude.lock().await.clone();
 
@@ -20144,8 +20113,15 @@ impl Backend {
             let enabled = features.get(key).and_then(serde_json::Value::as_bool) == Some(true);
             let _ = writeln!(out, "{key} = {enabled}");
         }
-        let _ = write!(out, "\n[optimiser]\nenabled = {optimiser_enabled}\n");
-        let _ = write!(out, "\n[style]\nlineLength = {line_length}\n");
+        let _ = write!(
+            out,
+            "\n[optimiser]\nenabled = {optimiser_enabled}\nprofile = {optimiser_profile}\n"
+        );
+        let _ = write!(out, "\n[formatting]\nmax_line_length = {line_length}\n");
+        let _ = write!(
+            out,
+            "\n[style]\nline_length = {style_line_length}\nnonAscii = {non_ascii}\n"
+        );
         if !disabled.is_empty() || !exclude.is_empty() {
             out.push_str("\n[diagnostics]\n");
             for code in disabled {
@@ -23049,16 +23025,22 @@ impl Backend {
             let discovered = discovered_cell.get_or_init(|| {
                 core_tcl_install::discover(&core_tcl_install::default_search_bases())
             });
+            let mut listings = ScanDirectoryListings {
+                store: scan_store.as_ref(),
+                entries: std::sync::Mutex::default(),
+                record_limit: WORKSPACE_SCAN_DIR_CAP.saturating_mul(roots.len()),
+            };
             let resolver = build_package_resolver(
-                scan_store.as_ref(),
+                &listings,
                 &roots,
                 &editor_library_paths,
                 discovered,
                 WORKSPACE_SCAN_DIR_CAP,
             );
+            listings.record_limit = 0;
             let mut files: Vec<PathBuf> = Vec::new();
             for root in &roots {
-                collect_tcl_files(scan_store.as_ref(), root, max_files, &mut files);
+                collect_tcl_files(&listings, root, max_files, &mut files);
             }
             (resolver, files)
         })
@@ -23094,19 +23076,13 @@ impl Backend {
         let resource = Arc::new(self.resource_analyser_inputs(None).await);
         let concurrency =
             crate::rt::available_parallelism().min(WORKSPACE_ANALYSIS_MAX_CONCURRENCY);
-        let permits = Arc::new(Semaphore::new(concurrency));
-        let mut tasks = crate::rt::JoinSet::new();
-        for path in files {
-            let Ok(permit) = Arc::clone(&permits).acquire_owned().await else {
-                break;
-            };
+        let analyse = |path: PathBuf| {
             let open = Arc::clone(&open);
             let folder_dialects = Arc::clone(&folder_dialects);
             let default_dialect = default_dialect.clone();
             let resource = Arc::clone(&resource);
             let store = Arc::clone(&self.store);
-            tasks.spawn(async move {
-                let _permit = permit;
+            async move {
                 crate::rt::spawn_blocking(move || {
                     let uri = canonical_file_uri(&path)?;
                     if open.contains(&uri) {
@@ -23125,17 +23101,30 @@ impl Backend {
                     // harvested from it, so a `source` descendant inherits
                     // whatever the edges imply here.
                     let mut analyser = resource.as_ref().clone().apply(Analyser::new());
-                    let analysis = analyser.analyse(&text, &dialect);
+                    let analysis = analyser.analyse_for_workspace_index(&text, &dialect);
                     Some((uri, text, dialect, analysis))
                 })
                 .await
                 .ok()
                 .flatten()
-            });
-        }
+            }
+        };
+        let mut paths = files.into_iter();
+        let mut tasks = crate::rt::JoinSet::new();
         let mut files_count = 0usize;
         let mut batch: Vec<(Uri, String, String, AnalysisResult)> = Vec::new();
-        while let Some(result) = tasks.join_next().await {
+        loop {
+            // Completed output still occupies a JoinSet slot until it is
+            // drained. Keep both running work and queued results bounded.
+            while tasks.len() < concurrency {
+                let Some(path) = paths.next() else {
+                    break;
+                };
+                tasks.spawn(analyse(path));
+            }
+            let Some(result) = tasks.join_next().await else {
+                break;
+            };
             let Ok(Some(item)) = result else {
                 continue;
             };
@@ -27654,6 +27643,18 @@ fn default_optimiser_profile() -> tcl_compiler::optimiser::profiles::Optimisatio
     )
 }
 
+/// The formatter width before any layer configures one: the formatter's own
+/// default, so `willSaveWaitUntil` and `getEffectiveConfig` agree with Format
+/// Document, whose width comes straight from `FormatterConfig`.
+fn default_formatter_width() -> u32 {
+    u32::try_from(core_formatting::DEFAULT_MAX_LINE_LENGTH).unwrap_or(u32::MAX)
+}
+
+/// The W111 threshold before any layer configures one.
+fn default_style_line_length() -> u32 {
+    u32::try_from(tcl_lsp_core::source_style::DEFAULT_LINE_LENGTH).unwrap_or(u32::MAX)
+}
+
 /// Env var holding the **startup** pack reload's already-taken filesystem
 /// snapshot for this many milliseconds before it is published.
 ///
@@ -27689,19 +27690,6 @@ fn startup_reload_hold() -> std::time::Duration {
             .and_then(|raw| raw.trim().parse::<u64>().ok())
             .map_or(std::time::Duration::ZERO, std::time::Duration::from_millis)
     })
-}
-
-/// Map a `tclLsp.style.nonAscii` setting string to a [`NonAsciiMode`].
-/// An unknown / absent value resolves to [`NonAsciiMode::Default`] (the
-/// per-dialect auto behaviour).
-fn parse_non_ascii_mode(s: &str) -> NonAsciiMode {
-    match s {
-        "off" => NonAsciiMode::Off,
-        "strict" => NonAsciiMode::Strict,
-        "confusables" => NonAsciiMode::Confusables,
-        "common" => NonAsciiMode::Common,
-        _ => NonAsciiMode::Default,
-    }
 }
 
 /// Build a [`core_formatting::FormatterConfig`] from the resolved
@@ -28178,19 +28166,14 @@ fn config_ini_path() -> std::path::PathBuf {
     base.join("tcl-lsp").join("config.ini")
 }
 
-/// Render a [`NonAsciiMode`] for `getEffectiveConfig`.  The unset
-/// [`NonAsciiMode::Default`] reports as JSON `null` (the per-dialect
-/// auto behaviour); every explicit
-/// mode reports its setting string.
+/// Render a [`NonAsciiMode`] for `getEffectiveConfig`.  [`NonAsciiMode::Default`]
+/// — unset, or set to `default` — reports as JSON `null` (the per-dialect
+/// behaviour); every other mode reports its setting string.
 fn non_ascii_mode_str(mode: NonAsciiMode) -> serde_json::Value {
-    let label = match mode {
-        NonAsciiMode::Default => return serde_json::Value::Null,
-        NonAsciiMode::Off => "off",
-        NonAsciiMode::Strict => "strict",
-        NonAsciiMode::Confusables => "confusables",
-        NonAsciiMode::Common => "common",
-    };
-    serde_json::Value::String(label.to_owned())
+    match mode {
+        NonAsciiMode::Default => serde_json::Value::Null,
+        mode => serde_json::Value::String(mode.setting_name().to_owned()),
+    }
 }
 
 /// The session dialect before any `tclLsp.dialect` is configured, and the one a
@@ -28233,7 +28216,7 @@ fn settings_non_ascii_mode(settings: &serde_json::Value) -> Option<NonAsciiMode>
     nested
         .or_else(|| settings.get("tclLsp.style.nonAscii"))
         .and_then(serde_json::Value::as_str)
-        .map(parse_non_ascii_mode)
+        .map(NonAsciiMode::parse)
 }
 
 /// Extract `tclLsp.notifications.environmentKind` from a settings payload,
@@ -28321,7 +28304,7 @@ fn parse_folder_formatting(
         .or_else(|| obj.get("lineLength"))
         .and_then(serde_json::Value::as_u64)
     {
-        fc.line_length = Some(u32::try_from(len).unwrap_or(80));
+        fc.line_length = Some(u32::try_from(len).unwrap_or_else(|_| default_formatter_width()));
     }
     if let Some(formatting) = obj.get("formatting") {
         fc.formatting = Some(formatting.clone());
@@ -28332,7 +28315,8 @@ fn parse_folder_formatting(
         .and_then(serde_json::Value::as_u64)
         .filter(|&len| len > 0)
     {
-        fc.style_line_length = Some(u32::try_from(len).unwrap_or(120));
+        fc.style_line_length =
+            Some(u32::try_from(len).unwrap_or_else(|_| default_style_line_length()));
     }
 }
 
@@ -29891,6 +29875,48 @@ const WORKSPACE_SCAN_FILE_CAP: usize = 2000;
 /// Upper bound on the number of directories the package-database tree scan
 /// visits per workspace root, so a huge tree can't stall the package scan.
 const WORKSPACE_SCAN_DIR_CAP: usize = 4000;
+
+/// Reuse package discovery's directory listings during the same workspace scan.
+#[derive(Debug)]
+struct ScanDirectoryListings<'a> {
+    store: &'a dyn vfs::SourceStore,
+    entries: std::sync::Mutex<HashMap<PathBuf, Vec<vfs::DirEntry>>>,
+    record_limit: usize,
+}
+
+impl vfs::SourceStore for ScanDirectoryListings<'_> {
+    fn read(&self, path: &Path) -> std::io::Result<Vec<u8>> {
+        self.store.read(path)
+    }
+
+    fn read_to_string(&self, path: &Path) -> std::io::Result<String> {
+        self.store.read_to_string(path)
+    }
+
+    fn read_dir(&self, path: &Path) -> std::io::Result<Vec<vfs::DirEntry>> {
+        let mut cache = self.entries.lock().expect("workspace directory listings");
+        if let Some(entries) = cache.get(path) {
+            return Ok(entries.clone());
+        }
+        let entries = self.store.read_dir(path)?;
+        if cache.len() < self.record_limit {
+            cache.insert(path.to_path_buf(), entries.clone());
+        }
+        Ok(entries)
+    }
+
+    fn metadata(&self, path: &Path) -> std::io::Result<vfs::Metadata> {
+        self.store.metadata(path)
+    }
+
+    fn write(&self, path: &Path, contents: &[u8]) -> std::io::Result<()> {
+        self.store.write(path, contents)
+    }
+
+    fn create_dir_all(&self, path: &Path) -> std::io::Result<()> {
+        self.store.create_dir_all(path)
+    }
+}
 
 /// Build the package database (`pkgIndex.tcl` / `tclIndex`) the W120 refinement
 /// consults: the workspace trees (recursive — an IDE nests packages
@@ -32306,14 +32332,18 @@ mod tests {
 
     #[test]
     fn parse_non_ascii_mode_maps_settings() {
-        assert_eq!(parse_non_ascii_mode("off"), NonAsciiMode::Off);
-        assert_eq!(parse_non_ascii_mode("strict"), NonAsciiMode::Strict);
+        assert_eq!(NonAsciiMode::parse("off"), NonAsciiMode::Off);
+        assert_eq!(NonAsciiMode::parse("strict"), NonAsciiMode::Strict);
         assert_eq!(
-            parse_non_ascii_mode("confusables"),
+            NonAsciiMode::parse("confusables"),
             NonAsciiMode::Confusables
         );
-        assert_eq!(parse_non_ascii_mode("common"), NonAsciiMode::Common);
-        assert_eq!(parse_non_ascii_mode("bogus"), NonAsciiMode::Default);
+        assert_eq!(NonAsciiMode::parse("common"), NonAsciiMode::Common);
+        assert_eq!(NonAsciiMode::parse("default"), NonAsciiMode::Default);
+        assert_eq!(NonAsciiMode::parse("bogus"), NonAsciiMode::Default);
+        for mode in NonAsciiMode::ALL {
+            assert_eq!(NonAsciiMode::parse(mode.setting_name()), mode);
+        }
     }
 
     #[test]
@@ -32765,9 +32795,67 @@ mod tests {
     async fn render_config_ini_emits_known_sections() {
         let backend = test_backend();
         let ini = backend.render_config_ini().await;
-        for section in ["[features]", "[optimiser]", "[style]"] {
+        for section in ["[features]", "[optimiser]", "[formatting]", "[style]"] {
             assert!(ini.contains(section), "missing {section} in:\n{ini}");
         }
+    }
+
+    /// An exported `config.ini`, read back as the global layer, restores what
+    /// was exported: every key is one the INI parser reads, and the formatter
+    /// width and the W111 threshold land in their own settings.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn exported_config_ini_reads_back_unchanged() {
+        let exporter = test_backend();
+        exporter
+            .apply_global_config(&serde_json::json!({
+                "features": { "hover": false, "inlayTypeHints": true },
+                "optimiser": { "enabled": false, "profile": "aggressive" },
+                "formatting": { "maxLineLength": 99 },
+                "style": { "lineLength": 133, "nonAscii": "common" },
+                "diagnostics": { "W210": false, "exclude": ["build/**", "*.{a,b}.tcl"] },
+            }))
+            .await;
+        let ini = exporter.render_config_ini().await;
+        let importer = test_backend();
+        importer
+            .apply_global_config(&config_ini::settings_from_ini(
+                &ini,
+                config_ini::Layer::Global,
+            ))
+            .await;
+
+        let uri = serde_json::json!("file:///export.tcl");
+        let written = exporter
+            .get_effective_config_command(std::slice::from_ref(&uri))
+            .await
+            .expect("effective config")
+            .expect("config payload");
+        let read_back = importer
+            .get_effective_config_command(std::slice::from_ref(&uri))
+            .await
+            .expect("effective config")
+            .expect("config payload");
+        assert_eq!(written["line_length"], 99, "{ini}");
+        assert_eq!(written["non_ascii_mode"], "common", "{ini}");
+        for key in [
+            "features",
+            "optimiser_enabled",
+            "optimiser_profile",
+            "line_length",
+            "non_ascii_mode",
+            "disabled_diagnostics",
+        ] {
+            assert_eq!(
+                written[key], read_back[key],
+                "{key} after reading back:\n{ini}"
+            );
+        }
+        assert_eq!(*importer.style_line_length.lock().await, 133, "{ini}");
+        assert_eq!(
+            *importer.diagnostics_exclude.lock().await,
+            *exporter.diagnostics_exclude.lock().await,
+            "{ini}"
+        );
     }
 
     #[tokio::test]
@@ -33275,7 +33363,8 @@ mod tests {
         // report `true` (except the one we disabled); the opt-in
         // `DEFAULT_OFF` inlay keys report `false`.
         for key in FeatureToggles::KEYS {
-            let expected = *key != "hover" && !FeatureToggles::DEFAULT_OFF.contains(key);
+            let expected =
+                *key != "hover" && !tcl_lsp_core::feature_toggles::DEFAULT_OFF.contains(key);
             assert_eq!(
                 map.get(*key).and_then(serde_json::Value::as_bool),
                 Some(expected),
@@ -36473,8 +36562,8 @@ mod tests {
             analyser_inputs_gate: tokio::sync::RwLock::new(()),
             edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),
             optimiser_profile: Mutex::new(default_optimiser_profile()),
-            line_length: Mutex::new(80),
-            style_line_length: Mutex::new(120),
+            line_length: Mutex::new(default_formatter_width()),
+            style_line_length: Mutex::new(default_style_line_length()),
             db: Arc::new(TrackedMutex::new("db", db)),
             db_files: Arc::new(TrackedMutex::new("db_files", HashMap::new())),
             db_tombstones: Arc::new(Mutex::new(HashMap::new())),
@@ -41193,6 +41282,51 @@ proc p {} {
     }
 
     #[tokio::test]
+    async fn class_factory_round_rejects_an_edited_source_revision() {
+        let backend = test_backend();
+        let uri = Uri::from_str("file:///w/stale-factory.tcl").unwrap();
+        backend
+            .db_set_source(
+                &uri,
+                "oo::class create Meta { superclass oo::class; self method create {name body} { next $name $body } }",
+                "tcl8.6".to_owned(),
+            )
+            .await;
+        let handles = EvidenceHandles {
+            db: Arc::clone(&backend.db),
+            db_files: Arc::clone(&backend.db_files),
+            db_project_members: Arc::clone(&backend.db_project_members),
+            db_project: Arc::clone(&backend.db_project),
+            workspace_index: Arc::clone(&backend.workspace_index),
+            documents: Arc::clone(&backend.documents),
+            rehoming_gate: Arc::clone(&backend.rehoming_gate),
+            live_publication_gate: Arc::clone(&backend.live_publication_gate),
+            class_factory_generation: Arc::clone(&backend.class_factory_generation),
+        };
+        let (revision, file, factories) = {
+            let db = backend.db.lock().await;
+            let file = backend.db_files.lock().await[&uri];
+            let factories = tcl_lsp_db::file_class_factories(&*db, file);
+            (tcl_lsp_db::database_revision(&db), file, factories)
+        };
+        assert!(factories.contains_key("::Meta"));
+
+        backend
+            .db_set_source(&uri, "# removed", "tcl8.6".to_owned())
+            .await;
+        let outcome = apply_class_factory_round_if_current(
+            &handles,
+            revision,
+            Some(factories),
+            vec![(uri, file)],
+        )
+        .await;
+        assert!(matches!(outcome, ClassFactoryRound::Cancelled));
+        let db = backend.db.lock().await;
+        assert!(file.workspace_class_factories(&*db).is_none());
+    }
+
+    #[tokio::test]
     async fn removing_the_last_factory_reindexes_unopened_consumers_with_an_empty_oracle() {
         let root = unique_scratch_dir("metaclass-remove-last");
         write_metaclass_workspace(&root);
@@ -43484,6 +43618,33 @@ proc p {} {
         names.sort();
         // `tmp/` is a skipped scan directory, exactly as on disk.
         assert_eq!(names, vec!["/ws/lib/helpers.tcl", "/ws/main.tcl"]);
+    }
+
+    #[test]
+    fn collect_tcl_files_reuses_package_listings_and_walks_past_their_cap() {
+        let store = vfs::MemoryStore::new();
+        store.upsert("/ws/top.tcl", Vec::new());
+        store.upsert("/ws/lib/old.tcl", Vec::new());
+        store.upsert("/ws/tmp/skipped.tcl", Vec::new());
+        let mut listings = ScanDirectoryListings {
+            store: &store,
+            entries: std::sync::Mutex::default(),
+            record_limit: 1,
+        };
+        let root = Path::new("/ws");
+        PackageResolver::new().scan_tree_in(&listings, root, 1);
+
+        assert!(store.remove(Path::new("/ws/top.tcl")));
+        store.upsert("/ws/lib/new.tcl", Vec::new());
+        listings.record_limit = 0;
+
+        let mut files = Vec::new();
+        collect_tcl_files(&listings, root, 100, &mut files);
+        files.sort();
+        assert_eq!(
+            files,
+            ["/ws/lib/new.tcl", "/ws/lib/old.tcl", "/ws/top.tcl"].map(PathBuf::from)
+        );
     }
 
     #[test]

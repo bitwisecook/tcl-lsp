@@ -2324,7 +2324,7 @@ impl Analyser {
     /// `string map`) abstain, as does an unconsumed table (a config array
     /// whose values merely look like command names must not gain phantom
     /// references).
-    fn emit_dispatch_table_command_references(
+    pub(super) fn emit_dispatch_table_command_references(
         &mut self,
         cu: &crate::compilation_unit::CompilationUnit,
     ) {
