@@ -1823,6 +1823,11 @@ impl<'a> LatticeDriver<'a> {
         self.typed_assignment
     }
 
+    pub(crate) fn typed_assignment_may_be_traced(&self) -> bool {
+        self.folds
+            .is_some_and(|folds| folds.mutations.assignment_may_be_traced())
+    }
+
     /// A single-token literal word's value under the document's grammar —
     /// [`literal_token_value`] for the typed statements, which carry their
     /// word's text rather than its value.
@@ -2134,7 +2139,7 @@ impl<'a> LatticeDriver<'a> {
     /// Whether the place `name` is one the rung holds externally mutable: a
     /// call to a procedure the module cannot see may bind or unset it, so
     /// no fact about it is proven at a point.
-    fn existence_is_external(&self, ssa: &SsaFunction, name: &str) -> bool {
+    pub(crate) fn existence_is_external(&self, ssa: &SsaFunction, name: &str) -> bool {
         ssa.var_symbol(name)
             .or_else(|| self.existence_places.borrow().get(name).copied())
             .is_some_and(|symbol| {

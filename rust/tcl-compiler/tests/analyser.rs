@@ -1052,6 +1052,74 @@ mod diagnostics {
     }
 
     #[test]
+    fn protected_literal_store_only_has_an_error_edge_when_it_can_fail() {
+        let catch_witnesses = [
+            ("catch {set x 1} rc; puts $x", false),
+            ("catch {set x 1; error fail} rc; puts $x", false),
+            ("catch {error fail; set x never} rc; puts $x", true),
+        ];
+        let finally_witnesses = [
+            ("try {set x yes} finally {puts $x}", false),
+            ("try {error stop; set x never} finally {puts $x}", true),
+            ("try {set x yes} finally {unset x}; puts $x", true),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            let supports_try = !matches!(dialect, "tcl8.4" | "tcl8.5");
+            for (body, warns) in catch_witnesses
+                .into_iter()
+                .chain(finally_witnesses.into_iter().filter(|_| supports_try))
+            {
+                let source = format!("proc p {{}} {{{body}}}\np\n");
+                let findings = codes(&source, dialect);
+                assert_eq!(
+                    findings.iter().any(|code| code == "W210"),
+                    warns,
+                    "{dialect}: {body}"
+                );
+                assert!(
+                    !findings.iter().any(|code| code == "W213"),
+                    "{dialect}: {body}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn step_execution_trace_can_stop_a_protected_store() {
+        let source = concat!(
+            "proc fail {command operation} {\n",
+            "    if {[lindex $command 0] eq {set}} {error {blocked by step trace}}\n",
+            "}\n",
+            "proc p {} {\n",
+            "    catch {set x 1}\n",
+            "    puts $x\n",
+            "}\n",
+            "trace add execution p enterstep fail\n",
+            "p\n",
+        );
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            assert!(fires(source, dialect, "W210"), "{dialect}");
+        }
+    }
+
+    #[test]
+    fn execution_trace_can_stop_a_protected_store() {
+        let source = concat!(
+            "proc fail args {error trace}\n",
+            "proc p {} {\n",
+            "    trace add execution set enter fail\n",
+            "    catch {set x 1}\n",
+            "    trace remove execution set enter fail\n",
+            "    puts $x\n",
+            "}\n",
+            "p\n",
+        );
+        for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            assert!(fires(source, dialect, "W210"), "{dialect}");
+        }
+    }
+
+    #[test]
     fn w210_respects_expression_evaluation_order() {
         let sources = [
             ("puts [expr {1 || $missing}]", false),

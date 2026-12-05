@@ -3749,6 +3749,22 @@ fn assert_c_tcl_round_trip(source: &str, rewritten: &str) {
 }
 
 #[test]
+fn issue_2662_preserve_protected_store_outcomes() {
+    for body in [
+        "catch {set x 1} rc; puts $x",
+        "catch {set x 1; error fail} rc; puts $x",
+        "catch {error fail; set x never} rc; puts $x",
+        "try {set x yes} finally {puts $x}",
+        "try {error stop; set x never} finally {puts $x}",
+        "try {set x yes} finally {unset x}; puts $x",
+        "set x(k) y; catch {set x 1}; puts $x",
+    ] {
+        let source = format!("proc p {{}} {{{body}}}\np\n");
+        assert_c_tcl_round_trip(&source, &optimised(&source, TCL));
+    }
+}
+
+#[test]
 fn issue_2661_preserve_caught_same_frame_assignments() {
     for body in [
         "uplevel 0 {set x 1}; puts $x",

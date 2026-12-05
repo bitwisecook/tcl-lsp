@@ -5007,18 +5007,16 @@ pub fn lower_to_ir_with_dialect(
     )
 }
 
-/// Scan source command mutations without collecting the trace and callback
-/// facts used by later compiler passes.
+/// Scan source command mutations and the execution traces that affect trust.
 pub(crate) fn scan_source_command_mutations(
     source: &str,
     registry: &CommandRegistry,
     config: tcl_lexer::LexerConfig,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> crate::command_binding::ModuleCommandMutations {
-    crate::command_binding::scan_module_command_mutations(
-        &lower_module_structure(source, registry, config, dialect),
-        registry,
-    )
+    let mut module = lower_module_structure(source, registry, config, dialect);
+    populate_trace_facts(&mut module, registry);
+    crate::command_binding::scan_module_command_mutations(&module, registry)
 }
 
 /// Lower a module for consumers that walk the IR themselves.
