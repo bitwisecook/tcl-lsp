@@ -1245,7 +1245,7 @@ consumer.
 | Original caller-template literal name data | `rust/tcl-binding/src/registry_invocation/body_candidates.rs` | `tcl-binding` | `crate::registry_invocation::body_candidates` | `original_body_parameter_source_invocation` | pub(super) | `rust/tcl-binding/src/registry_invocation/body_candidates.rs` | `crate::registry_invocation::body_candidates` | `segmented_body_assistance` | `static` |
 | Source-owned analysis cache correspondence | `rust/tcl-unit/src/body_analysis_capsule/readonly_authored_coverage.rs` | `tcl-unit` | `crate::body_analysis_capsule::readonly_authored_coverage` | `ReadonlyAuthoredCoverage::capture` | pub(super) | `rust/tcl-unit/src/body_analysis_capsule.rs` | `crate::body_analysis_capsule` | `closed_source_body_inventory` | `static` |
 | Source-owned analysis cache correspondence | `rust/tcl-unit/src/body_analysis_capsule/readonly_authored_coverage.rs` | `tcl-unit` | `crate::body_analysis_capsule::readonly_authored_coverage` | `ReadonlyAuthoredCoverage::pairs` | pub(super) | `rust/tcl-unit/src/body_analysis_capsule.rs` | `crate::body_analysis_capsule` | `carry_readonly_authored_lowerings` | `static` |
-| Original refactor command geometry | `rust/tcl-ide-edit/src/refactor/inline_variable.rs` | `tcl-ide-edit` | `crate::refactor::inline_variable` | `interpolated_value_source` | private | `rust/tcl-ide-edit/src/refactor/inline_variable.rs` | `crate::refactor::inline_variable` | `inline_variable` | `static` |
+| Original refactor command geometry | `rust/tcl-ide-edit/src/refactor/inline_variable.rs` | `tcl-ide-edit` | `crate::refactor::inline_variable` | `interpolated_value_source` | private | `rust/tcl-ide-edit/src/refactor/inline_variable.rs` | `crate::refactor::inline_variable` | `inline_variable_in_program` | `static` |
 | Original refactor command geometry | `rust/tcl-ide-edit/src/refactor/inline_variable.rs` | `tcl-ide-edit` | `crate::refactor::inline_variable` | `coalesced_source_parts` | private | `rust/tcl-ide-edit/src/refactor/inline_variable.rs` | `crate::refactor::inline_variable` | `interpolated_value_source` | `static` |
 | Original formatter variable reference source | `rust/tcl-ide-format/src/formatting/engine/word_source.rs` | `tcl-ide-format` | `crate::formatting::engine::word_source` | `original_variable_source` | pub(super) | `rust/tcl-ide-format/src/formatting/engine/word_source.rs` | `crate::formatting::engine::word_source` | `reconstruct_raw` | `static` |
 | Original formatter variable reference source | `rust/tcl-ide-format/src/formatting/engine/word_source.rs` | `tcl-ide-format` | `crate::formatting::engine::word_source` | `original_variable_source` | pub(super) | `rust/tcl-ide-format/src/formatting/engine/word_source.rs` | `crate::formatting::engine::word_source` | `reconstruct_arg` | `static` |
@@ -2895,10 +2895,8 @@ retained expression source and read-site owners.
   `suggest_similar` and the ranking cores `rank_suggestions`
   (ascending `(score, name)`, capped) and
   `rank_containment_suggestions` (exact > prefix > substring).
-  Consumers: every did-you-mean suffix (W001/W123/W210/W212/W215,
-  E001), completion's fuzzy fallback, and the package-suggestion
-  ranking in code actions use
-  `tcl-source::text`.
+  Diagnostic suggestions (W001/W123/W210/W212/W215 and E001), fuzzy
+  completion and package suggestions in code actions use `tcl-source::text`.
 
 ### `tcl-diagnostics` — diagnostic suppression directives
 
