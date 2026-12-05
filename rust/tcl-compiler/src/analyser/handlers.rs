@@ -4027,7 +4027,6 @@ impl Analyser {
             };
             let value = opts.get(i + 1);
             let value_tok = opt_tokens.get(i + 1).copied();
-            explicit_table |= matches!(spec.name, "-map" | "-subcommands");
             match spec.name {
                 // `-command NAME` names the ensemble command — its namespace
                 // is recorded so `<ns> sub` calls resolve.  A dynamic value
@@ -4048,6 +4047,7 @@ impl Analyser {
                 // the W129 safe-interpreter gate can resolve a call through
                 // this redirect to the target.
                 "-map" => {
+                    explicit_table = true;
                     if let (Some(value), Some(tok)) = (value, value_tok)
                         && let Some((text, text_tok)) = self.ensemble_list_literal(value, tok)
                     {
@@ -4062,6 +4062,7 @@ impl Analyser {
                 // `-subcommands {a b c}` — each subcommand `a` dispatches to
                 // the command `<ns>::a` in the ensemble's namespace.
                 "-subcommands" => {
+                    explicit_table = true;
                     if let (Some(value), Some(tok)) = (value, value_tok)
                         && let Some((text, text_tok)) = self.ensemble_list_literal(value, tok)
                     {

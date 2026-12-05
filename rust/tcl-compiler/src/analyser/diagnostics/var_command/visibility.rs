@@ -37,7 +37,7 @@
 
 use crate::analyser::class_hierarchy::{ClassHierarchy, MethodBucket};
 use crate::analyser::state::Analyser;
-use tcl_registry::definer::MethodReach;
+use tcl_registry::definer::{DeclaredMemberVisibility, MethodReach};
 
 /// Why a method some class on the receiver's MRO declares is still not
 /// callable from the site.
@@ -98,7 +98,7 @@ impl Analyser {
                 }?;
                 Some((ancestor, md.visibility.clone()))
             })?;
-        Some(if md == "private" {
+        Some(if md == DeclaredMemberVisibility::Private.as_str() {
             HiddenMethod::Private { class: provider }
         } else {
             HiddenMethod::Unexported { class: provider }

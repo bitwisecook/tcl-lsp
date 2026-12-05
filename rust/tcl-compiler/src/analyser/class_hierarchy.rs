@@ -29,6 +29,8 @@
 
 use std::collections::{HashMap, HashSet};
 
+use tcl_registry::definer::DeclaredMemberVisibility;
+
 use super::mro::{build_mro_map, tcloo_linearise};
 use super::types::{ClassDef, MethodDef};
 
@@ -568,11 +570,13 @@ impl ClassHierarchy {
                     // not a flag on a table entry but a separate, class-local
                     // slot (tclsh 9.0.4 — a subclass's `export priv` still
                     // leaves `[Child new] priv` an `unknown method`).
-                    Some(exported) => exported && md.visibility != "private",
-                    None => md.visibility == "public",
+                    Some(exported) => {
+                        exported && md.visibility != DeclaredMemberVisibility::Private.as_str()
+                    }
+                    None => md.visibility == DeclaredMemberVisibility::Public.as_str(),
                 }
             } else {
-                md.visibility != "private" || provider_q == class_q
+                md.visibility != DeclaredMemberVisibility::Private.as_str() || provider_q == class_q
             };
             if visible {
                 return Some((provider_q.as_str(), md));
@@ -718,7 +722,7 @@ impl ClassHierarchy {
                 MethodBucket::Class => (&cd.class_methods, &cd.class_exports, &cd.class_unexports),
             };
             if let Some(md) = table.get(method) {
-                return Some(md.visibility == "public");
+                return Some(md.visibility == DeclaredMemberVisibility::Public.as_str());
             }
             if exports.contains(method) {
                 return Some(true);

@@ -169,6 +169,35 @@ pub enum TclOoPropertyKind {
     Writable,
 }
 
+impl TclOoPropertyKind {
+    /// Every kind, in the registry table's order.
+    pub const ALL: &'static [Self] = &[Self::Readable, Self::ReadWrite, Self::Writable];
+
+    /// Canonical kind spelling from the registry table.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        TCL_OO_PROPERTY_KINDS[self as usize].value
+    }
+
+    /// The kind `word` spells exactly, or `None` for any other word.
+    #[must_use]
+    pub fn from_spelling(word: &str) -> Option<Self> {
+        Self::ALL.iter().copied().find(|kind| kind.name() == word)
+    }
+
+    /// Whether a property of this kind can be read.
+    #[must_use]
+    pub const fn is_readable(self) -> bool {
+        !matches!(self, Self::Writable)
+    }
+
+    /// Whether a property of this kind can be written.
+    #[must_use]
+    pub const fn is_writable(self) -> bool {
+        !matches!(self, Self::Readable)
+    }
+}
+
 /// Resolve a configurable-property option from its registry metadata.
 ///
 /// # Errors
@@ -618,5 +647,21 @@ mod tests {
             resolve_tcloo_property_kind(b"").unwrap_err(),
             b"ambiguous kind \"\": must be readable, readwrite, or writable"
         );
+    }
+
+    #[test]
+    fn configurable_property_kinds_spell_and_classify_from_the_table() {
+        for &kind in TclOoPropertyKind::ALL {
+            assert_eq!(
+                resolve_tcloo_property_kind(kind.name().as_bytes()),
+                Ok(kind)
+            );
+            assert_eq!(TclOoPropertyKind::from_spelling(kind.name()), Some(kind));
+        }
+        assert_eq!(TclOoPropertyKind::from_spelling("reada"), None);
+        let access = |k: TclOoPropertyKind| (k.is_readable(), k.is_writable());
+        assert_eq!(access(TclOoPropertyKind::Readable), (true, false));
+        assert_eq!(access(TclOoPropertyKind::ReadWrite), (true, true));
+        assert_eq!(access(TclOoPropertyKind::Writable), (false, true));
     }
 }

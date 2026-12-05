@@ -36,6 +36,7 @@
 use std::collections::HashSet;
 
 use tcl_core_types::DiagCode;
+use tcl_registry::commands::tcl::TclOoPropertyKind;
 
 use crate::analyser::class_hierarchy::ClassHierarchy;
 use crate::analyser::state::{Analyser, VarCommandSite};
@@ -175,12 +176,8 @@ impl Analyser {
                 if p.name.contains(['$', '[', '\\']) {
                     return None;
                 }
-                let (readable, writable) = match p.kind.as_str() {
-                    "readable" => (true, false),
-                    "writable" => (false, true),
-                    "readwrite" => (true, true),
-                    _ => return None,
-                };
+                let kind = TclOoPropertyKind::from_spelling(&p.kind)?;
+                let (readable, writable) = (kind.is_readable(), kind.is_writable());
                 let option = format!("-{}", p.name);
                 if !out.iter().any(|q| q.option == option) {
                     out.push(Property {

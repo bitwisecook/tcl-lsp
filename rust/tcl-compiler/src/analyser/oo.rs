@@ -52,6 +52,10 @@ use tcl_dialect::model::SurfaceQuery;
 use tcl_dialect::model::surface_admits;
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_registry::arg_role::ArgRole;
+use tcl_registry::commands::tcl::{
+    TclOoPropertyKind, TclOoPropertyOption, resolve_tcloo_property_kind,
+    resolve_tcloo_property_option,
+};
 use tcl_registry::definer::{
     CallableRole, DefinitionBodyGrammar, InitTiming, MemberCurrentNamespace, MemberEffect,
     MemberKind, MemberReceiver, MemberRefKind, MemberRow, MemberSpec, MemberVisibility,
@@ -3765,18 +3769,6 @@ fn record_declared_method(
 /// accessor (`-get` / `-set`) bodies are collected and walked
 /// separately by [`collect_property_accessor_bodies`].
 fn extract_property_defs(args: &[String], arg_tokens: &[Token], class_def: &mut ClassDef) {
-    const OPTIONS: [&str; 3] = ["-get", "-kind", "-set"];
-    const KINDS: [&str; 3] = ["readable", "readwrite", "writable"];
-    let unique_prefix = |word: &str, table: &[&'static str]| -> Option<&'static str> {
-        if let Some(exact) = table.iter().find(|t| **t == word) {
-            return Some(exact);
-        }
-        let mut hits = table
-            .iter()
-            .filter(|t| !word.is_empty() && t.starts_with(word));
-        let first = hits.next()?;
-        hits.next().is_none().then_some(*first)
-    };
     let zero = Span::new(0, 0);
     let mut current: Option<PropertyDef> = None;
     let flush = |def: Option<PropertyDef>, class_def: &mut ClassDef| {
@@ -3791,14 +3783,14 @@ fn extract_property_defs(args: &[String], arg_tokens: &[Token], class_def: &mut 
             // Every property option takes a value.
             let value = args.get(i + 1);
             if let (Some(def), Some(value)) = (current.as_mut(), value) {
-                match unique_prefix(arg, &OPTIONS) {
-                    Some("-kind") => {
-                        def.kind = unique_prefix(value, &KINDS)
-                            .map_or_else(|| value.clone(), str::to_owned);
+                match resolve_tcloo_property_option(arg.as_bytes()) {
+                    Ok(TclOoPropertyOption::Kind) => {
+                        def.kind = resolve_tcloo_property_kind(value.as_bytes())
+                            .map_or_else(|_| value.clone(), |kind| kind.name().to_owned());
                     }
-                    Some("-get") => def.has_getter = true,
-                    Some("-set") => def.has_setter = true,
-                    _ => {}
+                    Ok(TclOoPropertyOption::Get) => def.has_getter = true,
+                    Ok(TclOoPropertyOption::Set) => def.has_setter = true,
+                    Err(_) => {}
                 }
             }
             i += 2;
@@ -3808,7 +3800,7 @@ fn extract_property_defs(args: &[String], arg_tokens: &[Token], class_def: &mut 
         current = Some(PropertyDef {
             name: arg.clone(),
             name_span: arg_tokens.get(i).map_or(zero, |t| t.span),
-            kind: "readwrite".to_string(),
+            kind: TclOoPropertyKind::ReadWrite.name().to_owned(),
             has_getter: false,
             has_setter: false,
         });
