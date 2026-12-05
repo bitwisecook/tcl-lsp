@@ -26,6 +26,8 @@ use tcl_irules::irules_checks::{
     find_conditional_collection_source_pairing_advice, find_hoistable_set_warnings,
     find_unnormalised_getter_warnings,
 };
+use tcl_lexer::{LineIndex, Span};
+use tcl_spectcl::bundled::active_registry_for_dialect as registry_for_dialect;
 
 /// Serialise the `irulesFlow` view: iRules flow / performance warnings —
 /// `{code, message, range, severity}`, composing the five `irules_checks`
