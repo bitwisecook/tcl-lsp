@@ -130,7 +130,7 @@ codec_members!(ENCODE_MEMBERS, binary_encode; encode_hex => "hex", encode_base64
 codec_members!(DECODE_MEMBERS, binary_decode; decode_hex => "hex", decode_base64 => "base64", decode_uuencode => "uuencode");
 
 /// Retain the selected producer's actual byte-array or string result.
-fn bytes_to_value(vm: &Vm, bytes: &[u8]) -> Value {
+pub(crate) fn bytes_to_value(vm: &Vm, bytes: &[u8]) -> Value {
     if vm
         .native_invocation_dialect()
         .binary_scripted_ingress()
