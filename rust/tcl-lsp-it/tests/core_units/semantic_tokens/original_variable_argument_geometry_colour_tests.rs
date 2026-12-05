@@ -51,7 +51,7 @@ fn decode_semantic(st: &SemanticTokens) -> Vec<(u32, u32, u32, u32, u32)> {
     }
     out
 }
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 
 fn declarations_at(source: &str, analysis: &AnalysisResult, spelling: &str) -> bool {
     let start = u32::try_from(source.rfind(spelling).unwrap()).unwrap();

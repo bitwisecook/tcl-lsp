@@ -174,7 +174,7 @@ fn project_diagnostics_per_symbol_cutoff() {
 /// message)` per diagnostic, in order (the analyser emits deterministically).
 #[cfg(test)]
 fn diag_keys(
-    diags: &[tcl_compiler::analyser::types::Diagnostic],
+    diags: &[tcl_diagnostics::analyser::types::Diagnostic],
 ) -> Vec<(String, u32, u32, String)> {
     diags
         .iter()
@@ -219,7 +219,7 @@ fn project_diagnostics_suppresses_cross_file_w123() {
         "tcl8.6".to_owned(),
         None,
     );
-    let has_helper_w123 = |diags: &[tcl_compiler::analyser::types::Diagnostic]| {
+    let has_helper_w123 = |diags: &[tcl_diagnostics::analyser::types::Diagnostic]| {
         diags
             .iter()
             .any(|d| d.code == DiagCode::W123 && d.message.contains("helper"))
@@ -433,7 +433,7 @@ fn project_diagnostics_emits_cross_file_arity() {
         "tcl8.6".to_owned(),
         None,
     );
-    let has = |diags: &[tcl_compiler::analyser::types::Diagnostic], code: &str| {
+    let has = |diags: &[tcl_diagnostics::analyser::types::Diagnostic], code: &str| {
         diags
             .iter()
             .any(|d| d.code.as_str() == code && d.message.contains("helper"))
@@ -501,7 +501,7 @@ fn cross_file_arity_suppressed_for_mixed_proc_nonproc_tail() {
     let headers = item_sigs(&db, b);
     let class = headers
         .iter()
-        .find(|header| header.id.kind == tcl_compiler::analyser::ItemKind::Class)
+        .find(|header| header.id.kind == tcl_diagnostics::analyser::ItemKind::Class)
         .unwrap();
     let name = class.original_declaration.as_ref().unwrap().name();
     let slot = OriginalCommandSlot::new(&db, name.policy(), name.slot().clone());
@@ -630,7 +630,7 @@ fn cross_file_arity_honors_disabled_code() {
     );
     let a = SourceFile::new(&db, "helper a b c\n".to_owned(), "tcl8.6".to_owned(), None);
     let proj = Project::new(&db, vec![a, b]);
-    let has = |diags: &[tcl_compiler::analyser::types::Diagnostic], code: &str| {
+    let has = |diags: &[tcl_diagnostics::analyser::types::Diagnostic], code: &str| {
         diags
             .iter()
             .any(|d| d.code.as_str() == code && d.message.contains("helper"))
@@ -692,7 +692,7 @@ fn cross_file_arity_survives_w123_disabled() {
         "tcl8.6".to_owned(),
         None,
     );
-    let has = |diags: &[tcl_compiler::analyser::types::Diagnostic], code: &str| {
+    let has = |diags: &[tcl_diagnostics::analyser::types::Diagnostic], code: &str| {
         diags.iter().any(|d| d.code.as_str() == code)
     };
     // W123 disabled, E003 left enabled.

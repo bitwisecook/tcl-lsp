@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/tests/irules_events.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/tests/irules_events.rs` (item 264a, package P08).
 
 //! iRules `when` declarations: priorities, body shapes, the file surface and dispatch with and without the dialect loaded.
 

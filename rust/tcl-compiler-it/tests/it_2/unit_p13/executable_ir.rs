@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/executable_ir/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/executable_ir/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::BTreeSet;
@@ -24,8 +24,8 @@ use tcl_analysis::executable_ir::*;
 use tcl_binding::command_binding::ir::Script;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::registry_invocation::InvocationMetadataContext;
-use tcl_compiler::expr_ast::ExprNode;
 use tcl_core_types::Code as CompletionCode;
+use tcl_expr::ast::ExprNode;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 use tcl_registry::hooks::LoweringHookId;
@@ -951,7 +951,7 @@ fn expression_footprints_keep_original_reference_form_and_index_reads() {
                 panic!("actual source expression");
             };
             assert!(
-                tcl_binding::registry_invocation::original_lowered_expression_syntax(
+                tcl_binding::native::original_lowered_expression_syntax(
                     expr,
                     *expr_base,
                     operation.original_tokens.as_deref().unwrap(),

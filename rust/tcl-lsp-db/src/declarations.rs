@@ -22,7 +22,7 @@ use super::document_analysis::{file_analysis, walked_document_input};
 use super::{AnalyserConfig, Project, SourceFile, TclDb, project_token_inputs};
 use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, FileDecls, ItemSig, ItemTree};
+use tcl_diagnostics::analyser::{Analyser, FileDecls, ItemSig, ItemTree};
 
 /// Complete current source owner for independently retained procedure headers.
 /// Declarations supply source correspondence, never loaded implementations.

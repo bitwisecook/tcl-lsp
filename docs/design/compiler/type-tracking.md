@@ -246,10 +246,10 @@ type classifier, expr-simplify's vocabulary) routes through them.
 ## Cross-links
 
 - `docs/design/contracts/shimmer-reference-behaviour.md` — shimmer contract.
-- `rust/tcl-compiler/src/analyser/diagnostics/fp/sh.rs` — the paired
+- `rust/tcl-diagnostics/src/analyser/diagnostics/fp/sh.rs` — the paired
   pure-first-conversion regression tests.
 - `docs/design/contracts/numeric-tower-and-expr-semantics.md` — expr numeric
   semantics.
 - `rust/tcl-values/src/lattice.rs` — `is_pure_intrep`, and
-  `rust/tcl-compiler/src/shimmer/hints.rs` — `is_valid_instance_of`, the
+  `rust/tcl-unit/src/shimmer/hints.rs` — `is_valid_instance_of`, the
   building blocks.

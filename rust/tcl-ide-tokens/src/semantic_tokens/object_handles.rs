@@ -20,7 +20,7 @@
 
 use super::object_dispatch::{ObjectClassMap, object_handle_name, resolve_class_in_hierarchy};
 use super::script_walk::MAX_TOKEN_RECURSION;
-use tcl_compiler::analyser::{AnalysisResult, ClassHierarchy};
+use tcl_diagnostics::analyser::{AnalysisResult, ClassHierarchy};
 use tcl_lexer::Span;
 
 /// Walk the segmenter + comment scan and return raw

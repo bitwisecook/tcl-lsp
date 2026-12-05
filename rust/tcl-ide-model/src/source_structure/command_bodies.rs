@@ -20,7 +20,7 @@
 
 use super::{CapturePurpose, PendingSourceRegion, SourceScriptContext, SourceStructure};
 use std::collections::VecDeque;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{
     ExecutablePart, ExecutableText, LexerConfig, NativeWord, SourceImage, Span, WordKind,
 };

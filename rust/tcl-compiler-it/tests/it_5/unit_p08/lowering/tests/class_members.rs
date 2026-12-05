@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/tests/class_members.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/tests/class_members.rs` (item 264a, package P08).
 
 //! Members lifted out of class definitions: `TclOO`, snit and itcl method units, declared variables and the evidence left by unreadable bodies.
 
@@ -692,7 +692,7 @@ fn only_an_unbounded_call_leaves_unretained_executable_roots() {
             true,
         ),
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let input = analysis.resolved_input.as_ref().unwrap();
         let module = lower_to_ir_with(
             Lowerer::with_config(

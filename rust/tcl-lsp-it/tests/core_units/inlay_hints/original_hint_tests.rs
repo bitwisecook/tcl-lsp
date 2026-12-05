@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 fn parameter_hints(source: &str, analysis: &AnalysisResult) -> Vec<InlayHint> {
     parameter_hints_from(source, analysis, 0)

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
 use tcl_ide_nav::code_lens::{
     CodeLens, code_lenses, lens_qname_exists, logical_lens_reference_advice, logical_source_lenses,
@@ -108,7 +108,7 @@ fn original_lenses_keep_repeated_and_opaque_source_declarations_without_ui_maps(
     // docs/design/analysis/name-resolution-proofs/original-code-lens.md
     let source =
         r"proc p\uD800 {} {}; proc p\uD801 {} {}; proc repeated {} {}; proc repeated {value} {}";
-    let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let mut analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     analysis.all_procs.clear();
     let lenses = code_lenses(
         source,

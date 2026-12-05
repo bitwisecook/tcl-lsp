@@ -22,7 +22,7 @@ use std::sync::Arc;
 use tcl_binding::declarations::ProcDef;
 use tcl_binding::signature_scan::types::SignatureCommandInvocation;
 use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_edit::variable_rename::original_variable_rename_edits;
 use tcl_ide_format::minify::{
     self, MinifyHost, MinifyOptions, MinifyResult, MinifyTier, SymbolMap,
@@ -108,8 +108,8 @@ pub fn minify_tcl_compact(
     (result.source, result.symbol_map)
 }
 
-/// Analyse an explicitly supplied profile and command store once, then use the
-/// retained-analysis planner.
+/// Analyse an explicitly supplied profile and command store within the source
+/// nesting budget, then use the retained-analysis planner.
 #[must_use]
 pub fn minify_with_profile(
     source: &str,
@@ -125,8 +125,7 @@ pub fn minify_with_profile(
         context,
         LexerConfig::for_profile(Some(dialect)),
     );
-    let analysis = crate::environment::analyse_with_input(source, &input);
-    minify_with_analysis(source, &analysis, options)
+    minify::minify_with_input(source, &input, options, &CliMinifyHost)
 }
 
 /// Minify source with its existing analysis and resolved command store.
@@ -156,7 +155,7 @@ impl MinifyHost for CliMinifyHost {
         registry: FactView<'_>,
         profile: &'static tcl_dialect::DialectProfile,
     ) -> Vec<SourceEdit> {
-        tcl_compiler::optimiser::optimise_with_dialect(source, registry, Some(profile))
+        tcl_optimiser::optimise_with_dialect(source, registry, Some(profile))
             .into_iter()
             .filter(|optimisation| !optimisation.hint_only)
             .map(|optimisation| SourceEdit {

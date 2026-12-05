@@ -51,7 +51,9 @@ tcl-ide-nav = { path = "../tcl-ide-nav" }
 tcl-ide-names = { path = "../tcl-ide-names" }
 tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
 tcl-catalogue = { path = "../tcl-catalogue" }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-unit = { path = "../tcl-unit" }
+tcl-optimiser = { path = "../tcl-optimiser" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-names = { path = "../tcl-names" }
 tcl-native-model = { path = "../tcl-native-model" }

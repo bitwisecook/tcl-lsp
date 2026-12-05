@@ -35,7 +35,6 @@ use tcl_runtime_api::native_compilation::{NativeCompilationBinding, NativeCompil
 /// Original generic dispatch or an independently registered opcode recipe.
 /// A registered plan still requires an emitter implementing its operation.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[doc(hidden)]
 pub enum NativeByteCommandPlan {
     /// Native compilation emits ordinary dispatch without choosing its handler.
     Generic,
@@ -47,7 +46,6 @@ pub enum NativeByteCommandPlan {
 
 /// Original named worker selection, without retaining its callable body.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[doc(hidden)]
 pub struct NativeByteNamedInvocation {
     /// Exact parser operand layout and canonical member replacement.
     pub recipe: tcl_registry::native_instruction_plan::NativeNamedInvocationInstruction,
@@ -58,7 +56,6 @@ pub struct NativeByteNamedInvocation {
 /// Exact original registration and authored compiler recipe. This grants no
 /// normal-handler, variable contents, purity or runtime object-class facts.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[doc(hidden)]
 pub struct NativeByteRegisteredCommand {
     /// Independently authored descriptor of the actual installed compiler.
     pub spec: NativeCompilationSpec,
@@ -92,7 +89,6 @@ struct OriginalRegisteredRecipe {
 impl NativeByteRegisteredCommand {
     /// Consume the original factory recipe without changing its compiler purpose.
     /// A different source vector or selection basis cannot reuse its preparation.
-    #[doc(hidden)]
     #[must_use]
     pub fn has_generic_preparation(&self) -> bool {
         matches!(
@@ -101,7 +97,8 @@ impl NativeByteRegisteredCommand {
         )
     }
 
-    #[doc(hidden)]
+    /// The retained instruction when `words` and the selection basis are the
+    /// ones the recipe was prepared for.
     #[must_use]
     pub fn original_instruction(&self, words: &[NativeWord]) -> Option<&NativeInstructionPlan> {
         let recipe = &self.recipe;
@@ -116,7 +113,6 @@ impl NativeByteRegisteredCommand {
 
 /// Unavailable original compilation, distinct from generic or guest rejection.
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[doc(hidden)]
 pub enum NativeByteCommandUnavailable {
     /// Physical engine or independent name/source issuer is missing or conflicts.
     Entry,
@@ -142,7 +138,6 @@ pub enum NativeByteCommandUnavailable {
 /// # Errors
 /// Returns missing original source/entry ownership, registration, dependencies
 /// or implemented opcode capability. This is not a Tcl completion.
-#[doc(hidden)]
 pub fn native_byte_command_plan(
     words: &[NativeWord],
     entry: &NativeCompilationEntry,

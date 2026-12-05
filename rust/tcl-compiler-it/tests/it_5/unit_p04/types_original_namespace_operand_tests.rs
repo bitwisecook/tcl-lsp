@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/types/original_namespace_operand_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/types/original_namespace_operand_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn original_namespace_names_keep_surrogate_and_nul_units_in_their_receipts() {

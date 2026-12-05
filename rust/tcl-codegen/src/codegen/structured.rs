@@ -550,7 +550,7 @@ mod original_configured_span_tests {
             command_text(source, span, &SourceImage::document("foreign"), config),
             "puts \"x"
         );
-        let jim = tcl_model::environment_ingress::resolve_environment("jim");
+        let jim = tcl_registry::model::ingress::resolve_environment("jim");
         let unavailable = LexerConfig {
             braced_var: tcl_lexer::BracedVarStyle::Tcl9Nesting,
             ..LexerConfig::for_file_grammar(jim.grammar())

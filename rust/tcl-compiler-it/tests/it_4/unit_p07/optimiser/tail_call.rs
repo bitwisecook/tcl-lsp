@@ -16,17 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser/tail_call.rs` (item 264a): these tests read the
+//! Moved from `tcl-optimiser/src/tail_call.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_core_types::DiagCode; // p07-parent-use // p07-parent-use
+use tcl_core_types::DiagCode;
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use // p07-parent-use
 // p07-parent-use
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::optimiser::Optimisation; // p07-parent-use
-use tcl_compiler::optimiser::PassContext; // p07-parent-use
-use tcl_compiler::optimiser::tail_call::*;
+use tcl_optimiser::Optimisation; // p07-parent-use
+use tcl_optimiser::PassContext; // p07-parent-use
+use tcl_optimiser::tail_call::*;
 use tcl_registry::CommandRegistry;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
 
 fn registry() -> &'static CommandRegistry {
     tcl_registry::model::ingress::static_context_for("tcl8.6")
@@ -680,11 +680,7 @@ fn run_passes_dispatches_tail_call() {
     );
     ctx.registry = Some(reg.facts());
     ctx.ir_module = Some(&cu.ir_module);
-    tcl_compiler::optimiser::run_passes(
-        &mut ctx,
-        &cu,
-        &[tcl_compiler::optimiser::PassId::TailCall],
-    );
+    tcl_optimiser::run_passes(&mut ctx, &cu, &[tcl_optimiser::PassId::TailCall]);
     assert!(
         ctx.optimisations.iter().any(|o| o.code == DiagCode::O121),
         "expected O121 via run_passes, got {:?}",

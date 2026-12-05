@@ -49,7 +49,7 @@ block are collected.
 `RULE_INIT` variable tracking is per-document only. `Procedure::base_priority`
 (above) carries the declared priority for each `when` handler, and
 `static::` variables written by `when RULE_INIT` are tracked by
-`ConnectionScope` (`rust/tcl-compiler/src/connection_scope.rs`), built by
+`ConnectionScope` (`rust/tcl-unit/src/connection_scope.rs`), built by
 `build_connection_scope()` from the `::when::*` procedures of a single
 `CompilationUnit` — its `racy_static_defs` is the RULE_INIT-aware half, and it
 never spans files.

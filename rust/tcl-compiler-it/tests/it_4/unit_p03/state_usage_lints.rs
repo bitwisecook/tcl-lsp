@@ -16,17 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/state/tests/usage_lints.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/state/tests/usage_lints.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 
 // -- W105 unbraced-body emitter
 
 #[test]
 fn w105_braces_the_complete_original_quoted_body() {
-    use tcl_compiler::analyser::Severity;
+    use tcl_diagnostics::analyser::Severity;
     use tcl_model::diagnostic::FixSafety;
     crate::install_surfaces();
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
@@ -139,7 +139,7 @@ fn analyse_emits_w105_for_quoted_interpolated_body() {
     assert!(!w105.is_empty(), "expected W105, got {:?}", r.diagnostics);
     assert!(matches!(
         w105[0].severity,
-        tcl_compiler::analyser::Severity::Error
+        tcl_diagnostics::analyser::Severity::Error
     ));
 }
 
@@ -211,7 +211,7 @@ fn analyse_emits_w110_for_string_eq_in_if_condition() {
     assert!(w110[0].message.contains("eq"), "got {:?}", w110[0].message);
     assert!(matches!(
         w110[0].severity,
-        tcl_compiler::analyser::Severity::Hint
+        tcl_diagnostics::analyser::Severity::Hint
     ));
 }
 

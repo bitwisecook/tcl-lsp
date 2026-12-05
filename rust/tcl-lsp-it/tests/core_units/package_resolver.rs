@@ -151,7 +151,7 @@ mod authored_reachability;
 mod native_fixture {
     use crate::package_resolver_host::PackageResolver;
     use std::path::{Path, PathBuf};
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_dialect::{PackagePrefer, TclVersion};
     use tcl_ide_workspace::package_resolver::{OriginalPackageInfo, original_autoload_request_at};
     use tcl_registry::native_package::NativePackageNameKey;

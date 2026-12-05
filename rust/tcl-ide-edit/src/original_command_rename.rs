@@ -27,7 +27,6 @@ use tcl_binding::command_binding::{OriginalCommandLookup, SourceCommandReference
 use tcl_binding::declarations::{ClassDef, ProcDef};
 use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_binding::signature_scan::scope::{SignatureSourceCommand, SignatureSourceNameInput};
-use tcl_compiler::source_graph::reference_matches_declaration;
 use tcl_core_types::{ByteCommandSlot, NameBytes};
 use tcl_ide_model::dispatch_regions;
 use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};
@@ -39,6 +38,7 @@ use tcl_ide_names::original_source_views::OriginalSourceViewDocument;
 use tcl_ide_names::{math_function_symbol, original_name_edit};
 use tcl_lexer::{SourceImage, Span};
 use tcl_syntax::naming::NamePolicyProtocol;
+use tcl_unit::source_graph::reference_matches_declaration;
 
 use crate::WorkspaceTextEdit;
 
@@ -48,7 +48,7 @@ fn structure_for_rename_coverage(
     command: &tcl_source::segment::SegmentedCommand,
 ) -> Option<tcl_binding::registry_invocation::ResolvedStatementInvocation> {
     let observe = structure_coverage_trace_enabled();
-    let trace = observe.then(tcl_binding::registry_invocation::begin_host_structure_trace);
+    let trace = observe.then(tcl_binding::native::begin_host_structure_trace);
     let context = walk.metadata_context();
     let metadata = context.is_some();
     let selected = context.and_then(|context| {
@@ -392,13 +392,13 @@ enum CommandLinkCoverage<'borrow, 'analysis> {
         receipt: &'borrow tcl_binding::registry_invocation::OriginalConditionalSourceLoadCoverage<
             'analysis,
         >,
-        analysis: &'borrow tcl_compiler::analyser::AnalysisResult,
+        analysis: &'borrow tcl_diagnostics::analyser::AnalysisResult,
     },
     QuietScalarStore {
         receipt: &'borrow tcl_binding::registry_invocation::OriginalQuietScalarStoreSourceCoverage<
             'analysis,
         >,
-        analysis: &'borrow tcl_compiler::analyser::AnalysisResult,
+        analysis: &'borrow tcl_diagnostics::analyser::AnalysisResult,
     },
 }
 
@@ -1099,7 +1099,7 @@ fn require_selected_physical_edits(
 }
 
 fn rename_declaration<'a>(
-    analysis: &'a tcl_compiler::analyser::AnalysisResult,
+    analysis: &'a tcl_diagnostics::analyser::AnalysisResult,
     identity: &OriginalDeclarationIdentity,
 ) -> Result<Declaration<'a>, OriginalCommandRenameRefusal> {
     Ok(match identity.role() {

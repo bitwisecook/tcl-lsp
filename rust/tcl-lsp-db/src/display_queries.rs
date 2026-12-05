@@ -24,7 +24,7 @@ use super::{AnalyserConfig, Project, SourceFile, TclDb};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_binding::declarations::ClassDef;
-use tcl_compiler::analyser::{Analyser, AnalysisResult, ClassHierarchy, build_class_hierarchy};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult, ClassHierarchy, build_class_hierarchy};
 use tcl_ide_symbols::document_symbols::DocumentSymbol;
 use tcl_ide_symbols::folding::FoldingRange;
 use tcl_ide_tokens::SemanticTokens;
@@ -55,7 +55,7 @@ pub fn document_symbols(
 /// This query demands the document's [`CompilationUnit`] so a `regexp` /
 /// `regsub` pattern supplied through a provably-constant string variable
 /// highlights its originating `set` literal as a regex (see
-/// [`tcl_compiler::regex_source`]), and the whole-file analysis so a
+/// [`tcl_diagnostics::regex_source`]), and the whole-file analysis so a
 /// `$obj method …` / `[dict get $objs $k] method …` dispatch resolves against
 /// user classes and their `oo::configurable` properties, not only
 /// registry ones. Using the coarse, non-incremental [`file_analysis`] for

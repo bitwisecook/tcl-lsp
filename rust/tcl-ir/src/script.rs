@@ -214,7 +214,6 @@ impl<F: Facts> CommandBindingSites<F> {
     /// Unanimous original carrier of one actual statement. A synthetic marker
     /// owns its explicit phase carrier; consumed runtime-command sites at the
     /// same wrapper span cannot donate or contradict that different phase.
-    #[doc(hidden)]
     pub fn unanimous_statement_source_tokens<'a>(
         sites: impl IntoIterator<Item = &'a CommandBindingSite<F>>,
         statement: &'a Statement<F>,

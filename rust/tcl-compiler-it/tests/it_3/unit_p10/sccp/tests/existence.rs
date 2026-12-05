@@ -31,7 +31,7 @@ use tcl_binding::command_binding::ir::Statement;
 fn existence_fold_abstains_for_a_live_upframe() {
     crate::install_surfaces();
     let registry = registry();
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc f {} { uplevel 0 { set created 1 }; if {[info exists created]} { return yes } else { return no } }",
         registry.facts(),
         false,
@@ -59,7 +59,7 @@ fn existence_fold_abstains_for_a_live_upframe() {
 fn set_unset_info_exists_decides_zero() {
     crate::install_surfaces();
     let registry = registry();
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc f {} { set x 1; unset x; if {[info exists x]} { puts yes } else { puts no } }",
         registry.facts(),
         false,
@@ -85,7 +85,7 @@ fn existence_fold_abstains_for_nested_upframe_alias_unset_mutation() {
     // branch. The no-uplevel twin proves the branch is otherwise foldable;
     // this is a mutation test of the exact fact the fold must block.
     let registry = registry();
-    let stable = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let stable = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc f {local} { if {[info exists local]} { return yes } else { return no } }",
         registry.facts(),
         false,
@@ -100,7 +100,7 @@ fn existence_fold_abstains_for_nested_upframe_alias_unset_mutation() {
         "the unmutated control must be foldable"
     );
 
-    let mutated = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let mutated = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc f {local} { uplevel 0 { uplevel 0 { upvar 0 local alias; unset alias } }; if {[info exists local]} { return yes } else { return no } }",
         registry.facts(),
         false,
@@ -140,7 +140,7 @@ fn upframe_body_models_upvar_alias_unset_in_the_caller_frame() {
     // wrapper, and is a separate vector from the nested local-frame test.
     let registry =
         registry().project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc f {} { uplevel 1 { upvar 0 caller_value alias; unset alias } }",
         registry.facts(),
         false,
@@ -225,15 +225,12 @@ fn an_unseen_call_leaves_no_name_with_a_settled_existence() {
             "::p",
         ),
     ] {
-        let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
-            source,
-            registry.facts(),
-            false,
-        );
+        let cu =
+            tcl_unit::compilation_unit::CompilationUnit::build_for(source, registry.facts(), false);
         let f = cu.function(function).expect("function analysed");
         assert!(f.sccp.constant_branches.is_empty(), "{source}");
     }
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc foo {} { puts hi }\nproc p {} { set x 1; foo; if {[info exists x]} { puts a } else { puts b } }\n",
         registry.facts(),
         false,

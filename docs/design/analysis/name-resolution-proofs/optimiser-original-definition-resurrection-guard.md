@@ -28,12 +28,12 @@ This original-source implementation contract supplies no native process, reached
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/optimiser/manager.rs](../../../../rust/tcl-compiler/src/optimiser/manager.rs), `elim_target_vars`: Select authentic original CFG source and retained binding under matching module/store/configuration before definition removal.
-- [rust/tcl-compiler/src/optimiser/manager.rs](../../../../rust/tcl-compiler/src/optimiser/manager.rs), `normal_definition_reference_names`: Consume selected normal output/definition arguments and canonical place owners while preserving actual selected value units.
-- [rust/tcl-compiler/src/optimiser/manager.rs](../../../../rust/tcl-compiler/src/optimiser/manager.rs), `drop_def_elims_resurrected_by_replacements`: Withdraw unsafe or unowned deletion proposals and their atomic groups without granting runtime/edit authority.
-- [rust/tcl-compiler/src/optimiser/manager.rs](../../../../rust/tcl-compiler/src/optimiser/manager.rs), `optimiser::manager::tests::original_definition_guard_keeps_quoted_qualified_and_alias_names` (linked): Manufactured final proposals retain genuine quoted/qualified/captured names, literal-dollar and scalar-parenthesis values; unknown/rebound targets decline removal and unrelated replacements remain distinct.
-- [rust/tcl-compiler/src/optimiser/manager.rs](../../../../rust/tcl-compiler/src/optimiser/manager.rs), `optimiser::manager::tests::original_definition_guard_declines_foreign_source_registry_and_missing_carrier` (linked): Actual selected definition names refuse foreign module image/store/configuration or missing retained binding. Final source safety advice grants no Native worker/frame or successful complete optimisation.
+- [rust/tcl-optimiser/src/manager.rs](../../../../rust/tcl-optimiser/src/manager.rs), `elim_target_vars`: Select authentic original CFG source and retained binding under matching module/store/configuration before definition removal.
+- [rust/tcl-optimiser/src/manager.rs](../../../../rust/tcl-optimiser/src/manager.rs), `normal_definition_reference_names`: Consume selected normal output/definition arguments and canonical place owners while preserving actual selected value units.
+- [rust/tcl-optimiser/src/manager.rs](../../../../rust/tcl-optimiser/src/manager.rs), `drop_def_elims_resurrected_by_replacements`: Withdraw unsafe or unowned deletion proposals and their atomic groups without granting runtime/edit authority.
+- [rust/tcl-optimiser/src/manager.rs](../../../../rust/tcl-optimiser/src/manager.rs), `optimiser::manager::tests::original_definition_guard_keeps_quoted_qualified_and_alias_names` (linked): Manufactured final proposals retain genuine quoted/qualified/captured names, literal-dollar and scalar-parenthesis values; unknown/rebound targets decline removal and unrelated replacements remain distinct.
+- [rust/tcl-optimiser/src/manager.rs](../../../../rust/tcl-optimiser/src/manager.rs), `optimiser::manager::tests::original_definition_guard_declines_foreign_source_registry_and_missing_carrier` (linked): Actual selected definition names refuse foreign module image/store/configuration or missing retained binding. Final source safety advice grants no Native worker/frame or successful complete optimisation.
 
 ## Evidence
 
-- [rust/tcl-compiler/src/optimiser/manager.rs](../../../../rust/tcl-compiler/src/optimiser/manager.rs)
+- [rust/tcl-optimiser/src/manager.rs](../../../../rust/tcl-optimiser/src/manager.rs)

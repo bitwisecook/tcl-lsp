@@ -70,12 +70,12 @@ run_naming_owner tcl-registry 'native_variable_table::' -p tcl-registry --lib
 run_naming_owner tcl-registry 'native_variable_trace::' -p tcl-registry --lib
 run_naming_owner tcl-registry 'native_package::' -p tcl-registry --lib
 run_naming_owner tcl-registry 'native_string_materialization::' -p tcl-registry --lib
-run_naming_owner tcl-compiler 'auto_path_eval::path_constants::' -p tcl-compiler --lib
-run_naming_owner tcl-compiler 'command_binding::runtime_entry::' -p tcl-compiler --lib
+run_naming_owner tcl-diagnostics 'auto_path_eval::path_constants::' -p tcl-diagnostics --lib
+run_naming_owner tcl-binding 'command_binding::runtime_entry::' -p tcl-binding --lib
 run_naming_owner tcl-codegen 'codegen::statements::native_namespace_upvar::' -p tcl-codegen --lib
-run_naming_owner tcl-compiler 'var_resolve::' -p tcl-compiler --lib
-run_naming_owner tcl-compiler 'variable_bindings::' -p tcl-compiler --lib
-run_naming_owner tcl-compiler 'allocated_instance::' -p tcl-compiler --lib
+run_naming_owner tcl-binding 'var_resolve::' -p tcl-binding --lib
+run_naming_owner tcl-binding 'variable_bindings::' -p tcl-binding --lib
+run_naming_owner tcl-binding 'allocated_instance::' -p tcl-binding --lib
 run_naming_owner tcl-vm 'command::' -p tcl-vm --lib
 run_naming_owner tcl-vm-it 'command::' -p tcl-vm-it --test it_5
 run_naming_owner tcl-vm 'interp::native_command_names::' -p tcl-vm --lib

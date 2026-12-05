@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_symbols::folding::{
     FoldKind, FoldingRange, folding_ranges_with_analysis, normalise_overlaps,
 };
@@ -79,7 +79,7 @@ mod tests {
         // Implementation contract: naming.source.original-editor-body-structure
         // docs/design/analysis/name-resolution-proofs/original-editor-body-structure.md
         let source = "proc p {} {\n puts first\n puts second\n}\n";
-        let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let mut analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         analysis.all_procs.clear();
         analysis.global_scope.procs.clear();
         analysis.global_scope.children.clear();
@@ -104,7 +104,7 @@ mod tests {
     fn a_declaration_documents_blocks_fold_at_every_depth() {
         crate::install_surfaces();
         let source = "speclib mylib 1 {\n    command mylib::x {\n        arity 1\n        hover {\n            summary {Do a thing.}\n        }\n    }\n}\n";
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "spectcl");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "spectcl");
         let starts: Vec<u32> = fold_lines(
             &folding_ranges_with_analysis(source, &analysis),
             FoldKind::Region,
@@ -126,7 +126,7 @@ mod tests {
             " }\n",
             "}\n",
         );
-        let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+        let mut analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
         assert!(analysis.allows_lexical_declaration_advice());
         let expected = vec![(0, 4), (1, 3)];
         assert_eq!(
@@ -169,11 +169,11 @@ mod tests {
 
     #[test]
     fn logical_folding_does_not_promote_reporting_scope_spans_into_body_roles() {
-        use tcl_compiler::analyser::Scope;
+        use tcl_diagnostics::analyser::Scope;
         use tcl_model::scope::ScopeKind;
         crate::install_surfaces();
         let source = "set data {\n inert first\n inert second\n}\n";
-        let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+        let mut analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
         assert!(analysis.allows_lexical_declaration_advice());
         assert_eq!(
             folding_ranges_with_analysis(source, &analysis),
@@ -200,7 +200,7 @@ mod tests {
         let context = std::sync::Arc::new(
             selected.with_command_store(store.commands().snapshot().shared_registry()),
         );
-        tcl_compiler::analyser::Analyser::new()
+        tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
                 profile,
                 profile,

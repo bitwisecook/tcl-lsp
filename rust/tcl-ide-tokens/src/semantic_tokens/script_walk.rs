@@ -35,7 +35,7 @@ use super::original;
 use super::regex_subtokens::{mark_regex_source_words, push_regex_subtokens};
 use super::variable_name_roles::VarNameArgRoles;
 use rustc_hash::{FxHashMap, FxHashSet};
-use tcl_compiler::analyser::{AnalysisResult, ClassHierarchy};
+use tcl_diagnostics::analyser::{AnalysisResult, ClassHierarchy};
 use tcl_dialect::NumberSyntax;
 use tcl_lexer::{LineIndex, Span, Token, TokenType};
 use tcl_registry::definer::DefinitionBodyGrammar;
@@ -195,7 +195,7 @@ pub(super) struct ScriptCtx<'a> {
     /// compilation unit, keyed by source occurrence rather than variable text.
     /// `None` without a [`CompilationUnit`] or a source-receiver consumer.
     pub(super) original_collections:
-        Option<&'a tcl_compiler::object_types::OriginalObjectCollectionSources>,
+        Option<&'a tcl_unit::object_types::OriginalObjectCollectionSources>,
     pub(super) original_roles: &'a original::OriginalTokenRoles,
     pub(super) proc_roles: Option<&'a VarNameArgRoles>,
     /// The class whose definition body we are currently inside (as written at

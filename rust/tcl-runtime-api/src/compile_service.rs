@@ -352,7 +352,7 @@ impl ScriptCommandPlan {
 /// `eval`/`uplevel`/dynamic command names compile a string while the program
 /// runs, so a VM that supports them needs a compiler available during
 /// execution. Injecting it as a trait keeps the VM crate lean and
-/// compiler-optional: the embedder wires a real (`tcl-compiler`-backed)
+/// compiler-optional: the embedder wires a real (`tcl-unit`-backed)
 /// implementation; a program that never hits `eval` can use a stub. Mirrors C
 /// Tcl always carrying its bytecode compiler.
 ///

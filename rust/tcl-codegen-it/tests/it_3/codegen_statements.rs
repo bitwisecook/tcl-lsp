@@ -19,7 +19,7 @@
 use tcl_binding::command_binding::ir::Statement;
 use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
 
-use tcl_compiler::expr_ast::ExprNode;
+use tcl_expr::ast::ExprNode;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 
@@ -169,7 +169,7 @@ fn opaque_native_statement_emits_original_literal_bytes_and_generic_dispatch() {
 fn native_array_indices_emit_iteratively_from_the_full_original_arena() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let source = include_bytes!("../../../tcl-compiler/tests/data/native_deep_array_word.tcl");
+    let source = include_bytes!("../../../tcl-unit/tests/data/native_deep_array_word.tcl");
     let statement = tcl_binding::command_binding::ir::native_call_for_test(source);
     let mut ctx = CodegenCtx::new(false, &[], registry.facts());
     let mut generic = false;

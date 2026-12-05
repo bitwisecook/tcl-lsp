@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_symbols::selection_range::SelectionRange;
 
 #[path = "fixtures/selection_range.rs"]
@@ -29,7 +29,7 @@ fn original_selection_uses_retained_bodies_and_declines_stale_body_roles() {
     // Implementation contract: naming.source.original-editor-body-structure
     // docs/design/analysis/name-resolution-proofs/original-editor-body-structure.md
     let source = "proc p {} {\n puts [list inner]\n}\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let ranges = selection_range(source, 1, 13, Some(&analysis));
     assert!(ranges.iter().any(|range| range.range.start_line == 1
         && range.range.start_character == 7
@@ -228,7 +228,7 @@ fn command_segment_does_not_split_literal_semicolon_in_braces() {
 }
 
 fn analyse(source: &str) -> AnalysisResult {
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     a.analyse(source, "tcl8.6").clone()
 }
 

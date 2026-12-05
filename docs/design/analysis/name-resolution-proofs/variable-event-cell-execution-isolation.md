@@ -28,12 +28,12 @@ This record tests the Rust model; no engine observation for this question.
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/connection_scope.rs](../../../../rust/tcl-compiler/src/connection_scope.rs), `cell_from_place`: Retain exact native byte cell and independently supplied cross-event execution overlay.
+- [rust/tcl-unit/src/connection_scope.rs](../../../../rust/tcl-unit/src/connection_scope.rs), `cell_from_place`: Retain exact native byte cell and independently supplied cross-event execution overlay.
 - [rust/tcl-binding/src/var_resolve.rs](../../../../rust/tcl-binding/src/var_resolve.rs), `join`: Withdraw contents, observer, binding and cache certainty across unequal execution or interpreter owners.
-- [rust/tcl-compiler/src/connection_scope.rs](../../../../rust/tcl-compiler/src/connection_scope.rs), `connection_scope::tests::cross_event_cells_keep_native_bytes_and_supplied_execution_context` (linked): Opaque names with equal reporting strings remain distinct; worker, epoch, connection and unknown execution context distinguish cross-event cells.
+- [rust/tcl-unit/src/connection_scope.rs](../../../../rust/tcl-unit/src/connection_scope.rs), `connection_scope::tests::cross_event_cells_keep_native_bytes_and_supplied_execution_context` (linked): Opaque names with equal reporting strings remain distinct; worker, epoch, connection and unknown execution context distinguish cross-event cells.
 - [rust/tcl-binding/src/var_resolve.rs](../../../../rust/tcl-binding/src/var_resolve.rs), `var_resolve::worker_execution_ingress_tests::execution_context_join_cannot_retain_equal_values_from_different_cells` (linked): Same execution preserves known values; differing execution/interpreter owners withdraw equal bytes, cache and contents receipts.
 
 ## Evidence
 
-- [rust/tcl-compiler/src/connection_scope.rs](../../../../rust/tcl-compiler/src/connection_scope.rs)
+- [rust/tcl-unit/src/connection_scope.rs](../../../../rust/tcl-unit/src/connection_scope.rs)
 - [rust/tcl-binding/src/var_resolve.rs](../../../../rust/tcl-binding/src/var_resolve.rs)

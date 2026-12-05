@@ -23,7 +23,6 @@ use std::sync::{Arc, Mutex, Weak};
 
 /// Analysis writes detach a shared inventory; retained body selection shares it.
 #[derive(Debug, Clone, Default)]
-#[doc(hidden)]
 pub struct SharedSourceInventory<T>(Arc<T>);
 
 impl<T: PartialEq> PartialEq for SharedSourceInventory<T> {

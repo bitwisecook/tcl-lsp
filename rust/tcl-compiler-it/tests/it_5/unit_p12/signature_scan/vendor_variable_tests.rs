@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/signature_scan/vendor_variable.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/signature_scan/vendor_variable.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::signature_scan::vendor_variable::*;
@@ -26,7 +26,7 @@ use tcl_registry::resolved_invocation::VariableReceiverOperandForm;
 use tcl_syntax::naming::VendorSourceNamePurpose;
 
 fn assert_vendor_advice_survives_report_maps(
-    analysis: &mut tcl_compiler::analyser::AnalysisResult,
+    analysis: &mut tcl_diagnostics::analyser::AnalysisResult,
     source: &str,
     config: LexerConfig,
     offset: u32,
@@ -68,7 +68,7 @@ fn vendor_variable_advice_preserves_selected_body_and_formal_source_owners() {
     // 8.4.20 to 9.1.0: `set {v\uD800} 1; info vars v*` lists `{v\uD800}`).
     let source = "proc p {argument {optional DEFAULT} args} {set local 1; set \"v\\uD800\" 2; return $argument}\n";
     for profile in ["f5-irules", "f5-iapps", "f5-tmsh"] {
-        let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
+        let mut analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
         let image = SourceImage::document(source);
         let config = analysis.body_lexer_config.unwrap();
         let offset = u32::try_from(source.find("set local").unwrap()).unwrap();
@@ -153,7 +153,7 @@ fn vendor_variable_advice_preserves_selected_body_and_formal_source_owners() {
 fn vendor_event_and_root_source_advice_do_not_select_runtime_domains() {
     crate::install_surfaces();
     let source = "when RULE_INIT {set static::shared 1}\nwhen HTTP_REQUEST {set local 2}\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
     let image = SourceImage::document(source);
     let config = analysis.body_lexer_config.unwrap();
     for name in [b"static::shared".as_slice(), b"local"] {
@@ -183,7 +183,7 @@ fn vendor_event_and_root_source_advice_do_not_select_runtime_domains() {
         [] as [tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence; 0]
     );
     for profile in ["f5-iapps", "f5-tmsh"] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse("set root 1", profile);
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse("set root 1", profile);
         let advice = analysis
             .original_vendor_variable_advice()
             .next()
@@ -193,7 +193,7 @@ fn vendor_event_and_root_source_advice_do_not_select_runtime_domains() {
         assert!(advice.home().is_none());
     }
     let source = "proc p {n\\uD800} {return}";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-iapps");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-iapps");
     let config = analysis.body_lexer_config.unwrap();
     let body = analysis
         .original_vendor_variable_body_in_source(
@@ -234,7 +234,7 @@ fn vendor_variable_advice_retains_actual_keyed_context_and_rejects_foreign_roles
         context.clone(),
         config,
     );
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse("when HTTP_REQUEST {set local 1}", "presentation-only");
     let advice = analysis
@@ -260,7 +260,7 @@ fn vendor_variable_advice_retains_actual_keyed_context_and_rejects_foreign_roles
         tcl_syntax::naming::VendorSourceNamePolicy::authored(BigIpExecutionContext::ICallScript)
             .unwrap(),
     );
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(explicit)
         .analyse("proc p {arg} {set local 1}", "presentation-only");
     assert!(analysis.has_original_vendor_source_names());

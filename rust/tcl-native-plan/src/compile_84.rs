@@ -34,7 +34,6 @@ use tcl_source::segment::SegmentedCommand;
 /// ([`tcl_dialect::DialectProfile::f5_core_expr_grammar`]: F5's fork adds
 /// its word operators to 8.4's parser).
 #[must_use]
-#[doc(hidden)]
 pub fn compile_failure(
     source: &str,
     registry: FactView<'_>,
@@ -69,7 +68,7 @@ impl Segmenter for Segments {
         // boundary to follow, so no 8.4 compile verdict: the runtime's own
         // admission decides the script.
         let Ok(parsed) =
-            tcl_lowering::lowering::command_at_time_script_with_config(source, self.config)
+            tcl_lowering::native::command_at_time_script_with_config(source, self.config)
         else {
             return Script {
                 commands: Vec::new(),

@@ -15,8 +15,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::compilation_unit::*;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::*;
 
 #[test]
 fn a_jim_unit_is_built_as_jim_end_to_end() {

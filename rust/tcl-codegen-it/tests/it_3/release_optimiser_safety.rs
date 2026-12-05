@@ -18,10 +18,10 @@
 
 //! Deterministic release regressions for source optimiser safety.
 
-use tcl_compiler::optimiser::manager::optimise_source_multipass_admitting_standalone_with_analysis_input;
+use tcl_optimiser::manager::optimise_source_multipass_admitting_standalone_with_analysis_input;
 use tcl_registry::model::ingress::resolve_environment;
 
-fn optimise(source: &str, dialect: &str) -> (String, Vec<tcl_compiler::optimiser::Optimisation>) {
+fn optimise(source: &str, dialect: &str) -> (String, Vec<tcl_optimiser::Optimisation>) {
     let environment = resolve_environment(dialect);
     let context = environment.default_context_registry();
     let registry = std::sync::Arc::clone(context.commands());
@@ -42,7 +42,7 @@ fn optimise(source: &str, dialect: &str) -> (String, Vec<tcl_compiler::optimiser
     (text, applied)
 }
 
-fn analyse(source: &str, dialect: &str) -> tcl_compiler::analyser::AnalysisResult {
+fn analyse(source: &str, dialect: &str) -> tcl_diagnostics::analyser::AnalysisResult {
     let environment = resolve_environment(dialect);
     let profile = environment.analyser_profile();
     let input = tcl_model::input::ResolvedAnalysisInput::new(
@@ -51,7 +51,7 @@ fn analyse(source: &str, dialect: &str) -> tcl_compiler::analyser::AnalysisResul
         environment.default_context_registry(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    let result = tcl_compiler::analyser::Analyser::new()
+    let result = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, dialect);
     assert!(result.analysis_context_unavailable.is_none());
@@ -60,7 +60,7 @@ fn analyse(source: &str, dialect: &str) -> tcl_compiler::analyser::AnalysisResul
 }
 
 fn diagnostic_summaries(
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
 ) -> Vec<(tcl_core_types::DiagCode, tcl_lexer::Span, &str)> {
     analysis
         .diagnostics
@@ -744,7 +744,7 @@ fn issue_2417() {
         "set g 1\ntrace add variable g write {apply {{args} {}}}\nproc top {} {}\n",
     ] {
         for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-            let result = tcl_compiler::analyser::Analyser::new().analyse(source, dialect);
+            let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
             assert!(result.analysis_context_unavailable.is_none());
         }
     }
@@ -777,7 +777,7 @@ fn issue_2341() {
     crate::install_surfaces();
     for (condition, excluded) in [(0, "consequent"), (1, "alternate")] {
         let source = format!("set n {condition}\nif {{$n}} {{puts then}} else {{puts else}}\n");
-        let result = tcl_compiler::analyser::Analyser::new().analyse(&source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(&source, "tcl8.6");
         let messages: Vec<_> = result
             .diagnostics
             .iter()
@@ -980,7 +980,7 @@ fn issue_2384_loop_execution() {
 fn issue_2402() {
     crate::install_surfaces();
     let control =
-        tcl_compiler::analyser::Analyser::new().analyse("while 1 {puts running}\n", "tcl8.6");
+        tcl_diagnostics::analyser::Analyser::new().analyse("while 1 {puts running}\n", "tcl8.6");
     assert!(
         control
             .diagnostics
@@ -992,7 +992,7 @@ fn issue_2402() {
         "set body {break}\nwhile 1 $body\nputs after\n",
         "proc p {} {for {return 1} {1} {} {}; return none}\nputs [p]\n",
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         assert!(
             result
                 .diagnostics
@@ -1397,7 +1397,7 @@ fn item_153_audit_rewrites_preserve_file_execution() {
                 continue;
             }
             let original = std::fs::read_to_string(audit.join(area).join(fixture)).unwrap();
-            let (rewritten, edits) = tcl_compiler::optimiser::manager::optimise_source_multipass(
+            let (rewritten, edits) = tcl_optimiser::manager::optimise_source_multipass(
                 &original,
                 registry.facts(),
                 Some(profile),

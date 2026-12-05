@@ -361,7 +361,7 @@ pub const GAPS: &[Gap] = &[
     // no shipped spec sets — so the round trip never sees it set.
     // The native-lowering descriptor is the compiler's own account of how it
     // may compile a command to native code — a representation lattice and the
-    // framing it is allowed to elide, meaningful only to `tcl-compiler`'s
+    // framing it is allowed to elide, meaningful only to `tcl-unit`'s
     // native tier. It is a compiler-internal fact rather than a description of
     // the command's *language* surface, so a pack has nothing to say about it
     // and authoring one could only weaken a proof the compiler makes for

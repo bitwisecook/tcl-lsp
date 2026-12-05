@@ -24,7 +24,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use ls_types::Uri;
-use tcl_compiler::analyser::{Analyser, NonAsciiMode};
+use tcl_diagnostics::analyser::{Analyser, NonAsciiMode};
 
 use crate::Session;
 use crate::fresh_analysis_cache::FreshAnalyserInputs;

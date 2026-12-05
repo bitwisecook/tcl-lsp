@@ -66,7 +66,7 @@
 use std::collections::{HashMap, HashSet};
 
 use tcl_cli_support::minify::{minify_tcl, minify_tcl_aggressive, minify_tcl_compact};
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_assist::snippets::SnippetContext;
 use tcl_ide_assist::snippets::snippet_completions;
 use tcl_ide_diagnostics::diagnostic_policy::{

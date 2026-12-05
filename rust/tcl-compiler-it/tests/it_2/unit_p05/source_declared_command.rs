@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_declared_command.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_declared_command.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::registry_invocation::source_structure::source_declared_command_words;
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 
 fn last_command(source: &str, analysis: &AnalysisResult) -> tcl_source::segment::SegmentedCommand {
     tcl_source::segment::segment_commands_with_offset_and_config(

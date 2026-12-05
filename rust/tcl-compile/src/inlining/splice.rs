@@ -177,7 +177,7 @@ pub(super) fn splice_call_site(
         .with_namespace_context(
             tokens
                 .as_ref()
-                .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
+                .and_then(tcl_binding::native::compiled_namespace_context),
         ),
     );
     Some(expansion)

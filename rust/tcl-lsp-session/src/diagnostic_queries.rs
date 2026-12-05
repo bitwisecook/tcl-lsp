@@ -20,7 +20,7 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::analyser::{AnalysisResult, Diagnostic};
+use tcl_diagnostics::analyser::{AnalysisResult, Diagnostic};
 use tcl_lsp_db::{CompilerDiagnostics, Project};
 use tcl_registry::{CommandRegistry, model::OverlayMiss};
 
@@ -112,7 +112,7 @@ pub fn unavailable_compiler_diagnostics() -> Arc<CompilerDiagnostics> {
     Arc::new(CompilerDiagnostics {
         checks: Vec::new(),
         optimisations: Vec::new(),
-        taint_replays: tcl_compiler::taint::TaintReplayAnalysis::unavailable(),
+        taint_replays: tcl_unit::taint::TaintReplayAnalysis::unavailable(),
     })
 }
 

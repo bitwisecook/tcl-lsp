@@ -483,7 +483,6 @@ pub fn scan_module_command_mutations(
 /// public convenience wrapper above remains available to callers that do not
 /// already retain the prepared lattice.
 #[must_use]
-#[doc(hidden)]
 pub fn scan_module_command_mutations_with_bindings(
     ir_module: &crate::command_binding::ir::Module,
     registry: FactView<'_>,

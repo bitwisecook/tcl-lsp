@@ -196,7 +196,7 @@ fn structural_body_indices_tcltest_via_registry() {
         vec![3, 5],
         "package assistance advertises roles without proving a loaded handler"
     );
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "tcltest::test n d -body {set package_only 1}",
         unprovided.facts(),
         false,

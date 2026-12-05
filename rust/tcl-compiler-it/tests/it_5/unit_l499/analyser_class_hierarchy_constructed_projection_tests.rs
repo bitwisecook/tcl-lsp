@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/class_hierarchy/constructed_projection_tests.rs` (item 499): these tests read the
+//! Moved from `tcl-unit/src/analyser/class_hierarchy/constructed_projection_tests.rs` (item 499): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::HashMap;
-use tcl_compiler::analyser::class_hierarchy::*;
+use tcl_diagnostics::analyser::class_hierarchy::*;
 
 #[test]
 fn constructed_class_graph_lookup_preserves_literal_colon_holder() {

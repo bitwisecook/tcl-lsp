@@ -22,7 +22,7 @@
 
 use super::{CompletionItem, CompletionKind};
 use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 use tcl_lexer::SourceImage;
 

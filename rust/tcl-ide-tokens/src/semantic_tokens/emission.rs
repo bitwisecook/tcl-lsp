@@ -22,7 +22,7 @@ use super::SemanticTokens;
 use super::legend::TokenKind;
 use super::script_walk::ScriptCtx;
 use rustc_hash::FxHashMap;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::utf16_len;
 use tcl_lexer::{LineIndex, Span, Token, TokenType};
 
@@ -176,7 +176,9 @@ pub(super) fn push_comment_tokens(
     entries: &mut Vec<Entry>,
 ) {
     let Some(comments) = analysis.and_then(|analysis| {
-        tcl_compiler::analyser::utils::script_command_comment_facts_from_analysis(source, analysis)
+        tcl_diagnostics::analyser::utils::script_command_comment_facts_from_analysis(
+            source, analysis,
+        )
     }) else {
         return;
     };
@@ -191,9 +193,11 @@ pub(super) fn push_entered_comment_tokens(
     entries: &mut Vec<Entry>,
 ) {
     let image = tcl_lexer::SourceImage::document(ctx.full_source);
-    let Some(mut comments) = tcl_compiler::analyser::utils::original_script_command_comment_facts(
-        &image, entered, ctx.config,
-    ) else {
+    let Some(mut comments) =
+        tcl_diagnostics::analyser::utils::original_script_command_comment_facts(
+            &image, entered, ctx.config,
+        )
+    else {
         return;
     };
     comments.sort_by_key(|comment| comment.span.start());
@@ -204,7 +208,7 @@ pub(super) fn push_entered_comment_tokens(
 fn push_comment_facts(
     source: &str,
     line_index: &LineIndex,
-    comments: Vec<tcl_compiler::analyser::utils::ScriptCommentFact>,
+    comments: Vec<tcl_diagnostics::analyser::utils::ScriptCommentFact>,
     entries: &mut Vec<Entry>,
 ) {
     let mut covered: FxHashMap<u32, Vec<(u32, u32)>> = FxHashMap::default();

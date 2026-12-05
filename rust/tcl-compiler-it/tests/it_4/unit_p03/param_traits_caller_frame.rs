@@ -16,17 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/param_traits/tests/caller_frame.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/param_traits/tests/caller_frame.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::HashMap;
 use std::collections::HashSet;
-use tcl_compiler::analyser::param_traits::TraitScanEnv;
-use tcl_compiler::analyser::param_traits::caller_frame_literal_targets;
-use tcl_compiler::analyser::param_traits::caller_frame_upvar_params;
-use tcl_compiler::analyser::param_traits::infer_param_traits;
-use tcl_compiler::analyser::param_traits::infer_param_traits_deep;
-use tcl_compiler::analyser::param_traits::infer_param_traits_with_caller_frame;
+use tcl_diagnostics::analyser::param_traits::TraitScanEnv;
+use tcl_diagnostics::analyser::param_traits::caller_frame_literal_targets;
+use tcl_diagnostics::analyser::param_traits::caller_frame_upvar_params;
+use tcl_diagnostics::analyser::param_traits::infer_param_traits;
+use tcl_diagnostics::analyser::param_traits::infer_param_traits_deep;
+use tcl_diagnostics::analyser::param_traits::infer_param_traits_with_caller_frame;
 use tcl_lexer::LexerConfig;
 use tcl_model::procedure::*;
 use tcl_registry::CommandRegistry;
@@ -234,8 +234,8 @@ fn caller_frame_parameter_templates_reach_navigation_without_entered_caller() {
     crate::install_surfaces();
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
         let source = "proc setter {d} {upvar 1 $d local; set local VALUE}\nproc caller {} {setter target; puts $target}";
-        let mut whole = tcl_compiler::analyser::Analyser::new();
-        let mut per_item = tcl_compiler::analyser::Analyser::new();
+        let mut whole = tcl_diagnostics::analyser::Analyser::new();
+        let mut per_item = tcl_diagnostics::analyser::Analyser::new();
         for analysis in [
             whole.analyse(source, dialect),
             per_item.analyse_per_item(source, dialect),
@@ -245,7 +245,7 @@ fn caller_frame_parameter_templates_reach_navigation_without_entered_caller() {
             assert_trait(&setter.param_traits, "d", ProcArgTrait::VarWrite);
         }
         let replaced = "proc setter {d} {set d OTHER; upvar 1 $d local; set local VALUE}\nproc caller {} {setter target; puts $target}";
-        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let mut analyser = tcl_diagnostics::analyser::Analyser::new();
         let analysis = analyser.analyse(replaced, dialect);
         let setter = analysis.all_procs.get("::setter").expect("original setter");
         assert!(!setter.caller_frame_params.contains("d"), "{dialect}");

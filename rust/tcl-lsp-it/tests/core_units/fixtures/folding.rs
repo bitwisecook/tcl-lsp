@@ -18,7 +18,7 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_dialect::DialectProfile;
 use tcl_ide_symbols::folding::{FoldingRange, folding_ranges_with_analysis};
 use tcl_lexer::LexerConfig;

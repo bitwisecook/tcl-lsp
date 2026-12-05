@@ -19,7 +19,7 @@
 //! Current complete source and metadata, independently of a consumer's purpose.
 
 use std::sync::Arc;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, SourceChannel};
 use tcl_registry::facts::FactView;
 use tcl_registry::model::ContextRegistry;

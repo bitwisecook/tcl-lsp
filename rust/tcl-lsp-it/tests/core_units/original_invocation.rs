@@ -19,10 +19,10 @@
 use tcl_binding::registry_invocation::source_structure::{
     OriginalRegistrySource, source_registry_words,
 };
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::value_queries::OriginalDiagnosticValues;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::value_queries::OriginalDiagnosticValues;
 
 fn logical_word_contents(
     unit: &CompilationUnit,
@@ -46,7 +46,7 @@ fn original_source_words_share_roles_and_original_geometry() {
     // naming.core.original-command-source-schema
     // docs/design/analysis/name-resolution-proofs/original-command-source-schema.md
     let source = "set first 1\nset second 2\n";
-    let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let mut analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     analysis.command_invocations.clear();
     analysis.all_procs.clear();
     let config = analysis.body_lexer_config.unwrap();
@@ -116,9 +116,9 @@ fn original_core_word_contents_use_logical_advice_without_executable_constants()
         config,
     );
     let source = "proc f {} {set p literal.txt; open $p}";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config,
@@ -145,7 +145,7 @@ fn original_core_word_contents_use_logical_advice_without_executable_constants()
     let function = unit.function_for_body(Some(body_id)).unwrap();
     let (statement, word) = function.word_at(span).unwrap();
     assert!(
-        tcl_compiler::value_queries::proven_word_value(function, statement, word, config).is_none()
+        tcl_unit::value_queries::proven_word_value(function, statement, word, config).is_none()
     );
     let mut missing = unit.clone();
     missing.ir_module.source_metadata_input = None;

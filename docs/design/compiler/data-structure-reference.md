@@ -7,7 +7,7 @@ tracking a value across a stage boundary.
 Every Tcl source string passes through seven stages, each producing typed
 Rust structs and enums.  Lexer types live in `rust/tcl-lexer/`, bytecode
 types in `rust/tcl-bytecode/`, and everything from segmentation onwards in
-`rust/tcl-compiler/src/`.
+`rust/tcl-unit/src/`.
 
 Source: `rust/tcl-lexer/src/tokens.rs`,
 `rust/tcl-source/src/segment.rs`,
@@ -16,7 +16,7 @@ Source: `rust/tcl-lexer/src/tokens.rs`,
 `rust/tcl-lowering/src/ssa.rs`,
 `rust/tcl-values/src/lattice.rs`, `rust/tcl-compiler/src/analyses.rs` / `rust/tcl-analysis/src/sccp.rs`,
 `rust/tcl-codegen/src/codegen/mod.rs`, `rust/tcl-bytecode/src/lib.rs`,
-`rust/tcl-compiler/src/compilation_unit.rs`
+`rust/tcl-unit/src/compilation_unit.rs`
 
 ### Stage 1 — Lexer types (`tokens.rs`)
 
@@ -121,7 +121,7 @@ Every IR statement carries a `Span` for precise diagnostic mapping.
 Per-function results live on `FunctionUnit` (orchestration table below):
 `sccp: SccpResult` carries the SCCP lattice and constant branches, `types`
 carries type inference, and `liveness_dead_stores()`
-(`rust/tcl-compiler/src/dead_stores.rs`) returns the `DeadStore` list.
+(`rust/tcl-diagnostics/src/dead_stores.rs`) returns the `DeadStore` list.
 
 ### Stage 7 — Codegen types (`codegen/`, `rust/tcl-bytecode/src/lib.rs`)
 

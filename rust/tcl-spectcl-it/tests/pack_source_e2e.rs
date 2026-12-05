@@ -42,8 +42,7 @@ use std::rc::Rc;
 use tcl_analysis::value_transfer::validate_outcome;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_compile::compile_service::BytecodeCompileService;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::optimiser::manager::optimise_raw;
+use tcl_optimiser::manager::optimise_raw;
 use tcl_registry::CommandRegistry;
 use tcl_registry::hover::ScriptTiming;
 use tcl_registry::pack_hooks::{self, HookInputs};
@@ -55,6 +54,7 @@ use tcl_spectcl::discovery::{Origin, PackFile, Tier};
 use tcl_spectcl::hooks;
 use tcl_spectcl::loader::{self, HookSource};
 use tcl_spectcl::pack::PackSet;
+use tcl_unit::compilation_unit::CompilationUnit;
 use tcl_values::lattice::LatticeValue;
 
 /// The body shared by the legacy and 2.0 spellings of the live-hook pack.

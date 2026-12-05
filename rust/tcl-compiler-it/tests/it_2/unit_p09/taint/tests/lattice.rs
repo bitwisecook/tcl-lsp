@@ -24,7 +24,7 @@ use super::*;
 /// pick up `PATH_PREFIXED` (implying `NON_DASH_PREFIXED`).
 #[test]
 fn rendered_props_colour_slash_value_path_prefixed() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
 
     let registry = CommandRegistry::build_default()

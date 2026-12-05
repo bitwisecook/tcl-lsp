@@ -36,8 +36,8 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use salsa::Setter as _;
-use tcl_compiler::analyser::NonAsciiMode;
-use tcl_compiler::analyser::types::Diagnostic;
+use tcl_diagnostics::analyser::NonAsciiMode;
+use tcl_diagnostics::analyser::types::Diagnostic;
 use tcl_lsp_db::{AnalyserConfig, Project, SourceFile, TclDatabase, project_diagnostics};
 
 mod common;

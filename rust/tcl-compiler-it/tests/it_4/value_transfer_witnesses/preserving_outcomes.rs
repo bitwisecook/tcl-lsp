@@ -75,7 +75,7 @@ fn dead_store_findings(
     dialect: &str,
     name: &str,
 ) -> (bool, bool) {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     let named = format!("'{name}'");
     let reported = Analyser::new()
         .with_pack_overlay(key)
@@ -158,7 +158,7 @@ fn a_store_a_declared_outcome_may_preserve_is_live() {
 /// ignored` is `8080` under tclsh 8.4 to 9.1 before and after `tcl opt`.
 #[test]
 fn a_materialised_child_carries_its_factory_call_span() {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     crate::install_surfaces();
     let source = "proc Configure {name default description} {\n    \
                   proc $name {x} [subst -nocommands {return $default}]\n}\n\
@@ -279,7 +279,7 @@ fn the_partial_scan_witness() {
 /// read of an `n` the call binds.
 #[test]
 fn the_percent_n_count_witness() {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     crate::install_surfaces();
     let kept = "proc p {} {\n    set n 5\n    scan \"\" %n%d n a\n    puts $n\n}\np\n";
     let bound = "proc q {} {\n    scan \"\" %n%d n a\n    puts $n\n}\nq\n";

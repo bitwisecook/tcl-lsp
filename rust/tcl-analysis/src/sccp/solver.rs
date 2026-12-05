@@ -707,10 +707,10 @@ pub(super) struct RungResults {
 /// docs), or the module installs a variable trace on a non-literal
 /// (dynamic) target — in which case *every* name is potentially traced and
 /// none can be trusted, mirroring
-/// `tcl_compiler::gvn::is_pure_command_with_traces`'s handling of
+/// `tcl_unit::gvn::is_pure_command_with_traces`'s handling of
 /// `has_dynamic_trace`.
 ///
-/// `pub(crate)`: also consulted by `tcl_compiler::optimiser::propagation`'s
+/// `pub(crate)`: also consulted by `tcl_optimiser::propagation`'s
 /// def-use-chain-based load-forwarding (O102), which does not otherwise run
 /// through this module's lattice and so needs the same predicate applied
 /// directly.

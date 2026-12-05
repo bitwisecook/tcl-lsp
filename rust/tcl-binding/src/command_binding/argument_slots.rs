@@ -125,7 +125,6 @@ pub fn original_procedure_topology<'a>(
     selected
 }
 
-#[doc(hidden)]
 #[must_use]
 pub fn original_procedure_argument_slots(
     module: &Module,

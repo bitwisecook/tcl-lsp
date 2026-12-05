@@ -21,7 +21,7 @@
 use super::super::documents::DocumentSourceResult;
 use super::super::{Backend, DocumentState};
 use super::{FamilyClasses, FamilySpanScan, MethodFamily};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_edit::rename as core_rename;
 use tcl_ide_nav::references as core_references;
 use tcl_ide_workspace::workspace_index as core_workspace_index;

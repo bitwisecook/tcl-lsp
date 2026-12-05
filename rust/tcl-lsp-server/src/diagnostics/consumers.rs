@@ -21,7 +21,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_lsp_workspace::command_resolution::WorkspaceCommandQueries;
 use tcl_lsp_workspace::source_graph::{entry_point_uri, resolve_source_edge};
@@ -57,7 +57,7 @@ pub(in super::super) struct IndexedDiagnosticFacts {
     /// values sourced children import — while the source rows themselves
     /// compare equal, so the constants are resolution-relevant exactly as
     /// the rows are.
-    pub(in super::super) path_constants: tcl_compiler::auto_path_eval::PathConstantAssignments,
+    pub(in super::super) path_constants: tcl_diagnostics::auto_path_eval::PathConstantAssignments,
     pub(in super::super) package_requires: Vec<core_workspace_index::WorkspacePackageRequire>,
     pub(in super::super) package_provides: Vec<core_workspace_index::WorkspacePackageProvide>,
     package_ifneededs: Vec<core_workspace_index::WorkspacePackageIfneeded>,
@@ -403,7 +403,7 @@ pub(in super::super) fn orphaned_fact_consumers(
     let tails: Vec<&str> = change
         .command_names
         .iter()
-        .map(|name| tcl_compiler::naming::key_tail(name))
+        .map(|name| tcl_syntax::naming::key_tail(name))
         .filter(|tail| !tail.is_empty())
         .collect();
     docs.iter()
@@ -524,13 +524,13 @@ pub(in super::super) fn command_diagnostic_consumers(
     }
     let qualified: HashSet<&str> = changed_names
         .iter()
-        .map(|name| tcl_compiler::naming::unroot_rooted_key(name).unwrap_or(name))
+        .map(|name| tcl_syntax::naming::unroot_rooted_key(name).unwrap_or(name))
         .collect();
     // Constructed declaration keys and their bare tails are invalidation
     // dependencies. They supply no command binding or editable occurrence.
     let tails: HashSet<&str> = changed_names
         .iter()
-        .map(|name| tcl_compiler::naming::key_tail(name))
+        .map(|name| tcl_syntax::naming::key_tail(name))
         .collect();
     index
         .invocations()
@@ -538,7 +538,7 @@ pub(in super::super) fn command_diagnostic_consumers(
             tails.contains(invocation.name.as_str())
                 || invocation.resolution_candidates.iter().any(|candidate| {
                     qualified.contains(
-                        tcl_compiler::naming::unroot_rooted_key(candidate).unwrap_or(candidate),
+                        tcl_syntax::naming::unroot_rooted_key(candidate).unwrap_or(candidate),
                     )
                 })
         })
@@ -562,7 +562,7 @@ pub(in super::super) fn source_diagnostic_consumers(
 /// so the old facts travel together.
 pub(in super::super) struct ReplacedSources<'a> {
     pub(in super::super) rows: &'a [core_workspace_index::WorkspaceSource],
-    pub(in super::super) constants: &'a tcl_compiler::auto_path_eval::PathConstantAssignments,
+    pub(in super::super) constants: &'a tcl_diagnostics::auto_path_eval::PathConstantAssignments,
 }
 
 /// [`source_diagnostic_consumers`] with one document's source rows replaced.

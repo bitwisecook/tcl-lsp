@@ -34,7 +34,7 @@ mod irule3001_depth {
                 IR,
                 "IRULE3001",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -49,7 +49,7 @@ mod irule3001_depth {
             IR,
             "IRULE3001",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -62,7 +62,7 @@ mod irule3001_depth {
             IR,
             "IRULE3001",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(
             ws[0].message.to_lowercase().contains("xss")
                 || ws[0].message.to_lowercase().contains("content injection")
@@ -86,7 +86,7 @@ mod irule3002_depth {
             IR,
             "IRULE3002",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws[0].sink_command.to_lowercase().contains("header"));
     }
 
@@ -101,7 +101,7 @@ mod irule3002_depth {
                 IR,
                 "IRULE3002",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -115,7 +115,7 @@ mod irule3002_depth {
                 IR,
                 "IRULE3002",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -129,7 +129,7 @@ mod irule3002_depth {
                 IR,
                 "IRULE3002",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -145,7 +145,7 @@ mod irule3002_depth {
                 IR,
                 "IRULE3002",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -158,7 +158,7 @@ mod irule3002_depth {
             IR,
             "IRULE3002",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -182,7 +182,7 @@ mod irule3002_depth {
             IR,
             "IRULE3002",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -196,7 +196,7 @@ mod irule3002_depth {
                 IR,
                 "IRULE3002",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }
@@ -214,7 +214,7 @@ mod irule3003_depth {
         // PATH_PREFIXED is a T102 mitigation, NOT a CRLF mitigation: an HTTP::uri
         // (which carries PATH_PREFIXED, not CRLF_FREE) still trips IRULE3003.
         let ws = dialect_of_code("set u [HTTP::uri]\nlog local0. $u", IR, "IRULE3003");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -227,7 +227,7 @@ mod irule3003_depth {
                 IR,
                 "IRULE3003",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -241,7 +241,7 @@ mod irule3003_depth {
                 IR,
                 "IRULE3003",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -255,7 +255,7 @@ mod irule3003_depth {
             IR,
             "IRULE3003",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(
             ws[0].message.to_lowercase().contains("log injection")
                 || ws[0].message.to_lowercase().contains("log forging")
@@ -282,7 +282,7 @@ mod irule3004_depth {
                 IR,
                 "IRULE3004"
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -297,7 +297,7 @@ mod irule3004_depth {
                 IR,
                 "IRULE3004",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -311,7 +311,7 @@ mod irule3004_depth {
             IR,
             "IRULE3004",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(
             ws[0].message.to_lowercase().contains("open redirect")
                 || ws[0].message.to_lowercase().contains("redirect")
@@ -325,7 +325,7 @@ mod irule3004_depth {
         // even though `read` taints `$loc`.
         assert_eq!(
             of_code("set loc [read $fd]\nHTTP::redirect $loc", D, "IRULE3004",),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }
@@ -369,7 +369,7 @@ mod irule3101_depth {
                 IR,
                 "IRULE3101",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -389,11 +389,11 @@ mod irule3101_depth {
         crate::install_surfaces();
         assert_eq!(
             of_code("HTTP::uri /a/b", IR, "IRULE3101"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
         assert_eq!(
             of_code("HTTP::path /a/b", IR, "IRULE3101"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -404,7 +404,7 @@ mod irule3101_depth {
         // under tcl8.6 emits nothing (defence-in-depth gate).
         assert_eq!(
             of_code("HTTP::uri relativepath", D, "IRULE3101"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }

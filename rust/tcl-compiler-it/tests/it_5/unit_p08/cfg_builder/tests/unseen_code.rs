@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/cfg_builder/tests/unseen_code.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/cfg_builder/tests/unseen_code.rs` (item 264a, package P08).
 
 //! Calls and substitutions that reach code the module cannot see, and the markers and barriers they leave.
 
@@ -35,12 +35,12 @@ fn a_top_level_replay_loads_a_supplied_package_from_the_entry_state() {
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let unit = |source: &str| {
         let context = std::sync::Arc::new(
-            tcl_model::environment_ingress::context_for_profile(registry.profile().unwrap())
+            tcl_registry::model::ingress::context_for_profile(registry.profile().unwrap())
                 .with_command_store(registry.snapshot().shared_registry()),
         );
-        tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
+        tcl_unit::compilation_unit::CompilationUnit::build_with_context_registry(
             source,
-            tcl_compiler::compilation_unit::UnitBuildOptions {
+            tcl_unit::compilation_unit::UnitBuildOptions {
                 registry: registry.facts(),
                 defer_top_level: false,
                 config: tcl_lexer::LexerConfig::for_profile(registry.profile()),
@@ -55,7 +55,7 @@ fn a_top_level_replay_loads_a_supplied_package_from_the_entry_state() {
             context,
         )
     };
-    let unseen = |unit: &tcl_compiler::compilation_unit::CompilationUnit| {
+    let unseen = |unit: &tcl_unit::compilation_unit::CompilationUnit| {
         unit.top_level
             .cfg
             .blocks
@@ -342,8 +342,7 @@ fn a_declared_plain_call_brings_the_frame_effect_it_states() {
             "# tcl-lsp: stubs-begin\n# tcl-lsp: stub {stub}\n# tcl-lsp: stubs-end\n\
                  proc p {{}} {{\n    set g 5\n    {body}\n    puts $g\n}}\n"
         );
-        let declared =
-            tcl_compiler::analyser::utils::document_declared_surface(&src, None, "tcl8.6");
+        let declared = tcl_binding::stubs::document_declared_surface(&src, None, "tcl8.6");
         let module = tcl_lowering::lowering::lower_to_ir_with(
             tcl_lowering::lowering::Lowerer::with_config(registry.facts(), config)
                 .with_dialect(registry.profile())

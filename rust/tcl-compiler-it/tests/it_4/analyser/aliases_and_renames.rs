@@ -21,7 +21,7 @@
 /// Whether a W123 is reported at the `nth` occurrence of `needle` in `src`.
 fn w123_at(src: &str, needle: &str, nth: usize) -> bool {
     let offset = src.match_indices(needle).nth(nth).expect("the needle").0;
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .analyse(src, "tcl8.6")
         .diagnostics
         .iter()

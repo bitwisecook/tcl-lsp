@@ -62,7 +62,7 @@
 
 use salsa::Setter as _;
 
-use tcl_compiler::analyser::{Analyser, NonAsciiMode};
+use tcl_diagnostics::analyser::{Analyser, NonAsciiMode};
 use tcl_lsp_db::{
     AnalyserConfig, SourceFile, TclDatabase, compiler_check_diagnostics,
     document_compilation_unit_for, file_analysis_incremental,

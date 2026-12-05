@@ -39,11 +39,11 @@ use tcl_analysis::intervals::{Interval, compute_intervals_with};
 use tcl_binding::command_binding::cfg::BlockId;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_lowering::ssa::{SsaSourceView, SsaStatement, ValueKey};
 use tcl_lowering::var_observability::analyse_var_observability_with_metadata_context;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_model::types::{TypeLattice, TypeShape};
+use tcl_unit::api::{CompilationUnit, FunctionUnit};
 use tcl_values::expr::{FoldPolicy, TclValue, parse_integer_operand_with_policy};
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
@@ -609,8 +609,10 @@ fn collect_caller_ranges(
                 // Each call contributes its own captured bytes. A uniform
                 // whole-callee seed is unnecessary for a range join and
                 // cannot supply missing evaluation-time argument evidence.
-                let value = crate::common_aot_plan::direct_call_argument_value(unit, id, index)
-                    .ok_or(NativeIntegerDeclineReason::DynamicCallerInput)?;
+                let value = crate::common_aot_plan::direct_calls::direct_call_argument_value(
+                    unit, id, index,
+                )
+                .ok_or(NativeIntegerDeclineReason::DynamicCallerInput)?;
                 tcl_analysis::intervals::constant(parse_caller_integer(&value, numeric_policy)?)
             };
             ranges

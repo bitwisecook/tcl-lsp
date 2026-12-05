@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use tcl_binding::ir_helpers::*;
-use tcl_compiler::expr_ast::ExprNode;
+use tcl_expr::ast::ExprNode;
 use tcl_registry::CommandRegistry;
 
 #[test]
@@ -73,7 +73,7 @@ fn defs_from_expr_set_command() {
 /// `condition_command_out_vars` it replaces has no production caller).
 fn cond_out_vars(cmd_text: &str) -> Vec<String> {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let expr = tcl_compiler::ExprNode::Command {
+    let expr = tcl_expr::ast::ExprNode::Command {
         text: format!("[{cmd_text}]"),
         start: 0,
         end: 0,
@@ -195,7 +195,7 @@ fn compiled_word_surfaces_only_execute_when_unbraced() {
     let registry = CommandRegistry::build_default();
     let defs = |braced| {
         tcl_binding::ir_helpers::defs_from_expr(
-            &tcl_compiler::ExprNode::CompiledWord {
+            &tcl_expr::ast::ExprNode::CompiledWord {
                 text: "prefix[set x 1]".into(),
                 braced,
             },

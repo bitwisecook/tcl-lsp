@@ -372,7 +372,7 @@ impl MemberFamily<'_> {
 /// Every source class's relations must resolve to source records, so a
 /// receiver outside the component cannot reach it.
 fn member_family<'b>(
-    analysis: &'b tcl_compiler::analyser::AnalysisResult,
+    analysis: &'b tcl_diagnostics::analyser::AnalysisResult,
     class: &ClassRecord,
     method: &OriginalSourceMethodMetadata,
 ) -> Result<MemberFamily<'b>, OriginalMemberRenameRefusal> {
@@ -950,7 +950,7 @@ fn census_requests(
     method: &OriginalSourceMethodMetadata,
     wanted: &[u8],
 ) -> Option<Vec<(SignatureSourceNameInput, NameBytes)>> {
-    use tcl_compiler::analyser::class_hierarchy::original_metadata::{
+    use tcl_diagnostics::analyser::class_hierarchy::original_metadata::{
         original_source_self_method_references, original_source_self_property_references,
     };
     let methods = original_source_self_method_references(document.source, document.analysis)?;
@@ -985,7 +985,7 @@ fn census_requests(
             reference.selector_input().policy() == old.policy()
                 && reference.selector_input().bytes() == old.bytes()
         })
-        .map(tcl_compiler::analyser::class_hierarchy::original_metadata::OriginalSourceSelfMethodReference::selector_span)
+        .map(tcl_diagnostics::analyser::class_hierarchy::original_metadata::OriginalSourceSelfMethodReference::selector_span)
         .collect::<Vec<_>>();
     spans.sort_by_key(|span| (span.start(), span.end()));
     spans.dedup();

@@ -27,8 +27,8 @@ use tcl_ide_diagnostics::diagnostic_policy::Finding;
 use tcl_lexer::{LineIndex, Span};
 use tcl_model::diagnostic::{Diagnostic, Producer};
 
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 use crate::model::{TranslationItem, XCTranslationResult};
 use crate::translator::{translate_irule, translate_irule_for_document};

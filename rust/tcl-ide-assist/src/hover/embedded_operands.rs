@@ -34,10 +34,10 @@ use tcl_ide_model::positions::byte_offset_at;
 use tcl_ide_model::profile_for_analysis;
 use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::TokenType;
 use tcl_registry::facts::FactView;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Embedded pattern and format advice from the retained source inventory.
 /// All source domains keep their exact source, configuration and context seal;

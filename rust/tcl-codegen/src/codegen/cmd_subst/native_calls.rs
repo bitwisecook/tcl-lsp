@@ -384,7 +384,7 @@ impl CodegenCtx<'_> {
             let end = self.emit_native_compiler_selection(
                 &source,
                 &tokens.source_binding().unwrap().lookup_namespace,
-                tcl_binding::registry_invocation::compiled_namespace_context(tokens),
+                tcl_binding::native::compiled_namespace_context(tokens),
                 tcl_runtime_api::native_compilation::NativeCompilerSelectionPrerequisite::from_command_registration(
                     std::sync::Arc::clone(required),
                 ),

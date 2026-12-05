@@ -16,19 +16,19 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 
 fn with_unit<T>(
     source: &str,
     run: impl FnOnce(
-        &tcl_compiler::compilation_unit::CompilationUnit,
+        &tcl_unit::compilation_unit::CompilationUnit,
         &tcl_registry::CommandRegistry,
         &'static tcl_dialect::DialectProfile,
     ) -> T,
 ) -> T {
-    use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-    use tcl_compiler::shimmer::ShimmerContext;
+    use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
+    use tcl_unit::shimmer::ShimmerContext;
     let mut analyser = Analyser::new();
     let _analysis = analyser.analyse(source, "tcl8.6");
     let input = analyser.resolved_analysis_input();
@@ -57,7 +57,7 @@ fn with_unit<T>(
 
 fn taint(source: &str) -> Vec<String> {
     with_unit(source, |unit, registry, profile| {
-        tcl_compiler::taint::find_taint_warnings_for_cu(unit, registry.facts(), Some(profile))
+        tcl_unit::taint::find_taint_warnings_for_cu(unit, registry.facts(), Some(profile))
             .into_iter()
             .filter(|w| w.code == DiagCode::T100)
             .map(|w| w.variable)

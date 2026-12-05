@@ -25,7 +25,7 @@
 use tcl_binding::declarations::ProcDef;
 use tcl_binding::signature_scan::types::SignatureCommandInvocation;
 use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::DialectProfile;
 use tcl_ide_model::positions::TextEdit;
 use tcl_lexer::{Lexer, LexerConfig, SourceEdit, SourceMap, Span, Token, apply_edits};
@@ -52,7 +52,9 @@ use aliasing::{
 use command_rendering::{parse_commands, render_command};
 use expressions::{shrink_expr_ast, strip_expr_whitespace_with_script_compaction};
 use name_compaction::compact_names;
-pub use original::{MinifyOptions, MinifyRefusal, MinifyTier, minify_with_analysis};
+pub use original::{
+    MinifyOptions, MinifyRefusal, MinifyTier, minify_with_analysis, minify_with_input,
+};
 use static_folding::fold_original_static_substrings;
 pub use symbol_map::{ScopedSymbolMapLabel, SymbolMap, SymbolMapReportError};
 pub use unminify::{remap_line_references, unminify_error};

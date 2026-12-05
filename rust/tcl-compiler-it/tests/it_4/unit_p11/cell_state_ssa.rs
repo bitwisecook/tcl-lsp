@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/cell_state_ssa.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/cell_state_ssa.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::cfg::Block;
@@ -38,7 +38,7 @@ use tcl_registry::CommandRegistry;
 fn proved_unset_clobbers_only_its_selected_cell_without_a_value_definition() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc p {} {set x OLD; set untouched KEPT; unset x; set x NEW; list $x $untouched}",
         registry.facts(),
         false,
@@ -124,7 +124,7 @@ fn proved_unset_clobbers_only_its_selected_cell_without_a_value_definition() {
 fn whole_array_destruction_clobbers_retained_element_alias_without_touching_other_roots() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc p {} {set a(k) OLD; set untouched KEPT; upvar 0 a(k) alias; unset a; set a(k) NEW; list $a(k) $untouched}",
         registry.facts(),
         false,

@@ -14,12 +14,14 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+tcl-expr = { path = "../tcl-expr" }
 tcl-lowering = { path = "../tcl-lowering" }
 tcl-binding = { path = "../tcl-binding" }
 rustc-hash = { workspace = true }
 serde = { workspace = true }
 serde_json = "1"
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-unit = { path = "../tcl-unit" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-ide-model = { path = "../tcl-ide-model" }

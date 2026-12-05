@@ -469,7 +469,7 @@ impl Lowerer<'_> {
         let guard = tcl_binding::registry_invocation::command_binding_guard(
             source_tokens.as_deref().expect("retained invocation"),
         );
-        let namespace_context = tcl_binding::registry_invocation::compiled_namespace_context(
+        let namespace_context = tcl_binding::native::compiled_namespace_context(
             source_tokens.as_deref().expect("retained invocation"),
         );
         let shape = self.invocation_shape(seg);

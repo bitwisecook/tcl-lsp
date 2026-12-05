@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/proven.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/proven.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use super::support::code_spans;
-use tcl_compiler::analyser::DiagnosticSubject;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::DiagnosticSubject;
 
 #[test]
 fn index_checks_emit_one_report_for_written_and_proven_same_access() {

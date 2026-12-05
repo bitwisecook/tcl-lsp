@@ -146,8 +146,7 @@ fn the_existence_branch_fact_is_stored_once() {
     crate::install_surfaces();
     let src = "proc f {a} {\n    if {[info exists b]} { puts hi }\n    if {1} { puts one }\n}\n";
     let registry = tcl_registry::CommandRegistry::build_default();
-    let unit =
-        tcl_compiler::compilation_unit::CompilationUnit::build_for(src, registry.facts(), false);
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(src, registry.facts(), false);
     let function = unit.function("::f").expect("the procedure");
     let kinds: Vec<(&str, BranchFactKind)> = function
         .sccp
@@ -199,8 +198,9 @@ fn the_existence_branch_fact_is_stored_once() {
 fn native_existence_result(
     src: &str,
     dialect: &str,
-) -> crate::unit_support::native_entry::RetainedNativeFixture<tcl_compiler::analyser::AnalysisResult>
-{
+) -> crate::unit_support::native_entry::RetainedNativeFixture<
+    tcl_diagnostics::analyser::AnalysisResult,
+> {
     let profile = tcl_dialect::DialectProfile::find(dialect).expect("native fixture profile");
     let (owner, captured) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);
@@ -243,9 +243,8 @@ fn info_exists_fresh_activation_absence_does_not_borrow_namespace_contents() {
     crate::install_surfaces();
     // Native proof naming.activation.fresh-local-absence:
     // docs/design/analysis/name-resolution-proofs/activation-fresh-local-absence.md
-    let source = include_str!(
-        "../../../../../tcl-compiler/tests/data/native_activation_presence/source.tcl"
-    );
+    let source =
+        include_str!("../../../../../tcl-unit/tests/data/native_activation_presence/source.tcl");
     assert_eq!(
         source,
         "set ::b PRESENT; proc f {} {list [info exists b] [info exists Params(key)]}; puts [f]\n"

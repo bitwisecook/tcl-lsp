@@ -27,19 +27,9 @@
 
 pub(crate) mod host_structure_observer;
 use crate::command_binding::ir_facts::CommandTokensBinding;
-#[doc(hidden)]
-pub use host_structure_observer::{HostStructureTraceGuard, begin_host_structure_trace};
 
-mod original_procedure_call;
-#[doc(hidden)]
-pub use original_procedure_call::{
-    OriginalProcedureMayDependencies, original_authored_body_procedure_calls_for_module,
-    original_authored_procedure_calls_for_module, original_logical_procedure_calls_for_module,
-    original_logical_procedure_may_dependencies_for_module, original_procedure_formal_count_shape,
-    original_procedure_may_dependencies_for_word_for_module, original_procedure_parameters,
-    original_procedure_scalar_bindings, original_source_procedure_calls_for_word_for_module,
-    original_source_procedure_ids_for_word_for_module,
-};
+pub(crate) mod original_procedure_call;
+pub(crate) use original_procedure_call::original_logical_procedure_calls_for_module;
 mod authored_body_scope;
 pub use authored_body_scope::OriginalAuthoredFormalAliasObservation;
 pub use authored_body_scope::OriginalAuthoredSourceBodyScope;
@@ -54,14 +44,8 @@ pub(crate) use source_definition::original_source_definition_layout_from_selecte
 mod source_receiver_names;
 pub use source_receiver_names::SourceReceiverNameOperand;
 pub use source_receiver_names::original_source_receiver_name_operand;
-mod original_word_data;
-#[doc(hidden)]
-pub use original_word_data::{
-    OriginalSourceArgument, original_argument_command_effect, original_command_words_for_module,
-    original_literal_argument_data, original_literal_argument_data_for_module,
-    original_lowered_expression_syntax, original_source_argument_for_module,
-    original_source_argument_for_script,
-};
+pub(crate) mod original_word_data;
+pub(crate) use original_word_data::original_literal_argument_data;
 mod source_reference_candidates;
 pub use source_reference_candidates::original_body_reference_candidates;
 mod source_operand_evaluation;
@@ -82,7 +66,7 @@ pub use authored_source_structure::AuthoredSourceVariableAccess;
 pub use authored_source_structure::original_authored_script_scalar_variable;
 pub use authored_source_structure::original_authored_source_structure;
 mod execution_trace;
-mod metadata_context;
+pub(crate) mod metadata_context;
 pub(crate) use execution_trace::original_execution_trace_keys;
 pub use execution_trace::original_invocation_has_execution_trace;
 pub use execution_trace::original_procedure_has_execution_trace;
@@ -198,7 +182,7 @@ pub(crate) use declaration_flow::{
 mod interval_advice;
 pub use interval_advice::declaration_increment_advice;
 
-mod native_compilation_source;
+pub(crate) mod native_compilation_source;
 pub use native_compilation_source::original_native_compiler_words;
 pub(crate) use native_compilation_source::{
     OriginalNativeCompilerInvocation, OriginalNativeCompilerPreparation,
@@ -229,14 +213,14 @@ mod expression_operand_advice;
 mod handler_invocation;
 mod invocation_assistance;
 mod logical_parameter_bodies;
-mod native_compilation;
+pub(crate) mod native_compilation;
 mod normal_representation;
 mod normal_transfer;
 mod source_coverage;
-mod source_model_operations;
+pub(crate) mod source_model_operations;
 mod structured_invocation;
 mod variable_transitions;
-mod word_resolution;
+pub(crate) mod word_resolution;
 
 pub use body_candidates::{invocation_body_assistance, segmented_body_assistance};
 pub use body_topology::conditional_body_topology_advice_with_metadata_context;

@@ -652,7 +652,7 @@ fn logical_body_source_writes(
     let mut aliases: HashMap<u64, SourceAliasBucket> = HashMap::new();
     let mut writes = Vec::new();
     for tokens in &commands {
-        if tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
+        if tcl_binding::native::original_logical_procedure_calls_for_module(
             tokens,
             module,
             semantics.registry,
@@ -685,7 +685,7 @@ fn logical_body_source_writes(
         }
     }
     for tokens in &commands {
-        if tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
+        if tcl_binding::native::original_logical_procedure_calls_for_module(
             tokens,
             module,
             semantics.registry,

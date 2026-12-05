@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_edit::refactor::{Refactoring, inline_variable};
 use tcl_lexer::LineIndex;
 
@@ -29,7 +29,7 @@ fn run(source: &str, cursor: u32) -> Option<String> {
 }
 
 fn authored(source: &str) -> Option<Refactoring> {
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
     inline_variable(
         source,
         0,
@@ -223,7 +223,7 @@ fn logical_inline_selects_the_exact_name_operand_and_same_scope_reference() {
 fn logical_inline_quote_proposals_keep_the_current_binding_and_source_gates() {
     crate::install_surfaces();
     let source = "set held \"a\\\"b\"\nputs \"v:$held\"";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
     assert!(analysis.allows_lexical_declaration_advice());
     let registry = analysis.resolved_registry().unwrap();
     let lines = LineIndex::new(source);

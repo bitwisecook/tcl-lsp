@@ -19,14 +19,14 @@
 use self::src_scope::*;
 mod src_scope {
 
-    pub use tcl_compiler::compilation_unit::CompilationUnit;
-    pub use tcl_compiler::irules_checks::*;
     pub use tcl_core_types::DiagCode;
+    pub use tcl_unit::compilation_unit::CompilationUnit;
+    pub use tcl_unit::irules_checks::*;
 }
 use std::sync::Arc;
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_model::input::ResolvedAnalysisInput;
+use tcl_unit::compilation_unit::UnitBuildOptions;
 
 fn supplied(
     config: tcl_lexer::LexerConfig,
@@ -190,14 +190,14 @@ fn getter_source_refuses_missing_foreign_and_changed_actual_owners() {
     }
     assert_eq!(
         find_unnormalised_getter_warnings(&cu, context.commands().facts(), query),
-        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
+        [] as [tcl_unit::irules_checks::IrulesCheckWarning; 0]
     );
     let foreign = tcl_registry::model::resolve_known_environment("tcl9.1")
         .unwrap()
         .default_context_registry();
     assert_eq!(
         find_unnormalised_getter_warnings(&original, foreign.commands().facts(), query),
-        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
+        [] as [tcl_unit::irules_checks::IrulesCheckWarning; 0]
     );
     assert_eq!(
         find_unnormalised_getter_warnings(&original, context.commands().facts(), query).len(),

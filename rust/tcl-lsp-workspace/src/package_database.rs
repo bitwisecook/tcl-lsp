@@ -21,7 +21,7 @@
 use std::path::PathBuf;
 
 use ls_types::Uri;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_workspace::tcl_install as core_tcl_install;
 use tcl_lsp_session::document_path::DocumentPath as _;
 use tcl_lsp_session::workspace_state::PackageResolver;
@@ -101,7 +101,7 @@ const DOCUMENT_AUTO_PATH_DIR_CAP: usize = 64;
 /// answered nothing, though tclsh resolves it deterministically.
 ///
 /// Only **statically resolvable** entries contribute:
-/// [`tcl_compiler::auto_path_eval::evaluate_auto_path_expr`] folds literals,
+/// [`tcl_diagnostics::auto_path_eval::evaluate_auto_path_expr`] folds literals,
 /// `~`, `[info script]`, `[file dirname …]`, and `[file join …]` — the exact
 /// evaluator the `source`-graph tier (`resolve_source_edge`) already trusts —
 /// and returns `None` for anything else, including any `$var`.  A dynamic
@@ -162,7 +162,7 @@ pub fn document_module_paths(
     analysis: &AnalysisResult,
 ) -> Option<(tcl_dialect::TclVersion, Vec<PathBuf>)> {
     use tcl_binding::registry_invocation::source_structure::source_registry_words;
-    use tcl_compiler::auto_path_eval;
+    use tcl_diagnostics::auto_path_eval;
     use tcl_registry::hooks::AnalyserHookId;
 
     let file = uri.document_path()?;
@@ -247,7 +247,7 @@ pub fn document_auto_path_dirs(uri: &Uri, analysis: &AnalysisResult) -> Vec<Path
     // The document's own single-assignment constants, chain-folded, so the
     // corpus idiom `set libDir [file join $dir lib]; lappend auto_path
     // $libDir` contributes its directory instead of nothing.
-    let constants = tcl_compiler::auto_path_eval::fold_constant_assignments(
+    let constants = tcl_diagnostics::auto_path_eval::fold_constant_assignments(
         &analysis.path_constant_assignments,
         file_path.to_str(),
     );
@@ -257,12 +257,12 @@ pub fn document_auto_path_dirs(uri: &Uri, analysis: &AnalysisResult) -> Vec<Path
             break;
         }
         let Some(expression) =
-            tcl_compiler::auto_path_eval::capture_source_auto_path_expression(analysis, entry)
+            tcl_diagnostics::auto_path_eval::capture_source_auto_path_expression(analysis, entry)
         else {
             continue;
         };
         let Some(values) = expression.evaluate(file_path.to_str(), &|name| {
-            tcl_compiler::auto_path_eval::PathConstantLookup::path_constant(
+            tcl_diagnostics::auto_path_eval::PathConstantLookup::path_constant(
                 &constants.at(entry.range.start()),
                 name,
             )

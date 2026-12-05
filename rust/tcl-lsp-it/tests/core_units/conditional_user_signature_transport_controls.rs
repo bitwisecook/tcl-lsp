@@ -21,7 +21,7 @@ fn source_recipe_reporting_preserves_obligations_and_cannot_recreate_issuer() {
     super::install_surfaces();
     let source =
         "proc target {a b c} {}; interp alias {} selected {} target first second; selected";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let diagnostic = analysis
         .diagnostics
         .iter()

@@ -42,15 +42,20 @@ impl CommandRegistry {
     /// backend code-generation hook; target registries decide how to emit the
     /// already-resolved semantic operation later.
     ///
-    /// Returns `None` when the command head is unknown or unavailable in
-    /// `dialect`.
+    /// An omitted query uses [`Self::own_surface_query`], including the
+    /// attached profile's packages. A profile-less registry resolves without
+    /// a surface filter. Returns `None` for an unknown or unavailable head.
     #[must_use]
     pub fn resolve_invocation<'r, 'w>(
         &'r self,
         name: &'w str,
         args: &'w [&'w str],
         dialect: Option<SurfaceQuery<'w>>,
-    ) -> Option<ResolvedInvocation<'r, 'w>> {
+    ) -> Option<ResolvedInvocation<'r, 'w>>
+    where
+        'r: 'w,
+    {
+        let dialect = dialect.or_else(|| self.own_surface_query());
         self.resolve_structured_invocation(InvocationWords::literals(name, args), dialect)
             .resolved()
     }

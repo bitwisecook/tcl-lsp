@@ -278,7 +278,7 @@ fn reference_claim(
 /// like `010`. `None` here must mean "this compile named no dialect", nothing
 /// else. This reproduces the pre-refactor `parse_expr(&str)` boundary.
 fn emit_profile(dialect: Option<&str>) -> Option<&'static tcl_dialect::DialectProfile> {
-    dialect.map(|name| tcl_model::environment_ingress::resolve_environment(name).analyser_profile())
+    dialect.map(|name| tcl_registry::model::ingress::resolve_environment(name).analyser_profile())
 }
 
 /// Generate bytecode assembly for an entire module.
@@ -704,6 +704,7 @@ fn codegen_module_with_top_context(
 /// profile it carries, the pack facts its sites claim, and this build's
 /// intrinsic table. The runtime's pin states the same thing in the same
 /// shape (`tcl_runtime_api::RuntimeContext::identity`), so the two compare.
+#[must_use]
 pub fn module_manifest(module: &ModuleAsm) -> tcl_runtime_api::ArtefactIdentityManifest {
     tcl_registry::model::runtime_context_for_profile(module.profile).identity(
         &module.claimed_packs(),

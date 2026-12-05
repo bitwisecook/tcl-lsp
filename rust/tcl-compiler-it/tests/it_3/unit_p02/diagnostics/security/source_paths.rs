@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/security/source_paths.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/security/source_paths.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::analyser::Diagnostic;
-use tcl_compiler::analyser::DiagnosticSubject;
-use tcl_compiler::analyser::Severity;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::Diagnostic;
+use tcl_diagnostics::analyser::DiagnosticSubject;
+use tcl_diagnostics::analyser::Severity;
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn input(context: Arc<tcl_registry::model::ContextRegistry>) -> ResolvedAnalysisInput {
@@ -162,7 +162,7 @@ fn original_path_advice_respects_known_targets_options_and_actual_availability()
             &analyse("source -encoding utf-8 $path", &input(older)).result,
             DiagCode::W300
         ),
-        [] as [&tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [&tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
     assert_eq!(
         findings(
@@ -177,7 +177,7 @@ fn original_path_advice_respects_known_targets_options_and_actual_availability()
             &analyse("source -nopkg $path", &current).result,
             DiagCode::W300
         ),
-        [] as [&tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [&tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
     for (source, code) in [
         ("proc open args {return CUSTOM}; open $path", DiagCode::W103),

@@ -21,8 +21,8 @@
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::ssa_source_view::*;
 use tcl_lowering::ssa::*;
+use tcl_unit::ssa_source_view::*;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
@@ -35,7 +35,7 @@ use tcl_lowering::ssa::*;
 // p10-parent-use
 
 fn assert_source_definition_owner_withdrawals(
-    unit: &tcl_compiler::compilation_unit::CompilationUnit,
+    unit: &tcl_unit::compilation_unit::CompilationUnit,
     selected: &[OriginalSourceSsaDefinition<'_>],
     context: &tcl_registry::model::ContextRegistry,
 ) {
@@ -89,7 +89,7 @@ fn native_source_definitions_select_actual_body_symbols_without_physical_store_g
         std::sync::Arc::clone(&context),
         config,
     );
-    let options = tcl_compiler::compilation_unit::UnitBuildOptions {
+    let options = tcl_unit::compilation_unit::UnitBuildOptions {
         registry: context.commands().facts(),
         defer_top_level: false,
         config,
@@ -97,7 +97,7 @@ fn native_source_definitions_select_actual_body_symbols_without_physical_store_g
         external_call_sites: None,
         declared_commands: None,
     };
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source, options, None, &input,
     );
     let native_units = &unit.ir_module.facts.original_native_declaration_body_units;

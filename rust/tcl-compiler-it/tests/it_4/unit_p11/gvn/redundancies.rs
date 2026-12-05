@@ -20,11 +20,11 @@ use tcl_binding::command_binding::cfg::Block;
 use tcl_binding::command_binding::cfg::Function;
 use tcl_binding::command_binding::cfg::Terminator;
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::compiler_checks::DiagCode;
-use tcl_compiler::gvn::*;
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_lexer::Span;
 use tcl_lowering::ssa::SsaFunction;
 use tcl_registry::CommandRegistry;
+use tcl_unit::gvn::*;
 
 #[test]
 fn find_redundancies_detects_same_block_duplicate() {
@@ -93,7 +93,7 @@ fn find_redundancies_ignores_different_ssa_version() {
     ssa.blocks.insert(cfg.entry, ssa_entry);
 
     let results = find_redundancies(registry.facts(), &cfg, &ssa, None);
-    assert_eq!(results, [] as [tcl_compiler::gvn::RedundantComputation; 0]);
+    assert_eq!(results, [] as [tcl_unit::gvn::RedundantComputation; 0]);
 }
 
 #[test]
@@ -145,7 +145,7 @@ fn find_redundancies_global_write_invalidates_cache() {
 
     // The global write should invalidate — no redundancy reported.
     let results = find_redundancies(registry.facts(), &cfg, &ssa, None);
-    assert_eq!(results, [] as [tcl_compiler::gvn::RedundantComputation; 0]);
+    assert_eq!(results, [] as [tcl_unit::gvn::RedundantComputation; 0]);
 }
 
 #[test]
@@ -208,14 +208,14 @@ fn find_redundancies_empty_for_no_blocks() {
     let nonexistent = cfg.intern_block("nonexistent");
     let ssa = SsaFunction::trivial(cfg.name.clone(), nonexistent, cfg.block_names().to_vec());
     let results = find_redundancies(registry.facts(), &cfg, &ssa, None);
-    assert_eq!(results, [] as [tcl_compiler::gvn::RedundantComputation; 0]);
+    assert_eq!(results, [] as [tcl_unit::gvn::RedundantComputation; 0]);
 }
 
 /// Exercise the explicitly legacy CFG-only classifier. Production
-/// [`FunctionUnit`](tcl_compiler::compilation_unit::FunctionUnit) GVN deliberately
+/// [`FunctionUnit`](tcl_unit::compilation_unit::FunctionUnit) GVN deliberately
 /// does not scan embedded source strings when no exact semantic node exists.
 fn legacy_redundancies(src: &str) -> Vec<String> {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     let registry = release_registry("tcl8.6");
     let cu = CompilationUnit::build_for(src, registry.facts(), false)
         .with_interprocedural(registry.facts(), None);

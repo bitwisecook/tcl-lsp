@@ -20,7 +20,7 @@
 //! `expr $a + $b` to the braced `expr {$a + $b}` form for safety and
 //! performance.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 
 use super::source_rewrite::{RewriteObligation, select};
 use super::{RefactorEdit, Refactoring};

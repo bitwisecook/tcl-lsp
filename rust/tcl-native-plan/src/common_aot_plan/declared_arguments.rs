@@ -105,7 +105,7 @@ pub enum DeclaredArgumentDecision {
 
 struct ArgumentInputs<'a> {
     unit: &'a CompilationUnit,
-    function: &'a tcl_compiler::compilation_unit::FunctionUnit,
+    function: &'a tcl_unit::api::FunctionUnit,
     registry: FactView<'a>,
     declaration: &'a Arc<OriginalDeclaredProcedureArgumentSlots>,
     summary: Option<&'a ProcEscapeSummary>,

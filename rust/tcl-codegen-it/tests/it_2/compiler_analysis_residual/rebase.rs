@@ -88,7 +88,7 @@ fn rebased_units(base: &str, shifted: &str) -> (CompilationUnit, CompilationUnit
     let build = |s: &str, cache: &mut HashMap<String, FunctionUnit>| -> CompilationUnit {
         CompilationUnit::build_for_memoized(
             s,
-            tcl_compiler::compilation_unit::UnitBuildOptions {
+            tcl_unit::compilation_unit::UnitBuildOptions {
                 registry: registry.facts(),
                 defer_top_level: false,
                 config,
@@ -96,7 +96,7 @@ fn rebased_units(base: &str, shifted: &str) -> (CompilationUnit, CompilationUnit
                 external_call_sites: None,
                 declared_commands: None,
             },
-            &mut |req: &tcl_compiler::compilation_unit::LatticeRequest<'_>| -> FunctionUnit {
+            &mut |req: &tcl_unit::compilation_unit::LatticeRequest<'_>| -> FunctionUnit {
                 let key = format!(
                     "{}\u{0}{:?}\u{0}{:?}\u{0}{:?}",
                     req.qname, req.body, req.params, req.param_constants
@@ -124,8 +124,7 @@ fn rebased_units(base: &str, shifted: &str) -> (CompilationUnit, CompilationUnit
                     &prepared,
                     req.lexer_config,
                 );
-                let pc =
-                    tcl_compiler::compilation_unit::decode_param_constants(req.param_constants);
+                let pc = tcl_unit::compilation_unit::decode_param_constants(req.param_constants);
                 let known_classes: HashSet<String> = req.known_classes.iter().cloned().collect();
                 let traced_variables: BTreeSet<String> =
                     req.traced_variables.iter().cloned().collect();
@@ -134,14 +133,14 @@ fn rebased_units(base: &str, shifted: &str) -> (CompilationUnit, CompilationUnit
                     req.qname,
                     cfg,
                     req.params,
-                    tcl_compiler::compilation_unit::UnitDialect {
+                    tcl_unit::compilation_unit::UnitDialect {
                         registry: registry.facts(),
                         config: req.lexer_config,
                         source_metadata_input: req.source_metadata_input,
                     },
                     pc.as_ref(),
                     &known_classes,
-                    tcl_compiler::compilation_unit::ModuleAnalysisFacts {
+                    tcl_unit::compilation_unit::ModuleAnalysisFacts {
                         trace: tcl_analysis::trace_facts::ModuleTraceFacts {
                             traced_variables: &traced_variables,
                             has_dynamic_variable_trace: req.has_dynamic_variable_trace,

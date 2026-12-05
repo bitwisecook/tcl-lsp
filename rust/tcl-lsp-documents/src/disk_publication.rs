@@ -22,7 +22,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use ls_types::Uri;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 use tcl_lsp_session::source_inputs::PublishedSourcePaths;
 use tcl_lsp_session::source_publication::SourcePublicationLocks;

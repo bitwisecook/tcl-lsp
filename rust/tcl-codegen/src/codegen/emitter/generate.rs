@@ -1454,7 +1454,7 @@ pub fn generate(ctx: &mut CodegenCtx, cfg: &CfgFunction) -> FunctionAsm {
         && let Some(protocol @ tcl_syntax::native_string::NativeStringProtocol::C(_)) =
             ctx.source_string_protocol
         && cfg.executed_source.as_ref().is_some_and(|source| {
-            tcl_lowering::lowering::command_at_time_script_image(&source.text, ctx.lexer_config())
+            tcl_lowering::native::command_at_time_script_image(&source.text, ctx.lexer_config())
                 .is_ok_and(|script| script.commands.is_empty() && script.fatal_tail.is_none())
         })
     {

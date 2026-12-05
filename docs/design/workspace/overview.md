@@ -82,6 +82,11 @@ flowchart LR
 
 ## Design
 
+The unit extraction has landed in the worktree. `tcl-unit` houses the
+compilation-unit build and whole-unit passes. `tcl-native-plan`,
+`tcl-diagnostics` and `tcl-optimiser` consume it directly. See the
+[crate map](../contracts/project-layout.md) for the current owners.
+
 ### Layers
 
 Each crate has one layer. A crate depends only on crates of lower layers;

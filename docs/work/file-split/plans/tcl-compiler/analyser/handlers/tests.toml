@@ -3,7 +3,7 @@
 # `dispatch_words`). Modules carry the names of the handler modules planned in
 # `handlers.toml`; `classes` is split again by `handlers/tests/classes.toml`,
 # as `handlers/classes.rs` is.
-file = "rust/tcl-compiler/src/analyser/handlers/tests.rs"
+file = "rust/tcl-diagnostics/src/analyser/handlers/tests.rs"
 
 [[module]]
 name = "written_variables"

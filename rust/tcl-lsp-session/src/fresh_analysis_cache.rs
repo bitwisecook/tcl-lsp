@@ -35,7 +35,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 
 use ls_types::Uri;
-use tcl_compiler::analyser::NonAsciiMode;
+use tcl_diagnostics::analyser::NonAsciiMode;
 
 use crate::Session;
 use crate::analyser_inputs::ResourceAnalyserInputs;

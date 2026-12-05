@@ -102,7 +102,7 @@ fn a_bare_name_read_is_not_a_binding() {
 /// is a read of this frame, `None` when nothing reads it.
 fn frame_use(body: &str, name: &str) -> Option<bool> {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
         &format!("proc f {{}} {{\n{body}\n}}"),
         registry.facts(),
         false,

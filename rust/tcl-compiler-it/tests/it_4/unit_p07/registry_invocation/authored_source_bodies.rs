@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/registry_invocation/authored_source_bodies.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/registry_invocation/authored_source_bodies.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p07-parent-use
@@ -66,7 +66,7 @@ fn conditional_authored_scalar_geometry_cannot_supply_a_definite_ssa_definition(
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "rename $old decl\nproc kept {} {set value 1; return $value}";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_with_config(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_with_config(
         source,
         registry.facts(),
         false,
@@ -74,7 +74,7 @@ fn conditional_authored_scalar_geometry_cannot_supply_a_definite_ssa_definition(
     );
     let write = u32::try_from(source.find("set value").unwrap()).unwrap();
     assert!(
-        tcl_compiler::ssa_source_view::original_analysis_definition_at_unit(
+        tcl_unit::ssa_source_view::original_analysis_definition_at_unit(
             &unit,
             tcl_lexer::Span::new(write + 4, write + 9),
             registry.facts(),

@@ -102,7 +102,6 @@ pub enum VariableCellKey {
 
 /// An original incoming root-global address, retaining any element key.
 /// This supplies no bound-variable, incoming-value or successful-read fact.
-#[doc(hidden)]
 pub struct IncomingRootGlobalCell<'a> {
     cell: &'a VariableCellKey,
     name: &'a NameBytes,
@@ -130,7 +129,6 @@ impl VariableCellKey {
     /// Select an incoming global only in its retained native entry's root.
     /// Elements keep their own cell identity; recreated lifetimes and symbolic
     /// or foreign storage never acquire incoming provenance from their labels.
-    #[doc(hidden)]
     #[must_use]
     pub fn incoming_root_global(
         &self,
@@ -156,7 +154,6 @@ impl VariableCellKey {
 
     /// Tcl can update its root error cells during error presentation without
     /// a represented source store. Their reads are ineligible for forwarding.
-    #[doc(hidden)]
     #[must_use]
     pub fn is_native_error_storage(&self, dialect: tcl_native_model::InvocationDialect) -> bool {
         let Some(storage) = tcl_registry::special_vars::native_error_storage(dialect) else {

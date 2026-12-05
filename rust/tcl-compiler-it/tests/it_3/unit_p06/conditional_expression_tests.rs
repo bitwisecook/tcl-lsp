@@ -20,7 +20,7 @@ use tcl_binding::command_binding::*;
 //
 //
 //
-use tcl_binding::command_binding::compiler_inventory::SourceRuntimeReachability;
+use tcl_binding::command_binding::SourceRuntimeReachability;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
@@ -50,7 +50,7 @@ fn inspect_native_root_model(
 fn completed_command_values_preserve_short_circuit_mutation_order() {
     crate::install_surfaces();
     let fixtures: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../tcl-compiler/tests/data/w210-short-circuit.json"
+        "../../../../tcl-unit/tests/data/w210-short-circuit.json"
     ))
     .unwrap();
     for case in fixtures["mutations"].as_array().unwrap() {
@@ -108,8 +108,8 @@ fn original(
 
 #[test]
 fn completed_source_values_keep_expression_and_admission_owners() {
-    use tcl_compiler::analyser::Analyser;
-    use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+    use tcl_diagnostics::analyser::Analyser;
+    use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
     crate::install_surfaces();
 
     let cases = [

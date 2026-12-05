@@ -101,7 +101,7 @@ pub struct PlacedRequirement<K> {
     pub at: u32,
     /// Span of the innermost proc/class body containing that `source`
     /// statement; `None` at load level.  Feeds
-    /// [`tcl_compiler::analyser::indirection::in_effect_within`], so a
+    /// [`tcl_diagnostics::analyser::indirection::in_effect_within`], so a
     /// load-level `source` counts for a call written anywhere inside a proc
     /// body (the whole file loads before any body runs).
     pub enclosing_body: Option<tcl_lexer::Span>,
@@ -208,7 +208,7 @@ pub fn descendant_requirements<K: Clone + Eq + std::hash::Hash, S: BuildHasher>(
 /// Two ways the latch is up when a node is entered:
 ///
 /// * a parent raised it **before** the `source` statement — order-gated with
-///   [`tcl_compiler::analyser::indirection::in_effect_within`], so a raise at
+///   [`tcl_diagnostics::analyser::indirection::in_effect_within`], so a raise at
 ///   the parent's load level still counts for a `source` written inside one of
 ///   its proc bodies (the whole file loads before any body runs);
 /// * a parent was **itself** entered with the latch up, in which case it was
@@ -224,7 +224,7 @@ pub fn ancestor_prefer_latest_raised<S: BuildHasher>(
     edges: &[RunEdge],
     raises: &HashMap<String, Vec<u32>, S>,
 ) -> bool {
-    use tcl_compiler::analyser::indirection::in_effect_within;
+    use tcl_diagnostics::analyser::indirection::in_effect_within;
 
     let no_raises: Vec<u32> = Vec::new();
     let raised_before = |node: &str, at: u32, body: Option<tcl_lexer::Span>| {

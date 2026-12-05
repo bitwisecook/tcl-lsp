@@ -31,7 +31,6 @@ pub trait SourceOriginLexical {
     /// Reuse only derived lexical geometry of this immutable source instance.
     /// Complete config, offset and original vector are matched independently
     /// of every caller's current lookup, input, metadata and Native admission.
-    #[doc(hidden)]
     fn original_lexical_command(
         &self,
         words: &[tcl_source::words::WordExpr],

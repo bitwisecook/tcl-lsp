@@ -175,7 +175,7 @@ which is what populates `ProcDef::doc` / `ClassDef::doc`.
 
 ### 3. Error Recovery
 
-**File:** `rust/tcl-compiler/src/analyser/state/syntax_recovery.rs` — `segment_with_recovery()`
+**File:** `rust/tcl-diagnostics/src/analyser/state/syntax_recovery.rs` — `segment_with_recovery()`
 
 When the segmenter encounters an unclosed delimiter (`{`, `[`, `"`), recovery
 kicks in:
@@ -198,7 +198,7 @@ unterminated `[`, E202 = unterminated `"`, E203 = unterminated `{`).
 
 ### 4. Semantic Analyser
 
-**Module:** `rust/tcl-compiler/src/analyser/` — `Analyser` (state in
+**Module:** `rust/tcl-diagnostics/src/analyser/` — `Analyser` (state in
 `state.rs`, dispatch in `dispatch.rs`, per-command handlers in
 `handlers.rs` and `commands.rs`)
 
@@ -588,7 +588,7 @@ unreachable-code detection.
 
 ### 9. Interprocedural Analysis
 
-**File:** `rust/tcl-compiler/src/interprocedural.rs` — `build_interprocedural_analysis()`
+**File:** `rust/tcl-unit/src/interprocedural.rs` — `build_interprocedural_analysis()`
 
 Builds conservative procedure summaries across the entire module:
 
@@ -651,7 +651,7 @@ and the taint analysis uses them for cross-procedure taint propagation.
 
 ### 10. Compilation Unit
 
-**File:** `rust/tcl-compiler/src/compilation_unit.rs` — `CompilationUnit::build_for()`
+**File:** `rust/tcl-unit/src/compilation_unit.rs` — `CompilationUnit::build_for()`
 
 `CompilationUnit` remains the shared artefact boundary for IR/CFG/SSA/interprocedural
 facts consumed across diagnostics and downstream passes. For operational contracts,
@@ -744,7 +744,7 @@ flowchart LR
 
 ### 12. Diagnostics Provider
 
-**Modules:** `rust/tcl-compiler/src/analyser/diagnostics/` (per-family emitters) and `compiler_checks.rs` (the downstream-pass aggregation)
+**Modules:** `rust/tcl-diagnostics/src/analyser/diagnostics/` (per-family emitters) and `compiler_checks.rs` (the downstream-pass aggregation)
 
 The aggregation layer is the policy boundary that merges analyser and pass
 findings, applies suppression / disable rules, and converts to LSP
@@ -944,10 +944,10 @@ tables.
 | `rust/tcl-source/src/segment.rs` | Command segmentation and chunking; registry-aware recovery belongs to the analyser |
 | `rust/tcl-source/src/cst/` | The lossless red-green concrete syntax tree |
 | `rust/tcl-syntax/src/expr/` | Expression parsing (`parser.rs`), AST (`ast.rs`), operators, and folding |
-| `rust/tcl-compiler/src/analyser/` | Semantic analysis, scope tracking, per-command handlers |
-| `rust/tcl-compiler/src/analyser/diagnostics/` | Diagnostic emitters by family — `usage.rs`, `security.rs`, `validity.rs`, `dataflow.rs`, `version_gate.rs`, … |
-| `rust/tcl-compiler/src/analyser/diagnostics/fp/` | False-positive suppression rules |
-| `rust/tcl-compiler/src/irules_checks.rs` | iRules-specific checks (IRULE series) |
+| `rust/tcl-diagnostics/src/analyser/` | Semantic analysis, scope tracking, per-command handlers |
+| `rust/tcl-diagnostics/src/analyser/diagnostics/` | Diagnostic emitters by family — `usage.rs`, `security.rs`, `validity.rs`, `dataflow.rs`, `version_gate.rs`, … |
+| `rust/tcl-diagnostics/src/analyser/diagnostics/fp/` | False-positive suppression rules |
+| `rust/tcl-unit/src/irules_checks.rs` | iRules-specific checks (IRULE series) |
 | `rust/tcl-ir/src/` | IR node definitions (`Module`, `Script`) |
 | `rust/tcl-lowering/src/lowering/` | IR construction from the token stream |
 | `rust/tcl-ir/src/cfg.rs`, `cfg_builder/` | Control-flow graph construction |
@@ -955,16 +955,16 @@ tables.
 | `rust/tcl-analysis/src/sccp.rs`, `type_infer.rs`, `dead_stores.rs` | SCCP, type inference, dead-store detection |
 | `rust/tcl-values/src/lattice.rs` | The SCCP constant lattice (`LatticeValue`, `ConstValue`) |
 | `rust/tcl-compiler/src/analyses.rs` | Analysis result records (`DeadStore`, `ConstantBranch`, …) |
-| `rust/tcl-compiler/src/compilation_unit.rs` | Pipeline orchestration and caching |
-| `rust/tcl-compiler/src/interprocedural.rs` | Call graph and procedure summaries |
-| `rust/tcl-compiler/src/optimiser/` | Optimisation passes (O100–O130) and the pass manager |
-| `rust/tcl-compiler/src/gvn.rs` | Global value numbering / CSE / PRE / LICM (O105–O106) |
-| `rust/tcl-compiler/src/taint.rs`, `taint_interproc.rs` | Taint analysis for untrusted I/O (T100–T106) |
-| `rust/tcl-compiler/src/shimmer/` | Type-representation issue detection (S100–S103, S110) |
+| `rust/tcl-unit/src/compilation_unit.rs` | Pipeline orchestration and caching |
+| `rust/tcl-unit/src/interprocedural.rs` | Call graph and procedure summaries |
+| `rust/tcl-optimiser/src/` | Optimisation passes (O100–O130) and the pass manager |
+| `rust/tcl-unit/src/gvn.rs` | Global value numbering / CSE / PRE / LICM (O105–O106) |
+| `rust/tcl-unit/src/taint.rs`, `taint_interproc.rs` | Taint analysis for untrusted I/O (T100–T106) |
+| `rust/tcl-unit/src/shimmer/` | Type-representation issue detection (S100–S103, S110) |
 | `rust/tcl-codegen/src/codegen/` | Tcl VM bytecode assembly backend |
 | `rust/tcl-compile/src/` | The bytecode compile service and reference-body inlining (the drivers over the emitters) |
 | `rust/tcl-analysis/src/side_effects.rs` | Command side-effect classification |
 | `rust/tcl-compiler/src/types.rs` | Type lattice definitions |
-| `rust/tcl-compiler/src/compiler_checks.rs` | Downstream-pass aggregation into diagnostics |
+| `rust/tcl-diagnostics/src/compiler_checks.rs` | Downstream-pass aggregation into diagnostics |
 | `rust/tcl-lsp-server/src/lib.rs` | Tiered diagnostic scheduling and LSP publishing |
 | `rust/tcl-lsp-core/src/graphs.rs` | Call / symbol / data-flow graph queries |

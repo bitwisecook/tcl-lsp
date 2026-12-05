@@ -16,18 +16,18 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/source_graph.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/source_graph.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::ir::Module;
 use tcl_binding::command_binding::ir::Procedure;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compilation_unit::UnitBuildOptions;
-use tcl_compiler::source_graph::*;
 use tcl_core_types::ProcedureId;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::SourceImage;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::UnitBuildOptions;
+use tcl_unit::source_graph::*;
 
 fn build_unit(
     source: &str,
@@ -126,8 +126,8 @@ fn shadowed_event_command_cannot_borrow_the_registry_event_operand() {
 fn assert_ordinary_body_identity(
     unit: &CompilationUnit,
     ordinary_id: &ProcedureId,
-    ordinary: &tcl_compiler::compilation_unit::FunctionUnit,
-    original: &tcl_compiler::compilation_unit::FunctionUnit,
+    ordinary: &tcl_unit::compilation_unit::FunctionUnit,
+    original: &tcl_unit::compilation_unit::FunctionUnit,
     context: &tcl_registry::model::ContextRegistry,
 ) {
     assert!(
@@ -162,7 +162,7 @@ fn assert_ordinary_body_identity(
 fn assert_wrong_body_identity(
     wrong_body: &Module,
     ordinary_id: &ProcedureId,
-    ordinary: &tcl_compiler::compilation_unit::FunctionUnit,
+    ordinary: &tcl_unit::compilation_unit::FunctionUnit,
     saved_procedure: &Procedure,
     context: &tcl_registry::model::ContextRegistry,
 ) {
@@ -189,7 +189,7 @@ fn assert_wrong_body_identity(
 fn assert_reissued_body_owners(
     unit: &CompilationUnit,
     id: &ProcedureId,
-    original: &tcl_compiler::compilation_unit::FunctionUnit,
+    original: &tcl_unit::compilation_unit::FunctionUnit,
     context: &std::sync::Arc<tcl_registry::model::ContextRegistry>,
     source: &str,
 ) {
@@ -215,7 +215,7 @@ fn assert_reissued_body_owners(
 fn assert_wrong_entry(
     module: &Module,
     ordinary_id: &ProcedureId,
-    ordinary: &tcl_compiler::compilation_unit::FunctionUnit,
+    ordinary: &tcl_unit::compilation_unit::FunctionUnit,
     context: &tcl_registry::model::ContextRegistry,
 ) {
     assert!(
@@ -232,7 +232,7 @@ fn assert_wrong_entry(
 fn assert_wrong_kind(
     module: &Module,
     ordinary_id: &ProcedureId,
-    ordinary: &tcl_compiler::compilation_unit::FunctionUnit,
+    ordinary: &tcl_unit::compilation_unit::FunctionUnit,
     context: &tcl_registry::model::ContextRegistry,
 ) {
     assert!(
@@ -249,7 +249,7 @@ fn assert_wrong_kind(
 fn assert_forged_event_label(
     unit: &CompilationUnit,
     id: &ProcedureId,
-    forged: &tcl_compiler::compilation_unit::FunctionUnit,
+    forged: &tcl_unit::compilation_unit::FunctionUnit,
     context: &tcl_registry::model::ContextRegistry,
 ) {
     assert_eq!(
@@ -280,7 +280,7 @@ fn assert_removed_body(
 fn assert_foreign_registry_body(
     unit: &CompilationUnit,
     ordinary_id: &ProcedureId,
-    ordinary: &tcl_compiler::compilation_unit::FunctionUnit,
+    ordinary: &tcl_unit::compilation_unit::FunctionUnit,
 ) {
     assert!(
         hosted_procedure_body_for_function(

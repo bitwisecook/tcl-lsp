@@ -33,7 +33,7 @@
 //! rather than asking mid-walk.
 
 use tcl_binding::signature_scan::types::SignaturePackageRequire;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 
 /// One document's resolved-floor context, as a request-time provider sees it.
 ///

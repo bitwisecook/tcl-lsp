@@ -30,7 +30,7 @@ use tcl_registry::facts::FactView;
 
 use serde::{Deserialize, Serialize};
 use tcl_binding::registry_invocation::segmented_command_arguments;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{NativeWord, Span};
 use tcl_registry::hooks::AnalyserHookId;
 use tcl_registry::hover::OptionSpec;

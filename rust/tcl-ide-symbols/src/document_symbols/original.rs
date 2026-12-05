@@ -24,7 +24,7 @@ use super::{
     nest_by_containment, span_to_range,
 };
 use rustc_hash::{FxHashMap, FxHashSet};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LineIndex, SourceImage};
 use tcl_model::scope::ScopeKind;
 use tcl_names::namespace::SignatureNamespaceScope;
@@ -258,7 +258,7 @@ fn extend_vendor_outline(
 fn extend_namespace_outline(
     analysis: &AnalysisResult,
     position: (&str, &SourceImage, tcl_lexer::LexerConfig, &LineIndex),
-    scopes: &FxHashMap<tcl_lexer::Span, Vec<&tcl_compiler::analyser::Scope>>,
+    scopes: &FxHashMap<tcl_lexer::Span, Vec<&tcl_diagnostics::analyser::Scope>>,
     nodes: &mut Vec<Node>,
 ) {
     let (source, _, config, index) = position;
@@ -309,7 +309,7 @@ fn extend_namespace_outline(
 fn extend_procedure_outline(
     analysis: &AnalysisResult,
     position: (&str, &SourceImage, tcl_lexer::LexerConfig, &LineIndex),
-    lexical_scopes: &[&tcl_compiler::analyser::Scope],
+    lexical_scopes: &[&tcl_diagnostics::analyser::Scope],
     nodes: &mut Vec<Node>,
 ) {
     let (source, image, config, index) = position;

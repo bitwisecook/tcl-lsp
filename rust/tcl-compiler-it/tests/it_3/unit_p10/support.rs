@@ -18,13 +18,13 @@
 
 //! Public-API observations shared by package P10's rewritten tests.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::var_escape::cfg_propagation::state::CfgEscapeResult;
-use tcl_compiler::var_escape::cfg_propagation::walker::analyse_cfg_function_with_registry;
-use tcl_compiler::var_escape::types::{EscapeTag, ProcEscapeSummary};
-use tcl_compiler::var_escape::walker::analyse_script_with_registry;
 use tcl_lowering::lowering::lower_to_ir;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
+use tcl_unit::var_escape::cfg_propagation::state::CfgEscapeResult;
+use tcl_unit::var_escape::cfg_propagation::walker::analyse_cfg_function_with_registry;
+use tcl_unit::var_escape::types::{EscapeTag, ProcEscapeSummary};
+use tcl_unit::var_escape::walker::analyse_script_with_registry;
 
 /// The intra-procedural escape summary of `source`'s top level, lowered
 /// and analysed under `dialect`'s shipped registry.

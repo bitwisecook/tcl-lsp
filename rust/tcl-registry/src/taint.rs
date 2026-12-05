@@ -40,10 +40,10 @@ bitflags! {
     /// This is the registry-owned definition of the colour set so spec
     /// data (`taint_transform`, `taint_double_encode_colour`,
     /// `taint_sink_safe_colour`) can name colours, and the consumer
-    /// (`tcl_compiler::taint`) re-exports it rather than maintaining a
+    /// (`tcl_unit::taint`) re-exports it rather than maintaining a
     /// parallel copy.
     ///
-    /// Bit layout matches the existing `tcl_compiler::taint::TaintColour`
+    /// Bit layout matches the existing `tcl_unit::taint::TaintColour`
     /// for bits 0..=14; `PATH_JOINED` (`file join` output) and `CHANNEL`
     /// (I/O channel handle) extend it to the full colour set.
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -301,7 +301,7 @@ impl TaintColourAtom {
 
 /// Constraint on a setter-form argument — the registry-driven
 /// replacement for the hardcoded `SETTER_CONSTRAINTS` table in
-/// `tcl_compiler::taint`.
+/// `tcl_unit::taint`.
 ///
 /// Attached to a command via
 /// [`crate::CommandSpec::setter_constraints`]; the consumer's IRULE3101
@@ -561,7 +561,7 @@ pub fn is_sanitiser(registry: crate::facts::FactView<'_>, command: &str, args: &
 /// Single-pass taint-sink classification for a `(command, subcommand)`
 /// pair.
 ///
-/// The consumer (`tcl_compiler::taint`) reads this instead of
+/// The consumer (`tcl_unit::taint`) reads this instead of
 /// re-deriving sink categories from command-name sets. Carries every
 /// sink flag the `_sinks._classify_sink` pass needs in one struct so
 /// callers do a single registry lookup.
@@ -1275,7 +1275,7 @@ pub fn taint_sink_safe_colour(
 }
 
 /// Setter-form constraints declared on `command` (IRULE3101) — read by
-/// `tcl_compiler::taint::find_setter_constraint_warnings` straight from
+/// `tcl_unit::taint::find_setter_constraint_warnings` straight from
 /// the spec (`HTTP::uri` / `HTTP::path` declare the `/`-prefix rule), so
 /// the constraint table is owned by the registry. Empty slice when none.
 #[must_use]

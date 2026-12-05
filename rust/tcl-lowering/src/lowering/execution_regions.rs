@@ -534,7 +534,7 @@ impl Lowerer<'_> {
         }
         let context = self.invocation_metadata_context()?;
         let registry_invocation::RegistryInvocationResolution::Resolved(facts) =
-            registry_invocation::resolve_command_tokens_with_metadata_context(
+            tcl_binding::native::resolve_command_tokens_with_metadata_context(
                 self.registry,
                 Some(context),
                 tokens,

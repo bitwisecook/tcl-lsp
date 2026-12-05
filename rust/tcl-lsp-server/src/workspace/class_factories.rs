@@ -28,7 +28,7 @@ use tcl_lsp_session::factory_sources::CLASS_FACTORY_SYNC_ROUNDS;
 use tcl_lsp_session::tracked_locks::cancellable_catch;
 use tcl_lsp_session::workspace_evidence::replace_workspace_class_factories;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lsp_workspace::workspace_scan_trace;
 use tower_lsp_server::ls_types::Uri;
 
@@ -48,7 +48,7 @@ pub(in super::super) async fn reindex_unopened_factory_consumers(
     }
     let keys: HashSet<&str> = affected_factory_names
         .iter()
-        .map(|k| tcl_compiler::naming::unroot_rooted_key(k).unwrap_or(k))
+        .map(|k| tcl_syntax::naming::unroot_rooted_key(k).unwrap_or(k))
         .collect();
     let candidates = handles
         .workspace_index

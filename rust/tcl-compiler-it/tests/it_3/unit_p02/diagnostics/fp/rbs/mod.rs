@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved registry-reading unit tests of `tcl-compiler/src/analyser/diagnostics/fp/rbs` (item 264a).
+//! Moved registry-reading unit tests of `tcl-unit/src/analyser/diagnostics/fp/rbs` (item 264a).
 
 use super::{D, codes, fires};
 

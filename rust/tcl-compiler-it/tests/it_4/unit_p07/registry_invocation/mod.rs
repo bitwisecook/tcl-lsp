@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/registry_invocation` (item 264a).
+//! Moved from `tcl-unit/src/registry_invocation` (item 264a).
 
 mod authored_controls;
 mod authored_simulation_structure_controls;

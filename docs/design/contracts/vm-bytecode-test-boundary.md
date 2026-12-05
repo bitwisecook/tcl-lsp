@@ -44,7 +44,7 @@ depend on neither backend formatting nor C's codegen choices.
 
 - `rust/tcl-bytecode/src/` — the bytecode model (`layout.rs`, `format.rs`).
 - `rust/tcl-codegen/src/codegen/` — the emitter.
-- `rust/tcl-compiler/tests/fixtures/codegen/{matching,divergent}/` — the
+- `rust/tcl-unit/tests/fixtures/codegen/{matching,divergent}/` — the
   snippet corpus.
 - `tests/bytecode_reference/<version>/` — captured reference disassembly.
   **Not checked in** (`.gitignore` excludes it): it is the output directory

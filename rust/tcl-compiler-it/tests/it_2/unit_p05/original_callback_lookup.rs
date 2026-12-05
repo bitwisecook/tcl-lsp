@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/original_callback_lookup.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/original_callback_lookup.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::SourceCommandBindings;
@@ -50,7 +50,7 @@ fn bindings(
 fn original_callback_invocation_rows_retain_readonly_scope_lookup() {
     crate::install_surfaces();
     // Implementation contract: naming.callback.lookup-scope-owner (docs/design/analysis/name-resolution-proofs/callback-lookup-scope-owner.md).
-    let result = tcl_compiler::analyser::Analyser::new()
+    let result = tcl_diagnostics::analyser::Analyser::new()
         .analyse("lsort -command {::cmp fixed} {b a}", "tcl8.6");
     let callback = result
         .command_invocations

@@ -21,7 +21,7 @@
 use tcl_binding::command_binding::ir::{
     CommandBindingSite, IfClause, Script, Statement, SwitchArm,
 };
-use tcl_compiler::expr_ast::ExprNode;
+use tcl_expr::ast::ExprNode;
 use tcl_lexer::Span;
 
 // nested-return scanning

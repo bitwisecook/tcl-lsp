@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/param_traits/tests/script_parameters.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/param_traits/tests/script_parameters.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::HashMap;
-use tcl_compiler::analyser::param_traits::TraitScanEnv;
-use tcl_compiler::analyser::param_traits::infer_param_traits;
-use tcl_compiler::analyser::param_traits::infer_param_traits_deep;
-use tcl_compiler::analyser::param_traits::merge_traits;
-use tcl_compiler::analyser::param_traits::take_script_parameters;
+use tcl_diagnostics::analyser::param_traits::TraitScanEnv;
+use tcl_diagnostics::analyser::param_traits::infer_param_traits;
+use tcl_diagnostics::analyser::param_traits::infer_param_traits_deep;
+use tcl_diagnostics::analyser::param_traits::merge_traits;
+use tcl_diagnostics::analyser::param_traits::take_script_parameters;
 use tcl_lexer::LexerConfig;
 use tcl_model::procedure::ScriptParameterFrame as Frame;
 use tcl_model::procedure::ScriptParameterTiming as Timing;

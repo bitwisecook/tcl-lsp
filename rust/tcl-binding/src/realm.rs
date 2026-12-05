@@ -371,7 +371,6 @@ impl CommandBindingRealm {
 
     /// Borrow the retained inventory for syntax navigation in the same source
     /// root. Reconstructed/entered sources must select their own origin first.
-    #[doc(hidden)]
     pub fn source_bindings_ref(&self) -> &SourceCommandBindings {
         &self.bindings
     }
@@ -1166,7 +1165,6 @@ pub fn document_realm_bindings_for_fresh_hosted_source(
 /// Interpret source with the driver's retained execution target and full body
 /// configuration. The catalogue's convenience default supplies no replacement
 /// for this input; actual native entries use their independently sealed path.
-#[doc(hidden)]
 #[must_use]
 pub fn document_realm_bindings_with_resolved_input(
     source: &str,

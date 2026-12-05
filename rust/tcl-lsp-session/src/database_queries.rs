@@ -21,7 +21,7 @@
 use std::sync::Arc;
 
 use ls_types::Uri;
-use tcl_compiler::analyser::{AnalysisResult, Diagnostic};
+use tcl_diagnostics::analyser::{AnalysisResult, Diagnostic};
 
 use crate::Session;
 use crate::db_state::{DbState, SidecarRevision};
@@ -34,7 +34,7 @@ impl DbState {
     pub async fn cross_file_evidence_for(
         &self,
         uri: &Uri,
-    ) -> Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>> {
+    ) -> Option<Arc<tcl_unit::unit_scope::CallSiteEvidence>> {
         let db = self.db.lock().await;
         let files = self.db_files.lock().await;
         files.get(uri)?.external_call_sites(&*db).clone()
@@ -171,7 +171,7 @@ impl DbState {
         &self,
         uri: &Uri,
         sidecar_revision: Arc<SidecarRevision>,
-    ) -> Option<crate::rt::JoinHandle<Option<Arc<tcl_compiler::analyser::AnalysisResult>>>> {
+    ) -> Option<crate::rt::JoinHandle<Option<Arc<tcl_diagnostics::analyser::AnalysisResult>>>> {
         let file = (*self.db_files.lock().await).get(uri).copied()?;
         let config = self.resolved_db_config(uri).await;
         let snapshot = self.db.snapshot("db_file_analysis_handle").await;
@@ -198,12 +198,12 @@ impl DbState {
     /// differently from both.  It is also the diagnostics path's own build, so
     /// a viewport request after the diagnostics pass is a cache hit.
     ///
-    /// [`CompilationUnit`]: tcl_compiler::compilation_unit::CompilationUnit
+    /// [`CompilationUnit`]: tcl_unit::compilation_unit::CompilationUnit
     pub async fn db_compilation_unit_handle(
         &self,
         uri: &Uri,
         sidecar_revision: Arc<SidecarRevision>,
-    ) -> Option<crate::rt::JoinHandle<Option<Arc<tcl_compiler::compilation_unit::CompilationUnit>>>>
+    ) -> Option<crate::rt::JoinHandle<Option<Arc<tcl_unit::compilation_unit::CompilationUnit>>>>
     {
         let file = (*self.db_files.lock().await).get(uri).copied()?;
         let config = self.resolved_db_config(uri).await;
@@ -281,7 +281,7 @@ impl<D, P, A: PartialEq, S: Clone> Session<D, P, FreshAnalysisCache<A, S>> {
     pub async fn db_file_analysis_handle(
         &self,
         uri: &Uri,
-    ) -> Option<crate::rt::JoinHandle<Option<Arc<tcl_compiler::analyser::AnalysisResult>>>> {
+    ) -> Option<crate::rt::JoinHandle<Option<Arc<tcl_diagnostics::analyser::AnalysisResult>>>> {
         let revision = self.published_sidecar_revision()?;
         self.database.db_file_analysis_handle(uri, revision).await
     }
@@ -290,7 +290,7 @@ impl<D, P, A: PartialEq, S: Clone> Session<D, P, FreshAnalysisCache<A, S>> {
     pub async fn db_compilation_unit_handle(
         &self,
         uri: &Uri,
-    ) -> Option<crate::rt::JoinHandle<Option<Arc<tcl_compiler::compilation_unit::CompilationUnit>>>>
+    ) -> Option<crate::rt::JoinHandle<Option<Arc<tcl_unit::compilation_unit::CompilationUnit>>>>
     {
         let revision = self.published_sidecar_revision()?;
         self.database
@@ -316,7 +316,7 @@ impl<D, P, A: PartialEq, S: Clone> Session<D, P, FreshAnalysisCache<A, S>> {
     pub async fn cached_analysis(
         &self,
         uri: &Uri,
-    ) -> Option<Arc<tcl_compiler::analyser::AnalysisResult>> {
+    ) -> Option<Arc<tcl_diagnostics::analyser::AnalysisResult>> {
         self.db_file_analysis_handle(uri)
             .await?
             .await

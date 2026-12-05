@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use tcl_binding::command_binding::SourceCommandBindings;
-use tcl_binding::command_binding::compiler_inventory::*;
+use tcl_binding::command_binding::SourceRuntimeReachability;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 //
 //

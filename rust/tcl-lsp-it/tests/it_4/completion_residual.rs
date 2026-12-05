@@ -44,7 +44,7 @@
 //! yields no completion) are asserted directly — tclsh has no opinion on
 //! editor presentation.
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::model::{Family, SurfaceLayer};
 use tcl_ide_assist::completion::{CompletionKind, completions};
 use tcl_ide_workspace::workspace_index::WorkspaceIndex;

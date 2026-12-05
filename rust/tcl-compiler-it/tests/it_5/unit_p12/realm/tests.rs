@@ -130,7 +130,7 @@ fn resolved_input_preserves_math_policy_without_catalogue_default() {
     use tcl_registry::mathfunc::NativeMathFunctionDispatch;
     crate::install_surfaces();
     for name in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
-        let environment = tcl_model::environment_ingress::resolve_environment(name);
+        let environment = tcl_registry::model::ingress::resolve_environment(name);
         let profile = environment.analyser_profile();
         let context = environment
             .context_registry(&tcl_registry::model::KeyedVersions::default(), 0)

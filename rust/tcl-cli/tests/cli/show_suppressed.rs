@@ -121,7 +121,7 @@ fn diag_show_suppressed_lists_a_disabled_analyser_code_as_a_gap() {
 /// producer it did not run: every catalogued optimisation code but those
 /// the compiler checks and the O111 producer emit.
 fn codes_only_the_optimiser_emits() -> Vec<String> {
-    use tcl_compiler::compiler_checks::DiagCode;
+    use tcl_diagnostics::compiler_checks::DiagCode;
     use tcl_ide_diagnostics::diagnostic_policy::PRODUCED_WITHOUT_THE_OPTIMISER;
     DiagCode::ALL
         .iter()

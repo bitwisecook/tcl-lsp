@@ -55,7 +55,7 @@ use tcl_core_types::DiagCode;
 
 /// Directories under the repo root that hold real emission sites — scanned
 /// for at least one construction per non-internal, non-reserved code. Most
-/// codes are constructed in `tcl-compiler` (the analyser / compiler-checks /
+/// codes are constructed in `tcl-unit` (the analyser / compiler-checks /
 /// optimiser); a handful (`W111`/`W112`/`W115`/`W118`, the pure-text style
 /// checks) are built directly in `tcl-ide-diagnostics::source_style`, and a couple
 /// (e.g. `O111`, paired onto `W100` at publish time) are synthesised by hand
@@ -69,9 +69,11 @@ const SEARCH_ROOTS: &[&str] = &[
     "rust/tcl-bigip/src",
     "rust/tcl-codegen/src",
     "rust/tcl-compile/src",
-    "rust/tcl-compiler/src",
+    "rust/tcl-unit/src",
+    "rust/tcl-diagnostics/src",
     "rust/tcl-ide-diagnostics/src",
     "rust/tcl-lsp-server/src",
+    "rust/tcl-optimiser/src",
     "rust/tcl-sslictcl/src",
 ];
 

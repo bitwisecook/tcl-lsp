@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/handlers/tests/classes/class_definitions.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/handlers/tests/classes/class_definitions.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::*;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::types::*;
 use tcl_lexer::Span;
 use tcl_lexer::Token;
 use tcl_lexer::TokenType;
@@ -186,7 +186,7 @@ fn analyse_oo_class_body_records_superclass_and_methods() {
     // End-to-end: ``oo::class create Sub`` with a body
     // declaring a superclass and a method.  After analyse
     // ``::Sub`` should carry both fields.
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
         "oo::class create Sub { superclass ::Base\nmethod greet {} { puts hi } }",
         "tcl",
@@ -201,7 +201,7 @@ fn analyse_oo_class_body_records_superclass_and_methods() {
 #[test]
 fn analyse_oo_class_body_records_classmethod_and_mixin() {
     crate::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
         "oo::class create C { mixin ::M\nclassmethod build {} { return ok } }",
         "tcl",
@@ -220,7 +220,7 @@ fn analyse_oo_define_body_extends_existing_class() {
     // ``oo::class create C {}`` followed by ``oo::define
     // C { method m {} {} }`` — the method ends up in the
     // already-recorded class.
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
         "oo::class create C {}\noo::define C { method m {} {} }",
         "tcl",
@@ -240,7 +240,7 @@ fn oo_define_extending_an_existing_class_adds_its_own_class_body_span() {
     // disjoint body spans, not one contiguous range, and `my`-dispatch
     // resolution (a lexical "which class's body am I inside" query)
     // needs every contributing span, not just the first one recorded.
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let src = "oo::class create C {}\noo::define C { method m {} {} }";
     let r = a.analyse(src, "tcl");
     let spans: Vec<tcl_lexer::Span> = r
@@ -271,7 +271,7 @@ fn oo_define_extends_class_named_like_a_create_subcommand() {
     // stolen by `handle_oo_class_command` (which would record a bogus class
     // named `method`).  The class-creator check requires the metaclass
     // trait, which define/objdefine lack.
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse("oo::define create method greet {} { return hi }", "tcl");
     // The real class is `create`, with method `greet` — not a bogus class.
     let cls = r
@@ -295,7 +295,7 @@ fn analyse_oo_define_inline_form_extends_class() {
     // ``oo::define C method m {} {}`` — inline form,
     // single subcommand.  Works whether or not the class
     // was already declared (creates a stub if absent).
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse("oo::define MyClass method greet {} { puts hi }", "tcl");
     assert!(r.all_classes.contains_key("::MyClass"));
     let cls = &r.all_classes["::MyClass"];
@@ -387,7 +387,7 @@ fn handle_oo_define_recognises_canonical_form() {
 #[test]
 fn analyse_oo_class_records_metaclass_from_command_name() {
     crate::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse("oo::class create C {}", "tcl");
     let cls = &r.all_classes["::C"];
     assert_eq!(cls.metaclass, "oo::class");
@@ -396,7 +396,7 @@ fn analyse_oo_class_records_metaclass_from_command_name() {
 #[test]
 fn analyse_oo_class_body_records_constructors_and_destructor() {
     crate::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
         "oo::class create C { constructor args { puts ctor }\ndestructor { puts dtor } }",
         "tcl",
@@ -411,7 +411,7 @@ fn analyse_oo_class_body_records_constructors_and_destructor() {
 #[test]
 fn analyse_oo_class_body_records_variables_filters_exports() {
     crate::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
         "oo::class create C { variable x y\nfilter log\nexport foo bar\nunexport hidden }",
         "tcl",
@@ -427,7 +427,7 @@ fn analyse_oo_class_body_records_variables_filters_exports() {
 #[test]
 fn analyse_oo_class_body_records_property_def() {
     crate::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
         "oo::class create C { property colour -kind readwrite -get { return red } }",
         "tcl",

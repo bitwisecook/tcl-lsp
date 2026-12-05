@@ -29,7 +29,7 @@ fn method_source_candidates_keep_pre_lookup_operand_effects_unresolved() {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name);
     let offsets = source

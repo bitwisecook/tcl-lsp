@@ -22,7 +22,7 @@ use super::variables::{
     current_special_variable_source_hover, selected_root_special_variable_source_hover,
 };
 use super::{Hover, original_registry};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::{CurrentSourceContext, CurrentSourcePosition};
 use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};
 use tcl_ide_model::source_structure;

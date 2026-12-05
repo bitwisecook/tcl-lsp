@@ -244,7 +244,7 @@ The exact HTTPD corpus assertion requires the original server header and
 The current validation status remains in the
 [provider audit](../../LSP_RELEASE_PROVIDERS.md).
 
-### LSP analysis layer (`rust/tcl-compiler/src/analyser/`)
+### LSP analysis layer (`rust/tcl-diagnostics/src/analyser/`)
 
 The analyser (`oo.rs`, `class_hierarchy.rs`) recognises `oo::class create` /
 `oo::define` / `oo::objdefine` during static analysis, building `ClassDef`
@@ -477,9 +477,9 @@ Reference results captured from real tclsh 8.4–9.0 are queryable via the
 | `rust/tcl-syntax/src/mro.rs` | MRO linearisation (shared analyser ↔ VM; also each mixin-free branch spine) |
 | `rust/tcl-lsp-core/src/oo_dispatch.rs` | In-document dispatch entry + effective export state |
 | `rust/tcl-ide-workspace/src/workspace_index.rs` | Cross-file dispatch chain (same fold, workspace records) |
-| `rust/tcl-compiler/src/analyser/oo.rs` | Static OO analysis (class/method extraction) |
-| `rust/tcl-compiler/src/analyser/provider_definition.rs` | Draft provider source inventory, without installation or receiver entry |
-| `rust/tcl-compiler/src/analyser/class_hierarchy.rs` | Owner-aware hierarchy index + one-hop class resolution |
+| `rust/tcl-diagnostics/src/analyser/oo.rs` | Static OO analysis (class/method extraction) |
+| `rust/tcl-diagnostics/src/analyser/provider_definition.rs` | Draft provider source inventory, without installation or receiver entry |
+| `rust/tcl-diagnostics/src/analyser/class_hierarchy.rs` | Owner-aware hierarchy index + one-hop class resolution |
 | `rust/tcl-registry/src/definer.rs` | Definer body grammars (TclOO / snit / itcl and the Clay draft as data) |
 | `rust/tcl-lsp-core/src/oo_body.rs` | Shared member walker (folding, semantic tokens) |
 

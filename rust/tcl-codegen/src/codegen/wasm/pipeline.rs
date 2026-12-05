@@ -31,7 +31,6 @@ use tcl_analysis::executable_ir::{
     ExecutableFunction, ExecutableInstruction, InvocationResolution, SourceCompatibilityDecline,
 };
 use tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_model::target_contract::{
     LegalisationRequirements, TargetCapabilities, TargetContract, TargetFamily,
@@ -47,6 +46,7 @@ use tcl_native_plan::mixed_region_plan::{
     RegionPlan,
 };
 use tcl_native_plan::native_lowering::NativeTierReport;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 use super::semantic_plan::{
     WasmExecutableInvokeDecline, WasmGenericInvokePlan, plan_wasm_generic_invoke_named,
@@ -673,7 +673,7 @@ fn native_admission_decline(
 fn selected_native_operand_argument(
     common: &tcl_native_plan::common_aot_plan::CommonAotProofPlan,
     direct: &tcl_native_plan::common_aot_plan::DirectProcEvidence,
-    operand: &tcl_native_plan::native_integer_proof::NativeOperandIdentity,
+    operand: &tcl_native_plan::api::NativeOperandIdentity,
 ) -> bool {
     super::native_add::selected_native_operand_argument(common, direct, operand)
 }

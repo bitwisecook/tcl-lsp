@@ -17,9 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::word_subst::*;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::model::DocumentCommandSurface;
 use tcl_source::words::WordExpr;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 #[test]
 fn single_command_parts_keep_selected_grammar_and_original_word_geometry() {
@@ -131,7 +131,7 @@ fn original_extracted_surface_keeps_bom_before_comment_and_no_point_receipt() {
     // naming.source.original-configured-script-completeness
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Lexical extracted-surface utility; no original point/ExprBool/Normal receipt.
-    let mut prepared = tcl_compiler::analyser::Analyser::new();
+    let mut prepared = tcl_diagnostics::analyser::Analyser::new();
     let input = prepared.prepare_analysis_input("tcl9.1").unwrap();
     let registry = input.borrowed_context_registry().commands();
     let surface = DocumentCommandSurface::new(registry.facts(), None);
@@ -393,7 +393,7 @@ fn a_braced_word_that_is_not_an_expression_stays_literal() {
 }
 
 /// A `"…"` operand substitutes inside an expression; a `{…}` one does
-/// not. Reading every [`tcl_compiler::expr_ast::ExprNode::String`] as inert
+/// not. Reading every [`tcl_expr::ast::ExprNode::String`] as inert
 /// missed the call in `set r [expr {"[id 9]"}]`: tclsh 8.6.18 prints
 /// `7` then `9` and `--profile standard` folded `id`'s body to
 /// `return 7`, printing `7` twice.

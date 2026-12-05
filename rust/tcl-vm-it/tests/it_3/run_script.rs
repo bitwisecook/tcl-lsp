@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! End-to-end: compile real Tcl to bytecode (via `tcl-compiler`, dev-dep only)
+//! End-to-end: compile real Tcl to bytecode (via `tcl-unit`, dev-dep only)
 //! then run it through `tcl-vm`, asserting result + captured `puts` output.
 
 use std::cell::RefCell;

@@ -118,7 +118,7 @@ mod interprocedural_taint {
         // f5-dialect: helper returns HTTP::payload (tainted) → flows to eval.
         let source = "proc payload {} { return [HTTP::payload] }\nset data [payload]\neval $data\n";
         let ws = of_code(source, IR, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws.iter().any(|w| w.variable == "data"));
     }
 
@@ -132,7 +132,7 @@ mod interprocedural_taint {
             .into_iter()
             .filter(|w| w.code.to_string() == "T100")
             .collect();
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws.iter().any(|w| w.sink_command == "eval"));
     }
 
@@ -174,7 +174,7 @@ mod interprocedural_colours {
         // suppressed.
         assert_eq!(
             of_code(source, IR, "IRULE3003"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -189,7 +189,7 @@ mod interprocedural_colours {
         // suppressed.
         assert_eq!(
             of_code(source, IR, "IRULE3001"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -200,7 +200,7 @@ mod interprocedural_colours {
         let source = "proc identity {x} { return $x }\nset raw [read $fd]\nset x [identity $raw]\nregexp $x test\n";
         assert_ne!(
             channel_of_code(source, D, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -211,7 +211,7 @@ mod interprocedural_colours {
         // tclsh: even via a helper, `eval [list $x]` runs $x as the command word.
         let source = "proc wrap_list {x} { return [list $x] }\nset raw [read $fd]\nset lst [wrap_list $raw]\neval $lst\n";
         let ws = channel_of_code(source, D, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws.iter().any(|w| w.sink_command == "eval"));
     }
 
@@ -222,7 +222,7 @@ mod interprocedural_colours {
         let source = "proc wrap_list {x} { return [list $x] }\nset raw [read $fd]\nset lst [wrap_list $raw]\nputs $lst\n";
         assert_ne!(
             channel_of_code(source, D, "T101"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -238,7 +238,7 @@ mod interprocedural_colours {
         // `log local0. $addr` is IRULE3003-suppressed.
         assert_eq!(
             of_code(source, IR, "IRULE3003"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }

@@ -71,19 +71,19 @@
 //! command-substitution RHS ⇒ kept because of its side effect) are the
 //! tclsh-anchored ones.
 
-#[path = "../../../tcl-compiler/tests/support/function_identity.rs"]
+#[path = "../../../tcl-unit/tests/support/function_identity.rs"]
 mod function_identity;
 use function_identity::OriginalFixtureFunctions;
 
 use tcl_analysis::dataflow_graph::{
     DataFlowGraph, EdgeKind, FunctionInputs, extract_dataflow_graph, extract_function_dataflow,
 };
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::dead_stores::liveness_dead_stores;
+use tcl_diagnostics::dead_stores::liveness_dead_stores;
 use tcl_lowering::def_use::{DefKind, DefUseChain, UseKind};
 use tcl_lowering::ssa::Version;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit};
 
 // Shared helpers
 

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/cfg_builder/upvar_info/tests.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/cfg_builder/upvar_info/tests.rs` (item 264a, package P08).
 
 use super::*;
 use tcl_binding::command_binding::ir::Script;
@@ -83,7 +83,7 @@ fn logical_proc_info(src: &str, qname: &str) -> UpvarInfo {
 }
 
 fn module_proc_info_in(src: &str, qname: &str, logical: bool) -> UpvarInfo {
-    let environment = tcl_model::environment_ingress::resolve_environment("tcl9.0");
+    let environment = tcl_registry::model::ingress::resolve_environment("tcl9.0");
     let context = environment.default_context_registry();
     let registry = context.commands();
     let profile = if logical {
@@ -111,7 +111,7 @@ fn module_proc_info_in(src: &str, qname: &str, logical: bool) -> UpvarInfo {
 #[test]
 fn native_frame_aliases_distinguish_written_scalar_reads_from_literal_values() {
     crate::install_surfaces();
-    let environment = tcl_model::environment_ingress::resolve_environment("tcl9.0");
+    let environment = tcl_registry::model::ingress::resolve_environment("tcl9.0");
     let context = environment.default_context_registry();
     let registry = context.commands();
     let profile = environment.unit_profile();
@@ -132,9 +132,9 @@ fn native_frame_aliases_distinguish_written_scalar_reads_from_literal_values() {
             false,
         ),
     ] {
-        let module = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
+        let module = tcl_unit::compilation_unit::CompilationUnit::build_with_context_registry(
             source,
-            tcl_compiler::compilation_unit::UnitBuildOptions {
+            tcl_unit::compilation_unit::UnitBuildOptions {
                 registry: registry.facts(),
                 defer_top_level: false,
                 config: tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
@@ -808,9 +808,9 @@ fn caller_frame_metadata_keeps_actual_availability_and_missing_owner_hazards() {
         std::sync::Arc::clone(&current),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    let mut module = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let mut module = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         "proc helper {} {uplevel 1 {::lassign {VALUE} target}}",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: input.lexer_config(),

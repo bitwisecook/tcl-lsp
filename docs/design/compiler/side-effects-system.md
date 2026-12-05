@@ -451,15 +451,15 @@ SideEffect {
 - `rust/tcl-registry/src/spec.rs` — `CommandSpec::side_effects`, `SubCommand::side_effects`
 - `rust/tcl-ir/src/module.rs` — `Module::traced_commands` and `Module::has_dynamic_trace`
 - `rust/tcl-lowering/src/lowering/mod.rs` — `trace add`/`trace remove execution` capture
-- `rust/tcl-compiler/src/gvn.rs` — `is_pure_command`, and the trace gate
+- `rust/tcl-unit/src/gvn.rs` — `is_pure_command`, and the trace gate
   `is_pure_command_with_traces`
-- `rust/tcl-compiler/src/interprocedural.rs` — interprocedural consumer
-- `rust/tcl-compiler/src/irules_checks.rs` — response-commit derivation, reading
+- `rust/tcl-unit/src/interprocedural.rs` — interprocedural consumer
+- `rust/tcl-unit/src/irules_checks.rs` — response-commit derivation, reading
   the registry `SideEffect` declarations directly
 - `rust/tcl-analysis/src/sccp.rs` — purity consumer via the GVN trace gate
-- `rust/tcl-compiler/src/optimiser/propagation.rs` — load-forwarding consumer
+- `rust/tcl-optimiser/src/propagation.rs` — load-forwarding consumer
   (threads `traced_commands` via `ctx.ir_module`)
-- `rust/tcl-compiler/src/optimiser/elimination.rs` — dead-store consumer
+- `rust/tcl-optimiser/src/elimination.rs` — dead-store consumer
 
 ## Failure modes
 
@@ -472,7 +472,7 @@ SideEffect {
 ## Tests
 
 - `rust/tcl-analysis/src/side_effects.rs` unit tests — the classification arms
-- `rust/tcl-compiler/src/gvn.rs` unit tests — the `traced_commands` / `has_dynamic_trace` purity gate (issue #251)
+- `rust/tcl-unit/src/gvn.rs` unit tests — the `traced_commands` / `has_dynamic_trace` purity gate (issue #251)
 - `rust/tcl-lowering/src/lowering/mod.rs` unit tests — `trace add` / `trace remove execution` capture
 
 ## See also

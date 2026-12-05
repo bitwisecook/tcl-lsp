@@ -20,7 +20,7 @@
 
 use std::collections::BTreeMap;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{DocumentLineEndingProjection, LexerConfig, NativeWord, Span};
 use tcl_source::segment::SegmentedCommand;
 

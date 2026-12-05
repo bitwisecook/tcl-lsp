@@ -24,7 +24,7 @@
 use tcl_binding::command_binding::ExecutedScriptWords;
 use tcl_lexer::Span;
 
-use tcl_compiler::expr_ast::{BinOp, ExprNode};
+use tcl_expr::ast::{BinOp, ExprNode};
 
 use super::values::is_qualified;
 use super::{CodegenCtx, Op};
@@ -161,7 +161,7 @@ impl CodegenCtx<'_> {
     /// after the complete prefix, inside the surrounding live exception range.
     fn emit_segmented_inline_body(&mut self, body: &str, emitter: InlineBodyEmitter) {
         let config = self.lexer_config().nested();
-        let Ok(segmented) = tcl_lowering::lowering::command_at_time_script_image(
+        let Ok(segmented) = tcl_lowering::native::command_at_time_script_image(
             &tcl_lexer::SourceImage::native(body.as_bytes()),
             config,
         ) else {

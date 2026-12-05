@@ -48,7 +48,7 @@
 //! BIG-IP config / F5 iRules dialects (e.g. the `Module` symbol kind, the
 //! iRules-only code-action refactors); those are noted, not driven, here.
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_edit::code_actions::code_actions;
 use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
 use tcl_ide_edit::{ActionKind, CodeAction};
@@ -66,7 +66,7 @@ use document_links_fixture::{document_links, document_links_in_context, document
 /// The analyser's diagnostics as a report that shows every one of them — a
 /// host with no configuration, which is what this test stands in for.
 fn report_of(
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
 ) -> tcl_ide_diagnostics::diagnostic_policy::Report {
     use tcl_ide_diagnostics::diagnostic_policy::{Finding, Policy, apply};
     apply(

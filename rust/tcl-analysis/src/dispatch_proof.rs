@@ -1014,12 +1014,12 @@ fn source_ledger_subject(
     tokens.facts.source_binding = Some(binding.clone());
     let purpose = binding.original_invocation_source_purpose(&tokens, metadata, registry)?;
     let admitted = match purpose {
-        tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical
-        | tcl_binding::command_binding::OriginalInvocationSourcePurpose::Standalone => true,
-        tcl_binding::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation => {
+        tcl_binding::native::OriginalInvocationSourcePurpose::Logical
+        | tcl_binding::native::OriginalInvocationSourcePurpose::Standalone => true,
+        tcl_binding::native::OriginalInvocationSourcePurpose::AuthoredSimulation => {
             authored_simulation
         }
-        tcl_binding::command_binding::OriginalInvocationSourcePurpose::Execution => false,
+        tcl_binding::native::OriginalInvocationSourcePurpose::Execution => false,
     };
     if !admitted {
         return None;

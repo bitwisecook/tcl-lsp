@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/interprocedural/completion.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/interprocedural/completion.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p10-parent-use
 // p10-parent-use
 use std::sync::Arc;
 use tcl_binding::command_binding::ModuleInvocationSource;
-use tcl_binding::command_binding::OriginalInvocationSourcePurpose;
 use tcl_binding::command_binding::SourceAnalysisEntry;
+use tcl_binding::native::OriginalInvocationSourcePurpose;
 use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_binding::registry_invocation::OwnedInvocationMetadataContext;
 use tcl_model::input::ResolvedAnalysisInput;

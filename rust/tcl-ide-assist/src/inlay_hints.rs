@@ -35,9 +35,7 @@
 //! Method-call parameter hints inside class bodies are not provided.
 
 use tcl_binding::command_binding::ir::ProcedureId;
-use tcl_compiler::analyser::{AnalysisResult, Scope};
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::ssa_source_view::UnitSourceView;
+use tcl_diagnostics::analyser::{AnalysisResult, Scope};
 use tcl_ide_model::format_template::{FormatOperand, FormatTemplate};
 use tcl_ide_model::original_invocation::{
     OriginalRegistryWords as OriginalHintWords, schema_format_arguments, source_compilation_unit,
@@ -50,6 +48,8 @@ use tcl_model::scope::ScopeKind;
 use tcl_model::types::{TypeKind, TypeLattice};
 use tcl_registry::TclType;
 use tcl_registry::facts::FactView;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::ssa_source_view::UnitSourceView;
 
 /// Which inlay-hint family a hint belongs to.
 ///
@@ -432,7 +432,7 @@ fn scope_body_id(
         .original_procedure_declarations()
         .filter(|declaration| declaration.metadata().body_span == body_span)
         .filter_map(|declaration| {
-            tcl_compiler::source_graph::procedure_body_for_declaration(
+            tcl_unit::source_graph::procedure_body_for_declaration(
                 source,
                 analysis,
                 &cu.ir_module,
@@ -451,7 +451,7 @@ fn walk_scope_type_hints(
     analysis: &AnalysisResult,
     cu: &CompilationUnit,
     registry: FactView<'_>,
-    function: Option<&tcl_compiler::compilation_unit::FunctionUnit>,
+    function: Option<&tcl_unit::compilation_unit::FunctionUnit>,
     range: LspRange,
     source: &str,
     line_index: &LineIndex,
@@ -465,7 +465,7 @@ fn walk_scope_type_hints(
         let Some(function) = function else {
             continue;
         };
-        let Some(definition) = tcl_compiler::ssa_source_view::original_analysis_definition_at_unit(
+        let Some(definition) = tcl_unit::ssa_source_view::original_analysis_definition_at_unit(
             cu,
             var_def.definition_span,
             registry,

@@ -48,7 +48,7 @@
 
 use std::collections::HashSet;
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 const D: &str = "tcl8.6";
 

@@ -19,7 +19,7 @@
 [package]
 name = "tcl-compiler-it"
 publish.workspace = true
-description = "tcl-compiler's tests that need crates above it (tcl-spectcl, tcl-engine-tclvm) or read the command registry; no library code"
+description = "tcl-unit's tests that need crates above it (tcl-spectcl, tcl-engine-tclvm) or read the command registry; no library code"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -30,6 +30,7 @@ authors.workspace = true
 [dependencies]
 
 [dev-dependencies]
+tcl-expr = { path = "../tcl-expr" }
 tcl-lowering = { path = "../tcl-lowering" }
 tcl-binding = { path = "../tcl-binding" }
 tcl-model = { path = "../tcl-model" }
@@ -38,11 +39,13 @@ tcl-names = { path = "../tcl-names" }
 tcl-values = { path = "../tcl-values" }
 tcl-analysis = { path = "../tcl-analysis" }
 tcl-native-plan = { path = "../tcl-native-plan" }
-tcl-compiler = { path = "../tcl-compiler", features = ["test-support"] }
+tcl-unit = { path = "../tcl-unit", features = ["test-support"] }
+tcl-optimiser = { path = "../tcl-optimiser" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-ir = { path = "../tcl-ir" }
 # Supplies Jim's compiled-in core surface (`core_surfaces::JIM`) and loads
-# `.tclspec` packs; it depends on `tcl-compiler`, so these tests live here
-# rather than in `tcl-compiler`, where every edit would rebuild it.
+# `.tclspec` packs; it depends on `tcl-unit`, so these tests live here
+# rather than in `tcl-unit`, where every edit would rebuild it.
 tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
 # Concrete closed-consumer test ingress.
 tcl-engine-tclvm = { path = "../tcl-engine-tclvm" }

@@ -27,7 +27,7 @@
 
 use std::fmt::Write as _;
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_format::formatting::{FormatterConfig, format_tcl};
 use tcl_lexer::highlight_ranges_with_config;
 

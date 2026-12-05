@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/class_hierarchy/original_metadata.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/class_hierarchy/original_metadata.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 mod tests {
 
     use tcl_binding::command_binding::class_metadata::*;
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn original_metadata_order_joins_opaque_parents_after_ui_maps_are_cleared() {

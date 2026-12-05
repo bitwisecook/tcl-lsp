@@ -20,14 +20,14 @@ mod tests {
     use self::src_scope::*;
     mod src_scope {
 
-        pub use tcl_compiler::shimmer::ShimmerWarning;
+        pub use tcl_unit::shimmer::ShimmerWarning;
 
         pub use tcl_core_types::DiagCode;
 
         pub use tcl_registry::TclType;
     }
-    use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_registry::CommandRegistry;
+    use tcl_unit::compilation_unit::CompilationUnit;
 
     /// The shipped catalogue projected for Tcl 8.6, the release these
     /// fixtures analyse.
@@ -39,7 +39,7 @@ mod tests {
     /// The expression shimmers (`expr:<op>` sites) the whole shimmer pass
     /// reports for `cu`.
     fn expr_shimmers(cu: &CompilationUnit, registry: &CommandRegistry) -> Vec<ShimmerWarning> {
-        tcl_compiler::shimmer::find_shimmer_warnings_for_cu(cu, registry.facts())
+        tcl_unit::shimmer::find_shimmer_warnings_for_cu(cu, registry.facts())
             .into_iter()
             .filter(|warning| warning.command.starts_with("expr:"))
             .collect()
@@ -119,7 +119,7 @@ mod tests {
         let cu = CompilationUnit::build_for(src, registry().facts(), false);
         assert_eq!(
             expr_shimmers(&cu, &registry()),
-            [] as [tcl_compiler::shimmer::ShimmerWarning; 0]
+            [] as [tcl_unit::shimmer::ShimmerWarning; 0]
         );
     }
 
@@ -148,7 +148,7 @@ mod tests {
         let cu = CompilationUnit::build_for(src, registry().facts(), false);
         assert_eq!(
             expr_shimmers(&cu, &registry()),
-            [] as [tcl_compiler::shimmer::ShimmerWarning; 0]
+            [] as [tcl_unit::shimmer::ShimmerWarning; 0]
         );
     }
 
@@ -323,7 +323,7 @@ mod tests {
     }
 
     fn missing_committed_haystack(
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::compilation_unit::FunctionUnit,
         native_registry: &CommandRegistry,
         w: &[ShimmerWarning],
     ) -> ! {

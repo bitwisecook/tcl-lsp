@@ -37,7 +37,8 @@ tcl-registry = { path = "../tcl-registry" }
 tcl-native-model = { path = "../tcl-native-model" }
 tcl-spec-hooks = { path = "../tcl-spec-hooks", optional = true }
 tcl-source-store = { path = "../tcl-source-store" }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-unit = { path = "../tcl-unit" }
+tcl-optimiser = { path = "../tcl-optimiser" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-syntax = { path = "../tcl-syntax" }
 tcl-userdirs = { path = "../tcl-userdirs" }

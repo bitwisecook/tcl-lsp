@@ -241,7 +241,7 @@ enum Command {
     },
 
     /// Verify every non-internal, non-reserved `DiagCode` has at least one
-    /// real construction site under `rust/tcl-compiler/src`.
+    /// real construction site under `rust/tcl-unit/src`.
     #[command(name = "diag-emission-check")]
     DiagEmissionCheck,
 

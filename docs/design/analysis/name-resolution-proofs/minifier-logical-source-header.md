@@ -28,7 +28,7 @@ This Rust Logical source-header contract has no native interpreter observation.
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/analyser/state.rs](../../../../rust/tcl-compiler/src/analyser/state.rs), `document_command_realm`: Select the Logical whole-input ingress only when no explicit execution entry or Native/hosted name issuer is selected.
+- [rust/tcl-diagnostics/src/analyser/state.rs](../../../../rust/tcl-diagnostics/src/analyser/state.rs), `document_command_realm`: Select the Logical whole-input ingress only when no explicit execution entry or Native/hosted name issuer is selected.
 - [rust/tcl-binding/src/realm.rs](../../../../rust/tcl-binding/src/realm.rs), `document_lexical_realm_with_resolved_input`: Retain the supplied Logical profile/configuration without choosing the heterogeneous catalogue default Native engine.
 - [rust/tcl-binding/src/realm.rs](../../../../rust/tcl-binding/src/realm.rs), `lexical_source_header_unpositioned`: Require the sealed full editing input, current image/configuration and actual ContextRegistry source-schema selection.
 - [rust/tcl-binding/src/command_binding/declaration_layout.rs](../../../../rust/tcl-binding/src/command_binding/declaration_layout.rs), `lexical_source_header_unpositioned`: Meet original pre-operand rows using the shared whole-word ASCII metadata and authored NamedSlots projection, retaining shadows, uncertainty and absence.

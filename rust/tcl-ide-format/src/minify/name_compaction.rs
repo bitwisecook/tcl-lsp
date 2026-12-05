@@ -22,7 +22,7 @@ use super::symbol_map::SymbolMap;
 use super::{MinifyEnv, MinifyHost, SourceEdit, apply_edits, lexical_metadata};
 use rustc_hash::FxHashSet;
 use std::collections::BTreeMap;
-use tcl_compiler::analyser::{AnalysisResult, Scope};
+use tcl_diagnostics::analyser::{AnalysisResult, Scope};
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::source_structure::OriginalVariableReferences;
 use tcl_lexer::{LexerConfig, Span};

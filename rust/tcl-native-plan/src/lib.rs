@@ -19,24 +19,25 @@
 //!
 //! - [`native_lowering`] projects executable IR into the native lowered IR
 //!   and its representation and cell-storage lattices.
-//! - [`common_aot_plan`] and [`native_integer_proof`] are the target-neutral
+//! - [`common_aot_plan`] and `native_integer_proof` are the target-neutral
 //!   proof plans for direct calls, materialisable slots and integer adds.
 //! - [`representation_plan`], [`backend_registry`] and [`mixed_region_plan`]
 //!   choose a backend plan per operation and per region.
 //! - [`codegen_helpers`] are the folding helpers the emitters share, and
-//!   [`compile_84`] the scripts Tcl 8.4's compiler refuses.
+//!   `compile_84` the scripts Tcl 8.4's compiler refuses.
+//! - [`api`] names the entries the code generators read from modules that
+//!   are otherwise internal.
 
 #![recursion_limit = "256"]
 #![deny(missing_docs)]
 
+pub mod api;
 pub mod backend_registry;
 pub mod codegen_helpers;
 pub mod common_aot_plan;
-#[doc(hidden)]
-pub mod compile_84;
+mod compile_84;
 pub mod mixed_region_plan;
-#[doc(hidden)]
-pub mod native_integer_proof;
+mod native_integer_proof;
 pub mod native_lowering;
 pub mod original_slots;
 pub mod representation_plan;

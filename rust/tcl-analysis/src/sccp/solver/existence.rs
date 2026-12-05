@@ -526,7 +526,7 @@ fn query_only_places(
                     if cfg.facts.metadata_context.is_standalone() {
                         names.extend(reading.in_text(value).map(|query| query.var));
                     } else if let Some(calls) = parent.and_then(|parent| {
-                        tcl_binding::word_subst::checked_lifted_calls(parent, config)
+                        tcl_binding::native::checked_lifted_calls(parent, config)
                     }) {
                         for call in calls {
                             names.extend(

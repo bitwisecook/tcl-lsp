@@ -222,7 +222,6 @@ impl CommandIdentity {
 /// Primary command-table key. A written source spelling cannot impersonate an
 /// actual native slot, even when it equals that slot's display spelling.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[doc(hidden)]
 pub enum SourceCommandKey {
     /// Symbolic command key in an authored document's namespace model.
     Authored(String),
@@ -241,13 +240,11 @@ impl SourceCommandKey {
         Self::Authored(key.into())
     }
 
-    #[doc(hidden)]
     #[must_use]
     pub fn slot(namespace: SourceNamespaceKey, simple: NameBytes) -> Self {
         Self::Slot { namespace, simple }
     }
 
-    #[doc(hidden)]
     #[must_use]
     pub fn holder(&self) -> std::borrow::Cow<'_, SourceNamespaceKey> {
         match self {

@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/compiler_checks.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/compiler_checks.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::*;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::compiler_checks::*;
 use tcl_model::diagnostic::{Category, FixSafety, Producer};
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn registry() -> CommandRegistry {
     let mut r = CommandRegistry::build_default();
@@ -43,9 +43,9 @@ fn conditional_pairing_diagnostic_keeps_its_withdrawn_authoring_subject_across_r
         context.clone(),
         config,
     );
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         "when HTTP_REQUEST {HTTP::payload}",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config,
@@ -105,9 +105,9 @@ fn conditional_source_flow_diagnostic_has_no_authoring_subject_in_any_registry()
         context.clone(),
         config,
     );
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         "when HTTP_REQUEST {HTTP::respond 200; HTTP::header insert X yes}",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config,
@@ -235,7 +235,7 @@ fn run_all_checks_does_not_double_report_irule3102() {
     );
 
     // The analyser stream owns the code (single, tight instance).
-    let mut analyser = tcl_compiler::analyser::Analyser::new();
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new();
     let result = analyser.analyse(
         "when HTTP_REQUEST {\n    set u [HTTP::uri]\n}\n",
         "f5-irules",
@@ -310,7 +310,7 @@ fn run_all_checks_on_empty_source_is_empty() {
     let cu = CompilationUnit::build_for("", registry().facts(), false);
     assert_eq!(
         run_all_checks(&cu, registry().facts(), None),
-        [] as [tcl_compiler::compiler_checks::Diagnostic; 0]
+        [] as [tcl_diagnostics::compiler_checks::Diagnostic; 0]
     );
 }
 

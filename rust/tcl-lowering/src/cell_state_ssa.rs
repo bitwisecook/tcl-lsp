@@ -235,7 +235,7 @@ fn collect_statement_accesses(
             points
                 .source_metadata_owner()
                 .metadata_context(registry)
-                .and_then(tcl_binding::registry_invocation::InvocationMetadataSelection::context),
+                .and_then(tcl_binding::native::InvocationMetadataSelection::context),
         ) && after.dynamic_bindings)
     {
         selected.push((tcl_names::place::unknown_top(), true, true));

@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/state/tests/malformed_if.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/state/tests/malformed_if.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 
 // -- E004 malformed-if emitter
 //
@@ -35,7 +35,7 @@ use tcl_core_types::DiagCode;
 // `tcl-registry/src/commands/tcl/if_.rs`'s own tests for the
 // grammar-level cases this integration layer doesn't repeat.
 
-fn e004_diags(src: &str) -> Vec<tcl_compiler::analyser::types::Diagnostic> {
+fn e004_diags(src: &str) -> Vec<tcl_diagnostics::analyser::types::Diagnostic> {
     let mut a = Analyser::new();
     let r = a.analyse(src, "tcl");
     r.diagnostics
@@ -151,7 +151,7 @@ fn tp_extra_words_after_explicit_else_anchors_only_the_extra_words() {
     assert_eq!(span_text(src, e004[0].span), "extra");
     assert!(matches!(
         e004[0].severity,
-        tcl_compiler::analyser::Severity::Error
+        tcl_diagnostics::analyser::Severity::Error
     ));
 }
 
@@ -216,7 +216,7 @@ fn tn_single_clause_if() {
     crate::install_surfaces();
     assert_eq!(
         e004_diags("if {1} { a }\n"),
-        [] as [tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
 }
 
@@ -225,7 +225,7 @@ fn tn_if_else() {
     crate::install_surfaces();
     assert_eq!(
         e004_diags("if {1} { a } else { b }\n"),
-        [] as [tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
 }
 
@@ -234,7 +234,7 @@ fn tn_if_elseif_else_chain() {
     crate::install_surfaces();
     assert_eq!(
         e004_diags("if {$a} { x } elseif {$b} { y } else { z }\n"),
-        [] as [tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
 }
 
@@ -243,7 +243,7 @@ fn tn_if_with_then_keyword() {
     crate::install_surfaces();
     assert_eq!(
         e004_diags("if {1} then { a }\n"),
-        [] as [tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
 }
 
@@ -253,7 +253,7 @@ fn tn_implicit_else_single_body() {
     // ``if {1} { a } { b }`` — one implicit-else body, no keyword.
     assert_eq!(
         e004_diags("if {1} { a } { b }\n"),
-        [] as [tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
 }
 

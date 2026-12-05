@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 
 fn assert_absent(source: &str, codes: &[DiagCode], names: &[&str]) {
     let result = Analyser::new().analyse(source, "tcl8.6");
@@ -35,18 +35,18 @@ fn assert_absent(source: &str, codes: &[DiagCode], names: &[&str]) {
 fn compiler_findings(
     source: &str,
     codes: &[DiagCode],
-) -> Vec<tcl_compiler::compiler_checks::Diagnostic> {
+) -> Vec<tcl_diagnostics::compiler_checks::Diagnostic> {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let registry =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = registry.commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         source,
         registry.facts(),
         false,
         profile,
     );
-    tcl_compiler::compiler_checks::run_all_checks(&unit, registry.facts(), Some(profile))
+    tcl_diagnostics::compiler_checks::run_all_checks(&unit, registry.facts(), Some(profile))
         .into_iter()
         .filter(|d| codes.contains(&d.code))
         .collect()

@@ -20,7 +20,7 @@
 
 use super::method_receivers::{enclosing_class_at, original_instance_method_at_cursor};
 use crate::variable_queries::source_frame_extent;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::original_context::CurrentSourcePosition;
 use tcl_lexer::LineIndex;
@@ -35,7 +35,7 @@ pub fn lookup_class_member(
     word: &str,
     cursor_offset: u32,
 ) -> Option<tcl_lexer::Span> {
-    if let Some(linked) = tcl_compiler::analyser::types::original_source_linked_member_at(
+    if let Some(linked) = tcl_diagnostics::analyser::types::original_source_linked_member_at(
         analysis,
         source,
         cursor_offset,
@@ -75,7 +75,7 @@ pub fn lookup_class_member(
 }
 
 /// The folded per-object member state for the receiver binding at the call
-/// site: the [`tcl_compiler::analyser::ObjectMemberState`]
+/// site: the [`tcl_diagnostics::analyser::ObjectMemberState`]
 /// whose anchor resolves to the same variable binding as the call — the
 /// same lexical variable-scope extent used by the object-state summary. `None`
 /// when no `oo::objdefine` touched the receiver, or when the binding is
@@ -87,11 +87,11 @@ pub fn object_member_state_at<'a>(
     receiver: &str,
     line: u32,
     character: u32,
-) -> Option<&'a tcl_compiler::analyser::ObjectMemberState> {
+) -> Option<&'a tcl_diagnostics::analyser::ObjectMemberState> {
     let states = analysis.object_member_state.get(receiver)?;
     let call_offset = CurrentSourcePosition::capture(source, analysis, line, character)?.offset();
     let call_scope = source_frame_extent(analysis, call_offset);
-    let matched: Vec<&tcl_compiler::analyser::ObjectMemberState> = states
+    let matched: Vec<&tcl_diagnostics::analyser::ObjectMemberState> = states
         .iter()
         .filter(|st| source_frame_extent(analysis, st.anchor_offset) == call_scope)
         .collect();

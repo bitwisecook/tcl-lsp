@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/name_producer_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/name_producer_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn original_rule_call_producer_uses_selected_option_grammar_and_complete_target_word() {

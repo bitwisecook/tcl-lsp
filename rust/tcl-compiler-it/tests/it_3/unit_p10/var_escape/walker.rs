@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/var_escape/walker.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/var_escape/walker.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_lowering::lowering::lower_to_ir;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
@@ -29,9 +29,9 @@ use tcl_lowering::lowering::lower_to_ir;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::var_escape::types::ProcEscapeSummary; // p10-parent-use
-use tcl_compiler::var_escape::walker::*;
 use tcl_registry::CommandRegistry;
+use tcl_unit::var_escape::types::ProcEscapeSummary; // p10-parent-use
+use tcl_unit::var_escape::walker::*;
 
 fn reg() -> CommandRegistry {
     CommandRegistry::build_default()
@@ -232,7 +232,7 @@ fn uplevel_global_does_not_escape_current_frame_local() {
 
 #[test]
 fn population_info_level_records_info_barrier() {
-    use tcl_compiler::var_escape::types::BarrierKind;
+    use tcl_unit::var_escape::types::BarrierKind;
     crate::install_surfaces();
     let s = analyse("info level");
     assert!(s.dynamic_barrier());
@@ -243,7 +243,7 @@ fn population_info_level_records_info_barrier() {
 
 #[test]
 fn population_info_exists_records_per_name_reason() {
-    use tcl_compiler::var_escape::types::EscapeReasonKind;
+    use tcl_unit::var_escape::types::EscapeReasonKind;
     crate::install_surfaces();
     let s = analyse("info exists myvar");
     assert!(s.is_frame("myvar"));
@@ -255,7 +255,7 @@ fn population_info_exists_records_per_name_reason() {
 
 #[test]
 fn population_upvar_records_upvar_source_reason() {
-    use tcl_compiler::var_escape::types::EscapeReasonKind;
+    use tcl_unit::var_escape::types::EscapeReasonKind;
     crate::install_surfaces();
     let s = analyse("upvar 1 caller_x x");
     assert!(s.is_frame("x"));
@@ -270,7 +270,7 @@ fn population_upvar_records_upvar_source_reason() {
 
 #[test]
 fn population_dynamic_upvar_records_upvar_barrier() {
-    use tcl_compiler::var_escape::types::BarrierKind;
+    use tcl_unit::var_escape::types::BarrierKind;
     crate::install_surfaces();
     let s = analyse("upvar $level caller_x x");
     assert!(s.dynamic_barrier());
@@ -283,7 +283,7 @@ fn population_dynamic_upvar_records_upvar_barrier() {
 
 #[test]
 fn population_eval_dynamic_records_eval_barrier() {
-    use tcl_compiler::var_escape::types::BarrierKind;
+    use tcl_unit::var_escape::types::BarrierKind;
     crate::install_surfaces();
     let s = analyse("eval $body");
     assert!(s.dynamic_barrier());

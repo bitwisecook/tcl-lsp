@@ -22,8 +22,8 @@ use body_identity::fixture_id;
 use tcl_analysis::dispatch_proof::DispatchEntryAssumption;
 use tcl_analysis::executable_ir::ExecutableFunctionId;
 use tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 const DIALECT: &str = "tcl8.6";
 const SOURCE: &str = r"
@@ -126,7 +126,7 @@ fn assert_production_entry_contract(unit: &CompilationUnit, phase: &str) {
 /// or an unavailable/missing body, cannot satisfy the contract.
 fn assert_deep_body_evidence(
     name: &str,
-    function_unit: &tcl_compiler::compilation_unit::FunctionUnit,
+    function_unit: &tcl_unit::compilation_unit::FunctionUnit,
     source: &tcl_binding::command_binding::ir::Script,
     phase: &str,
 ) {

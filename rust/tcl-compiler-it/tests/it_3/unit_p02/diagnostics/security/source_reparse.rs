@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/security/source_reparse.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/security/source_reparse.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::Diagnostic;
-use tcl_compiler::analyser::RegistrySourceDiagnosticKind;
-use tcl_compiler::analyser::{AnalysisResult, DiagnosticSubject};
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::Diagnostic;
+use tcl_diagnostics::analyser::RegistrySourceDiagnosticKind;
+use tcl_diagnostics::analyser::{AnalysisResult, DiagnosticSubject};
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn input(context: Arc<tcl_registry::model::ContextRegistry>) -> ResolvedAnalysisInput {
@@ -255,10 +255,10 @@ fn original_reparse_selection_retains_actual_availability() {
     let unavailable = analyse(source, &self::input(older));
     assert_eq!(
         findings(&unavailable.result, DiagCode::W101),
-        [] as [&tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [&tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
     assert_eq!(
         findings(&unavailable.result, DiagCode::W309),
-        [] as [&tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [&tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
 }

@@ -16,20 +16,20 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/var_escape/api.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/var_escape/api.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::HashMap; // p10-parent-use
 use tcl_binding::command_binding::ir::Module;
 // p10-parent-use
-use tcl_compiler::var_escape::api::*;
 use tcl_lowering::lowering::lower_to_ir;
+use tcl_unit::var_escape::api::*;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::var_escape::types::ProcEscapeSummary; // p10-parent-use
+use tcl_unit::var_escape::types::ProcEscapeSummary; // p10-parent-use
 // p10-parent-use
 // p10-parent-use
 use tcl_core_types::BodyFrameId; // p10-parent-use

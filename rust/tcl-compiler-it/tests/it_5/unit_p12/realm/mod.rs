@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/realm` (item 264a).
+//! Moved from `tcl-unit/src/realm` (item 264a).
 
 mod original_resolved_realm_input_tests;
 mod tests;

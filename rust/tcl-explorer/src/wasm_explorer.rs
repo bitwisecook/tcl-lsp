@@ -35,7 +35,7 @@
 //! `tcl_eval`, so the per-instruction graph is sparse, but the structure
 //! (control flow, branch pairing, ranges) is already present and correct.
 //!
-//! Lives in `tcl-explorer` rather than `tcl-compiler` so it consumes the WASM IR
+//! Lives in `tcl-explorer` rather than `tcl-unit` so it consumes the WASM IR
 //! without coupling the codegen crate to the explorer's JSON shape.
 
 use serde_json::{Map, Value, json};

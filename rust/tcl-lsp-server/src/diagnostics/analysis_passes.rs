@@ -23,7 +23,7 @@ use std::ops::ControlFlow;
 use std::path::Path;
 use std::sync::Arc;
 
-use tcl_compiler::analyser::{AnalysisResult, NonAsciiMode};
+use tcl_diagnostics::analyser::{AnalysisResult, NonAsciiMode};
 use tcl_lsp_diagnostics::pack_notices::overlay_miss_message;
 use tcl_lsp_session::client_sink::ClientSink;
 use tcl_lsp_session::diagnostic_queries::{
@@ -95,7 +95,7 @@ pub(in super::super) async fn compute_base_analysis_with_read_cancellations(
     // universe than the folder/global-scoped `extra_commands` salsa input
     // carries: the workspace's own procs/classes and the commands *this*
     // document's `package require`s resolve to (the recovery known-command
-    // hierarchy — see `tcl_compiler::analyser::utils::recovery_known_commands`,
+    // hierarchy — see `tcl_diagnostics::analyser::utils::recovery_known_commands`,
     // which this widens one layer up). Resolving that is real work (a
     // workspace-index read, package-database lookup + file reads) and is
     // inherently per-document — a document's own `package require`s decide
@@ -152,7 +152,7 @@ pub(super) async fn compute_project_diags_with_read_cancellations(
     ctx: &SalsaAnalysisCtx<'_>,
     project: Option<tcl_lsp_db::Project>,
     cancellations: Option<&DiagnosticReadCancellations>,
-) -> ControlFlow<bool, Option<Vec<tcl_compiler::analyser::Diagnostic>>> {
+) -> ControlFlow<bool, Option<Vec<tcl_diagnostics::analyser::Diagnostic>>> {
     match read_project_diagnostics(ctx, project, cancellations).await {
         Ok(diagnostics) => ControlFlow::Continue(diagnostics),
         Err(DiagnosticReadFailure::Cancelled) => ControlFlow::Break(false),

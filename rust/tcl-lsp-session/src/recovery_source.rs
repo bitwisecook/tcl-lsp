@@ -25,7 +25,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ls_types::{MessageType, Uri};
-use tcl_compiler::analyser::{Analyser, AnalysisResult, NonAsciiMode};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult, NonAsciiMode};
 use tcl_ide_workspace::package_resolver::{
     PackagePrefer, PackageRequirementAdvice as Requirement, PackageRequirementAdviceKey as Key,
 };
@@ -511,7 +511,7 @@ fn package_recovery_names(
         );
         for declaration in declarations {
             if let Some(spelling) = declaration.source_spelling() {
-                tcl_compiler::analyser::utils::insert_qualified_and_tail(&mut names, &spelling);
+                tcl_diagnostics::analyser::utils::insert_qualified_and_tail(&mut names, &spelling);
             }
         }
     }
@@ -562,20 +562,20 @@ async fn shared_recovery_names(
     {
         let index = workspace_index.read().await;
         for proc in index.live_procs() {
-            tcl_compiler::analyser::utils::insert_qualified_and_tail(
+            tcl_diagnostics::analyser::utils::insert_qualified_and_tail(
                 &mut names,
                 &proc.qualified_name,
             );
         }
         for class in index.live_classes() {
-            tcl_compiler::analyser::utils::insert_qualified_and_tail(
+            tcl_diagnostics::analyser::utils::insert_qualified_and_tail(
                 &mut names,
                 &class.qualified_name,
             );
         }
     }
     for name in package_resolver.read().await.auto_command_names() {
-        tcl_compiler::analyser::utils::insert_qualified_and_tail(&mut names, name);
+        tcl_diagnostics::analyser::utils::insert_qualified_and_tail(&mut names, name);
     }
     let names = Arc::new(names);
     cache.lock().await.shared = Some((key.clone(), Arc::clone(&names)));

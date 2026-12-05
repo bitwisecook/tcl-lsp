@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_nav::implementation::*;
 use tcl_lexer::LineIndex;
 
 mod tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     fn analyse(source: &str) -> AnalysisResult {
         let mut a = Analyser::new();
@@ -264,7 +264,7 @@ namespace eval Inner {{
 
 mod original_implementation_tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     #[test]
     fn original_implementation_uses_opaque_method_identity_and_exact_descendant_relations() {
         super::super::install_surfaces();
@@ -376,7 +376,7 @@ mod original_implementation_tests {
 
 mod current_source_implementation_tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn logical_method_implementation_requires_current_source_and_complete_input() {
@@ -418,7 +418,7 @@ mod current_source_implementation_tests {
 
 mod logical_source_selection_tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     fn at(source: &str, offset: usize, analysis: &AnalysisResult) -> Vec<LspRange> {
         let position =
@@ -485,7 +485,7 @@ mod logical_source_selection_tests {
 
 mod conditional_source_implementation_tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn conditional_edges_keep_root_and_genuine_descendant_without_inventing_unknown_parent() {
@@ -518,7 +518,7 @@ mod conditional_source_implementation_tests {
 
 mod retained_implementation_applicability_tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn implementation_reply_keeps_debt_and_revalidates_every_positive_target() {

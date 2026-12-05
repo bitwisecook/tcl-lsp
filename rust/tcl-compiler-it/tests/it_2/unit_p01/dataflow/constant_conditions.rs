@@ -124,7 +124,7 @@ fn i231_names_the_command_of_the_case_list() {
 /// The I231 messages `source` draws under `dialect`, which the whole-file walk
 /// and the per-item walk must draw alike.
 fn i231_messages(source: &str, dialect: &str) -> Vec<String> {
-    let collect = |result: tcl_compiler::analyser::types::AnalysisResult| -> Vec<String> {
+    let collect = |result: tcl_diagnostics::analyser::types::AnalysisResult| -> Vec<String> {
         result
             .diagnostics
             .iter()
@@ -653,5 +653,34 @@ fn i231_reads_an_abbreviated_switch_option_2642() {
             i231_messages("switch -ex -- $v {x {puts x} y {puts y}}\n", dialect).is_empty(),
             "{dialect}"
         );
+    }
+}
+
+/// A procedure named `if` replaces the builtin, so its braced argument is
+/// data: tclsh 8.4–9.1 print `ordinary` and never read `$unknown`. The
+/// builtin `if` keeps I230 and W210 (#2660).
+#[test]
+fn rebound_if_is_an_ordinary_call_2660() {
+    crate::install_surfaces();
+    let codes = |src: &str| -> Vec<DiagCode> {
+        Analyser::new()
+            .analyse(src, "tcl8.6")
+            .diagnostics
+            .into_iter()
+            .map(|d| d.code)
+            .filter(|code| matches!(code, DiagCode::I230 | DiagCode::W210))
+            .collect()
+    };
+    for src in [
+        "rename if builtin_if\nproc if {args} {puts ordinary}\nif 1 {puts $unknown}\n",
+        "proc q {} {if 1 {puts $unknown}}\nrename if builtin_if\nproc if {args} {puts ordinary}\nq\n",
+    ] {
+        assert_eq!(codes(src), [], "{src}");
+    }
+    for src in [
+        "if 1 {puts $unknown}\n",
+        "proc q {} {if 1 {puts $unknown}}\nq\n",
+    ] {
+        assert_eq!(codes(src), [DiagCode::I230, DiagCode::W210], "{src}");
     }
 }

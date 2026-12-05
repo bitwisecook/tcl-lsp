@@ -62,11 +62,11 @@ use tcl_binding::command_binding::ModuleCommandMutations;
 use tcl_binding::command_binding::ir::Module;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_binding::registry_invocation::InvocationMetadataContext;
-use tcl_compiler::var_escape::types::ProcEscapeSummary;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_model::types::TypeShape;
 use tcl_source::words::NodeId;
 use tcl_source::words::SourceSite;
+use tcl_unit::var_escape::types::ProcEscapeSummary;
 use tcl_values::references::CellPlace;
 
 mod expressions;
@@ -293,7 +293,7 @@ impl<'a> Lowerer<'a> {
         // `unit_profile` is the same door `CompilationUnit::build_for_dialect`
         // uses (so `tk` keeps its typed profile).
         let profile = environment
-            .map(|id| tcl_model::environment_ingress::resolve_environment(id).unit_profile());
+            .map(|id| tcl_registry::model::ingress::resolve_environment(id).unit_profile());
         // `expr` resolves `abs(…)` through the command table, so a native
         // math function is only sound while nothing in the module can have
         // replaced one: no dynamic trace, no proc declaring one, and no

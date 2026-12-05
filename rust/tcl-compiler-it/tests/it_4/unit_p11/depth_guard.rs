@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/depth_guard.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/depth_guard.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_source::limits::MAX_SOURCE_NEST_DEPTH;
@@ -145,7 +145,7 @@ fn package_survey_entered_levels(levels: usize) -> usize {
             let registry = tcl_registry::CommandRegistry::build_default();
             let config =
                 tcl_lexer::LexerConfig::for_profile(Some(tcl_dialect::DialectProfile::plain_tcl()));
-            let root = tcl_compiler::analyser::registry_context::capture_package_index_survey(
+            let root = tcl_diagnostics::analyser::registry_context::capture_package_index_survey(
                 &source,
                 registry.facts(),
                 config,
@@ -203,7 +203,7 @@ fn package_survey_conditional_bodies_fit_the_shared_stack_budget() {
 
 /// Whether analysing `levels`-deep nesting reports having stopped.
 fn reports_over_depth(levels: usize) -> bool {
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .analyse(&nested_foreach(levels), "tcl9.0")
         .diagnostics
         .iter()
@@ -298,7 +298,7 @@ fn the_source_walk_cap_fits_its_stack_budget() {
                         ..tcl_binding::command_binding::SourceAnalysisOptions::default()
                     },
                 );
-            let diagnostics = tcl_compiler::analyser::Analyser::new()
+            let diagnostics = tcl_diagnostics::analyser::Analyser::new()
                 .analyse(&source, "tcl9.0")
                 .diagnostics
                 .len();

@@ -67,7 +67,7 @@ fn instance_method_callback_is_a_direct_call() {
     let selected = entry(registry, &[Provider::Graph]);
     let cu = CompilationUnit::build_with_source_entry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             dialect: Some(environment.analyser_profile()),
             defer_top_level: false,
@@ -86,7 +86,7 @@ fn instance_method_callback_is_a_direct_call() {
             .any(|call| call == "::onNode"),
         "the actual loaded graph's callback must reach onNode: {:?}; candidates={:?}; argv={:?}",
         summary.direct_calls,
-        tcl_compiler::object_types::object_handle_classes(&cu, registry.facts()),
+        tcl_unit::object_types::object_handle_classes(&cu, registry.facts()),
         cu.procedures
             .get(&fixture_id(&cu.ir_module.procedures, "::build"))
             .into_iter()
@@ -110,7 +110,7 @@ fn instance_method_callback_is_a_direct_call() {
     );
     let unprovided = CompilationUnit::build_with_source_entry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             dialect: Some(environment.analyser_profile()),
             defer_top_level: false,

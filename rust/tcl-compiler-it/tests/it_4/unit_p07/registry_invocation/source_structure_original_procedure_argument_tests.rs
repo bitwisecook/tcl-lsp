@@ -18,7 +18,7 @@
 // p07-parent-use
 // p07-parent-use
 use tcl_binding::registry_invocation::source_structure::*;
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 use tcl_syntax::formal_params::FormalByteArgumentBinding;
 
 #[test]

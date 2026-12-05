@@ -19,7 +19,7 @@
 //! The action that inserts a generated docstring stub for a procedure.
 
 use crate::{ActionKind, CodeAction};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_format::formatting::{DocstringStyle, DocstringTagStyle, generate_stub_for_proc};
 use tcl_ide_model::positions::{LspRange, TextEdit};
 use tcl_ide_names::procedure_symbol;

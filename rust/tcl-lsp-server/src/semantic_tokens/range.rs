@@ -28,7 +28,7 @@ use super::{
 use crate::semantic_tokens::IRULES_TOKENS;
 use ls_types::{MessageType, Range, Uri};
 use std::sync::Arc;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_ide_tokens as core_semantic_tokens;
 use tcl_ide_tokens::semantic_tokens::TokenAnalysis;
@@ -138,8 +138,8 @@ impl Backend {
         &self,
         uri: &Uri,
     ) -> (
-        Option<Arc<tcl_compiler::compilation_unit::CompilationUnit>>,
-        Option<Arc<tcl_compiler::analyser::AnalysisResult>>,
+        Option<Arc<tcl_unit::compilation_unit::CompilationUnit>>,
+        Option<Arc<tcl_diagnostics::analyser::AnalysisResult>>,
         Option<RangeConvergencePending>,
         bool,
     ) {
@@ -171,11 +171,11 @@ impl Backend {
                 // and then lost when the timeout drops the race future, and its spent
                 // handle re-awaited in the continuation (a re-poll of a completed
                 // `JoinHandle`) — losing the enrichment and the convergence refresh.
-                let mut cu_slot: Option<
-                    Option<Arc<tcl_compiler::compilation_unit::CompilationUnit>>,
-                > = None;
-                let mut analysis_slot: Option<Option<Arc<tcl_compiler::analyser::AnalysisResult>>> =
+                let mut cu_slot: Option<Option<Arc<tcl_unit::compilation_unit::CompilationUnit>>> =
                     None;
+                let mut analysis_slot: Option<
+                    Option<Arc<tcl_diagnostics::analyser::AnalysisResult>>,
+                > = None;
                 let both_ready = if take_force_semantic_tokens_coarse() {
                     false
                 } else if semantic_tokens_test_seam_enabled() {
@@ -472,7 +472,7 @@ pub(in super::super) fn range_token_data(
     core_range: CoreLspRange,
     dialect: &str,
     registry: &CommandRegistry,
-    cu: Option<&tcl_compiler::compilation_unit::CompilationUnit>,
+    cu: Option<&tcl_unit::compilation_unit::CompilationUnit>,
 ) -> Vec<u32> {
     if !had_analysis_handles {
         return analysis.map_or_else(Vec::new, |analysis| {
@@ -496,7 +496,7 @@ pub(in super::super) fn range_token_data(
         context,
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    let shell = tcl_compiler::analyser::Analyser::new()
+    let shell = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .source_shell()
         .analyse(text, profile.name);

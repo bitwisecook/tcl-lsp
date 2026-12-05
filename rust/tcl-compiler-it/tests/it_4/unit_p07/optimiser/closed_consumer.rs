@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser/closed_consumer.rs` (item 264a): these tests read the
+//! Moved from `tcl-optimiser/src/closed_consumer.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_registry::CommandRegistry; // p07-parent-use
@@ -32,7 +32,7 @@ use tcl_runtime_api::closed_native_consumer::ClosedSourceRefusal; // p07-parent-
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::optimiser::closed_consumer::*;
+use tcl_optimiser::closed_consumer::*;
 
 const SOURCE: &str = "set x 1\nputs [expr {$x + 1}]\nputs $x\n";
 
@@ -53,12 +53,9 @@ fn closed_plan_remains_correspondence_without_a_consumer() {
     // A plan exposes no scope constructor or ordinary Optimisation; the
     // ordinary optimiser reaches the same fold under its own source
     // literal licence (tclsh 8.4.20 to 9.1.0 print `2` and `1` for both).
-    let open = tcl_compiler::optimiser::manager::optimise_with_dialect(
-        SOURCE,
-        registry.facts(),
-        Some(profile()),
-    );
-    let rewritten = tcl_compiler::optimiser::manager::apply_optimisations(SOURCE, &open);
+    let open =
+        tcl_optimiser::manager::optimise_with_dialect(SOURCE, registry.facts(), Some(profile()));
+    let rewritten = tcl_optimiser::manager::apply_optimisations(SOURCE, &open);
     assert!(rewritten.contains("puts 2") && !rewritten.contains("[expr"));
 }
 

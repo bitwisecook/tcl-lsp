@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_edit::CodeAction;
 use tcl_ide_edit::code_actions::{
     ContextDiagnostic, package_require_actions, package_require_source,

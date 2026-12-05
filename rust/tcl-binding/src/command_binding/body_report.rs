@@ -170,6 +170,13 @@ pub trait BodyReport: std::fmt::Debug + Send + Sync {
         config: LexerConfig,
         span: Span,
     ) -> Option<&VendorSourceNameOccurrence>;
+    /// The hosted procedure declarations the report holds, in source order.
+    fn original_vendor_procedure_declarations(
+        &self,
+    ) -> std::slice::Iter<
+        '_,
+        crate::signature_scan::vendor_name::VendorSourceDeclarationMetadata<ProcDef>,
+    >;
     /// The hosted variable advice the report holds.
     fn original_vendor_variable_advice(&self) -> std::slice::Iter<'_, VendorSourceVariableAdvice>;
     /// The hosted variable body at `offset` in exactly `image`.

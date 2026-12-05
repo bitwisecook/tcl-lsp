@@ -21,7 +21,7 @@
 //! descriptor supplies the method, under the document's availability floor.
 
 use super::Hover;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_structure;
 use tcl_ide_names::registered_instance::{selected_method, words_at};
 

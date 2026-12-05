@@ -16,9 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::sync::Arc;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_model::input::ResolvedAnalysisInput;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::UnitBuildOptions;
 
 mod footprint;
 mod invocation_metadata;
@@ -63,14 +63,14 @@ fn logical_original_tokens(
     source: &str,
     context: &Arc<tcl_registry::model::ContextRegistry>,
 ) -> (
-    tcl_compiler::analyser::AnalysisResult,
+    tcl_diagnostics::analyser::AnalysisResult,
     tcl_binding::command_binding::ir::CommandTokens,
 ) {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let input = ResolvedAnalysisInput::new(profile, profile, Arc::clone(context), config);
     assert!(input.has_logical_source_name_context());
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, "tcl");
     let segments = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);

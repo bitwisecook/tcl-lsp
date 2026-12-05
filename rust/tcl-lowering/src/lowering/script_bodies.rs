@@ -21,9 +21,8 @@
 use super::{Lowerer, MAX_LOWER_NEST_DEPTH, WordSpace};
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir::{Script, Statement};
-use tcl_binding::command_binding::{
-    RetainedSourceBodyInventory, SourceAnalysisOptions, SourceCommandBindings,
-};
+use tcl_binding::command_binding::{SourceAnalysisOptions, SourceCommandBindings};
+use tcl_binding::native::RetainedSourceBodyInventory;
 use tcl_lexer::{SourceSegmentationPurpose, TokenType};
 use tcl_registry::events::IrulesExecutionContext;
 use tcl_source::segment::SegmentedCommand;
@@ -82,7 +81,7 @@ impl Lowerer<'_> {
     /// Lower a source-text literal into a [`Script`] without
     /// installing it as the module top-level. Used by passes that
     /// need to lower a sub-script (e.g. the
-    /// `tcl_compiler::inline_uplevel` rewriter materialising a
+    /// `tcl_unit::inline_uplevel` rewriter materialising a
     /// brace-literal callsite body).
     pub fn lower_into_script(&mut self, source: &str, namespace: &str) -> Script {
         self.lower_script(source, namespace, SourceSegmentationPurpose::NestedScript)

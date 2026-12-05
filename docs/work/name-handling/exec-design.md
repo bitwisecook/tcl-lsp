@@ -53,7 +53,7 @@ Production code that implements, models or special-cases these commands:
   - `open` (`rust/tcl-registry/src/commands/tcl/open_.rs:139`): the literal `|` test that skips file-open transitions.
   - `auto_execok` (`auto_execok.rs`), `chan pipe` (`chan_.rs:662`), `pid`, `irules_policy.rs:98, 349, 385` (the iRules ban), `taint.rs:1426`.
 - **Analysis.**
-  - W103: `RegistrySourceDiagnosticKind::ChannelPath` and `pipeline_prefix` (`rust/tcl-compiler/src/analyser/diagnostics/security/source_paths.rs:80-125`): literal `|` → hint, `|` followed by any substitution → warning, other substitution → warning.
+  - W103: `RegistrySourceDiagnosticKind::ChannelPath` and `pipeline_prefix` (`rust/tcl-diagnostics/src/analyser/diagnostics/security/source_paths.rs:80-125`): literal `|` → hint, `|` followed by any substitution → warning, other substitution → warning.
   - Taint sinks are registry-driven (`rust/tcl-compiler/src/taint.rs:85-100`, `taint/sink_warnings/classification.rs`), but none fired in the measured plain-Tcl cases.
   - W304 (`--` terminator) is generic option handling.
 - **Tools.** `tcl-spec-hooks` keeps its own deny tables naming `exec` (`rust/tcl-spec-hooks/src/pack_eval.rs:122`, `sandbox.rs`).

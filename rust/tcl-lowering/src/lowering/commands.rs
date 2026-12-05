@@ -459,9 +459,7 @@ impl Lowerer<'_> {
             name,
             requirement.binding_identity(),
         )
-        .with_namespace_context(
-            tcl_binding::registry_invocation::compiled_namespace_context(&tokens),
-        )
+        .with_namespace_context(tcl_binding::native::compiled_namespace_context(&tokens))
         .with_guard(tcl_binding::registry_invocation::command_binding_guard(
             &tokens,
         ));

@@ -30,13 +30,14 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+tcl-expr = { path = "../tcl-expr" }
 tcl-codegen = { path = "../tcl-codegen" }
 tcl-lowering = { path = "../tcl-lowering" }
 tcl-binding = { path = "../tcl-binding" }
 tcl-model = { path = "../tcl-model" }
 tcl-source = { path = "../tcl-source" }
 tcl-names = { path = "../tcl-names" }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-unit = { path = "../tcl-unit" }
 tcl-native-plan = { path = "../tcl-native-plan" }
 tcl-ir = { path = "../tcl-ir" }
 tcl-dialect = { path = "../tcl-dialect" }
@@ -50,6 +51,8 @@ tcl-runtime-api = { path = "../tcl-runtime-api" }
 rustc-hash = { workspace = true }
 
 [dev-dependencies]
+# The shared compiler test helpers compare analysis results.
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-vm = { path = "../tcl-vm" }
 
 [lints]

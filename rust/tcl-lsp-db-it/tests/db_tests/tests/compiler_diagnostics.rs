@@ -35,7 +35,7 @@ fn public_uncached_unit(
         context,
         tcl_lexer::LexerConfig::for_file_grammar(environment.grammar()),
     );
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, dialect);
     compilation_unit_uncached_from_analysis(source, registry.facts(), &analysis, None)
@@ -534,7 +534,7 @@ fn compiler_taint_replay_status_is_retained_by_memo_and_direct_paths() {
     let unavailable = compiler_check_diagnostics_uncached_from_analysis(
         source,
         registry.facts(),
-        &tcl_compiler::analyser::AnalysisResult::default(),
+        &tcl_diagnostics::analyser::AnalysisResult::default(),
         None,
         None,
     );
@@ -542,6 +542,6 @@ fn compiler_taint_replay_status_is_retained_by_memo_and_direct_paths() {
     assert!(!unavailable.taint_replays.is_complete());
     assert!(matches!(
         unavailable.taint_replays,
-        tcl_compiler::taint::TaintReplayAnalysis::Unavailable { .. }
+        tcl_unit::taint::TaintReplayAnalysis::Unavailable { .. }
     ));
 }

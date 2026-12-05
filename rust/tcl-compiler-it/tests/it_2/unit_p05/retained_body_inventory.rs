@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/retained_body_inventory.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/retained_body_inventory.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::SourceCommandBindings;
@@ -25,7 +25,7 @@ use tcl_binding::command_binding::SourceCommandBindings;
 use std::sync::Arc;
 // p05-parent-use
 // p05-parent-use
-use tcl_binding::command_binding::*;
+use tcl_binding::native::RetainedSourceBodyInventory;
 use tcl_names::namespace::SourceNamespaceKey;
 use tcl_names::origin::ExecutedScriptSource;
 use tcl_names::origin::SourceOriginId;

@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/item_tree.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/item_tree.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::BTreeSet;
 use std::collections::HashSet;
 use tcl_binding::signature_scan::formal_count::SourceFormalCount;
-use tcl_compiler::analyser::item_tree::*;
+use tcl_diagnostics::analyser::item_tree::*;
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 fn build(src: &str) -> (ItemTree, FileDecls) {
     let mut a = Analyser::new();

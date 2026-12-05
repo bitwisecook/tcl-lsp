@@ -128,7 +128,7 @@ pub fn detect_foreach(cfg: &CfgFunction) -> Option<HashMap<String, ForeachInfo>>
             return None;
         };
         if cfg.statement_sources.get(&(*header, 0)) != Some(&owner.executed_source)
-            || !tcl_lowering::cfg_builder::matches_foreach_header(
+            || !tcl_lowering::native::matches_foreach_header(
                 &owner.statement,
                 statement,
                 terminator,

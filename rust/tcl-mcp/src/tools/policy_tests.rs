@@ -278,7 +278,7 @@ fn a_check_emitted_rewrite_is_suppressed_not_missing() {
         analyse_under(source, "tcl9.0", &inputs(&args, "diagnostics", "")).diagnostics_report();
     assert!(
         report.suppressed().any(|(finding, reason)| {
-            finding.code == tcl_compiler::compiler_checks::DiagCode::O100
+            finding.code == tcl_diagnostics::compiler_checks::DiagCode::O100
                 && reason == tcl_ide_diagnostics::diagnostic_policy::Reason::OptimiserOff
         }),
         "O100 stands in the report as an `OptimiserOff` suppression: {report:?}"
@@ -341,7 +341,7 @@ fn the_diagnostics_tools_list_what_the_policy_hides() {
 /// dropping the entry it empties.
 #[test]
 fn the_diagnostics_tools_collapse_the_optimiser_into_one_entry() {
-    use tcl_compiler::compiler_checks::DiagCode;
+    use tcl_diagnostics::compiler_checks::DiagCode;
     use tcl_ide_diagnostics::diagnostic_policy::PRODUCED_WITHOUT_THE_OPTIMISER;
     crate::install_surfaces();
 
@@ -799,8 +799,8 @@ fn code_actions_offer_a_shown_rewrite_as_a_quickfix() {
 fn observed_from_analyze(
     result: &Value,
 ) -> Vec<tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::Observed> {
-    use tcl_compiler::analyser::Severity;
-    use tcl_compiler::compiler_checks::DiagCode;
+    use tcl_diagnostics::analyser::Severity;
+    use tcl_diagnostics::compiler_checks::DiagCode;
     use tcl_ide_diagnostics_fixtures::diagnostic_policy::truth_table::{Observed, ObservedState};
 
     fn severity_of(label: &str) -> Option<Severity> {

@@ -121,7 +121,7 @@ fn foreach_detection_refuses_missing_or_changed_operation_correspondence() {
     else {
         unreachable!("selected iterator condition");
     };
-    *condition = tcl_compiler::expr_ast::ExprNode::Raw {
+    *condition = tcl_expr::ast::ExprNode::Raw {
         text: "$condition".to_owned(),
     };
     assert!(detect_foreach(&changed).is_none());

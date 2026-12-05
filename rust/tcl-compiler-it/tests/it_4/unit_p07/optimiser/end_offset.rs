@@ -16,23 +16,23 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser/end_offset.rs` (item 264a): these tests read the
+//! Moved from `tcl-optimiser/src/end_offset.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_core_types::DiagCode; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::optimiser::Optimisation; // p07-parent-use
-use tcl_compiler::optimiser::PassContext; // p07-parent-use
-use tcl_compiler::optimiser::end_offset::*;
+use tcl_optimiser::Optimisation; // p07-parent-use
+use tcl_optimiser::PassContext; // p07-parent-use
+use tcl_optimiser::end_offset::*;
 use tcl_registry::CommandRegistry;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default().project_for_profile(
@@ -168,7 +168,7 @@ fn end_offset_applicability_requires_actual_module_availability() {
     };
     let mut unit = CompilationUnit::build_with_context_registry(
         "set L {a b c}; lindex $L [expr {[llength $L] - 2}]",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_dialect("tcl8.6"),

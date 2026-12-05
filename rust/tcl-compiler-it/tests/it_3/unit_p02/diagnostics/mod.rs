@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 mod complete_cu_input_tests {
     use super::support::{code_spans, reports};
-    use tcl_compiler::analyser::Analyser;
     use tcl_core_types::DiagCode;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_model::input::ResolvedAnalysisInput;
 
     const SOURCE: &str = "proc f {} {set path literal.tcl; source $path}";

@@ -15,20 +15,20 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode; // p07-parent-use
-use tcl_registry::CommandRegistry; // p07-parent-use // p07-parent-use
+use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::optimiser::Optimisation; // p07-parent-use
+use tcl_optimiser::Optimisation; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::optimiser::manager::*;
+use tcl_optimiser::manager::*;
 
 /// #2524: a stub that states `-frame own` keeps the caller's constants,
 /// so the optimiser folds a branch across the call; an unstated stub
@@ -74,7 +74,7 @@ fn supplied_multipass_refreshes_conditional_candidates_for_each_source_image() {
     // naming.compiler.original-analysis-metadata-context
     // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
     let context =
-        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = std::sync::Arc::clone(context.commands());
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let input = tcl_model::input::ResolvedAnalysisInput::new(
@@ -145,7 +145,7 @@ fn registry() -> CommandRegistry {
 fn empty_source_yields_empty_result() {
     crate::install_surfaces();
     let opts = optimise("", registry().facts());
-    assert_eq!(opts, [] as [tcl_compiler::optimiser::Optimisation; 0]);
+    assert_eq!(opts, [] as [tcl_optimiser::Optimisation; 0]);
 }
 
 #[test]
@@ -170,7 +170,7 @@ fn cross_event_vars_reach_code_sinking_before_elimination() {
 /// (`propagation`, `expr_simplify`, `pattern_recognition`,
 /// `structure_elimination`, `code_sinking`) walks `Script`/`Statement`
 /// bodies recursively and is now depth-capped
-/// (`tcl_compiler::optimiser::manager::MAX_OPTIMISER_WALK_DEPTH`). In this end-to-end pipeline
+/// (`tcl_optimiser::manager::MAX_OPTIMISER_WALK_DEPTH`). In this end-to-end pipeline
 /// `lowering`'s own cap (`MAX_LOWER_NEST_DEPTH`, matching value) is the
 /// first line of defence — it truncates source nesting before the
 /// optimiser passes ever see it — so this asserts the *whole pipeline*
@@ -179,7 +179,7 @@ fn cross_event_vars_reach_code_sinking_before_elimination() {
 /// recursive call site threads `depth + 1`, matching the pattern
 /// already proven in `lowering`/`param_traits`).
 ///
-/// `tcl-compiler` is a library — it does not own the stack its callers
+/// `tcl-unit` is a library — it does not own the stack its callers
 /// run it on. Every real consumer (`tcl-lsp-server`/`tcl-mcp`/the `tcl`
 /// CLI/`f5-cli`/`tcl-debugger`) already wraps calls into it with a
 /// dedicated 64 MiB thread; `cargo test`'s
@@ -387,7 +387,7 @@ fn native_existence_optimisations(source: &str) -> Vec<Optimisation> {
     };
     let unit = CompilationUnit::build_with_source_entry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
@@ -437,7 +437,7 @@ fn info_exists_rewrite_requires_actual_selected_entry() {
     };
     let unit = CompilationUnit::build_with_source_entry(
         &format!("{declaration}; f VALUE"),
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),

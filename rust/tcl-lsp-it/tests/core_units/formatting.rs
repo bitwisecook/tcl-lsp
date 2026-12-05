@@ -986,6 +986,58 @@ fn multiline_braced_data_keeps_its_original_continuation() {
     }
 }
 
+/// A backslash-newline inside braces is word data, so its indentation stays
+/// while the enclosing body is re-indented: tclsh 8.4–9.1 print
+/// `{alpha  beta}` before and after (#2626).
+#[test]
+fn braced_continuation_keeps_its_indentation_while_the_body_is_reindented_2626() {
+    super::install_surfaces();
+    for name in ["tcl8.4", "tcl8.6", "tcl9.0", "jim"] {
+        let profile = profile_of(name);
+        let context = tcl_registry::model::ingress::context_for_profile(profile);
+        let format = |source: &str| {
+            format_tcl(
+                source,
+                &FormatterConfig::for_profile(profile),
+                context.commands().facts(),
+                analyse_for_formatting,
+            )
+        };
+        let flat = "set value {alpha \\\n    beta}\nputs [list $value]\n";
+        assert_eq!(format(flat), flat, "{name}");
+        assert_eq!(
+            format("proc p {} {\nset value {alpha \\\nbeta}\n        puts [list $value]\n}\n"),
+            "proc p {} {\n    set value {alpha \\\nbeta}\n    puts [list $value]\n}\n",
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn a_nameless_dollar_keeps_its_spelling() {
+    super::install_surfaces();
+    // A `$` that opens no name is text: re-spelling it `{$}` makes
+    // `puts {$}-` an "extra characters after close-brace" error and turns
+    // `a$-` into `a{$}-`. tclsh 8.4–9.1 print the same before and after.
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0", "jim"] {
+        let profile = profile_of(dialect);
+        for source in [
+            "puts $-\n",
+            "puts $$x\n",
+            "puts a$-\n",
+            "puts $é\n",
+            "puts {$}\n",
+        ] {
+            assert_eq!(fmt_dialect(source, profile), source, "{dialect}");
+        }
+        let out = fmt_dialect(
+            "proc p {} {\n    set 変数 local\n    puts $変数\n}\n",
+            profile,
+        );
+        assert!(out.contains("    puts $変数\n"), "{dialect}: {out}");
+    }
+}
+
 #[test]
 fn force_expr_wrap() {
     super::install_surfaces();
@@ -1241,7 +1293,7 @@ mod provider_tests {
     fn analysed_formatting_keeps_current_source_and_typed_unavailability() {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
-        use tcl_compiler::analyser::Analyser;
+        use tcl_diagnostics::analyser::Analyser;
         use tcl_model::input::ResolvedAnalysisInput;
         super::super::install_surfaces();
         let source = "if 1 {\nset value 1\n}\n";
@@ -1301,7 +1353,7 @@ mod provider_tests {
     fn analysed_formatting_keeps_original_terminators_and_lone_cr_analysis_currency() {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
-        use tcl_compiler::analyser::Analyser;
+        use tcl_diagnostics::analyser::Analyser;
         super::super::install_surfaces();
         for ending in ["\n", "\r\n", "\r"] {
             let source = format!("if 1 {{{ending}set value 1{ending}}}{ending}");
@@ -1320,7 +1372,7 @@ mod provider_tests {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
         // Source layout/edit coordinates only; captured prefixes gain no written word.
-        use tcl_compiler::analyser::Analyser;
+        use tcl_diagnostics::analyser::Analyser;
         super::super::install_surfaces();
         let source =
             "interp alias {} choose {} if 1\r\nchoose {if 1 {puts α}}\r\nset data {a\r\nb}\r\n";
@@ -1369,7 +1421,7 @@ mod provider_tests {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
         // The coverage field neither closes unknown dispatch nor cancels authentic syntax advice.
-        use tcl_compiler::analyser::Analyser;
+        use tcl_diagnostics::analyser::Analyser;
         super::super::install_surfaces();
         let config = FormatterConfig::default();
         for source in [
@@ -1394,7 +1446,7 @@ mod provider_tests {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
         // Member script applicability comes from the genuine retained parent vocabulary.
-        use tcl_compiler::analyser::Analyser;
+        use tcl_diagnostics::analyser::Analyser;
         super::super::install_surfaces();
         for ending in ["\n", "\r\n", "\r"] {
             let source = format!("oo::class create C {{method m {{}} {{puts α}}}}{ending}");
@@ -1416,7 +1468,7 @@ mod provider_tests {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
         // Genuine parent syntax; a global alias grants no member role or trait.
-        use tcl_compiler::analyser::Analyser;
+        use tcl_diagnostics::analyser::Analyser;
         super::super::install_surfaces();
         let source =
             "interp alias {} method {} if 1\r\noo::class create C {method m {} {puts α}}\r\n";
@@ -1789,7 +1841,7 @@ fn variable_style_proposals_keep_original_array_indices_and_selected_name_gramma
 fn analysed_member_layout_distinguishes_selected_global_and_unavailable_words() {
     super::install_surfaces();
     let source = "oo::class create C {\nmethod good {} {puts ordinary}\nif $condition {puts global}\nmethod missing {}\n}\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
     let edits = tcl_ide_format::formatting::formatting_with_analysis(
         source,
         &FormatterConfig::default(),

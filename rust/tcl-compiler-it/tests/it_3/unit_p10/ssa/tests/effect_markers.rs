@@ -28,7 +28,7 @@ fn ssa_of_function(source: &str, name: &str) -> SsaFunction {
     let reg = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
     );
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(source, reg.facts(), false);
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(source, reg.facts(), false);
     cu.function(name).expect("function analysed").ssa.clone()
 }
 

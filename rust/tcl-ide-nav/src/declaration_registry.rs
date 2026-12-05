@@ -20,7 +20,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, VecDeque};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 use tcl_ide_model::wire_session::EditorWireSession;
 use tcl_ide_names::declarations::OriginalDeclarationDocument;

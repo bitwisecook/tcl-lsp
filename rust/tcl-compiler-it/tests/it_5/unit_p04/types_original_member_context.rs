@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/types/original_member_context.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/types/original_member_context.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 mod tests {
-    use tcl_compiler::analyser::types::AnalysisResult;
+    use tcl_diagnostics::analyser::types::AnalysisResult;
     use tcl_model::input::ResolvedAnalysisInput;
 
     use tcl_binding::declarations::OriginalLexicalMemberContext;
@@ -28,7 +28,7 @@ mod tests {
 
     use tcl_lexer::SourceImage;
 
-    use tcl_compiler::analyser::{Analyser, Scope};
+    use tcl_diagnostics::analyser::{Analyser, Scope};
 
     fn contexts(scope: &Scope) -> Vec<&OriginalLexicalMemberContext> {
         let mut found = scope

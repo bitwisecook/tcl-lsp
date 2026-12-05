@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/signature_scan/original_name.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/signature_scan/original_name.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 #[test]
@@ -25,7 +25,7 @@ fn analyser_and_background_packages_retain_original_opaque_operands() {
     let source = r"package provide p\uD800 1
 package ifneeded p\uD801 1 {return}
 package require p\uD800";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let registry = tcl_registry::CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let scan = tcl_binding::signature_scan::extract_signatures(source, registry.facts());

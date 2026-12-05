@@ -68,7 +68,7 @@
 //! Every claim above is an oracle for the command-table mutation shapes this
 //! file pins.
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_nav::definition::definition;

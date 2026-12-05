@@ -28,14 +28,14 @@ use tcl_binding::command_binding::ir::{CommandTokens, Procedure, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_binding::registry_invocation::InvocationMetadataContext;
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::var_escape::ProcEscapeSummary;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_model::types::{TypeKind, TypeLattice, type_join};
 use tcl_names::command::BindingKind;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::{DispatchDependencies, DispatchDependencyDomain, SemanticOperationId};
+use tcl_unit::api::{CompilationUnit, FunctionUnit};
+use tcl_unit::var_escape::ProcEscapeSummary;
 
 /// Selected direct-procedure proof.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -269,10 +269,16 @@ pub(super) fn collect_direct_calls(
             let resolved = terminal
                 .and_then(|target| unit.ir_module.source_procedure_for_target(target))
                 .or_else(|| {
-                    let ids = tcl_binding::registry_invocation::original_source_procedure_ids_for_word_for_module(
-                        site.tokens.as_deref()?, &site.command, &unit.ir_module, registry,
-                    )?;
-                    let [id] = ids.as_slice() else { return None; };
+                    let ids =
+                        tcl_binding::native::original_source_procedure_ids_for_word_for_module(
+                            site.tokens.as_deref()?,
+                            &site.command,
+                            &unit.ir_module,
+                            registry,
+                        )?;
+                    let [id] = ids.as_slice() else {
+                        return None;
+                    };
                     Some((*id, unit.ir_module.procedures.get(id)?))
                 });
             let Some((callee_id, proc_def)) = resolved else {
@@ -475,11 +481,10 @@ fn selected_direct_formals(
     let Some(grammar) = input.unit.ir_module.parameter_grammar() else {
         return Err(DirectProcDecline::ContextUnavailable);
     };
-    let original_formals =
-        tcl_binding::command_binding::argument_slots::original_procedure_argument_slots(
-            &input.unit.ir_module,
-            input.proc_def,
-        );
+    let original_formals = tcl_binding::native::original_procedure_argument_slots(
+        &input.unit.ir_module,
+        input.proc_def,
+    );
     let formals = if let Some(original) = &original_formals {
         if original.names().len() != input.site.args.len() {
             return Err(DirectProcDecline::ArityMismatch {
@@ -630,7 +635,6 @@ pub(super) fn direct_formal_bindings(
 /// Original outer return and sole nested expression from one supplied body.
 /// This selects metadata only; binding, frame, compiler and result-equivalence
 /// premises belong to the caller's independent admission checks.
-#[doc(hidden)]
 #[must_use]
 pub fn original_direct_expression_body_operations(
     registry: tcl_registry::facts::FactView<'_>,
@@ -678,7 +682,7 @@ fn original_direct_expression_body_invocations(
         })
     };
     let outer = invocation(original, LoweringHookId::Return)?;
-    let children = tcl_binding::word_subst::checked_lifted_calls(original, config)?;
+    let children = tcl_binding::native::checked_lifted_calls(original, config)?;
     let [child] = children.as_slice() else {
         return None;
     };
@@ -841,9 +845,7 @@ pub(super) fn actual_fact(
     // A literal has source-owned contents without a caller SSA identity.
     // This readonly type does not authorise materialising a Native object.
     let literal = site.tokens.as_deref().and_then(|tokens| {
-        tcl_analysis::type_infer::original_literal_argument_contents(
-            registry, module, tokens, argument,
-        )
+        tcl_analysis::native::original_literal_argument_contents(registry, module, tokens, argument)
     });
     (
         literal.map_or_else(TypeLattice::unknown, |literal| literal.contents_type()),
@@ -917,7 +919,6 @@ pub(crate) fn direct_call_argument_read(
 
 /// Exact captured contents of a selected, unexpanded direct-call operand.
 /// The native tier must independently preserve the original operand evaluation.
-#[doc(hidden)]
 pub fn direct_call_argument_value(
     unit: &CompilationUnit,
     id: &DirectCallSiteId,

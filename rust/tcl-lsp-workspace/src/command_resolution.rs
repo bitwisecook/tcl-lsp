@@ -20,7 +20,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_lsp_session::source_inputs::workspace_reporting_context;
 use tcl_registry::CommandRegistry;

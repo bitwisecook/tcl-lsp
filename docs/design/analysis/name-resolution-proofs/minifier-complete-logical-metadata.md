@@ -34,7 +34,7 @@ This Rust Logical metadata/geometry contract has no native interpreter observati
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/analyser/state.rs](../../../../rust/tcl-compiler/src/analyser/state.rs), `document_command_realm`: Select the Logical whole-input ingress only when no explicit execution entry or Native/hosted name issuer is selected.
+- [rust/tcl-diagnostics/src/analyser/state.rs](../../../../rust/tcl-diagnostics/src/analyser/state.rs), `document_command_realm`: Select the Logical whole-input ingress only when no explicit execution entry or Native/hosted name issuer is selected.
 - [rust/tcl-binding/src/realm.rs](../../../../rust/tcl-binding/src/realm.rs), `document_lexical_realm_with_resolved_input`: Retain the supplied Logical profile/configuration without choosing the heterogeneous catalogue default Native engine.
 - [rust/tcl-binding/src/realm.rs](../../../../rust/tcl-binding/src/realm.rs), `lexical_source_header_unpositioned`: Require the sealed full editing input, current image/configuration and actual ContextRegistry source-schema selection.
 - [rust/tcl-binding/src/command_binding/declaration_layout.rs](../../../../rust/tcl-binding/src/command_binding/declaration_layout.rs), `lexical_source_header_unpositioned`: Meet original pre-operand rows using the shared whole-word ASCII metadata and authored NamedSlots projection, retaining shadows, uncertainty and absence.
@@ -61,9 +61,9 @@ This Rust Logical metadata/geometry contract has no native interpreter observati
 - [rust/tcl-binding/src/command_binding/source_transition_advice.rs](../../../../rust/tcl-binding/src/command_binding/source_transition_advice.rs), `OriginalSourceCommandTransitionAdvice::logical_source_body`: Retain the actual parent source body/schema on deferred Logical child headers with separate source-only applicability.
 - [rust/tcl-binding/src/registry_invocation/source_scoped_body.rs](../../../../rust/tcl-binding/src/registry_invocation/source_scoped_body.rs), `OriginalSourceScriptBody`: Compare complete original source/schema/applicability and all retained container/content/extents structurally.
 - [rust/tcl-ide-format/src/minify/lexical_metadata.rs](../../../../rust/tcl-ide-format/src/minify/lexical_metadata.rs), `with_editable_command_schema`: Keep readonly roles available while declining semantic keyword/barrier editing on retained prior mutation or callback uncertainty.
-- [rust/tcl-compiler/src/analyser/handlers.rs](../../../../rust/tcl-compiler/src/analyser/handlers.rs), `Analyser::selected_logical_declaration_advice`: Select actual positive retained Logical input independently of authored naming simulation and refuse separate Native-entry/NativeRecipe barriers at every analysis ingress.
-- [rust/tcl-compiler/src/analyser/types.rs](../../../../rust/tcl-compiler/src/analyser/types.rs), `AnalysisResult::allows_lexical_declaration_advice`: Require actual retained positive Logical input at the shared public eligibility boundary.
-- [rust/tcl-compiler/src/analyser/types.rs](../../../../rust/tcl-compiler/src/analyser/types.rs), `AnalysisResult::allows_retained_logical_declaration_advice`: Delegate reporting compatibility admission to the same current positive Logical boundary.
+- [rust/tcl-diagnostics/src/analyser/handlers.rs](../../../../rust/tcl-diagnostics/src/analyser/handlers.rs), `Analyser::selected_logical_declaration_advice`: Select actual positive retained Logical input independently of authored naming simulation and refuse separate Native-entry/NativeRecipe barriers at every analysis ingress.
+- [rust/tcl-diagnostics/src/analyser/types.rs](../../../../rust/tcl-diagnostics/src/analyser/types.rs), `AnalysisResult::allows_lexical_declaration_advice`: Require actual retained positive Logical input at the shared public eligibility boundary.
+- [rust/tcl-diagnostics/src/analyser/types.rs](../../../../rust/tcl-diagnostics/src/analyser/types.rs), `AnalysisResult::allows_retained_logical_declaration_advice`: Delegate reporting compatibility admission to the same current positive Logical boundary.
 - [rust/tcl-binding/src/signature_scan/original_name.rs](../../../../rust/tcl-binding/src/signature_scan/original_name.rs), `LogicalSourceNamePurpose`: Share the existing exact positive Logical full-input naming predicate across analyser and signature scanner; a separate Native entry/recipe or hosted input cannot donate that purpose.
 - Coverage gap. The exact selected-control abbreviation and rewrite-count assertions have no public replacement. [rust/tcl-ide-format/src/minify/lexical_keywords.rs](../../../../rust/tcl-ide-format/src/minify/lexical_keywords.rs#L26)
 - Coverage gap. The private walk of selected script regions and ordinary data has no public equivalent. [rust/tcl-ide-format/src/minify/lexical_metadata.rs](../../../../rust/tcl-ide-format/src/minify/lexical_metadata.rs#L165)
@@ -96,5 +96,5 @@ This Rust Logical metadata/geometry contract has no native interpreter observati
 - [rust/tcl-binding/src/signature_scan/original_name.rs](../../../../rust/tcl-binding/src/signature_scan/original_name.rs)
 - [rust/tcl-binding/src/signature_scan/ctx.rs](../../../../rust/tcl-binding/src/signature_scan/ctx.rs)
 - [rust/tcl-compiler-it/tests/it_5/unit_p12/signature_scan/ctx_original_source_name_purpose_tests.rs](../../../../rust/tcl-compiler-it/tests/it_5/unit_p12/signature_scan/ctx_original_source_name_purpose_tests.rs)
-- [rust/tcl-compiler/src/analyser/handlers.rs](../../../../rust/tcl-compiler/src/analyser/handlers.rs)
-- [rust/tcl-compiler/src/analyser/commands.rs](../../../../rust/tcl-compiler/src/analyser/commands.rs)
+- [rust/tcl-diagnostics/src/analyser/handlers.rs](../../../../rust/tcl-diagnostics/src/analyser/handlers.rs)
+- [rust/tcl-diagnostics/src/analyser/commands.rs](../../../../rust/tcl-diagnostics/src/analyser/commands.rs)

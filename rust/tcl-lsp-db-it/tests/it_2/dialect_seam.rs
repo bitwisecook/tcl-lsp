@@ -23,8 +23,7 @@
 //! object roles and Expect pattern regions, whose source grammar differs.
 
 use salsa::Setter as _;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_ide_tokens::legend_token_types;
 use tcl_ide_tokens::semantic_tokens::TokenHighlighter;
 use tcl_lsp_db::{
@@ -33,6 +32,7 @@ use tcl_lsp_db::{
     semantic_tokens_project_for_inputs, set_overlay_epoch,
 };
 use tcl_registry::model::OverlayMiss;
+use tcl_unit::compilation_unit::CompilationUnit;
 use tcl_values::lattice::LatticeValue;
 
 const IRULES_TOKENS: TokenHighlighter<'static> =
@@ -69,7 +69,7 @@ fn overlay_config(db: &TclDatabase, overlay: u64) -> AnalyserConfig {
     AnalyserConfig::new(
         db,
         Vec::new(),
-        tcl_compiler::analyser::NonAsciiMode::Default,
+        tcl_diagnostics::analyser::NonAsciiMode::Default,
         Vec::new(),
         None,
         None,

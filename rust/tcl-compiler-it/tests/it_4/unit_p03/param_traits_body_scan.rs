@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/param_traits/tests/body_scan.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/param_traits/tests/body_scan.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::HashMap;
 use std::collections::HashSet;
-use tcl_compiler::analyser::param_traits::TraitScanEnv;
-use tcl_compiler::analyser::param_traits::infer_param_traits;
-use tcl_compiler::analyser::param_traits::infer_param_traits_deep;
+use tcl_diagnostics::analyser::param_traits::TraitScanEnv;
+use tcl_diagnostics::analyser::param_traits::infer_param_traits;
+use tcl_diagnostics::analyser::param_traits::infer_param_traits_deep;
 use tcl_lexer::LexerConfig;
 use tcl_model::procedure::*;
 use tcl_registry::CommandRegistry;

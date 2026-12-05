@@ -276,7 +276,7 @@ fn c2_if_with_unterminated_expr_brace_flags_its_own_malformed_clause() {
     // (condition only, no body) is itself an arity/shape defect — E002 (a
     // plain arity floor) or the more precise E004 (`if`'s dedicated
     // clause-shape check, which subsumes E002 for `if` — see
-    // `tcl-compiler`'s `no_duplicate_e002_alongside_e004`).
+    // `tcl-unit`'s `no_duplicate_e002_alongside_e004`).
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
     let diags = lsp.open_ready(&uri, "if {$x > 5\nset\n");

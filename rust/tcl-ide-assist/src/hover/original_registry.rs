@@ -24,7 +24,7 @@ use std::ops::ControlFlow;
 use tcl_binding::registry_invocation::source_structure::{
     OriginalRegistrySource, OriginalRegistryWords,
 };
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_structure;
 use tcl_ide_names::declarations::select_at_offset;
 use tcl_lexer::{NativeWord, SourceImage, Span};

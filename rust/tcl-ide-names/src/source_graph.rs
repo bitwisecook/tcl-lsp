@@ -100,7 +100,7 @@ pub struct RunEdge {
 /// The three facts every import-lifecycle event and every query point already
 /// carries, named once so [`RunOrder`] can take a pair of them rather than six
 /// loose arguments.  Within one document the triple is exactly what
-/// [`tcl_compiler::analyser::indirection::in_effect_within`] and
+/// [`tcl_diagnostics::analyser::indirection::in_effect_within`] and
 /// [`load_order`] read; across documents it is what
 /// [`RunOrder`] lifts onto the `source` forest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -308,7 +308,7 @@ fn has_literal_head(command: &tcl_source::segment::SegmentedCommand) -> bool {
 impl SourceOrderContext {
     /// Capture order geometry from the retained original document and configured command realm.
     #[must_use]
-    pub fn capture(analysis: &tcl_compiler::analyser::AnalysisResult) -> Option<Self> {
+    pub fn capture(analysis: &tcl_diagnostics::analyser::AnalysisResult) -> Option<Self> {
         let input = analysis.resolved_input.as_ref()?;
         let realm =
             tcl_binding::command_binding::body_report::BodyReport::retained_command_realm_arc(
@@ -536,7 +536,7 @@ impl SourceOrderContext {
 ///
 /// # Why the import-conflict rule needs its own order
 ///
-/// [`tcl_compiler::analyser::indirection::in_effect_within`] counts an event
+/// [`tcl_diagnostics::analyser::indirection::in_effect_within`] counts an event
 /// in another proc's body as possibly having run. For a removal that
 /// conservatively accounts for the possibility that the alias is gone.
 ///

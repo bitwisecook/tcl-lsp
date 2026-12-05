@@ -355,7 +355,7 @@ impl CfgBuilder<'_> {
         let metadata = self
             .command_classes
             .metadata_context()
-            .and_then(tcl_binding::registry_invocation::InvocationMetadataSelection::context);
+            .and_then(tcl_binding::native::InvocationMetadataSelection::context);
         let writes = tcl_binding::ir_helpers::expression_possible_writes_with_metadata_context(
             condition,
             self.registry,

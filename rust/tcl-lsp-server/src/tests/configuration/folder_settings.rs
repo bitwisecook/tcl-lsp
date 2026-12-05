@@ -18,7 +18,7 @@
 
 //! Per-folder configuration: parse, isolation and analyser handles.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 use super::*;
 

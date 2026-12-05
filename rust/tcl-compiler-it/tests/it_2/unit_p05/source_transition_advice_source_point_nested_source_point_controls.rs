@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_transition_advice/source_point.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_transition_advice/source_point.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p05-parent-use
@@ -28,7 +28,7 @@
 // p05-parent-use
 // p05-parent-use
 use tcl_binding::registry_invocation::source_structure::original_project_source_load_at;
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 
 #[test]
 fn nested_namespace_point_uses_the_selected_body_graph_without_normal_or_native_grants() {

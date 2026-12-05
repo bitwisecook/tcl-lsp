@@ -37,8 +37,8 @@ use std::process::Command;
 use std::time::Duration;
 
 use tcl_codegen::codegen::wasm::{WasmCompileOptions, compile_wasm};
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 use crate::harness::{Outcome, Verdict, compare_outcomes, run_backend, write_script};
 

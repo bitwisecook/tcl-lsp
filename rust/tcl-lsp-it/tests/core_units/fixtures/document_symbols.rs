@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_dialect::DialectProfile;
 use tcl_ide_symbols::document_symbols::{DocumentSymbol, document_symbols_from_analysis};
 

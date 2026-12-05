@@ -29,7 +29,7 @@ use std::sync::{
 use std::time::Duration;
 
 use ls_types::Uri;
-use tcl_compiler::analyser::{Analyser, NonAsciiMode};
+use tcl_diagnostics::analyser::{Analyser, NonAsciiMode};
 use tcl_lsp_documents::{
     fresh_analysis::FreshAnalysisDriver, path_admission::DocumentPathAdmission,
 };

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Rewritten from `tcl-compiler/src/var_escape/info_subcommands.rs` (item
+//! Rewritten from `tcl-unit/src/var_escape/info_subcommands.rs` (item
 //! 264a). The originals classified subcommands through the `#[cfg(test)]`
 //! `is_frame_inspecting_info_subcommand` and `is_safe_info_subcommand`
 //! fixtures (Tcl 9.0); these read whether the escape analysis of

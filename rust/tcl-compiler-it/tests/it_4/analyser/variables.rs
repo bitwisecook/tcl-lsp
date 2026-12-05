@@ -98,7 +98,7 @@ mod var_read_role_references {
     /// source text each one covers.
     fn read_texts(src: &str, name: &str) -> Vec<String> {
         fn walk(
-            scope: &tcl_compiler::analyser::Scope,
+            scope: &tcl_diagnostics::analyser::Scope,
             name: &str,
             src: &str,
         ) -> Option<Vec<String>> {
@@ -265,7 +265,7 @@ mod set_dual_shape {
 // never the written one.
 mod const_cmd_subst_set_rhs {
     use super::super::*;
-    use tcl_compiler::analyser::AnalysisResult;
+    use tcl_diagnostics::analyser::AnalysisResult;
 
     fn analysis(src: &str, dialect: &str) -> AnalysisResult {
         Analyser::new().analyse(src, dialect)

@@ -1,14 +1,1 @@
 # from	to	production references
-analyser::types	analyser	1
-analyser::types	auto_path_eval	1
-analyser::types	compilation_unit	4
-analyser::types	object_types	1
-analyser::types	unit_scope	2
-body_analysis_capsule	optimiser	4
-compiler_checks	irules_checks	11
-object_types	analyser	2
-object_types	analyser::types::AnalysisResult	12
-optimiser	analyser	2
-optimiser::elimination	analyser	1
-source_graph	analyser::types::AnalysisResult	1
-taint	compiler_checks	1

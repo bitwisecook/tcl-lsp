@@ -89,7 +89,6 @@ pub fn conditional_option_arguments_with_metadata_context(
 /// Original alias captures and source words remain composed by the shared
 /// declaration owner. This grants no Native handler, Normal completion,
 /// compiler entry, variable allocation or executable erasure permission.
-#[doc(hidden)]
 #[must_use]
 pub fn original_logical_operation_invocation_with_metadata_context(
     registry: FactView<'_>,
@@ -107,7 +106,6 @@ pub fn original_logical_operation_invocation_with_metadata_context(
 /// The original operation invocation of a source read under `purpose`, a
 /// software source model (Logical, or a release's authored simulation). It
 /// answers source structure only: no Native entry, dispatch or completion.
-#[doc(hidden)]
 #[must_use]
 pub fn original_source_model_operation_invocation_with_metadata_context(
     registry: FactView<'_>,

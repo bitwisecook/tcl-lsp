@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved registry-reading unit tests of `tcl-compiler/src/analyser/diagnostics/dataflow` (item 264a).
+//! Moved registry-reading unit tests of `tcl-unit/src/analyser/diagnostics/dataflow` (item 264a).
 
 mod original_body_parser_config_tests;
 mod original_condition_child_purpose_tests;

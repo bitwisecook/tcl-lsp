@@ -46,7 +46,7 @@ fn cached_loader_notice_sites_drive_quick_fixes_on_the_words_they_name() {
     let cold_subjects = subjects(&cold);
     let warm_subjects = subjects(&warm);
     assert_eq!(cold_subjects, warm_subjects);
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "spectcl");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "spectcl");
     for subject in &warm_subjects {
         let data = ContextDiagnosticData::from_spec_pack_notice(subject, &analysis)
             .expect("actual loader subject and independent current source grammar");

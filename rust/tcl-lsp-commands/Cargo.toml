@@ -34,7 +34,9 @@ tcl-bigip = { path = "../tcl-bigip" }
 # The partition rewrite is offline. Probe builtins pull in sockets and TLS.
 tcl-bigip-query = { path = "../tcl-bigip-query", default-features = false }
 tcl-binding = { path = "../tcl-binding" }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-unit = { path = "../tcl-unit" }
+tcl-optimiser = { path = "../tcl-optimiser" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-diagram = { path = "../tcl-diagram" }
 tcl-explorer = { path = "../tcl-explorer" }

@@ -31,14 +31,14 @@
 //! output is harmless.  The Rust LSP server (`tcl-lsp-server`) gets
 //! the normalised output it needs directly from this function.
 //!
-//! [`AnalysisResult`]: tcl_compiler::analyser::AnalysisResult
+//! [`AnalysisResult`]: tcl_diagnostics::analyser::AnalysisResult
 
 use std::collections::{BTreeSet, HashSet};
 use std::hash::BuildHasher;
 
 use rustc_hash::FxHashSet;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{Lexer, LexerConfig, LineIndex, TokenType};
 
 /// LSP folding-range kind.

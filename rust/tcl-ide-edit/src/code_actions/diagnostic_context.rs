@@ -21,8 +21,8 @@
 use std::collections::BTreeMap;
 use tcl_registry::facts::FactView;
 
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::compiler_checks::Diagnostic;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::compiler_checks::Diagnostic;
 use tcl_ide_model::source_structure::SourceStructure;
 use tcl_lexer::{ExecutablePart, NativeWord, SourceImage, Span};
 
@@ -216,7 +216,5 @@ pub(super) fn helper_publication_proposal(
     template: &str,
     call: &str,
 ) -> Option<tcl_binding::command_binding::OriginalSourcePublicationProposal> {
-    tcl_compiler::source_graph::original_logical_publication_proposal(
-        source, analysis, template, call,
-    )
+    tcl_unit::source_graph::original_logical_publication_proposal(source, analysis, template, call)
 }

@@ -155,7 +155,7 @@ pub trait OpenDocuments: Send + Sync {
     /// scanned under this analysis, never under the initiating document's,
     /// and the scanner still refuses it unless it describes exactly the text
     /// [`Self::text`] returns.
-    fn analysis(&self, _path: &Path) -> Option<Arc<tcl_compiler::analyser::AnalysisResult>> {
+    fn analysis(&self, _path: &Path) -> Option<Arc<tcl_diagnostics::analyser::AnalysisResult>> {
         None
     }
 }
@@ -217,7 +217,7 @@ impl<'a> IlxFiles<'a> {
     }
 
     /// The host's analysis of the open document at `path`, when it has one.
-    fn open_analysis(self, path: &Path) -> Option<Arc<tcl_compiler::analyser::AnalysisResult>> {
+    fn open_analysis(self, path: &Path) -> Option<Arc<tcl_diagnostics::analyser::AnalysisResult>> {
         self.open?.analysis(path)
     }
 
@@ -267,7 +267,7 @@ pub struct IlxContext<'a> {
     /// The current document's independently retained complete analysis input.
     /// When supplied, unsupported or stale ownership is terminal. None is the
     /// explicitly authored standalone source API, with no kept document facts.
-    pub analysis: Option<&'a tcl_compiler::analyser::AnalysisResult>,
+    pub analysis: Option<&'a tcl_diagnostics::analyser::AnalysisResult>,
     /// Where the other files this request reads come from.
     pub files: IlxFiles<'a>,
     /// The user's declared plugin associations (see [`IlxPluginRoot`]).
@@ -292,7 +292,10 @@ impl<'a> IlxContext<'a> {
     /// Use the document's actual full source/configuration/context/Registry.
     /// No capture or profile-label fallback follows a present analysis owner.
     #[must_use]
-    pub const fn with_analysis(self, analysis: &'a tcl_compiler::analyser::AnalysisResult) -> Self {
+    pub const fn with_analysis(
+        self,
+        analysis: &'a tcl_diagnostics::analyser::AnalysisResult,
+    ) -> Self {
         Self {
             analysis: Some(analysis),
             ..self

@@ -119,7 +119,7 @@ fn original_variable_cursor_at_body_end_keeps_occurrence_membership_half_open() 
         "proc first {argument} {set local 1; global shared; upvar #0 shared link; puts $}\n",
         "proc second {argument} {set foreign 1; puts $}\n",
     );
-    let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let mut analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let image = tcl_lexer::SourceImage::document(source);
     let config = analysis.body_lexer_config.unwrap();
     analysis.global_scope.variables.clear();

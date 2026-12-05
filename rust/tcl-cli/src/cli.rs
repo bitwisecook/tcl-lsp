@@ -227,7 +227,7 @@ pub struct ColourArgs {
 ///
 /// Deliberately **not** spelled `--optimise`: that flag already exists on
 /// `tcl dis` and means the *source-rewrite* optimiser
-/// (`tcl_compiler::optimiser`), which is a different thing from the
+/// (`tcl_optimiser`), which is a different thing from the
 /// target-neutral semantic passes
 /// (`tcl_model::semantic_optimisation`) this selects.
 #[derive(Debug, Args)]

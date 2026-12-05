@@ -208,7 +208,7 @@ fn ssa_value_detail(
 /// function-level `analysis` block.
 ///
 /// `analysis.deadStores` is the per-function liveness-based set
-/// ([`tcl_compiler::dead_stores::liveness_dead_stores`]). The lattice/type
+/// ([`tcl_diagnostics::dead_stores::liveness_dead_stores`]). The lattice/type
 /// detail comes from the Rust
 /// analyses; `constantBranches`/`unreachableBlocks`/`inferredTypes` come from
 /// SCCP + the type lattice.
@@ -371,7 +371,7 @@ pub fn serialise_dominators(result: &ExplorerResult) -> Value {
 /// The function-level `analysis` block of the post-SSA CFG view.
 ///
 /// `deadStores` is the per-function liveness-based set
-/// ([`tcl_compiler::dead_stores::liveness_dead_stores`]).
+/// ([`tcl_diagnostics::dead_stores::liveness_dead_stores`]).
 fn post_ssa_analysis(
     snap: &crate::FunctionSnapshot,
     registry: &tcl_registry::CommandRegistry,
@@ -422,7 +422,7 @@ fn post_ssa_analysis(
     // Liveness-based dead stores for this function, already in deterministic
     // block/statement order.
     let dead_store_values: Vec<Value> =
-        tcl_compiler::dead_stores::liveness_dead_stores(snap.unit, registry.facts())
+        tcl_diagnostics::dead_stores::liveness_dead_stores(snap.unit, registry.facts())
             .iter()
             .map(|d| {
                 json!({

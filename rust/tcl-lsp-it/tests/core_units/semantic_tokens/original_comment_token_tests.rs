@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
 use tcl_lexer::LineIndex;
 fn token_kind(name: &str) -> u32 {
@@ -51,7 +51,7 @@ fn analysis(source: &str) -> AnalysisResult {
         std::sync::Arc::new(context),
         config,
     );
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name)
 }
@@ -91,7 +91,7 @@ fn original_comment_tokens_share_real_phase_and_preserve_inline_comments() {
         vec!["# physical", "# tail", "# selected body", "# selected tail"]
     );
     let physical =
-        tcl_compiler::analyser::utils::script_comment_facts_from_analysis(source, &analysis)
+        tcl_diagnostics::analyser::utils::script_comment_facts_from_analysis(source, &analysis)
             .unwrap();
     assert_eq!(
         physical

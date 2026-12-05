@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_dialect::DialectProfile;
 use tcl_ide_assist::irules_context::EventHandlerFacts;
 use tcl_lexer::LexerConfig;
@@ -347,7 +347,7 @@ fn empty_source_is_top_level() {
 /// evaluations), but a user can paste such text, and scanning it must
 /// survive without overflowing the stack or panicking. Its cost scales
 /// with the nested body text, which is quadratic in the depth; the
-/// count-based bound is tcl-compiler's
+/// count-based bound is tcl-unit's
 /// `nested_if_heads_take_barrier_work_at_most_quadratic_in_depth`.
 #[test]
 fn deeply_nested_bodies_survive_when_scanning() {

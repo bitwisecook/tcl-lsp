@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/provider_fixtures.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/provider_fixtures.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use crate::unit_support::provider_fixtures::Provider;
@@ -107,9 +107,9 @@ fn compilation_unit_retains_the_explicit_provider_entry() {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let selected = entry(registry, &[Provider::Tree]);
     let source = "package require struct::tree\n::struct::tree mytree\n";
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_with_source_entry(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_with_source_entry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_profile(registry.profile()),

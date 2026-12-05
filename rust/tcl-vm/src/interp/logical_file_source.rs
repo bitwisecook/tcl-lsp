@@ -20,6 +20,7 @@
 use super::{Value, Vm, native_name_consumers::OriginalNameConsumerScope};
 use crate::compiled::NativeCompilerPolicy;
 use tcl_cmd_core::{CmdError, encoding::NativeSourceFileProtocol};
+use tcl_dialect::TclVersion;
 use tcl_native_model::source_file::{
     LogicalSourceFileProvider, LogicalSourceFileRecipe, SourceFileGrammar,
 };
@@ -126,7 +127,7 @@ impl Vm {
         let variables = dialect.authored_logical_compiled_variable_protocol(
             self.logical_providers.compiled_variables?,
         )?;
-        let c84 = tcl_dialect::TclVersion::V8_4;
+        let c84 = TclVersion::V8_4;
         if dialect.native_source_file_protocol().is_some()
             || source != NativeStringProtocol::C(c84)
             || self.source_string_protocol() != Some(source)
@@ -138,8 +139,10 @@ impl Vm {
             || names != tcl_syntax::naming::NamePolicyProtocol::authored_tcl(c84)
             || self.name_policy_protocol() != Some(names)
             || self.compiled_variable_protocol() != Some(variables)
-            || self.actual_native_string_protocol()
-                != Some(NativeStringProtocol::C(tcl_dialect::TclVersion::V9_0))
+            || !matches!(
+                self.actual_native_string_protocol(),
+                Some(NativeStringProtocol::C(TclVersion::V9_0 | TclVersion::V9_1))
+            )
         {
             return None;
         }

@@ -64,13 +64,13 @@ impl WorkspaceIndex {
         self.command_names.get_or_build(|| {
             let mut names: HashSet<String> = HashSet::new();
             for p in self.live_procs() {
-                tcl_compiler::analyser::utils::insert_qualified_and_tail(
+                tcl_diagnostics::analyser::utils::insert_qualified_and_tail(
                     &mut names,
                     &p.qualified_name,
                 );
             }
             for c in self.live_classes() {
-                tcl_compiler::analyser::utils::insert_qualified_and_tail(
+                tcl_diagnostics::analyser::utils::insert_qualified_and_tail(
                     &mut names,
                     &c.qualified_name,
                 );
@@ -211,7 +211,7 @@ impl WorkspaceIndex {
         &self,
         uri: &str,
         source: &str,
-        analysis: &tcl_compiler::analyser::AnalysisResult,
+        analysis: &tcl_diagnostics::analyser::AnalysisResult,
         cursor: u32,
     ) -> Vec<(String, tcl_lexer::Span)> {
         let Some(relation) = tcl_ide_names::original_oo::relation_word_at(source, analysis, cursor)
@@ -513,7 +513,7 @@ impl WorkspaceIndex {
 
     /// The fully-qualified names of every indexed class — the workspace class
     /// set the cross-file analysis feeds to
-    /// [`tcl_compiler::analyser::Analyser::with_workspace_classes`] so a
+    /// [`tcl_diagnostics::analyser::Analyser::with_workspace_classes`] so a
     /// consumer document's `set d [::other::Cls new]` resolves cross-file.
     #[must_use]
     pub fn all_class_qnames(&self) -> std::collections::HashSet<String> {

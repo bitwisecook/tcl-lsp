@@ -16,9 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn t100_operands(src: &str) -> Vec<String> {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
@@ -26,7 +26,7 @@ fn t100_operands(src: &str) -> Vec<String> {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry: &CommandRegistry = context.commands();
     let cu = CompilationUnit::build_for_profile(src, registry.facts(), false, profile);
-    tcl_compiler::taint::find_taint_warnings_for_cu(&cu, registry.facts(), Some(profile))
+    tcl_unit::taint::find_taint_warnings_for_cu(&cu, registry.facts(), Some(profile))
         .into_iter()
         .filter(|warning| warning.code == DiagCode::T100)
         .map(|warning| warning.variable)

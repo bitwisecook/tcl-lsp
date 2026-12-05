@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/ir/source_bpf_command.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/ir/source_bpf_command.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::SourceBpfModuleBinding;
@@ -124,7 +124,7 @@ fn closed_bpf_effects_refuse_missing_selection_and_effectful_conditions() {
         tcl_binding::command_binding::ir::Script::from_statements(vec![Statement::If {
             span: Span::empty(0),
             clauses: vec![tcl_binding::command_binding::ir::IfClause {
-                condition: tcl_compiler::parse_expr("[unknown]", None),
+                condition: tcl_expr::expr::parser::parse_expr("[unknown]", None),
                 condition_span: Span::empty(0),
                 condition_base: None,
                 body: script,

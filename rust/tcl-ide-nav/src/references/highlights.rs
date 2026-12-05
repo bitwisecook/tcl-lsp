@@ -24,7 +24,7 @@ use super::{
     ReadonlyReferenceReport, RefCtx, readonly_local_reference_report, readonly_reference_report,
 };
 use rustc_hash::{FxHashMap, FxHashSet};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::{LspRange, byte_offset_at, span_to_range};
 use tcl_ide_model::{original_context, source_structure};
 use tcl_ide_names::{

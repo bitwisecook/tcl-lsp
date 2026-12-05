@@ -196,12 +196,11 @@ fn original_native_restoration_requires_full_failure_contexts_and_dependency_gen
     let failure = original.failure.as_ref().unwrap();
     assert_ne!(
         failure.dependencies,
-        [] as [tcl_binding::command_binding::compiled_preflight::SourceNativeCompilationDependency;
-            0]
+        [] as [tcl_binding::command_binding::SourceNativeCompilationDependency; 0]
     );
     assert_ne!(
         failure.contexts,
-        [] as [tcl_binding::command_binding::compiled_preflight::SourceNativeCompilationContext; 0]
+        [] as [tcl_binding::command_binding::SourceNativeCompilationContext; 0]
     );
     let mut unchanged = module.top_level.clone();
     assert!(owner.restore_script_bindings(&mut unchanged));

@@ -183,7 +183,7 @@ pub fn spec() -> CommandSpec {
             | Traits::SOURCES_FILE
             // Evaluates another file's script in this interpreter, so that
             // file's commands can call back into whatever this one defines
-            // — the signal `tcl_compiler::unit_scope` needs to stop
+            // — the signal `tcl_unit::unit_scope` needs to stop
             // treating this file's own call sites as the complete caller
             // set.
             | Traits::LOADS_EXTERNAL_UNIT

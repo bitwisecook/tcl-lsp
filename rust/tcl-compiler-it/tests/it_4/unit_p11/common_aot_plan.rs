@@ -17,18 +17,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
 use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
 use tcl_model::types::TypeShape;
 use tcl_names::command::BindingKind;
+use tcl_native_plan::api::{
+    direct_call_argument_value, original_direct_expression_body_operations,
+};
 use tcl_native_plan::common_aot_plan::*;
 use tcl_native_plan::representation_plan::VarStorage;
 use tcl_registry::IntrinsicId;
 use tcl_registry::SemanticOperationId;
 use tcl_registry::TclType;
 use tcl_registry::hooks::LoweringHookId;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
 
 fn plan(source: &str, config: SemanticOptimisationConfig) -> CommonAotProofPlan {
     plan_in_environment(source, config, CommonAotEnvironment::Hosted)
@@ -74,7 +77,7 @@ fn native_unit_borrowed(
     };
     let unit = CompilationUnit::build_with_context_registry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
@@ -113,7 +116,7 @@ fn logical_unit_borrowed(
         .expect("positive supplied Logical source input");
     CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config,
@@ -158,7 +161,7 @@ fn authored_program_unit_borrowed(
     );
     CompilationUnit::build_with_context_registry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_dialect("tcl9.0"),

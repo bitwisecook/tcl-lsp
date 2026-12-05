@@ -17,9 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_ide_tokens::SemanticTokens;
 use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
+use tcl_unit::compilation_unit::CompilationUnit;
 fn token_kind(name: &str) -> u32 {
     u32::try_from(
         legend_token_types()
@@ -47,9 +47,9 @@ fn decode_semantic(st: &SemanticTokens) -> Vec<(u32, u32, u32, u32, u32)> {
 }
 fn source_compilation_unit(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     registry: tcl_registry::facts::FactView<'_>,
-) -> Option<tcl_compiler::compilation_unit::CompilationUnit> {
+) -> Option<tcl_unit::compilation_unit::CompilationUnit> {
     let (_image, config) =
         tcl_binding::command_binding::body_report::current_analysis(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
@@ -62,11 +62,8 @@ fn source_compilation_unit(
     {
         return None;
     }
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(
-        source,
-        None,
-        input.unit_profile().name,
-    );
+    let declared =
+        tcl_binding::stubs::document_declared_surface(source, None, input.unit_profile().name);
     let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
         registry.facts(),
         input,
@@ -74,9 +71,9 @@ fn source_compilation_unit(
         Some(input.unit_profile()),
     );
     Some(
-        tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+        tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
             source,
-            tcl_compiler::compilation_unit::UnitBuildOptions {
+            tcl_unit::compilation_unit::UnitBuildOptions {
                 registry: registry.facts(),
                 defer_top_level: false,
                 config,
@@ -90,7 +87,7 @@ fn source_compilation_unit(
     )
 }
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn analyse(source: &str, config: tcl_lexer::LexerConfig, custom_class: bool) -> AnalysisResult {

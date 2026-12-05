@@ -124,7 +124,7 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(r["build_scripts_unknown"], {"norecord": 1})
 
     def test_package_names(self):
-        self.assertEqual(wc.package_name(WS.format("tcl-compiler")), "tcl-compiler")
+        self.assertEqual(wc.package_name(WS.format("tcl-unit")), "tcl-unit")
         self.assertEqual(wc.package_name(REG.format("serde")), "serde")
         self.assertEqual(
             wc.package_name("path+file:///w/rust/tcl-vm#tcl-vm@0.1.0"), "tcl-vm"

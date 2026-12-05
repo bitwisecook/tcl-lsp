@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 use tcl_ide_names::declarations::original_declarations as declarations;

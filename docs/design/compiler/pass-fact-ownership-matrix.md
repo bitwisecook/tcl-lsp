@@ -21,7 +21,7 @@ diagnostics or break a downstream assumption.
 
 ## Producer → fact → consumer
 
-All paths are relative to `rust/tcl-compiler/src/` unless stated otherwise.
+All paths are relative to `rust/tcl-unit/src/` unless stated otherwise.
 
 | Producer | Primary facts produced | Typical consumers | Entry points |
 |---|---|---|---|

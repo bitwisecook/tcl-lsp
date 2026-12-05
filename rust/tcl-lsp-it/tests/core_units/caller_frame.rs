@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 mod navigation {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     /// A fully qualified original array root retains its namespace naming
     /// geometry independently of an unknown index. Readonly alias templates
@@ -111,7 +111,7 @@ oo::class create chart {
 }
 ";
 
-    fn analysis() -> tcl_compiler::analyser::AnalysisResult {
+    fn analysis() -> tcl_diagnostics::analyser::AnalysisResult {
         Analyser::new().analyse(SRC, "tcl9.0").clone()
     }
 
@@ -546,7 +546,7 @@ oo::class create widget {
 }
 
 mod bindings {
-    use tcl_compiler::analyser::AnalysisResult;
+    use tcl_diagnostics::analyser::AnalysisResult;
     use tcl_ide_assist::hover::hover;
     use tcl_ide_model::positions::LspRange;
     use tcl_ide_nav::definition::definition;
@@ -617,7 +617,7 @@ mod bindings {
         .map_or_else(String::new, |card| card.value)
     }
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     /// The idx-58 shape, minimised: a call-by-name helper, a `TclOO` class with
     /// an accessor **method** of the same name as the caller-frame variable,
@@ -1078,7 +1078,7 @@ oo::class create Widget {
 ";
 
     fn mixin_literal_target(analysis: &AnalysisResult, source: &str) -> (String, Span, bool) {
-        use tcl_compiler::analyser::param_traits::{
+        use tcl_diagnostics::analyser::param_traits::{
             TraitScanEnv, infer_param_traits_with_caller_frame,
         };
         use tcl_ide_model::source_command::find_original_command_at;

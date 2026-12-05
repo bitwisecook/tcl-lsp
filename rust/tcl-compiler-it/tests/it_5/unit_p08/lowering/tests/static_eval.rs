@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/tests/static_eval.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/tests/static_eval.rs` (item 264a, package P08).
 
 //! Static `eval` and `uplevel`: level parsing, inlined bodies and the dynamic barriers that stop inlining.
 

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/registry_invocation/source_structure/package_target_survey.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/registry_invocation/source_structure/package_target_survey.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
@@ -32,7 +32,7 @@ fn guard(source: &str) -> Option<OriginalPackageIndexTargetGuard> {
     let registry = CommandRegistry::build_default();
     let config =
         tcl_lexer::LexerConfig::for_profile(Some(tcl_dialect::DialectProfile::plain_tcl()));
-    let survey = tcl_compiler::analyser::registry_context::capture_package_index_survey(
+    let survey = tcl_diagnostics::analyser::registry_context::capture_package_index_survey(
         source,
         registry.facts(),
         config,
@@ -113,7 +113,7 @@ fn survey_source_advice_does_not_promote_the_general_lookup_flag() {
     let source = "if {1} {return}";
     let registry = CommandRegistry::build_default();
     let config = tcl_lexer::LexerConfig::default();
-    let survey = tcl_compiler::analyser::registry_context::capture_package_index_survey(
+    let survey = tcl_diagnostics::analyser::registry_context::capture_package_index_survey(
         source,
         registry.facts(),
         config,

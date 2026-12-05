@@ -38,7 +38,7 @@ and returns the lexicographically smallest.
 
 ## File-path anchors
 
-- `rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs` —
+- `rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs` —
   `find_case_mismatch`, `undefined_var_suggestion`, and the three sites that
   append the `; did you mean 'X'?` suffix (W210, W211, W220).
 - `rust/tcl-registry/src/spec.rs` — the `safe_on_uninit` field on `CommandSpec`.

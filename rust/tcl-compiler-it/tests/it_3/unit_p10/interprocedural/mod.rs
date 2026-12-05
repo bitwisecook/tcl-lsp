@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/interprocedural` (item 264a).
+//! Moved from `tcl-unit/src/interprocedural` (item 264a).
 
 mod completion;
 mod completion_original_source_purpose_tests;

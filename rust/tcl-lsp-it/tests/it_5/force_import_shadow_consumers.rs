@@ -55,7 +55,7 @@
 //! bodies), so this is the one shape that puts every threaded consumer on the
 //! same cursor.
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_names::call_resolution::{CallResolution, ProgramExports};
 use tcl_ide_workspace::workspace_index::{NamespaceExportSnapshot, WorkspaceIndex};

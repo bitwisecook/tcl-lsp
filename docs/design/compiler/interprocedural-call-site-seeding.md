@@ -187,9 +187,9 @@ never changes what the body's analysis proves.
 
 ## Tests
 
-- `rust/tcl-compiler/src/unit_scope.rs::tests` — the evidence map, the
+- `rust/tcl-unit/src/unit_scope.rs::tests` — the evidence map, the
   per-scope variable facts, and the shape helpers.
-- `rust/tcl-compiler/src/compilation_unit.rs::tests::call_site_param_constants`
+- `rust/tcl-unit/src/compilation_unit.rs::tests::call_site_param_constants`
   — the suite over namespaces, recursion, methods, imports, rename,
   dispatch, callbacks, and `package provide`; a body never folds a condition
   over a parameter, whatever the evidence says.

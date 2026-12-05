@@ -25,7 +25,7 @@ use tcl_binding::declarations::{
 };
 use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_model::class_members::MemberSide;
 use tcl_names::command::CommandAllocationSite;

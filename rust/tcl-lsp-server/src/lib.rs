@@ -83,9 +83,9 @@ use std::str::FromStr;
 use std::sync::Arc;
 use std::task::Poll;
 #[cfg(test)]
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::compiler_checks::DiagCode;
 
-use tcl_compiler::analyser::{AnalysisResult, NonAsciiMode};
+use tcl_diagnostics::analyser::{AnalysisResult, NonAsciiMode};
 use tcl_ide_assist::completion as core_completion;
 use tcl_ide_assist::hover as core_hover;
 use tcl_ide_assist::inlay_hints as core_inlay_hints;
@@ -454,9 +454,9 @@ pub struct BackendState {
     edit_barrier_stall_reported: std::sync::atomic::AtomicU64,
     /// Optimisation profile (`tclLsp.optimiser.profile`) controlling which
     /// O-code categories surface as diagnostics. Default
-    /// [`tcl_compiler::optimiser::profiles::DEFAULT_EDITOR_PROFILE`]
+    /// [`tcl_optimiser::profiles::DEFAULT_EDITOR_PROFILE`]
     /// (`readability`).
-    optimiser_profile: Mutex<tcl_compiler::optimiser::profiles::OptimisationProfile>,
+    optimiser_profile: Mutex<tcl_optimiser::profiles::OptimisationProfile>,
     /// Original provider receipt paired with the actual published `SourceFile`.
     source_path_admissions: Arc<PublishedSourcePaths>,
     /// Last-published diagnostics per open document, keyed by URI, for the

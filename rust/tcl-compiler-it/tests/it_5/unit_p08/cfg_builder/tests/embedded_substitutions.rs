@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/cfg_builder/tests/embedded_substitutions.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/cfg_builder/tests/embedded_substitutions.rs` (item 264a, package P08).
 
 //! Effects of `[…]` substitutions in values, arguments, `return`, `switch` words and conditions.
 
@@ -53,9 +53,9 @@ fn cfg_condition_possible_writes_keep_original_aliases_and_replacements() {
             None,
         ),
     ] {
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
             source,
-            tcl_compiler::compilation_unit::UnitBuildOptions {
+            tcl_unit::compilation_unit::UnitBuildOptions {
                 registry: registry.facts(),
                 defer_top_level: false,
                 config,

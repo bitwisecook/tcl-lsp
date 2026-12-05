@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/value_provenance.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/value_provenance.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::value_provenance::*;
 use tcl_lexer::Span;
+use tcl_unit::value_provenance::*;
 
 #[test]
 fn first_substitution_head_uses_pre_invocation_value_only() {
@@ -31,7 +31,7 @@ fn first_substitution_head_uses_pre_invocation_value_only() {
     ] {
         let source = format!("oo::class create Dog {{}}\nset class Dog\n{middle}\nputs $class\n");
         let registry = tcl_registry::default_registry();
-        let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+        let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(
             &source,
             registry.facts(),
             false,
@@ -58,11 +58,8 @@ fn first_substitution_head_uses_pre_invocation_value_only() {
 fn list_result(source: &str) -> Option<(String, Span)> {
     let registry = tcl_registry::CommandRegistry::build_default();
     let source = format!("{source}; puts $cmd");
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
-        &source,
-        registry.facts(),
-        false,
-    );
+    let unit =
+        tcl_unit::compilation_unit::CompilationUnit::build_for(&source, registry.facts(), false);
     let offset = u32::try_from(source.rfind("$cmd").unwrap()).unwrap();
     let contributors = const_contributors(
         &unit.top_level,

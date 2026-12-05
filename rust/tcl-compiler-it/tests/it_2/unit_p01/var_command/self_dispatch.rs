@@ -121,7 +121,7 @@ oo::class create Test1324C {
 /// whole-file-only assertion would miss it entirely.
 fn dispatch_diags_both_paths(src: &str) -> Vec<(String, String, Span)> {
     let collect =
-        |r: &tcl_compiler::analyser::types::AnalysisResult| -> Vec<(String, String, Span)> {
+        |r: &tcl_diagnostics::analyser::types::AnalysisResult| -> Vec<(String, String, Span)> {
             r.diagnostics
                 .iter()
                 .filter(|d| matches!(d.code, DiagCode::W307 | DiagCode::W308 | DiagCode::E001))
@@ -134,9 +134,9 @@ fn dispatch_diags_both_paths(src: &str) -> Vec<(String, String, Span)> {
                 })
                 .collect()
         };
-    let whole = collect(&tcl_compiler::analyser::Analyser::new().analyse(src, "tcl8.6"));
+    let whole = collect(&tcl_diagnostics::analyser::Analyser::new().analyse(src, "tcl8.6"));
     let per_item =
-        collect(&tcl_compiler::analyser::Analyser::new().analyse_per_item(src, "tcl8.6"));
+        collect(&tcl_diagnostics::analyser::Analyser::new().analyse_per_item(src, "tcl8.6"));
     assert_eq!(
         whole, per_item,
         "whole-file and per-item paths must report identical dispatch \
@@ -342,7 +342,7 @@ fn analyse_w308_1329_dialect_gate_no_tcloo_before_86() {
     // self-dispatch keyword at all and the site is never recorded.
     let src = cls_1329("        my nosuchmethod\n");
     for dialect in ["tcl8.4", "tcl8.5"] {
-        let r = tcl_compiler::analyser::Analyser::new().analyse(&src, dialect);
+        let r = tcl_diagnostics::analyser::Analyser::new().analyse(&src, dialect);
         assert!(
             !r.diagnostics.iter().any(|d| d.code == DiagCode::W308),
             "no TclOO under {dialect}, so no W308; got {:?}",
@@ -397,7 +397,7 @@ fn analyse_w308_1330_quick_fix_span_matches_the_diagnostic() {
     // fix span to the diagnostic's own on the per-item path.
     let src = "oo::class create Dog {\n    method bark {} { return {} }\n}\n\
          proc handler {} {\n    [Dog new] bakr\n}\n";
-    let r = tcl_compiler::analyser::Analyser::new().analyse_per_item(src, "tcl8.6");
+    let r = tcl_diagnostics::analyser::Analyser::new().analyse_per_item(src, "tcl8.6");
     let d = r
         .diagnostics
         .iter()
@@ -418,7 +418,7 @@ fn analyse_w308_1330_quick_fix_span_matches_the_diagnostic() {
 /// The W308 / E002 / E003 codes `src` draws, after asserting that tcl8.6 and
 /// tcl9.0 agree on both the whole-file and the per-item path.
 fn oo_dispatch_codes(src: &str) -> Vec<String> {
-    let collect = |r: &tcl_compiler::analyser::types::AnalysisResult| -> Vec<String> {
+    let collect = |r: &tcl_diagnostics::analyser::types::AnalysisResult| -> Vec<String> {
         r.diagnostics
             .iter()
             .filter(|d| matches!(d.code, DiagCode::W308 | DiagCode::E002 | DiagCode::E003))
@@ -428,10 +428,10 @@ fn oo_dispatch_codes(src: &str) -> Vec<String> {
     let mut seen = Vec::new();
     for dialect in ["tcl8.6", "tcl9.0"] {
         seen.push(collect(
-            &tcl_compiler::analyser::Analyser::new().analyse(src, dialect),
+            &tcl_diagnostics::analyser::Analyser::new().analyse(src, dialect),
         ));
         seen.push(collect(
-            &tcl_compiler::analyser::Analyser::new().analyse_per_item(src, dialect),
+            &tcl_diagnostics::analyser::Analyser::new().analyse_per_item(src, dialect),
         ));
     }
     assert!(
@@ -458,6 +458,22 @@ fn w308_tp_unqualified_known_ancestor_2603() {
             "{a}oo::class create B {{ superclass A }}\noo::class create D {{ superclass B }}\n[D new] zz\n"
         ),
     ] {
+        assert_eq!(oo_dispatch_codes(&src), vec!["W308"], "for:\n{src}");
+    }
+}
+
+#[test]
+fn w308_tp_root_class_spellings_639() {
+    crate::install_surfaces();
+    // tclsh 8.6.18, 9.0.4 and 9.1.0: every spelling names `::oo::object`,
+    // and `[B new] zz` raises `unknown method "zz": must be destroy`.
+    for base in [
+        "::oo::object",
+        "oo::object",
+        "::::oo::object",
+        "oo::::object",
+    ] {
+        let src = format!("oo::class create B {{ superclass {base} }}\n[B new] zz\n");
         assert_eq!(oo_dispatch_codes(&src), vec!["W308"], "for:\n{src}");
     }
 }

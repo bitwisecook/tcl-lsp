@@ -16,9 +16,9 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# Bytecode and WASM emission, split out of `tcl-compiler` so the analyser and
+# Bytecode and WASM emission, split out of `tcl-unit` so the analyser and
 # its consumers do not wait on (or recompile with) the emitters. It depends on
-# `tcl-compiler`; nothing in `tcl-compiler` depends on it. The drivers (the
+# `tcl-unit`; nothing in `tcl-unit` depends on it. The drivers (the
 # compile service and inlining) are `tcl-compile`'s.
 [package]
 name = "tcl-codegen"
@@ -32,6 +32,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
+tcl-expr = { path = "../tcl-expr" }
 tcl-lowering = { path = "../tcl-lowering" }
 tcl-binding = { path = "../tcl-binding" }
 tcl-model = { path = "../tcl-model" }
@@ -40,7 +41,7 @@ tcl-names = { path = "../tcl-names" }
 tcl-values = { path = "../tcl-values" }
 tcl-analysis = { path = "../tcl-analysis" }
 tcl-native-plan = { path = "../tcl-native-plan" }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-unit = { path = "../tcl-unit" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-syntax = { path = "../tcl-syntax", features = ["num-bigint"] }

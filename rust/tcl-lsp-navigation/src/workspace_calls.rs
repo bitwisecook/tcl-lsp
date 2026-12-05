@@ -18,7 +18,7 @@
 
 //! Source-owned workspace call selection used by navigation.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lsp_session::source_inputs::workspace_reporting_context;
 use tcl_registry::CommandRegistry;
 

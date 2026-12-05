@@ -18,7 +18,7 @@
 
 //! Current receiver syntax and navigation through the public providers.
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_names::method_receivers::original_instance_method_at_cursor;
 use tcl_lexer::LexerConfig;
 use tcl_model::input::ResolvedAnalysisInput;

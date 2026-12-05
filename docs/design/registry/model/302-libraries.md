@@ -482,7 +482,7 @@ hover, completion and MCP), and the SpecTcl loader (305).
 - **Done when:** the plan's text is met (Itcl, Thread, Tk, TclOO and one
   multi-train tcllib module answer correctly across the matrix). `rg
   'required_package|tcllib_package|lifecycle_axis' rust --glob '!**/shim/**'`
-  finds nothing. `rg 'V9_1\)' rust/tcl-compiler/src/analyser/diagnostics/version_gate.rs
+  finds nothing. `rg 'V9_1\)' rust/tcl-diagnostics/src/analyser/diagnostics/version_gate.rs
   rust/tcl-lsp-core/src/document_floor.rs` finds nothing. The bundled-library
   table has a `--check` gate.
 - **Measurements:** `resolve_spec` per lookup (today 235 ns known head under

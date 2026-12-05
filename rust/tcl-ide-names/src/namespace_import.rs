@@ -55,7 +55,7 @@
 //! question this module answers is *"was NAME exported by this namespace at
 //! the point import I ran?"*, which is the export half of the same
 //! "what does this name hold at this point?" timeline
-//! `tcl_compiler::analyser::indirection` answers for `rename` / `interp
+//! `tcl_diagnostics::analyser::indirection` answers for `rename` / `interp
 //! alias`, and under the same order-gating discipline.
 //!
 //! # One entry point, two tiers
@@ -123,7 +123,7 @@
 //!   plain `rename ::src::p ::src::pp` leaves it working (only `namespace
 //!   origin` moves) and a redefinition of the source is seen straight through
 //!   the link. That asymmetry is exactly
-//!   `tcl_compiler::analyser::indirection`'s
+//!   `tcl_diagnostics::analyser::indirection`'s
 //!   rename-captures-object-identity rule, which is why this module models
 //!   the deletion and not the rename.
 //! - **A conflict means it was never installed at all.** Without `-force`,
@@ -637,7 +637,7 @@ pub struct AliasEvent<'a> {
 /// working (only `namespace origin ::dst::p` moves, to `::src::pp`), and a
 /// redefinition of the source is seen straight through the link. That is the
 /// same rename-captures-object-identity rule
-/// [`tcl_compiler::analyser::indirection`] already applies to `rename` /
+/// [`tcl_diagnostics::analyser::indirection`] already applies to `rename` /
 /// `interp alias`, which is why this module carries no rename event kind.
 ///
 /// # The rule
@@ -657,7 +657,7 @@ pub struct AliasEvent<'a> {
 /// `query` — and it is applied to **every** event, install and removal alike.
 /// Both tiers pass the same relation, so "has run by here" cannot mean two
 /// things; within one document it *is*
-/// [`tcl_compiler::analyser::indirection::in_effect_within`], the primitive the
+/// [`tcl_diagnostics::analyser::indirection::in_effect_within`], the primitive the
 /// `rename` / `interp alias` timeline uses.
 ///
 /// `query` is `None` for a caller with no query point of its own — the

@@ -161,7 +161,7 @@ document on **every keystroke**, so the per-body memo above it is dead weight fo
 that file. `Analyser::took_fast_path` answers "did we pay for a whole-file
 walk?"; `Analyser::per_item_fallback` answers "why?", which is the actionable
 question. It is `None` on the fast path, otherwise one of
-[`PerItemFallback`](../../../rust/tcl-compiler/src/analyser/per_item.rs)'s
+[`PerItemFallback`](../../../rust/tcl-diagnostics/src/analyser/per_item.rs)'s
 variants, ordered by where the guard sits in the pass:
 
 | Variant | Guard |

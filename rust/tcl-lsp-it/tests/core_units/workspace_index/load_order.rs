@@ -33,10 +33,10 @@ fn call_at(uri: &str, at: u32) -> CallSite<'_> {
 fn test_resolve(
     parent_uri: &str,
     _raw_path: &str,
-    expression: Option<&tcl_compiler::auto_path_eval::OriginalSourcePathExpression>,
+    expression: Option<&tcl_diagnostics::auto_path_eval::OriginalSourcePathExpression>,
     source_offset: u32,
-    raw_constants: &tcl_compiler::auto_path_eval::PathConstantAssignments,
-    imported: &tcl_compiler::auto_path_eval::FoldedPathConstants,
+    raw_constants: &tcl_diagnostics::auto_path_eval::PathConstantAssignments,
+    imported: &tcl_diagnostics::auto_path_eval::FoldedPathConstants,
 ) -> Option<String> {
     let parent = parent_uri.strip_prefix("file://")?;
     let dir = std::path::Path::new(parent).parent()?;
@@ -47,13 +47,13 @@ fn test_resolve(
     {
         return None;
     }
-    let constants = tcl_compiler::auto_path_eval::fold_constant_assignments_with_imports(
+    let constants = tcl_diagnostics::auto_path_eval::fold_constant_assignments_with_imports(
         raw_constants,
         Some(parent),
         imported,
     );
     let raw = expression.evaluate(Some(parent), &|name| {
-        tcl_compiler::auto_path_eval::PathConstantLookup::path_constant(
+        tcl_diagnostics::auto_path_eval::PathConstantLookup::path_constant(
             &constants.at(source_offset),
             name,
         )
@@ -66,11 +66,11 @@ fn test_resolve(
 /// [`test_resolve`], same URI-to-path convention.
 fn test_fold(
     uri: &str,
-    writes: &tcl_compiler::auto_path_eval::PathConstantAssignments,
-    imported: &tcl_compiler::auto_path_eval::FoldedPathConstants,
-) -> tcl_compiler::auto_path_eval::FoldedPathConstants {
+    writes: &tcl_diagnostics::auto_path_eval::PathConstantAssignments,
+    imported: &tcl_diagnostics::auto_path_eval::FoldedPathConstants,
+) -> tcl_diagnostics::auto_path_eval::FoldedPathConstants {
     let path = uri.strip_prefix("file://");
-    tcl_compiler::auto_path_eval::fold_constant_assignments_with_imports(writes, path, imported)
+    tcl_diagnostics::auto_path_eval::fold_constant_assignments_with_imports(writes, path, imported)
 }
 
 /// An index over `documents` with the `source`-path resolver installed —
@@ -592,7 +592,7 @@ fn an_unfoldable_computed_source_path_orders_nothing() {
 fn inherited_path_constants_cross_twelve_source_hops_and_retire_with_the_edge() {
     super::super::install_surfaces();
     let root_source = "set dir /s\nsource /s/hop1.tcl\n";
-    let root = tcl_compiler::analyser::Analyser::new().analyse(root_source, "tcl8.6");
+    let root = tcl_diagnostics::analyser::Analyser::new().analyse(root_source, "tcl8.6");
     let mut documents = vec![("file:///s/root.tcl".to_owned(), root.clone())];
     for hop in 1..=12 {
         let source = if hop == 12 {
@@ -602,12 +602,12 @@ fn inherited_path_constants_cross_twelve_source_hops_and_retire_with_the_edge() 
         };
         documents.push((
             format!("file:///s/hop{hop}.tcl"),
-            tcl_compiler::analyser::Analyser::new().analyse(&source, "tcl8.6"),
+            tcl_diagnostics::analyser::Analyser::new().analyse(&source, "tcl8.6"),
         ));
     }
     documents.push((
         "file:///s/leaf.tcl".to_owned(),
-        tcl_compiler::analyser::Analyser::new().analyse("proc leaf {} {}\n", "tcl8.6"),
+        tcl_diagnostics::analyser::Analyser::new().analyse("proc leaf {} {}\n", "tcl8.6"),
     ));
     let mut index = sourced_index(
         documents
@@ -626,7 +626,7 @@ fn inherited_path_constants_cross_twelve_source_hops_and_retire_with_the_edge() 
             .source_seed_map(test_resolve)
             .contains_key("file:///s/leaf.tcl")
     );
-    let removed = tcl_compiler::analyser::Analyser::new().analyse("set dir /s\n", "tcl8.6");
+    let removed = tcl_diagnostics::analyser::Analyser::new().analyse("set dir /s\n", "tcl8.6");
     index.replace_document("file:///s/root.tcl", &removed);
     assert!(
         !index
@@ -651,11 +651,11 @@ fn inherited_path_constants_cross_twelve_source_hops_and_retire_with_the_edge() 
 #[test]
 fn typed_source_imports_export_global_homes_and_keep_original_site_scope() {
     super::super::install_surfaces();
-    let parent = tcl_compiler::analyser::Analyser::new().analyse(
+    let parent = tcl_diagnostics::analyser::Analyser::new().analyse(
         "namespace eval N {set dir /EPHEMERAL; source /s/shared.tcl}; set globalDir /GLOBAL; source /s/shared.tcl", "jim");
-    let reader = tcl_compiler::analyser::Analyser::new()
+    let reader = tcl_diagnostics::analyser::Analyser::new()
         .analyse("source $dir/missing.tcl; source $globalDir/core.tcl", "jim");
-    let core = tcl_compiler::analyser::Analyser::new().analyse("", "jim");
+    let core = tcl_diagnostics::analyser::Analyser::new().analyse("", "jim");
     let index = sourced_index([
         ("file:///s/start.tcl", &parent),
         ("file:///s/shared.tcl", &reader),
@@ -677,8 +677,8 @@ fn typed_source_imports_export_global_homes_and_keep_original_site_scope() {
 #[test]
 fn path_inventory_reset_and_snapshot_preserve_empty_policy_changes() {
     super::super::install_surfaces();
-    let c = tcl_compiler::analyser::Analyser::new().analyse("", "tcl8.6");
-    let jim = tcl_compiler::analyser::Analyser::new().analyse("", "jim");
+    let c = tcl_diagnostics::analyser::Analyser::new().analyse("", "tcl8.6");
+    let jim = tcl_diagnostics::analyser::Analyser::new().analyse("", "jim");
     let mut index = sourced_index([("file:///empty.tcl", &c)]);
     let before = index.path_constant_assignments("file:///empty.tcl").clone();
     assert!(before.is_empty());

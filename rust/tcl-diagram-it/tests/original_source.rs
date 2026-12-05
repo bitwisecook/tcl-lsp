@@ -18,10 +18,10 @@
 
 use std::collections::HashSet;
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_diagram::diagram_data_for_analysis;
 use tcl_model::input::ResolvedAnalysisInput;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn document_from_one_input(
     source: &str,
@@ -33,7 +33,7 @@ fn document_from_one_input(
 )> {
     let input = Analyser::new().prepare_analysis_input(dialect).ok()?;
     let availability = input.context_registry();
-    let options = tcl_compiler::compilation_unit::UnitBuildOptions {
+    let options = tcl_unit::compilation_unit::UnitBuildOptions {
         registry: availability.commands().facts(),
         defer_top_level: false,
         config: input.lexer_config(),
@@ -162,7 +162,7 @@ fn original_diagram_metadata_keeps_actual_availability_and_source_currency() {
         let input = ResolvedAnalysisInput::new(profile, profile, Arc::clone(availability), config);
         let unit = CompilationUnit::build_with_analysis_input(
             source,
-            tcl_compiler::compilation_unit::UnitBuildOptions {
+            tcl_unit::compilation_unit::UnitBuildOptions {
                 registry: availability.commands().facts(),
                 defer_top_level: false,
                 config,

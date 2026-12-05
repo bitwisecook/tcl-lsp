@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/conditional_source.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/conditional_source.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 #[test]
 fn a_genuine_point_cannot_replace_a_withdrawn_finite_plan() {
     crate::install_surfaces();
     let source = "source child.tcl";
-    let parent = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let parent = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let load = tcl_binding::registry_invocation::source_structure::original_project_source_load_at(
         source, &parent, 0,
     )

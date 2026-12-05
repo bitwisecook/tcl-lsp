@@ -24,18 +24,18 @@ mod src_scope {
 
     pub use tcl_binding::command_binding::ir::ProcedureId;
 
-    pub use tcl_compiler::taint::TaintLattice;
-    pub use tcl_compiler::taint_interproc::*;
+    pub use tcl_unit::taint::TaintLattice;
+    pub use tcl_unit::taint_interproc::*;
 }
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
-fn warnings(src: &str) -> Vec<tcl_compiler::taint::TaintWarning> {
+fn warnings(src: &str) -> Vec<tcl_unit::taint::TaintWarning> {
     let reg = CommandRegistry::build_default();
     let cu =
         CompilationUnit::build_for(src, reg.facts(), false).with_interprocedural(reg.facts(), None);
-    tcl_compiler::taint::find_taint_warnings_for_cu(&cu, reg.facts(), None)
+    tcl_unit::taint::find_taint_warnings_for_cu(&cu, reg.facts(), None)
 }
 
 #[test]
@@ -54,7 +54,7 @@ fn dynamic_original_head_retains_all_actual_summary_dependencies() {
     let source = "proc target {} {return VALUE}\nproc other {} {return OTHER}\nproc caller {command x} {$command $x}\n";
     let cu = CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config,
@@ -193,9 +193,32 @@ fn cross_proc_entry_taint_into_sink_warns() {
 #[test]
 fn clean_argument_into_proc_does_not_warn() {
     crate::install_surfaces();
-    // A clean (literal) argument flowing into the same proc must NOT warn.
+    // A clean (literal) argument flowing into the same proc must NOT warn,
+    // with or without a release profile; a tainted one must.
     let src = "proc s {v} { eval $v }\ns hello\n";
-    assert_eq!(warnings(src), [] as [tcl_compiler::taint::TaintWarning; 0]);
+    assert_eq!(warnings(src), [] as [tcl_unit::taint::TaintWarning; 0]);
+    let tainted = "proc s {v} { eval $v }\ns [gets stdin]\n";
+    for release in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        assert_eq!(
+            versioned_warnings(src, release),
+            [] as [tcl_unit::taint::TaintWarning; 0],
+            "{release}"
+        );
+        assert!(
+            versioned_warnings(tainted, release)
+                .iter()
+                .any(|finding| finding.code == DiagCode::T100 && finding.variable == "v"),
+            "{release}"
+        );
+    }
+}
+
+fn versioned_warnings(src: &str, release: &str) -> Vec<tcl_unit::taint::TaintWarning> {
+    let registry = tcl_registry::model::ingress::static_context_for(release).commands();
+    let profile = tcl_registry::model::ingress::resolve_environment(release).analyser_profile();
+    let cu = CompilationUnit::build_for_dialect(src, registry.facts(), false, release)
+        .with_interprocedural(registry.facts(), Some(profile));
+    tcl_unit::taint::find_taint_warnings_for_cu(&cu, registry.facts(), Some(profile))
 }
 
 #[test]
@@ -431,7 +454,7 @@ fn summaries_for(src: &str) -> HashMap<String, ProcTaintSummary> {
 fn opaque_native_call_cannot_produce_a_clean_constant_return_summary() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let mut unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let mut unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc p {value} {return LITERAL}",
         registry.facts(),
         false,

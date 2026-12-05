@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_model::positions::span_to_range;
 use tcl_ide_names::call_resolution::{CallResolution, ProgramExports, forced_import_shadows_call};
 use tcl_ide_names::namespace_import::{ExportVerdict, NamespaceExportOracle};

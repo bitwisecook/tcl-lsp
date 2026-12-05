@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_transition_advice/logical_body.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_transition_advice/logical_body.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
 use tcl_binding::registry_invocation::source_structure::source_registry_words;
 
-fn analyse_source(source: &str) -> tcl_compiler::analyser::AnalysisResult {
+fn analyse_source(source: &str) -> tcl_diagnostics::analyser::AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
@@ -30,14 +30,14 @@ fn analyse_source(source: &str) -> tcl_compiler::analyser::AnalysisResult {
         tcl_registry::model::ingress::context_for_profile(profile),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name)
 }
 
 fn words_at(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     fragment: &str,
 ) -> Option<tcl_binding::registry_invocation::source_structure::OriginalRegistryWords> {
     let offset = source.find(fragment)?;
@@ -485,7 +485,7 @@ fn logical_unicode_body_children_keep_exact_original_source_geometry() {
     });
     assert!(words_at(source, &changed, "string index café 99").is_none());
     assert!(words_at(&format!("{source} "), &baseline, "string index café 99").is_none());
-    let native = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let native = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     if let Some(words) = words_at(source, &native, "string index café 99")
         && let OriginalRegistrySource::SourceTransitions(advice) = words.source()
     {
@@ -667,7 +667,7 @@ fn uncertain_logical_parent_keeps_possible_body_syntax_without_caller_or_handler
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
     let source = "namespace eval N {proc p {} {unknown; uplevel 1 {puts $::Target::x}}}";
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, "presentation");
     let words = words_at(source, &analysis, "uplevel 1 {puts $::Target::x}").unwrap();

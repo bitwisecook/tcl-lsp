@@ -47,7 +47,7 @@ fi
 # come from the manifest below; do not duplicate those paths here.
 case "$PATH_TO_CLASSIFY" in
     runtime/rust/* | \
-    rust/tcl-bytecode/* | rust/tcl-bytecode-tables/* | rust/tcl-cmd-core/* | rust/tcl-codegen/* | rust/tcl-compiler/* | \
+    rust/tcl-bytecode/* | rust/tcl-bytecode-tables/* | rust/tcl-cmd-core/* | rust/tcl-codegen/* | rust/tcl-unit/* | \
     rust/tcl-core-types/* | rust/tcl-dialect/* | rust/tcl-engine-api/* | \
     rust/tcl-engine-tclvm/* | rust/tcl-host-native/* | rust/tcl-ir/* | rust/tcl-lexer/* | \
     rust/tcl-native-model/* | rust/tcl-platform/* | rust/tcl-regex/* | \

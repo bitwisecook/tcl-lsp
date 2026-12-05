@@ -17,10 +17,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_ide_tokens::SemanticTokens;
 use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
 use tcl_lsp_db::standalone_token_analysis;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 const IRULES_TOKENS: TokenHighlighter<'static> =
     TokenHighlighter::new(tcl_ide_f5::irules_tokens::IRULES_TOKEN_CONTRIBUTORS);
@@ -114,7 +114,7 @@ fn fixtures() -> Vec<(&'static str, &'static str)> {
 fn irules_document(
     source: &str,
 ) -> (
-    tcl_compiler::analyser::AnalysisResult,
+    tcl_diagnostics::analyser::AnalysisResult,
     CompilationUnit,
     &'static tcl_dialect::DialectProfile,
 ) {
@@ -129,7 +129,7 @@ fn irules_document(
     );
     let unit = CompilationUnit::build_with_context_registry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config,
@@ -140,7 +140,7 @@ fn irules_document(
         None,
         Arc::clone(&context),
     );
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name);
     (analysis, unit, profile)

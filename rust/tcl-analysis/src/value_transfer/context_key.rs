@@ -129,7 +129,7 @@ impl AnalysisContextKey {
     /// The key for a request at `tier`. Below the deep tier a function
     /// built under the key runs no existence rung, so the driver answers
     /// each existence read `Unavailable(tier)` and so does
-    /// `tcl_compiler::compilation_unit::FunctionUnit::existence`.
+    /// `tcl_unit::compilation_unit::FunctionUnit::existence`.
     #[must_use]
     pub fn at_tier(mut self, tier: AnalysisTier) -> Self {
         self.tier = tier;

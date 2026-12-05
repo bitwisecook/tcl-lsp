@@ -79,7 +79,7 @@ highlight-only resolver:
 
 - The SSA type lattice carries scalar `OBJECT(class)` and container
   `List/Dict<OBJECT(class)>` (`rust/tcl-analysis/src/type_infer.rs`).
-- `rust/tcl-compiler/src/object_types.rs` owns the document-level union maps
+- `rust/tcl-unit/src/object_types.rs` owns the document-level union maps
   — `object_handle_classes`, `object_collection_classes` — plus
   `propagate_object_flow`, a VTA-lite name-keyed union-join fixpoint over
   assignment (aliasing), proc-return, proc-parameter, and
@@ -102,7 +102,7 @@ acceptable for colour, wrong for diagnostics, and does not compose. It is
 why the shipping layer drives highlighting, hover, and completion but not
 receiver-dependent diagnostics.
 
-**The prototype layer** is `rust/tcl-compiler/src/analyser/class_lattice.rs`
+**The prototype layer** is `rust/tcl-diagnostics/src/analyser/class_lattice.rs`
 — the class-set lattice plus a precomputed per-class MRO graph, described
 above. It is explicitly not wired into any diagnostic; nothing under
 `analyser/diagnostics/` calls into it. It exists to measure whether

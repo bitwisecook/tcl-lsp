@@ -64,7 +64,7 @@ use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_binding::var_refs::{VarReferenceScanner, VarScanOptions};
-use tcl_compiler::expr_ast::{ExprNode, render_expr};
+use tcl_expr::ast::{ExprNode, render_expr};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
@@ -104,7 +104,7 @@ pub(super) struct SourceContext<'a> {
     pub(super) config: LexerConfig,
     variable_lookup: tcl_dialect::VariableLookupPolicy,
     /// The software source model the module was read under.
-    purpose: tcl_binding::command_binding::OriginalInvocationSourcePurpose,
+    purpose: tcl_binding::native::OriginalInvocationSourcePurpose,
     image: &'a tcl_lexer::SourceImage,
     retained: &'a tcl_binding::command_binding::RetainedSourceModuleBindings,
     module: &'a Module,
@@ -126,8 +126,8 @@ impl<'a> SourceContext<'a> {
         let purpose = module.original_invocation_source_purpose(registry, metadata)?;
         if !matches!(
             purpose,
-            tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical
-                | tcl_binding::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation
+            tcl_binding::native::OriginalInvocationSourcePurpose::Logical
+                | tcl_binding::native::OriginalInvocationSourcePurpose::AuthoredSimulation
         ) {
             return None;
         }
@@ -167,7 +167,7 @@ impl<'a> SourceContext<'a> {
         tokens: &CommandTokens,
     ) -> Option<tcl_binding::registry_invocation::ResolvedStatementInvocation> {
         self.accepts_tokens(tokens)?;
-        tcl_binding::registry_invocation::original_source_model_operation_invocation_with_metadata_context(
+        tcl_binding::native::original_source_model_operation_invocation_with_metadata_context(
             self.registry,
             self.metadata,
             tokens,
@@ -507,7 +507,7 @@ impl Frame<'_> {
         for word in tokens.words() {
             self.original_word_reads(word, bound)?;
         }
-        let calls = tcl_binding::word_subst::checked_lifted_calls(tokens, self.source.config)?;
+        let calls = tcl_binding::native::checked_lifted_calls(tokens, self.source.config)?;
         for call in calls {
             let child = call.tokens.as_ref()?;
             let invocation = self.source.invocation(child)?;
@@ -552,9 +552,8 @@ impl Frame<'_> {
                         );
                         parser.lexer_grammar =
                             self.source.config.grammar_over(parser.lexer_grammar);
-                        let expression = tcl_compiler::expr_parser::parse_expr_with_syntax_context(
-                            text, &parser,
-                        );
+                        let expression =
+                            tcl_expr::expr::parser::parse_expr_with_syntax_context(text, &parser);
                         self.expression(&expression, bound)?;
                     } else if text.contains('$') {
                         // The recursive substitution rewrite cannot alter literal

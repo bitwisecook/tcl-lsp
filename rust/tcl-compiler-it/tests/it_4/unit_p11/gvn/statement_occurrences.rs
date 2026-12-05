@@ -18,10 +18,10 @@
 use super::support::*;
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::gvn::*;
 use tcl_lexer::Span;
 use tcl_lowering::ssa::SsaStatement;
 use tcl_registry::CommandRegistry;
+use tcl_unit::gvn::*;
 
 // Statement-level helpers.
 
@@ -222,7 +222,7 @@ fn statement_occurrences_skips_impure_commands() {
     };
     let occurrences =
         statement_occurrences(registry.facts(), &stmt_ssa, "entry", 0, None, &bare_ssa());
-    assert_eq!(occurrences, [] as [tcl_compiler::gvn::ExprOccurrence; 0]);
+    assert_eq!(occurrences, [] as [tcl_unit::gvn::ExprOccurrence; 0]);
 }
 
 #[test]

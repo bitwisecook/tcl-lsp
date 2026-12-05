@@ -21,7 +21,7 @@
 use super::context_diagnostics::{selected_event_handlers, source_action_spec};
 use super::diagnostic_context;
 use crate::{ActionKind, CodeAction};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::{LspRange, TextEdit};
 
 // iRules `# Profiles:` header source action.

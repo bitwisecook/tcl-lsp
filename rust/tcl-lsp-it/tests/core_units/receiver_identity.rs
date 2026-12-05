@@ -20,7 +20,7 @@
 //! These views grant navigation only, independently of method execution,
 //! visibility, result, purity and nominal completion candidates.
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_model::positions::{LspRange, span_to_range};
 use tcl_ide_nav::definition::definition;
 use tcl_ide_nav::references::references;

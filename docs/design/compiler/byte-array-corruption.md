@@ -173,7 +173,7 @@ read through the immutable context selected for the document or environment;
 that context identifies a profile and registry generation rather than a
 process-global mutable pack shared by unrelated documents. The S110 call site
 still applies an independent purpose gate: `run_all_checks`
-(`rust/tcl-compiler/src/compiler_checks.rs`) supplies payload layouts only for
+(`rust/tcl-diagnostics/src/compiler_checks.rs`) supplies payload layouts only for
 the iRules dialect and an empty map otherwise. Thus naming a payload command
 in a plain-Tcl document does not enable the iRules-specific source/sink rule.
 The dialect-agnostic binary sources (`binary format`, `binary decode`,
@@ -181,11 +181,11 @@ The dialect-agnostic binary sources (`binary format`, `binary decode`,
 
 ## Pointers
 
-- `rust/tcl-compiler/src/shimmer/byte_array.rs` — `find_byte_array_warnings`,
+- `rust/tcl-unit/src/shimmer/byte_array.rs` — `find_byte_array_warnings`,
   the `ByteProv` / `ByteProvInfo` lattice, `join_prov`, `resolve_cmd_effect`,
   `is_payload_getter`, `arg_byte_prov`, and the `track_assign_value` /
   `track_assign_expr` / `track_call` transfer functions
-- `rust/tcl-compiler/src/shimmer/mod.rs` — `find_byte_array_warnings` (per-function)
+- `rust/tcl-unit/src/shimmer/mod.rs` — `find_byte_array_warnings` (per-function)
   and `find_byte_array_warnings_for_cu` (whole compilation unit)
 - `rust/tcl-registry/src/byte_array_effect.rs` — `ByteArrayEffect` and
   `BytePayloadSpec`'s `replace_data_arg` / `is_getter_call`
@@ -193,12 +193,12 @@ The dialect-agnostic binary sources (`binary format`, `binary decode`,
 - `rust/tcl-registry/src/registry.rs` — `CommandRegistry::byte_array_payload_layouts`
 - `rust/tcl-lib-irules/src/*__payload.rs` — `byte_array_payload: Some(BytePayloadSpec::DEFAULT)`
   (default index-3 layout) or an explicit `Some(BytePayloadSpec { … })`
-- `rust/tcl-compiler/src/compiler_checks.rs` — `run_all_checks`, where the
+- `rust/tcl-diagnostics/src/compiler_checks.rs` — `run_all_checks`, where the
   dialect gate builds the payload-layout map and the warnings are lifted to
   `Diagnostic::from_shimmer`
 
 Shared:
 
-- `rust/tcl-compiler/src/analyser/diagnostics/fp/sh.rs` — the paired
+- `rust/tcl-diagnostics/src/analyser/diagnostics/fp/sh.rs` — the paired
   must-fire / must-stay-silent regression tests for both damage kinds
 - `docs/kcs/features/kcs-feature-byte-array-corruption.md` — user-facing note

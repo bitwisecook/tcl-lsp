@@ -21,8 +21,8 @@
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::ssa_source_view::*;
 use tcl_lowering::ssa::*;
+use tcl_unit::ssa_source_view::*;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
@@ -37,7 +37,7 @@ use tcl_registry::CommandRegistry; // p10-parent-use
 fn unit(
     source: &str,
 ) -> (
-    tcl_compiler::compilation_unit::CompilationUnit,
+    tcl_unit::compilation_unit::CompilationUnit,
     std::sync::Arc<tcl_registry::model::ContextRegistry>,
 ) {
     let context =
@@ -52,9 +52,9 @@ fn unit(
     );
     let entry =
         tcl_binding::command_binding::SourceAnalysisEntry::for_logical_source(&input).unwrap();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             config,
             dialect: Some(profile),

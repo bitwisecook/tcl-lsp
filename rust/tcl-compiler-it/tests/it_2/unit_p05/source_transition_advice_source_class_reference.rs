@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_transition_advice/source_class_reference.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_transition_advice/source_class_reference.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_lexer::LexerConfig;
@@ -26,7 +26,7 @@ use tcl_binding::command_binding::*;
 use tcl_binding::registry_invocation::source_structure::source_class_declaration_at;
 use tcl_binding::registry_invocation::source_structure::source_class_reference_at;
 use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 
 fn at(source: &str, marker: &str) -> u32 {
     u32::try_from(source.find(marker).unwrap()).unwrap()

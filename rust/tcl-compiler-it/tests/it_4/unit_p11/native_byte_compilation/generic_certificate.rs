@@ -127,9 +127,8 @@ fn original_dynamic_expanded_head_keeps_generic_timing_and_literal_cpp_obligatio
     // Native six-engine control: tests/data/native_expanded_head/observations.tsv.
     // Modern C uses invokeExpanded for a dynamic head and storeScalar for
     // the literal parser-projected head, including command replacement.
-    let observations = include_str!(
-        "../../../../../tcl-compiler/tests/data/native_expanded_head/observations.tsv"
-    );
+    let observations =
+        include_str!("../../../../../tcl-unit/tests/data/native_expanded_head/observations.tsv");
     assert_eq!(observations.lines().count(), 6);
     assert!(
         observations

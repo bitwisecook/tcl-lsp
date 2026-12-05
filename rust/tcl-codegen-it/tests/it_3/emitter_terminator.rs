@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_codegen::codegen::{CodegenCtx, Op, Operand};
-use tcl_compiler::expr_ast::ExprNode;
+use tcl_expr::ast::ExprNode;
 
 use tcl_binding::command_binding::cfg::{Function as CfgFunction, Terminator};
 use tcl_registry::CommandRegistry;
@@ -201,7 +201,7 @@ fn jump_table_not_for_plain_branch() {
 #[test]
 fn jump_table_emitted_for_str_eq_chain() {
     use tcl_binding::command_binding::cfg::{Block, BlockId, Function as CfgFunction};
-    use tcl_compiler::expr_ast::{BinOp, ExprNode};
+    use tcl_expr::ast::{BinOp, ExprNode};
     fn str_eq_branch(
         subj_name: &str,
         pattern: &str,

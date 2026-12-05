@@ -21,7 +21,7 @@
 use std::path::PathBuf;
 
 use ls_types::Uri;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lsp_diagnostics::package_refinement::{SourceInheritance, compute_source_inheritance};
 use tcl_lsp_session::document_path::DocumentPath as _;
 

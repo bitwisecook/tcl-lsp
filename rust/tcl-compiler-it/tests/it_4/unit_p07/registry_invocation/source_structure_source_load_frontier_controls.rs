@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/registry_invocation/source_structure/source_load/frontier.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/registry_invocation/source_structure/source_load/frontier.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use
+use tcl_diagnostics::analyser::types::AnalysisResult; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 use tcl_binding::registry_invocation::source_structure::*;
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::auto_path_eval::{ConditionalRegionPathInventory, SourceCutPathAdvice};
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::auto_path_eval::{ConditionalRegionPathInventory, SourceCutPathAdvice};
 
 fn load(source: &str, parent: &AnalysisResult, text: &str) -> OriginalProjectSourceLoad {
     original_project_source_load_at(
@@ -55,12 +55,12 @@ fn path_prefix_is_cut_before_the_actual_head_and_refuses_foreign_owner() {
     let load = load(source, &parent, "source child");
     let cut = expect_cut(load.frontier(&parent));
     let prefix = cut.path_advice_before_handler(&parent).unwrap();
-    let folded = tcl_compiler::auto_path_eval::fold_constant_assignments(&prefix, None);
+    let folded = tcl_diagnostics::auto_path_eval::fold_constant_assignments(&prefix, None);
     let at = load.path_word().unwrap().span().start();
     assert_eq!(folded.lookup_at("::sourceDir", at).as_deref(), Some("/LIB"));
     assert!(folded.lookup_at("::late", at).is_none());
     assert_ne!(folded.exported().len(), 0);
-    let too_late = tcl_compiler::auto_path_eval::fold_constant_assignments(
+    let too_late = tcl_diagnostics::auto_path_eval::fold_constant_assignments(
         &parent.path_constant_assignments.before(at),
         None,
     );
@@ -90,7 +90,7 @@ fn inherited_path_prefix_retains_exact_source_namespace_home() {
     let leaf = load(child_source, &child, "source leaf");
     let leaf_cut = expect_cut(leaf.frontier(&child));
     let prefix = leaf_cut.path_advice_before_handler(&child).unwrap();
-    let folded = tcl_compiler::auto_path_eval::fold_constant_assignments(&prefix, None);
+    let folded = tcl_diagnostics::auto_path_eval::fold_constant_assignments(&prefix, None);
     let at = leaf.path_word().unwrap().span().start();
     assert_eq!(folded.lookup_at("local", at).as_deref(), Some("LOCAL"));
     assert_eq!(
@@ -211,7 +211,7 @@ fn assert_unknown_retained_frontier(frontier: &OriginalProjectSourceFrontier) {
 }
 
 fn assert_foreign_frontier_keeps_its_own_region(
-    parent: &tcl_compiler::analyser::AnalysisResult,
+    parent: &tcl_diagnostics::analyser::AnalysisResult,
     first: &OriginalProjectSourceLoad,
     later: &OriginalProjectSourceLoad,
     first_cut: &OriginalProjectSourceCurrentCut,
@@ -259,7 +259,7 @@ fn region_path_inventory_uses_only_its_actual_remaining_commands() {
         .analyse_source_region(region, &parent, &child)
         .unwrap();
     let inventory = region.path_inventory(&view).unwrap();
-    let folded = tcl_compiler::auto_path_eval::fold_constant_assignments(&inventory, None);
+    let folded = tcl_diagnostics::auto_path_eval::fold_constant_assignments(&inventory, None);
     let at = u32::try_from(source.find("source second").unwrap()).unwrap() - 1;
     assert_eq!(
         folded.lookup_at("::regionValue", at).as_deref(),

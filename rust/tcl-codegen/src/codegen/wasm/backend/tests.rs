@@ -24,11 +24,11 @@ use crate::codegen::wasm::native_emit;
 use tcl_binding::command_binding::analyse_command_binding;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::native::resolve_command_tokens_with_metadata_context;
 use tcl_binding::registry_invocation::RegistryInvocationResolution;
-use tcl_binding::registry_invocation::resolve_command_tokens_with_metadata_context;
-use tcl_compiler::compilation_unit::FunctionUnit;
 use tcl_lexer::Span;
 use tcl_registry::facts::FactView;
+use tcl_unit::compilation_unit::FunctionUnit;
 #[test]
 fn condition_argv_and_native_emitters_share_actual_abi_import_indices() {
     let mut module = WasmModule::new();
@@ -116,7 +116,7 @@ fn native_source_unit_borrowed(
     };
     let unit = CompilationUnit::build_with_context_registry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config,

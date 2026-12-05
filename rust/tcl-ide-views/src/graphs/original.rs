@@ -23,7 +23,7 @@ use serde_json::{Value, json};
 use tcl_binding::command_binding::ir::Module;
 use tcl_binding::declarations::ProcDef;
 use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 use tcl_ide_names::declarations::invocation_targets_declaration;
 
@@ -32,10 +32,7 @@ const GRAPH_URI: &str = "<analysis-graph>";
 pub(super) fn procedure_view(
     source: &str,
     analysis: &AnalysisResult,
-    compilation: Option<(
-        &Module,
-        &tcl_compiler::interprocedural::InterproceduralAnalysis,
-    )>,
+    compilation: Option<(&Module, &tcl_unit::interprocedural::InterproceduralAnalysis)>,
 ) -> Option<Value> {
     if analysis.allows_lexical_declaration_advice() {
         return None;
@@ -248,13 +245,8 @@ pub(super) fn compiled_body_id(
     module: &Module,
     declaration: &SourceDeclarationMetadata<ProcDef>,
 ) -> Option<tcl_binding::command_binding::ir::ProcedureId> {
-    tcl_compiler::source_graph::procedure_body_for_declaration(
-        source,
-        analysis,
-        module,
-        declaration,
-    )
-    .map(|(id, _)| id)
+    tcl_unit::source_graph::procedure_body_for_declaration(source, analysis, module, declaration)
+        .map(|(id, _)| id)
 }
 
 /// Presentation label of an independently selected source body.
@@ -264,13 +256,8 @@ pub(super) fn compiled_label<'a>(
     module: &'a Module,
     declaration: &SourceDeclarationMetadata<ProcDef>,
 ) -> Option<&'a str> {
-    tcl_compiler::source_graph::procedure_body_for_declaration(
-        source,
-        analysis,
-        module,
-        declaration,
-    )
-    .map(|(_, procedure)| procedure.qualified_name.as_str())
+    tcl_unit::source_graph::procedure_body_for_declaration(source, analysis, module, declaration)
+        .map(|(_, procedure)| procedure.qualified_name.as_str())
 }
 
 #[derive(Clone, Copy)]

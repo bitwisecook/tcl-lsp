@@ -25,7 +25,7 @@
 
 use tcl_binding::declarations::NamespaceRef;
 use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableOccurrence;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{SourceImage, Span};
 
 use crate::namespace_symbol::OriginalNamespaceSymbol;

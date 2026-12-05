@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
 
 #[test]
@@ -26,7 +26,7 @@ fn original_semantic_tokens_withdraw_stale_grammar_foreign_and_missing_source_ow
     // docs/design/analysis/name-resolution-proofs/original-inlay-retained-context.md
     let source = "set x 1
 puts $x";
-    let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let mut analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let tokens = |source: &str, analysis: &AnalysisResult| {
         TokenHighlighter::default().full(source, None, TokenAnalysis::Analysed(analysis))

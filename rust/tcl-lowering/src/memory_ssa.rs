@@ -461,7 +461,7 @@ fn transition_alias_pairs_with_metadata_context(
             RegistryInvocationResolution::Unresolved(_) => None,
         })
         .or_else(|| {
-            tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+            tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
                 registry,
                 context?,
                 command_tokens(stmt)?,

@@ -27,7 +27,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 
 use crate::registry_for_dialect;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_lexer::{LexerConfig, Span, TokenType};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::{CommandRegistry, SubcommandResolution};

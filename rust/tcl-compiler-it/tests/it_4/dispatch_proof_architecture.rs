@@ -26,7 +26,7 @@ use std::path::{Path, PathBuf};
 /// Production modules that consume dispatch-stability facts.
 const GUARDED_MODULES: [&str; 3] = [
     "rust/tcl-analysis/src/dispatch_proof.rs",
-    "rust/tcl-compiler/src/gvn.rs",
+    "rust/tcl-unit/src/gvn.rs",
     "rust/tcl-analysis/src/world_state_ssa.rs",
 ];
 

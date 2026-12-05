@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/version_gate/tests/versioned_arity.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/version_gate/tests/versioned_arity.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 //! W149: the arity window that covers the resolved floor.
@@ -26,7 +26,7 @@
 /// Install a command owned by `Probe` whose signature changed: two
 /// arguments from 3.0 until 5.0, three from 5.0. The plain `arity` is the
 /// pre-3.0 shape and the fallback whenever no window covers the floor.
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 fn analyser_with_windows(key: u64, ambient: Option<&'static str>) -> Analyser {
     use tcl_registry::arity::{Arity, ArityWindow};
     use tcl_registry::lifecycle::Lifecycle;

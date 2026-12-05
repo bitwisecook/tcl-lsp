@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/handlers/tests/procedures.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/handlers/tests/procedures.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::*;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::types::*;
 use tcl_lexer::Span;
 use tcl_lexer::Token;
 use tcl_lexer::TokenType;
@@ -135,7 +135,7 @@ fn handle_proc_records_proc_at_global() {
 
 #[test]
 fn handle_proc_qualifies_under_namespace() {
-    use tcl_compiler::analyser::types::Scope;
+    use tcl_diagnostics::analyser::types::Scope;
     use tcl_model::scope::ScopeKind;
     crate::install_surfaces();
     let mut a = Analyser::new();
@@ -164,7 +164,7 @@ fn handle_proc_keys_scope_procs_by_simple_name() {
     // lookups and shadowing rules work locally. The
     // qualified name lives on ``ProcDef.qualified_name`` and
     // is the key for ``result.all_procs``.
-    use tcl_compiler::analyser::types::Scope;
+    use tcl_diagnostics::analyser::types::Scope;
     use tcl_model::scope::ScopeKind;
     crate::install_surfaces();
     let mut a = Analyser::new();
@@ -202,7 +202,7 @@ fn handle_proc_keys_scope_procs_by_simple_name() {
 
 #[test]
 fn handle_proc_absolute_name_rebases() {
-    use tcl_compiler::analyser::types::Scope;
+    use tcl_diagnostics::analyser::types::Scope;
     use tcl_model::scope::ScopeKind;
     crate::install_surfaces();
     let mut a = Analyser::new();
@@ -320,7 +320,7 @@ fn handle_proc_dynamic_body_skips_walk() {
     // No proc scope opened — Str gate failed.
     assert_eq!(
         a.result.global_scope.children,
-        [] as [tcl_compiler::analyser::types::Scope; 0]
+        [] as [tcl_diagnostics::analyser::types::Scope; 0]
     );
 }
 
@@ -395,7 +395,7 @@ fn analyse_unknown_proc_records_dispatch_targets_end_to_end() {
     // an exact-match switch should populate
     // ``result.unknown_proc_info`` with the arm labels as
     // dispatch targets.  This is what gates W123.
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
         "proc unknown {cmd args} { switch -exact $cmd { foo { return 1 } bar { return 2 } } }",
         "tcl",
@@ -409,7 +409,7 @@ fn analyse_unknown_proc_records_dispatch_targets_end_to_end() {
 #[test]
 fn analyse_without_unknown_proc_leaves_unknown_proc_info_none() {
     crate::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse("proc foo {} { return 1 }", "tcl");
     assert!(r.unknown_proc_info.is_none());
 }
@@ -417,7 +417,7 @@ fn analyse_without_unknown_proc_leaves_unknown_proc_info_none() {
 #[test]
 fn analyse_unknown_proc_with_empty_body_marks_empty_stub() {
     crate::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse("proc unknown {cmd args} {}", "tcl");
     let info = r.unknown_proc_info.expect("unknown_proc_info populated");
     assert!(info.empty_stub);
@@ -439,7 +439,7 @@ fn analyse_unknown_proc_with_empty_body_marks_empty_stub() {
 #[test]
 fn analyse_namespace_local_unknown_proc_does_not_seed_the_global_handler() {
     crate::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
         "namespace eval ::mylib { proc unknown {cmd args} { exec $cmd {*}$args } }\n\
              totallyBogusCommand\n",
@@ -463,7 +463,7 @@ fn analyse_namespace_local_unknown_proc_does_not_seed_the_global_handler() {
 #[test]
 fn analyse_global_unknown_proc_still_seeds_the_handler() {
     crate::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
         "proc unknown {cmd args} { exec $cmd {*}$args }\ntotallyBogusCommand\n",
         "tcl9.0",
@@ -486,7 +486,7 @@ fn analyse_qualified_unknown_proc_also_populates_info() {
     crate::install_surfaces();
     // ``::tcl::unknown`` (the canonical fully-qualified
     // name) should trigger detection too.
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse("proc ::tcl::unknown {cmd args} { exec $cmd }", "tcl");
     let info = r.unknown_proc_info.expect("unknown_proc_info populated");
     assert!(info.has_exec);
@@ -497,7 +497,7 @@ fn analyse_w123_suppressed_when_package_require_seen() {
     crate::install_surfaces();
     // W123 is suppressed when any package require is on
     // file — package may load arbitrary commands.
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse("package require Foo\nbogus_command arg", "tcl");
     assert!(!r.diagnostics.iter().any(|d| d.code == DiagCode::W123));
 }
@@ -508,7 +508,7 @@ fn analyse_w123_suppressed_when_unknown_proc_chains_original() {
     // ``proc unknown`` that chains the original handler is
     // a *dynamic* shape — W123 is suppressed entirely
     // because runtime can resolve any command name.
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
         "proc unknown {cmd args} { _original_unknown $cmd {*}$args }\nbogus_command arg",
         "tcl",
@@ -527,7 +527,7 @@ fn analyse_w123_suppressed_for_every_chain_spelling_of_the_handler() {
     // self-contained and every unresolved command in the file collected
     // a spurious W123.
     for chain in ["unknown", "::unknown", "::tcl::unknown", "_orig_unknown"] {
-        let mut a = tcl_compiler::analyser::Analyser::new();
+        let mut a = tcl_diagnostics::analyser::Analyser::new();
         let src = format!("proc unknown {{cmd args}} {{ {chain} $cmd {{*}}$args }}\nbogus_cmd arg");
         let r = a.analyse(&src, "tcl");
         assert!(
@@ -542,7 +542,7 @@ fn analyse_w123_suppressed_when_unknown_proc_calls_exec() {
     crate::install_surfaces();
     // ``exec $cmd`` inside ``unknown`` is a dynamic shape;
     // any command may be a real binary on PATH.
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
         "proc unknown {cmd args} { exec $cmd {*}$args }\nbogus_command arg",
         "tcl",
@@ -556,7 +556,7 @@ fn analyse_w123_quiet_outside_explicit_dispatch_targets() {
     // A global ``proc unknown`` receives every unresolved word, so
     // ``bogus_command`` runs it and returns normally (tclsh 8.4.20, 8.6
     // and 9.0: `catch` gives 0): nothing is proved unresolved.
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
         "proc unknown {cmd args} { switch -exact $cmd { foo { return 1 } } }\nbogus_command arg",
         "tcl8.6",
@@ -574,7 +574,7 @@ fn analyse_w123_suppressed_for_explicit_dispatch_target() {
     // ``foo`` is in the explicit dispatch_targets — even
     // for the non-dynamic shape, the per-invocation loop
     // suppresses W123 for it.
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
         "proc unknown {cmd args} { switch -exact $cmd { foo { return 1 } } }\nfoo arg",
         "tcl",
@@ -593,7 +593,7 @@ fn analyse_w123_quiet_for_empty_unknown_stub() {
     crate::install_surfaces();
     // An empty global ``unknown`` still receives the call, which then
     // returns an empty result (tclsh 8.4.20, 8.6 and 9.0).
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse("proc unknown {cmd args} {}\nbogus_command arg", "tcl8.6");
     assert!(!r.diagnostics.iter().any(|d| d.code == DiagCode::W123));
 }
@@ -616,7 +616,7 @@ fn analyse_with_deep_param_traits_surfaces_nested_eval() {
     // it.  Flipping `deep_param_traits` on must surface
     // `Eval`.
     let source = "proc f {items body} {\n  foreach item $items {\n    uplevel 1 $body\n  }\n}";
-    let mut shallow = tcl_compiler::analyser::Analyser::new();
+    let mut shallow = tcl_diagnostics::analyser::Analyser::new();
     let shallow_r = shallow.analyse(source, "tcl");
     let shallow_proc = shallow_r.all_procs.get("::f").expect("::f proc registered");
     let shallow_body_traits = shallow_proc.param_traits.get("body");
@@ -625,7 +625,7 @@ fn analyse_with_deep_param_traits_surfaces_nested_eval() {
         "shallow pass should miss nested Eval, got {shallow_body_traits:?}",
     );
 
-    let mut deep = tcl_compiler::analyser::Analyser::new();
+    let mut deep = tcl_diagnostics::analyser::Analyser::new();
     deep.deep_param_traits = true;
     let deep_r = deep.analyse(source, "tcl");
     let deep_proc = deep_r.all_procs.get("::f").expect("::f proc registered");
@@ -644,7 +644,7 @@ fn deep_lambda_traits_follow_selected_original_words_and_document_offsets() {
     crate::install_surfaces();
     for prefix in ["", "# λ shifts the original byte offsets\n", "\u{feff}"] {
         let source = format!("{prefix}proc f {{body}} {{apply {{x {{eval $x}}}} $body}}");
-        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let mut analyser = tcl_diagnostics::analyser::Analyser::new();
         analyser.deep_param_traits = true;
         let result = analyser.analyse(&source, "tcl9.0");
         let traits = result
@@ -665,10 +665,10 @@ fn analyse_with_deep_param_traits_off_matches_shallow() {
     // produce the same trait map.  This pins that the deep
     // pass doesn't accidentally lose any shallow trait.
     let source = "proc g {body} { uplevel 1 $body }";
-    let mut shallow = tcl_compiler::analyser::Analyser::new();
+    let mut shallow = tcl_diagnostics::analyser::Analyser::new();
     let shallow_r = shallow.analyse(source, "tcl");
 
-    let mut deep = tcl_compiler::analyser::Analyser::new();
+    let mut deep = tcl_diagnostics::analyser::Analyser::new();
     deep.deep_param_traits = true;
     let deep_r = deep.analyse(source, "tcl");
 
@@ -697,7 +697,7 @@ fn nested_def_in_qualified_encloser_does_not_overwrite_global() {
     // encloser's *defining* namespace (`::a::helper`), not the lexical
     // global — so the real global `proc helper` is preserved rather than
     // overwritten in `all_procs`.
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
             "proc helper {} { puts global }\nnamespace eval a {}\nproc a::outer {} {\n    proc helper {} { puts nested }\n}\n",
             "tcl8.6",
@@ -717,7 +717,7 @@ fn nested_def_in_qualified_encloser_does_not_overwrite_global() {
         "::helper must remain the global declaration (line 0), not the nested one",
     );
     // The same for a nested class.
-    let mut b = tcl_compiler::analyser::Analyser::new();
+    let mut b = tcl_diagnostics::analyser::Analyser::new();
     let rc = b.analyse(
         "oo::class create Widget {}\nnamespace eval a {}\nproc a::outer {} {\n    oo::class create Widget {}\n}\n",
         "tcl8.6",
@@ -754,7 +754,7 @@ fn analyse_with_declared_stub_propagates_role_to_param_traits() {
 proc runs {body} {\n\
     my_eval $body\n\
 }\n";
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(source, "tcl8.6");
     let proc = r.all_procs.get("::runs").expect("::runs registered");
     let body_traits = proc
@@ -777,7 +777,7 @@ fn analyse_without_stub_directive_leaves_body_untyped() {
     // some background heuristic) is what gives the
     // parameter its `Body` trait.
     let source = "proc runs {body} { my_eval $body }";
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(source, "tcl");
     let proc = r.all_procs.get("::runs").expect("::runs registered");
     assert!(
@@ -797,7 +797,7 @@ fn a_procedure_records_the_frame_it_runs_a_script_parameter_in() {
     use tcl_model::procedure::ProcArgTrait;
     use tcl_model::procedure::ScriptParameterFrame;
     crate::install_surfaces();
-    let result = tcl_compiler::analyser::Analyser::new().analyse(
+    let result = tcl_diagnostics::analyser::Analyser::new().analyse(
         "proc t {label script} {uplevel 1 $script}\nproc g {s} {uplevel #0 $s}\n",
         "tcl8.6",
     );
@@ -867,7 +867,7 @@ fn handle_proc_nested_proc_creates_nested_scopes() {
     let outer_scope = &a.global_scope.children[0];
     assert_ne!(
         outer_scope.children,
-        [] as [tcl_compiler::analyser::types::Scope; 0]
+        [] as [tcl_diagnostics::analyser::types::Scope; 0]
     );
     assert_eq!(
         outer_scope.children[0].kind,

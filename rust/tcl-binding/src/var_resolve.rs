@@ -577,7 +577,6 @@ pub struct ResolveContext {
         VariableCellTable<crate::literal_contents::ClosedLiteralContents>,
     /// Authentic entered formal declaration prefix. It does not close the
     /// rest of a procedure's compiled-local inventory or authenticate a CPP.
-    #[doc(hidden)]
     pub original_formal_topology:
         Option<std::sync::Arc<crate::command_binding::formal_topology::OriginalFormalTopology>>,
     /// Compiler formal slots from a live original Native procedure request.

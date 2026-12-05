@@ -20,7 +20,7 @@
 //!
 //! This is an ownership and availability boundary, not an optimiser or a
 //! backend plan.  The existing scalar SSA remains owned by
-//! `tcl_compiler::compilation_unit::FunctionUnit`, and the existing optional
+//! `tcl_unit::compilation_unit::FunctionUnit`, and the existing optional
 //! memory SSA remains opt-in.  This bundle adds the facts that can be built
 //! faithfully from the current narrow executable-IR compatibility layer:
 //! structured registry invocation outcomes, completion and effect inputs, and
@@ -124,7 +124,7 @@ pub fn resolved_invocation_is_versioned_world_gvn_candidate(
 }
 
 /// Target-neutral semantic facts attached to one
-/// `tcl_compiler::compilation_unit::FunctionUnit`.
+/// `tcl_unit::compilation_unit::FunctionUnit`.
 ///
 /// Source analyses retain their actual metadata owner independently of the
 /// dispatch entry contract. Explicit standalone callers may supply their own

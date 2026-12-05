@@ -27,13 +27,14 @@ use serde::Deserialize;
 use crate::util::write_if_changed;
 
 mod features;
+mod hidden_api;
 mod ranks;
 mod roles;
 mod salsa_paths;
 mod value_driver;
 
 const LEGACY_PROTECTED: &[&str] = &[
-    "tcl-compiler",
+    "tcl-unit",
     "tcl-codegen",
     "tcl-compile",
     "tcl-lsp-db",
@@ -47,6 +48,8 @@ const LEGACY_PROTECTED: &[&str] = &[
     "tcl-lowering",
     "tcl-analysis",
     "tcl-native-plan",
+    "tcl-optimiser",
+    "tcl-diagnostics",
 ];
 
 #[derive(Deserialize)]
@@ -131,6 +134,68 @@ const ANALYSIS_FOUNDATION_OWNERS: &[&str] = &[
     "tcl-runtime-api",
     "tcl-source",
     "tcl-syntax",
+    "tcl-values",
+];
+
+const NATIVE_PLAN_FOUNDATION_OWNERS: &[&str] = &[
+    "tcl-analysis",
+    "tcl-binding",
+    "tcl-bytecode-tables",
+    "tcl-core-types",
+    "tcl-dialect",
+    "tcl-lexer",
+    "tcl-lowering",
+    "tcl-model",
+    "tcl-names",
+    "tcl-native-model",
+    "tcl-registry",
+    "tcl-runtime-api",
+    "tcl-source",
+    "tcl-syntax",
+    "tcl-unit",
+    "tcl-values",
+];
+
+const OPTIMISER_FOUNDATION_OWNERS: &[&str] = &[
+    "tcl-analysis",
+    "tcl-binding",
+    "tcl-cmd-core",
+    "tcl-core-types",
+    "tcl-dialect",
+    "tcl-expr",
+    "tcl-ir",
+    "tcl-lexer",
+    "tcl-lowering",
+    "tcl-model",
+    "tcl-names",
+    "tcl-native-model",
+    "tcl-registry",
+    "tcl-runtime-api",
+    "tcl-source",
+    "tcl-syntax",
+    "tcl-unit",
+    "tcl-values",
+];
+
+const DIAGNOSTICS_FOUNDATION_OWNERS: &[&str] = &[
+    "tcl-analysis",
+    "tcl-binding",
+    "tcl-cmd-core",
+    "tcl-core-types",
+    "tcl-dialect",
+    "tcl-expr",
+    "tcl-ir",
+    "tcl-lexer",
+    "tcl-lowering",
+    "tcl-model",
+    "tcl-names",
+    "tcl-native-model",
+    "tcl-regex",
+    "tcl-registry",
+    "tcl-runtime-api",
+    "tcl-source",
+    "tcl-syntax",
+    "tcl-unit",
     "tcl-values",
 ];
 
@@ -230,25 +295,9 @@ fn foundation_owners(package: &str) -> Option<&'static [&'static str]> {
             "tcl-values",
         ]),
         "tcl-analysis" => Some(ANALYSIS_FOUNDATION_OWNERS),
-        // `tcl-compiler` stands in for `tcl-unit` until item 258.
-        "tcl-native-plan" => Some(&[
-            "tcl-analysis",
-            "tcl-binding",
-            "tcl-bytecode-tables",
-            "tcl-compiler",
-            "tcl-core-types",
-            "tcl-dialect",
-            "tcl-lexer",
-            "tcl-lowering",
-            "tcl-model",
-            "tcl-names",
-            "tcl-native-model",
-            "tcl-registry",
-            "tcl-runtime-api",
-            "tcl-source",
-            "tcl-syntax",
-            "tcl-values",
-        ]),
+        "tcl-native-plan" => Some(NATIVE_PLAN_FOUNDATION_OWNERS),
+        "tcl-optimiser" => Some(OPTIMISER_FOUNDATION_OWNERS),
+        "tcl-diagnostics" => Some(DIAGNOSTICS_FOUNDATION_OWNERS),
         _ => None,
     }
 }
@@ -409,6 +458,7 @@ pub(super) fn run(root: &Path, write: bool) -> Result<ExitCode> {
 
     errors.extend(foundation_violations(&graph));
     errors.extend(value_driver::problems(root)?);
+    errors.extend(hidden_api::problems(&graph)?);
     let roles_text = fs::read_to_string(root.join(roles::ROLES))?;
     let known_text = fs::read_to_string(root.join(roles::KNOWN))?;
     let report = roles::check(

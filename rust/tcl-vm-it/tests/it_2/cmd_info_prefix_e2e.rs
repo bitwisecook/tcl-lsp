@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! End-to-end coverage for the `tcl::prefix`, `info`, and `namespace`
-//! ensembles. Each script is compiled as real Tcl via `tcl-compiler` and run
+//! ensembles. Each script is compiled as real Tcl via `tcl-unit` and run
 //! through `tcl-vm`; every expectation is pinned against real `tclsh`
 //! (8.6 + 9.0) — cited in `// tclsh:` comments. The VM reports
 //! `info tclversion` == 9.0 / `info patchlevel` == 9.0.4, so tclsh9.0 is the
@@ -35,7 +35,7 @@ use tcl_compile::compile_service::BytecodeCompileService;
 
 mod ensemble_tables;
 
-// Harness — the `tcl-compiler` compile service plus a captured-output VM.
+// Harness — the `tcl-unit` compile service plus a captured-output VM.
 
 use std::cell::RefCell;
 

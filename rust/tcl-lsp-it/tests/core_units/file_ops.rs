@@ -18,7 +18,7 @@
 
 use std::path::{Path, PathBuf};
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_edit::file_ops::{FileRenameSourceAction, RenameEdit};
 use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 

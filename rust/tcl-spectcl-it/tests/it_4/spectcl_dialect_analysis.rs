@@ -29,8 +29,8 @@
 
 use std::fmt::Write as _;
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 
 /// The six keys `loader::hover_block` reads, in the order the DSL documents
 /// them.

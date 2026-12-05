@@ -2,7 +2,7 @@
 # (`infer_param_traits`, the deep variants, `merge_traits`) and the scan state
 # every pass reads: `ScanCtx`, `TraitScanEnv`, `ArgumentValues` with its
 # original-reference readers, and `Aliases`.
-file = "rust/tcl-compiler/src/analyser/param_traits.rs"
+file = "rust/tcl-diagnostics/src/analyser/param_traits.rs"
 
 [[module]]
 name = "body_scan"

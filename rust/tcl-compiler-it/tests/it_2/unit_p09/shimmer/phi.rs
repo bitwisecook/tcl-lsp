@@ -20,13 +20,13 @@ mod tests {
     use self::src_scope::*;
     mod src_scope {
 
-        pub use tcl_compiler::shimmer::ShimmerWarning;
+        pub use tcl_unit::shimmer::ShimmerWarning;
 
         pub use tcl_core_types::DiagCode;
         pub use tcl_registry::TclType;
     }
-    use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_registry::CommandRegistry;
+    use tcl_unit::compilation_unit::CompilationUnit;
 
     /// The shipped catalogue projected for Tcl 8.6, the release these
     /// fixtures analyse.
@@ -36,8 +36,8 @@ mod tests {
     }
 
     /// The merge-point (`<phi>`) shimmers of the whole shimmer pass.
-    fn phi_shimmers(cu: &CompilationUnit) -> Vec<tcl_compiler::shimmer::ShimmerWarning> {
-        tcl_compiler::shimmer::find_shimmer_warnings_for_cu(cu, registry().facts())
+    fn phi_shimmers(cu: &CompilationUnit) -> Vec<tcl_unit::shimmer::ShimmerWarning> {
+        tcl_unit::shimmer::find_shimmer_warnings_for_cu(cu, registry().facts())
             .into_iter()
             .filter(|warning| warning.command == "<phi>")
             .collect()
@@ -210,7 +210,7 @@ mod tests {
     /// through the whole shimmer pass.
     fn shimmers_of_x(source: &str) -> Vec<ShimmerWarning> {
         let cu = CompilationUnit::build_for(source, registry().facts(), false);
-        tcl_compiler::shimmer::find_shimmer_warnings_for_cu(&cu, registry().facts())
+        tcl_unit::shimmer::find_shimmer_warnings_for_cu(&cu, registry().facts())
             .into_iter()
             .filter(|w| w.variable == "x" && matches!(w.code, DiagCode::S100 | DiagCode::S101))
             .collect()
@@ -227,7 +227,7 @@ mod tests {
         let source = "proc p {c} {\n    set x 1\n    if {$c} {unset x}\n    puts $x\n}\n";
         let shimmers = shimmers_of_x(source);
         assert!(shimmers.is_empty(), "{shimmers:?}");
-        let reported = tcl_compiler::analyser::Analyser::new()
+        let reported = tcl_diagnostics::analyser::Analyser::new()
             .analyse(source, "tcl8.6")
             .diagnostics;
         assert!(

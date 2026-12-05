@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/var_command/tk_widget_path_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/var_command/tk_widget_path_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use crate::unit_support::provider_fixtures::{Provider, analyse};
@@ -98,12 +98,8 @@ fn a_head_holding_a_constructor_result_names_the_widget() {
         let profile = tcl_registry::model::ingress::resolve_environment(release).analyser_profile();
         let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
         let source = "package require Tk\nset e [entry .e]\nputs $e\n";
-        let (optimised, _) = tcl_compiler::optimiser::optimise_source_multipass(
-            source,
-            registry.facts(),
-            Some(profile),
-            4,
-        );
+        let (optimised, _) =
+            tcl_optimiser::optimise_source_multipass(source, registry.facts(), Some(profile), 4);
         assert!(optimised.contains("[entry .e]"), "{release}: {optimised}");
     }
 }

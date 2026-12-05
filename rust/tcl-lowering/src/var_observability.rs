@@ -35,7 +35,7 @@
 //! The trace half is a view over the binding trace owner
 //! ([`tcl_binding::command_binding::trace_registrations::TracedNames`]).
 //!
-//! Distinct from `tcl_compiler::var_escape`, which answers the *codegen*
+//! Distinct from `tcl_unit::var_escape`, which answers the *codegen*
 //! slot-resolution question (`Local` vs `Frame`) — this is the
 //! optimiser-soundness lattice (the
 //! foundation for an applicable O104 string-build fold and flow-

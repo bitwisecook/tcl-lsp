@@ -29,7 +29,7 @@
 //!
 //! NOTE on dialect detection: the dialect-detection function
 //! (`detect_dialect_from_source`) does NOT live in the `tcl-registry` crate —
-//! it is implemented in `tcl-compiler` / `tcl-lsp-core`, which are out of
+//! it is implemented in `tcl-unit` / `tcl-lsp-core`, which are out of
 //! scope for this crate's tests. The
 //! dialect-name surface that *is* in `tcl-registry` (`DialectProfile::find`,
 //! `tcl_dialect::DialectProfile::name_is_irules`) is covered below instead.

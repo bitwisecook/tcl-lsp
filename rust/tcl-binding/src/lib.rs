@@ -55,6 +55,7 @@ pub mod ir_helpers;
 pub mod lambda_literal;
 pub mod literal_contents;
 pub mod math_function_binding;
+pub mod native;
 pub mod native_compilation_admission;
 pub mod native_numeric;
 pub mod place_bridge;
@@ -64,12 +65,12 @@ pub mod registry_invocation;
 pub mod script_binds;
 pub mod signature_scan;
 pub mod site_claims;
+pub mod stubs;
 pub mod var_refs;
 pub mod var_resolve;
 pub mod var_scoping;
 pub mod variable_bindings;
 pub mod word_subst;
 
-#[doc(hidden)]
 #[cfg(test)]
 mod test_oo_grammar;

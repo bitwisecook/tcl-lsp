@@ -20,7 +20,7 @@
 //! coroutine and `TclOO` instructions the compiler does not (yet) emit, plus
 //! the iRules dialect operators it does.
 //!
-//! Each test hand-assembles a [`FunctionAsm`] — the artifact `tcl-compiler`'s
+//! Each test hand-assembles a [`FunctionAsm`] — the artifact `tcl-unit`'s
 //! `codegen_module` produces — and runs it through [`Vm::run_function`], so the
 //! opcode under test is exercised directly rather than through whatever
 //! sequence codegen happens to choose. Expectations are pinned to
@@ -205,7 +205,7 @@ fn eval(vm: &mut Vm, src: &str) -> Completion<Value> {
     vm.eval_source(src).expect("compiles")
 }
 
-/// A `tcl-compiler`-backed compile service, so the tests that need real Tcl
+/// A `tcl-unit`-backed compile service, so the tests that need real Tcl
 /// setup (traces, `namespace import`, command dispatch) can `eval_source`.
 mod compiler {
     use tcl_bytecode::{FunctionAsm, ModuleAsm};

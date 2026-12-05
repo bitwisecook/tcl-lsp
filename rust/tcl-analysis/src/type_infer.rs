@@ -63,7 +63,7 @@ mod container_elements;
 mod definition_types;
 #[cfg(test)]
 mod expression_types;
-mod literals;
+pub(crate) mod literals;
 mod word_types;
 
 use caller_safe_factories::has_only_caller_safe_factories;
@@ -74,7 +74,6 @@ use expression_types::infer_expr_type;
 use literals::expr_literal_type;
 #[cfg(test)]
 use literals::literal_type;
-pub use literals::{OriginalLiteralArgumentContents, original_literal_argument_contents};
 use word_types::{
     lowered_expression_result_type, retained_contents_type, type_of_read_contents, value_word_type,
 };
@@ -204,14 +203,14 @@ fn original_scope_alias_call(
     let binding = tokens.source_binding()?;
     let purpose = binding.original_invocation_source_purpose(tokens, metadata, registry)?;
     let selected = match purpose {
-        tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical => {
-            tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+        tcl_binding::native::OriginalInvocationSourcePurpose::Logical => {
+            tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
                 registry, metadata, tokens,
             )
         }
-        tcl_binding::command_binding::OriginalInvocationSourcePurpose::Execution
-        | tcl_binding::command_binding::OriginalInvocationSourcePurpose::Standalone
-        | tcl_binding::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation => {
+        tcl_binding::native::OriginalInvocationSourcePurpose::Execution
+        | tcl_binding::native::OriginalInvocationSourcePurpose::Standalone
+        | tcl_binding::native::OriginalInvocationSourcePurpose::AuthoredSimulation => {
             tcl_binding::registry_invocation::resolved_handler_invocation_with_metadata_context(
                 registry,
                 Some(metadata),
@@ -464,7 +463,7 @@ fn written_variable_word_matches(word: &tcl_source::words::WordExpr, spelling: &
 /// *anywhere in the module* (`trace_facts`), or written by a callback script
 /// of the module — is forced `Overdefined` here,
 /// reusing the exact predicate [`crate::sccp::sccp_with_extra_escaping`] and
-/// `tcl_compiler::optimiser::propagation`'s O102 load-forwarding already apply to
+/// `tcl_optimiser::propagation`'s O102 load-forwarding already apply to
 /// their own (separate) lattices, rather than re-deriving a third,
 /// potentially-divergent notion of "externally mutable" for this one. A
 /// `set`-only view of such a name's literal types is not sound: a callee's

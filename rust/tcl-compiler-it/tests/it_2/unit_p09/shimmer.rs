@@ -26,12 +26,12 @@ mod source_context;
 mod thunking;
 mod use_site;
 
-pub(crate) use tcl_compiler::shimmer::*;
+pub(crate) use tcl_unit::shimmer::*;
 
 /// First-use commitments per SSA symbol of one function: the versions'
 /// public commitments, kept only where every version agrees.
 pub(crate) fn first_use_commitments_for_function(
-    function: &tcl_compiler::compilation_unit::FunctionUnit,
+    function: &tcl_unit::compilation_unit::FunctionUnit,
     registry: &tcl_registry::CommandRegistry,
 ) -> std::collections::HashMap<tcl_lowering::ssa::Symbol, tcl_registry::TclType> {
     let mut symbols = std::collections::HashMap::new();
@@ -56,7 +56,7 @@ pub(crate) fn first_use_commitments_for_function(
 /// [`first_use_commitments_for_function`] for every analysable function,
 /// keyed by function name and then variable name.
 pub(crate) fn first_use_commitments_for_cu(
-    cu: &tcl_compiler::compilation_unit::CompilationUnit,
+    cu: &tcl_unit::compilation_unit::CompilationUnit,
     registry: &tcl_registry::CommandRegistry,
 ) -> std::collections::HashMap<String, std::collections::HashMap<String, tcl_registry::TclType>> {
     let mut out = std::collections::HashMap::new();
@@ -88,9 +88,9 @@ pub(crate) fn retained_representation_unit(
         native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_context_registry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
@@ -108,7 +108,7 @@ mod tests {
     use self::src_scope::*;
     mod src_scope {
 
-        pub use tcl_compiler::shimmer::*;
+        pub use tcl_unit::shimmer::*;
 
         pub use tcl_registry::TclType;
     }
@@ -156,14 +156,11 @@ mod tests {
     #[test]
     fn find_shimmer_warnings_empty_function() {
         crate::install_surfaces();
-        let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
-            "",
-            registry().facts(),
-            false,
-        );
+        let cu =
+            tcl_unit::compilation_unit::CompilationUnit::build_for("", registry().facts(), false);
         assert_eq!(
             find_shimmer_warnings_for_cu(&cu, registry().facts()),
-            [] as [tcl_compiler::shimmer::ShimmerWarning; 0]
+            [] as [tcl_unit::shimmer::ShimmerWarning; 0]
         );
         assert_eq!(
             find_thunking_warnings_for_cu(&cu, registry().facts()).len(),

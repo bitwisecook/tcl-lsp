@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 
 fn assert_foreign_factory_method_source_parent(
     source: &str,
@@ -44,7 +44,7 @@ fn assert_foreign_factory_method_source_parent(
 #[test]
 fn foreign_factory_method_hover_keeps_the_source_parent() {
     use tcl_binding::registry_invocation::source_structure::OriginalProjectFactoryHeaders;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     super::super::install_surfaces();
     let library =
         Analyser::new().analyse("oo::class create Meta {superclass ::oo::class}", "tcl9.0");
@@ -139,7 +139,7 @@ fn foreign_factory_method_hover_keeps_the_source_parent() {
 #[test]
 fn foreign_factory_hover_uses_the_manufacturer_selected_body_ordinal() {
     use tcl_binding::registry_invocation::source_structure::OriginalProjectFactoryHeaders;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     super::super::install_surfaces();
     let producer = concat!(
         "oo::class create Meta {superclass oo::class; ",

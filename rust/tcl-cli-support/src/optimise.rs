@@ -18,10 +18,10 @@
 
 //! Policy-controlled source optimisation for host tools.
 
-use tcl_compiler::optimiser::{Optimisation, optimise_source_multipass_admitting_standalone_at};
 use tcl_ide_diagnostics::diagnostic_policy::{Directives, Policy};
 use tcl_ide_diagnostics::diagnostic_report::admit_optimisations;
 use tcl_model::input::ResolvedAnalysisInput;
+use tcl_optimiser::{Optimisation, optimise_source_multipass_admitting_standalone_at};
 use tcl_registry::facts::FactView;
 
 /// What [`optimise_under_policy`] produced.
@@ -116,7 +116,7 @@ pub fn optimise_under_policy_at(
 pub fn optimise_under_policy_from_analysis(
     source: &str,
     registry: FactView<'_>,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     max_iterations: usize,
     policy: &Policy,
 ) -> OptimisedSource {
@@ -140,7 +140,7 @@ pub fn optimise_under_policy_from_analysis(
         };
     };
     let (text, applied, iterations) =
-        tcl_compiler::optimiser::optimise_source_multipass_admitting_with_analysis_input(
+        tcl_optimiser::optimise_source_multipass_admitting_with_analysis_input(
             source,
             registry,
             Some(input),

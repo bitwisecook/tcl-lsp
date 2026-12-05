@@ -24,7 +24,7 @@ fn rename_075_colon_variable_rename_keeps_the_empty_cell_separate() {
     crate::install_surfaces();
     let source = "set {} EMPTY; set : COLON; puts ${}; puts $:";
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
-        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let mut analyser = tcl_diagnostics::analyser::Analyser::new();
         let analysis = analyser.analyse(source, dialect);
         let edits = namespace_variable_rename_edits(
             source,

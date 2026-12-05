@@ -3,7 +3,7 @@
 # `env_with_declarations`, `make_declarations`, `stub_sig` and
 # `realm_for_body`. Modules carry the names planned in `param_traits.toml`
 # where the tests line up.
-file = "rust/tcl-compiler/src/analyser/param_traits/tests.rs"
+file = "rust/tcl-diagnostics/src/analyser/param_traits/tests.rs"
 
 [[module]]
 name = "original_parameter_roles"

@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/registry_invocation/logical_formals.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/registry_invocation/logical_formals.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use
+use tcl_diagnostics::analyser::types::AnalysisResult; // p07-parent-use
 // p07-parent-use
 use std::sync::Arc; // p07-parent-use
 // p07-parent-use
@@ -44,7 +44,7 @@ fn analyse(source: &str) -> AnalysisResult {
         tcl_registry::model::ingress::context_for_profile(profile),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name)
 }
@@ -234,7 +234,7 @@ fn logical_formal_inventory_keeps_variadic_and_native_domains_separate() {
             owner.default_context_registry(),
             tcl_lexer::LexerConfig::for_file_grammar(owner.analyser_profile().grammar),
         );
-        let analysis = tcl_compiler::analyser::Analyser::new()
+        let analysis = tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(input)
             .analyse(source, environment);
         assert!(

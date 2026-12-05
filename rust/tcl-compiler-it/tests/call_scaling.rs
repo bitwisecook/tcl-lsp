@@ -21,7 +21,7 @@
 //! tcllib's `support/installation/modules.tcl` does.
 
 use std::fmt::Write;
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 const STEP: usize = 16;
 

@@ -40,7 +40,7 @@ fn authored_declaration_coverage_keeps_completed_static_original_name() {
         ("proc [unknown] {} {return VALUE}", false),
         ("proc {*}$names {} {return VALUE}", false),
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.4");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.4");
         let input = analysis.resolved_input.as_ref().unwrap();
         let registry = input.borrowed_context_registry().commands();
         let config = input.lexer_config();
@@ -87,7 +87,7 @@ fn authored_declaration_coverage_keeps_completed_static_original_name() {
 
 fn module(source: &str) -> tcl_binding::command_binding::ir::Module {
     let context = tcl_registry::model::ingress::static_context_for("tcl8.6");
-    tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         source,
         context.commands().facts(),
         false,
@@ -129,7 +129,7 @@ fn authored_simulation_case_structure_retains_source_purpose_without_native_fram
     let binding = tokens.source_binding().unwrap();
     assert_eq!(
         binding.original_source_advice_purpose(&tokens, context, registry),
-        Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation)
+        Some(tcl_binding::native::OriginalInvocationSourcePurpose::AuthoredSimulation)
     );
     assert!(module.source_entry().native_entry.is_none());
     assert_eq!(

@@ -28,10 +28,10 @@ use super::{
 };
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::native::resolve_command_tokens_with_metadata_context;
 use tcl_binding::registry_invocation::{
     InvocationMetadataContext, RegistryInvocationDecline,
     RegistryInvocationResolution as InvocationResolution,
-    resolve_command_tokens_with_metadata_context,
 };
 use tcl_registry::facts::FactView;
 use tcl_source::words::NodeId;

@@ -25,7 +25,7 @@
 # `format`/`scan` spec parsers.
 #
 # Dependency DAG (no cycles):
-#   tcl-lexer  <-  tcl-syntax  <-  { tcl-registry, tcl-compiler, runtime/rust }
+#   tcl-lexer  <-  tcl-syntax  <-  { tcl-registry, tcl-unit, runtime/rust }
 #
 # Leaf byte vocabulary, dialect selection and the canonical lexer are shared
 # by native byte consumers and checked Unicode analysis. No Rust UTF-8

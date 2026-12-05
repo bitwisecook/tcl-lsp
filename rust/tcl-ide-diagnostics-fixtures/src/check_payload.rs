@@ -18,17 +18,17 @@
 
 //! Typed compiler-check payload specimens for transport tests.
 
-use tcl_compiler::compiler_checks::{CheckPayload, Diagnostic};
-use tcl_compiler::irules_checks::IrulesCheckPayload;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::compiler_checks::{CheckPayload, Diagnostic};
 use tcl_registry::types::TclType;
+use tcl_unit::irules_checks::IrulesCheckPayload;
 
 /// One compiler-check diagnostic per payload family, with quoted, spaced,
 /// qualified, control-character and non-ASCII names. Adapter crates use it to
 /// test their wire output against [`tcl_ide_diagnostics::check_payload::CheckPayloadData`].
 #[must_use]
 pub fn family_fixtures() -> Vec<Diagnostic> {
-    use tcl_compiler::compiler_checks::{Severity, TaintDiagnosticSubject};
+    use tcl_diagnostics::compiler_checks::{Severity, TaintDiagnosticSubject};
     use tcl_lexer::Span;
     const QUOTED: &str = "it's \"q\" {b} [c] $d";
     const SPACED: &str = "::a b::c(d e)";
@@ -89,7 +89,7 @@ pub fn family_fixtures() -> Vec<Diagnostic> {
         .enumerate()
         .map(|(index, (code, payload))| {
             let start = u32::try_from(index).expect("fixture index fits u32");
-            tcl_compiler::issued::Issued {
+            tcl_diagnostics::issued::Issued {
                 diagnostic: tcl_model::diagnostic::Diagnostic::new(
                     tcl_model::diagnostic::Producer::CompilerCheck(
                         tcl_model::diagnostic::Category::Taint,
@@ -99,7 +99,7 @@ pub fn family_fixtures() -> Vec<Diagnostic> {
                     format!("presentation {QUOTED}"),
                     Severity::Warning,
                 ),
-                evidence: tcl_compiler::compiler_checks::CheckEvidence {
+                evidence: tcl_diagnostics::compiler_checks::CheckEvidence {
                     source_context: None,
                     payload,
                 },
@@ -192,7 +192,7 @@ fn irules_fixture_payloads() -> Vec<(DiagCode, CheckPayload)> {
 #[cfg(test)]
 mod tests {
     use super::family_fixtures;
-    use tcl_compiler::compiler_checks::{CheckPayload, CheckPayloadKind};
+    use tcl_diagnostics::compiler_checks::{CheckPayload, CheckPayloadKind};
     use tcl_ide_diagnostics::check_payload::CheckPayloadData;
 
     /// Implementation contract: every family's payload survives an encode,

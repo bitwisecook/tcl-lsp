@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `tcl-compiler`'s tests that need a crate above it. Each module keeps the
-//! path it had in `tcl-compiler`, so a test's name is unchanged.
+//! `tcl-unit`'s tests that need a crate above it. Each module keeps the
+//! path it had in `tcl-unit`, so a test's name is unchanged.
 
 #![recursion_limit = "256"]
 
-#[path = "../../../tcl-compiler/tests/support/body_identity.rs"]
+#[path = "../../../tcl-unit/tests/support/body_identity.rs"]
 mod body_identity;
 
 mod analyser;
@@ -45,7 +45,7 @@ mod wasm_api_architecture;
 #[path = "../unit_support/mod.rs"]
 mod unit_support;
 
-// Item 264a work packages: tcl-compiler unit tests moved out of `src`.
+// Item 264a work packages: tcl-unit unit tests moved out of `src`.
 mod unit_p03;
 mod unit_p07;
 mod unit_p11;

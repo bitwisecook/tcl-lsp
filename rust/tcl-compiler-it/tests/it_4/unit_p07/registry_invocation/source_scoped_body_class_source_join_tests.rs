@@ -30,7 +30,7 @@ use tcl_registry::ArgRole; // p07-parent-use
 // p07-parent-use
 use tcl_binding::registry_invocation::source_structure::source_registry_words;
 use tcl_binding::registry_invocation::*;
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 
 fn assert_complete_original_member_words(
     parent: &OriginalSourceScriptBody,

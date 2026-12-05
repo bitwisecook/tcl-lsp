@@ -23,7 +23,7 @@ fn original_type_metadata_retains_actual_availability_and_independent_source_gra
     // naming.compiler.retained-representation-metadata
     // docs/design/analysis/name-resolution-proofs/retained-representation-metadata.md
     use std::sync::Arc;
-    use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+    use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
     crate::install_surfaces();
 
     let base =

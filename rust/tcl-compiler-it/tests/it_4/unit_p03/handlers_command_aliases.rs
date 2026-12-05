@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/handlers/tests/command_aliases.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/handlers/tests/command_aliases.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 /// A command-table mutation inside a child interpreter's eval body
 /// belongs to *that* interpreter, not to a flat file-wide map.
@@ -59,7 +59,7 @@ fn per_item_agrees_on_a_rename_nested_in_a_child_body() {
     let src = "interp create c\n\
                    c eval { proc setup {} { rename puts myputs } }\n\
                    puts hi\n";
-    let codes = |r: &tcl_compiler::analyser::types::AnalysisResult| {
+    let codes = |r: &tcl_diagnostics::analyser::types::AnalysisResult| {
         let mut v: Vec<(String, u32)> = r
             .diagnostics
             .iter()
@@ -215,7 +215,7 @@ fn handle_interp_alias_wrong_shape_no_op() {
 fn a_rename_in_a_try_handler_is_not_a_straight_line_deletion() {
     crate::install_surfaces();
     let destroys_foo = |src: &str| {
-        let mut a = tcl_compiler::analyser::Analyser::new();
+        let mut a = tcl_diagnostics::analyser::Analyser::new();
         a.analyse(src, "tcl8.6")
             .destroyed_commands
             .contains_key("::foo")

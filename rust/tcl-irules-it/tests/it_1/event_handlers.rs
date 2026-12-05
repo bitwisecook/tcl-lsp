@@ -200,7 +200,7 @@ mod tests {
     fn original_source_priority_context_declines_changed_lexer_configuration() {
         crate::support::install_surfaces();
         let source = "when HTTP_REQUEST {}";
-        let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules");
+        let mut analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
         assert!(OriginalIrulesSourceContext::from_source_analysis(source, &analysis).is_some());
         analysis.body_lexer_config.as_mut().unwrap().expand_syntax ^= true;
         assert!(OriginalIrulesSourceContext::from_source_analysis(source, &analysis).is_none());

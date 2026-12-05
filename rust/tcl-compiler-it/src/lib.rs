@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! No library code: `tcl-compiler`'s tests that need `tcl-spectcl` or
-//! `tcl-engine-tclvm`, both of which depend on `tcl-compiler`. Keeping them
-//! out of `tcl-compiler`'s own dev-dependencies means an edit to
-//! `tcl-compiler` rebuilds only `tcl-compiler` before its unit tests link.
+//! No library code: `tcl-unit`'s tests that need `tcl-spectcl` or
+//! `tcl-engine-tclvm`, both of which depend on `tcl-unit`. Keeping them
+//! out of `tcl-unit`'s own dev-dependencies means an edit to
+//! `tcl-unit` rebuilds only `tcl-unit` before its unit tests link.
 //!
 //! Its integration tests that read the command registry live here too, and
-//! install the shipped surfaces before their first read, so `tcl-compiler`
+//! install the shipped surfaces before their first read, so `tcl-unit`
 //! itself needs no surface crate to test. Their fixtures stay under
-//! `tcl-compiler/tests`, which other crates' tests share.
+//! `tcl-unit/tests`, which other crates' tests share.

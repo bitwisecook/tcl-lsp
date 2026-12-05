@@ -25,7 +25,7 @@ use tcl_ide_nav::declaration_registry::{OriginalDeclarationHandle, OriginalDecla
 fn tagged_wrong_kind_decodes_without_becoming_legacy_authority() {
     super::super::install_surfaces();
     let source = "proc p {} {}";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let document = OriginalDeclarationDocument {
         uri: "file:///tagged-call.tcl",
         source,

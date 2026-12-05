@@ -21,7 +21,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 
-use tcl_compiler::analyser::Scope;
+use tcl_diagnostics::analyser::Scope;
 use tcl_ide_model::{SourceSyntaxCoverage, SourceSyntaxCoverageApplicability};
 use tcl_lexer::{LexerConfig, Span};
 use tcl_registry::Traits;

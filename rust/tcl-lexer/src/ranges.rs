@@ -737,6 +737,7 @@ pub fn command_substitution_end_bytes_in(
         open_bracket,
         Continuation::Script,
         config.braced_var,
+        config.var_syntax,
         &mut |_| false,
     ) {
         SubstitutionEnd::Closed(end) => Some(end),
@@ -770,7 +771,8 @@ pub(crate) enum SubstitutionEnd {
 /// ghost `]` sits before the byte at an offset: a ghost closes the innermost
 /// substitution open there, whatever word it is in, and is asked about once
 /// per offset the scan stops at. `braced_var` is the release's `${...}` close
-/// rule ([`braced_var_name_end`]).
+/// rule ([`braced_var_name_end`]), and `var_syntax` says which bytes continue
+/// a `$name`.
 ///
 /// The nesting lives on an explicit stack, so no depth of brackets can
 /// exhaust the native one.
@@ -779,6 +781,7 @@ pub(crate) fn scan_command_substitution(
     open_bracket: usize,
     continuation: Continuation,
     braced_var: BracedVarStyle,
+    var_syntax: tcl_dialect::VarSyntax,
     ghost: &mut dyn FnMut(usize) -> bool,
 ) -> SubstitutionEnd {
     if bytes.get(open_bracket) != Some(&b'[') {
@@ -852,7 +855,7 @@ pub(crate) fn scan_command_substitution(
                 {
                     stack.pop();
                 } else {
-                    match word_char_end(bytes, pos, braced_var, &mut stack) {
+                    match word_char_end(bytes, pos, braced_var, var_syntax, &mut stack) {
                         Some(end) => pos = end,
                         None => return SubstitutionEnd::Unterminated,
                     }
@@ -868,7 +871,7 @@ pub(crate) fn scan_command_substitution(
                     stack.pop();
                     pos += 1;
                 } else {
-                    match word_char_end(bytes, pos, braced_var, &mut stack) {
+                    match word_char_end(bytes, pos, braced_var, var_syntax, &mut stack) {
                         Some(end) => pos = end,
                         None => return SubstitutionEnd::Unterminated,
                     }
@@ -955,6 +958,7 @@ fn word_char_end(
     bytes: &[u8],
     pos: usize,
     braced_var: BracedVarStyle,
+    var_syntax: tcl_dialect::VarSyntax,
     stack: &mut Vec<Nesting>,
 ) -> Option<usize> {
     match bytes[pos] {
@@ -965,42 +969,35 @@ fn word_char_end(
             });
             Some(pos + 1)
         }
-        b'$' => variable_name_end(bytes, pos, braced_var, stack),
+        b'$' => variable_name_end(bytes, pos, braced_var, var_syntax, stack),
         _ => Some(pos + 1),
     }
 }
 
 /// One past the name of the variable whose `$` is at `dollar`, as
 /// `Tcl_ParseVarName` reads it: a `${…}` name runs to its `}` under the
-/// release's `braced_var` rule ([`braced_var_name_end`]), and a name followed
-/// by `(` opens an index, pushed on `stack`. A `$` that opens no name is
-/// itself text.
+/// release's `braced_var` rule ([`braced_var_name_end`]), a bare name's
+/// bytes are the dialect's `var_syntax` class, and a name followed by `(`
+/// opens an index, pushed on `stack`. A `$` that opens no name is itself text.
 fn variable_name_end(
     bytes: &[u8],
     dollar: usize,
     braced_var: BracedVarStyle,
+    var_syntax: tcl_dialect::VarSyntax,
     stack: &mut Vec<Nesting>,
 ) -> Option<usize> {
-    let mut pos = dollar + 1;
+    let pos = dollar + 1;
     if bytes.get(pos) == Some(&b'{') {
         return match braced_var_name_end(bytes, pos + 1, braced_var) {
             BracedVarEnd::Closed(close) => Some(close + 1),
             BracedVarEnd::Unterminated => None,
         };
     }
-    while pos < bytes.len() {
-        let byte = bytes[pos];
-        if byte.is_ascii_alphanumeric() || byte == b'_' || byte >= 0x80 {
-            pos += 1;
-        } else if byte == b':' && bytes.get(pos + 1) == Some(&b':') {
-            pos += 2;
-            while bytes.get(pos) == Some(&b':') {
-                pos += 1;
-            }
-        } else {
-            break;
-        }
-    }
+    let mut pos = tcl_core_types::naming::scan_var_name_end_with(
+        bytes,
+        pos,
+        var_syntax.name_allows_high_bytes(),
+    );
     // An empty name before `(` is the array with the empty name.
     if bytes.get(pos) == Some(&b'(') {
         stack.push(Nesting::Index);

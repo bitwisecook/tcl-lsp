@@ -55,6 +55,7 @@ pub mod loops;
 pub mod lowering;
 pub mod lowering_hooks;
 pub mod memory_ssa;
+pub mod native;
 pub mod native_byte_compilation;
 pub mod slot_allocation;
 pub mod specialise_factories;

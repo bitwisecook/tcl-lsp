@@ -24,7 +24,7 @@ use tcl_binding::registry_invocation::InvocationWordOrigin;
 use tcl_binding::registry_invocation::source_structure::{
     OriginalRegistryWords, source_registry_words,
 };
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{ExecutablePart, ExecutableText, LexerConfig, NativeWord, SourceImage};
 use tcl_registry::model::ContextRegistry;
 

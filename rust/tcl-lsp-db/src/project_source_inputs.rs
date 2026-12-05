@@ -167,7 +167,7 @@ pub fn project_original_command_signatures_for_inputs(
 ) -> Arc<
     HashMap<
         tcl_binding::signature_scan::scope::SignatureSourceCommand,
-        Vec<tcl_compiler::analyser::SourceDeclarationSignature>,
+        Vec<tcl_diagnostics::analyser::SourceDeclarationSignature>,
     >,
 > {
     merge_original_command_signatures(project_signatures(db, project).unwrap_or_default())
@@ -178,7 +178,7 @@ pub(super) fn original_command_signatures_for_inputs<'db>(
     db: &'db dyn TclDb,
     project: Project,
     name: OriginalCommandSlot<'db>,
-) -> Option<Arc<Vec<tcl_compiler::analyser::SourceDeclarationSignature>>> {
+) -> Option<Arc<Vec<tcl_diagnostics::analyser::SourceDeclarationSignature>>> {
     let table = project_original_command_signatures_for_inputs(db, project);
     select_original_command_signatures(db, name, &table)
 }
@@ -187,7 +187,7 @@ pub(super) fn original_lookup_command_signatures_for_inputs(
     db: &dyn TclDb,
     project: Project,
     lookup: &tcl_binding::command_binding::OriginalCommandLookup,
-) -> Option<Arc<Vec<tcl_compiler::analyser::SourceDeclarationSignature>>> {
+) -> Option<Arc<Vec<tcl_diagnostics::analyser::SourceDeclarationSignature>>> {
     original_lookup_command_signatures_using(db, lookup, |key| {
         original_command_signatures_for_inputs(db, project, key)
     })
@@ -203,7 +203,7 @@ pub fn project_callback_diagnostics_for_analysis_with_inputs(
     source: &str,
     analysis: &AnalysisResult,
     is_disabled: impl Fn(&str) -> bool,
-) -> Vec<tcl_compiler::analyser::Diagnostic> {
+) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
     project_callback_diagnostics_with_mode(
         (db, project, ProjectSourceInputMode::Supplied),
         source,
@@ -219,7 +219,7 @@ pub fn project_callback_diagnostics_for_inputs(
     file: SourceFile,
     config: AnalyserConfig,
     project: Project,
-) -> Arc<Vec<tcl_compiler::analyser::Diagnostic>> {
+) -> Arc<Vec<tcl_diagnostics::analyser::Diagnostic>> {
     let analysis = file_analysis_incremental(db, file, config);
     Arc::new(project_callback_diagnostics_for_analysis_with_inputs(
         db,

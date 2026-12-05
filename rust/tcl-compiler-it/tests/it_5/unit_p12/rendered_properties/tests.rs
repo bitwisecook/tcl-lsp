@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/rendered_properties.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/rendered_properties.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::rendered_properties::*;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::rendered_properties::*;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default()

@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/commands/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/commands/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_core_types::DiagCode;
 
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 use tcl_lexer::Token;
 
 use tcl_lexer::{Span, TokenType};
@@ -199,7 +199,7 @@ const BAREWORD_WIDGET: &str = "package require Tk\nttk::treeview .t\n.t instate 
 #[test]
 fn bareword_widget_constructor_binds_instance_class() {
     crate::install_surfaces();
-    let mut a = tcl_compiler::analyser::state::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::state::Analyser::new();
     let res = a.analyse(BAREWORD_WIDGET, "tcl8.6");
     assert_eq!(
         res.instance_classes.get(".t").map(String::as_str),
@@ -226,7 +226,7 @@ fn a_widget_constructor_without_its_package_publishes_no_instance() {
     let source =
         "ttk::treeview .t\n.t instate {selected} {}\nset lb [listbox .l]\n$lb curselection\n";
     for dialect in ["tcl8.6", "tcl9.0"] {
-        let mut a = tcl_compiler::analyser::state::Analyser::new();
+        let mut a = tcl_diagnostics::analyser::state::Analyser::new();
         let res = a.analyse(source, dialect);
         assert!(
             !res.instance_classes.contains_key(".t") && !res.instance_classes.contains_key("lb"),
@@ -259,7 +259,7 @@ fn a_widget_constructor_after_an_unproved_require_publishes_no_instance() {
         "package require Tk; rename ttk::treeview {}; proc ttk::treeview args {}\n",
     ] {
         let source = format!("{prefix}ttk::treeview .t\n");
-        let mut a = tcl_compiler::analyser::state::Analyser::new();
+        let mut a = tcl_diagnostics::analyser::state::Analyser::new();
         let res = a.analyse(&source, "tcl8.6");
         assert!(
             !res.instance_classes.contains_key(".t"),
@@ -281,7 +281,7 @@ fn a_widget_constructor_publishes_where_tk_is_present() {
             "tcl8.6",
         ),
     ] {
-        let mut a = tcl_compiler::analyser::state::Analyser::new();
+        let mut a = tcl_diagnostics::analyser::state::Analyser::new();
         let res = a.analyse(source, dialect);
         assert_eq!(
             res.instance_classes.get(".t").map(String::as_str),
@@ -296,7 +296,7 @@ fn a_widget_constructor_publishes_where_tk_is_present() {
 #[test]
 fn var_captured_widget_constructor_binds_instance_class() {
     crate::install_surfaces();
-    let mut a = tcl_compiler::analyser::state::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::state::Analyser::new();
     let res = a.analyse(
         "package require Tk\nset lb [listbox .l]\n$lb curselection\n",
         "tcl8.6",
@@ -316,7 +316,7 @@ fn var_captured_widget_constructor_binds_instance_class() {
 #[test]
 fn simple_widget_without_subcommands_still_binds_instance_class() {
     crate::install_surfaces();
-    let mut a = tcl_compiler::analyser::state::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::state::Analyser::new();
     let res = a.analyse("package require Tk\nbutton .b -text hi\n", "tcl8.6");
     assert_eq!(
         res.instance_classes.get(".b").map(String::as_str),
@@ -1109,7 +1109,7 @@ fn a_list_built_body_records_its_parameter_reads_923_idx102() {
     // The read lands on the *scope tree*'s copy of the parameter — the
     // binding the LSP's variable providers resolve through.
     fn find<'a>(
-        scope: &'a tcl_compiler::analyser::types::Scope,
+        scope: &'a tcl_diagnostics::analyser::types::Scope,
         name: &str,
     ) -> Option<&'a tcl_model::scope::VarDef> {
         scope

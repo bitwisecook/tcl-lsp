@@ -31,10 +31,10 @@ This is a Rust ownership contract. No interpreter or appliance observation is at
 - [rust/tcl-binding/src/command_binding/declaration_flow.rs](../../../../rust/tcl-binding/src/command_binding/declaration_flow.rs), `DeclarationFlowInventory`: Compare complete immutable layout, variable-access and binding-point inputs while excluding derived report state.
 - [rust/tcl-binding/src/command_binding/declaration_flow.rs](../../../../rust/tcl-binding/src/command_binding/declaration_flow.rs), `DeclarationFlowKey`: Retain the complete original entry, full configuration and dialect, and Registry semantic identity for each query.
 - [rust/tcl-binding/src/command_binding/declaration_flow.rs](../../../../rust/tcl-binding/src/command_binding/declaration_flow.rs), `SourceInvocationBinding::declaration_flow_report`: Build outside the mutex and return the bounded shared report for an equal complete query.
-- [rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs](../../../../rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs), `function_declaration_flow`: Preserve the shared immutable report through diagnostic consumers.
+- [rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs](../../../../rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs), `function_declaration_flow`: Preserve the shared immutable report through diagnostic consumers.
 - [rust/tcl-binding/src/command_binding/declaration_flow.rs](../../../../rust/tcl-binding/src/command_binding/declaration_flow.rs), `command_binding::declaration_flow::tests::original_declaration_flow_cache_retains_full_inventory_and_query_identity` (linked): Checks repeated report reuse, full-config and Registry changes, equal displayed bytes under a different source channel/entry, isolated cloned builders, inventory mutation, and held old-report stability.
 
 ## Evidence
 
 - [rust/tcl-binding/src/command_binding/declaration_flow.rs](../../../../rust/tcl-binding/src/command_binding/declaration_flow.rs)
-- [rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs](../../../../rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs)
+- [rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs](../../../../rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs)
