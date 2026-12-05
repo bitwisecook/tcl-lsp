@@ -1046,12 +1046,11 @@ for C Tcl, read by the shared kernels and both engines:
   and its `.expect` (tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.4, 9.1.0) cover every
   row above, at top level and compiled in a procedure.
 
-Still open: the scan `conversions` axis (`%b` before 8.6, `ll` in 8.4, every
-`%llu` refused at validation in 8.5 and 8.6); 8.5's `scan` near 2^63;
-`clock scan … -format %Y` filling the base date on 8.5 and 8.6; 8.5 and
-8.6's `clock` usage and option wording; `clock monotonic` (9.1); and
-`runtime/rust`'s `binary` field set (it keeps the 8.5 grammar).
-
+Closed since: the scan `conversions` axis and 8.5's `scan` near 2^63
+("Scan conversions" below); `clock scan … -format %Y` filling the base date
+on 8.5 and 8.6, and their `clock` usage and option wording, which match tclsh
+with the release's library ("Clock and grammars, closing" below);
+`clock monotonic` (9.1); and `runtime/rust`'s `binary` field set.
 
 ## Library clock (3 December 2026)
 
@@ -1078,8 +1077,63 @@ release's tclsh answers:
   probe of formats, scans, adds, worker calls and their errors with tclsh
   8.5.19 and 8.6.18.
 
-Still open: free-form `clock scan` (C's `Oldscan`, refused), and the
-kernel's ISO-week `%G-W%V-%u` and free-form scans for 9.x and library-less
-runs; `%Y` below year 1000 is not zero-padded; 8.5's `julianDay` truncation
-for seconds before 1970 is not modelled; 8.5 `tclvm` lacks `::errorCode` at
-startup.
+Closed since ("Clock and grammars, closing" below): free-form `clock scan`
+on every release, the kernel's ISO-week and free-form scans for 9.x and
+library-less runs, `%Y` padding, 8.5's `julianDay` truncation, and 8.5's
+`::errorCode` at startup.
+
+## Scan conversions (5 December 2026)
+
+`ScanGrammar::conversions` (`ScanConversions`: `Tcl84`, `Tcl85`, `Tcl86`,
+`Tcl9`) is the scan `conversions` axis, measured by four probe rows
+(`scan-binary`, `scan-bignum`, `scan-unsigned-bignum`, `scan-upper-l`):
+
+- **Validation.** `tcl_cmd_core::scan::validate_format_in` refuses what the
+  release's `ValidateFormat` refuses: `%b` before 8.6, `%E %G %X` and `ll` in
+  8.4 (`%lld` is a bad conversion character `"l"`), `%llu` in 8.5 and 8.6,
+  and the `z t j q` sizes before 9.0. 8.4 words a size on `%c %n %s %[` as an
+  `'l' modifier`; from 8.6 every refusal carries its `TCL FORMAT` code.
+- **`L` is `long` before 9.0.** 8.5 and 8.6 read `%Ld`, `%Lu` and `%Lx` as
+  `%ld` does, so `scan 9223372036854775809 %Ld` wraps to
+  `-9223372036854775807` and `scan -1 %Lu` is `18446744073709551615`; the
+  kernel read them as bignums. This was the 8.5 difference near 2^63.
+- **Analyser.** `tcl_syntax::scan::conversion_spans` reads the same axis;
+  without a release it keeps 8.4's grammar, the one every release accepts.
+
+Closed since: a scanned `INT64_MIN` spells `-8` on 8.4 and 8.5 (`scan` and
+`binary scan` alike), and `runtime/rust` validates and matches under the
+release's grammar. The value-transfer folder declines every form whose
+answer depends on the axis (`%b` before 8.6, any size modifier, `%u`).
+
+## Clock and grammars, closing (5 December 2026)
+
+`tclvm` now gives tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0's answers
+for the clock and grammar rows still open above:
+
+- **Free-form scan.** `ClockGrammar::free_scan` (`ClockFreeScan`, probe
+  `clock-free-scan`) selects the engine: 8.4's yacc `TclGetDate`
+  (`clock/getdate84.rs`), 8.5 and 8.6's `Oldscan` worker (`clock/oldscan.rs`)
+  with `clock.tcl`'s `FreeScan` for library-less runs (`clock/freescan85.rs`),
+  and Tcl 9's C scanner (`clock/freescan9.rs`).
+- **Tcl 9's `-format` engines.** `clock/format9.rs` and `clock/scan9.rs` port
+  the C formatter and scanner, with the C engine's Julian/Gregorian
+  changeover (JD 2361222), 64-bit Julian days and both validation stages;
+  8.4's `clock format` is glibc `strftime` (`clock/strftime84.rs`).
+- **Zones.** Tcl 9's `SetupTimeZone`: one- and two-letter POSIX names and the
+  RFC 822 `LegacyTimeZone` table.
+- **Workers.** Tcl 9's C workers (`getenv`, `ConvertLocalToUTC`,
+  `GetDateFields` by zone name, the Julian-day workers, `tcl::clock::catch`;
+  `NativeClock::clock_native_workers`); 8.5's C `::tcl::clock::` commands are
+  the four readers only; 8.4 has none. 8.5 and 8.6's `GetDateFields` wrap
+  their sums and the `(int)` Julian day as C does, and 8.5 truncates it
+  toward zero.
+- **`clock monotonic`.** `ClockGrammar::monotonic` (probe `clock-monotonic`),
+  9.1 only, in the VM, the command core and the native clock-read opcode.
+- **`tcl::prefix`** is an ensemble only from 8.6.
+- **Usage.** A procedure reached through a namespace ensemble, compiled or
+  not, names the ensemble's words in its `wrong # args` message.
+
+Still open: Tcl 9's `EST`-style zones before their first transition use the
+system zone database, not Tcl's bundled `tzdata` (`1500-07-01 EST` is 1088
+seconds off); `-locale` other than the root locale needs `msgcat`; and the
+`:localtime` zone follows the table path where C calls `mktime`.

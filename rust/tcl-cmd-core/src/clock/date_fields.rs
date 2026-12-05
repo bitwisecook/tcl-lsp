@@ -112,7 +112,7 @@ fn c86_era_year_day(fields: &mut C86Date, changeover: i32) -> C86CalendarResult<
     Ok(())
 }
 
-fn c86_leap(fields: &C86Date) -> C86CalendarResult<bool> {
+pub(super) fn c86_leap(fields: &C86Date) -> C86CalendarResult<bool> {
     let year = if fields.bce {
         c86_sub(1, fields.year)?
     } else {
@@ -261,29 +261,43 @@ fn c86_year_week_day(fields: &mut C86Date, changeover: i32) -> C86CalendarResult
     Ok(())
 }
 
+/// `GetGregorianEraYearDay`, `GetMonthDay` and `GetYearWeekDay` over one Julian day.
+pub(super) fn c86_date_from_jday(jday: i32, changeover: i32) -> C86CalendarResult<C86Date> {
+    let mut date = C86Date {
+        jday,
+        ..Default::default()
+    };
+    c86_era_year_day(&mut date, changeover)?;
+    c86_month_day(&mut date)?;
+    c86_year_week_day(&mut date, changeover)?;
+    Ok(date)
+}
+
 /// Numeric calendar fields only; supplies no getters, objects, host timezone or admission.
 pub fn c86_calendar_fields(
     seconds: i64,
     offset: i32,
     changeover: i32,
 ) -> C86CalendarResult<C86CalendarFields> {
-    let local_seconds = seconds
-        .checked_add(i64::from(offset))
-        .ok_or_else(c86_calendar_unavailable)?;
-    let quotient = local_seconds / 86_400;
-    let floored = quotient
-        .checked_sub(i64::from(local_seconds % 86_400 < 0))
-        .ok_or_else(c86_calendar_unavailable)?;
-    let jday = floored
-        .checked_add(2_440_588)
-        .ok_or_else(c86_calendar_unavailable)?;
-    let mut date = C86Date {
-        jday: i32::try_from(jday).map_err(|_| c86_calendar_unavailable())?,
-        ..Default::default()
+    calendar_fields(seconds, offset, changeover, false)
+}
+
+fn calendar_fields(
+    seconds: i64,
+    offset: i32,
+    changeover: i32,
+    truncate: bool,
+) -> C86CalendarResult<C86CalendarFields> {
+    // C's 64-bit sums wrap.
+    let local_seconds = seconds.wrapping_add(i64::from(offset));
+    let jday = if truncate {
+        local_seconds.wrapping_add(210_866_803_200) / 86_400
+    } else {
+        local_seconds.div_euclid(86_400) + 2_440_588
     };
-    c86_era_year_day(&mut date, changeover)?;
-    c86_month_day(&mut date)?;
-    c86_year_week_day(&mut date, changeover)?;
+    // C's `(int)` cast keeps the low 32 bits.
+    let [a, b, c, d, ..] = jday.to_le_bytes();
+    let date = c86_date_from_jday(i32::from_le_bytes([a, b, c, d]), changeover)?;
     Ok(C86CalendarFields {
         seconds,
         local_seconds,
@@ -365,6 +379,10 @@ pub trait NativeClockDateOps {
     type Value: Clone;
     type List;
     fn date_check(&self) -> Result<(), tcl_syntax::value::ValueError>;
+    /// 8.5 truncates the Julian day toward zero rather than flooring it.
+    fn date_truncates_julian_day(&self) -> bool {
+        false
+    }
     fn date_wide(&mut self, value: &Self::Value) -> Result<i64, tcl_syntax::value::ValueError>;
     fn date_int(&mut self, value: &Self::Value) -> Result<i32, tcl_syntax::value::ValueError>;
     fn date_is_bignum(
@@ -467,7 +485,7 @@ pub fn get_date_fields<O: NativeClockDateOps>(
     if rows == 0 {
         let result = ops.date_localtime(seconds);
         let (offset, name) = reached_date(ops, result)?;
-        let fields = c86_calendar_fields(seconds, offset, changeover)?;
+        let fields = calendar_fields(seconds, offset, changeover, ops.date_truncates_julian_day())?;
         let result = ops.date_result(&fields, &name);
         ops.date_check()?;
         return result.map_err(Into::into);
@@ -504,7 +522,7 @@ pub fn get_date_fields<O: NativeClockDateOps>(
     let offset = reached_date(ops, result)?;
     let result = ops.date_child(&row, 3);
     let name = reached_date(ops, result)?;
-    let fields = c86_calendar_fields(seconds, offset, changeover)?;
+    let fields = calendar_fields(seconds, offset, changeover, ops.date_truncates_julian_day())?;
     ops.date_check()?;
     let result = ops.date_result(&fields, &name);
     ops.date_check()?;

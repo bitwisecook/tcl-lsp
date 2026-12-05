@@ -51,12 +51,13 @@ pub(crate) fn register(vm: &mut Vm) {
         vm.register_stock_builtin("::tcl::prefix", cmd_prefix);
         return;
     }
-    vm.register_stock_namespace_ensemble(
-        "tcl::prefix",
-        "::tcl::prefix",
-        PREFIX_MEMBERS,
-        PREFIX_SUBS,
-    );
+    let Some(namespace) = vm
+        .actual_native_invocation_dialect()
+        .ensemble_implementation_namespace(tcl_native_model::EnsembleImplementationFamily::Prefix)
+    else {
+        return;
+    };
+    vm.register_stock_namespace_ensemble("tcl::prefix", namespace, PREFIX_MEMBERS, PREFIX_SUBS);
 }
 
 fn cmd_prefix(vm: &mut Vm, args: &[Value]) -> Completion<Value> {

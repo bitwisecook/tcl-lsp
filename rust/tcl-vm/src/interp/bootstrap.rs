@@ -896,7 +896,6 @@ impl Vm {
             return crate::command::completion_from_cmd_error(self, error);
         }
         if completion.code.is_ok() {
-            crate::cmd_clock::reclaim_from_library(self);
             self.state.initialised_library = self
                 .get_var("::tcl_library")
                 .map(|library| Value::new_native_string_bytes(library.to_str().as_bytes()));
