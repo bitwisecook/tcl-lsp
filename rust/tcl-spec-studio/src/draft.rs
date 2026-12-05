@@ -717,6 +717,7 @@ fn member_spec(member: &MemberSpec) -> Value {
             "receiver": shift.receiver.map(MemberReceiver::spelling),
             "visibility": shift.visibility.map(DeclaredMemberVisibility::as_str),
         })),
+        "word_count": member.word_count.map_or(Value::Null, arity),
     })
 }
 

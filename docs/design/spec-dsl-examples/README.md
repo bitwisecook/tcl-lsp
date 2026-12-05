@@ -490,7 +490,7 @@ the descriptor's own field names, so nothing new has to be learnt:
 | `world_effects` | `composition`, `access …`*, `callback -kinds {…} -reentrancy R`, `resolver`, `dynamic_fallback` |
 | `state_transitions` | `composition Extend\|Replace`, `argument_shape Independent\|Positional`, `resolver none\|from-frame-effect\|-native ID\|{words ctx} {…}`, `widen -operands EveryArgument\|{Indices N …}\|{Strided FIRST STRIDE} -domains {…}`*, `covers SOURCE -domains {…}`*, `commit OnOkOnly\|MayCommitBeforeAbruptCompletion` |
 | `object_class NAME` | `superclasses`, `allow_unknown_methods`, `method_prefix_matching`, `method NAME { … }`* (a `subcommand` body) |
-| `definition_body` | `family`, `member KEYWORD … -effect E ?-shift S?`*, `member_option KEYWORD POS VALUE -role R ?-visibility V?`*, `implicit_vars`, `member_body_namespace_path`, `builtin_type_methods`, `builtin_object_method …`*, `builtin_terminating_methods`, `member_body_command …`*, `bare_word_construction`, `dynamic_method_dispatch`, `manufacturer …`*, `unknown_dispatch_method`, `property_accessor_methods`; effects `{callable -receiver R -role K ?-name N? ?-params N? ?-body N?}`, `{forward ?-name N? ?-prefix N?}`, `{state-declaration per-instance\|per-type\|option}`, `{relation superclass\|mixin\|filter}`, `visibility`, `retraction`, `{init-script ?-body N? -timing at-definition\|at-construction}`, `configuration` |
+| `definition_body` | `family`, `member KEYWORD … -effect E ?-shift S? ?-words W?`*, `member_option KEYWORD POS VALUE -role R ?-visibility V?`*, `implicit_vars`, `member_body_namespace_path`, `builtin_type_methods`, `builtin_object_method …`*, `builtin_terminating_methods`, `member_body_command …`*, `bare_word_construction`, `dynamic_method_dispatch`, `manufacturer …`*, `unknown_dispatch_method`, `property_accessor_methods`; effects `{callable -receiver R -role K ?-name N? ?-params N? ?-body N?}`, `{forward ?-name N? ?-prefix N?}`, `{state-declaration per-instance\|per-type\|option}`, `{relation superclass\|mixin\|filter}`, `visibility`, `retraction`, `{init-script ?-body N? -timing at-definition\|at-construction}`, `configuration` |
 | `body_scope` | `name`, `include_sibling_definitions`, `allow_unknown_commands`, `command NAME { … }`* |
 
 `*` marks a repeatable row. `world_effects none` is the one-word
@@ -1076,9 +1076,11 @@ definition_body {
     family Snit                  ;# TclOo | Snit | Itcl | JimClass | SpecTcl | SslicTcl
     member method     -roles {0 Name 1 ParamList 2 Body} \
                       -effect {callable -receiver instance -role method}
-    member constructor -roles {0 ParamList 1 Body} \
+    member constructor -roles {0 ParamList 1 Body} -words 2 \
                       -effect {callable -receiver instance -role constructor}
-    member forward    -roles {0 Name 1 CommandName} -effect forward
+    member forward    -roles {0 Name 1 CommandName} -words 2.. -effect forward
+    member classmethod -roles {0 Name 1 ParamList 2 Body} -words {1..3 -step 2} \
+                      -effect {callable -receiver type-object -role method}
     member superclass -all-refs Class -slot Set -effect {relation superclass}
     member variable   -all-vars -slot Append -dedup -effect {state-declaration per-instance}
     member property   -kind FlagKeyed -dialects tcl9.0+ -effect configuration
@@ -1103,7 +1105,7 @@ definition_body {
 }
 ```
 
-Six notes:
+Seven notes:
 
 - **Every `member` row states its `-effect`** — what the member declares,
   in the member-effect vocabulary
@@ -1115,6 +1117,13 @@ Six notes:
   slot left unwritten is the first `-roles` position typed `Name`,
   `ParamList` or `Body` (a forward's prefix: `CommandName`, then
   `CommandPrefix`), so the usual row writes only its receiver and role.
+- **`-words` is the member's word count** (`MemberSpec::word_count`):
+  how many words follow the keyword, spelt as the `arity` row's shape
+  (`2`, `2..`, `{1..3 -step 2}`). The `member_option` word is not
+  counted, and a slot's leading operation word brings its own count
+  (`-clear` takes none). A row without it is not counted; a wrapper's
+  inner member is counted instead. The analyser reports E002/E003 (E005
+  for a stepped count) on the member keyword, as it does for a command.
 - **A wrapper's `-shift`** says what it does to the member it wraps:
   `-receiver type-object` moves it to the class object (`self`),
   `-visibility private|unexported|public` declares its visibility

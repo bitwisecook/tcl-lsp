@@ -8907,9 +8907,12 @@ fn tcloo_forward_to_bare_method_name_abstains() {
     // A bare method name is *never* a resolvable `forward` target — tclsh
     // 9.0.4 fails at run time with `invalid command name "base"`, since
     // `forward`'s TARGET is looked up as an ordinary command and a
-    // `method` never creates one. Must abstain, not guess an arity.
+    // `method` never creates one. Must abstain, not guess an arity. The `;`
+    // matters: without it `method base … forward fwdBad base` is one
+    // six-word `method` call, which tclsh 8.6.18 and 9.0.4 reject with
+    // `wrong # args` (#2606's E003) before the class exists.
     let src = "\
-oo::class create Bad { method base {a b c} {} forward fwdBad base }
+oo::class create Bad { method base {a b c} {}; forward fwdBad base }
 set b1 [Bad new]
 $b1 fwdBad 1 2 3 4 5
 ";

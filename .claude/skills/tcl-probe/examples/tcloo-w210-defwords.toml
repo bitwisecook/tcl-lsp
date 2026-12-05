@@ -182,3 +182,238 @@ $o h
 
 [[case.diag]]
 absent = ["W210"]
+
+# ---- #2606: definition-word argument counts ----------------------------------
+
+[[case]]
+name = "defwords-method-missing-body"
+description = "#2606: `method name args` without its body."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { method m {} }
+'''
+
+[[case.diag]]
+codes = ["E002@1:22"]
+absent = ["E003", "E005"]
+
+[[case]]
+name = "defwords-method-extra-word"
+description = "#2606: one word too many; E003 anchors on the surplus word."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "error"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { method m {} {} extra }
+'''
+
+[[case.diag]]
+codes = ["E003@1:37"]
+absent = ["E002", "E005"]
+
+[[case]]
+name = "defwords-ctor-dtor"
+description = "#2606: constructor takes two words, destructor one."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    destructor {} x
+}
+oo::class create D {
+    constructor {}
+}
+'''
+
+[[case.diag]]
+codes = ["E003@2:19"]
+
+[[case]]
+name = "defwords-ctor-alone"
+description = "#2606: constructor without its body."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create D {
+    constructor {}
+}
+'''
+
+[[case.diag]]
+codes = ["E002@2:5"]
+
+[[case]]
+name = "defwords-spread-oo-define"
+description = "#2606: the inline `oo::define C method …` form."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+oo::define C method m {}
+'''
+
+[[case.diag]]
+codes = ["E002@2:14"]
+
+[[case]]
+name = "defwords-objdefine-class"
+description = "#2606: `oo::objdefine o class` needs exactly one class name."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create A {}
+oo::object create o
+oo::objdefine o class A A
+'''
+
+[[case.diag]]
+codes = ["E003@3:25"]
+
+[[case]]
+name = "defwords-objdefine-block"
+description = "#2606: an `oo::objdefine` script body counts its members."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::object create o
+oo::objdefine o { forward f }
+'''
+
+[[case.diag]]
+codes = ["E002@2:19"]
+
+[[case]]
+name = "defwords-renamemethod"
+description = "#2606: renamemethod takes exactly two names."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { method a {} {}; renamemethod a b c }
+'''
+
+[[case.diag]]
+codes = ["E003@1:55"]
+
+[[case]]
+name = "defwords-export-empty"
+description = "#2606: export needs a name."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { export }
+'''
+
+[[case.diag]]
+codes = ["E002@1:22"]
+
+[[case]]
+name = "defwords-slot-clear"
+description = "#2606: a slot's `-clear` takes no further words."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create B {}
+oo::class create C { superclass -clear B }
+'''
+
+[[case.diag]]
+codes = ["E003@2:40"]
+
+[[case]]
+name = "defwords-self-wrapper"
+description = "#2606: `self method` counts the wrapped member."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { self method m {} }
+'''
+
+[[case.diag]]
+codes = ["E002@1:27"]
+
+[[case]]
+name = "defwords-tcl9-classmethod"
+description = "#2606: 9.0 `classmethod name ?args body?` is one word or three."
+dialects = ["tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { classmethod m {} }
+'''
+
+[[case.diag]]
+codes = ["E005@1:22"]
+
+[[case]]
+name = "defwords-tcl9-private-initialise"
+description = "#2606: 9.0 `private method` and `initialise` counts."
+dialects = ["tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { private method m {} }
+oo::class create D { initialise {} x }
+'''
+
+[[case.diag]]
+codes = ["E002@1:30", "E003@2:36"]
+
+[[case]]
+name = "defwords-valid-stay-silent"
+description = "#2606: valid definitions, slot ops, 9.0-style option-looking parameter lists and `{*}` words raise no count error."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create B { method bm {} {} }
+oo::class create C {
+    superclass B
+    variable a b
+    variable -clear
+    mixin
+    filter
+    constructor {} {}
+    destructor {}
+    method m {} {}
+    method p -private {}
+    forward f ::list a b
+    export m
+    unexport m
+    renamemethod m m2
+    deletemethod m2
+    self method s {} {}
+}
+set spec {x {} {}}
+oo::define C method {*}$spec
+oo::object create o
+oo::objdefine o { method m {} {}; forward f ::list }
+oo::objdefine o class C
+'''
+
+[[case.diag]]
+absent = ["E002", "E003", "E005"]

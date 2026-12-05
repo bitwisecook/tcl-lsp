@@ -834,12 +834,7 @@ impl Analyser {
         // without running the program.  Tested per word (not "did any
         // splice happen"), so a command mixing a spliceable and an
         // unspliceable expansion is still opaque.
-        if let Some(expand) = cmd.expand_word.as_ref()
-            && expand.iter().enumerate().any(|(i, &e)| {
-                e && !(cmd.argv.get(i).is_some_and(|t| t.kind == TokenType::Str)
-                    && cmd.single_token_word.get(i).copied().unwrap_or(false))
-            })
-        {
+        if has_unspliceable_expansion(cmd) {
             return true;
         }
         // A computed member **name** — `method $m …`, the installer-loop
@@ -1158,6 +1153,94 @@ impl Analyser {
         bodies
     }
 
+    /// E002 / E003 / E005 for the word count of one definition member call
+    /// (`texts[0]` the keyword), when the registry pins one (#2606,
+    /// [`MemberSpec::word_count`]). A wrapper's prefix form (`self method m
+    /// {}`) counts its inner member; a member the dialect lacks abstains (its
+    /// W002 covers it), as does a caller that saw a `{*}` word.
+    pub(super) fn check_definition_member_word_count(
+        &mut self,
+        grammar: &DefinitionBodyGrammar,
+        texts: &[String],
+        argv: &[Token],
+    ) {
+        let context = self.analysis_context();
+        let dialect = context.context().authoring_query();
+        let mut start = 0;
+        let counted = loop {
+            let Some(member) = texts.get(start).and_then(|keyword| grammar.member(keyword)) else {
+                return;
+            };
+            if member
+                .surface
+                .is_some_and(|available| !surface_admits(available, Some(&dialect)))
+            {
+                return;
+            }
+            if member.kind == MemberKind::Wrapper {
+                if texts
+                    .get(start + 1)
+                    .is_some_and(|w| grammar.member(w).is_some())
+                {
+                    start += 1;
+                    continue;
+                }
+                return;
+            }
+            match member.counted_words_in(&texts[start + 1..], Some(dialect)) {
+                Some(counted) => break counted,
+                None => return,
+            }
+        };
+        drop(context);
+        let (Some(keyword), Some(&keyword_tok)) = (texts.get(start), argv.get(start)) else {
+            return;
+        };
+        super::diagnostics::emit_definition_member_word_count(
+            self,
+            (keyword, keyword_tok),
+            argv.get(start + 1..).unwrap_or(&[]),
+            &counted,
+        );
+    }
+
+    /// [`Self::check_definition_member_word_count`] for an inline definer
+    /// call (`oo::define C method m {}`, `oo::objdefine o class`): `args`
+    /// are the definer's arguments, the target at 0; `expanded` flags each
+    /// `{*}` word, any of which makes the count unknowable.
+    pub(super) fn check_inline_definition_word_count(
+        &mut self,
+        cmd_name: &str,
+        (args, arg_tokens): (&[String], &[Token]),
+        expanded: &[bool],
+    ) {
+        let Some(grammar) = self.definition_grammar(cmd_name) else {
+            return;
+        };
+        if expanded.iter().any(|&e| e)
+            || self.command_dialect_disabled(cmd_name)
+            || !args.get(1).is_some_and(|word| grammar.is_member(word))
+        {
+            return;
+        }
+        let (member_words, member_tokens) = (&args[1..], arg_tokens.get(1..).unwrap_or(&[]));
+        let config = self.lexer_config();
+        match expand_wrapper_block_members(
+            &self.source,
+            grammar,
+            member_words,
+            member_tokens,
+            config,
+        ) {
+            Some(inner) => {
+                for member in inner.iter().filter(|m| m.words_known) {
+                    self.check_definition_member_word_count(grammar, &member.texts, &member.argv);
+                }
+            }
+            None => self.check_definition_member_word_count(grammar, member_words, member_tokens),
+        }
+    }
+
     /// Record the first word of a `TclOO` definition-script command that is
     /// no member of the grammar as an ordinary command call, so W123 reports
     /// a misspelt keyword (#2606).
@@ -1247,16 +1330,20 @@ impl Analyser {
         }
         let expanded =
             expand_wrapper_block_members(&self.source, grammar, texts, argv, self.lexer_config());
-        let member_calls: Vec<(&[String], &[Token])> = expanded.as_ref().map_or_else(
-            || vec![(texts, argv)],
+        let words_known = !has_unspliceable_expansion(cmd);
+        let member_calls: Vec<(&[String], &[Token], bool)> = expanded.as_ref().map_or_else(
+            || vec![(texts, argv, words_known)],
             |inner| {
                 inner
                     .iter()
-                    .map(|(texts, argv)| (texts.as_slice(), argv.as_slice()))
+                    .map(|m| (m.texts.as_slice(), m.argv.as_slice(), m.words_known))
                     .collect()
             },
         );
-        for (texts, argv) in member_calls {
+        for (texts, argv, words_known) in member_calls {
+            if words_known && !definer_disabled {
+                self.check_definition_member_word_count(grammar, texts, argv);
+            }
             if let Some((keyword, args)) = texts.split_first()
                 && let Some(member) = grammar.member(keyword)
             {
@@ -2596,7 +2683,7 @@ pub(super) fn parse_oo_define_inline_in(
         |inner| {
             inner
                 .iter()
-                .map(|(texts, argv)| (texts.as_slice(), argv.as_slice()))
+                .map(|m| (m.texts.as_slice(), m.argv.as_slice()))
                 .collect()
         },
     );
@@ -2899,7 +2986,7 @@ fn expand_wrapper_block_members(
     texts: &[String],
     argv: &[Token],
     config: tcl_lexer::LexerConfig,
-) -> Option<Vec<(Vec<String>, Vec<Token>)>> {
+) -> Option<Vec<ExpandedMember>> {
     use tcl_registry::definer::MemberKind;
     let keyword = texts.first()?;
     let keyword_tok = *argv.first()?;
@@ -2931,7 +3018,7 @@ fn expand_wrapper_block_members(
     let base_offset = body_tok.span.start() + u32::from(body_tok.content_offset);
     let cmds =
         crate::segmenter::segment_commands_with_offset_and_config(body_text, base_offset, config);
-    let mut out: Vec<(Vec<String>, Vec<Token>)> = Vec::new();
+    let mut out: Vec<ExpandedMember> = Vec::new();
     for cmd in &cmds {
         if cmd.is_partial || cmd.argv.is_empty() {
             continue;
@@ -2948,9 +3035,34 @@ fn expand_wrapper_block_members(
         let mut wrapped_argv = Vec::with_capacity(inner_argv.len() + 1);
         wrapped_argv.push(keyword_tok);
         wrapped_argv.extend(inner_argv.iter().copied());
-        out.push((wrapped_texts, wrapped_argv));
+        out.push(ExpandedMember {
+            texts: wrapped_texts,
+            argv: wrapped_argv,
+            words_known: !has_unspliceable_expansion(cmd),
+        });
     }
     Some(out)
+}
+
+/// One inner member call of a wrapper's block form, spelled as the prefix
+/// form it stands for ([`expand_wrapper_block_members`]).
+struct ExpandedMember {
+    texts: Vec<String>,
+    argv: Vec<Token>,
+    /// No unspliceable `{*}` word: the call's runtime words are these.
+    words_known: bool,
+}
+
+/// Whether `cmd` has a `{*}` word [`splice_static_member_expansions`] would
+/// refuse — anything but a single braced literal — so its runtime words are
+/// not known.
+fn has_unspliceable_expansion(cmd: &crate::segmenter::SegmentedCommand) -> bool {
+    cmd.expand_word.as_ref().is_some_and(|expand| {
+        expand.iter().enumerate().any(|(i, &e)| {
+            e && !(cmd.argv.get(i).is_some_and(|t| t.kind == TokenType::Str)
+                && cmd.single_token_word.get(i).copied().unwrap_or(false))
+        })
+    })
 }
 
 fn splice_static_member_expansions(
