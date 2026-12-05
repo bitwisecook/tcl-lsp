@@ -19,6 +19,8 @@
 //! `tcl-unit`'s tests that need a crate above it. Each module keeps the
 //! path it had in `tcl-unit`, so a test's name is unchanged.
 
+#![recursion_limit = "256"]
+
 #[path = "../../../tcl-unit/tests/support/body_identity.rs"]
 mod body_identity;
 

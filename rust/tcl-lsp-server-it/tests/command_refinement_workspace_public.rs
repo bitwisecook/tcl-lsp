@@ -323,3 +323,50 @@ async fn autoload_commands_require_a_matching_index() {
     indexed.stop().await;
     fs::remove_dir_all(root).unwrap();
 }
+
+#[tokio::test]
+async fn a_procedure_calling_another_documents_procedure_is_declared_whatever_the_opening_order() {
+    let caller = "file:///declared-chain/caller.tcl";
+    let mut session = Session::start().await;
+    configure(
+        &mut session,
+        json!({"dialect":"tcl8.6","features":{"crossFileResolution":true}}),
+        true,
+    )
+    .await;
+    // `mid` preserves the command world only once `base` is declared to its
+    // document, and only then is `mid` declared to the caller: a call to an
+    // undeclared procedure could define `nosuch`.
+    session.open(caller, "mid a\nnosuch\n", "tcl8.6").await;
+    session
+        .open(
+            "file:///declared-chain/mid.tcl",
+            "proc mid {y} { base $y }\n",
+            "tcl8.6",
+        )
+        .await;
+    session
+        .open(
+            "file:///declared-chain/base.tcl",
+            "proc base {x} { return $x }\n",
+            "tcl8.6",
+        )
+        .await;
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(30);
+    loop {
+        let reply = report(&mut session, caller).await;
+        if reply["result"]["items"].as_array().is_some_and(|items| {
+            items
+                .iter()
+                .any(|d| d["code"] == "W123" && d["data"]["subject"]["reportingName"] == "nosuch")
+        }) {
+            break;
+        }
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "`mid` was not declared to the caller: {reply}"
+        );
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    session.stop().await;
+}

@@ -96,8 +96,10 @@ pub fn source_registry_words_in_definition_body_at(
     {
         segment
     } else {
-        let tail = source.get(usize::try_from(offset).ok()?..)?;
-        first_tail_command(tail, offset, config.nested())?
+        let nested = config.nested();
+        realm.original_tail_command(source, offset, nested, |tail| {
+            first_tail_command(tail, offset, nested)
+        })?
     };
     (segment.argv.first()?.span.start() == offset).then_some(())?;
     let context = input.context_registry();
@@ -779,8 +781,10 @@ pub fn source_registry_words_at(
     {
         segment
     } else {
-        let tail = source.get(usize::try_from(offset).ok()?..)?;
-        first_tail_command(tail, offset, config.nested())?
+        let nested = config.nested();
+        realm.original_tail_command(source, offset, nested, |tail| {
+            first_tail_command(tail, offset, nested)
+        })?
     };
     (segment.argv.first()?.span.start() == offset).then_some(())?;
     trace_remote_source_option(

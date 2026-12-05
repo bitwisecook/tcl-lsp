@@ -122,17 +122,15 @@ struct DisplayRow {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OriginalProjectClassCards {
     cells: OriginalProjectClassCells,
-    realm: Arc<crate::realm::CommandBindingRealm>,
+    /// The declaring realm, named without keeping it alive: salsa memoises
+    /// one capture per workspace file. Its owner checks are fixed at capture.
+    realm: crate::realm::RealmIdentity,
+    realm_owns_source: bool,
     rows: Vec<DisplayRow>,
 }
 impl OriginalProjectClassCards {
     fn matches_declaring_owner(&self) -> bool {
-        self.cells.input.as_ref().is_some_and(|input| {
-            self.realm.matches_resolved_analysis_input(input)
-                && self
-                    .realm
-                    .matches_original_source_image(&self.cells.image, input.lexer_config())
-        })
+        self.realm_owns_source
     }
 
     /// Readonly final named-instance labels with their actual retained class
@@ -203,9 +201,14 @@ impl OriginalProjectClassCards {
                 instance,
             });
         }
+        let realm_owns_source = cells.input.as_ref().is_some_and(|input| {
+            realm.matches_resolved_analysis_input(input)
+                && realm.matches_original_source_image(&cells.image, input.lexer_config())
+        });
         Some(Self {
             cells,
-            realm: Arc::clone(analysis.retained_command_realm_arc()?),
+            realm: crate::realm::RealmIdentity::new(analysis.retained_command_realm_arc()?),
+            realm_owns_source,
             rows,
         })
     }

@@ -62,7 +62,7 @@ pub(super) const WORKSPACE_ANALYSIS_MAX_CONCURRENCY: usize = 16;
 /// large tree, while still running the *analysis* itself across the full
 /// [`WORKSPACE_ANALYSIS_MAX_CONCURRENCY`]-wide pool without waiting on a batch
 /// boundary.
-const SCAN_MERGE_BATCH_SIZE: usize = 200;
+const SCAN_MERGE_BATCH_SIZE: usize = 32;
 
 impl Backend {
     /// Wait for the workspace index to reflect a completed folder
@@ -621,6 +621,23 @@ impl Backend {
         handles: &EvidenceHandles,
         scan_started: crate::rt::Instant,
     ) -> ClassFactorySync {
+        // The index-derived views first: every structure walk the factory
+        // fixpoint makes reads them, so publishing them afterwards would leave
+        // each walk stale for the first project-wide read to repeat. They are
+        // in place before readiness, so the first document opened is analysed
+        // with the workspace's evidence. No peers to wake: nothing has
+        // published diagnostics yet.
+        workspace_scan_trace!(
+            "scan.subclass.begin elapsed_ms={}",
+            scan_started.elapsed().as_millis()
+        );
+        sync_workspace_subclass_methods(handles).await;
+        sync_workspace_declared_commands(handles).await;
+        sync_workspace_source_modules(handles).await;
+        workspace_scan_trace!(
+            "scan.subclass.end elapsed_ms={}",
+            scan_started.elapsed().as_millis()
+        );
         workspace_scan_trace!(
             "scan.factory.begin elapsed_ms={}",
             scan_started.elapsed().as_millis()
@@ -645,21 +662,12 @@ impl Backend {
             "scan.factory_reindex.end elapsed_ms={}",
             scan_started.elapsed().as_millis()
         );
-        // The subclass-provided-method view, published once the
-        // scan's index is complete so the first document opened is analysed
-        // with the workspace's subclass evidence already in place.  No peers
-        // to wake: nothing has published diagnostics yet.
-        workspace_scan_trace!(
-            "scan.subclass.begin elapsed_ms={}",
-            scan_started.elapsed().as_millis()
-        );
-        sync_workspace_subclass_methods(handles).await;
-        sync_workspace_declared_commands(handles).await;
-        sync_workspace_source_modules(handles).await;
-        workspace_scan_trace!(
-            "scan.subclass.end elapsed_ms={}",
-            scan_started.elapsed().as_millis()
-        );
+        // A re-indexed consumer can hold classes only the oracle manufactures;
+        // the declared commands read no factory and stay as published.
+        if !factory_sync.affected_names.is_empty() {
+            sync_workspace_subclass_methods(handles).await;
+            sync_workspace_source_modules(handles).await;
+        }
         factory_sync
     }
 

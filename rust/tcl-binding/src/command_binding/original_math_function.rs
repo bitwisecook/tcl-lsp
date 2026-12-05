@@ -52,6 +52,13 @@ impl Clone for OriginalMathFunctionWordMemo {
 }
 
 impl OriginalMathFunctionWordMemo {
+    pub(crate) fn clear(&self) {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clear();
+    }
+
     fn get(
         &self,
         key: &OriginalMathFunctionWordKey,

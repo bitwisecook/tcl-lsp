@@ -90,7 +90,7 @@ pub struct PathConstantAssignments {
     source_config: Option<tcl_lexer::LexerConfig>,
     source_input: Option<tcl_model::input::ResolvedAnalysisInput>,
     source_image: Option<tcl_lexer::SourceImage>,
-    source_realm: Option<std::sync::Arc<tcl_binding::realm::CommandBindingRealm>>,
+    source_realm: Option<tcl_binding::realm::RealmIdentity>,
     recorded_end: u32,
     writes: Vec<PathConstantWrite>,
     scopes: Vec<Scope>,
@@ -125,15 +125,48 @@ impl PathConstantAssignments {
         &self,
         input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
-        realm: &std::sync::Arc<tcl_binding::realm::CommandBindingRealm>,
+        realm: &tcl_binding::realm::CommandBindingRealm,
+    ) -> bool {
+        self.matches_source(input, image, |original| original.is(realm))
+    }
+
+    /// [`Self::matches_source_owner`] for a realm known only by name.
+    pub(super) fn matches_source_identity(
+        &self,
+        input: &tcl_model::input::ResolvedAnalysisInput,
+        image: &tcl_lexer::SourceImage,
+        realm: &tcl_binding::realm::RealmIdentity,
+    ) -> bool {
+        self.matches_source(input, image, |original| original.names_same_realm(realm))
+    }
+
+    fn matches_source(
+        &self,
+        input: &tcl_model::input::ResolvedAnalysisInput,
+        image: &tcl_lexer::SourceImage,
+        issued_by: impl FnOnce(&tcl_binding::realm::RealmIdentity) -> bool,
     ) -> bool {
         self.source_input.as_ref() == Some(input)
             && self.source_config == Some(input.lexer_config())
             && self.source_image.as_ref() == Some(image)
-            && self
-                .source_realm
-                .as_ref()
-                .is_some_and(|original| std::sync::Arc::ptr_eq(original, realm))
+            && self.source_realm.as_ref().is_some_and(issued_by)
+    }
+
+    /// The same observations without their issuing realm. Two analyses of one
+    /// image under one input interpret it alike, so their inventories then
+    /// compare equal even once either realm has been released.
+    #[must_use]
+    pub fn without_issuing_realm(&self) -> Self {
+        let mut released = Self {
+            source_realm: None,
+            ..self.clone()
+        };
+        for write in &mut released.writes {
+            if let PathConstantValue::Original(expression) = &mut write.value {
+                expression.release_issuing_realm();
+            }
+        }
+        released
     }
 
     /// Read original observations without discarding their inventory issuer.

@@ -263,3 +263,93 @@ fn project_proc_names_firewall() {
     let names = project_proc_names(&db, project);
     assert_eq!(names.len(), 3, "the new proc joins the project set");
 }
+
+/// The workspace sync reads every file's stubs from a structure-only walk, so
+/// no closed file keeps a compilation unit's IR resident. The walk must report
+/// exactly the procedures the unit's retained bindings do.
+#[test]
+fn procedure_stubs_from_the_structure_walk_match_the_compilation_unit() {
+    use tcl_binding::command_binding::ir_facts::ModuleBinding as _;
+    crate::common::install_surfaces();
+    let mut sources = vec![
+        "proc a {x} {return $x}\nproc b {} {proc c {} {}}\nproc d {args} {a 1}\n".to_owned(),
+        "namespace eval ns {proc p {x {y 1}} {set z $x}}\nproc q {} {rename q {}}\n".to_owned(),
+        "proc r {cmd} {eval $cmd}\nproc s {} {interp alias {} t {} r}\n".to_owned(),
+        "# tcl-lsp: stubs-begin\n# tcl-lsp: stub ext {x}\n# tcl-lsp: stubs-end\n\
+         proc u {x} {ext $x}\nproc v {} {ext 1; proc w {} {}}\n"
+            .to_owned(),
+    ];
+    let library =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tmp/tk9.0.4/library");
+    for name in [
+        "bgerror.tcl",
+        "button.tcl",
+        "dialog.tcl",
+        "focus.tcl",
+        "safetk.tcl",
+    ] {
+        if let Ok(text) = std::fs::read_to_string(library.join(name)) {
+            sources.push(text);
+        }
+    }
+    let db = TclDatabase::default();
+    let mut stubbed = 0;
+    for (dialect, source) in sources.iter().flat_map(|s| [("tcl8.6", s), ("jim", s)]) {
+        let file = SourceFile::new(&db, source.clone(), dialect.to_owned(), None);
+        let unit = tcl_lsp_db::document_compilation_unit(&db, file);
+        let expected = match (
+            unit.ir_module.facts.retained_source_bindings.as_deref(),
+            unit.ir_module.parameter_grammar(),
+        ) {
+            (Some(bindings), Some(grammar)) => {
+                tcl_lsp_db::procedure_stub_lines(bindings.world_preserving_procedures(), grammar)
+            }
+            _ => Arc::default(),
+        };
+        stubbed += usize::from(!expected.is_empty());
+        assert_eq!(
+            world_preserving_procedure_stubs(&db, file),
+            expected,
+            "{dialect}: {}",
+            &source[..source.len().min(80)]
+        );
+    }
+    assert!(stubbed > 0, "no case declared a world-preserving procedure");
+}
+
+/// The per-file deep tiers are LRU-capped on the premise that a closed file
+/// never builds one. The workspace sync asks every file for its stubs, so a
+/// stub query that built a unit would memoise one per workspace file.
+#[test]
+fn procedure_stubs_for_every_workspace_file_build_no_compilation_unit() {
+    crate::common::install_surfaces();
+    let mut db = TclDatabase::default();
+    let files = (0..8)
+        .map(|n| {
+            SourceFile::new(
+                &db,
+                format!("proc p{n} {{x}} {{return $x}}\nproc q{n} {{}} {{p{n} 1}}\n"),
+                "tcl8.6".to_owned(),
+                None,
+            )
+        })
+        .collect::<Vec<_>>();
+    for &file in &files {
+        assert!(!world_preserving_procedure_stubs(&db, file).is_empty());
+    }
+    let units = |db: &mut TclDatabase| {
+        <dyn salsa::Database>::memory_usage(db)
+            .queries
+            .into_iter()
+            .filter(|(name, info)| name.contains("compilation_unit") && info.count() > 0)
+            .map(|(name, info)| (name, info.count()))
+            .collect::<Vec<_>>()
+    };
+    let built = units(&mut db);
+    assert!(built.is_empty(), "stub queries memoised units: {built:?}");
+    let _ = tcl_lsp_db::document_compilation_unit(&db, files[0]);
+    assert!(
+        !units(&mut db).is_empty(),
+        "the census must see a unit memo"
+    );
+}
