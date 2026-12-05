@@ -52,7 +52,9 @@ use aliasing::{
 use command_rendering::{parse_commands, render_command};
 use expressions::{shrink_expr_ast, strip_expr_whitespace_with_script_compaction};
 use name_compaction::compact_names;
-pub use original::{MinifyOptions, MinifyRefusal, MinifyTier, minify_with_analysis};
+pub use original::{
+    MinifyOptions, MinifyRefusal, MinifyTier, minify_with_analysis, minify_with_input,
+};
 use static_folding::fold_original_static_substrings;
 pub use symbol_map::{ScopedSymbolMapLabel, SymbolMap, SymbolMapReportError};
 pub use unminify::{remap_line_references, unminify_error};

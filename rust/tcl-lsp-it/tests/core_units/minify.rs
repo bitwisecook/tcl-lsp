@@ -503,9 +503,15 @@ mod tests {
         for _ in 0..DEPTH {
             src.push_str("}\n");
         }
-        let minified = min(&src);
-        assert_eq!(minified.matches("if {1} {").count(), DEPTH);
-        assert!(minified.contains("set done 1"));
+        assert_eq!(min(&src), src);
+        let result = tcl_cli_support::minify::minify_with_profile(
+            &src,
+            DialectProfile::find("tcl8.6").unwrap(),
+            CommandRegistry::build_default().facts(),
+            MinifyOptions::default(),
+        );
+        assert_eq!(result.source, src);
+        assert_eq!(result.refusals, [MinifyRefusal::SourceNestingLimit]);
     }
     #[test]
     fn default_tier_never_introduces_variables() {

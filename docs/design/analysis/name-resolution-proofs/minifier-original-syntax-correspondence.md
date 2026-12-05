@@ -32,6 +32,8 @@ This Rust consumer contract has no native execution receipt.
 
 ## Consumer bindings
 
+- [rust/tcl-ide-format/src/minify/original.rs](../../../../rust/tcl-ide-format/src/minify/original.rs), `minify_with_input`. Before analysing standalone input, check braced-word nesting under the supplied lexer configuration against the shared source-walk budget. Preserve the full source and return `source-nesting-limit` when it exceeds the budget.
+- `deeply_nested_if_survives_minify` checks that both public standalone entry points preserve the complete 2,000-level input and that the detailed result reports the nesting limit. [rust/tcl-lsp-it/tests/core_units/minify.rs](../../../../rust/tcl-lsp-it/tests/core_units/minify.rs)
 - [rust/tcl-ide-format/src/minify/original.rs](../../../../rust/tcl-ide-format/src/minify/original.rs), `minify_with_analysis`: Validate actual source/configuration and keep syntax purpose independent from naming contracts.
 - [rust/tcl-ide-format/src/minify/original.rs](../../../../rust/tcl-ide-format/src/minify/original.rs), `syntax_compaction`: Preserve whole original words and verify the emitted lexical word sequence.
 - [rust/tcl-lexer/src/native_script_words.rs](../../../../rust/tcl-lexer/src/native_script_words.rs), `native_script_words_in`: Manufacture authentic whole-image original words under the complete supplied configuration.
