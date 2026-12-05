@@ -3787,7 +3787,6 @@ dependencies = [
  "num-bigint 0.5.1",
  "num-integer",
  "num-traits",
- "regex",
  "rustc-hash",
  "tcl-analysis",
  "tcl-binding",
