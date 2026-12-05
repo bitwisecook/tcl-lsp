@@ -122,3 +122,9 @@ bytecode comparison reproduced the single archived Tcl 8.4 difference.
 The CLI rebuilt with the database move matches all 156 disassemblies captured
 from `18139a32f`. The item 283 archive still matches 155 of 156 outputs.
 The sole difference is the Tcl 8.4 `readfile.tcl` case described above.
+
+The resumed integration run completed all compiler and codegen test targets
+from the workspace build with two libtest threads. Compiler reported 1,576
+named failures, one fewer than item 283 and the same count as the earlier
+extraction run. Codegen reported 111, matching item 283. The VM and LSP
+comparisons are pending.
