@@ -1120,6 +1120,62 @@ mod diagnostics {
     }
 
     #[test]
+    fn namespace_eval_return_stops_the_caller_unless_intercepted() {
+        let witnesses = [
+            ("namespace eval n {return inner}\n puts $x", false),
+            ("catch {namespace eval n {return inner}}; puts $x", true),
+            ("namespace eval n {set v inner}; puts $x", true),
+            (
+                "namespace eval n {if {0} {return inner}; set v inner}; puts $x",
+                true,
+            ),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for (body, warns) in witnesses {
+                let source = format!("proc p {{}} {{\n {body}\n}}\nputs [p]\n");
+                assert_eq!(fires(&source, dialect, "W210"), warns, "{dialect}: {body}");
+            }
+        }
+    }
+
+    #[test]
+    fn namespace_body_return_respects_namespace_command_bindings() {
+        let in_target_namespace = concat!(
+            "namespace eval n {proc return args {}}\n",
+            "proc p {} {namespace eval n {return inner}; puts $x}\n",
+            "p\n",
+        );
+        let at_the_call_site = concat!(
+            "proc p {} {namespace eval n {return inner}; puts $x}\n",
+            "rename namespace real_namespace\n",
+            "proc namespace args {}\n",
+            "p\n",
+        );
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for source in [in_target_namespace, at_the_call_site] {
+                assert!(fires(source, dialect, "W210"), "{dialect}: {source}");
+            }
+        }
+    }
+
+    #[test]
+    fn namespace_body_return_can_be_intercepted_by_try_or_a_trace() {
+        let caught =
+            "proc p {} {try {namespace eval n {return inner}} on return {} {}; puts $x}\np\n";
+        let traced = concat!(
+            "proc convert {command operation} {rename return original_return; proc return args {}}\n",
+            "trace add execution return enter convert\n",
+            "proc p {} {namespace eval n {return inner}; puts $x}\n",
+            "p\n",
+        );
+        for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
+            for source in [caught, traced] {
+                assert!(fires(source, dialect, "W210"), "{dialect}: {source}");
+            }
+        }
+    }
+
+    #[test]
     fn w210_respects_expression_evaluation_order() {
         let sources = [
             ("puts [expr {1 || $missing}]", false),

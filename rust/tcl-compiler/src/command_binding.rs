@@ -137,6 +137,7 @@ struct BindingBaseline {
     /// registry's names: the document states that they exist and what they
     /// do to the frame that calls them.
     declared: Arc<crate::ir::DeclaredFrameEffects>,
+    execution_trace: AssignmentTrace,
 }
 
 impl PartialEq for BindingBaseline {
@@ -145,6 +146,7 @@ impl PartialEq for BindingBaseline {
             && self.semantics.unresolved_command_handlers()
                 == other.semantics.unresolved_command_handlers()
             && self.declared == other.declared
+            && self.execution_trace == other.execution_trace
     }
 }
 
@@ -155,6 +157,7 @@ impl BindingBaseline {
         Self {
             semantics: registry.effective_semantics(),
             declared: Arc::new(module.declared_frame_effects.clone()),
+            execution_trace: AssignmentTrace::scan(module),
         }
     }
 
@@ -170,6 +173,7 @@ impl Hash for BindingBaseline {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         self.semantics.binding_fingerprint().hash(state);
         self.declared.hash(state);
+        self.execution_trace.hash(state);
     }
 }
 
@@ -1125,6 +1129,10 @@ impl ModuleCommandBindings {
     #[must_use]
     pub(crate) const fn has_opaque_domain(&self) -> bool {
         self.opaque_domain
+    }
+
+    pub(crate) fn has_execution_trace(&self) -> bool {
+        self.baseline.execution_trace == AssignmentTrace::Possible
     }
 
     /// The commands the analysed document declares as plain calls, which
@@ -3250,7 +3258,7 @@ fn readable_script_argument(
         })
 }
 
-fn qualify_execution_name(
+pub(crate) fn qualify_execution_name(
     namespace: &crate::ir_helpers::ExecutionNamespace,
     name: &str,
 ) -> Option<String> {

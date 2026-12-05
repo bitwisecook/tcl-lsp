@@ -3749,6 +3749,19 @@ fn assert_c_tcl_round_trip(source: &str, rewritten: &str) {
 }
 
 #[test]
+fn issue_2663_preserve_namespace_body_returns() {
+    for source in [
+        "proc p {} {namespace eval n {return inner}; puts $x}; puts [p]",
+        "proc p {} {catch {namespace eval n {return inner}}; puts $x}; puts [p]",
+        "proc p {} {try {namespace eval n {return inner}} on return {} {}; puts $x}; puts [p]",
+        "namespace eval n {proc return args {}}; proc p {} {namespace eval n {return inner}; puts $x}; puts [p]",
+        "proc p {} {namespace eval n {return inner}; puts $x}; rename namespace original_namespace; proc namespace args {}; puts [p]",
+    ] {
+        assert_c_tcl_round_trip(source, &optimised(source, TCL));
+    }
+}
+
+#[test]
 fn issue_2662_preserve_protected_store_outcomes() {
     for body in [
         "catch {set x 1} rc; puts $x",
