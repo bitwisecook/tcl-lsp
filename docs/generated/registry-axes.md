@@ -59,7 +59,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-source/src/spectcl.rs` | 1 | site | the SpecTcl DSL's own include row, which the loader defines |
 | irreducible | never | `rust/tcl-syntax/src/execution_conformance.rs` | 1 | file | a conformance table's empty-cell marker, not a Tcl word |
 | options | the ensemble option table drives the walk | `rust/tcl-diagnostics/src/analyser/handlers/ensembles.rs` | 5 | site | namespace ensemble configuration options |
-| options | the getter's option table marks the normalising flag | `rust/tcl-compiler/src/rendered_properties.rs` | 1 | site | the HTTP getter's normalising flag |
+| options | the getter's option table marks the normalising flag | `rust/tcl-unit/src/rendered_properties.rs` | 1 | site | the HTTP getter's normalising flag |
 | options | the option table marks the force flag | `rust/tcl-syntax/src/naming/native.rs` | 1 | site | the native name policy's force flag |
 | options | the return option table drives the emitter | `rust/tcl-codegen/src/codegen/control_flow/catch_command.rs` | 3 | site | return's -code/-level options in codegen |
 | options | the substitution option table offers the hardening edit | `rust/tcl-ide-edit/src/code_actions/context_diagnostics.rs` | 2 | site | the hardening edit rewrites subst's own option word |
@@ -74,7 +74,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 
 ## The ratchet
 
-The files the gate holds clean, with every site waived or gone: `rust/tcl-cli/src/commands/pkg_discover.rs`, `rust/tcl-codegen/src/codegen/emitter/ordering.rs`, `rust/tcl-diagnostics/src/auto_path_eval.rs`, `rust/tcl-diagnostics/src/analyser/commands.rs`, `rust/tcl-diagnostics/src/analyser/param_traits.rs`, `rust/tcl-diagnostics/src/analyser/recovery.rs`, `rust/tcl-lowering/src/cfg_builder/cfg_lower.rs`, `rust/tcl-analysis/src/executable_ir.rs`, `rust/tcl-analysis/src/interval_bounds.rs`, `rust/tcl-binding/src/signature_scan/walker.rs`, `rust/tcl-compiler/src/var_escape/slot_resolution.rs`, `rust/tcl-diagram/src/data.rs`, `rust/tcl-ide-nav/src/definition.rs`, `rust/tcl-ide-format/src/formatting/config.rs`, `rust/tcl-ide-format/src/formatting/docstring.rs`, `rust/tcl-ide-format/src/formatting/engine.rs`, `rust/tcl-ide-format/src/formatting/keywords.rs`, `rust/tcl-ide-format/src/minify.rs`, `rust/tcl-ide-edit/src/refactor/datagroup.rs`, `rust/tcl-ide-edit/src/refactor/if_to_switch.rs`, `rust/tcl-ide-tokens/src/semantic_tokens.rs`, `rust/tcl-ide-workspace/src/workspace_index.rs`, `rust/tcl-mcp/src/datagroup.rs`.
+The files the gate holds clean, with every site waived or gone: `rust/tcl-cli/src/commands/pkg_discover.rs`, `rust/tcl-codegen/src/codegen/emitter/ordering.rs`, `rust/tcl-diagnostics/src/auto_path_eval.rs`, `rust/tcl-diagnostics/src/analyser/commands.rs`, `rust/tcl-diagnostics/src/analyser/param_traits.rs`, `rust/tcl-diagnostics/src/analyser/recovery.rs`, `rust/tcl-lowering/src/cfg_builder/cfg_lower.rs`, `rust/tcl-analysis/src/executable_ir.rs`, `rust/tcl-analysis/src/interval_bounds.rs`, `rust/tcl-binding/src/signature_scan/walker.rs`, `rust/tcl-unit/src/var_escape/slot_resolution.rs`, `rust/tcl-diagram/src/data.rs`, `rust/tcl-ide-nav/src/definition.rs`, `rust/tcl-ide-format/src/formatting/config.rs`, `rust/tcl-ide-format/src/formatting/docstring.rs`, `rust/tcl-ide-format/src/formatting/engine.rs`, `rust/tcl-ide-format/src/formatting/keywords.rs`, `rust/tcl-ide-format/src/minify.rs`, `rust/tcl-ide-edit/src/refactor/datagroup.rs`, `rust/tcl-ide-edit/src/refactor/if_to_switch.rs`, `rust/tcl-ide-tokens/src/semantic_tokens.rs`, `rust/tcl-ide-workspace/src/workspace_index.rs`, `rust/tcl-mcp/src/datagroup.rs`.
 
 Every other scanned file with an unwaived site, and its count, which is the pin in `rust/xtask/src/registry_axes.rs`. The count may only fall: the change that removes or waives a file's sites lowers its pin.
 
@@ -123,15 +123,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-codegen/src/codegen/cmd_subst.rs` | 19 |
 | `rust/tcl-codegen/src/codegen/emitter/bytecoded.rs` | 13 |
 | `rust/tcl-compile/src/inlining/mod.rs` | 1 |
-| `rust/tcl-compiler/src/inline_uplevel.rs` | 1 |
-| `rust/tcl-compiler/src/interprocedural.rs` | 1 |
-| `rust/tcl-compiler/src/irules_checks.rs` | 3 |
-| `rust/tcl-compiler/src/object_types.rs` | 2 |
-| `rust/tcl-compiler/src/shimmer/thunking.rs` | 1 |
-| `rust/tcl-compiler/src/taint.rs` | 9 |
-| `rust/tcl-compiler/src/unit_scope.rs` | 1 |
-| `rust/tcl-compiler/src/uri_split.rs` | 4 |
-| `rust/tcl-compiler/src/var_escape/handlers.rs` | 1 |
 | `rust/tcl-diagnostics/src/analyser/bounds_checks.rs` | 3 |
 | `rust/tcl-diagnostics/src/analyser/class_lattice.rs` | 1 |
 | `rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs` | 6 |
@@ -179,3 +170,12 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-syntax/src/ns_op_conformance.rs` | 21 |
 | `rust/tcl-syntax/src/var_conformance.rs` | 10 |
 | `rust/tcl-syntax/src/vector_ops.rs` | 1 |
+| `rust/tcl-unit/src/inline_uplevel.rs` | 1 |
+| `rust/tcl-unit/src/interprocedural.rs` | 1 |
+| `rust/tcl-unit/src/irules_checks.rs` | 3 |
+| `rust/tcl-unit/src/object_types.rs` | 2 |
+| `rust/tcl-unit/src/shimmer/thunking.rs` | 1 |
+| `rust/tcl-unit/src/taint.rs` | 9 |
+| `rust/tcl-unit/src/unit_scope.rs` | 1 |
+| `rust/tcl-unit/src/uri_split.rs` | 4 |
+| `rust/tcl-unit/src/var_escape/handlers.rs` | 1 |

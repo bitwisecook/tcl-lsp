@@ -17,7 +17,9 @@ The iRules rule migration remains item 285. Connection scope still supplies
 typed event-cell facts to the unit builder. The broader handle lifetime model
 belongs to item 391. No changes were made to either rule or scope semantics.
 
-The initial targeted check passed before the final lint adjustments. Host
-lockfile resolution and the native dependency-path checks passed. The full
-gate batch, workspace Clippy, bytecode comparison, rebuild measurements and
-five integration suites are still pending at the development checkpoint.
+The targeted check, host lockfile resolution and CI path checks passed.
+`module-layers --check` reports 27 modules and zero back-edges. The crate
+layer gate generated 325 bans, and `cargo deny check bans` passes with the
+new wrappers. The owner manifest and documentation link check pass.
+Workspace Clippy, the full gate batch, bytecode comparison, rebuild
+measurements and five integration suites remain open.

@@ -291,10 +291,7 @@ impl Analyser {
     /// the incremental path builds it from memoised per-function lattices, so
     /// only the unchanged-body lattice recompute is skipped.  Reset after the
     /// next `analyse`.
-    pub fn set_cu_override(
-        &mut self,
-        cu: std::sync::Arc<tcl_unit::api::CompilationUnit>,
-    ) {
+    pub fn set_cu_override(&mut self, cu: std::sync::Arc<tcl_unit::api::CompilationUnit>) {
         self.cu_override = Some(CompilationUnitOverride::Shared(cu));
     }
 
