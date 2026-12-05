@@ -52,7 +52,6 @@ use serde_json::{Value, json};
 use tcl_binding::signature_scan::arity::arity_of;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::interprocedural::ProcSummary;
-use tcl_diagnostics::analyser::state::Analyser;
 use tcl_model::procedure::ParamDef;
 use tcl_model::procedure::ProcArgTrait;
 use tcl_model::side_effects::EffectRegion;
@@ -162,7 +161,7 @@ pub struct InferredFacts {
 pub fn infer_from_body(params: &str, body: &str, dialect: &str) -> InferredFacts {
     const NAME: &str = "::__spec_body";
     let source = format!("proc {NAME} {{{params}}} {{{body}}}\n");
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     analyser.deep_param_traits = true;
     let result = analyser.analyse(&source, dialect);
     let mut declarations = result.original_procedure_declarations();
@@ -678,7 +677,7 @@ pub fn import_package(files: &[SourceFile], dialect: &str) -> Import {
     let mut by_name: BTreeMap<String, Inferred> = BTreeMap::new();
 
     for file in files {
-        let mut analyser = Analyser::new();
+        let mut analyser = tcl_irules::analyser();
         analyser.deep_param_traits = true;
         let result = analyser.analyse(&file.text, dialect);
 

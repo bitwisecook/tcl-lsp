@@ -221,7 +221,7 @@ fn rename_011_original_primary_command_rename_uses_canonical_opaque_inputs_and_a
     // Implementation contract: naming.editor.original-command-rename-plans
     // docs/design/analysis/name-resolution-proofs/original-command-rename-plans.md
     let source = "proc p\\uD800 {argument} {return $argument}\np\\uD800 value\n";
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let prepared = prepare_rename(source, 0, 7, &analysis).unwrap();
     assert_eq!(prepared.placeholder, "p\\uD800");
     let profile = tcl_catalogue::profile_for_dialect("tcl8.6");

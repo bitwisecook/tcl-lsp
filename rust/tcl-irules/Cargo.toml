@@ -33,6 +33,11 @@ authors.workspace = true
 test-instrumentation = []
 
 [dependencies]
+regex = "1"
+rustc-hash = "2"
+tcl-names = { path = "../tcl-names" }
+tcl-lowering = { path = "../tcl-lowering" }
+tcl-analysis = { path = "../tcl-analysis" }
 tcl-binding = { path = "../tcl-binding" }
 tcl-model = { path = "../tcl-model" }
 tcl-values = { path = "../tcl-values" }

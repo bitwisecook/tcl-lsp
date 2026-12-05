@@ -290,4 +290,23 @@ impl Diagnostic {
             producer,
         }
     }
+
+    /// Attach the diagnostic's suggested edits.
+    #[must_use]
+    pub fn with_fixes(mut self, fixes: Vec<CodeFix>) -> Self {
+        self.fixes = fixes;
+        self
+    }
+}
+
+/// A compiler finding's library-owned data. The library validates the typed
+/// payload when decoding it. Generic consumers can validate the code.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct LibraryCheckPayload {
+    /// Library identity.
+    pub library: &'static str,
+    /// The diagnostic code associated with the payload family.
+    pub code: DiagCode,
+    /// The library's serialised payload.
+    pub data: serde_json::Value,
 }

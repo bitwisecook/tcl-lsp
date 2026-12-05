@@ -106,7 +106,8 @@ impl CompilationUnit {
     /// Build conditional CFG/lattice facts for an authentic original child body.
     /// The actual CU function and original parent vector select the source;
     /// report labels supply no body, namespace or entered-frame assumptions.
-    pub(crate) fn conditional_original_body_unit(
+    #[must_use]
+    pub fn conditional_original_body_unit(
         &self,
         registry: FactView<'_>,
         original_function: &FunctionUnit,

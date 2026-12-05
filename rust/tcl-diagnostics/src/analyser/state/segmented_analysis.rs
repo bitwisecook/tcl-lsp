@@ -53,9 +53,8 @@ impl Analyser {
         let retained = self.retain_walk_source(source);
         let source: &str = &retained;
         self.original_static_source_names.clear();
-        // Same-source memo, cleared with the source it was derived from.
-        self.irules_event_bodies = None;
-        self.irules_debug_flags = None;
+
+        self.site_rule_memo.get_mut().clear();
         let tk_ambient = self.resolve_walk_environment(dialect);
         if let Some(result) = self.unavailable_analysis_result(dialect) {
             return (result, Vec::new());
@@ -161,9 +160,8 @@ impl Analyser {
         let retained = self.retain_walk_source(source);
         let source: &str = &retained;
         self.original_static_source_names.clear();
-        // Same-source memo, cleared with the source it was derived from.
-        self.irules_event_bodies = None;
-        self.irules_debug_flags = None;
+
+        self.site_rule_memo.get_mut().clear();
         let tk_ambient = self.resolve_walk_environment(dialect);
         if let Some(result) = self.unavailable_analysis_result(dialect) {
             return result;
@@ -374,6 +372,7 @@ impl Analyser {
             &super::super::source_settings::capture(self),
             &mut fresh,
         );
+        fresh.rules.clone_from(&self.rules);
         fresh.defer_proc_bodies = false;
         fresh
             .source_analysis_entry

@@ -144,7 +144,7 @@ fn retained_comment_analysis(source: &str) -> tcl_diagnostics::analyser::Analysi
         std::sync::Arc::new(context),
         config,
     );
-    tcl_diagnostics::analyser::Analyser::new()
+    tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, profile.name)
 }

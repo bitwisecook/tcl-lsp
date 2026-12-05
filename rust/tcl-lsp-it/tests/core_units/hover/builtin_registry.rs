@@ -16,8 +16,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_diagnostics::analyser::Analyser;
-
 fn retained_registry_text(source: &str, cursor: u32, environment: &str) -> Option<String> {
     let mut profile = tcl_catalogue::profile_for_dialect("f5-irules").clone();
     profile.name = "explicit-logical-registry-cards";
@@ -30,14 +28,14 @@ fn retained_registry_text(source: &str, cursor: u32, environment: &str) -> Optio
         context,
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
     );
-    let analysis = Analyser::new()
+    let analysis = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, "presentation-only");
     tcl_ide_assist::hover::hover(source, 0, cursor, &analysis, None).map(|hover| hover.value)
 }
 
 fn native_subcommand(source: &str, cursor: u32) -> Option<String> {
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let registry = tcl_registry::CommandRegistry::build_default();
     tcl_ide_assist::hover::hover(source, 0, cursor, &analysis, Some(registry.facts()))
         .map(|card| card.value)
@@ -146,7 +144,7 @@ fn sub_subcommand_hover_surfaces_for_info_object_class() {
 fn builtin_command_hover_surfaces_summary_from_registry() {
     super::super::install_surfaces();
     let source = "puts hello";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let card = tcl_ide_assist::hover::hover(source, 0, 1, &analysis, None).unwrap();
     assert!(card.value.contains("built-in command"), "{}", card.value);
     assert!(card.value.contains("`puts`"), "{}", card.value);
@@ -156,7 +154,7 @@ fn builtin_command_hover_surfaces_summary_from_registry() {
 fn builtin_command_hover_lists_subcommands() {
     super::super::install_surfaces();
     let source = "string length value";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let card = tcl_ide_assist::hover::hover(source, 0, 1, &analysis, None).unwrap();
     assert!(card.value.contains("Subcommands:"), "{}", card.value);
     assert!(card.value.contains("length"), "{}", card.value);
@@ -166,7 +164,7 @@ fn builtin_command_hover_lists_subcommands() {
 fn builtin_command_hover_returns_none_for_unknown() {
     super::super::install_surfaces();
     let source = "totallyMadeUpCommand";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     assert!(tcl_ide_assist::hover::hover(source, 0, 1, &analysis, None).is_none());
 }
 
@@ -174,7 +172,7 @@ fn builtin_command_hover_returns_none_for_unknown() {
 fn irules_command_hover_lists_valid_events() {
     super::super::install_surfaces();
     let source = "ASM::is_authenticated";
-    let analysis = Analyser::new().analyse(source, "f5-irules");
+    let analysis = tcl_irules::analyser().analyse(source, "f5-irules");
     let card = tcl_ide_assist::hover::hover(source, 0, 1, &analysis, None).unwrap();
     assert!(card.value.contains("**Valid events**"), "{}", card.value);
     assert!(
@@ -193,7 +191,7 @@ fn irules_command_hover_lists_valid_events() {
 fn irules_namespace_backed_profiles_injected_into_hover() {
     super::super::install_surfaces();
     let source = "DIAMETER::retransmission_default";
-    let analysis = Analyser::new().analyse(source, "f5-irules");
+    let analysis = tcl_irules::analyser().analyse(source, "f5-irules");
     let card = tcl_ide_assist::hover::hover(source, 0, 1, &analysis, None).unwrap();
     assert!(
         card.value
@@ -226,7 +224,7 @@ fn logical_registry_hover_keeps_actual_context_and_source_currency() {
             context.clone(),
             tcl_lexer::LexerConfig::for_profile(Some(profile)),
         );
-        let mut analysis = Analyser::new()
+        let mut analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "presentation-only");
         analysis.command_invocations.clear();
@@ -298,7 +296,7 @@ fn hover_valid_events_follow_the_documents_configured_release() {
     super::super::install_surfaces();
     for version in ["9.4.0", "16.1.0"] {
         let source = "ASM::is_authenticated";
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_bigip_version(Some(version.to_owned()))
             .analyse(source, "f5-irules");
         let card = tcl_ide_assist::hover::hover(source, 0, 1, &analysis, None)

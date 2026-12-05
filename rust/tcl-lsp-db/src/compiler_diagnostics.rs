@@ -85,12 +85,7 @@ fn compiler_diagnostics_from_unit(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     generic_patterns: Option<&[String]>,
 ) -> CompilerDiagnostics {
-    let report = tcl_diagnostics::compiler_checks::compiler_check_report_with_generic_patterns(
-        cu,
-        registry.facts(),
-        dialect,
-        generic_patterns,
-    );
+    let report = tcl_irules::compiler_check_report(cu, registry.facts(), dialect, generic_patterns);
     CompilerDiagnostics {
         checks: report.diagnostics,
         optimisations: tcl_optimiser::optimise_unit(cu, registry.facts(), dialect),
@@ -153,11 +148,10 @@ pub fn compiler_check_diagnostics_if_available(
     let taint_replays = tcl_diagnostics::compiler_checks::push_taint_and_module_checks(
         cu,
         registry.facts(),
-        dialect_opt,
         &solve.taints,
-        generic_patterns,
         &mut checks,
     );
+    tcl_irules::append_compiler_checks(cu, registry, dialect_opt, generic_patterns, &mut checks);
     tcl_diagnostics::compiler_checks::retain_diagnostic_source_context(
         cu,
         registry.facts(),

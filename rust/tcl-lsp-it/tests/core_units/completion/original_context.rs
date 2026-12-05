@@ -47,7 +47,7 @@ fn logical_analysis(
     let context = std::sync::Arc::new(
         tcl_registry::model::ingress::static_context_for(environment).with_command_store(store),
     );
-    Analyser::new()
+    tcl_irules::analyser()
         .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
             profile, profile, context, config,
         ))
@@ -70,7 +70,7 @@ mod selected_argument_gap_tests {
             (" # comment", false),
         ] {
             let source = format!("string is{gap}");
-            let analysis = Analyser::new().analyse(&source, "tcl8.6");
+            let analysis = tcl_irules::analyser().analyse(&source, "tcl8.6");
             let cursor = u32::try_from(source.len()).unwrap();
             let position = tcl_lexer::LineIndex::new(&source).position_at_utf16(cursor, &source);
             let items = completions(
@@ -130,7 +130,7 @@ mod tests {
     fn original_context_completion_preserves_actual_handler_and_effective_ordinals() {
         crate::install_surfaces();
         let source = "string is al";
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let result = items(
             source,
             u32::try_from(source.len()).unwrap(),
@@ -142,7 +142,7 @@ mod tests {
         .expect("actual Registry context");
         assert!(result.iter().any(|item| item.label == "alnum"));
         let shadow = "proc string args {}; string is al";
-        let analysis = Analyser::new().analyse(shadow, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(shadow, "tcl8.6");
         assert!(
             items(
                 shadow,
@@ -156,7 +156,7 @@ mod tests {
         );
         {
             let source = "interp alias {} classify {} string is\nclassify al";
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
+            let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
             let cursor = u32::try_from(source.rfind("al").unwrap() + 2).unwrap();
             let (line, character) = if source.contains('\n') {
                 (1, 11)
@@ -172,11 +172,11 @@ mod tests {
     fn original_context_completion_rejects_stale_owners_and_keeps_hosted_schema() {
         crate::install_surfaces();
         let source = "when HTTP_RE";
-        let analysis = Analyser::new().analyse(source, "f5-irules");
+        let analysis = tcl_irules::analyser().analyse(source, "f5-irules");
         let result = items(source, 12, 0, 12, &analysis, "HTTP_RE").expect("hosted authored role");
         assert!(result.iter().any(|item| item.label == "HTTP_REQUEST"));
         let blank = "when ";
-        let blank_analysis = Analyser::new().analyse(blank, "f5-irules");
+        let blank_analysis = tcl_irules::analyser().analyse(blank, "f5-irules");
         assert!(
             items(blank, 5, 0, 5, &blank_analysis, "HTTP_RE")
                 .unwrap()
@@ -235,7 +235,7 @@ mod tests {
     fn source_option_value_completion_keeps_selected_options_and_currency() {
         crate::install_surfaces();
         let source = "fconfigure stdout -blocking ";
-        let analysis = Analyser::new().analyse(source, "tcl");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl");
         let cursor = u32::try_from(source.len()).unwrap();
         let result = items(source, cursor, 0, cursor, &analysis, "").unwrap();
         assert!(result.iter().any(|item| item.label == "true"));

@@ -26,7 +26,7 @@ fn emit_cfg_ssa_diagnostics_runs_without_panicking_on_empty_source() {
     // Smoke test — the orchestrator handles empty input
     // gracefully (an empty CompilationUnit yields no
     // diagnostics).
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.emit_document_cfg_ssa_diagnostics_for_test("");
     assert_eq!(
         a.result.diagnostics,
@@ -170,7 +170,7 @@ fn analyse_memo_diagnostic_unit(
     input: &tcl_model::input::ResolvedAnalysisInput,
     cache: &mut MemoDiagnosticWorkerCache,
 ) -> tcl_diagnostics::analyser::AnalysisResult {
-    let mut analyser = Analyser::new().with_resolved_input(input.clone());
+    let mut analyser = tcl_irules::analyser().with_resolved_input(input.clone());
     let settings = analyser.source_compilation_settings();
     let unit = memo_diagnostic_unit(source, input, &settings, cache);
     analyser.set_cu_override(std::sync::Arc::from(unit));
@@ -182,7 +182,7 @@ fn memoized_compilation_unit_diagnostics_match_whole_file() {
     crate::install_surfaces();
     let input = memo_diagnostic_input();
     for source in MEMOIZED_DIAGNOSTIC_SNIPPETS {
-        let want = Analyser::new()
+        let want = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "tcl");
         let mut cache = MemoDiagnosticWorkerCache::default();
@@ -220,7 +220,7 @@ fn memoized_compilation_unit_shift_correctness() {
     let entries = cache.entries.len();
     let callbacks = cache.rebuilds;
     let got = analyse_memo_diagnostic_unit(&shifted, &input, &mut cache);
-    let want = Analyser::new()
+    let want = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(&shifted, "tcl");
     assert!(
@@ -242,7 +242,7 @@ fn logical_for_condition_keeps_its_used_parameter_reference() {
     crate::install_surfaces();
     let source = MEMOIZED_DIAGNOSTIC_SNIPPETS[2];
     let input = memo_diagnostic_input();
-    let whole = Analyser::new()
+    let whole = tcl_irules::analyser()
         .with_resolved_input(input.clone())
         .analyse(source, "tcl");
     let mut cache = MemoDiagnosticWorkerCache::default();

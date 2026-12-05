@@ -1477,8 +1477,10 @@ fn tokens_do_not_depend_on_the_analysis_tier() {
         } else {
             "tcl8.6"
         };
-        let structure = Analyser::new().structure_only().analyse(&source, dialect);
-        let full = Analyser::new().analyse(&source, dialect);
+        let structure = tcl_irules::analyser()
+            .structure_only()
+            .analyse(&source, dialect);
+        let full = tcl_irules::analyser().analyse(&source, dialect);
         let tokens = |analysis| {
             IRULES_TOKENS
                 .full(&source, None, TokenAnalysis::Analysed(analysis))

@@ -35,7 +35,6 @@
 
 use serde::Serialize;
 use tcl_cli_support::{OutputTarget, combine_sources, combined_effective_dialect, ensure_ascii};
-use tcl_diagnostics::analyser::Analyser;
 use tcl_lexer::LineIndex;
 
 use crate::cli::InputArgs;
@@ -85,7 +84,7 @@ pub fn run_find_legacy(input: &InputArgs, json: bool) -> anyhow::Result<u8> {
     let dialect = combined_effective_dialect(&documents, input.dialect_profile()?);
     let source = combine_sources(&documents);
 
-    let result = Analyser::new()
+    let result = tcl_irules::analyser()
         .with_pack_overlay(tcl_cli_support::spec_pack_key(dialect.name))
         .analyse(&source, dialect.name);
     let line_index = LineIndex::new(&source);

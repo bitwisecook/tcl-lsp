@@ -80,7 +80,7 @@ impl UnitRule for EveryUnit {
 }
 
 fn messages(rules: RuleSet, source: &str, dialect: &str, code: DiagCode) -> Vec<String> {
-    Analyser::new()
+    tcl_irules::analyser()
         .with_rules(Arc::new(rules))
         .analyse(source, dialect)
         .diagnostics

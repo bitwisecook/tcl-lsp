@@ -979,7 +979,7 @@ fn source_expression_gaps_use_the_actual_eager_compiler_for_each_supported_relea
             "proc callback args {}; trace add execution expr enter callback; ",
         ] {
             let observed = format!("{prefix}{source}");
-            let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(&observed, dialect);
+            let analysis = tcl_irules::analyser().analyse(&observed, dialect);
             assert!(
                 analysis
                     .original_procedure_declarations()

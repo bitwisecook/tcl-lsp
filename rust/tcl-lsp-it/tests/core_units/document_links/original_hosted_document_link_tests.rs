@@ -18,7 +18,6 @@
 
 use super::tests::path_analysis;
 use super::*;
-use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn original_hosted_links_keep_source_schema_and_name_purposes_independent() {
@@ -31,7 +30,7 @@ fn original_hosted_links_keep_source_schema_and_name_purposes_independent() {
     };
     for dialect in ["f5-iapps", "f5-tmsh"] {
         let source = "source {a $b [c].tcl}\npackage require -exact {pkg $[x]} 1.0";
-        let mut analysis = Analyser::new().analyse(source, dialect);
+        let mut analysis = tcl_irules::analyser().analyse(source, dialect);
         analysis.source_targets.clear();
         analysis.package_requires.clear();
         let links = document_links_from_analysis(source, &analysis, &context);
@@ -62,7 +61,7 @@ fn original_hosted_links_keep_source_schema_and_name_purposes_independent() {
             "rename source {}; source a.tcl",
             "proc package args {}; package require P",
         ] {
-            let analysis = Analyser::new().analyse(source, dialect);
+            let analysis = tcl_irules::analyser().analyse(source, dialect);
             assert!(
                 document_links_from_analysis(source, &analysis, &context).is_empty(),
                 "{dialect}: {source}"
@@ -70,7 +69,7 @@ fn original_hosted_links_keep_source_schema_and_name_purposes_independent() {
         }
     }
     let source = "source a.tcl\npackage require P";
-    let analysis = Analyser::new().analyse(source, "f5-irules");
+    let analysis = tcl_irules::analyser().analyse(source, "f5-irules");
     assert_eq!(
         document_links_from_analysis(source, &analysis, &context),
         [] as [crate::document_links::DocumentLink; 0]

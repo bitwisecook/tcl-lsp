@@ -19,15 +19,13 @@
 //! Moved from `tcl-compiler/src/analyser/handlers/original_registry_symbol_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_diagnostics::analyser::Analyser;
-
 #[test]
 fn original_registry_symbol_names_keep_opaque_inputs_without_command_identity_from_labels() {
     crate::install_surfaces();
     // Implementation contract: naming.compiler.original-symbol-declaration-advice
     // docs/design/analysis/name-resolution-proofs/original-symbol-declaration-advice.md
     let source = r"package require tcltest; tcltest::test case\uD800 {first} -body {} -result {}; tcltest::test case\uD801 {second} -body {} -result {}";
-    let result = Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_irules::analyser().analyse(source, "tcl8.6");
     assert_eq!(result.all_defined_symbols.len(), 2);
     let original = result
         .original_symbol_declarations()
@@ -71,7 +69,7 @@ fn original_registry_symbol_names_keep_opaque_inputs_without_command_identity_fr
         result.all_defined_symbols[0].name,
         result.all_defined_symbols[1].name
     );
-    let shadow = Analyser::new().analyse(
+    let shadow = tcl_irules::analyser().analyse(
         "proc ::tcltest::test args {}; tcltest::test ordinary {description} -body {}",
         "tcl8.6",
     );
@@ -87,7 +85,7 @@ fn original_conditional_registry_symbol_cards_retain_unknown_applicability() {
     // Implementation contract: naming.compiler.conditional-registry-source-metadata
     // docs/design/analysis/name-resolution-proofs/conditional-registry-source-metadata.md
     let source = r"package require tcltest; ::tcltest::test case\uD800 {first} -body {} -result {}; ::tcltest::test case\uD801 {second} -body {} -result {}";
-    let result = Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_irules::analyser().analyse(source, "tcl8.6");
     let cards = result.original_symbol_declarations().collect::<Vec<_>>();
     assert_eq!(cards.len(), 2);
     let registry = result.resolved_registry().unwrap();
@@ -129,7 +127,7 @@ fn original_registry_symbol_cards_retain_the_actual_namespace_geometry() {
     // Implementation contract: naming.compiler.original-symbol-declaration-advice
     // docs/design/analysis/name-resolution-proofs/original-symbol-declaration-advice.md
     let source = "namespace eval suite {::tcltest::test scoped {description} -body {} -result {}}";
-    let result = Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_irules::analyser().analyse(source, "tcl8.6");
     let cards = result.original_symbol_declarations().collect::<Vec<_>>();
     assert_eq!(cards.len(), 1);
     let scope = result
@@ -156,7 +154,7 @@ fn original_registry_symbol_advice_preserves_hosted_source_event_declarations() 
     crate::install_surfaces();
     // Implementation contract: naming.compiler.original-symbol-declaration-advice
     // docs/design/analysis/name-resolution-proofs/original-symbol-declaration-advice.md
-    let result = Analyser::new().analyse("when HTTP_REQUEST {}", "f5-irules");
+    let result = tcl_irules::analyser().analyse("when HTTP_REQUEST {}", "f5-irules");
     assert!(!result.allows_lexical_declaration_advice());
     assert!(result.has_original_vendor_source_names());
     let original = result.original_vendor_symbol_declarations().next().unwrap();
@@ -172,19 +170,20 @@ fn original_registry_symbol_advice_preserves_hosted_source_event_declarations() 
         tcl_registry::DefinedSymbolKind::Event
     );
     assert!(result.all_defined_symbols[0].original_name_input.is_none());
-    let invalid = Analyser::new().analyse("when HTTP_REQUEST set", "f5-irules");
+    let invalid = tcl_irules::analyser().analyse("when HTTP_REQUEST set", "f5-irules");
     assert_eq!(
         invalid.all_defined_symbols,
         [] as [tcl_binding::declarations::DefinedSymbol; 0]
     );
     let shadowed =
-        Analyser::new().analyse("proc when {args} {}; when HTTP_REQUEST {}", "f5-irules");
+        tcl_irules::analyser().analyse("proc when {args} {}; when HTTP_REQUEST {}", "f5-irules");
     assert_eq!(shadowed.original_vendor_symbol_declarations().count(), 0);
     assert_eq!(
         shadowed.all_defined_symbols,
         [] as [tcl_binding::declarations::DefinedSymbol; 0]
     );
-    let uncertain = Analyser::new().analyse("unknown_mutator; when HTTP_REQUEST {}", "f5-irules");
+    let uncertain =
+        tcl_irules::analyser().analyse("unknown_mutator; when HTTP_REQUEST {}", "f5-irules");
     assert_eq!(
         uncertain.original_vendor_symbol_declarations().count(),
         1,
@@ -210,7 +209,7 @@ fn original_formal_counts_survive_procedure_and_signature_records() {
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         for &(formals, c_counts, jim_counts) in cases {
             let source = format!("proc target {{{formals}}} {{return ok}}");
-            let analysis = Analyser::new().analyse(&source, profile);
+            let analysis = tcl_irules::analyser().analyse(&source, profile);
             let proc = analysis.all_procs.get("::target").expect(profile);
             let scan = tcl_binding::signature_scan::extract_signatures(
                 &source,
@@ -250,7 +249,7 @@ fn original_formal_counts_survive_procedure_and_signature_records() {
     }
     // An extra grouping level is a legal single formal named "a b c";
     // it cannot stand in for a malformed three-field parameter.
-    let legal = Analyser::new().analyse("proc target {{{a b c}}} {return ok}", "jim");
+    let legal = tcl_irules::analyser().analyse("proc target {{{a b c}}} {return ok}", "jim");
     assert_eq!(
         legal.all_procs["::target"]
             .formal_count_projection()
@@ -266,7 +265,7 @@ fn original_formal_counts_survive_procedure_and_signature_records() {
         // Three fields in one formal, matching the native malformed row.
         "proc target {{a b c}} {return ok}",
     ] {
-        let analysis = Analyser::new().analyse(source, "jim");
+        let analysis = tcl_irules::analyser().analyse(source, "jim");
         let proc = analysis.all_procs.get("::target").unwrap();
         assert_eq!(
             proc.formal_count_projection().origin(),

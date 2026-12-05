@@ -18,13 +18,12 @@
 
 use std::collections::{HashMap, HashSet};
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_diagnostics::analyser::Analyser;
 use tcl_diagnostics::analyser::{AnalysisResult, Diagnostic};
-use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_ide_edit::ActionKind;
 use tcl_ide_edit::code_actions::DiagnosticEditSource;
 use tcl_ide_edit::code_actions::{check_diagnostic_actions, code_actions};
 use tcl_ide_model::positions::LspRange;
+use tcl_irules::run_all_checks;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::{SourceImage, Span};
 use tcl_model::input::ResolvedAnalysisInput;
@@ -34,7 +33,7 @@ fn analysis(source: &str, registry: &CommandRegistry, config: LexerConfig) -> An
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let context = tcl_catalogue::context_for_dialect_profile(profile)
         .with_command_store(registry.snapshot().shared_registry());
-    Analyser::new()
+    tcl_irules::analyser()
         .with_resolved_input(ResolvedAnalysisInput::new(
             profile,
             profile,
@@ -65,7 +64,7 @@ fn all() -> LspRange {
 fn optimiser_groups_keep_producer_settings_and_refuse_foreign_settings() {
     crate::install_surfaces();
     let source = "set x [expr {1 + 2}]\n";
-    let current = Analyser::new().analyse(source, "tcl8.6");
+    let current = tcl_irules::analyser().analyse(source, "tcl8.6");
     let input = current.resolved_input.as_ref().unwrap();
     let registry = input.borrowed_context_registry().commands();
     let unit = current
@@ -86,7 +85,7 @@ fn optimiser_groups_keep_producer_settings_and_refuse_foreign_settings() {
     let guard = DiagnosticEditSource::for_analysis(source, &current).unwrap();
     assert!(guard.matches_optimiser_rewrite_group(&[&finding]));
 
-    let foreign = Analyser::new()
+    let foreign = tcl_irules::analyser()
         .with_extra_commands(HashSet::from(["extra_foreign_command".to_owned()]))
         .with_resolved_input(input.clone())
         .analyse(source, "tcl8.6");
@@ -98,7 +97,7 @@ fn optimiser_groups_keep_producer_settings_and_refuse_foreign_settings() {
     assert!(!foreign_guard.matches_optimiser_rewrite_group(&[&finding]));
     let stale_source = "set x [expr {4 + 5}]\n";
     assert!(DiagnosticEditSource::for_analysis(stale_source, &current).is_none());
-    let changed = Analyser::new()
+    let changed = tcl_irules::analyser()
         .with_resolved_input(input.clone())
         .analyse(stale_source, "tcl8.6");
     let changed_guard = DiagnosticEditSource::for_analysis(stale_source, &changed).unwrap();
@@ -145,7 +144,7 @@ fn original_diagnostic_actions_require_current_whole_source_and_owned_fixes() {
     // Implementation contract: naming.editor.original-diagnostic-edit-currency
     // docs/design/analysis/name-resolution-proofs/original-diagnostic-edit-currency.md
     let source = "set x [foo\n# tail";
-    let current = Analyser::new().analyse(source, "tcl8.6");
+    let current = tcl_irules::analyser().analyse(source, "tcl8.6");
     assert!(
         current
             .diagnostics
@@ -243,7 +242,7 @@ fn logical_check_issuer(
         .default_context_registry()
         .with_command_store(registry.snapshot().shared_registry());
     let input = ResolvedAnalysisInput::new(profile, profile, std::sync::Arc::new(context), config);
-    let current = Analyser::new()
+    let current = tcl_irules::analyser()
         .with_resolved_input(input.clone())
         .analyse(source, profile.name);
     let unit = CompilationUnit::build_with_analysis_input(
@@ -374,7 +373,7 @@ fn original_check_currency_refuses_same_store_changed_availability_and_missing_i
         older_input.borrowed_context_registry().commands(),
     ));
     assert_ne!(input, &older_input);
-    let older = Analyser::new()
+    let older = tcl_irules::analyser()
         .with_resolved_input(older_input)
         .analyse(source, profile.name);
     let older_guard = DiagnosticEditSource::for_analysis(source, &older).unwrap();
@@ -407,7 +406,7 @@ fn original_diagnostic_source_extents_require_actual_byte_boundaries_and_channel
     // Implementation contract: naming.editor.original-diagnostic-edit-currency
     // docs/design/analysis/name-resolution-proofs/original-diagnostic-edit-currency.md
     let source = r#"set x "🦀""#;
-    let current = Analyser::new().analyse(source, "tcl8.6");
+    let current = tcl_irules::analyser().analyse(source, "tcl8.6");
     let guard = DiagnosticEditSource::for_analysis(source, &current).unwrap();
     let start = u32::try_from(source.find('🦀').unwrap()).unwrap();
     assert!(guard.contains_span(Span::new(start, start + 4)));

@@ -34,7 +34,7 @@ use tcl_cli_support::{
     OutputTarget, combine_sources, combined_effective_dialect, ensure_ascii, registry_for_dialect,
     write_text_output,
 };
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::LineIndex;
 
 use crate::cli::InputArgs;
@@ -150,7 +150,7 @@ fn detect_event_entries(
     _line_index: &LineIndex,
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> Vec<SymbolEntry> {
-    let analysis = Analyser::new().analyse(source, dialect.name);
+    let analysis = tcl_irules::analyser().analyse(source, dialect.name);
     original_symbol_entries(source, &analysis)
         .into_iter()
         .filter(|entry| entry.kind == "event")
@@ -163,7 +163,7 @@ pub fn run_symbols(input: &InputArgs, json: bool) -> anyhow::Result<u8> {
     let documents = input.read_documents()?;
     let dialect = combined_effective_dialect(&documents, input.dialect_profile()?);
     let source = combine_sources(&documents);
-    let result = Analyser::new()
+    let result = tcl_irules::analyser()
         .with_pack_overlay(tcl_cli_support::spec_pack_key(dialect.name))
         .analyse(&source, dialect.name);
     let entries = original_symbol_entries(&source, &result);
@@ -280,7 +280,7 @@ fn graph_analysis(source: &str, profile: &'static tcl_dialect::DialectProfile) -
         std::sync::Arc::new(context.with_command_store(registry)),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    Analyser::new()
+    tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, profile.name)
 }
@@ -587,7 +587,7 @@ mod tests {
         // naming.consumer.original-cli-source-symbols
         // docs/design/analysis/name-resolution-proofs/original-cli-source-symbols.md
         let source = "set global VALUE\nproc top {first} {set local VALUE; proc nested {inside} {}}\nnamespace eval n {variable x VALUE; proc p {second} {}}";
-        let mut analysis = Analyser::new().analyse(source, "tcl");
+        let mut analysis = tcl_irules::analyser().analyse(source, "tcl");
         assert!(analysis.allows_lexical_declaration_advice());
         let rows = original_symbol_entries(source, &analysis);
         for (name, parameter) in [("top", "first"), ("nested", "inside"), ("p", "second")] {
@@ -628,7 +628,7 @@ mod tests {
         // Implementation contract: naming.consumer.original-cli-source-symbols
         // docs/design/analysis/name-resolution-proofs/original-cli-source-symbols.md
         let source = r"proc p\uD800 {} {}; proc p\uD801 {} {}; proc p\uD800 {arg} {}";
-        let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+        let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         analysis.all_procs.clear();
         analysis.global_scope.procs.clear();
         let rows = original_symbol_entries(source, &analysis);
@@ -640,7 +640,7 @@ mod tests {
         );
         assert!(original_symbol_entries(&format!("# changed\n{source}"), &analysis).is_empty());
         let hosted = "proc helper {} {}\nproc p\\uD800 {} {}\nwhen HTTP_REQUEST {}";
-        let mut analysis = Analyser::new().analyse(hosted, "f5-irules");
+        let mut analysis = tcl_irules::analyser().analyse(hosted, "f5-irules");
         analysis.all_procs.clear();
         analysis.global_scope.procs.clear();
         analysis.all_defined_symbols.clear();

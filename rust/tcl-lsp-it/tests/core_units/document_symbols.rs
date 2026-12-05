@@ -57,7 +57,7 @@ fn a_procedure_after_an_unterminated_delimiter_is_outlined_from_its_written_word
         ),
         ("tcl8.6", "proc whole {} {}\n", vec!["whole"]),
     ] {
-        let analysis = Analyser::new().analyse(source, dialect);
+        let analysis = tcl_irules::analyser().analyse(source, dialect);
         let names: Vec<String> = document_symbols_from_analysis(source, &analysis)
             .into_iter()
             .map(|symbol| symbol.name)
@@ -70,7 +70,7 @@ fn a_procedure_after_an_unterminated_delimiter_is_outlined_from_its_written_word
 fn clay_outline_retains_source_class_and_unchanged_method_sites() {
     super::install_surfaces();
     let source = "clay::define ::Probe {\n  method connect {} {}\n  method use {} {my connect}\n}\n::Probe new\n";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let symbols = document_symbols_from_analysis(source, &analysis);
     let class = symbols
         .iter()
@@ -115,7 +115,7 @@ fn clay_outline_retains_source_class_and_unchanged_method_sites() {
 fn clay_outline_admits_self_dispatch_but_not_rename() {
     super::install_surfaces();
     let source = "clay::define ::Probe {\n  method connect {} {}\n  method use {} {my connect}\n}\n::Probe new\n";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let environment = tcl_registry::model::ingress::resolve_environment("tcl8.6");
     let profile = environment.analyser_profile();
     let registry = environment.default_context_registry();
@@ -157,7 +157,7 @@ fn range_contains(outer: LineRange, inner: LineRange) -> bool {
 fn logical_outline_requires_current_complete_source_and_input() {
     super::install_surfaces();
     let source = "proc current {arg} {puts $arg}\n";
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl");
     assert!(analysis.allows_retained_logical_declaration_advice());
     assert_eq!(
         document_symbols_from_analysis(source, &analysis)[0].name,
@@ -401,7 +401,7 @@ mod registry_ledger_tests {
         // Implementation contract: naming.compiler.original-symbol-declaration-advice
         // docs/design/analysis/name-resolution-proofs/original-symbol-declaration-advice.md
         let source = r"package require tcltest; tcltest::test case\uD800 first -body {} -result {}; tcltest::test case\uD801 second -body {} -result {}";
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let symbols = super::document_symbols_from_analysis(source, &analysis);
         assert_eq!(symbols.len(), 2);
         assert_ne!(symbols[0].name, symbols[1].name);

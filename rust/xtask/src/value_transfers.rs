@@ -123,10 +123,7 @@ const CLEAN_FILES: &[&str] = &[
 /// new file is reviewed there. A listed file answers for its child modules
 /// too (`listed_module_owner`), so splitting it into modules moves no pin.
 const RATCHET: &[(&str, usize)] = &[
-    (
-        "rust/tcl-diagnostics/src/analyser/irules_event_checks.rs",
-        2,
-    ),
+    ("rust/tcl-irules/src/irules_event_checks.rs", 2),
     ("rust/tcl-codegen/src/codegen/cmd_subst.rs", 3),
     ("rust/tcl-codegen/src/codegen/emitter/bytecoded.rs", 4),
     ("rust/tcl-compiler/src/inline_uplevel.rs", 1),

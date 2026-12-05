@@ -49,7 +49,7 @@ use std::sync::Arc;
 
 use serde::Serialize;
 use tcl_cli_support::{OutputTarget, ensure_ascii, read_input_documents_as, write_text_output};
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, LineIndex, SourceEdit, SourceImage, Utf16Col, apply_edits};
 use tcl_model::input::ResolvedAnalysisInput;
 
@@ -94,7 +94,7 @@ pub enum MinimizeError {
 
 /// Analyse each candidate with the same complete command generation and grammar.
 fn analyse_source(source: &str, input: &ResolvedAnalysisInput) -> AnalysisResult {
-    Analyser::new()
+    tcl_irules::analyser()
         .with_resolved_input(input.clone())
         .analyse(source, input.analyser_profile().name)
 }

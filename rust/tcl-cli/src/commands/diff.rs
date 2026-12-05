@@ -42,7 +42,7 @@ use tcl_cli_support::{
     read_input_documents, registry_for_dialect, write_text_output,
 };
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, LineIndex};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
@@ -157,7 +157,7 @@ impl<'a> DiffDocument<'a> {
     fn capture(source: &'a str, input: &ResolvedAnalysisInput, build_unit: bool) -> Option<Self> {
         // naming.compiler.original-analysis-metadata-context
         // docs/design/analysis/name-resolution-proofs/original-analysis-metadata-context.md
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .structure_only()
             .with_resolved_input(input.clone())
             .analyse(source, input.analyser_profile().name);

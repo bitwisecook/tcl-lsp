@@ -32,6 +32,7 @@ name = "xtask"
 path = "src/main.rs"
 
 [dependencies]
+tcl-irules = { path = "../tcl-irules" }
 tcl-source-store = { path = "../tcl-source-store" }
 tcl-model = { path = "../tcl-model" }
 tcl-source = { path = "../tcl-source" }

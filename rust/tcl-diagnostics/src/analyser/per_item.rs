@@ -297,16 +297,14 @@ impl Analyser {
         let factories = self.workspace_class_factories.clone();
         let workspace = self.workspace_declared_commands.clone();
         let no_declarations = tcl_registry::model::DeclaredSurface::new();
+        let rules = self.rules.clone();
         let mut body_fn = |db: &DeferredBody| {
-            analyse_proc_body_isolated(
-                db,
-                dialect,
-                &disabled,
-                non_ascii,
-                Some(no_declarations.clone()),
-                factories.clone(),
-                workspace.clone(),
-            )
+            let mut analyser = Self::with_disabled_diagnostics(disabled.clone())
+                .with_non_ascii_mode(non_ascii)
+                .with_workspace_class_factories(factories.clone())
+                .with_workspace_declared_commands(workspace.clone());
+            analyser.rules.clone_from(&rules);
+            analyse_proc_body_isolated(db, dialect, analyser, Some(no_declarations.clone()))
         };
         self.analyse_per_item_with(source, dialect, &mut body_fn)
     }

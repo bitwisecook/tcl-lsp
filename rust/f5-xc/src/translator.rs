@@ -32,7 +32,7 @@ use tcl_binding::command_binding::ir::Module;
 use tcl_binding::registry_invocation::source_structure::original_single_source_command_substitution;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_core_types::DiagCode;
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 #[cfg(test)]
 use tcl_lexer::SourceImage;
 use tcl_lexer::Span;
@@ -287,7 +287,7 @@ fn translation_source(
         availability,
         config,
     );
-    let mut analyser = Analyser::new().with_resolved_input(input);
+    let mut analyser = tcl_irules::analyser().with_resolved_input(input);
     let input = analyser
         .prepare_analysis_input("f5-irules")
         .expect("explicit registry context is available");

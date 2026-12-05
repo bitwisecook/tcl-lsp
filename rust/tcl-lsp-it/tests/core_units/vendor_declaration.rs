@@ -18,7 +18,6 @@
 
 use std::ops::ControlFlow;
 
-use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_names::vendor_declaration::{
     declarations, select_at_offset, source_label, source_word,
 };
@@ -29,7 +28,7 @@ fn original_vendor_cards_preserve_owned_unknown_units_without_reporting_maps() {
     // Implementation contract: naming.vendor.original-source-declaration-consumers
     // docs/design/analysis/name-resolution-proofs/vendor-original-source-declaration-consumers.md
     let source = "proc helper {argument} {return $argument}\nproc {p\\uD800} {} {}\n";
-    let mut analysis = Analyser::new().analyse(source, "f5-iapps");
+    let mut analysis = tcl_irules::analyser().analyse(source, "f5-iapps");
     assert!(analysis.has_original_vendor_source_names());
     assert!(!analysis.allows_lexical_declaration_advice());
     assert_eq!(analysis.original_procedure_declarations().count(), 0);
@@ -69,7 +68,7 @@ fn original_vendor_cards_preserve_owned_unknown_units_without_reporting_maps() {
         ControlFlow::Break(Some(_))
     ));
     assert!(declarations(&format!("# displaced\n{source}"), &analysis).is_none());
-    let native = Analyser::new().analyse(source, "tcl8.6");
+    let native = tcl_irules::analyser().analyse(source, "tcl8.6");
     assert!(matches!(
         select_at_offset(source, &native, offset),
         ControlFlow::Continue(())
@@ -81,7 +80,7 @@ fn original_vendor_event_cards_use_selected_metadata_and_current_whole_source() 
     // Implementation contract: naming.vendor.original-source-declaration-consumers
     // docs/design/analysis/name-resolution-proofs/vendor-original-source-declaration-consumers.md
     let source = "when HTTP_REQUEST {set local 1}\n";
-    let mut analysis = Analyser::new().analyse(source, "f5-irules");
+    let mut analysis = tcl_irules::analyser().analyse(source, "f5-irules");
     assert_eq!(analysis.original_vendor_symbol_declarations().count(), 1);
     analysis.all_defined_symbols.clear();
     analysis.global_scope.defined_symbols.clear();
@@ -96,7 +95,7 @@ fn original_vendor_event_cards_use_selected_metadata_and_current_whole_source() 
         tcl_registry::DefinedSymbolKind::Event
     );
     assert!(declarations("when HTTP_RESPONSE {}\n", &analysis).is_none());
-    let invalid = Analyser::new().analyse("when HTTP_REQUEST set", "f5-irules");
+    let invalid = tcl_irules::analyser().analyse("when HTTP_REQUEST set", "f5-irules");
     assert!(
         invalid
             .original_vendor_symbol_declarations()

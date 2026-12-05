@@ -26,7 +26,7 @@ use tcl_ide_model::positions::span_to_range;
 use tcl_lexer::SourceImage;
 
 fn issued(source: &str, dialect: &str, code: &str) -> (AnalysisResult, ContextDiagnostic) {
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
+    let analysis = tcl_irules::analyser().analyse(source, dialect);
     let (analysis, diagnostics) = issued_in_analysis(source, analysis, None, code);
     (analysis, diagnostics.into_iter().next().unwrap())
 }
@@ -55,7 +55,7 @@ fn issued_logical(source: &str, code: &str) -> (AnalysisResult, Vec<ContextDiagn
         invocation_dialect: Some(dialect),
         ..Default::default()
     };
-    let analysis = tcl_diagnostics::analyser::Analyser::new()
+    let analysis = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, profile.name);
     assert!(analysis.allows_retained_logical_declaration_advice());
@@ -88,8 +88,7 @@ fn issued_in_analysis(
         input,
     )
     .with_interprocedural(registry, Some(profile));
-    let diagnostics =
-        tcl_diagnostics::compiler_checks::run_all_checks(&cu, registry, Some(profile));
+    let diagnostics = tcl_irules::run_all_checks(&cu, registry, Some(profile));
     let index = tcl_lexer::LineIndex::new(source);
     let context: Vec<_> = diagnostics
         .iter()
@@ -153,10 +152,10 @@ fn conditional_collection_advice_mints_one_not_preferred_bootstrap_subject() {
             &input,
         ),
     );
-    let mut analyser = tcl_diagnostics::analyser::Analyser::new().with_resolved_input(input);
+    let mut analyser = tcl_irules::analyser().with_resolved_input(input);
     analyser.set_cu_override(unit.clone());
     let analysis = analyser.analyse(source, environment.analyser_profile().name);
-    let diagnostics = tcl_diagnostics::compiler_checks::run_all_checks(
+    let diagnostics = tcl_irules::run_all_checks(
         &unit,
         context.commands().facts(),
         Some(environment.unit_profile()),
@@ -278,7 +277,7 @@ fn original_context_diagnostic_currency_keeps_the_complete_availability_owner() 
         older_input.borrowed_context_registry().commands(),
     ));
     assert_ne!(input, &older_input);
-    let older = tcl_diagnostics::analyser::Analyser::new()
+    let older = tcl_irules::analyser()
         .with_resolved_input(older_input)
         .analyse(source, input.analyser_profile().name);
     assert!(
@@ -384,7 +383,7 @@ fn original_native_taint_wrappers_do_not_infer_missing_evaluation_permission() {
 fn original_profile_actions_use_selected_context_and_ignore_reporting_names() {
     crate::install_surfaces();
     let source = "when HTTP_REQUEST {HTTP::respond 200 content ok}\n";
-    let mut analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
+    let mut analysis = tcl_irules::analyser().analyse(source, "f5-irules");
     let registry = analysis
         .resolved_registry()
         .unwrap()

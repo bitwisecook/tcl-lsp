@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_tokens::legend_token_modifiers;
 use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
 
@@ -66,10 +66,10 @@ fn colour_at(
 fn original_property_roles_refuse_foreign_producer_input() {
     super::super::install_surfaces();
     let source = r"oo::configurable create C {property p\uD800}";
-    let analysis = Analyser::new().analyse(source, "tcl9.0");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl9.0");
     assert!(colour_at(source, &analysis, r"p\uD800", false, "method"));
     let mut foreign = analysis.clone();
-    foreign.original_class_metadata = Analyser::new()
+    foreign.original_class_metadata = tcl_irules::analyser()
         .analyse(source, "tcl9.1")
         .original_class_metadata;
     assert!(!colour_at(source, &foreign, r"p\uD800", false, "method"));
@@ -83,7 +83,7 @@ oo::class create C\uD801 {}
 C\uD800 new
 C\uD801 new
 ";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let first = u32::try_from(source.find(r"C\uD800 new").unwrap()).unwrap();
     let second = u32::try_from(source.find(r"C\uD801 new").unwrap()).unwrap();
     let mut swapped = analysis.clone();
@@ -113,7 +113,7 @@ C\uD801 new
         "class"
     ));
     let mut foreign = analysis.clone();
-    foreign.original_counted_class_metadata = Analyser::new()
+    foreign.original_counted_class_metadata = tcl_irules::analyser()
         .analyse(source, "tcl9.0")
         .original_counted_class_metadata;
     assert!(!colour_at(source, &foreign, r"C\uD800 new", false, "class"));
@@ -127,7 +127,7 @@ fn counted_empty_class_head_refuses_shadow_and_unresolved_observer() {
         r"oo::class create C\uD800 {}; rename C\uD800 {}; proc C\uD800 args {}; C\uD800 new",
         r"oo::class create C\uD800 {}; proc change args {rename C\uD800 {}}; trace add execution C\uD800 enter change; C\uD800 new",
     ] {
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         assert_eq!(
             analysis.original_counted_class_metadata.len(),
             1,
@@ -144,7 +144,7 @@ fn counted_empty_class_head_refuses_shadow_and_unresolved_observer() {
 fn original_oo_roles_do_not_use_final_members_for_an_earlier_or_stale_call() {
     super::super::install_surfaces();
     let source = "oo::class create C {}; C create object\nobject later\noo::define C {method later {} {return OK}}\nobject later\n";
-    let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+    let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     assert!(!colour_at(source, &analysis, "later", false, "method"));
     analysis.all_classes.clear();
     let stale = format!("{source} ");
@@ -156,7 +156,7 @@ fn original_property_roles_keep_counted_declarations_separate_from_accessors() {
     super::super::install_surfaces();
     let source =
         r"oo::configurable create C {property p\uD800 -kind readable p\uD801 -kind writable}";
-    let mut analysis = Analyser::new().analyse(source, "tcl9.1");
+    let mut analysis = tcl_irules::analyser().analyse(source, "tcl9.1");
     assert_eq!(
         analysis
             .original_class_declarations()
@@ -181,7 +181,7 @@ fn original_property_roles_keep_counted_declarations_separate_from_accessors() {
 fn original_vendor_token_roles_require_supported_header_units_and_current_source() {
     super::super::install_surfaces();
     let source = "proc helper {} {}\nproc p\\uD800 {} {}\nwhen HTTP_REQUEST {}\n";
-    let mut analysis = Analyser::new().analyse(source, "f5-irules");
+    let mut analysis = tcl_irules::analyser().analyse(source, "f5-irules");
     analysis.all_procs.clear();
     analysis.all_defined_symbols.clear();
     analysis.global_scope.procs.clear();

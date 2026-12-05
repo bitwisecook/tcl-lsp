@@ -932,7 +932,7 @@ fn recorded_auto_path_entries_round_trip_through_the_evaluator() {
     crate::install_surfaces();
     let src = "lappend auto_path [file dirname [file dirname [info script]]]\n\
                    lappend auto_path $someVar\n";
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl9.0");
     let folded: Vec<Option<String>> = r
         .auto_path_entries
@@ -1010,7 +1010,7 @@ fn drive_relative_paths_abstain() {
 
 /// Fold every entry a source records, in order.
 fn fold_all(src: &str, info_script: &str) -> Vec<String> {
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl9.0");
     r.auto_path_entries
         .iter()

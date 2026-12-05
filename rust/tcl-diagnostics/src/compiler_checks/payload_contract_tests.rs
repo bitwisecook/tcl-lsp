@@ -17,7 +17,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::compiler_checks::{CheckPayload, Diagnostic};
-use tcl_compiler::irules_checks::{IrulesCheckPayload, IrulesCheckWarning};
 use tcl_compiler::shimmer::{SharingWarning, ShimmerWarning, ThunkingWarning};
 use tcl_compiler::taint::TaintWarning;
 use tcl_core_types::DiagCode;
@@ -32,17 +31,6 @@ fn taint(code: DiagCode) -> Diagnostic {
         source_sink: None,
         code,
         message: String::new(),
-        replacement: None,
-        fixes: Vec::new(),
-    })
-}
-
-fn irules(code: DiagCode, payload: IrulesCheckPayload) -> Diagnostic {
-    Diagnostic::from_irules_check(&IrulesCheckWarning {
-        span: Span::new(0, 1),
-        code,
-        message: String::new(),
-        payload,
         replacement: None,
         fixes: Vec::new(),
     })
@@ -67,76 +55,6 @@ fn taint_conversions() -> Vec<Diagnostic> {
     ]
     .map(taint)
     .to_vec()
-}
-
-fn irules_conversions() -> Vec<Diagnostic> {
-    let protocol = || "HTTP".to_owned();
-    let side = || "request".to_owned();
-    vec![
-        irules(
-            DiagCode::Irule1005,
-            IrulesCheckPayload::EventWithoutCollect {
-                event: "HTTP_REQUEST_DATA".to_owned(),
-                side: side(),
-                collect_commands: vec!["HTTP::collect".to_owned()],
-            },
-        ),
-        irules(
-            DiagCode::Irule1006,
-            IrulesCheckPayload::PayloadWithoutCollect {
-                protocol: protocol(),
-                side: side(),
-            },
-        ),
-        irules(
-            DiagCode::Irule1007,
-            IrulesCheckPayload::CollectWithoutRelease {
-                protocol: protocol(),
-                side: side(),
-            },
-        ),
-        irules(
-            DiagCode::Irule1008,
-            IrulesCheckPayload::ReleaseWithoutCollect {
-                protocol: protocol(),
-                side: side(),
-            },
-        ),
-        irules(
-            DiagCode::Irule1201,
-            IrulesCheckPayload::ContextAfterResponse {
-                command: "HTTP::uri".to_owned(),
-                event: "HTTP_REQUEST".to_owned(),
-            },
-        ),
-        irules(
-            DiagCode::Irule1202,
-            IrulesCheckPayload::RepeatedResponse {
-                command: "HTTP::respond".to_owned(),
-                event: "HTTP_REQUEST".to_owned(),
-            },
-        ),
-        irules(
-            DiagCode::Irule4002,
-            IrulesCheckPayload::GenericStaticName {
-                source_name: "static::debug".to_owned(),
-                pattern_name: "debug".to_owned(),
-            },
-        ),
-        irules(
-            DiagCode::Irule4004,
-            IrulesCheckPayload::HoistableAssignment {
-                variable: "svc".to_owned(),
-            },
-        ),
-        irules(
-            DiagCode::Irule5002,
-            IrulesCheckPayload::UnguardedDrop {
-                command: "drop".to_owned(),
-            },
-        ),
-        irules(DiagCode::Irule5004, IrulesCheckPayload::UnguardedDnsReturn),
-    ]
 }
 
 /// Every contract code through its producer-to-envelope conversion,
@@ -207,7 +125,6 @@ fn every_contract_code_converts_to_its_family_payload() {
         }),
     ];
     converted.extend(taint_conversions());
-    converted.extend(irules_conversions());
     let codes: Vec<_> = converted.iter().map(|d| d.code).collect();
     let mut expected = CheckPayload::CODES.to_vec();
     let mut sorted = codes.clone();
@@ -222,8 +139,5 @@ fn every_contract_code_converts_to_its_family_payload() {
             diagnostic.evidence.payload
         );
     }
-    assert!(
-        !CheckPayload::Irules(IrulesCheckPayload::UnguardedDnsReturn).accepts(DiagCode::Irule5002)
-    );
     assert!(!CheckPayload::ConstantBranch { value: true }.accepts(DiagCode::O105));
 }

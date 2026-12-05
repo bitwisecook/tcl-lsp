@@ -52,8 +52,9 @@ use tcl_registry::events::{EventProps, EventRegistry, EventRequires};
 use tcl_registry::profiles::ProfileRegistry;
 use tcl_registry::{ArgRole, Traits};
 
-use super::state::Analyser;
-use super::types::Severity;
+use tcl_core_types::Severity;
+use tcl_diagnostics::rules::SiteContext;
+use tcl_model::diagnostic::{Diagnostic, Producer};
 
 /// Process-wide cached iRules event registry.  The data is static, so
 /// building it once and sharing it avoids rebuilding the table on every
@@ -140,61 +141,54 @@ fn is_deprecated_event(event: &str, target: Option<&str>) -> bool {
         .is_some_and(|p| p.is_deprecated(target))
 }
 
-impl Analyser {
-    /// Run every analyser-level iRules event check for one command.
-    /// No-op outside the `f5-irules` dialect.  Called from
-    /// `emit_dispatch_site_diagnostics`.
-    pub(super) fn emit_irules_event_checks(
-        &mut self,
-        cmd_name: &str,
-        args: &[String],
-        arg_tokens: &[Token],
-        arg_single: &[bool],
-        cmd_tok: Token,
-        scope_path: &[usize],
-    ) {
-        if !self.profile.is_irules() {
-            return;
-        }
-        let event = self.current_event.clone();
-        let event_ref = event.as_deref();
-        if let Some(ev) = event_ref {
-            self.emit_irule1001_command_event_validity(cmd_name, args, cmd_tok, ev);
-        }
-        self.emit_irules_handler_diagnostics(cmd_name, args, arg_tokens, arg_single, cmd_tok);
-        self.emit_irule2003_unsafe_command(cmd_name, cmd_tok);
-        self.emit_irule3102_unnormalised_getter(arg_tokens, cmd_tok);
-        self.emit_irule2101_heavy_regex(cmd_name, cmd_tok, event_ref);
-        self.emit_irule5001_ungated_log(cmd_name, cmd_tok, event_ref);
-        let execution_context = self.irules_execution_context(scope_path);
-        self.emit_irule5006_top_level_only(cmd_name, cmd_tok, execution_context);
-        self.emit_irule5007_top_level_executable(cmd_name, cmd_tok, execution_context);
-        self.emit_irule5003_loop_bound_inequality(cmd_name, args, arg_tokens);
-    }
+struct FileProfiles(Vec<String>);
+struct DebugFlags((Vec<tcl_compiler::connection_scope::EventCell>, bool));
 
-    /// Compute and cache the file-level profile stack for IRULE1001's
-    /// informational hint.  No-op outside
-    /// the `f5-irules` dialect.  Called once from [`Self::analyse`] after the
-    /// registry is built; the result is read immutably by
-    /// [`Self::emit_irule1001_command_event_validity`].
-    pub(super) fn compute_irules_file_profiles(&mut self) {
-        if !self.profile.is_irules() {
-            return;
-        }
-        let Some(registry) = self.registry.as_deref() else {
-            return;
-        };
-        self.irules_file_profiles = Some(
-            tcl_registry::profiles::compute_file_profiles_with_registry_and_head_resolver(
-                &self.source,
-                event_registry(),
-                profile_registry(),
-                registry,
-                &self.head_identities,
-            ),
-        );
-    }
+struct EventCheck<'a, 'site> {
+    site: &'a SiteContext<'site>,
+    out: &'a mut Vec<Diagnostic>,
+}
 
+pub(super) fn check(site: &SiteContext<'_>, out: &mut Vec<Diagnostic>) {
+    let SiteContext {
+        command,
+        args,
+        tokens,
+        command_token,
+        ..
+    } = *site;
+    let mut check = EventCheck { site, out };
+    let event = site
+        .enclosing
+        .map(tcl_model::host_event::HostEventContext::event);
+    if let Some(event) = event {
+        check.emit_irule1001_command_event_validity(command, args, command_token, event);
+    }
+    check.emit_irules_handler_diagnostics(command, args, tokens, site.single, command_token);
+    check.emit_irule2003_unsafe_command(command, command_token);
+    check.emit_irule3102_unnormalised_getter();
+    check.emit_irule2101_heavy_regex(command, command_token, event);
+    check.emit_irule5001_ungated_log(command, command_token, event);
+    let context = execution_context(site);
+    check.emit_irule5006_top_level_only(command, command_token, context);
+    check.emit_irule5007_top_level_executable(command, command_token, context);
+    check.emit_irule5003_loop_bound_inequality(command, args, tokens);
+}
+
+fn execution_context(site: &SiteContext<'_>) -> tcl_registry::events::IrulesExecutionContext {
+    use tcl_registry::events::IrulesExecutionContext;
+    if site.enclosing.is_some() {
+        IrulesExecutionContext::EventBody
+    } else if site.in_procedure {
+        IrulesExecutionContext::ProcedureBody
+    } else if site.body_depth == 0 {
+        IrulesExecutionContext::TopLevel
+    } else {
+        IrulesExecutionContext::InvalidNestedBody
+    }
+}
+
+impl EventCheck<'_, '_> {
     /// **IRULE1001.** A command used in an iRules event where it is invalid or
     /// ineffective — registry-legality-matrix driven:
     ///
@@ -220,12 +214,10 @@ impl Analyser {
         cmd_tok: Token,
         event: &str,
     ) {
-        let Some(registry) = self.registry.as_deref() else {
-            return;
-        };
+        let registry = self.site.registry;
         let Some(spec) = tcl_registry::model::ingress::irules_context()
             .context()
-            .resolve_spec(registry.facts(), cmd_name)
+            .resolve_spec(registry, cmd_name)
         else {
             return;
         };
@@ -234,20 +226,22 @@ impl Analyser {
         let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
         let requirements = spec.event_requirements_for_args(&arg_refs);
 
-        if registry
-            .facts()
-            .is_irules_call_legal_in_event(cmd_name, &arg_refs, event, events, profiles)
-        {
+        if registry.is_irules_call_legal_in_event(cmd_name, &arg_refs, event, events, profiles) {
             // Legal — only an informational profile hint may fire.  Namespace
             // profiles (`HTTP::respond` ⇒ HTTP) take precedence over the
             // command's own `event_requires.profiles`.
-            let file_profiles: Vec<&str> = self
-                .irules_file_profiles
-                .as_deref()
-                .unwrap_or(&[])
-                .iter()
-                .map(String::as_str)
-                .collect();
+            let file_profiles = self.site.memo(|| {
+                FileProfiles(
+                    tcl_registry::profiles::compute_file_profiles_with_registry_and_head_resolver(
+                        self.site.source,
+                        events,
+                        profiles,
+                        self.site.generation.commands(),
+                        self.site.bindings,
+                    ),
+                )
+            });
+            let file_profiles: Vec<&str> = file_profiles.0.iter().map(String::as_str).collect();
             let hint = (!requirements.matched_form)
                 .then(|| {
                     profiles.namespace_for_command_spec(spec).and_then(|ns| {
@@ -261,14 +255,13 @@ impl Analyser {
                     })
                 });
             if let Some(info) = hint {
-                self.result
-                    .diagnostics
-                    .push(crate::analyser::types::Diagnostic::new(
-                        DiagCode::Irule1001,
-                        cmd_tok.span,
-                        format!("'{cmd_name}' {info}."),
-                        Severity::Hint,
-                    ));
+                self.out.push(Diagnostic::new(
+                    Producer::Analyser,
+                    DiagCode::Irule1001,
+                    cmd_tok.span,
+                    format!("'{cmd_name}' {info}."),
+                    Severity::Hint,
+                ));
             }
             return;
         }
@@ -279,25 +272,22 @@ impl Analyser {
         // This is entirely form-data-driven: the analyser does not name the
         // command or its selector words.
         if !requirements.only_in.is_empty() && !requirements.only_in.contains(&event) {
-            self.result
-                .diagnostics
-                .push(crate::analyser::types::Diagnostic::new(
-                    DiagCode::Irule1001,
-                    cmd_tok.span,
-                    format!(
-                        "'{cmd_name}' cannot be used in {event}. Available in: {}.",
-                        requirements.only_in.join(", ")
-                    ),
-                    Severity::Warning,
-                ));
+            self.out.push(Diagnostic::new(
+                Producer::Analyser,
+                DiagCode::Irule1001,
+                cmd_tok.span,
+                format!(
+                    "'{cmd_name}' cannot be used in {event}. Available in: {}.",
+                    requirements.only_in.join(", ")
+                ),
+                Severity::Warning,
+            ));
             return;
         }
 
         // Illegal — produce a detailed warning.
         if spec.excluded_events.contains(&event) {
-            let valid = registry
-                .facts()
-                .irules_events_for_call(cmd_name, &arg_refs, events, profiles);
+            let valid = registry.irules_events_for_call(cmd_name, &arg_refs, events, profiles);
             let mut hint = String::new();
             if !valid.is_empty() {
                 let shown: Vec<&str> = valid.iter().take(5).copied().collect();
@@ -308,14 +298,13 @@ impl Analyser {
                 }
                 hint.push('.');
             }
-            self.result
-                .diagnostics
-                .push(crate::analyser::types::Diagnostic::new(
-                    DiagCode::Irule1001,
-                    cmd_tok.span,
-                    format!("'{cmd_name}' cannot be used in {event}.{hint}"),
-                    Severity::Warning,
-                ));
+            self.out.push(Diagnostic::new(
+                Producer::Analyser,
+                DiagCode::Irule1001,
+                cmd_tok.span,
+                format!("'{cmd_name}' cannot be used in {event}.{hint}"),
+                Severity::Warning,
+            ));
             return;
         }
 
@@ -329,14 +318,13 @@ impl Analyser {
                     format!("'{cmd_name}' may not work in {event}: {desc}.")
                 }
             };
-            self.result
-                .diagnostics
-                .push(crate::analyser::types::Diagnostic::new(
-                    DiagCode::Irule1001,
-                    cmd_tok.span,
-                    message,
-                    Severity::Warning,
-                ));
+            self.out.push(Diagnostic::new(
+                Producer::Analyser,
+                DiagCode::Irule1001,
+                cmd_tok.span,
+                message,
+                Severity::Warning,
+            ));
         }
     }
 
@@ -354,19 +342,14 @@ impl Analyser {
         args: &[String],
         arg_tokens: &[Token],
     ) {
-        let Ok(generation) = self.try_analysis_context() else {
-            return;
-        };
-        let registry = generation.commands();
-        let Some(spec) = generation
-            .context()
-            .resolve_spec(registry.facts(), cmd_name)
-        else {
+        let generation = self.site.generation;
+        let registry = generation.commands().facts();
+        let Some(spec) = generation.context().resolve_spec(registry, cmd_name) else {
             return;
         };
         let head = spec.descriptor_key().label();
         let Some(plan) =
-            tcl_analysis::value_transfer::resolved_iteration_plan(registry.facts(), head, args)
+            tcl_analysis::value_transfer::resolved_iteration_plan(registry, head, args)
         else {
             return;
         };
@@ -385,25 +368,24 @@ impl Analyser {
         let Some(var_name) = find_loop_ne_zero(condition) else {
             return;
         };
-        if !body_decrements(
+        if !tcl_diagnostics::analyser::bounds_checks::body_decrements(
             body,
             &var_name,
-            &self.analysis_context(),
-            self.lexer_config(),
+            self.site.generation,
+            self.site.lexer_config,
         ) {
             return;
         }
-        self.result
-            .diagnostics
-            .push(crate::analyser::types::Diagnostic::new(
-                DiagCode::Irule5003,
-                tok.span,
-                format!(
-                    "Loop condition '${var_name} != 0' can miss zero if decremented past it. \
+        self.out.push(Diagnostic::new(
+            Producer::Analyser,
+            DiagCode::Irule5003,
+            tok.span,
+            format!(
+                "Loop condition '${var_name} != 0' can miss zero if decremented past it. \
                  Consider '${var_name} > 0'."
-                ),
-                Severity::Hint,
-            ));
+            ),
+            Severity::Hint,
+        ));
     }
 
     /// **IRULE5006.** A top-level-only command (`when` / `proc` /
@@ -426,21 +408,21 @@ impl Analyser {
         cmd_tok: Token,
         context: tcl_registry::events::IrulesExecutionContext,
     ) {
-        let misplaced = self.registry.as_ref().is_some_and(|registry| {
-            registry.facts().irules_command_placement(cmd_name, context)
-                == tcl_registry::events::IrulesCommandPlacement::RequiresTopLevel
-        });
+        let misplaced = self
+            .site
+            .registry
+            .irules_command_placement(cmd_name, context)
+            == tcl_registry::events::IrulesCommandPlacement::RequiresTopLevel;
         if !misplaced {
             return;
         }
-        self.result
-            .diagnostics
-            .push(crate::analyser::types::Diagnostic::new(
-                DiagCode::Irule5006,
-                cmd_tok.span,
-                format!("'{cmd_name}' is only valid at the top level of an iRule."),
-                Severity::Warning,
-            ));
+        self.out.push(Diagnostic::new(
+            Producer::Analyser,
+            DiagCode::Irule5006,
+            cmd_tok.span,
+            format!("'{cmd_name}' is only valid at the top level of an iRule."),
+            Severity::Warning,
+        ));
     }
 
     /// **IRULE5007.** An executable command used on iRules' declaration-only
@@ -452,15 +434,13 @@ impl Analyser {
         cmd_tok: Token,
         context: tcl_registry::events::IrulesExecutionContext,
     ) {
-        let Some(registry) = self.registry.as_deref() else {
-            return;
-        };
-        if registry.facts().irules_command_placement(cmd_name, context)
+        let registry = self.site.registry;
+        if registry.irules_command_placement(cmd_name, context)
             != tcl_registry::events::IrulesCommandPlacement::RequiresEventOrProcedure
         {
             return;
         }
-        self.result.diagnostics.push(crate::analyser::types::Diagnostic::new(
+        self.out.push(Diagnostic::new(Producer::Analyser,
     DiagCode::Irule5007,
     cmd_tok.span,
     format!(
@@ -468,23 +448,6 @@ impl Analyser {
             ),
     Severity::Warning,
 ));
-    }
-
-    pub(super) fn irules_execution_context(
-        &self,
-        scope_path: &[usize],
-    ) -> tcl_registry::events::IrulesExecutionContext {
-        use tcl_registry::events::IrulesExecutionContext;
-
-        if self.current_event.is_some() {
-            IrulesExecutionContext::EventBody
-        } else if self.scope_path_in_proc_body(scope_path) {
-            IrulesExecutionContext::ProcedureBody
-        } else if self.body_depth == 0 {
-            IrulesExecutionContext::TopLevel
-        } else {
-            IrulesExecutionContext::InvalidNestedBody
-        }
     }
 
     /// Validate the written event handler through the shared declaration reader.
@@ -496,18 +459,16 @@ impl Analyser {
         arg_single: &[bool],
         cmd_tok: Token,
     ) {
-        if self.body_depth != 0 {
+        if self.site.body_depth != 0 {
             return;
         }
-        let Some(registry) = self.registry.as_deref() else {
-            return;
-        };
-        let Some(policy) = registry.facts().event_handler_priority(cmd_name) else {
+        let registry = self.site.registry;
+        let Some(policy) = registry.event_handler_priority(cmd_name) else {
             return;
         };
         let words: Vec<&str> = args.iter().map(String::as_str).collect();
         let Some(closed) = tcl_registry::events::closed_braced_argument_words(
-            &self.source,
+            self.site.source,
             arg_tokens,
             arg_single,
         ) else {
@@ -518,7 +479,7 @@ impl Analyser {
         ) else {
             return;
         };
-        match registry.facts().read_irules_event_declaration(arguments) {
+        match registry.read_irules_event_declaration(arguments) {
             Some(Ok(tcl_registry::events::IrulesTopLevelDeclaration::Event {
                 priority, ..
             })) => {
@@ -535,17 +496,16 @@ impl Analyser {
                 if arg_single[index]
                     && matches!(arg_tokens[index].kind, TokenType::Esc | TokenType::Str) =>
             {
-                self.result
-                    .diagnostics
-                    .push(crate::analyser::types::Diagnostic::new(
-                        DiagCode::Irule1009,
-                        arg_tokens[index].span,
-                        format!(
-                            "Event priority must be an integer from {} to {}.",
-                            policy.min_priority, policy.max_priority,
-                        ),
-                        Severity::Warning,
-                    ));
+                self.out.push(Diagnostic::new(
+                    Producer::Analyser,
+                    DiagCode::Irule1009,
+                    arg_tokens[index].span,
+                    format!(
+                        "Event priority must be an integer from {} to {}.",
+                        policy.min_priority, policy.max_priority,
+                    ),
+                    Severity::Warning,
+                ));
             }
             _ => {}
         }
@@ -558,11 +518,16 @@ impl Analyser {
             // (explicit data, or the 15.0 axis baseline) against the
             // session's target release (the oldest-supported default when
             // nothing pins it).
-            let target = self.library_versions.bigip_version.clone().or_else(|| {
-                tcl_dialect::VersionKey::BigipVersion
-                    .default_version()
-                    .map(str::to_owned)
-            });
+            let target = self
+                .site
+                .library_versions
+                .bigip_version
+                .clone()
+                .or_else(|| {
+                    tcl_dialect::VersionKey::BigipVersion
+                        .default_version()
+                        .map(str::to_owned)
+                });
             if let Some(target) = target
                 && let Some(lifecycle) = event_registry().event_lifecycle(event_name)
                 && !lifecycle.available_at(Some(&target))
@@ -580,47 +545,41 @@ impl Analyser {
                     }
                     (None, None) => "an unknown BIG-IP range".to_owned(),
                 };
-                self.result
-                    .diagnostics
-                    .push(crate::analyser::types::Diagnostic::new(
-                        DiagCode::Irule1002,
-                        tok.span,
-                        format!(
-                            "iRules event '{event_name}' exists in {range}, but the target \
+                self.out.push(Diagnostic::new(
+                    Producer::Analyser,
+                    DiagCode::Irule1002,
+                    tok.span,
+                    format!(
+                        "iRules event '{event_name}' exists in {range}, but the target \
                          release is {target}."
-                        ),
-                        Severity::Warning,
-                    ));
+                    ),
+                    Severity::Warning,
+                ));
             }
             return;
         }
-        self.result
-            .diagnostics
-            .push(crate::analyser::types::Diagnostic::new(
-                DiagCode::Irule1002,
-                tok.span,
-                format!("Unknown iRules event '{event_name}'. Check the event name spelling."),
-                Severity::Warning,
-            ));
+        self.out.push(Diagnostic::new(
+            Producer::Analyser,
+            DiagCode::Irule1002,
+            tok.span,
+            format!("Unknown iRules event '{event_name}'. Check the event name spelling."),
+            Severity::Warning,
+        ));
     }
 
     /// **IRULE2003.** Unsafe iRules command (context escalation).
     fn emit_irule2003_unsafe_command(&mut self, cmd_name: &str, cmd_tok: Token) {
-        let is_unsafe = self
-            .registry
-            .as_ref()
-            .is_some_and(|r| r.facts().is_unsafe(cmd_name));
+        let is_unsafe = self.site.registry.is_unsafe(cmd_name);
         if !is_unsafe {
             return;
         }
-        self.result
-            .diagnostics
-            .push(crate::analyser::types::Diagnostic::new(
-                DiagCode::Irule2003,
-                cmd_tok.span,
-                format!("'{cmd_name}' is unsafe in iRules and may allow context escalation"),
-                Severity::Error,
-            ));
+        self.out.push(Diagnostic::new(
+            Producer::Analyser,
+            DiagCode::Irule2003,
+            cmd_tok.span,
+            format!("'{cmd_name}' is unsafe in iRules and may allow context escalation"),
+            Severity::Error,
+        ));
     }
 
     /// **IRULE3102.** `HTTP::path` / `HTTP::uri` / `HTTP::query` getter
@@ -629,15 +588,11 @@ impl Analyser {
     /// `irules_checks.rs` is a separate surface).  Reuses
     /// the shared getter-form predicate so the trigger stays
     /// single-sourced.
-    fn emit_irule3102_unnormalised_getter(
-        &mut self,
-        argument_tokens: &[Token],
-        command_token: Token,
-    ) {
-        let Some(original) = self.original_diagnostic_call_at(command_token, argument_tokens)
-        else {
+    fn emit_irule3102_unnormalised_getter(&mut self) {
+        let Some(original) = self.site.original_invocation() else {
             return;
         };
+        let command_token = self.site.command_token;
         let fires = original.with_schema(|schema| {
             let arguments = schema.words.arguments();
             let values = (0..arguments.exact_argv_len()?)
@@ -650,7 +605,7 @@ impl Analyser {
                     Some(std::str::from_utf8(bytes).ok()?.to_owned())
                 })
                 .collect::<Option<Vec<_>>>()?;
-            tcl_compiler::irules_checks::is_unnormalised_getter(
+            crate::irules_checks::is_unnormalised_getter(
                 &schema.semantics.options.keyword_table(),
                 &values,
             )
@@ -659,23 +614,27 @@ impl Analyser {
         if fires != Some(Some(())) {
             return;
         }
-        self.result
-            .diagnostics
-            .push(crate::analyser::types::Diagnostic::new(
-                DiagCode::Irule3102,
-                command_token.span,
-                tcl_compiler::irules_checks::format_message(original.command()),
-                Severity::Warning,
-            ));
+        self.out.push(Diagnostic::new(
+            Producer::Analyser,
+            DiagCode::Irule3102,
+            command_token.span,
+            crate::irules_checks::format_message(original.command()),
+            Severity::Warning,
+        ));
     }
 
     /// **IRULE1003.** Deprecated iRules event referenced by `when`.
     fn emit_irule1003_deprecated_event(&mut self, event_name: &str, tok: Token) {
-        let target = self.library_versions.bigip_version.clone().or_else(|| {
-            tcl_dialect::VersionKey::BigipVersion
-                .default_version()
-                .map(str::to_owned)
-        });
+        let target = self
+            .site
+            .library_versions
+            .bigip_version
+            .clone()
+            .or_else(|| {
+                tcl_dialect::VersionKey::BigipVersion
+                    .default_version()
+                    .map(str::to_owned)
+            });
         if !is_deprecated_event(event_name, target.as_deref()) {
             return;
         }
@@ -683,22 +642,19 @@ impl Analyser {
             .event_lifecycle(event_name)
             .and_then(|life| life.deprecated)
             .map_or_else(String::new, |release| format!(" as of BIG-IP {release}"));
-        self.result
-            .diagnostics
-            .push(crate::analyser::types::Diagnostic::new(
-                DiagCode::Irule1003,
-                tok.span,
-                format!("'{event_name}' event is deprecated{since}."),
-                Severity::Warning,
-            ));
+        self.out.push(Diagnostic::new(
+            Producer::Analyser,
+            DiagCode::Irule1003,
+            tok.span,
+            format!("'{event_name}' event is deprecated{since}."),
+            Severity::Warning,
+        ));
     }
 
     /// **IRULE1004.** An event-handler command whose registry policy requires
     /// an explicit priority has omitted its priority keyword.
     fn emit_irule1004_missing_priority(&mut self, cmd_name: &str, cmd_tok: Token, keyword: &str) {
-        self.result
-            .diagnostics
-            .push(crate::analyser::types::Diagnostic::new(
+        self.out.push(Diagnostic::new(Producer::Analyser,
                 DiagCode::Irule1004,
                 cmd_tok.span,
                 format!(
@@ -717,17 +673,16 @@ impl Analyser {
         if !is_hot_event(event) {
             return;
         }
-        self.result
-            .diagnostics
-            .push(crate::analyser::types::Diagnostic::new(
-                DiagCode::Irule2101,
-                cmd_tok.span,
-                format!(
-                    "'regexp' in {event} may be expensive at high traffic volumes. \
+        self.out.push(Diagnostic::new(
+            Producer::Analyser,
+            DiagCode::Irule2101,
+            cmd_tok.span,
+            format!(
+                "'regexp' in {event} may be expensive at high traffic volumes. \
                  Consider 'string match', 'switch -glob', or a data-group lookup."
-                ),
-                Severity::Hint,
-            ));
+            ),
+            Severity::Hint,
+        ));
     }
 
     /// **IRULE5001.** Ungated `log` in a high-frequency event.
@@ -739,198 +694,178 @@ impl Analyser {
     /// decides what counts as a gate and `irules_debug_gate_depth` carries
     /// that decision down into every nested body.
     fn emit_irule5001_ungated_log(&mut self, cmd_name: &str, cmd_tok: Token, event: Option<&str>) {
-        if cmd_name != "log" || self.irules_debug_gate_depth > 0 {
+        if cmd_name != "log" || self.site.suppressed {
             return;
         }
         let Some(event) = event else { return };
         if !is_hot_event(event) {
             return;
         }
-        self.result
-            .diagnostics
-            .push(crate::analyser::types::Diagnostic::new(
-                DiagCode::Irule5001,
-                cmd_tok.span,
-                format!(
-                    "'log' in {event} fires on every request. \
+        self.out.push(Diagnostic::new(
+            Producer::Analyser,
+            DiagCode::Irule5001,
+            cmd_tok.span,
+            format!(
+                "'log' in {event} fires on every request. \
                  Set a debug flag in CLIENT_ACCEPTED (e.g. set debug 0) and gate with \
                  if {{$debug}} {{...}}."
-                ),
-                Severity::Hint,
-            ));
+            ),
+            Severity::Hint,
+        ));
     }
+}
 
-    /// Whether this command's bodies run only when a debug flag says so —
-    /// the gate IRULE5001 tells the author to add.
-    ///
-    /// Registry-driven. The command must select its bodies by a decision
-    /// rather than by iteration — [`Traits::CONTROL_FLOW`] without
-    /// [`Traits::HAS_LOOP_BODY`], which leaves `if`, `switch`, and `try` —
-    /// and one of the words it evaluates rather than executes must read a
-    /// debug flag: a `static::` variable, or a name assigned by an event that
-    /// runs less often than once per request (`set debug 0` in `RULE_INIT`,
-    /// the pair the message prescribes).
-    ///
-    /// A loop is excluded because its selector is a sequence, not a
-    /// decision: `foreach ip $static::allowlist` iterates a `static::` list
-    /// without saying anything about debugging, and treating it as a gate
-    /// would silence the hint for every `log` in the body.
-    ///
-    /// Every arm of a gating command counts, `else` included. A `log`
-    /// reached only through a decision made on a debug flag is gated
-    /// whichever way that decision went, and over-suppressing is the safe
-    /// direction for a hint whose whole complaint is a missing gate.
-    pub(super) fn irules_debug_gate_opens(
-        &mut self,
-        cmd_name: &str,
-        args: &[String],
-        arg_tokens: &[Token],
-        cmd_tok: Token,
-    ) -> bool {
-        // Cheap gates first: only an iRules event body can hold the `log`
-        // this suppresses, and a command that selects a body from a
-        // selector has at least those two words.
-        if args.len() < 2 || self.current_event.is_none() || !self.profile.is_irules() {
-            return false;
-        }
-        let Some(selectors) = self.irules_branch_selector_words(cmd_name, args) else {
-            return false;
-        };
-        let flags = self.irules_debug_flag_names().to_vec();
-        // An open index cannot rule out that some event assigns the variable;
-        // a hint about a missing gate then accepts any variable gate.
-        let open = self.irules_debug_flags_open;
-        let Some(registry) = self.registry.as_deref() else {
-            return false;
-        };
-        let bindings = self.head_identities.source_bindings_ref();
-        let ingress = bindings.invocation_at_source(cmd_name, cmd_tok.span.start());
-        for index in selectors {
-            if let Some(token) = arg_tokens.get(index) {
-                for access in bindings.variable_accesses_in_span(token.span) {
-                    let place = tcl_binding::var_resolve::resolve_substitution_access(
-                        &access.original_spelling,
-                        &access.variable_context,
-                        registry.facts(),
-                        tcl_registry::TraceOperation::Read,
-                    );
-                    if tcl_compiler::connection_scope::cell_from_place(&place)
-                        .is_some_and(|cell| open || flags.contains(&cell))
-                        || names_static_variable(&access.original_spelling)
-                        || (!place.dynamic
-                            && place.is_global()
-                            && tcl_registry::f5::namespace_storage_domain(
-                                tcl_registry::f5::BigIpExecutionContext::TmmIRule,
-                                &place.ns,
-                            ) == tcl_registry::f5::VariableStorageDomain::WorkerNamespace)
-                    {
-                        return true;
-                    }
-                }
-            }
-            let Some(word) = args.get(index) else {
-                continue;
-            };
-            // A hint can be suppressed for unresolved named reads in a nested
-            // command. Direct lexical references above use their actual cells.
-            let expression =
-                tcl_syntax::expr::parser::parse_expr_for_profile(word, Some(self.profile));
-            // This is suppress-only advisory evidence. Structural expression
-            // references can be considered even when execution has not been
-            // proved; their cell still needs the retained point binding context.
-            let direct_flag = expression.vars_parsed_only().iter().any(|name| {
-                let place = tcl_binding::var_resolve::resolve_literal_access(
-                    name,
-                    &ingress.variable_context,
-                    false,
-                    registry.facts(),
+/// Whether this command's bodies run only when a debug flag says so —
+/// the gate IRULE5001 tells the author to add.
+///
+/// Registry-driven. The command must select its bodies by a decision
+/// rather than by iteration — [`Traits::CONTROL_FLOW`] without
+/// [`Traits::HAS_LOOP_BODY`], which leaves `if`, `switch`, and `try` —
+/// and one of the words it evaluates rather than executes must read a
+/// debug flag: a `static::` variable, or a name assigned by an event that
+/// runs less often than once per request (`set debug 0` in `RULE_INIT`,
+/// the pair the message prescribes).
+///
+/// A loop is excluded because its selector is a sequence, not a
+/// decision: `foreach ip $static::allowlist` iterates a `static::` list
+/// without saying anything about debugging, and treating it as a gate
+/// would silence the hint for every `log` in the body.
+///
+/// Every arm of a gating command counts, `else` included. A `log`
+/// reached only through a decision made on a debug flag is gated
+/// whichever way that decision went, and over-suppressing is the safe
+/// direction for a hint whose whole complaint is a missing gate.
+pub(super) fn suppresses_in_bodies(site: &SiteContext<'_>) -> bool {
+    let SiteContext {
+        command: cmd_name,
+        args,
+        tokens: arg_tokens,
+        command_token: cmd_tok,
+        registry,
+        ..
+    } = *site;
+    // Cheap gates first: only an iRules event body can hold the `log`
+    // this suppresses, and a command that selects a body from a
+    // selector has at least those two words.
+    if args.len() < 2 || site.enclosing.is_none() {
+        return false;
+    }
+    let Some(selectors) = irules_branch_selector_words(site) else {
+        return false;
+    };
+    let flags = site.memo(|| {
+        DebugFlags(collect_debug_flag_names(
+            registry,
+            site.source,
+            site.bindings,
+            site.file_lexer_config,
+            site.generation,
+        ))
+    });
+    let DebugFlags((flags, open)) = flags.as_ref();
+    let bindings = site.bindings.source_bindings_ref();
+    let ingress = bindings.invocation_at_source(cmd_name, cmd_tok.span.start());
+    for index in selectors {
+        if let Some(token) = arg_tokens.get(index) {
+            for access in bindings.variable_accesses_in_span(token.span) {
+                let place = tcl_binding::var_resolve::resolve_substitution_access(
+                    &access.original_spelling,
+                    &access.variable_context,
+                    registry,
                     tcl_registry::TraceOperation::Read,
                 );
-                tcl_compiler::connection_scope::cell_from_place(&place)
-                    .is_some_and(|cell| open || flags.contains(&cell))
-                    || names_static_variable(name)
+                if tcl_compiler::connection_scope::cell_from_place(&place)
+                    .is_some_and(|cell| *open || flags.contains(&cell))
+                    || names_static_variable(&access.original_spelling)
                     || (!place.dynamic
                         && place.is_global()
                         && tcl_registry::f5::namespace_storage_domain(
                             tcl_registry::f5::BigIpExecutionContext::TmmIRule,
                             &place.ns,
                         ) == tcl_registry::f5::VariableStorageDomain::WorkerNamespace)
-            });
-            if direct_flag
-                || expression
-                    .command_texts()
-                    .iter()
-                    .any(|text| mentions_static_variable(text))
-            {
-                return true;
+                {
+                    return true;
+                }
             }
         }
-        false
-    }
-
-    /// The words a branch-selecting command evaluates to choose *which* of
-    /// its bodies run — the arguments it neither executes as a script nor
-    /// takes as a variable name to write. `None` when the command iterates
-    /// its body rather than selecting it, or does not select a body at all.
-    ///
-    /// Dropping the [`ArgRole::VarWrite`] words is what keeps a command whose
-    /// body always runs from opening a gate. `catch` is the case: its body is
-    /// unconditional and its only other arguments are the result and options
-    /// variables, so `catch { log local0. hi } static::err` names a
-    /// `static::` variable without any decision reading one. Together with
-    /// the loop exclusion this leaves `if`, `switch`, and `case` — every one
-    /// of them a command all of whose bodies are selected — so a gate never
-    /// spans a body that runs regardless.
-    fn irules_branch_selector_words(&self, cmd_name: &str, args: &[String]) -> Option<Vec<usize>> {
-        let registry = self.registry.as_deref()?;
-        let words: Vec<&str> = args.iter().map(String::as_str).collect();
-        let traits = registry.facts().invocation_traits(
-            cmd_name,
-            &words,
-            Some(self.analysis_context().context().authoring_query()),
-        );
-        if !traits.contains(Traits::CONTROL_FLOW) || traits.contains(Traits::HAS_LOOP_BODY) {
-            return None;
-        }
-        let bodies = registry
-            .facts()
-            .arg_indices_for_role(cmd_name, &words, ArgRole::Body);
-        let written = registry
-            .facts()
-            .arg_indices_for_role(cmd_name, &words, ArgRole::VarWrite);
-        Some(
-            words
+        let Some(word) = args.get(index) else {
+            continue;
+        };
+        // A hint can be suppressed for unresolved named reads in a nested
+        // command. Direct lexical references above use their actual cells.
+        let expression = tcl_syntax::expr::parser::parse_expr_for_profile(word, Some(site.profile));
+        // This is suppress-only advisory evidence. Structural expression
+        // references can be considered even when execution has not been
+        // proved; their cell still needs the retained point binding context.
+        let direct_flag = expression.vars_parsed_only().iter().any(|name| {
+            let place = tcl_binding::var_resolve::resolve_literal_access(
+                name,
+                &ingress.variable_context,
+                false,
+                registry,
+                tcl_registry::TraceOperation::Read,
+            );
+            tcl_compiler::connection_scope::cell_from_place(&place)
+                .is_some_and(|cell| *open || flags.contains(&cell))
+                || names_static_variable(name)
+                || (!place.dynamic
+                    && place.is_global()
+                    && tcl_registry::f5::namespace_storage_domain(
+                        tcl_registry::f5::BigIpExecutionContext::TmmIRule,
+                        &place.ns,
+                    ) == tcl_registry::f5::VariableStorageDomain::WorkerNamespace)
+        });
+        if direct_flag
+            || expression
+                .command_texts()
                 .iter()
-                .enumerate()
-                .filter(|(index, _)| !bodies.contains(index) && !written.contains(index))
-                .map(|(index, _)| index)
-                .collect(),
-        )
-    }
-
-    /// Every variable name assigned by an event that runs less often than
-    /// once per request — the debug flags a hot-event `log` can be gated on.
-    /// Built once per source and memoised beside
-    /// [`Self::irules_event_bodies`], which supplies its input.
-    fn irules_debug_flag_names(&mut self) -> &[tcl_compiler::connection_scope::EventCell] {
-        if self.irules_debug_flags.is_none() {
-            let (flags, open) =
-                self.registry
-                    .as_deref()
-                    .map_or_else(Default::default, |registry| {
-                        collect_debug_flag_names(
-                            registry.facts(),
-                            &self.source,
-                            &self.head_identities,
-                            self.file_lexer_config(),
-                            &self.analysis_context(),
-                        )
-                    });
-            self.irules_debug_flags = Some(flags);
-            self.irules_debug_flags_open = open;
+                .any(|text| mentions_static_variable(text))
+        {
+            return true;
         }
-        self.irules_debug_flags.as_deref().unwrap_or_default()
     }
+    false
+}
+
+/// The words a branch-selecting command evaluates to choose *which* of
+/// its bodies run — the arguments it neither executes as a script nor
+/// takes as a variable name to write. `None` when the command iterates
+/// its body rather than selecting it, or does not select a body at all.
+///
+/// Dropping the [`ArgRole::VarWrite`] words is what keeps a command whose
+/// body always runs from opening a gate. `catch` is the case: its body is
+/// unconditional and its only other arguments are the result and options
+/// variables, so `catch { log local0. hi } static::err` names a
+/// `static::` variable without any decision reading one. Together with
+/// the loop exclusion this leaves `if`, `switch`, and `case` — every one
+/// of them a command all of whose bodies are selected — so a gate never
+/// spans a body that runs regardless.
+fn irules_branch_selector_words(site: &SiteContext<'_>) -> Option<Vec<usize>> {
+    let SiteContext {
+        command: cmd_name,
+        args,
+        registry,
+        ..
+    } = *site;
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    let traits = registry.invocation_traits(
+        cmd_name,
+        &words,
+        Some(site.generation.context().authoring_query()),
+    );
+    if !traits.contains(Traits::CONTROL_FLOW) || traits.contains(Traits::HAS_LOOP_BODY) {
+        return None;
+    }
+    let bodies = registry.arg_indices_for_role(cmd_name, &words, ArgRole::Body);
+    let written = registry.arg_indices_for_role(cmd_name, &words, ArgRole::VarWrite);
+    Some(
+        words
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| !bodies.contains(index) && !written.contains(index))
+            .map(|(index, _)| index)
+            .collect(),
+    )
 }
 
 /// Whether a selector mentions a worker namespace while no flag inventory
@@ -1076,35 +1011,6 @@ fn has_unseen_effects(
 }
 
 /// Is `$var_name` referenced in *body*?  Matches
-/// `$name` (not followed by a word char) or `${name}`.
-#[cfg(test)]
-fn var_referenced_in(var_name: &str, body: &str) -> bool {
-    let bytes = body.as_bytes();
-    let mut i = 0usize;
-    while let Some(rel) = body[i..].find('$') {
-        let dollar = i + rel;
-        i = dollar + 1;
-        let after = dollar + 1;
-        // `${name}` form.
-        if body[after..].starts_with('{') {
-            let inner = after + 1;
-            if body[inner..].starts_with(var_name)
-                && body.as_bytes().get(inner + var_name.len()) == Some(&b'}')
-            {
-                return true;
-            }
-            continue;
-        }
-        // `$name` not followed by a word char.
-        if body[after..].starts_with(var_name) {
-            let end = after + var_name.len();
-            if bytes.get(end).is_none_or(|b| !is_word_byte(*b)) {
-                return true;
-            }
-        }
-    }
-    false
-}
 
 /// Find the first `$var != 0` / `$var ne 0` / `0 != $var` / `0 ne $var`
 /// comparison and return the bare variable name.  Uses leftmost-match,
@@ -1187,22 +1093,6 @@ fn match_ne_op(b: &[u8], p: usize) -> Option<usize> {
     is_ne.then_some(p + 2)
 }
 
-/// Whether a command in `body`, at any depth, decrements `var_name`: the
-/// registry's integer cell update of it, over literal words, adding a
-/// negative amount ([`super::bounds_checks::command_increment`]).
-fn body_decrements(
-    body: &str,
-    var_name: &str,
-    registry: &tcl_registry::model::ContextRegistry,
-    lexer_config: tcl_lexer::LexerConfig,
-) -> bool {
-    let metadata = super::bounds_checks::BoundsMetadataContext::Retained(registry);
-    super::bounds_checks::any_command_recursive(body, metadata, lexer_config, &mut |cmd| {
-        super::bounds_checks::command_increment(cmd, var_name, metadata, lexer_config)
-            .is_some_and(|amount| amount < 0)
-    })
-}
-
 fn skip_ws(b: &[u8], mut p: usize) -> usize {
     while p < b.len() && is_ws(b[p]) {
         p += 1;
@@ -1217,6 +1107,3 @@ fn is_ws(b: u8) -> bool {
 fn is_word_byte(b: u8) -> bool {
     b == b'_' || b.is_ascii_alphanumeric()
 }
-
-#[cfg(test)]
-mod tests;

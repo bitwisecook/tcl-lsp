@@ -20,7 +20,6 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::registry_invocation::source_structure::source_registry_words;
-use tcl_diagnostics::analyser::Analyser;
 use tcl_lexer::SourceImage;
 use tcl_model::input::ResolvedAnalysisInput;
 
@@ -39,7 +38,7 @@ fn original_source_correspondence_keeps_its_retained_full_editing_input() {
         ("jim", "string length value"),
         ("f5-irules", "set text value"),
     ] {
-        let analysis = Analyser::new().analyse(source, dialect);
+        let analysis = tcl_irules::analyser().analyse(source, dialect);
         let image = SourceImage::document(source);
         let config = analysis.body_lexer_config.unwrap();
         let segment =

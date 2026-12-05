@@ -72,7 +72,6 @@ use tcl_binding::ir_helpers::{defs_from_expr, defs_from_ir_script, expr_has_comm
 use tcl_compiler::compilation_unit::{CompilationUnit, decode_param_constants};
 use tcl_compiler::expr_ast::ExprNode;
 use tcl_compiler::expr_parser::parse_expr;
-use tcl_diagnostics::analyser::Analyser;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
@@ -88,7 +87,7 @@ const D: &str = "tcl8.6";
 
 /// How many diagnostics of `code` the analyser emits for `src`.
 fn count(src: &str, code: &str) -> usize {
-    Analyser::new()
+    tcl_irules::analyser()
         .analyse(src, D)
         .diagnostics
         .iter()
@@ -98,7 +97,7 @@ fn count(src: &str, code: &str) -> usize {
 
 /// The messages of every `code` diagnostic for `src`.
 fn messages(src: &str, code: &str) -> Vec<String> {
-    Analyser::new()
+    tcl_irules::analyser()
         .analyse(src, D)
         .diagnostics
         .iter()
@@ -109,7 +108,7 @@ fn messages(src: &str, code: &str) -> Vec<String> {
 
 /// Count of W210 read-before-set diagnostics whose message names `var`.
 fn w210_for(src: &str, var: &str) -> usize {
-    Analyser::new()
+    tcl_irules::analyser()
         .analyse(src, D)
         .diagnostics
         .iter()

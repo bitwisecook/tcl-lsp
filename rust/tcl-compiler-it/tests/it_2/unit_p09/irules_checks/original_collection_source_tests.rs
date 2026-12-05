@@ -20,8 +20,8 @@ use self::src_scope::*;
 mod src_scope {
 
     pub use tcl_compiler::compilation_unit::CompilationUnit;
-    pub use tcl_compiler::irules_checks::*;
     pub use tcl_core_types::DiagCode;
+    pub use tcl_irules::irules_checks::*;
 }
 use std::sync::Arc;
 use tcl_binding::command_binding::ir::Statement;
@@ -95,11 +95,11 @@ fn conditional_source_flow_retains_phase_and_normal_continuation_obligations() {
     );
     assert_eq!(
         find_unguarded_drop_warnings(&unit, surface),
-        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
+        [] as [tcl_irules::irules_checks::IrulesCheckWarning; 0]
     );
     assert_eq!(
         find_http_flow_warnings(&unit, surface),
-        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0]
+        [] as [tcl_irules::irules_checks::IrulesCheckWarning; 0]
     );
     for source in [
         "when HTTP_REQUEST {set value [return]suffix[drop]}",
@@ -240,7 +240,7 @@ fn unknown_collection_effects_keep_source_calls_without_certifying_absence() {
     let surface = Some(environment.unit_profile().surface_query());
     assert_eq!(
         find_collect_flow_warnings(&unit, context.commands().facts(), surface),
-        [] as [tcl_compiler::irules_checks::IrulesCheckWarning; 0],
+        [] as [tcl_irules::irules_checks::IrulesCheckWarning; 0],
         "unknown history cannot certify that nothing collected"
     );
     let advice = find_conditional_collection_source_pairing_advice(
@@ -475,7 +475,7 @@ fn collect_codes(
             advice
                 .pairings()
                 .iter()
-                .map(tcl_compiler::irules_checks::ConditionalCollectionSourcePairing::code),
+                .map(tcl_irules::irules_checks::ConditionalCollectionSourcePairing::code),
         );
     }
     codes.sort_by_key(std::string::ToString::to_string);

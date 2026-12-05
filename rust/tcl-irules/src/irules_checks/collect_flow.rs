@@ -25,10 +25,10 @@ use super::{
     IrulesCheckWarning, IrulesSourceQuery, PayloadCall, conditional_source_pairing_message,
     is_irules,
 };
-use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_analysis::sccp::cfg_order;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::Span;

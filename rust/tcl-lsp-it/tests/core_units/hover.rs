@@ -16,18 +16,18 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::model::{Family, SurfaceLayer};
 use tcl_ide_assist::hover::{HoverKind, hover, hover_with_profile, qualified_symbol_hover};
 use tcl_registry::CommandRegistry;
 
 fn analyse(source: &str) -> AnalysisResult {
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     analyser.analyse(source, "tcl8.6").clone()
 }
 
 fn analyse_for(source: &str, environment: &str) -> AnalysisResult {
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let input = analyser
         .prepare_analysis_input(environment)
         .expect("test environment has a complete analysis input");
@@ -541,7 +541,7 @@ fn builtin_hover_omits_requires_for_core_command() {
 fn hover_fires_for_builtin_command_with_registry() {
     super::install_surfaces();
     let src = "puts hello\n";
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse(src, "tcl8.6").clone();
     let registry = tcl_registry::CommandRegistry::build_default();
     let h = hover(src, 0, 2, &analysis, Some(registry.facts())).expect("hover");
@@ -626,7 +626,7 @@ fn builtin_hover_ignores_import_after_cursor() {
 fn hover_fires_for_subcommand_with_registry() {
     super::install_surfaces();
     let src = "string length $name\n";
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse(src, "tcl8.6").clone();
     let registry = tcl_registry::CommandRegistry::build_default();
     let h = hover(src, 0, 10, &analysis, Some(registry.facts())).expect("hover");
@@ -707,7 +707,7 @@ fn hover_on_unknown_word_returns_none() {
 fn hover_fires_for_ip_address_word() {
     super::install_surfaces();
     let src = "set host 10.0.0.1\n";
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse(src, "tcl8.6").clone();
     // Cursor on `10.0.0.1`.
     let h = hover(src, 0, 11, &analysis, None).expect("hover");
@@ -744,7 +744,7 @@ fn class_member_hover_resolves_when_class_extended_via_separate_oo_define() {
     // `enclosing_class_at` containment check must recognise as part of
     // `Gadget`'s body too, not just the original creation block.
     let src = "oo::class create Gadget {\n    variable _x\n}\noo::define Gadget {\n    constructor {} { link Helper }\n    method Helper {} { return hi }\n    method Caller {} { Helper }\n}\n";
-    let analysis = Analyser::new().analyse(src, "tcl9.0");
+    let analysis = tcl_irules::analyser().analyse(src, "tcl9.0");
     // Line 6: `    method Caller {} { Helper }` — cursor on the bareword
     // `Helper` call (col 23).
     let h = hover(src, 6, 23, &analysis, None).expect("hover");
@@ -819,7 +819,7 @@ fn class_member_hover_two_element_link_alias_notes_the_real_target() {
     super::install_surfaces();
     // C9's two-field link keeps the alias distinct from its target member.
     let src = "oo::class create C {\n    constructor {} { link {shortcut realMethod} }\n    method realMethod {x} { return $x }\n    method bar {} { return [shortcut 42] }\n}\n";
-    let analysis = Analyser::new().analyse(src, "tcl9.0");
+    let analysis = tcl_irules::analyser().analyse(src, "tcl9.0");
     // Line 3: `    method bar {} { return [shortcut 42] }` — col 28
     // lands on the `s` of `shortcut`.
     let h = hover(src, 3, 28, &analysis, None).expect("hover");
@@ -928,7 +928,7 @@ fn class_member_hover_linked_sibling_classmethod_resolves() {
     super::install_surfaces();
     // C9's link retains the selected classmethod's member side.
     let src = "oo::class create C {\n    constructor {} { link factory }\n    classmethod factory {} {}\n    method use {} { factory }\n}\n";
-    let analysis = Analyser::new().analyse(src, "tcl9.0");
+    let analysis = tcl_irules::analyser().analyse(src, "tcl9.0");
     // Line 3: `    method use {} { factory }` — same text/col as the
     // un-linked test above, one line further down.
     let h = hover(src, 3, 20, &analysis, None).expect("hover");
@@ -993,7 +993,7 @@ fn class_member_hover_linked_sibling_method_resolves() {
     super::install_surfaces();
     // C9's selected link schema couples the alias and target name.
     let src = "oo::class create C {\n    constructor {} { link greet }\n    method greet {who} {}\n    method twice {} { greet ; greet }\n}\n";
-    let analysis = Analyser::new().analyse(src, "tcl9.0");
+    let analysis = tcl_irules::analyser().analyse(src, "tcl9.0");
     // Line 3: `    method twice {} { greet ; greet }` — same text/col
     // as the un-linked test above, one line further down.
     let h = hover(src, 3, 22, &analysis, None).expect("hover");
@@ -1116,7 +1116,7 @@ fn widget_method_hover_follows_the_resolved_tk_lifecycle() {
 fn hover_fires_for_sprintf_specifier() {
     super::install_surfaces();
     let src = "format {%d items} $count\n";
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse(src, "tcl8.6").clone();
     let h = hover(src, 0, 10, &analysis, None).expect("hover");
     assert!(
@@ -1130,7 +1130,7 @@ fn hover_fires_for_sprintf_specifier() {
 fn hover_fires_for_binary_specifier() {
     super::install_surfaces();
     let src = "binary format {a4 i} val\n";
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse(src, "tcl8.6").clone();
     let h = hover(src, 0, 17, &analysis, None).expect("hover");
     assert!(h.value.contains("binary format"), "{}", h.value);
@@ -1142,7 +1142,7 @@ fn hover_fires_for_bare_binary_format_specifier() {
     // Tcl accepts an unquoted format word.  The registry identifies it as
     // the `FormatString`; hover must not require braces or quotes.
     let src = "binary format c2s value\n";
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse(src, "tcl8.6").clone();
     let h = hover(src, 0, 15, &analysis, None).expect("hover");
     assert!(h.value.contains("binary format"), "{}", h.value);
@@ -1152,7 +1152,7 @@ fn hover_fires_for_bare_binary_format_specifier() {
 fn hover_fires_for_clock_format_specifier() {
     super::install_surfaces();
     let src = "clock format $time -format {%Y-%m-%d}\n";
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse(src, "tcl8.6").clone();
     // Cursor inside the format literal.
     let h = hover(src, 0, 30, &analysis, None).expect("hover");
@@ -1167,9 +1167,7 @@ fn hover_fires_for_clock_format_specifier() {
 fn binary_scan_hover_uses_variable_names_from_parsed_words() {
     super::install_surfaces();
     let source = "binary scan $buf \"cI\" byte word\n";
-    let analysis = tcl_diagnostics::analyser::Analyser::new()
-        .analyse(source, "tcl8.6")
-        .clone();
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6").clone();
     let column = u32::try_from(source.find("cI").expect("format word")).unwrap();
     let hover = hover(source, 0, column, &analysis, None).expect("binary scan hover");
     assert!(hover.value.contains("binary scan"), "{hover:?}");
@@ -1187,7 +1185,7 @@ fn hover_fires_for_glob_pattern() {
     // / arg-position machinery that other `*-rich`
     // sub-strips defer.
     let src = "glob {*.tcl}\n";
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse(src, "tcl8.6").clone();
     // Cursor inside the braced pattern.
     let h = hover(src, 0, 8, &analysis, None).expect("hover");
@@ -1198,7 +1196,7 @@ fn hover_fires_for_glob_pattern() {
 fn hover_fires_for_regsub_backref() {
     super::install_surfaces();
     let src = "regsub foo bar {\\1-baz} out\n";
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse(src, "tcl8.6").clone();
     let h = hover(src, 0, 18, &analysis, None).expect("hover");
     assert!(h.value.contains("Substitution spec"), "{}", h.value);
@@ -1208,7 +1206,7 @@ fn hover_fires_for_regsub_backref() {
 fn hover_fires_for_regex_pattern() {
     super::install_surfaces();
     let src = "regexp {^foo.*$} $line\n";
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse(src, "tcl8.6").clone();
     // Cursor inside the pattern literal.
     let h = hover(src, 0, 10, &analysis, None).expect("hover");
@@ -1219,7 +1217,7 @@ fn hover_fires_for_regex_pattern() {
 fn dynamic_lsearch_option_prefix_does_not_claim_the_following_list_as_glob() {
     super::install_surfaces();
     let src = "lsearch $mode {a b} {a*}\n";
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse(src, "tcl8.6").clone();
     // `$mode` can evaluate to a value-taking lsearch option. The source
     // shape therefore cannot prove that `{a b}` is the pattern word.
@@ -1286,7 +1284,7 @@ fn conditional_pattern_hover_keeps_source_and_method_owners() {
     super::install_surfaces();
     for subject in ["$line", "line"] {
         let source = format!("regexp {{^foo.*$}} {subject}\n");
-        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(&source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(&source, "tcl8.6");
         let selected = hover(&source, 0, 10, &analysis, None).expect("original regex pattern");
         assert!(
             selected.value.contains("Regex pattern"),
@@ -1303,7 +1301,7 @@ fn conditional_pattern_hover_keeps_source_and_method_owners() {
         "proc regexp {args} { return 0 }\nregexp {^foo.*$} $line\n",
         "rename regexp {}\noo::class create regexp {}\nregexp {^foo.*$} $line\n",
     ] {
-        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let line = u32::try_from(source.lines().count() - 1).unwrap();
         assert!(
             hover(source, line, 10, &analysis, None)
@@ -1312,13 +1310,13 @@ fn conditional_pattern_hover_keeps_source_and_method_owners() {
         );
     }
     let source = "oo::class create C {}\nC {^foo.*$} $line\n";
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     assert!(
         hover(source, 1, 5, &analysis, None).is_none_or(|h| !h.value.contains("Regex pattern")),
         "OO selector is not a regexp source pattern"
     );
     let unresolved = "oo::class create C {method m {} {}}\nset obj unknown\n$obj m\n";
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(unresolved, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(unresolved, "tcl8.6");
     assert!(
         matches!(
             tcl_ide_names::method_symbol::local_candidate(unresolved, &analysis, 2, 5),
@@ -1336,7 +1334,7 @@ fn conditional_pattern_hover_keeps_source_and_method_owners() {
 fn hover_abstains_after_static_rename_moves_builtin_away() {
     super::install_surfaces();
     let src = "rename clock saved\nclock format $time {%Y}\n";
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse(src, "tcl8.6").clone();
     let cursor = u32::try_from(src.find("%Y").unwrap() - src.find('\n').unwrap() - 1).unwrap();
     assert!(hover(src, 1, cursor, &analysis, None).is_none());
@@ -1346,7 +1344,7 @@ fn hover_abstains_after_static_rename_moves_builtin_away() {
 fn hover_abstains_for_local_proc_shadowing_regexp_command() {
     super::install_surfaces();
     let src = "proc regexp {args} { return 0 }\nregexp {^foo$} $line\n";
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse(src, "tcl8.6").clone();
     assert!(hover(src, 1, 10, &analysis, None).is_none());
 }
@@ -1378,7 +1376,7 @@ fn hover_uses_lsearchs_registry_selected_pattern_language() {
     // abbreviated option still shifts list/pattern positions through the
     // registry's OptionSpec grammar.
     let src = "lsearch -regexp {a b} {a+}\n";
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse(src, "tcl8.6").clone();
     let h = hover(src, 0, 24, &analysis, None).expect("hover");
     assert!(h.value.contains("Regex pattern"), "{}", h.value);
@@ -1394,7 +1392,7 @@ fn lsearch_pattern_hover_uses_the_documents_profiled_option_set() {
     let src = "lsearch -regexp -str 2 {a b} {a+}\n";
     let cursor = u32::try_from(src.rfind("a+").expect("final pattern")).unwrap();
     for (dialect, expected) in [("tcl8.6", false), ("tcl9.0", true)] {
-        let mut analyser = tcl_diagnostics::analyser::Analyser::new();
+        let mut analyser = tcl_irules::analyser();
         let analysis = analyser.analyse(src, dialect).clone();
         let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
         let found = hover_with_profile(
@@ -1444,7 +1442,7 @@ fn quoted_case_action_hover_obeys_head_mutations_and_static_list_validation() {
 fn hover_uses_effective_registry_identity_after_rename_and_alias() {
     super::install_surfaces();
     let renamed = "rename format local_format\nlocal_format {%Y}\n";
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse(renamed, "tcl8.6").clone();
     let cursor =
         u32::try_from(renamed.find("%Y").unwrap() - renamed.find('\n').unwrap() - 1).unwrap();
@@ -1452,7 +1450,7 @@ fn hover_uses_effective_registry_identity_after_rename_and_alias() {
     assert!(h.value.contains("**Format string**"), "{}", h.value);
 
     let aliased = "interp alias {} local_format {} format\nlocal_format {%Y}\n";
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse(aliased, "tcl8.6").clone();
     let cursor =
         u32::try_from(aliased.find("%Y").unwrap() - aliased.find('\n').unwrap() - 1).unwrap();
@@ -1464,7 +1462,7 @@ fn hover_uses_effective_registry_identity_after_rename_and_alias() {
 fn hover_abstains_for_local_proc_shadowing_format_command() {
     super::install_surfaces();
     let src = "proc clock {args} { return 0 }\nclock format $time {%Y}\n";
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse(src, "tcl8.6").clone();
     assert!(hover(src, 1, 25, &analysis, None).is_none());
 }
@@ -1480,9 +1478,7 @@ fn quoted_format_words_use_the_production_hover_path() {
         ),
         ("format \"%d\" 42\n", "%d", "Format string"),
     ] {
-        let analysis = tcl_diagnostics::analyser::Analyser::new()
-            .analyse(source, "tcl8.6")
-            .clone();
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6").clone();
         let column = u32::try_from(source.find(needle).expect("format word")).unwrap();
         let hover = hover(source, 0, column, &analysis, None).expect("format hover");
         assert!(hover.value.contains(expected), "{source:?}: {hover:?}");
@@ -1547,7 +1543,7 @@ fn pattern_and_format_hover_descend_through_every_registry_executable_region() {
         ),
     ];
     for (source, needle, expected, dialect) in cases {
-        let mut analyser = Analyser::new();
+        let mut analyser = tcl_irules::analyser();
         let analysis = analyser.analyse(source, dialect).clone();
         let (line, column) = position_of(source, needle);
         let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
@@ -1561,9 +1557,7 @@ fn pattern_and_format_hover_descend_through_every_registry_executable_region() {
 fn unrelated_quoted_words_have_no_format_hover() {
     super::install_surfaces();
     for source in ["puts \"%Y\"\n", "puts \"%d\"\n"] {
-        let analysis = tcl_diagnostics::analyser::Analyser::new()
-            .analyse(source, "tcl8.6")
-            .clone();
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6").clone();
         let column = u32::try_from(source.find('%').expect("quoted word")).unwrap();
         let result = hover(source, 0, column, &analysis, None);
         assert!(

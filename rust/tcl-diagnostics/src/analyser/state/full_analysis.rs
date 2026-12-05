@@ -214,11 +214,8 @@ impl Analyser {
         // version targets for this walk (a no-op for the undeclared
         // majority).
         self.resolve_declared_targets(source);
-        // Clear the per-run iRules file-profile memo so a reused analyser
-        // instance recomputes it for the new source / dialect.
-        self.irules_file_profiles = None;
-        self.irules_event_bodies = None;
-        self.irules_debug_flags = None;
+        // Recompute rule-owned source facts on the next walk.
+        self.site_rule_memo.get_mut().clear();
         self.retain_walk_directives(source, dialect);
 
         // Segment with re-segmentation recovery so an unclosed delimiter
@@ -242,8 +239,6 @@ impl Analyser {
         self.retain_original_comment_suppressions(source);
         self.record_original_formal_variables();
         Self::trace_analysis_phase(phase_start, source.len(), "retained-inventory");
-        // Precompute the iRules file-profile stack (no-op off f5-irules) so
-        // the per-command IRULE1001 hint can consult it without recomputing.
         self.prepare_source_walk_indexes(source);
         let known_commands: HashSet<&str> = self.recovery_known_commands.iter().collect();
         let mut commands = tcl_source::segment::segment_commands_with_recovery_and_config(
@@ -354,7 +349,6 @@ impl Analyser {
     }
 
     fn prepare_source_walk_indexes(&mut self, source: &str) {
-        self.compute_irules_file_profiles();
         self.line_offsets = Some(compute_line_offsets(source));
         self.cached_line_index = tcl_lexer::LineIndex::new(source);
         self.cached_line_index_source_len = source.len();

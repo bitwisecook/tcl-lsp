@@ -42,8 +42,8 @@ use tcl_lexer::Span;
 use tcl_model::diagnostic::CodeFix;
 use tcl_registry::events::{CollectionReleaseRequirement, PayloadCollectionRequirement};
 
-use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_dialect::model::SurfaceQuery;
 
 mod collect_flow;
@@ -66,18 +66,20 @@ pub use drop_flow::find_unguarded_drop_warnings;
 pub use generic_static_names::{
     DEFAULT_GENERIC_VARIABLE_PATTERNS, find_generic_static_name_warnings,
 };
-#[cfg(test)]
-use generic_static_names::{compile_generic_patterns, is_generic_static_name};
 pub use hoistable_sets::find_hoistable_set_warnings;
 pub use http_flow::find_http_flow_warnings;
 pub use unnormalised_getters::find_unnormalised_getter_warnings;
-#[cfg(test)]
-use unnormalised_getters::is_getter_form;
 pub use unnormalised_getters::{format_message, is_unnormalised_getter};
 
 /// Typed subject of one iRules check. The message is rendered from these
 /// fields; consumers read them, never the message.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    deny_unknown_fields
+)]
 pub enum IrulesCheckPayload {
     /// IRULE3102: a getter whose declared normalising option is not selected.
     UnnormalisedGetter {
@@ -561,5 +563,50 @@ struct FlowDispatch<'a, L, D> {
 
 // Tests
 
-#[cfg(test)]
-mod tests;
+impl IrulesCheckPayload {
+    /// Diagnostic code carried by this family.
+    #[must_use]
+    pub const fn code(&self) -> DiagCode {
+        match self {
+            Self::UnnormalisedGetter { .. } => DiagCode::Irule3102,
+            Self::UnguardedDrop { .. } => DiagCode::Irule5002,
+            Self::UnguardedDnsReturn => DiagCode::Irule5004,
+            Self::EventWithoutCollect { .. } => DiagCode::Irule1005,
+            Self::PayloadWithoutCollect { .. } => DiagCode::Irule1006,
+            Self::CollectWithoutRelease { .. } => DiagCode::Irule1007,
+            Self::ReleaseWithoutCollect { .. } => DiagCode::Irule1008,
+            Self::ContextAfterResponse { .. } => DiagCode::Irule1201,
+            Self::RepeatedResponse { .. } => DiagCode::Irule1202,
+            Self::GenericStaticName { .. } => DiagCode::Irule4002,
+            Self::HoistableAssignment { .. } => DiagCode::Irule4004,
+        }
+    }
+
+    /// Encode the typed subject for the compiler-check stream.
+    #[must_use]
+    pub fn library_payload(&self) -> tcl_model::diagnostic::LibraryCheckPayload {
+        let data = serde_json::to_value(self);
+        debug_assert!(data.is_ok(), "iRules payloads contain strings and lists");
+        tcl_model::diagnostic::LibraryCheckPayload {
+            library: "f5-irules",
+            code: self.code(),
+            data: data.unwrap_or_default(),
+        }
+    }
+}
+
+impl TryFrom<&tcl_model::diagnostic::LibraryCheckPayload> for IrulesCheckPayload {
+    type Error = &'static str;
+
+    fn try_from(payload: &tcl_model::diagnostic::LibraryCheckPayload) -> Result<Self, Self::Error> {
+        if payload.library != "f5-irules" {
+            return Err("wrong library");
+        }
+        let decoded: Self =
+            serde_json::from_value(payload.data.clone()).map_err(|_| "invalid iRules payload")?;
+        if decoded.code() != payload.code {
+            return Err("diagnostic code does not match the iRules payload");
+        }
+        Ok(decoded)
+    }
+}

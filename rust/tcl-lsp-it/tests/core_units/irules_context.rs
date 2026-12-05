@@ -16,7 +16,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_diagnostics::analyser::Analyser;
 use tcl_dialect::DialectProfile;
 use tcl_ide_assist::irules_context::EventHandlerFacts;
 use tcl_lexer::LexerConfig;
@@ -31,7 +30,7 @@ fn event_facts(source: &str, profile: &'static DialectProfile) -> EventHandlerFa
             context_for_profile(profile),
             LexerConfig::for_file_grammar(profile.grammar),
         );
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input)
             .analyse(source, profile.name);
         EventHandlerFacts::from_analysis(source, &analysis)

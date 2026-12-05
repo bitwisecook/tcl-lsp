@@ -26,7 +26,7 @@ mod rename_hazards {
     use tcl_diagnostics::analyser::Analyser;
 
     fn analyse_as(source: &str, dialect: &'static tcl_dialect::DialectProfile) -> AnalysisResult {
-        let mut a = Analyser::new();
+        let mut a = tcl_irules::analyser();
         a.analyse(source, dialect.name).clone()
     }
 
@@ -277,7 +277,7 @@ mod rename_hazards {
             environment.default_context_registry(),
             tcl_lexer::LexerConfig::for_profile(Some(environment.unit_profile())),
         );
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input)
             .analyse(source, profile.name);
         assert!(analysis.allows_retained_logical_declaration_advice());
@@ -554,7 +554,7 @@ mod rename_hazards {
             "jimtcl",
             "f5-irules",
         ] {
-            let analysis = Analyser::new().analyse(source, dialect);
+            let analysis = tcl_irules::analyser().analyse(source, dialect);
             assert!(
                 namespace_variable_rename_hazard(
                     source,
@@ -862,7 +862,7 @@ mod original_receiver_hazard {
         // naming.core.original-source-instance-completion
         // docs/design/analysis/name-resolution-proofs/core-original-source-instance-completion.md
         let source = "oo::class create C {method method {} {}}; oo::class create Other {}; proc p {receiver} {$receiver method}";
-        let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+        let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let family = ["::C".to_owned()];
         let refuse = |analysis: &tcl_diagnostics::analyser::AnalysisResult| {
             method_rename_hazard(
@@ -930,7 +930,7 @@ mod original_hazard_context {
         let context = Arc::new(
             tcl_registry::model::ingress::static_context_for(environment).with_command_store(store),
         );
-        Analyser::new()
+        tcl_irules::analyser()
             .with_resolved_input(ResolvedAnalysisInput::new(
                 profile, profile, context, config,
             ))
@@ -1049,7 +1049,7 @@ mod original_hazard_context {
             "jim",
             "f5-irules",
         ] {
-            let current = Analyser::new().analyse(source, dialect);
+            let current = tcl_irules::analyser().analyse(source, dialect);
             assert!(
                 namespace_variable_rename_hazard(
                     source,
@@ -1062,7 +1062,7 @@ mod original_hazard_context {
                 "{dialect}"
             );
         }
-        let mut current = Analyser::new().analyse(source, "tcl");
+        let mut current = tcl_irules::analyser().analyse(source, "tcl");
         assert!(var_reason(source, &current).is_none());
         current.resolved_input = None;
         assert!(
@@ -1184,7 +1184,7 @@ mod configured_dispatch_receiver {
             context.as_ref(),
             tcl_registry::model::ingress::static_context_for("tcl9.1"),
         ));
-        Analyser::new()
+        tcl_irules::analyser()
             .with_resolved_input(ResolvedAnalysisInput::new(
                 profile, profile, context, config,
             ))
@@ -1314,7 +1314,7 @@ mod checked_rename_hazard_census {
     fn complete_empty_and_literal_nonmember_sources_have_no_census_refusal() {
         crate::install_surfaces();
         for source in ["", "set inert 1", "if {1} {}"] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
+            let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
             let (method, variable) = refusals(source, &analysis);
             assert!(method.is_none(), "{source}: {method:?}");
             assert!(variable.is_none(), "{source}: {variable:?}");
@@ -1329,7 +1329,7 @@ mod checked_rename_hazard_census {
             "if {1} $body",
             "if {1} {set unfinished",
         ] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
+            let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
             let (method, variable) = refusals(source, &analysis);
             assert!(
                 method.unwrap().reason.contains("potential source coverage"),
@@ -1349,7 +1349,7 @@ mod checked_rename_hazard_census {
     fn positive_dispatch_hazard_survives_incomplete_source_inventory() {
         crate::install_surfaces();
         let source = "$other speak; if {1} $body";
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let (method, _) = refusals(source, &analysis);
         assert!(method.unwrap().reason.contains("class is not tracked"));
     }
@@ -1358,13 +1358,15 @@ mod checked_rename_hazard_census {
     fn stale_source_input_and_configuration_withdraw_hazard_census() {
         crate::install_surfaces();
         let source = "set inert 1";
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let mut missing = analysis.clone();
         missing.resolved_input = None;
         let mut changed = analysis.clone();
         changed.body_lexer_config.as_mut().unwrap().strict_quoting ^= true;
         let mut foreign = analysis.clone();
-        foreign.resolved_input = Analyser::new().analyse(source, "tcl9.0").resolved_input;
+        foreign.resolved_input = tcl_irules::analyser()
+            .analyse(source, "tcl9.0")
+            .resolved_input;
         for (text, current) in [
             ("set other 1", &analysis),
             (source, &missing),
@@ -1381,7 +1383,7 @@ mod checked_rename_hazard_census {
     fn incomplete_census_retains_real_positive_command_visits() {
         crate::install_surfaces();
         for source in ["$other speak; if {1} $body", "if {1} $body; $other speak"] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
+            let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
             let (method, _) = refusals(source, &analysis);
             assert!(
                 method.unwrap().reason.contains("class is not tracked"),
@@ -1394,7 +1396,7 @@ mod checked_rename_hazard_census {
     fn empty_body_does_not_bypass_document_phase_validation() {
         crate::install_surfaces();
         let source = "if {1} {}";
-        let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+        let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         analysis.body_lexer_config = None;
         let (method, variable) = refusals(source, &analysis);
         assert!(method.is_some());

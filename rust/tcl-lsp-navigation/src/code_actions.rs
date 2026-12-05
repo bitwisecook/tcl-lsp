@@ -22,7 +22,7 @@ use ls_types::{
     CodeAction, CodeActionOrCommand, DocumentChanges, OneOf,
     OptionalVersionedTextDocumentIdentifier, TextDocumentEdit, TextEdit, Uri, WorkspaceEdit,
 };
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::DialectProfile;
 use tcl_ide_diagnostics::diagnostic_policy::Report;
 use tcl_ide_edit::code_actions as core_code_actions;
@@ -73,7 +73,7 @@ pub fn plan_code_actions(inputs: &CodeActionPlanInputs<'_>) -> Vec<tcl_ide_edit:
         Some(program),
         docstring_style,
         |source, input| {
-            Analyser::new()
+            tcl_irules::analyser()
                 .with_resolved_input(input.clone())
                 .analyse(source, "tcl")
         },

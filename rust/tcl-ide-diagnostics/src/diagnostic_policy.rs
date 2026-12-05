@@ -218,7 +218,7 @@ impl Finding {
             return crate::diagnostic_subject::diagnostic_subject_data(original);
         }
         let original = self.original_compiler_diagnostic()?;
-        let data = crate::check_payload::CheckPayloadData::from_diagnostic(original);
+        let data = crate::check_payload::CheckPayloadData::from_diagnostic(original)?;
         let data =
             match crate::source_advice::ContextDiagnosticData::from_compiler_diagnostic(original) {
                 Some(advice) => data.with_source_advice(advice.to_value()),

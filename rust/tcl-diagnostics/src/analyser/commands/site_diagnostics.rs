@@ -24,7 +24,6 @@ use super::DispatchSite;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_core_types::DiagCode;
 use tcl_lexer::{Span, Token, TokenType};
-use tcl_model::diagnostic::CodeFix;
 use tcl_registry::ArgRole;
 
 impl Analyser {
@@ -86,9 +85,6 @@ impl Analyser {
     ///   split its parent `if` / `try` (`}\nelse {` instead of `} else {`).
     ///   Requires positive diagnostic absence at the original lookup point;
     ///   occupied or unknown source slots suppress the warning.
-    /// - **IRULE5005** (Error) — a user proc invoked directly inside an
-    ///   iRules event body, where Tcl-on-TMM requires `call PROC ARGS`.
-    ///   Ships a `call PROC`-rewrite [`CodeFix`].
     pub(in super::super) fn emit_proc_resolution_diagnostics(
         &mut self,
         cmd_name: &str,
@@ -112,34 +108,28 @@ impl Analyser {
                 ));
         }
 
-        let irules_proc_dispatch_context = self.profile.is_irules()
-            && matches!(
-                self.irules_execution_context(scope_path),
-                tcl_registry::events::IrulesExecutionContext::EventBody
-                    | tcl_registry::events::IrulesExecutionContext::ProcedureBody
-            );
-        if irules_proc_dispatch_context && self.resolve_proc_call(cmd_name, scope_path).is_some() {
-            let suffix = if args.is_empty() {
-                String::new()
-            } else {
-                format!(" {}", args.join(" "))
+        let (Some(rules), Some(environment)) =
+            (self.rules.as_deref(), self.result.resolved_input.as_ref())
+        else {
+            return;
+        };
+        let mut applicable = rules
+            .site
+            .iter()
+            .filter(|rule| rule.applies(environment))
+            .peekable();
+        if applicable.peek().is_some() && self.resolve_proc_call(cmd_name, scope_path).is_some() {
+            let call = crate::rules::ProcedureCall {
+                command: cmd_name,
+                args,
+                token: cmd_tok,
+                in_callable_body: self.current_event.is_some()
+                    || self.scope_path_in_proc_body(scope_path),
             };
-            self.result.diagnostics.push(
-                crate::analyser::types::Diagnostic::new(
-                    DiagCode::Irule5005,
-                    cmd_tok.span,
-                    format!("iRules procs must be invoked with 'call': call {cmd_name}{suffix}"),
-                    Severity::Error,
-                )
-                .with_fixes(vec![CodeFix {
-                    span: cmd_tok.span,
-                    new_text: format!("call {cmd_name}"),
-                    description: format!("Use 'call {cmd_name}'"),
-                    // IRULE5005: routing the call through `call` is required for an
-                    // iRules proc, but the analyser cannot prove the head resolves to a
-                    // proc rather than to a renamed or aliased command.
-                    safety: tcl_model::diagnostic::FixSafety::RequiresReview,
-                }]),
+            self.result.diagnostics.extend(
+                applicable
+                    .filter_map(|rule| rule.check_procedure_call(&call))
+                    .map(crate::analyser::types::Diagnostic::from_rule),
             );
         }
     }
@@ -385,15 +375,9 @@ impl Analyser {
         // namespace.  Deferred — the whole-file suppressions
         // are applied by `flush_w143_diagnostics`.
         self.emit_w143_private_tcl_namespace(cmd_name, cmd_tok, scope_path);
-        // IRULE2002: deprecated iRules command (f5-irules only).
-        self.emit_irule2002_deprecated_command(original.as_ref());
-        // IRULE2001: deprecated `matchclass` (f5-irules only).  Fires
-        // alongside IRULE2002 at the same command-head span.
+        self.emit_library_command_deprecation(original.as_ref());
         self.emit_source_deprecation_advice(original.as_ref());
-        // IRULE1003 / 1004 / 2101 / 4001 / 4003 / 5001 / 6001 —
-        // analyser-level iRules event-context checks (f5-irules only).
-        self.emit_irules_event_checks(cmd_name, args, arg_tokens, arg_single, cmd_tok, scope_path);
-        self.emit_site_rule_diagnostics(cmd_name, args, arg_tokens, cmd_tok);
+        self.emit_site_rule_diagnostics(site);
         // TK1001 / TK1002 / TK1003 — Tk-dialect widget + geometry checks
         // (tk dialect only); the TK1001 conflict is flushed post-walk.
         self.emit_tk_checks(cmd_name, args, arg_tokens, cmd_tok);
@@ -856,37 +840,63 @@ impl Analyser {
 
 impl Analyser {
     /// Report the registered site rules' diagnostics for one command.
-    fn emit_site_rule_diagnostics(
-        &mut self,
-        command: &str,
-        args: &[String],
-        tokens: &[Token],
-        command_token: Token,
-    ) {
-        let (Some(rules), Some(environment), Some(registry)) = (
-            self.rules.as_deref(),
-            self.result.resolved_input.as_ref(),
-            self.registry.as_deref(),
-        ) else {
-            return;
-        };
+    pub(super) fn with_rule_site<T>(
+        &self,
+        site: &DispatchSite<'_>,
+        original: bool,
+        f: impl FnOnce(
+            &crate::rules::RuleSet,
+            &tcl_model::input::ResolvedAnalysisInput,
+            &crate::rules::SiteContext<'_>,
+        ) -> T,
+    ) -> Option<T> {
+        let rules = self.rules.as_deref()?;
+        let environment = self.result.resolved_input.as_ref()?;
+        let registry = self.registry.as_deref()?;
+        if !rules.site.iter().any(|rule| rule.applies(environment)) {
+            return None;
+        }
         let enclosing = self
             .current_event
             .as_deref()
             .map(tcl_model::host_event::HostEventContext::new);
-        let site = crate::rules::SiteContext {
-            command,
-            args,
-            command_token,
-            tokens,
+        let generation = self.try_analysis_context().ok()?;
+        let original = original
+            .then(|| self.original_diagnostic_call_at(site.cmd_tok, site.arg_tokens))
+            .flatten();
+        let context = crate::rules::SiteContext {
+            command: site.cmd_name,
+            args: site.args,
+            command_token: site.cmd_tok,
+            tokens: site.arg_tokens,
+            single: site.arg_single,
             enclosing: enclosing.as_ref(),
             registry: registry.facts(),
+            source: &self.source,
+            body_depth: self.body_depth,
+            in_procedure: self.scope_path_in_proc_body(site.scope_path),
+            suppressed: false,
+            generation: &generation,
+            bindings: &self.head_identities,
+            lexer_config: self.lexer_config(),
+            file_lexer_config: self.file_lexer_config(),
+            library_versions: &self.library_versions,
+            profile: environment.analyser_profile(),
+            original: original.as_ref(),
+            memo: &self.site_rule_memo,
         };
-        let found = rules.check_site(environment, &site);
-        self.result.diagnostics.extend(
-            found
-                .into_iter()
-                .map(crate::analyser::types::Diagnostic::from_rule),
-        );
+        Some(f(rules, environment, &context))
+    }
+
+    fn emit_site_rule_diagnostics(&mut self, site: &DispatchSite<'_>) {
+        if let Some(found) = self.with_rule_site(site, true, |rules, environment, context| {
+            rules.check_walk_site(environment, context, &self.suppressed_site_rules)
+        }) {
+            self.result.diagnostics.extend(
+                found
+                    .into_iter()
+                    .map(crate::analyser::types::Diagnostic::from_rule),
+            );
+        }
     }
 }

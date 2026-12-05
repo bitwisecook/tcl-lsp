@@ -44,7 +44,7 @@
 //!   twin, for the readers that deliberately took the permissive fallback
 //!   for `tk` (the KCS help filter's term set).
 
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::DialectProfile;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::ResolvedContext;
@@ -101,7 +101,7 @@ pub fn context_for_dialect(name: &str) -> &'static ResolvedContext {
 /// Analyse source with the exact grammar and registry supplied by the caller.
 #[must_use]
 pub fn analyse_with_input(source: &str, input: &ResolvedAnalysisInput) -> AnalysisResult {
-    Analyser::new()
+    tcl_irules::analyser()
         .with_resolved_input(input.clone())
         .analyse(source, input.analyser_profile().name)
 }

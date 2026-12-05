@@ -151,7 +151,7 @@ fn supplied_datagroup_alias_does_not_restore_a_removed_output_handler() {
         .is_none()
     );
     for dialect in ["tcl9.0", "f5-irules"] {
-        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
+        let analysis = tcl_irules::analyser().analyse(source, dialect);
         assert!(!analysis.allows_retained_logical_declaration_advice());
         assert!(
             extract_to_datagroup_with_analysis(

@@ -550,7 +550,7 @@ fn supplied_name_patterns_do_not_borrow_native_hosted_or_display_identity() {
         "jim",
         "f5-irules",
     ] {
-        let analysis = Analyser::new().analyse("set value 1", dialect);
+        let analysis = tcl_irules::analyser().analyse("set value 1", dialect);
         let input = analysis.resolved_input.as_ref().unwrap();
         let metadata = InvocationMetadataContext::for_source_input(
             input.borrowed_context_registry().commands().facts(),
@@ -573,7 +573,7 @@ fn supplied_name_patterns_do_not_borrow_native_hosted_or_display_identity() {
             "{dialect}"
         );
     }
-    let analysis = Analyser::new().analyse("set value 1", "tcl");
+    let analysis = tcl_irules::analyser().analyse("set value 1", "tcl");
     let input = analysis.resolved_input.as_ref().unwrap();
     let supplied_availability = input.borrowed_context_registry().into();
     let standalone = SemanticContext::for_profile(input.unit_profile()).into();
@@ -612,7 +612,7 @@ fn supplied_name_patterns_keep_variable_root_and_namespace_name_purposes() {
     use tcl_binding::registry_invocation::InvocationMetadataContext;
     use tcl_diagnostics::analyser::Analyser;
     crate::install_surfaces();
-    let analysis = Analyser::new().analyse("set value 1", "tcl");
+    let analysis = tcl_irules::analyser().analyse("set value 1", "tcl");
     let input = analysis.resolved_input.as_ref().unwrap();
     let metadata = InvocationMetadataContext::for_source_input(
         input.borrowed_context_registry().commands().facts(),

@@ -19,15 +19,13 @@
 //! Moved from `tcl-compiler/src/analyser/name_producer_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_diagnostics::analyser::Analyser;
-
 #[test]
 fn original_rule_call_producer_uses_selected_option_grammar_and_complete_target_word() {
     crate::install_surfaces();
     // naming.consumer.original-rule-reference-candidates
     // docs/design/analysis/name-resolution-proofs/original-rule-reference-candidates.md
     let source = "proc helper {} {}\nwhen RULE_INIT {call -debug {helper}; call helper}";
-    let result = Analyser::new().analyse(source, "f5-irules");
+    let result = tcl_irules::analyser().analyse(source, "f5-irules");
     let targets = result
         .command_invocations
         .iter()
@@ -39,7 +37,7 @@ fn original_rule_call_producer_uses_selected_option_grammar_and_complete_target_
         == "{helper}"));
     assert!(targets.iter().all(|invocation| !invocation.rename_safe));
     let unknown = "when RULE_INIT {call $options helper}";
-    let result = Analyser::new().analyse(unknown, "f5-irules");
+    let result = tcl_irules::analyser().analyse(unknown, "f5-irules");
     assert!(
         !result
             .command_invocations
@@ -54,7 +52,7 @@ fn original_namespace_producer_preserves_alias_written_origins_and_known_shadowi
     // naming.source.original-point-operand-projection
     // docs/design/analysis/name-resolution-proofs/original-point-operand-projection.md
     let source = "namespace eval N {}\ninterp alias {} check {} namespace exists\ncheck N";
-    let result = Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_irules::analyser().analyse(source, "tcl8.6");
     let reference = result
         .namespace_refs
         .iter()
@@ -68,7 +66,7 @@ fn original_namespace_producer_preserves_alias_written_origins_and_known_shadowi
         b"N"
     );
     let shadowed = "proc namespace args {}\nnamespace exists Ghost";
-    let result = Analyser::new().analyse(shadowed, "tcl8.6");
+    let result = tcl_irules::analyser().analyse(shadowed, "tcl8.6");
     assert_eq!(
         result.namespace_refs,
         [] as [tcl_binding::declarations::NamespaceRef; 0]
@@ -81,7 +79,7 @@ fn original_dynamic_variable_producer_preserves_alias_written_origins_and_known_
     // naming.source.authored-registry-role-projection
     // docs/design/analysis/name-resolution-proofs/authored-registry-role-projection.md
     let source = "interp alias {} assign {} set\nset name target\nassign $name 1";
-    let result = Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_irules::analyser().analyse(source, "tcl8.6");
     let site = result
         .dynamic_variable_names
         .iter()
@@ -90,7 +88,7 @@ fn original_dynamic_variable_producer_preserves_alias_written_origins_and_known_
     assert!(site.writes);
     assert_eq!(site.resolved.as_deref(), Some("target"));
     let shadowed = "proc set args {}\nset $name 1";
-    let result = Analyser::new().analyse(shadowed, "tcl8.6");
+    let result = tcl_irules::analyser().analyse(shadowed, "tcl8.6");
     assert_eq!(
         result.dynamic_variable_names,
         [] as [tcl_binding::declarations::DynamicVariableNameSite; 0]

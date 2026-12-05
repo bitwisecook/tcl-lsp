@@ -33,7 +33,7 @@ use tcl_binding::registry_invocation::source_structure::{
     OriginalRegistryWords, source_registry_words,
 };
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult, Diagnostic};
+use tcl_diagnostics::analyser::{AnalysisResult, Diagnostic};
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::ContextRegistry;
@@ -321,7 +321,7 @@ pub fn original_hosted_source_variable_references(
     config: LexerConfig,
 ) -> Option<OriginalHostedSourceVariableReferences> {
     let input = ResolvedAnalysisInput::new(profile, profile, context, config);
-    let analysis = Analyser::new()
+    let analysis = crate::analyser()
         .with_resolved_input(input)
         .analyse(source, profile.name);
     let (image, retained_config) =
@@ -861,7 +861,7 @@ impl OriginalIrulesSourceContext {
             None,
             context.clone(),
         ));
-        let mut analyser = Analyser::new().with_resolved_input(input);
+        let mut analyser = crate::analyser().with_resolved_input(input);
         analyser.set_cu_override(unit.clone());
         let analysis = analyser.analyse(source, profile.name);
         let mut captured = Self::from_analysis(source, &analysis, &unit.ir_module, &context)?;

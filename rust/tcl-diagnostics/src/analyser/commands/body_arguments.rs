@@ -902,3 +902,22 @@ impl Analyser {
             });
     }
 }
+
+impl Analyser {
+    pub(super) fn irules_execution_context(
+        &self,
+        scope_path: &[usize],
+    ) -> tcl_registry::events::IrulesExecutionContext {
+        use tcl_registry::events::IrulesExecutionContext;
+
+        if self.current_event.is_some() {
+            IrulesExecutionContext::EventBody
+        } else if self.scope_path_in_proc_body(scope_path) {
+            IrulesExecutionContext::ProcedureBody
+        } else if self.body_depth == 0 {
+            IrulesExecutionContext::TopLevel
+        } else {
+            IrulesExecutionContext::InvalidNestedBody
+        }
+    }
+}

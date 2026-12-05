@@ -22,7 +22,7 @@ use super::document_analysis::{file_analysis, walked_document_input};
 use super::{AnalyserConfig, Project, SourceFile, TclDb, project_token_inputs};
 use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;
-use tcl_diagnostics::analyser::{Analyser, FileDecls, ItemSig, ItemTree};
+use tcl_diagnostics::analyser::{FileDecls, ItemSig, ItemTree};
 
 /// Complete current source owner for independently retained procedure headers.
 /// Declarations supply source correspondence, never loaded implementations.
@@ -128,7 +128,7 @@ pub fn item_tree(db: &dyn salsa::Database, file: SourceFile) -> Arc<ItemTree> {
     // `structure_only` skips diagnostic emission (the dominant analyse cost)
     // while building the identical declaration/scope structure — a cheap,
     // non-divergent item extractor (gated by `file_decls_corpus`).
-    let mut analyser = Analyser::new()
+    let mut analyser = tcl_irules::analyser()
         .structure_only()
         // The workspace class-factory oracle is part of the *file's* input,
         // not the analyser config, so the item tree stays a

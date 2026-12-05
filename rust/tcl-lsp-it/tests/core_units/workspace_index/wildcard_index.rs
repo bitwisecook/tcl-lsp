@@ -18,7 +18,7 @@
 
 use super::*;
 fn analyse_as(source: &str, dialect: &'static tcl_dialect::DialectProfile) -> AnalysisResult {
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.analyse(source, dialect.name).clone()
 }
 fn test_resolve(

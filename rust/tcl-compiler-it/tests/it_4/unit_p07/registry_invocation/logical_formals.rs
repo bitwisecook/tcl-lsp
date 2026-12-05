@@ -44,7 +44,7 @@ fn analyse(source: &str) -> AnalysisResult {
         tcl_registry::model::ingress::context_for_profile(profile),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    tcl_diagnostics::analyser::Analyser::new()
+    tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, profile.name)
 }
@@ -234,7 +234,7 @@ fn logical_formal_inventory_keeps_variadic_and_native_domains_separate() {
             owner.default_context_registry(),
             tcl_lexer::LexerConfig::for_file_grammar(owner.analyser_profile().grammar),
         );
-        let analysis = tcl_diagnostics::analyser::Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input)
             .analyse(source, environment);
         assert!(

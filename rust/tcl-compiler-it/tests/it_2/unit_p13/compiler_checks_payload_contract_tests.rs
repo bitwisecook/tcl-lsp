@@ -20,9 +20,10 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::irules_checks::IrulesCheckPayload;
 use tcl_core_types::DiagCode;
-use tcl_diagnostics::compiler_checks::{CheckPayload, Diagnostic, run_all_checks};
+use tcl_diagnostics::compiler_checks::{CheckPayload, Diagnostic};
+use tcl_irules::irules_checks::IrulesCheckPayload;
+use tcl_irules::run_all_checks;
 
 /// End-to-end sources. The payload contract is release-invariant: Tcl
 /// codes run under Tcl 9.0.4 and iRules codes under the F5 iRules dialect.
@@ -204,9 +205,12 @@ fn payload_fields_are_the_producer_subjects() {
     let drop = diagnostics("f5-irules", "when CLIENT_ACCEPTED { drop }");
     assert!(
         drop.iter().any(|d| d.evidence.payload
-            == CheckPayload::Irules(IrulesCheckPayload::UnguardedDrop {
-                command: "drop".to_owned(),
-            })),
+            == CheckPayload::Library(
+                (IrulesCheckPayload::UnguardedDrop {
+                    command: "drop".to_owned(),
+                })
+                .library_payload()
+            )),
         "{drop:?}"
     );
 }

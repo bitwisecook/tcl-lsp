@@ -20,11 +20,10 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_core_types::DiagCode;
-use tcl_diagnostics::analyser::state::Analyser;
 use tcl_diagnostics::analyser::types::Severity;
 
 fn codes(source: &str) -> Vec<(String, String)> {
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let res = a.analyse(source, "f5-irules");
     res.diagnostics
         .iter()
@@ -45,7 +44,7 @@ fn has(source: &str, code: &str) -> bool {
 fn rule_procedure_is_an_original_declaration_of_the_fresh_rule_load() {
     crate::install_surfaces();
     let source = "proc hit {} { return hit }\nwhen HTTP_REQUEST { call hit }\n";
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
+    let analysis = tcl_irules::analyser().analyse(source, "f5-irules");
     assert_eq!(analysis.original_procedure_declarations().count(), 1);
 }
 
@@ -57,7 +56,7 @@ fn rule_loader_proc_invocation_keeps_its_original_lookup() {
     crate::install_surfaces();
     let source =
         "proc hit {} { return hit }\nswitch -glob $value {\n    default {\n        hit\n    }\n}\n";
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
+    let analysis = tcl_irules::analyser().analyse(source, "f5-irules");
     let invocation = analysis
         .command_invocations
         .iter()
@@ -339,7 +338,7 @@ fn irule5001_quiet_for_flag_set_in_a_switch_arm_of_a_setup_event() {
     let source = "when CLIENT_ACCEPTED { switch $mode { \
              loud { set debug 1 } default { set debug 0 } } }\n\
              when HTTP_REQUEST { if {$debug} { log local0. hi } }";
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let result = analyser.analyse(source, "f5-irules");
     assert!(
         result
@@ -360,7 +359,7 @@ fn irule5001_quiet_for_flag_set_in_a_terminated_switch_arm_of_a_setup_event() {
     let source = "when CLIENT_ACCEPTED { switch -- $mode { \
              loud { set debug 1 } default { set debug 0 } } }\n\
              when HTTP_REQUEST { if {$debug} { log local0. hi } }";
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let result = analyser.analyse(source, "f5-irules");
     assert!(
         result
@@ -632,7 +631,7 @@ fn the_measurements_4c_seven_row_dynamic_code_table() {
     // provider and literal-surface checks abstain.
     let hidden = "when RULE_INIT { set s \"proc dpp {} { return persisted }\"\n  \
                       uplevel #0 $s\n  set c \"dpp\"\n  uplevel #0 $c }";
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let res = analyser.analyse(hidden, "f5-irules");
     assert!(
         res.has_dynamic_providers,
@@ -646,7 +645,7 @@ fn the_measurements_4c_seven_row_dynamic_code_table() {
         res.diagnostics
     );
     // Control: a braced-literal eval body does NOT widen the realm.
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let res = analyser.analyse("when RULE_INIT { eval {set static::x 1} }", "f5-irules");
     assert!(!res.has_dynamic_providers);
 }
@@ -800,7 +799,7 @@ fn irule5003_reads_the_plan_and_the_cell_update() {
 #[test]
 fn no_irule_checks_outside_f5_dialect() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let res = a.analyse("when AUTH_SUCCESS { set static::c 1 }", "tcl");
     assert!(
         !res.diagnostics
@@ -880,7 +879,7 @@ fn event_handler_inside_proc_does_not_manufacture_event_context() {
 
 /// `(severity, message)` for every IRULE1001 diagnostic, whole-file.
 fn irule1001(source: &str) -> Vec<(Severity, String)> {
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.analyse(source, "f5-irules")
         .diagnostics
         .into_iter()
@@ -903,7 +902,7 @@ fn irule1001_quiet_for_legal_command_with_inferred_profile() {
 #[test]
 fn http_header_analyser_accepts_both_measured_setters() {
     crate::install_surfaces();
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let result = analyser.analyse(
         "when HTTP_REQUEST { HTTP::header X-Probe Host; HTTP::header value Host Extra }",
         "f5-irules",
@@ -1246,7 +1245,7 @@ fn irule1001_quiet_at_top_level_without_event() {
 #[test]
 fn irule1001_quiet_outside_f5_dialect() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let res = a.analyse("when CLIENT_ACCEPTED { HTTP::respond 200 }", "tcl");
     assert!(
         !res.diagnostics

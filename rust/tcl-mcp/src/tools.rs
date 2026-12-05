@@ -23,7 +23,7 @@
 
 use serde_json::{Value, json};
 use tcl_cli_support::diagnostics::{StandaloneDocument, StandaloneFindings, standalone_findings};
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::DialectProfile;
 use tcl_ide_diagnostics::diagnostic_policy::{
     Directives, Finding, Policy, PolicyBuilder, PolicyLayer, Report,
@@ -300,7 +300,7 @@ impl Analysed {
 /// bundled `.tclspec` loadables and call every EDA vendor command unknown.
 pub(crate) fn analyse(source: &str, dialect: &str) -> AnalysisResult {
     let _ = registry(dialect);
-    Analyser::new()
+    tcl_irules::analyser()
         .with_pack_overlay(tcl_spectcl::bundled::packs().key)
         .analyse(source, dialect)
 }

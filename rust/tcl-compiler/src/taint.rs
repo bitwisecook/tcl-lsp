@@ -63,7 +63,7 @@
 //!   dispatched from [`classify_sink`] / [`find_taint_warnings`] /
 //!   [`find_setter_constraint_warnings`] when the dialect is
 //!   `f5-irules` / `irules`. IRULE3102 (unnormalised getter) lives
-//!   in the sibling [`crate::irules_checks`] module.
+//!   in the iRules domain checks.
 //! - **URI-split / IRULE3103** (`*::uri` getter + manual
 //!   decomposition) — see [`crate::uri_split`].
 //! - **Positioned command identity** — retained source bindings and the shared
@@ -761,7 +761,7 @@ pub(crate) fn instance_classes_for_function(
 
 /// True when the supplied `dialect` enables iRules-specific taint rules.
 ///
-/// Exposed so adjacent check modules (`compiler_checks`, `irules_checks`)
+/// Exposed so compiler and domain check modules
 /// can gate their iRules-only diagnostics on the same predicate.
 #[must_use]
 pub fn is_irules_dialect(dialect: Option<&'static tcl_dialect::DialectProfile>) -> bool {

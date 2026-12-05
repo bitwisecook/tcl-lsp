@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_edit::namespace_rename::{namespace_rename_edits, namespace_segment_at};
 use tcl_ide_model::positions::LspRange;
 use tcl_lexer::{LineIndex, Span, Utf16Col};
@@ -27,7 +27,7 @@ use tcl_syntax::naming::{
 };
 
 fn analyse(source: &str) -> AnalysisResult {
-    Analyser::new().analyse(source, "tcl8.6").clone()
+    tcl_irules::analyser().analyse(source, "tcl8.6").clone()
 }
 
 fn offset_at(index: &LineIndex, source: &str, line: u32, character: u32) -> usize {
@@ -263,7 +263,7 @@ fn namespace_rename_09_logical_braced_variable_geometry_uses_the_actual_header_s
     // docs/design/analysis/name-resolution-proofs/logical-written-component-geometry.md
     // Actual produced source span; no Native cell or edit admission.
     let source = "namespace eval {::app::old(x)} {}\nset {::app::old(x)::v} 1\nputs ${::::app:::old(x)::v}\n";
-    let analysis = Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl");
     assert!(analysis.allows_lexical_declaration_advice());
     let row = analysis
         .qualified_var_refs
@@ -351,7 +351,7 @@ fn namespace_rename_10_logical_namespace_forget_rename_retains_complete_source_a
     // naming.editor.logical-written-component-geometry
     // docs/design/analysis/name-resolution-proofs/logical-written-component-geometry.md
     let source = "namespace eval 茶 {}\nnamespace forget ::茶::*\n";
-    let analysis = Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl");
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     assert!(analysis.allows_lexical_declaration_advice());
     assert_eq!(analysis.namespace_forgets.len(), 1);
@@ -385,7 +385,7 @@ fn namespace_rename_10_logical_namespace_forget_rename_retains_complete_source_a
         .is_err()
     );
     let hazardous = "namespace eval 茶 {}\nafter 0 {::茶::callback}";
-    let unknown = Analyser::new().analyse(hazardous, "tcl");
+    let unknown = tcl_irules::analyser().analyse(hazardous, "tcl");
     assert!(namespace_rename_edits(hazardous, profile, &unknown, "::茶", "box").is_err());
     assert_eq!(tcl_syntax::naming::qualify("::茶:::", "*"), "::茶:::::*");
     assert_eq!(tcl_syntax::naming::qualify("::", "*"), "::*");
@@ -399,7 +399,7 @@ fn namespace_rename_11_logical_namespace_rename_maps_source_and_refuses_failed_o
     // naming.editor.logical-written-component-geometry
     // docs/design/analysis/name-resolution-proofs/logical-written-component-geometry.md
     let source = "namespace eval ::::app:::old {}\nset ::::app::::old:::v 1\n";
-    let analysis = Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl");
     assert!(analysis.allows_lexical_declaration_advice());
     let profile = analysis.resolved_profile().unwrap();
     let edits = namespace_rename_edits(source, profile, &analysis, "::app::old", "new").unwrap();
@@ -452,7 +452,7 @@ fn namespace_rename_11_logical_namespace_rename_maps_source_and_refuses_failed_o
         "jim",
         "f5-irules",
     ] {
-        let native = Analyser::new().analyse(source, dialect);
+        let native = tcl_irules::analyser().analyse(source, dialect);
         assert!(!native.allows_lexical_declaration_advice(), "{dialect}");
     }
 }

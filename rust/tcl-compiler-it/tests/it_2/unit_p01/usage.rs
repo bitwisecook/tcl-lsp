@@ -21,7 +21,7 @@
 use super::*;
 
 fn w114_codes(src: &str) -> usize {
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.analyse(src, "tcl8.6")
         .diagnostics
         .iter()
@@ -124,7 +124,7 @@ fn nested_welded_brace_reports_e204() {
 fn procedure_body_does_not_duplicate_subnet_warning() {
     crate::install_surfaces();
     let source = "proc p {} { set m 255.0.255.0; return $m }\n";
-    let diagnostics = Analyser::new().analyse(source, "tcl8.6").diagnostics;
+    let diagnostics = tcl_irules::analyser().analyse(source, "tcl8.6").diagnostics;
     assert_eq!(
         diagnostics
             .iter()
@@ -135,7 +135,7 @@ fn procedure_body_does_not_duplicate_subnet_warning() {
 }
 
 fn w108(src: &str, dialect: &str) -> Vec<(u32, usize)> {
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.analyse(src, dialect)
         .diagnostics
         .iter()
@@ -181,7 +181,7 @@ fn w108_strict_mode_flags_all_non_ascii_for_irules() {
     assert_eq!(w108("puts caf\u{e9}\n", "f5-irules"), vec![(0xe9, 0)]);
 }
 fn w108_mode(src: &str, dialect: &str, mode: tcl_diagnostics::analyser::NonAsciiMode) -> Vec<u32> {
-    let mut a = tcl_diagnostics::analyser::Analyser::new().with_non_ascii_mode(mode);
+    let mut a = tcl_irules::analyser().with_non_ascii_mode(mode);
     let mut out: Vec<u32> = a
         .analyse(src, dialect)
         .diagnostics
@@ -292,7 +292,7 @@ fn w305_analyser_reports_every_bidi_control_without_w108_duplication() {
     crate::install_surfaces();
     for (ch, name) in tcl_diagnostics::analyser::confusables_table::BIDI_CONTROLS {
         let src = format!("set marker \"a{ch}b\"\n");
-        let mut analyser = tcl_diagnostics::analyser::Analyser::new()
+        let mut analyser = tcl_irules::analyser()
             .with_non_ascii_mode(tcl_diagnostics::analyser::NonAsciiMode::Off);
         let result = analyser.analyse(&src, "tcl9.0");
         let w305: Vec<_> = result
@@ -322,7 +322,7 @@ fn w305_analyser_finds_comments_and_command_positions() {
         "\u{2066}puts hello\n",
         "proc \u{202d}name {} {}\n",
     ] {
-        let result = tcl_diagnostics::analyser::Analyser::new().analyse(src, "tcl9.0");
+        let result = tcl_irules::analyser().analyse(src, "tcl9.0");
         assert_eq!(
             result
                 .diagnostics
@@ -344,7 +344,7 @@ fn w305_analyser_is_silent_on_ordinary_rtl_and_directional_marks() {
         "puts \"\u{200e}1\u{200f}2\u{61c}3\"\n",
         "",
     ] {
-        let result = tcl_diagnostics::analyser::Analyser::new().analyse(src, "tcl9.0");
+        let result = tcl_irules::analyser().analyse(src, "tcl9.0");
         assert!(
             result
                 .diagnostics
@@ -372,7 +372,7 @@ fn w305_analyser_skips_a_disabled_code_and_leaves_a_noqa_to_the_policy() {
     );
 
     let file_disabled = "# tcl-lsp: disable=W305\nputs \"\u{202e}x\"\n";
-    let result = tcl_diagnostics::analyser::Analyser::new().analyse(file_disabled, "tcl9.0");
+    let result = tcl_irules::analyser().analyse(file_disabled, "tcl9.0");
     assert!(
         result
             .diagnostics
@@ -385,7 +385,7 @@ fn w305_analyser_skips_a_disabled_code_and_leaves_a_noqa_to_the_policy() {
         ("# noqa: W305\nputs \"\u{202e}x\"\n", true),
         ("# noqa: W108\nputs \"\u{202e}x\"\n", false),
     ] {
-        let result = tcl_diagnostics::analyser::Analyser::new().analyse(src, "tcl9.0");
+        let result = tcl_irules::analyser().analyse(src, "tcl9.0");
         assert_eq!(
             result
                 .diagnostics
@@ -501,7 +501,7 @@ fn w106_flags_unbraced_switch_body() {
     );
 }
 fn w100_sev(src: &str) -> Vec<String> {
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.analyse(src, "tcl8.6")
         .diagnostics
         .iter()
@@ -543,7 +543,7 @@ fn w100_skips_braced_and_safe_literals() {
     );
 }
 fn w212_count(src: &str) -> usize {
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.analyse(src, "tcl8.6")
         .diagnostics
         .iter()
@@ -743,7 +743,7 @@ fn w114_ignores_expr_nested_in_command_substitution() {
 #[test]
 fn w100_suggests_scan_for_a_hexadecimal_conversion_2507() {
     crate::install_surfaces();
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(
         "proc f {hex} {\n    set r [expr 0x[string range $hex 0 1]]\n    set g [expr 0x$hex]\n    set b [expr $hex + 1]\n}\n",
         "tcl8.6",
@@ -771,7 +771,7 @@ fn w100_suggests_scan_for_a_hexadecimal_conversion_2507() {
 fn w100_offers_no_brace_fix_that_changes_the_expression_2646() {
     crate::install_surfaces();
     let w100_fixes = |src: &str| -> Vec<Vec<String>> {
-        tcl_diagnostics::analyser::Analyser::new()
+        tcl_irules::analyser()
             .analyse(src, "tcl8.6")
             .diagnostics
             .iter()

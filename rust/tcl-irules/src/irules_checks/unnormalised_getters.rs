@@ -19,9 +19,9 @@
 //! IRULE3102: getters read without the normalisation their option vocabulary declares.
 
 use super::{IrulesCheckPayload, IrulesCheckWarning, IrulesSourceQuery, is_irules};
-use crate::compilation_unit::CompilationUnit;
 use tcl_analysis::sccp::cfg_order;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::Span;

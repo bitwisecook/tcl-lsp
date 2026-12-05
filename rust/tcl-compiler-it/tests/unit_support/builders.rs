@@ -21,7 +21,7 @@
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_diagnostics::analyser::Analyser;
 use tcl_diagnostics::analyser::types::AnalysisResult;
-use tcl_diagnostics::compiler_checks::run_all_checks;
+use tcl_irules::run_all_checks;
 use tcl_registry::CommandRegistry;
 
 /// The command registry of `dialect`'s static context.

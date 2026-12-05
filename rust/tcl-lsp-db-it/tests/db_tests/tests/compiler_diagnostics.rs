@@ -35,7 +35,7 @@ fn public_uncached_unit(
         context,
         tcl_lexer::LexerConfig::for_file_grammar(environment.grammar()),
     );
-    let analysis = tcl_diagnostics::analyser::Analyser::new()
+    let analysis = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, dialect);
     compilation_unit_uncached_from_analysis(source, registry.facts(), &analysis, None)

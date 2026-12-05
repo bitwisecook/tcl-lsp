@@ -402,7 +402,7 @@ pub(super) mod diagnostics {
         crate::install_surfaces();
         // The error anchors at the start of the script. The diagnostic carries
         // a byte `span`; assert it starts at offset 0 (the `set` token).
-        let r = Analyser::new().analyse("set", D);
+        let r = tcl_irules::analyser().analyse("set", D);
         assert_ne!(
             r.diagnostics,
             [] as [tcl_diagnostics::analyser::Diagnostic; 0]
@@ -416,7 +416,7 @@ pub(super) mod diagnostics {
         // `break extra` sits on line 1; its span starts after the first line's
         // newline. We check the byte offset lands within the second line.
         let src = "set x 1\nbreak extra\nset y 2";
-        let r = Analyser::new().analyse(src, D);
+        let r = tcl_irules::analyser().analyse(src, D);
         let err = r
             .diagnostics
             .iter()
@@ -693,7 +693,7 @@ mod control_flow {
     use super::super::*;
 
     fn vars(src: &str) -> std::collections::HashSet<String> {
-        Analyser::new()
+        tcl_irules::analyser()
             .analyse(src, D)
             .global_scope
             .variables
@@ -714,7 +714,7 @@ mod control_flow {
     #[test]
     fn if_expr_records_var_reference() {
         crate::install_surfaces();
-        let r = Analyser::new().analyse("set x 1\nif {$x > 0} { set y 1 }", D);
+        let r = tcl_irules::analyser().analyse("set x 1\nif {$x > 0} { set y 1 }", D);
         let xv = r.global_scope.variables.get("x").expect("x defined");
         assert_ne!(xv.references, [] as [tcl_lexer::Span; 0]);
     }
@@ -728,7 +728,7 @@ mod control_flow {
     #[test]
     fn foreach_multi_var_each_defined_with_distinct_ranges() {
         crate::install_surfaces();
-        let r = Analyser::new().analyse("foreach {a b c} {1 2 3} { puts $a }", D);
+        let r = tcl_irules::analyser().analyse("foreach {a b c} {1 2 3} { puts $a }", D);
         for v in ["a", "b", "c"] {
             assert!(r.global_scope.variables.contains_key(v), "{v} missing");
         }
@@ -768,7 +768,7 @@ mod control_flow {
     fn nested_proc_and_if_records_proc() {
         crate::install_surfaces();
         let src = "proc check {x} {\n    if {== $x 0} {\n        set result zero\n    } else {\n        set result nonzero\n    }\n    return $result\n}\n";
-        let r = Analyser::new().analyse(src, D);
+        let r = tcl_irules::analyser().analyse(src, D);
         assert!(r.global_scope.procs.contains_key("check"));
     }
 
@@ -777,7 +777,7 @@ mod control_flow {
         crate::install_surfaces();
         let src =
             "oo::class create Dog {\n    method bark {} {\n        set message woof\n    }\n}\n";
-        let r = Analyser::new().analyse(src, D);
+        let r = tcl_irules::analyser().analyse(src, D);
         assert!(r.all_classes.contains_key("::Dog"));
         // The method scope is named `::Dog::bark`.
         let scope = r
@@ -830,7 +830,7 @@ mod leading_bom {
     fn skipping_the_bom_leaves_byte_offsets_untouched() {
         crate::install_surfaces();
         let src = "\u{FEFF}proc greet {} { return 1 }\n";
-        let r = Analyser::new().analyse(src, "tcl9.0");
+        let r = tcl_irules::analyser().analyse(src, "tcl9.0");
         let proc = r
             .global_scope
             .procs

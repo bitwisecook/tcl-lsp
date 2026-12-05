@@ -30,7 +30,7 @@ fn extract_proc_action_uses_the_hosts_analysis_of_the_exact_generated_source() {
 
     crate::install_surfaces();
     let source = "set value 42\nputs $value\nputs done\n";
-    let analysis = Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl");
     let range = LspRange {
         start_line: 1,
         start_character: 0,
@@ -135,7 +135,7 @@ mod docstrings {
     fn original_docstrings_keep_opaque_redefinitions_without_reporting_maps() {
         crate::install_surfaces();
         let source = "proc p\\uD800 {first} {return $first}\nproc p\\uD801 {second} {return $second}\nproc p\\uD800 {third} {return $third}\n";
-        let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+        let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         analysis.all_procs.clear();
         analysis.global_scope.procs.clear();
         for (line, formal) in [(0, "first"), (1, "second"), (2, "third")] {
@@ -176,7 +176,7 @@ mod docstrings {
     fn original_body_docstring_requires_its_braced_word_and_rejects_computed_body() {
         crate::install_surfaces();
         let source = "proc p {value} {return $value}\n";
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let found = actions(
             source,
             &analysis,
@@ -190,7 +190,7 @@ mod docstrings {
         assert_eq!(found[0].edits[0].range.end_character, 16);
         assert!(found[0].edits[0].new_text.contains("value"));
         let computed = "set script {return value}\nproc computed {} $script\n";
-        let analysis = Analyser::new().analyse(computed, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(computed, "tcl8.6");
         assert_eq!(
             actions(
                 computed,
@@ -271,7 +271,7 @@ mod expression_actions {
             ("expr {1 == 0}", "1 == 0", "1 != 0"),
             ("expr {$a == $b}", "$a == $b", "$a != $b"),
         ] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
+            let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
             let proposed = selected_actions(source, &analysis, selected);
             assert_eq!(proposed.len(), 1, "{source}");
             assert!(proposed[0].disabled.is_none(), "{source}");
@@ -284,7 +284,7 @@ mod expression_actions {
             ("if {!(1 && 0)} {info frame -1}", "!(1 && 0)"),
             ("expr {1 && (2 == 3)}", "2 == 3"),
         ] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
+            let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
             let proposed = selected_actions(source, &analysis, selected);
             assert_eq!(proposed.len(), 1, "{source}");
             assert!(proposed[0].edits.is_empty(), "{source}");
@@ -298,14 +298,14 @@ mod expression_actions {
     fn original_expression_actions_separate_position_from_rewrite_equivalence() {
         crate::install_surfaces();
         let source = "expr {!(1 && 0)}";
-        let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+        let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let proposed = actions(source, &analysis);
         assert_eq!(proposed.len(), 1);
         assert_eq!(proposed[0].edits.len(), 1);
         assert_eq!(proposed[0].edits[0].new_text, "!1 || !0");
         assert!(proposed[0].disabled.is_none());
         let body = "if {!(1 && 0)} {puts yes}";
-        let proposed = actions(body, &Analyser::new().analyse(body, "tcl8.6"));
+        let proposed = actions(body, &tcl_irules::analyser().analyse(body, "tcl8.6"));
         assert_eq!(
             proposed[0].edits.len(),
             1,
@@ -316,7 +316,7 @@ mod expression_actions {
             "if {!(1 && 0)} {info frame -1}",
             "if {!(1 && 0)} {puts [info frame 0]}",
         ] {
-            let analysis = Analyser::new().analyse(unavailable, "tcl8.6");
+            let analysis = tcl_irules::analyser().analyse(unavailable, "tcl8.6");
             let proposed = actions(unavailable, &analysis);
             assert_eq!(proposed.len(), 1, "{unavailable}");
             assert!(proposed[0].edits.is_empty(), "{unavailable}");
@@ -340,7 +340,7 @@ mod expression_actions {
             "proc expr args {}; expr {!(1 && 0)}",
             "trace add execution expr enter callback; expr {!(1 && 0)}",
         ] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
+            let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
             assert!(actions(source, &analysis).is_empty(), "{source}");
         }
     }
@@ -364,7 +364,7 @@ mod retained_refactor_context {
             end_line: 0,
             end_character: 0,
         };
-        let mut plain = Analyser::new().analyse(source, "tcl8.6");
+        let mut plain = tcl_irules::analyser().analyse(source, "tcl8.6");
         assert!(
             !code_actions(
                 source,
@@ -388,7 +388,7 @@ mod retained_refactor_context {
             .iter()
             .any(|action| action.data_group_definition.is_some())
         );
-        let mut vendor = Analyser::new().analyse(source, "f5-irules");
+        let mut vendor = tcl_irules::analyser().analyse(source, "f5-irules");
         let actions = code_actions(
             source,
             range,
@@ -459,7 +459,7 @@ mod package_authoring_source {
                 .with_command_store(std::sync::Arc::new(registry)),
         );
         let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
-        Analyser::new()
+        tcl_irules::analyser()
             .with_resolved_input(ResolvedAnalysisInput::new(
                 profile, profile, context, config,
             ))
@@ -585,7 +585,7 @@ mod package_presence {
             tcl_registry::model::ingress::static_context_for("tcl8.6")
                 .with_command_store(std::sync::Arc::new(registry)),
         );
-        Analyser::new()
+        tcl_irules::analyser()
             .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
                 profile, profile, context, config,
             ))
@@ -616,7 +616,7 @@ mod package_presence {
     fn package_action_census_cannot_lose_a_genuine_reference_with_report_rows() {
         crate::install_surfaces();
         let source = "http::missing\npackage provide http 1\n";
-        let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+        let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         analysis
             .command_invocations
             .retain(|invocation| invocation.range.start() == 0);
@@ -653,7 +653,7 @@ mod package_presence {
             ("set head package; $head require http\n", None),
             ("package require http; $head arbitrary\n", Some(true)),
         ] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
+            let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
             assert_eq!(
                 package_named(source, &analysis, "http"),
                 expected,
@@ -666,7 +666,7 @@ mod package_presence {
     fn package_census_preserves_genuine_absent_head_advice_and_current_input() {
         crate::install_surfaces();
         let source = "http::missing\n";
-        let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+        let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let registry = tcl_registry::CommandRegistry::build_default();
         let range = LspRange {
             start_line: 0,
@@ -707,7 +707,7 @@ mod spec_notice_subjects {
         // Implementation contract: naming.consumer.typed-spec-pack-notice-actions
         // docs/design/analysis/name-resolution-proofs/typed-spec-pack-notice-actions.md
         let source = "speclib demo 1 {\n command demo::x {\n arty 1\n }\n}\n";
-        let mut analysis = Analyser::new().analyse(source, "spectcl");
+        let mut analysis = tcl_irules::analyser().analyse(source, "spectcl");
         let config = analysis.body_lexer_config.unwrap();
         let subject = SpecPackNoticeSubject::from_loader(
             source,
@@ -757,7 +757,7 @@ mod spec_notice_subjects {
         );
         diagnostic.data = Some(data);
         let changed = format!("# changed owner\n{source}");
-        let changed_analysis = Analyser::new().analyse(&changed, "spectcl");
+        let changed_analysis = tcl_irules::analyser().analyse(&changed, "spectcl");
         assert_eq!(
             tcl_ide_edit::spec_pack_quick_fixes(
                 &changed,

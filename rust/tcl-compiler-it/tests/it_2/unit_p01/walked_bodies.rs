@@ -48,7 +48,7 @@ fn apply_lambda_in_command_substitution_does_not_report_its_parameter_list() {
 }} widget [dict create enum {red green blue}] gr]
 puts $result
 "#;
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let unknown: Vec<String> = a
         .analyse(src, "tcl9.0")
         .diagnostics
@@ -150,7 +150,7 @@ fn apply_lambda_parameters_named_like_commands_draw_no_unknown_command() {
 fn apply_lambda_in_command_substitution_keeps_its_own_frame() {
     crate::install_surfaces();
     let scoped_vars = |src: &str| -> Vec<String> {
-        let mut a = tcl_diagnostics::analyser::Analyser::new();
+        let mut a = tcl_irules::analyser();
         let mut keys: Vec<String> = a.analyse(src, "tcl9.0").all_variables.into_keys().collect();
         keys.sort();
         keys
@@ -217,7 +217,7 @@ fn apply_lambda_in_command_substitution_keeps_its_own_frame() {
 fn apply_lambda_in_command_substitution_records_its_namespace() {
     crate::install_surfaces();
     let overrides = |src: &str| -> Vec<String> {
-        let mut a = tcl_diagnostics::analyser::Analyser::new();
+        let mut a = tcl_irules::analyser();
         a.analyse(src, "tcl9.0")
             .namespace_overrides
             .into_iter()
@@ -265,7 +265,7 @@ fn analyser_recurses_into_irules_nesting_script_bodies() {
         "when CLIENT_ACCEPTED { peer { set } }",
         "when RULE_INIT { after 1000 { set } }",
     ] {
-        let mut a = Analyser::new();
+        let mut a = tcl_irules::analyser();
         let r = a.analyse(src, "f5-irules");
         assert!(
             r.diagnostics
@@ -284,7 +284,7 @@ fn when_body_not_analysed_under_plain_tcl() {
     // handler script.  The body must not be scanned: only W002 (disabled) +
     // W123 (unknown-in-dialect) on `when` itself — no W210 on the body's
     // `$undefvar`, no W123 naming the body command.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("when HTTP_REQUEST {\n    boguscmd $undefvar\n}\n", "tcl");
     let codes: Vec<&str> = r.diagnostics.iter().map(|d| d.code.as_str()).collect();
     assert!(
@@ -308,7 +308,7 @@ fn when_body_analysed_under_irules() {
     // Under the iRules dialect `when` IS enabled, so its body is a real
     // handler script and the read-before-set inside it fires (the inverse
     // of `when_body_not_analysed_under_plain_tcl`).
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("when HTTP_REQUEST {\n    set x $undefvar\n}\n", "f5-irules");
     assert!(
         r.diagnostics
@@ -687,7 +687,7 @@ fn append_and_lappend_define_their_target_variable() {
     // is a variable definition (it must surface in `symbols`/completion/hover).
     // An `append` / `lappend` target defines a variable too — a symbol table
     // fed only by `set` / `variable` / `global` / `incr` drops it.
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("lappend safe 1\nappend out hi\n", "tcl8.6");
     assert!(
         r.global_scope.variables.contains_key("safe"),
@@ -706,7 +706,7 @@ fn nested_catch_result_var_is_defined() {
     // `catch SCRIPT ?resultVar? ?optionsVar?` binds its result/options vars even
     // when the `catch` is nested in a `[...]` substitution, so they must reach
     // the symbol table (symbols/completion/hover).
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("set out [catch {error x} msg opts]\n", "tcl8.6");
     assert!(
         r.global_scope.variables.contains_key("msg"),
@@ -725,7 +725,7 @@ fn catch_body_package_require_is_conditional() {
     // `catch { package require Foo }` is a guarded optional-dependency probe, so
     // the package requirement recorded from inside the catch body must be marked
     // conditional (not promoted to an unconditional fact).
-    let mut a = tcl_diagnostics::analyser::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("catch { package require Foo 1.2 }\n", "tcl8.6");
     let foo = r
         .package_requires
@@ -738,7 +738,7 @@ fn catch_body_package_require_is_conditional() {
     );
 
     // A top-level `package require` stays unconditional.
-    let mut b = tcl_diagnostics::analyser::Analyser::new();
+    let mut b = tcl_irules::analyser();
     let r2 = b.analyse("package require Bar\n", "tcl8.6");
     let bar = r2
         .package_requires

@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
 use tcl_ide_tokens::{SemanticTokens, legend_token_modifiers};
 
@@ -102,7 +102,7 @@ fn logical_source_role_colours_keep_actual_option_context_and_reserved_data() {
             actual.with_command_store(driver.commands().snapshot().shared_registry()),
         ));
         let source = "lsearch -stride 2 -regexp {a b} a+";
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input)
             .analyse(source, "reporting-only");
         assert_eq!(
@@ -123,7 +123,7 @@ fn logical_source_role_colours_keep_actual_option_context_and_reserved_data() {
         "string equal -length 3 -nocase -nocase",
         "interp alias {} compare {} string equal -nocase; compare -nocase -nocase",
     ] {
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "reporting-only");
         let tails = source
@@ -159,7 +159,7 @@ fn logical_source_role_colours_keep_effective_alias_operands_and_shadow_refusal(
         ("proc string args {}; string equal -nocase A a", false),
         ("string $operation -nocase A a", false),
     ] {
-        let mut analysis = Analyser::new()
+        let mut analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "reporting-only");
         analysis.command_invocations.clear();
@@ -186,7 +186,7 @@ fn logical_source_role_colours_keep_effective_alias_operands_and_shadow_refusal(
         },
     );
     let source = "string equal {*}$arguments -nocase A a";
-    let analysis = Analyser::new()
+    let analysis = tcl_irules::analyser()
         .with_resolved_input(expanded_input)
         .analyse(source, "reporting-only");
     assert!(!colour_at(
@@ -221,7 +221,7 @@ fn logical_format_colours_keep_actual_context_and_original_alias_geometry() {
             context.clone(),
             tcl_lexer::LexerConfig::for_profile(Some(profile)),
         );
-        let mut analysis = Analyser::new()
+        let mut analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "presentation-only");
         assert_eq!(
@@ -256,7 +256,7 @@ fn logical_format_colours_keep_actual_context_and_original_alias_geometry() {
         ("interp alias {} fmt {} format {%d}; fmt 7", false),
         ("proc format args {}; format {%d} 7", false),
     ] {
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "presentation-only");
         assert_eq!(
@@ -295,7 +295,7 @@ fn original_format_colours_keep_selected_availability_and_generation() {
             context.clone(),
             tcl_lexer::LexerConfig::for_profile(Some(profile)),
         );
-        let mut analysis = Analyser::new()
+        let mut analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, profile.name);
         analysis.command_invocations.clear();
@@ -344,7 +344,7 @@ fn original_pattern_colours_keep_selected_availability_and_generation() {
             context.clone(),
             tcl_lexer::LexerConfig::for_profile(Some(profile)),
         );
-        let mut analysis = Analyser::new()
+        let mut analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "reporting-only");
         analysis.command_invocations.clear();
@@ -399,7 +399,7 @@ fn original_pattern_colours_keep_alias_written_operands_and_captured_refusal() {
         ("lsearch {*}$arguments {a+}", false),
         ("proc lsearch args {}; lsearch -regexp {a b} {a+}", false),
     ] {
-        let mut analysis = Analyser::new().analyse(source, "tcl9.1");
+        let mut analysis = tcl_irules::analyser().analyse(source, "tcl9.1");
         analysis.command_invocations.clear();
         analysis.all_procs.clear();
         assert_eq!(
@@ -433,7 +433,7 @@ fn logical_pattern_colours_keep_actual_context_over_a_profiled_store() {
             context.clone(),
             tcl_lexer::LexerConfig::for_profile(Some(profile)),
         );
-        let mut analysis = Analyser::new()
+        let mut analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "reporting-only");
         assert!(analysis.allows_lexical_declaration_advice());
@@ -500,7 +500,7 @@ fn logical_pattern_colours_keep_nested_and_alias_original_operand_anchors() {
         ("lsearch $mode {a b} {a+}", false),
         ("proc lsearch args {}; lsearch -regexp {a b} {a+}", false),
     ] {
-        let mut analysis = Analyser::new()
+        let mut analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "reporting-only");
         assert!(analysis.allows_lexical_declaration_advice());
@@ -520,7 +520,7 @@ fn original_semantic_command_qualifiers_use_decoded_source_geometry() {
     // naming.core.original-command-head-colours
     // docs/design/analysis/name-resolution-proofs/original-command-head-colours.md
     for source in [r"::set marker 1", r"\u003a\u003aset marker 1"] {
-        let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+        let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         analysis.command_invocations.clear();
         analysis.global_scope.variables.clear();
         let tokens = decode_semantic(&TokenHighlighter::default().full(
@@ -543,7 +543,7 @@ fn original_semantic_command_qualifiers_use_decoded_source_geometry() {
         );
     }
     let source = r"set\u0000::other marker 1";
-    let mut analysis = Analyser::new().analyse(source, "tcl9.0");
+    let mut analysis = tcl_irules::analyser().analyse(source, "tcl9.0");
     analysis.command_invocations.clear();
     let tokens = decode_semantic(&TokenHighlighter::default().full(
         source,
@@ -567,7 +567,7 @@ fn original_semantic_method_roles_keep_canonical_worker_words() {
     // naming.core.original-member-body-colours
     // docs/design/analysis/name-resolution-proofs/original-member-body-colours.md
     let source = "oo::class create C {method p {argument {optional 7}} {set local $argument; return $local}}";
-    let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+    let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let class = analysis.original_class_declarations().next().unwrap();
     let member = class
         .metadata()
@@ -617,7 +617,7 @@ fn original_semantic_source_roles_survive_reporting_map_erasure() {
     // naming.core.original-command-source-schema
     // docs/design/analysis/name-resolution-proofs/original-command-source-schema.md
     let source = "set marker 1\nif {1} {set inside 2}\nproc p {a {b 5}} {return $a}\n";
-    let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+    let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     analysis.command_invocations.clear();
     analysis.all_procs.clear();
     analysis.global_scope.procs.clear();
@@ -670,7 +670,7 @@ fn original_semantic_roles_decline_custom_and_deleted_command_cells() {
         "proc set {name value} {return value}\nset marker 1\n",
         "rename set saved\nset marker 1\n",
     ] {
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         assert!(!colour_at(
             source,
             &analysis,
@@ -680,7 +680,7 @@ fn original_semantic_roles_decline_custom_and_deleted_command_cells() {
         ));
     }
     let source = "set {*}{marker 1}\n";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     assert!(colour_at(
         source,
         &analysis,
@@ -709,7 +709,7 @@ fn original_semantic_source_grammar_and_hosted_object_roles_remain_independent()
             std::sync::Arc::clone(&context),
             config,
         );
-        Analyser::new()
+        tcl_irules::analyser()
             .with_resolved_input(input)
             .analyse(source, profile.name)
     };
@@ -728,7 +728,7 @@ fn original_semantic_source_grammar_and_hosted_object_roles_remain_independent()
         modifier("declaration")
     ));
     let hosted = "when HTTP_REQUEST {pool safe; set target 1}\n";
-    let analysis = Analyser::new().analyse(hosted, "f5-irules");
+    let analysis = tcl_irules::analyser().analyse(hosted, "f5-irules");
     assert!(colour_at(
         hosted,
         &analysis,
@@ -744,7 +744,7 @@ fn original_semantic_source_grammar_and_hosted_object_roles_remain_independent()
         modifier("declaration")
     ));
     let shadow = "proc pool {name} {return $name}\nwhen HTTP_REQUEST {pool safe}\n";
-    let custom = Analyser::new().analyse(shadow, "f5-irules");
+    let custom = tcl_irules::analyser().analyse(shadow, "f5-irules");
     assert!(!colour_at(
         shadow,
         &custom,
@@ -760,7 +760,7 @@ fn original_expression_colours_require_actual_source_roles_and_lambda_parent_geo
     // naming.core.original-command-source-schema
     // docs/design/analysis/name-resolution-proofs/original-command-source-schema.md
     let data = "set data {1 + 2}\n";
-    let analysis = Analyser::new().analyse(data, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(data, "tcl8.6");
     assert!(!colour_at(
         data,
         &analysis,
@@ -769,7 +769,7 @@ fn original_expression_colours_require_actual_source_roles_and_lambda_parent_geo
         0
     ));
     let expression = "expr {1 + 2}\n";
-    let analysis = Analyser::new().analyse(expression, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(expression, "tcl8.6");
     assert!(colour_at(
         expression,
         &analysis,
@@ -778,7 +778,7 @@ fn original_expression_colours_require_actual_source_roles_and_lambda_parent_geo
         0
     ));
     let shadow = "proc expr {value} {return $value}\nexpr {1 + 2}\n";
-    let analysis = Analyser::new().analyse(shadow, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(shadow, "tcl8.6");
     assert!(!colour_at(
         shadow,
         &analysis,
@@ -787,7 +787,7 @@ fn original_expression_colours_require_actual_source_roles_and_lambda_parent_geo
         0
     ));
     let lambda = "apply {x {return $x}} 1\n";
-    let analysis = Analyser::new().analyse(lambda, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(lambda, "tcl8.6");
     assert!(colour_at(
         lambda,
         &analysis,
@@ -832,7 +832,7 @@ fn logical_list_roles_keep_complete_unicode_escaped_and_semicolon_fields() {
             "parameter",
         ),
     ] {
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "reporting-only");
         assert!(
@@ -865,7 +865,7 @@ fn logical_list_roles_decline_cooked_subranges_opaque_and_malformed_lambdas() {
         ),
         ("apply $lambda argument", "argument"),
     ] {
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "reporting-only");
         assert!(
@@ -880,7 +880,7 @@ fn logical_list_roles_decline_cooked_subranges_opaque_and_malformed_lambdas() {
         );
     }
     let source = "proc p {argument} {}";
-    let mut analysis = Analyser::new()
+    let mut analysis = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, "reporting-only");
     analysis.body_lexer_config = Some(tcl_lexer::LexerConfig {
@@ -919,13 +919,13 @@ fn logical_definer_class_context_uses_the_selected_installation_name_operand() {
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
     );
     let source = "selected_class C {\nmethod m {} {}\nmethod run {} {\n${this} m\n}\n}";
-    let analysis = Analyser::new()
+    let analysis = tcl_irules::analyser()
         .with_resolved_input(input.clone())
         .analyse(source, "report");
     let method = source.rfind(" m").unwrap() + 1;
     assert!(colour_at(source, &analysis, method, "method", 0));
     let dynamic = source.replace("selected_class C", "selected_class $name");
-    let dynamic_analysis = Analyser::new()
+    let dynamic_analysis = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(&dynamic, "report");
     assert!(!colour_at(
@@ -986,7 +986,7 @@ fn produced_prefix_colours_keep_owned_deferred_roles_and_static_target_words() {
                 modifier("defaultLibrary"),
             ),
         ] {
-            let analysis = Analyser::new()
+            let analysis = tcl_irules::analyser()
                 .with_resolved_input(input.clone())
                 .analyse(source, profile.name);
             assert!(
@@ -1006,7 +1006,7 @@ fn produced_prefix_colours_keep_owned_deferred_roles_and_static_target_words() {
             "proc apply args {}; after idle [list apply {{longname} {puts $longname}} 5]",
             "after idle [list $head {{longname} {puts $longname}} 5]",
         ] {
-            let analysis = Analyser::new()
+            let analysis = tcl_irules::analyser()
                 .with_resolved_input(input.clone())
                 .analyse(source, profile.name);
             assert!(
@@ -1064,7 +1064,7 @@ fn logical_source_role_colours_keep_nested_selectors_values_and_oo_members() {
             modifier("declaration"),
         ),
     ] {
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "reporting-only");
         assert!(
@@ -1127,7 +1127,7 @@ fn retained_head_colours_keep_the_selected_full_context_descriptor_traits() {
             tcl_lexer::LexerConfig::for_profile(Some(profile)),
         );
         let source = "source-head-fixture";
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input)
             .analyse(source, "presentation-only");
         assert!(colour_at(source, &analysis, 0, kind, 0), "{environment}");
@@ -1151,7 +1151,7 @@ fn logical_qualified_head_colours_keep_original_decoded_boundaries() {
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
     );
     for (source, tail) in [("::format {%d} 7", 2), (r"\u003a\u003aformat {%d} 7", 12)] {
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "presentation-only");
         assert!(
@@ -1190,7 +1190,7 @@ fn refused_logical_head_schema_keeps_generic_colour_without_library_flags() {
         ("rename if {}; if 1 {}", "if"),
         ("unprovidedCommand argument", "unprovidedCommand"),
     ] {
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "reporting-only");
         let offset = source.rfind(head).unwrap();
@@ -1214,7 +1214,7 @@ fn refused_logical_head_schema_keeps_generic_colour_without_library_flags() {
         );
     }
     let source = "unknown argument";
-    let analysis = Analyser::new()
+    let analysis = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, "reporting-only");
     assert!(colour_at(

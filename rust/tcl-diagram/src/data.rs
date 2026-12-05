@@ -36,7 +36,7 @@ use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::registry_invocation::effective_command_arguments;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::expr_ast::{ExprNode, render_expr};
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_registry::CommandRegistry;
 use tcl_registry::InvocationArguments;
 use tcl_registry::events::EventRegistry;
@@ -917,7 +917,9 @@ fn document_from_one_input(
     CompilationUnit,
     std::sync::Arc<tcl_registry::model::ContextRegistry>,
 )> {
-    let input = Analyser::new().prepare_analysis_input(dialect).ok()?;
+    let input = tcl_irules::analyser()
+        .prepare_analysis_input(dialect)
+        .ok()?;
     let availability = input.context_registry();
     let options = tcl_compiler::compilation_unit::UnitBuildOptions {
         registry: availability.commands().facts(),
@@ -928,7 +930,7 @@ fn document_from_one_input(
         declared_commands: None,
     };
     let cu = CompilationUnit::build_with_analysis_input(source, options, None, &input);
-    let mut analyser = Analyser::new().with_resolved_input(input);
+    let mut analyser = tcl_irules::analyser().with_resolved_input(input);
     analyser.set_owned_cu_override(cu.clone());
     let analysis = analyser.analyse(source, dialect);
     Some((analysis, cu, availability))

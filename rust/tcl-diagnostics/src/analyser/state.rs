@@ -333,14 +333,8 @@ pub struct Analyser {
     /// — they run unconditionally, so a deletion inside one is still
     /// straight-line.
     pub control_flow_body_depth: u32,
-    /// Depth of enclosing branch-selected bodies whose selector reads a debug
-    /// flag — a `static::` variable, or a name assigned by an event that runs
-    /// less often than once per request.
-    /// IRULE5001 stays silent while this is non-zero, because the `log` it
-    /// would report is already gated the way its own message prescribes.
-    /// Nested bodies inherit the gate: the depth only returns to zero once
-    /// the walk leaves every gating body.
-    pub irules_debug_gate_depth: u32,
+    /// Site rules suppressed by an enclosing command body.
+    pub(crate) suppressed_site_rules: Vec<usize>,
     /// Body-nesting depth — incremented on entry to a braced
     /// body. Used for top-level-only command checks.
     pub body_depth: u32,
@@ -1019,33 +1013,8 @@ pub struct Analyser {
     /// the latency question; this answers "why?", which is the only actionable
     /// one.  The two are always set together.
     pub per_item_fallback: Option<super::per_item::PerItemFallback>,
-    /// iRules file-profile cache for IRULE1001's informational profile hint:
-    /// the sorted, fully-expanded profile stack derived from any
-    /// `# profiles:` directive plus the profiles implied by the file's
-    /// `when` events.  Computed once per
-    /// `analyse` run (only under the `f5-irules` dialect) and cleared at the
-    /// top of each run.  `None` outside an active iRules analysis.
-    pub(super) irules_file_profiles: Option<Vec<String>>,
-    /// IRULE4003's per-file event-body index: `(event name, body texts)` for
-    /// every event-handler command in the document, built once from the
-    /// segmenter and the registry's `IS_EVENT_HANDLER` / `ArgRole::Body`
-    /// facts.  Cleared at the top of each analysis run alongside
-    /// [`Self::irules_file_profiles`]; `None` until the first IRULE4003
-    /// candidate asks for it.
-    pub(super) irules_event_bodies: Option<Vec<(String, Vec<String>)>>,
-    /// IRULE5001's debug-flag index: every variable name assigned by an event
-    /// that runs **less often than once per request**, so a hot-event `log`
-    /// gated on one of them is recognised as gated.  This is the half of the
-    /// check that makes its own advice
-    /// ("set a debug flag in a setup event and gate with `if {$debug}`")
-    /// true; the `static::` half needs no index.  Built lazily from
-    /// [`Self::irules_event_bodies`] and cleared with it at the top of each
-    /// analysis run.
-    pub(super) irules_debug_flags: Option<Vec<tcl_compiler::connection_scope::EventCell>>,
-    /// Whether a setup-event body holds a statement whose effects the index
-    /// cannot see (an unlowered body or a barrier): the index is then open
-    /// and cannot prove that no event assigns a gate variable.
-    pub(super) irules_debug_flags_open: bool,
+    /// Rule-owned facts scoped to the current source walk.
+    pub(super) site_rule_memo: std::cell::RefCell<crate::rules::SiteMemo>,
     /// Creation calls the walk could not classify because their head was not
     /// yet known to be a class factory — replayed once the parameterised-class
     /// observation join has settled.

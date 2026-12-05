@@ -140,7 +140,7 @@ fn irules_document(
         None,
         Arc::clone(&context),
     );
-    let analysis = tcl_diagnostics::analyser::Analyser::new()
+    let analysis = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, profile.name);
     (analysis, unit, profile)

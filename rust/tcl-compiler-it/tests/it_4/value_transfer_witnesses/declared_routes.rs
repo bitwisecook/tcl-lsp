@@ -651,7 +651,7 @@ fn a_no_match_keeps_the_store_it_preserves() {
                     .any(|rewrite| rewrite.code == DiagCode::O109),
                 "{dialect}: {source}{rewrites:#?}"
             );
-            let reported: Vec<(DiagCode, String)> = Analyser::new()
+            let reported: Vec<(DiagCode, String)> = tcl_irules::analyser()
                 .analyse(source, dialect)
                 .diagnostics
                 .into_iter()
@@ -930,7 +930,7 @@ fn a_pack_direct_route_runs_the_evaluator_it_names() {
         ["evaluated"],
         "the direct route runs"
     );
-    let decided = Analyser::new()
+    let decided = tcl_irules::analyser()
         .with_pack_overlay(packs.key)
         .analyse(source, dialect)
         .diagnostics

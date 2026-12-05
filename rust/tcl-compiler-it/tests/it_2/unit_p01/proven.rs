@@ -152,7 +152,7 @@ fn literal_only_checks_read_proven_words() {
     crate::install_surfaces();
     for (code, dialect, proven, unknown, word) in PROVEN_ROWS {
         let reported = |src: &str| -> Vec<String> {
-            Analyser::new()
+            tcl_irules::analyser()
                 .analyse(src, dialect)
                 .diagnostics
                 .iter()
@@ -170,7 +170,7 @@ fn literal_only_checks_read_proven_words() {
 fn a_proven_word_is_reported_once_beside_a_written_one() {
     crate::install_surfaces();
     let both = "proc p {} {\n    set m 255.0.255.0\n    list 255.0.255.0 $m\n}\n";
-    let reported: Vec<String> = Analyser::new()
+    let reported: Vec<String> = tcl_irules::analyser()
         .analyse(both, "tcl8.6")
         .diagnostics
         .iter()
@@ -181,7 +181,7 @@ fn a_proven_word_is_reported_once_beside_a_written_one() {
 }
 /// The source text each `code` finding of `src` is anchored at.
 fn index_findings(src: &str, code: DiagCode) -> Vec<String> {
-    Analyser::new()
+    tcl_irules::analyser()
         .analyse(src, "tcl8.6")
         .diagnostics
         .iter()
@@ -315,7 +315,7 @@ fn a_repeated_list_is_checked_at_every_read() {
     crate::install_surfaces();
     let src = "set l [lrepeat 3 a]\nlindex $l 9\nputs [lindex $l 9]\n";
     for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-        let findings = Analyser::new()
+        let findings = tcl_irules::analyser()
             .analyse(src, dialect)
             .diagnostics
             .iter()
@@ -332,7 +332,7 @@ fn a_repeated_list_is_checked_at_every_read() {
 fn a_reversed_list_is_checked_at_every_read() {
     crate::install_surfaces();
     let w230 = |src: &str, dialect: &str| {
-        Analyser::new()
+        tcl_irules::analyser()
             .analyse(src, dialect)
             .diagnostics
             .iter()
@@ -359,7 +359,7 @@ fn a_concatenated_or_joined_string_is_checked_at_every_read() {
         "set l [join {a b c} { }]\nlindex $l 9\nputs [lindex $l 9]\n",
     ] {
         for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-            let findings = Analyser::new()
+            let findings = tcl_irules::analyser()
                 .analyse(src, dialect)
                 .diagnostics
                 .iter()
@@ -376,7 +376,7 @@ fn a_concatenated_or_joined_string_is_checked_at_every_read() {
 fn a_sorted_literal_is_checked_at_every_read() {
     crate::install_surfaces();
     let w230 = |src: &str, dialect: &str| {
-        Analyser::new()
+        tcl_irules::analyser()
             .analyse(src, dialect)
             .diagnostics
             .iter()
@@ -413,7 +413,7 @@ fn a_compiled_constant_list_is_checked_at_every_read() {
     crate::install_surfaces();
     let src = "proc p {} {\n    set l [list a b]\n    lindex $l 9\n    puts [lindex $l 9]\n}\n";
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-        let findings = Analyser::new()
+        let findings = tcl_irules::analyser()
             .analyse(src, dialect)
             .diagnostics
             .iter()
@@ -444,7 +444,7 @@ fn a_stock_built_container_is_checked_at_every_read() {
             if dialect < from {
                 continue;
             }
-            let findings = Analyser::new()
+            let findings = tcl_irules::analyser()
                 .analyse(&src, dialect)
                 .diagnostics
                 .iter()
@@ -499,7 +499,7 @@ fn a_nested_index_reads_only_what_the_substitution_sees() {
 fn w127_fires_on_invalid_option_enum_value() {
     crate::install_surfaces();
     // `-relief` carries a closed Tk value set; a literal outside it is W127.
-    let bad = Analyser::new().analyse("button .b -relief bogus", "tk");
+    let bad = tcl_irules::analyser().analyse("button .b -relief bogus", "tk");
     assert!(
         bad.diagnostics
             .iter()
@@ -508,14 +508,14 @@ fn w127_fires_on_invalid_option_enum_value() {
         bad.diagnostics
     );
     // A member value is accepted.
-    let good = Analyser::new().analyse("button .b -relief raised", "tk");
+    let good = tcl_irules::analyser().analyse("button .b -relief raised", "tk");
     assert!(
         !good.diagnostics.iter().any(|d| d.code == DiagCode::W127),
         "`raised` is a valid relief; got {:?}",
         good.diagnostics
     );
     // A dynamic value is skipped (can't be checked statically).
-    let dynamic = Analyser::new().analyse("button .b -relief $r", "tk");
+    let dynamic = tcl_irules::analyser().analyse("button .b -relief $r", "tk");
     assert!(
         !dynamic.diagnostics.iter().any(|d| d.code == DiagCode::W127),
         "dynamic `-relief $r` must be skipped; got {:?}",
@@ -525,7 +525,7 @@ fn w127_fires_on_invalid_option_enum_value() {
 #[test]
 fn w127_fires_on_invalid_subcommand_closed_value() {
     fn has_w127(src: &str) -> bool {
-        Analyser::new()
+        tcl_irules::analyser()
             .analyse(src, "tcl8.6")
             .diagnostics
             .iter()
@@ -550,7 +550,7 @@ fn w127_fires_on_invalid_subcommand_closed_value() {
     // Dynamic class is skipped.
     assert!(!has_w127("string is $c 1\n"));
     // The message names the subcommand.
-    let d = Analyser::new().analyse("string is booleanx 1\n", "tcl8.6");
+    let d = tcl_irules::analyser().analyse("string is booleanx 1\n", "tcl8.6");
     assert!(
         d.diagnostics
             .iter()

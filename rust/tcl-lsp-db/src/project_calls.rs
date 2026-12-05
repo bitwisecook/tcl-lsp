@@ -27,7 +27,7 @@ use super::{Project, SourceFile, TclDb, project_token_inputs};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 use tcl_compiler::unit_scope::CallSiteEvidence;
-use tcl_diagnostics::analyser::{Analyser, FileDecls};
+use tcl_diagnostics::analyser::FileDecls;
 
 /// The coverage-relevant projection of one `source` site.
 ///
@@ -52,7 +52,7 @@ pub struct FileSourceTarget {
 /// workspace index.
 #[salsa::tracked(returns(clone))]
 pub fn file_source_targets(db: &dyn TclDb, file: SourceFile) -> Arc<Vec<FileSourceTarget>> {
-    let result = Analyser::new()
+    let result = tcl_irules::analyser()
         .structure_only()
         .analyse(file.text(db), file.dialect(db));
     Arc::new(

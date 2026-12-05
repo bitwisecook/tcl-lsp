@@ -53,7 +53,7 @@ fn line_range(line: u32) -> LspRange {
 
 /// The inline-proc action's replacement text, or its refusal reason.
 fn inline_outcome(src: &str, call_line: u32) -> Result<String, String> {
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let analysis = analyser.analyse(src, "tcl8.6").clone();
     let actions = code_actions(
         src,
@@ -100,7 +100,7 @@ fn apply_single_edit(src: &str, action: &CodeAction) -> String {
 
 /// The quick-fix actions the provider offers for the W302 in `src`.
 fn catch_result_actions(src: &str) -> Vec<CodeAction> {
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let analysis = analyser.analyse(src, "tcl9.0").clone();
     assert!(
         analysis
@@ -136,7 +136,7 @@ fn at(line: u32, character: u32) -> LspRange {
 /// diagnostics.
 fn package_actions(src: &str, range: LspRange) -> Vec<CodeAction> {
     let registry = tcl_registry::CommandRegistry::build_default();
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let analysis = analyser.analyse(src, "tcl9.0").clone();
     package_require_actions(src, range, registry.facts(), Some(&analysis), &[])
 }
@@ -162,7 +162,7 @@ fn check_analysis(
 ) -> AnalysisResult {
     let context = tcl_catalogue::context_for_dialect_profile(profile)
         .with_command_store(registry.snapshot().shared_registry());
-    Analyser::new()
+    tcl_irules::analyser()
         .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
             profile,
             profile,
@@ -196,7 +196,7 @@ fn style_report(
 }
 
 fn analyse(source: &str) -> AnalysisResult {
-    Analyser::new().analyse(source, "tcl8.6").clone()
+    tcl_irules::analyser().analyse(source, "tcl8.6").clone()
 }
 
 fn w115_test_doc(text: &str) -> tcl_ide_diagnostics::diagnostic_report::DocumentSource<'_> {
@@ -303,7 +303,7 @@ fn a_dropped_flag_offers_the_nearest_option() {
         .and_then(|subject| {
             ContextDiagnosticData::from_spec_pack_notice(
                 &subject,
-                &Analyser::new().analyse(src, "spectcl"),
+                &tcl_irules::analyser().analyse(src, "spectcl"),
             )
         }),
         code: SPEC_PACK_DIAGNOSTIC_CODE.to_owned(),
@@ -315,7 +315,8 @@ fn a_dropped_flag_offers_the_nearest_option() {
             end_character: 23,
         },
     }];
-    let actions = spec_pack_quick_fixes(src, &Analyser::new().analyse(src, "spectcl"), &diags);
+    let actions =
+        spec_pack_quick_fixes(src, &tcl_irules::analyser().analyse(src, "spectcl"), &diags);
     assert_eq!(actions.len(), 1, "{actions:?}");
     assert_eq!(actions[0].edits[0].new_text, "-role");
 }
@@ -339,7 +340,7 @@ fn a_dropped_property_offers_the_nearest_real_word() {
         .and_then(|subject| {
             ContextDiagnosticData::from_spec_pack_notice(
                 &subject,
-                &Analyser::new().analyse(src, "spectcl"),
+                &tcl_irules::analyser().analyse(src, "spectcl"),
             )
         }),
         code: SPEC_PACK_DIAGNOSTIC_CODE.to_owned(),
@@ -351,7 +352,8 @@ fn a_dropped_property_offers_the_nearest_real_word() {
             end_character: 14,
         },
     }];
-    let actions = spec_pack_quick_fixes(src, &Analyser::new().analyse(src, "spectcl"), &diags);
+    let actions =
+        spec_pack_quick_fixes(src, &tcl_irules::analyser().analyse(src, "spectcl"), &diags);
     assert_eq!(actions.len(), 1, "{actions:?}");
     assert_eq!(actions[0].title, "Change `arty` to `arity`");
     assert_eq!(actions[0].edits.len(), 1);
@@ -420,7 +422,7 @@ fn a_notice_the_buffer_has_moved_past_offers_nothing() {
         .and_then(|subject| {
             ContextDiagnosticData::from_spec_pack_notice(
                 &subject,
-                &Analyser::new().analyse(src, "spectcl"),
+                &tcl_irules::analyser().analyse(src, "spectcl"),
             )
         }),
         code: SPEC_PACK_DIAGNOSTIC_CODE.to_owned(),
@@ -433,7 +435,7 @@ fn a_notice_the_buffer_has_moved_past_offers_nothing() {
         },
     }];
     assert_eq!(
-        spec_pack_quick_fixes(src, &Analyser::new().analyse(src, "spectcl"), &diags),
+        spec_pack_quick_fixes(src, &tcl_irules::analyser().analyse(src, "spectcl"), &diags),
         [] as [tcl_ide_edit::CodeAction; 0]
     );
 }
@@ -458,7 +460,7 @@ fn a_row_sharing_its_line_is_corrected_against_its_own_head() {
         .and_then(|subject| {
             ContextDiagnosticData::from_spec_pack_notice(
                 &subject,
-                &Analyser::new().analyse(src, "spectcl"),
+                &tcl_irules::analyser().analyse(src, "spectcl"),
             )
         }),
         code: SPEC_PACK_DIAGNOSTIC_CODE.to_owned(),
@@ -470,7 +472,8 @@ fn a_row_sharing_its_line_is_corrected_against_its_own_head() {
             end_character: 23,
         },
     }];
-    let actions = spec_pack_quick_fixes(src, &Analyser::new().analyse(src, "spectcl"), &diags);
+    let actions =
+        spec_pack_quick_fixes(src, &tcl_irules::analyser().analyse(src, "spectcl"), &diags);
     assert_eq!(actions.len(), 1, "{actions:?}");
     assert_eq!(actions[0].edits[0].new_text, "arity");
     assert_eq!(actions[0].edits[0].range.start_character, 17);
@@ -492,7 +495,7 @@ fn a_row_sharing_its_line_is_corrected_against_its_own_head() {
         .and_then(|subject| {
             ContextDiagnosticData::from_spec_pack_notice(
                 &subject,
-                &Analyser::new().analyse(src, "spectcl"),
+                &tcl_irules::analyser().analyse(src, "spectcl"),
             )
         }),
         code: SPEC_PACK_DIAGNOSTIC_CODE.to_owned(),
@@ -504,7 +507,8 @@ fn a_row_sharing_its_line_is_corrected_against_its_own_head() {
             end_character: 32,
         },
     }];
-    let actions = spec_pack_quick_fixes(src, &Analyser::new().analyse(src, "spectcl"), &diags);
+    let actions =
+        spec_pack_quick_fixes(src, &tcl_irules::analyser().analyse(src, "spectcl"), &diags);
     assert_eq!(actions.len(), 1, "{actions:?}");
     assert_eq!(actions[0].edits[0].new_text, "-role");
 }
@@ -528,7 +532,7 @@ fn an_ordinary_tcl_document_gets_no_pack_quick_fix() {
         .and_then(|subject| {
             ContextDiagnosticData::from_spec_pack_notice(
                 &subject,
-                &Analyser::new().analyse(src, "spectcl"),
+                &tcl_irules::analyser().analyse(src, "spectcl"),
             )
         }),
         code: SPEC_PACK_DIAGNOSTIC_CODE.to_owned(),
@@ -541,7 +545,7 @@ fn an_ordinary_tcl_document_gets_no_pack_quick_fix() {
         },
     }];
     assert_eq!(
-        spec_pack_quick_fixes(src, &Analyser::new().analyse(src, "tcl"), &diags,),
+        spec_pack_quick_fixes(src, &tcl_irules::analyser().analyse(src, "tcl"), &diags,),
         [] as [tcl_ide_edit::CodeAction; 0]
     );
 }
@@ -551,7 +555,7 @@ fn check_actions_empty_without_fixes() {
     crate::install_surfaces();
     // Checks with no fixes (or an out-of-range diagnostic) yield nothing.
     let src = "set x 1\n";
-    let analysis = Analyser::new().analyse(src, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(src, "tcl8.6");
     let current = DiagnosticEditSource::for_analysis(src, &analysis).unwrap();
     let none_disabled = std::collections::HashSet::new();
     assert_eq!(
@@ -572,7 +576,7 @@ fn check_actions_honour_disabled_codes() {
     // must not offer its quick-fix — otherwise the lightbulb re-surfaces a
     // diagnostic the user turned off.
     use tcl_compiler::compilation_unit::CompilationUnit;
-    use tcl_diagnostics::compiler_checks::run_all_checks;
+    use tcl_irules::run_all_checks;
     use tcl_lexer::LexerConfig;
     crate::install_surfaces();
 
@@ -618,7 +622,7 @@ fn check_actions_honour_disabled_codes() {
 #[test]
 fn check_actions_shimmer_noqa_suppress_honours_disabled_codes() {
     use tcl_compiler::compilation_unit::CompilationUnit;
-    use tcl_diagnostics::compiler_checks::run_all_checks;
+    use tcl_irules::run_all_checks;
     crate::install_surfaces();
 
     let registry = tcl_registry::CommandRegistry::build_default();
@@ -653,7 +657,7 @@ fn check_actions_shimmer_noqa_suppress_honours_disabled_codes() {
 #[test]
 fn check_actions_shimmer_noqa_suppress_matches_indentation() {
     use tcl_compiler::compilation_unit::CompilationUnit;
-    use tcl_diagnostics::compiler_checks::run_all_checks;
+    use tcl_irules::run_all_checks;
     crate::install_surfaces();
 
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
@@ -694,7 +698,7 @@ fn check_actions_shimmer_noqa_suppress_matches_indentation() {
 fn check_actions_skip_a_diagnostic_a_noqa_already_silences() {
     use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_diagnostics::analyser::Analyser;
-    use tcl_diagnostics::compiler_checks::run_all_checks;
+    use tcl_irules::run_all_checks;
     crate::install_surfaces();
 
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
@@ -716,7 +720,7 @@ fn check_actions_skip_a_diagnostic_a_noqa_already_silences() {
         checks.iter().any(|d| d.code == DiagCode::S100),
         "the check itself still fires; only its actions are withheld: {checks:?}"
     );
-    let suppressed = Analyser::new()
+    let suppressed = tcl_irules::analyser()
         .analyse(src, "tcl8.6")
         .suppressed_lines
         .clone();
@@ -740,7 +744,7 @@ fn check_actions_surface_irule5002_flow_fix() {
     // pass (not the analyser's `AnalysisResult.diagnostics`), carrying an
     // "insert event disable all + return" fix.  The provider must lift it.
     use tcl_compiler::compilation_unit::CompilationUnit;
-    use tcl_diagnostics::compiler_checks::run_all_checks;
+    use tcl_irules::run_all_checks;
     use tcl_lexer::LexerConfig;
     crate::install_surfaces();
 
@@ -801,7 +805,7 @@ fn check_actions_surface_irule5002_flow_fix() {
 #[test]
 fn check_actions_surface_shimmer_noqa_suppress_action() {
     use tcl_compiler::compilation_unit::CompilationUnit;
-    use tcl_diagnostics::compiler_checks::run_all_checks;
+    use tcl_irules::run_all_checks;
     crate::install_surfaces();
 
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
@@ -864,7 +868,7 @@ fn check_actions_surface_shimmer_noqa_suppress_action() {
 #[test]
 fn empty_description_falls_back_to_diagnostic_message() {
     crate::install_surfaces();
-    let mut r = Analyser::new().analyse("set x 1\n", "tcl8.6");
+    let mut r = tcl_irules::analyser().analyse("set x 1\n", "tcl8.6");
     r.diagnostics.clear();
     r.diagnostics.push(
         Diagnostic::new(
@@ -899,7 +903,7 @@ fn empty_description_falls_back_to_diagnostic_message() {
 fn extract_datagroup_surfaces_and_carries_definition() {
     crate::install_surfaces();
     let src = "if {$host eq \"a.com\"} {\n    pool web_pool\n} elseif {$host eq \"b.com\"} {\n    pool web_pool\n} elseif {$host eq \"c.com\"} {\n    pool web_pool\n}";
-    let analysis = Analyser::new().analyse(src, "f5-irules");
+    let analysis = tcl_irules::analyser().analyse(src, "f5-irules");
     let cursor = LspRange {
         start_line: 0,
         start_character: 0,
@@ -957,7 +961,7 @@ fn fix_attached_to_diagnostic_surfaces_as_action() {
     crate::install_surfaces();
     // A current source analysis carries the isolated fix-lifting fixture.
     // This checks transport; semantic fix permission remains its issuer's.
-    let mut r = Analyser::new().analyse("set x 1\n", "tcl8.6");
+    let mut r = tcl_irules::analyser().analyse("set x 1\n", "tcl8.6");
     r.diagnostics.clear();
     r.diagnostics.push(
         Diagnostic::new(
@@ -1154,7 +1158,7 @@ fn if_to_switch_surfaces_inside_an_apply_lambda_body() {
 #[test]
 fn multiple_fixes_on_one_diagnostic_each_become_an_action() {
     crate::install_surfaces();
-    let mut r = Analyser::new().analyse("set x 1\n", "tcl8.6");
+    let mut r = tcl_irules::analyser().analyse("set x 1\n", "tcl8.6");
     r.diagnostics.clear();
     r.diagnostics.push(
         Diagnostic::new(
@@ -1197,7 +1201,7 @@ fn multiple_fixes_on_one_diagnostic_each_become_an_action() {
 #[test]
 fn no_action_when_range_outside_diagnostic() {
     crate::install_surfaces();
-    let mut r = Analyser::new().analyse("set x 1\n", "tcl8.6");
+    let mut r = tcl_irules::analyser().analyse("set x 1\n", "tcl8.6");
     r.diagnostics.clear();
     r.diagnostics.push(
         Diagnostic::new(
@@ -1238,7 +1242,7 @@ fn no_actions_when_analyser_has_no_diagnostics_with_fixes() {
     crate::install_surfaces();
     // Run the actual analyser; with a clean source no
     // fixable diagnostics fire and the result is empty.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse("set x 1\nputs $x\n", "tcl8.6").clone();
     let actions = code_actions(
         "set x 1\nputs $x\n",
@@ -1296,7 +1300,7 @@ fn package_require_offered_from_an_editor_supplied_diagnostic() {
     // the suggestion; removing it must leave no native fallback.
     let src = "http::foo $x\n";
     let registry = tcl_registry::CommandRegistry::build_default();
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let analysis = analyser.analyse(src, "tcl9.0").clone();
     let context = vec![ContextDiagnostic {
         data: None,
@@ -1387,7 +1391,7 @@ fn the_candidate_vocabulary_is_the_grammar_in_force() {
         .and_then(|subject| {
             ContextDiagnosticData::from_spec_pack_notice(
                 &subject,
-                &Analyser::new().analyse(src, "spectcl"),
+                &tcl_irules::analyser().analyse(src, "spectcl"),
             )
         }),
         code: SPEC_PACK_DIAGNOSTIC_CODE.to_owned(),
@@ -1399,7 +1403,8 @@ fn the_candidate_vocabulary_is_the_grammar_in_force() {
             end_character: 22,
         },
     }];
-    let actions = spec_pack_quick_fixes(src, &Analyser::new().analyse(src, "spectcl"), &diags);
+    let actions =
+        spec_pack_quick_fixes(src, &tcl_irules::analyser().analyse(src, "spectcl"), &diags);
     assert_eq!(actions.len(), 1, "{actions:?}");
     assert_eq!(actions[0].edits[0].new_text, "summary");
 
@@ -1418,7 +1423,7 @@ fn the_candidate_vocabulary_is_the_grammar_in_force() {
         .and_then(|subject| {
             ContextDiagnosticData::from_spec_pack_notice(
                 &subject,
-                &Analyser::new().analyse(outer, "spectcl"),
+                &tcl_irules::analyser().analyse(outer, "spectcl"),
             )
         }),
         code: SPEC_PACK_DIAGNOSTIC_CODE.to_owned(),
@@ -1433,7 +1438,7 @@ fn the_candidate_vocabulary_is_the_grammar_in_force() {
     assert!(
         !spec_pack_quick_fixes(
             outer,
-            &Analyser::new().analyse(outer, "spectcl"),
+            &tcl_irules::analyser().analyse(outer, "spectcl"),
             &outer_diags
         )
         .iter()
@@ -1673,7 +1678,7 @@ fn w120_surfaces_add_package_require_action() {
     // the code-actions provider lifts that fix into an
     // `Add 'package require ...'` action.
     let src = "tcl::idna decode example.com\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse(src, "tcl9.0").clone();
     assert!(
         analysis
@@ -1712,7 +1717,7 @@ fn w213_action_inserts_after_unset_keyword() {
     // chars of `unset` — splicing produces a syntactically
     // correct `unset -nocomplain xs` command.
     let src = "proc foo {} { unset xs }\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse(src, "tcl8.6").clone();
     let actions = code_actions(
         src,
@@ -1746,7 +1751,7 @@ fn w213_emits_unset_nocomplain_action() {
     // proc where `xs` is possibly undefined, then verify the
     // provider surfaces the `-nocomplain` quick-fix.
     let src = "proc foo {} { unset xs }\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let analysis = a.analyse(src, "tcl8.6").clone();
     assert!(
         analysis

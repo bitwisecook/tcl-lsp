@@ -385,8 +385,8 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("tcl_compiler::signature_scan::types::SignatureNamespaceForget"),
     anywhere("tcl_compiler::signature_scan::types::SignatureNamespaceExport"),
     anywhere("tcl_compiler::signature_scan::types::SignaturePackagePrefer"),
-    anywhere("tcl_compiler::irules_checks::CodeFix"),
-    anywhere("tcl_compiler::irules_checks::FixSafety"),
+    anywhere("tcl_compiler::irules_checks"),
+    anywhere("tcl_diagnostics::analyser::irules_event_checks"),
     // The one reported diagnostic and its producer are `tcl_model::diagnostic`'s.
     anywhere("tcl_ide_diagnostics::diagnostic_policy::Producer"),
     anywhere("tcl_ide_diagnostics::diagnostic_policy::Fix"),

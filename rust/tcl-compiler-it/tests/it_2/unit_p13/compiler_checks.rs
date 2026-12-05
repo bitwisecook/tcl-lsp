@@ -235,7 +235,7 @@ fn run_all_checks_does_not_double_report_irule3102() {
     );
 
     // The analyser stream owns the code (single, tight instance).
-    let mut analyser = tcl_diagnostics::analyser::Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let result = analyser.analyse(
         "when HTTP_REQUEST {\n    set u [HTTP::uri]\n}\n",
         "f5-irules",

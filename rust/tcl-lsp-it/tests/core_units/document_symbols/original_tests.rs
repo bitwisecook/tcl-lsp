@@ -17,7 +17,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_diagnostics::analyser::Analyser;
 
 fn collect<'a>(symbols: &'a [DocumentSymbol], out: &mut Vec<&'a DocumentSymbol>) {
     for symbol in symbols {
@@ -33,7 +32,7 @@ fn original_vendor_outline_keeps_source_cards_after_reporting_maps_are_erased() 
     // docs/design/analysis/name-resolution-proofs/vendor-original-source-declaration-consumers.md
     let source =
         "proc helper {argument} {return $argument}\nproc p\\uD800 {} {}\nwhen HTTP_REQUEST {}\n";
-    let analysis = Analyser::new().analyse(source, "f5-irules");
+    let analysis = tcl_irules::analyser().analyse(source, "f5-irules");
     let symbols = super::document_symbols_from_analysis(source, &analysis);
     let mut flat = Vec::new();
     collect(&symbols, &mut flat);
@@ -61,7 +60,7 @@ fn original_vendor_outline_keeps_source_cards_after_reporting_maps_are_erased() 
 fn original_outline_preserves_opaque_declarations_and_canonical_moved_members_without_ui_maps() {
     super::super::install_surfaces();
     let source = "proc p\\uD800 {} {return A}\nproc p\\uD801 {} {return B}\noo::class create C\\uD800 {method m\\uD800 {} {return A}; renamemethod m\\uD800 moved}\noo::class create C\\uD801 {method m\\uD801 {} {return B}}\nset v\\uD800 1\nset v\\uD801 2\n";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let symbols = super::document_symbols_from_analysis(source, &analysis);
     let mut flat = Vec::new();
     collect(&symbols, &mut flat);
@@ -90,7 +89,7 @@ fn original_outline_preserves_opaque_declarations_and_canonical_moved_members_wi
 fn original_write_advice_cards_do_not_require_or_donate_storage_symbols() {
     super::super::install_surfaces();
     let source = "set v\\uD800 1\nset v\\uD801 2\nproc p {} {set local 3}\n";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let symbols = super::document_symbols_from_analysis(source, &analysis);
     let mut flat = Vec::new();
     collect(&symbols, &mut flat);
@@ -112,7 +111,7 @@ fn original_write_advice_cards_do_not_require_or_donate_storage_symbols() {
 fn original_readonly_loop_names_are_outline_cards_without_static_declaration_keys() {
     super::super::install_surfaces();
     let source = "oo::class create C {foreach item {left right} {method $item {} {return body}}}";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let symbols = super::document_symbols_from_analysis(source, &analysis);
     let mut flat = Vec::new();
     collect(&symbols, &mut flat);
@@ -129,7 +128,7 @@ fn original_readonly_loop_names_are_outline_cards_without_static_declaration_key
 fn original_property_outline_keeps_per_name_kinds_and_opaque_redefinitions() {
     super::super::install_surfaces();
     let source = "oo::configurable create C {property p\\uD800 -kind readable q\\uD801 -kind writable; property p\\uD800 -kind readwrite}";
-    let analysis = Analyser::new().analyse(source, "tcl9.0").clone();
+    let analysis = tcl_irules::analyser().analyse(source, "tcl9.0").clone();
     let symbols = super::document_symbols_from_analysis(source, &analysis);
     let mut flat = Vec::new();
     collect(&symbols, &mut flat);
@@ -151,7 +150,7 @@ fn original_property_outline_keeps_per_name_kinds_and_opaque_redefinitions() {
 fn original_outline_groups_qualified_publications_by_typed_namespace_home() {
     super::super::install_surfaces();
     let source = "namespace eval N\\uD800 {}\nnamespace eval N\\uD801 {}\nproc ::N\\uD800::p {} {}\nproc ::N\\uD801::p {} {}\n";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let symbols = super::document_symbols_from_analysis(source, &analysis);
     assert_eq!(symbols.len(), 2, "{symbols:?}");
     assert_ne!(symbols[0].name, symbols[1].name);

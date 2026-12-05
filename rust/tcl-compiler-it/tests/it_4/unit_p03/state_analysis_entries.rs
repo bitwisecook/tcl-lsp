@@ -65,7 +65,9 @@ fn project_result(r: &AnalysisResult) -> ResultProjection {
 fn a_source_shell_keeps_the_document_and_interprets_nothing() {
     crate::install_surfaces();
     let source = "proc p {} { set x 1 }\np\nundefined_command_here\n";
-    let shell = Analyser::new().source_shell().analyse(source, "tcl8.6");
+    let shell = tcl_irules::analyser()
+        .source_shell()
+        .analyse(source, "tcl8.6");
     assert!(shell.is_source_shell());
     assert_eq!(shell.command_invocations.len(), 0);
     assert_eq!(shell.diagnostics.len(), 0);
@@ -76,7 +78,7 @@ fn a_source_shell_keeps_the_document_and_interprets_nothing() {
         .expect("the shell retains the document");
     assert_eq!(image.bytes(), source.as_bytes());
 
-    let analysed = Analyser::new().analyse(source, "tcl8.6");
+    let analysed = tcl_irules::analyser().analyse(source, "tcl8.6");
     assert!(!analysed.is_source_shell());
     assert_ne!(analysed.command_invocations.len(), 0);
     assert_ne!(analysed.diagnostics.len(), 0);
@@ -107,10 +109,10 @@ fn original_incremental_completeness_retains_the_supplied_parser_configuration()
         );
         let commands =
             tcl_source::segment::segment_commands_with_offset_and_config(previous, 0, config);
-        let result = Analyser::new()
+        let result = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse_incremental(previous, &commands, source, "tcl9.1");
-        let fresh = Analyser::new()
+        let fresh = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "tcl9.1");
         assert_eq!(result.resolved_input.as_ref(), Some(&input));
@@ -128,7 +130,7 @@ fn retained_actual_input_does_not_borrow_a_presentation_overlay() {
         environment.default_context_registry(),
         tcl_lexer::LexerConfig::default().with_grammar(environment.grammar()),
     );
-    let mut analyser = Analyser::new()
+    let mut analyser = tcl_irules::analyser()
         .with_resolved_input(input.clone())
         .with_pack_overlay(u64::MAX);
     let result = analyser.analyse("proc retained {} {}", "tcl9.1");
@@ -143,7 +145,7 @@ fn unknown_lexer_warning_maps_to_e200() {
     // An unterminated `$arr(idx` array index makes the lexer emit a
     // "missing )" warning, which has no dedicated recovery code — it
     // must surface as the catch-all E200 (not be silently dropped).
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("set x $arr(idx\n", "tcl8.6");
     let e200 = r.diagnostics.iter().find(|d| d.code == DiagCode::E200);
     assert!(
@@ -156,7 +158,7 @@ fn unknown_lexer_warning_maps_to_e200() {
 #[test]
 fn analyse_empty_source_is_empty_result() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("", "tcl");
     assert_eq!(r.all_procs.len(), 0);
     assert_eq!(
@@ -171,7 +173,7 @@ fn analyse_threads_file_suppression_into_disabled_diagnostics() {
     // ``# tcl-lsp: disable=W210,W211`` at the top of the file
     // must merge into ``self.disabled_diagnostics`` so
     // emitters honour the suppression.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let _ = a.analyse("# tcl-lsp: disable=W210,W211\nproc foo {} {}\n", "tcl");
     assert!(a.disabled_diagnostics.contains("W210"));
     assert!(a.disabled_diagnostics.contains("W211"));
@@ -186,11 +188,11 @@ fn original_next_line_noqa_matches_all_actual_analyser_ingresses() {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let commands = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
-    let full = Analyser::new().analyse(source, profile.name);
+    let full = tcl_irules::analyser().analyse(source, profile.name);
     let (chunked, _) =
-        Analyser::new().analyse_chunked(source, vec![commands.clone()], profile.name);
-    let snapshot = Analyser::new().analyse_commands(source, &commands, profile.name, true);
-    let isolated = Analyser::new().analyse_per_item(source, profile.name);
+        tcl_irules::analyser().analyse_chunked(source, vec![commands.clone()], profile.name);
+    let snapshot = tcl_irules::analyser().analyse_commands(source, &commands, profile.name, true);
+    let isolated = tcl_irules::analyser().analyse_per_item(source, profile.name);
     assert!(full.suppressed_lines.get(&5).unwrap().contains("W210"));
     for result in [chunked, snapshot, isolated] {
         assert_eq!(result.suppressed_lines, full.suppressed_lines);
@@ -204,7 +206,7 @@ fn analyse_threads_next_line_noqa_into_suppressed_lines() {
     // ``suppressed_lines`` for the *following* line via the
     // ``parse_noqa_line_suppressions`` pre-scan.  Line 0 carries
     // the ``# noqa`` directive so line 1 should be in the map.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("# noqa\nset x 1\n", "tcl");
     let codes = r.suppressed_lines.get(&1).expect("line 1 entry");
     assert!(codes.contains("*"));
@@ -216,7 +218,7 @@ fn analyse_chunked_threads_next_line_noqa_into_suppressed_lines() {
     // primary incremental entry point.
     use tcl_source::segment::SegmentedCommand;
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let cmds: Vec<Vec<SegmentedCommand>> = vec![Vec::new()];
     let (r, _) = a.analyse_chunked("# noqa: W210\nset x 1\n", cmds, "tcl");
     let codes = r.suppressed_lines.get(&1).expect("line 1 entry");
@@ -229,7 +231,7 @@ fn analyse_commands_threads_next_line_noqa_into_suppressed_lines() {
     // restore entry point.
     use tcl_source::segment::SegmentedCommand;
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let cmds: Vec<SegmentedCommand> = Vec::new();
     let r = a.analyse_commands("# noqa: W210\nset x 1\n", &cmds, "tcl", true);
     let codes = r.suppressed_lines.get(&1).expect("line 1 entry");
@@ -255,7 +257,7 @@ fn analyse_runs_dedupe_and_disabled_filter_at_end() {
     // End-to-end: ``proc set {} {}`` emits W113.
     // ``# tcl-lsp: disable=W113`` at the top of the source
     // should silence it via ``apply_disabled_diagnostics``.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("# tcl-lsp: disable=W113\nproc set {} {}\n", "tcl");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W113),
@@ -268,7 +270,7 @@ fn analyse_dedupes_back_to_back_identical_diagnostics() {
     crate::install_surfaces();
     // Two identical W113 emissions for the same proc name
     // should collapse to one.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("proc set {} {}\nproc set {} {}\n", "tcl");
     // Re-defining ``set`` twice means handle_proc emits W113
     // twice — but the second emission is at a *different*
@@ -292,7 +294,7 @@ fn analyse_records_source_text_for_handler_re_slicing() {
     // Handlers re-slice ``self.source`` via spans returned by the
     // segmenter; the field must be populated at the top of
     // ``analyse``.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let _ = a.analyse("set x 1", "tcl");
     assert_eq!(&*a.source, "set x 1");
 }
@@ -303,7 +305,7 @@ fn analyse_records_dialect_for_w113_and_emitter_use() {
     // Handlers (W113 shadow check, dialect-only emitters) read
     // ``self.dialect()`` directly.  The field must be populated at
     // the top of ``analyse``.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let _ = a.analyse("", "f5-irules");
     assert_eq!(a.dialect(), "f5-irules");
     assert!(a.profile.is_irules());
@@ -318,7 +320,7 @@ fn analyse_commands_pre_segmented_records_proc() {
     crate::install_surfaces();
     let source = "proc foo {} {}";
     let commands = segment_commands(source);
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse_commands(source, &commands, "tcl", true);
     assert!(r.all_procs.contains_key("::foo"));
 }
@@ -331,7 +333,7 @@ fn analyse_commands_fires_stray_close_bracket() {
     crate::install_surfaces();
     let source = "puts foo]";
     let commands = segment_commands(source);
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse_commands(source, &commands, "tcl", true);
     assert_eq!(
         r.diagnostics
@@ -359,7 +361,7 @@ fn analyse_chunked_returns_per_chunk_snapshots() {
     let mut commands = segment_commands(source).into_iter();
     let chunk1 = vec![commands.next().unwrap()];
     let chunk2: Vec<_> = commands.collect();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let (r, snapshots) = a.analyse_chunked(source, vec![chunk1, chunk2], "tcl");
     assert_eq!(snapshots.len(), 2);
     // After chunk 1, x is in scope.
@@ -380,7 +382,7 @@ fn analyse_commands_finalise_false_skips_diagnostic_tail() {
     crate::install_surfaces();
     let source = "proc set {} {}"; // would normally trip W113
     let commands = segment_commands(source);
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.profile = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
     let r = a.analyse_commands(source, &commands, "tcl", false);
     // W113 was emitted by handle_proc but the tail didn't
@@ -398,7 +400,7 @@ fn analyse_chunked_seeds_file_suppression_minus_one_sentinel() {
     // which entry point dispatched.
     use tcl_source::segment::SegmentedCommand;
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let cmds: Vec<Vec<SegmentedCommand>> = vec![Vec::new()];
     let (r, _) = a.analyse_chunked("# tcl-lsp: disable=W210,W211\nset x 1\n", cmds, "tcl");
     let codes = r.suppressed_lines.get(&-1).expect("-1 sentinel");
@@ -412,7 +414,7 @@ fn analyse_commands_seeds_file_suppression_minus_one_sentinel() {
     // snapshot-restore entry point.
     use tcl_source::segment::SegmentedCommand;
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let cmds: Vec<SegmentedCommand> = Vec::new();
     let r = a.analyse_commands(
         "# tcl-lsp: disable=W210,W211\nset x 1\n",
@@ -433,16 +435,16 @@ fn analyse_incremental_falls_back_on_incomplete_and_stubs() {
     // Incomplete (unterminated brace) -> full-analyse fallback, still
     // identical to a direct full analyse.
     let incomplete = "set x 1\nproc p {} {\n";
-    let mut ai = Analyser::new();
+    let mut ai = tcl_irules::analyser();
     let inc = ai.analyse_incremental(base, &prev, incomplete, "tcl8.6");
-    let mut af = Analyser::new();
+    let mut af = tcl_irules::analyser();
     let full = af.analyse(incomplete, "tcl8.6");
     assert_eq!(project_result(&inc), project_result(&full));
     // Stub directive -> fallback path.
     let stubbed = "# tcl-lsp: stub mycmd\nmycmd a b\n";
-    let mut ai2 = Analyser::new();
+    let mut ai2 = tcl_irules::analyser();
     let inc2 = ai2.analyse_incremental(base, &prev, stubbed, "tcl8.6");
-    let mut af2 = Analyser::new();
+    let mut af2 = tcl_irules::analyser();
     let full2 = af2.analyse(stubbed, "tcl8.6");
     assert_eq!(project_result(&inc2), project_result(&full2));
 }
@@ -454,14 +456,14 @@ fn original_prepared_input_records_the_file_boundary_and_preserves_supplied_conf
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Original editing inputs; no runtime source or Native entry receipt.
     let source = "\u{feff}set name value";
-    let mut default = Analyser::new();
+    let mut default = tcl_irules::analyser();
     let prepared = default.prepare_analysis_input("tcl9.1").unwrap();
     assert_eq!(
         prepared.lexer_config().leading_bom,
         tcl_lexer::LeadingBom::Skip
     );
-    let ordinary = Analyser::new().analyse(source, "tcl9.1");
-    let retained = Analyser::new()
+    let ordinary = tcl_irules::analyser().analyse(source, "tcl9.1");
+    let retained = tcl_irules::analyser()
         .with_resolved_input(prepared.clone())
         .analyse(source, "presentation-only");
     assert_eq!(ordinary.resolved_input.as_ref(), Some(&prepared));
@@ -496,7 +498,7 @@ fn original_prepared_input_records_the_file_boundary_and_preserves_supplied_conf
         environment.default_context_registry(),
         config,
     );
-    let mut selected = Analyser::new().with_resolved_input(supplied.clone());
+    let mut selected = tcl_irules::analyser().with_resolved_input(supplied.clone());
     assert_eq!(selected.prepare_analysis_input("tcl8.4").unwrap(), supplied);
     let result = selected.analyse(source, "tcl8.4");
     assert_eq!(result.resolved_input.as_ref(), Some(&supplied));
@@ -518,11 +520,11 @@ fn original_whole_source_recovery_keeps_file_config_and_typed_warning_fields() {
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Original recovery/diagnostic streams, without entered-source admission.
     let source = "\u{feff}set x [foo bar\nputs done\n";
-    let mut prepared = Analyser::new();
+    let mut prepared = tcl_irules::analyser();
     let input = prepared.prepare_analysis_input("tcl9.1").unwrap();
     for supplied in [None, Some(input.clone())] {
         let mut analyser = supplied.as_ref().map_or_else(Analyser::new, |input| {
-            Analyser::new().with_resolved_input(input.clone())
+            tcl_irules::analyser().with_resolved_input(input.clone())
         });
         let result = analyser.analyse(source, "tcl9.1");
         let names: Vec<&str> = result
@@ -569,7 +571,7 @@ fn original_whole_source_recovery_keeps_file_config_and_typed_warning_fields() {
             .iter()
             .find(|warning| warning.kind == kind)
             .unwrap();
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "display-only");
         let diagnostic = analysis

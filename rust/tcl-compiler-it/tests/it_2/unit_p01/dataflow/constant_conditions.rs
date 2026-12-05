@@ -30,7 +30,7 @@ use super::*;
 fn an_opaque_switch_reports_the_arms_it_never_selects() {
     crate::install_surfaces();
     let reported = |source: &str, dialect: &str| -> Vec<u32> {
-        let mut starts: Vec<u32> = Analyser::new()
+        let mut starts: Vec<u32> = tcl_irules::analyser()
             .analyse(source, dialect)
             .diagnostics
             .iter()
@@ -132,8 +132,8 @@ fn i231_messages(source: &str, dialect: &str) -> Vec<String> {
             .map(|d| d.message.clone())
             .collect()
     };
-    let whole = collect(Analyser::new().analyse(source, dialect));
-    let per_item = collect(Analyser::new().analyse_per_item(source, dialect));
+    let whole = collect(tcl_irules::analyser().analyse(source, dialect));
+    let per_item = collect(tcl_irules::analyser().analyse_per_item(source, dialect));
     assert_eq!(whole, per_item, "{dialect}: the two walks agree\n{source}");
     whole
 }
@@ -154,7 +154,7 @@ fn a_decided_if_beside_a_switch_is_never_a_switch_arm() {
             messages.iter().all(|m| !m.contains("$x eq")),
             "{body}: {messages:?}"
         );
-        let result = Analyser::new().analyse(&body, "tcl8.6");
+        let result = tcl_irules::analyser().analyse(&body, "tcl8.6");
         let i230: Vec<_> = result
             .diagnostics
             .iter()
@@ -303,7 +303,7 @@ fn analyse_i230_constant_if_branch() {
     // ``proc foo {} { if {1} { puts hi } }`` — the ``if 1``
     // condition is constant, the false branch is unreachable.
     // I230 should fire.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("proc foo {} { if {1} { puts hi } }", "tcl8.6");
     let i230s: Vec<_> = r
         .diagnostics
@@ -322,7 +322,7 @@ fn analyse_no_i230_for_dynamic_condition() {
     crate::install_surfaces();
     // ``proc foo {x} { if {$x > 0} {} }`` — ``$x > 0`` is
     // not constant; no I230.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("proc foo {x} { if {$x > 0} { puts hi } }", "tcl");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::I230),
@@ -334,7 +334,7 @@ fn analyse_no_i230_for_dynamic_condition() {
 /// path, in emission order.
 fn i230_on_both_paths(src: &str) -> (Vec<String>, Vec<String>) {
     let messages = |per_item: bool| -> Vec<String> {
-        let mut a = Analyser::new();
+        let mut a = tcl_irules::analyser();
         let result = if per_item {
             a.analyse_per_item(src, "tcl8.6")
         } else {
@@ -663,7 +663,7 @@ fn i231_reads_an_abbreviated_switch_option_2642() {
 fn rebound_if_is_an_ordinary_call_2660() {
     crate::install_surfaces();
     let codes = |src: &str| -> Vec<DiagCode> {
-        Analyser::new()
+        tcl_irules::analyser()
             .analyse(src, "tcl8.6")
             .diagnostics
             .into_iter()

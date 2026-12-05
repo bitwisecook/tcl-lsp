@@ -24,7 +24,7 @@ use super::{AnalyserConfig, Project, SourceFile, TclDb};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_binding::declarations::ClassDef;
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult, ClassHierarchy, build_class_hierarchy};
+use tcl_diagnostics::analyser::{AnalysisResult, ClassHierarchy, build_class_hierarchy};
 use tcl_ide_symbols::document_symbols::DocumentSymbol;
 use tcl_ide_symbols::folding::FoldingRange;
 use tcl_ide_tokens::SemanticTokens;
@@ -111,7 +111,7 @@ pub fn standalone_token_analysis(
         context,
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    Analyser::new()
+    tcl_irules::analyser()
         .with_resolved_input(input)
         .structure_only()
         .analyse(source, profile.name)
@@ -166,7 +166,7 @@ pub struct FileTokenFacts {
 /// retains pack roles, availability and source grammar on the same light tier.
 #[salsa::tracked(returns(clone))]
 pub fn file_token_facts(db: &dyn TclDb, file: SourceFile) -> Arc<FileTokenFacts> {
-    let mut analyser = Analyser::new()
+    let mut analyser = tcl_irules::analyser()
         .structure_only()
         .with_file_path(file.path(db).clone());
     let result = analyser.analyse(file.text(db), file.dialect(db));

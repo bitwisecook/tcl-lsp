@@ -21,7 +21,7 @@
 use std::sync::Arc;
 use tcl_cli_support::minify::minify_with_analysis;
 use tcl_cli_support::minify::{minify_tcl, minify_tcl_aggressive, minify_tcl_compact};
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::DialectProfile;
 use tcl_ide_format::minify::{MinifyOptions, MinifyRefusal, MinifyTier, SymbolMap};
 use tcl_lexer::{LexerConfig, SourceImage, Span};
@@ -37,7 +37,7 @@ fn min(source: &str) -> String {
 }
 
 fn analyse(source: &str, dialect: &str) -> AnalysisResult {
-    Analyser::new().analyse(source, dialect).clone()
+    tcl_irules::analyser().analyse(source, dialect).clone()
 }
 
 fn agg(source: &str) -> String {
@@ -129,7 +129,7 @@ fn analysis_for_profile(
         context,
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
     );
-    Analyser::new()
+    tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, profile.name)
 }
@@ -138,7 +138,7 @@ fn analysis_with_input(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> AnalysisResult {
-    Analyser::new()
+    tcl_irules::analyser()
         .with_resolved_input(input.clone())
         .analyse(source, input.unit_profile().name)
 }

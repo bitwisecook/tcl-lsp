@@ -26,7 +26,7 @@ mod tests {
     use tcl_diagnostics::analyser::Analyser;
 
     fn analyse(source: &str) -> AnalysisResult {
-        let mut a = Analyser::new();
+        let mut a = tcl_irules::analyser();
         a.analyse(source, "tcl8.6").clone()
     }
 
@@ -52,7 +52,7 @@ mod tests {
                 r#""string" "le" value"#,
                 r"\x73tring \u006ce value",
             ] {
-                let mut analyser = Analyser::new();
+                let mut analyser = tcl_irules::analyser();
                 let analysis = analyser.analyse(source, dialect);
                 let help = signature_help(
                     source,
@@ -73,7 +73,7 @@ mod tests {
                 r"string le\u0000tail value",
                 "string {le\0tail} value",
             ] {
-                let mut analyser = Analyser::new();
+                let mut analyser = tcl_irules::analyser();
                 let analysis = analyser.analyse(source, dialect);
                 assert!(
                     signature_help(
@@ -98,14 +98,14 @@ mod tests {
         // Rust consumer contract; runtime alias behavior is recorded separately.
         for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
             let builtin = "interp alias {} strlen {} string length\nstrlen value";
-            let analysis = Analyser::new().analyse(builtin, dialect);
+            let analysis = tcl_irules::analyser().analyse(builtin, dialect);
             let help = signature_help(builtin, 1, 12, &analysis, analysis.resolved_registry())
                 .expect(dialect);
             assert!(help.signatures[0].label.contains("length"));
             assert_eq!(help.active_parameter, 0);
 
             let procedure = "proc join {first second} {}\ninterp alias {} joined {} join captured\njoined value";
-            let analysis = Analyser::new().analyse(procedure, dialect);
+            let analysis = tcl_irules::analyser().analyse(procedure, dialect);
             let help = signature_help(procedure, 2, 12, &analysis, None).expect(dialect);
             assert_eq!(help.signatures[0].parameters.len(), 2);
             assert_eq!(help.active_parameter, 1);
@@ -119,7 +119,7 @@ mod tests {
         // docs/design/analysis/name-resolution-proofs/original-signature-argument-mapping.md
         for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
             let builtin = "string equal {*}{first second}";
-            let analysis = Analyser::new().analyse(builtin, dialect);
+            let analysis = tcl_irules::analyser().analyse(builtin, dialect);
             for (word, expected) in [("first", 0), ("second", 1)] {
                 let cursor = u32::try_from(builtin.find(word).unwrap() + 2).unwrap();
                 let help =
@@ -128,7 +128,7 @@ mod tests {
                 assert_eq!(help.active_parameter, expected, "{dialect}/{word}");
             }
             let procedure = "proc join {first second} {}\njoin {*}{alpha beta}";
-            let analysis = Analyser::new().analyse(procedure, dialect);
+            let analysis = tcl_irules::analyser().analyse(procedure, dialect);
             for (word, expected) in [("alpha", 0), ("beta", 1)] {
                 let cursor = u32::try_from("join {*}{alpha beta}".find(word).unwrap() + 2).unwrap();
                 let help = signature_help(procedure, 1, cursor, &analysis, None).expect(dialect);
@@ -809,7 +809,7 @@ mod original_schema_tests {
         // docs/design/analysis/name-resolution-proofs/original-signature-schema-rendering.md
         for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
             let deferred = "package ifneeded P 1.0 {string length value}";
-            let analysis = Analyser::new().analyse(deferred, dialect);
+            let analysis = tcl_irules::analyser().analyse(deferred, dialect);
             let cursor = deferred.find("value").unwrap() + 3;
             let signature = help(deferred, &analysis, cursor).expect(dialect);
             assert!(signature.signatures[0].label.contains("length"));
@@ -822,7 +822,7 @@ mod original_schema_tests {
             );
 
             let alias = "unknown; interp alias {} strlen {} string length; strlen value";
-            let analysis = Analyser::new().analyse(alias, dialect);
+            let analysis = tcl_irules::analyser().analyse(alias, dialect);
             let cursor = alias.len();
             let signature = help(alias, &analysis, cursor).expect(dialect);
             assert!(signature.signatures[0].label.contains("length"));
@@ -836,7 +836,7 @@ mod original_schema_tests {
         // naming.consumer.original-signature-schema-rendering
         // docs/design/analysis/name-resolution-proofs/original-signature-schema-rendering.md
         let source = "package ifneeded P 1.0 {string length value}";
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let cursor = source.find("value").unwrap() + 3;
         assert!(help(source, &analysis, cursor).is_some());
         assert!(help(&source.replace("value", "other"), &analysis, cursor).is_none());
@@ -853,7 +853,7 @@ mod original_schema_tests {
         changed.body_lexer_config.as_mut().unwrap().strict_quoting ^= true;
         assert!(help(source, &changed, cursor).is_none());
         let shadow = "proc string args {}; string length value";
-        let analysis = Analyser::new().analyse(shadow, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(shadow, "tcl8.6");
         let signature = help(shadow, &analysis, shadow.len()).unwrap();
         assert_eq!(signature.signatures[0].label, "string args");
         assert_eq!(signature.signatures[0].parameters[0].label, "args");
@@ -865,7 +865,7 @@ mod original_schema_tests {
         // naming.consumer.original-signature-schema-rendering
         // docs/design/analysis/name-resolution-proofs/original-signature-schema-rendering.md
         let source = "proc p {} {info complete value}";
-        let analysis = Analyser::new().analyse(source, "jim");
+        let analysis = tcl_irules::analyser().analyse(source, "jim");
         let cursor = source.find("value").unwrap() + 3;
         assert!(
             help(source, &analysis, cursor).unwrap().signatures[0]
@@ -894,7 +894,7 @@ mod original_schema_tests {
             config,
         );
         let source = "puts value";
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input)
             .analyse(source, profile.name);
         assert!(analysis.allows_lexical_declaration_advice());
@@ -928,7 +928,7 @@ mod original_logical_query_tests {
             tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry(),
             tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
         );
-        Analyser::new()
+        tcl_irules::analyser()
             .with_resolved_input(input)
             .analyse(source, profile.name)
     }

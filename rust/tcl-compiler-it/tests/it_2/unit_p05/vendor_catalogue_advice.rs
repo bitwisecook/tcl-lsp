@@ -23,7 +23,7 @@
 fn original_vendor_slot_projection_retains_before_opaque_remote_source() {
     crate::install_surfaces();
     let source = "proc invoke {} {set h [ILX::init p e]; ILX::call $h m}";
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
+    let analysis = tcl_irules::analyser().analyse(source, "f5-irules");
     let calls = tcl_binding::registry_invocation::source_remote_first_operand_associations(
         source, &analysis,
     )
@@ -31,7 +31,7 @@ fn original_vendor_slot_projection_retains_before_opaque_remote_source() {
     assert_eq!(calls.len(), 1);
     assert!(calls[0].matches_source_analysis(source, &analysis));
     let blocked = "proc invoke {} {set h [ILX::init p e]; unknown_command; ILX::call $h m}";
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(blocked, "f5-irules");
+    let analysis = tcl_irules::analyser().analyse(blocked, "f5-irules");
     assert_eq!(
         tcl_binding::registry_invocation::source_remote_first_operand_associations(
             blocked, &analysis

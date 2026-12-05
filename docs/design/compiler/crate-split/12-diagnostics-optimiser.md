@@ -23,6 +23,19 @@ the elimination scans (`source_reads`) stay in the unit crate, and the
 literal-number classifiers are `tcl_analysis::literal_numbers`. It does not
 depend on `tcl-diagnostics`. See *As built* below.
 
+**State, 5 December 2026: item 285 in progress.** The domain modules
+`irules_checks`, `irules_event_checks` and the resolved-cell checks live in
+`tcl-irules`. Hosts construct the analyser through `tcl_irules::analyser`.
+The site rule gets source and binding facts from `SiteContext`. The walk
+retains a document-local memo and per-rule suppression for nested bodies.
+The unit rule checks resolved cells using the same source generation as the
+walk and contributes compiler findings with library payloads. The CLI and
+both LSP database check paths append those findings to the generic report.
+The LSP database composes domain diagnostics at layer 8. The layer 7 IDE
+diagnostic adapter projects the library payload without linking the domain crate.
+See the [handover](../../../work/name-handling/handover/285/README.md) for
+verification status.
+
 ## Problem
 
 Measured as in step 7, 26 November 2026:

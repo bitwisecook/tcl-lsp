@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_assist::hover::{Hover, hover as hover_at_position, hover_with_profile};
 
 fn at(source: &str, analysis: &AnalysisResult, needle: &str) -> Option<Hover> {
@@ -41,7 +41,7 @@ fn tk_source_analysis(source: &str) -> AnalysisResult {
         environment.default_context_registry(),
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
     );
-    Analyser::new()
+    tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, "tk")
 }
@@ -50,7 +50,7 @@ fn tk_source_analysis(source: &str) -> AnalysisResult {
 fn spectcl_property_rows_hover_from_the_document_registry() {
     super::super::install_surfaces();
     let source = "speclib mylib 1 {\n    command mylib::x {\n        arity 1\n        hover {\n            summary {Do a thing.}\n        }\n    }\n}\n";
-    let analysis = Analyser::new().analyse(source, "spectcl");
+    let analysis = tcl_irules::analyser().analyse(source, "spectcl");
     let arity = hover_at_position(source, 2, 9, &analysis, None).expect("property row");
     assert!(
         arity
@@ -118,7 +118,7 @@ fn original_registry_hover_uses_actual_heads_subcommands_options_and_origins() {
             "option of `regexp`",
         ),
     ] {
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let selected = at(source, &analysis, needle).expect(source);
         assert!(
             selected.value.contains(expected),
@@ -134,7 +134,7 @@ fn original_registry_hover_uses_actual_heads_subcommands_options_and_origins() {
         "# string length value",
         "set data {string length value}",
     ] {
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let needle = if source.contains("length") {
             "length"
         } else if source.contains("string") {
@@ -159,7 +159,7 @@ fn original_registry_head_hover_lists_only_retained_version_subcommands() {
         ("tcl9.0", true, true, true, true),
         ("tcl9.1", true, true, true, true),
     ] {
-        let analysis = Analyser::new().analyse(source, dialect);
+        let analysis = tcl_irules::analyser().analyse(source, dialect);
         let hover = at(source, &analysis, "info").expect(dialect);
         let names = hover
             .value
@@ -199,7 +199,7 @@ fn original_registry_operand_hover_keeps_parent_nested_and_option_availability()
             ("info object class ::C", "class", tcloo),
             ("info object creationid ::C", "creationid", later_info),
         ] {
-            let analysis = Analyser::new().analyse(source, dialect);
+            let analysis = tcl_irules::analyser().analyse(source, dialect);
             assert_eq!(
                 at(source, &analysis, needle).is_some(),
                 expected,
@@ -215,7 +215,7 @@ fn original_registry_operand_hover_keeps_parent_nested_and_option_availability()
         ("tcl9.1", true),
     ] {
         let source = "lsort -stride 2 {a b}";
-        let analysis = Analyser::new().analyse(source, dialect);
+        let analysis = tcl_irules::analyser().analyse(source, dialect);
         let option = at(source, &analysis, "-stride").expect("exact source option metadata");
         assert_eq!(
             option.value.contains("Not available in the active dialect"),
@@ -226,10 +226,10 @@ fn original_registry_operand_hover_keeps_parent_nested_and_option_availability()
     }
     for (dialect, jim) in [("jim", true), ("tcl8.6", false)] {
         let source = "info version";
-        let analysis = Analyser::new().analyse(source, dialect);
+        let analysis = tcl_irules::analyser().analyse(source, dialect);
         assert_eq!(at(source, &analysis, "version").is_some(), jim);
         let source = "regexp -about {(a)}";
-        let analysis = Analyser::new().analyse(source, dialect);
+        let analysis = tcl_irules::analyser().analyse(source, dialect);
         // Jim's selected descriptor omits this C option entirely. The
         // retained excluded rows tested above are a separate source case.
         let option = at(source, &analysis, "-about");
@@ -241,7 +241,7 @@ fn original_registry_operand_hover_keeps_parent_nested_and_option_availability()
         }
     }
     let source = "namespace ensemble configure -namespace ::example";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     assert!(at(source, &analysis, "-namespace").is_none());
 }
 
@@ -262,7 +262,7 @@ fn original_registry_profile_hover_uses_selected_descriptor_and_complete_input()
             "**Requires**: profile DIAMETER or DIAMETERSESSION or DIAMETER_ENDPOINT",
         ),
     ] {
-        let analysis = Analyser::new().analyse(source, "f5-irules");
+        let analysis = tcl_irules::analyser().analyse(source, "f5-irules");
         let advice =
             at(source, &analysis, needle).expect("actual selected source command metadata");
         assert!(advice.value.contains(expected), "{}", advice.value);
@@ -280,7 +280,7 @@ fn original_registry_profile_hover_uses_selected_descriptor_and_complete_input()
         assert!(at(source, &foreign, needle).is_none());
     }
     let source = "puts {ACCESS::log}\n";
-    let analysis = Analyser::new().analyse(source, "f5-irules");
+    let analysis = tcl_irules::analyser().analyse(source, "f5-irules");
     assert!(at(source, &analysis, "ACCESS::log").is_none());
 }
 
@@ -305,13 +305,13 @@ fn selected_definition_scoped_hover(
 fn spectcl_nested_hover_documentation_requires_exact_source_member() {
     super::super::install_surfaces();
     let source = "speclib demo 1.0 {\n\ncommand demo_place {\n    dialects tcl8.6\n\n    form Default {demo_place ?-cell name? ?-count n?}\n\n    hover {\n        summary {Place a demonstration cell.}\n        synopsis {demo_place ?-cell name? ?-count n?}\n    }\n}\n\n}\n";
-    let analysis = Analyser::new().analyse(source, "spectcl");
+    let analysis = tcl_irules::analyser().analyse(source, "spectcl");
     let hover = hover_at_position(source, 9, 10, &analysis, None)
         .expect("nested synopsis source documentation");
     assert!(hover.value.contains("synopsis"), "{hover:?}");
     assert!(hover.value.contains("Source vocabulary"), "{hover:?}");
     let unicode = source.replace("Place a demonstration cell.", "🧪 café");
-    let unicode_analysis = Analyser::new().analyse(&unicode, "spectcl");
+    let unicode_analysis = tcl_irules::analyser().analyse(&unicode, "spectcl");
     let unicode_hover = hover_at_position(&unicode, 9, 10, &unicode_analysis, None)
         .expect("current UTF-16 cursor keeps its selected member");
     assert!(unicode_hover.value.contains("synopsis"));
@@ -319,7 +319,9 @@ fn spectcl_nested_hover_documentation_requires_exact_source_member() {
     assert!(selected_definition_scoped_hover(source, &analysis, cursor).is_some());
     assert!(selected_definition_scoped_hover(&format!("{source} "), &analysis, cursor).is_none());
     let mut foreign = analysis.clone();
-    foreign.resolved_input = Analyser::new().analyse(source, "tcl8.6").resolved_input;
+    foreign.resolved_input = tcl_irules::analyser()
+        .analyse(source, "tcl8.6")
+        .resolved_input;
     assert!(selected_definition_scoped_hover(source, &foreign, cursor).is_none());
     let head_end = u32::try_from(source.find("synopsis").unwrap() + "synopsis".len()).unwrap();
     assert!(selected_definition_scoped_hover(source, &analysis, head_end).is_none());
@@ -329,7 +331,7 @@ fn spectcl_nested_hover_documentation_requires_exact_source_member() {
         "speclib demo 1 {command demo {hover {trace add execution synopsis enter cb; synopsis VALUE}}}",
         "speclib demo 1 {command demo {hover {proc synopsis args {}; synopsis VALUE}}}",
     ] {
-        let other = Analyser::new().analyse(observed, "spectcl");
+        let other = tcl_irules::analyser().analyse(observed, "spectcl");
         let offset = u32::try_from(observed.rfind("synopsis").unwrap() + 1).unwrap();
         if let Some(text) = selected_definition_scoped_hover(observed, &other, offset) {
             assert!(text.contains("Source vocabulary for this body"), "{text}");
@@ -340,7 +342,7 @@ fn spectcl_nested_hover_documentation_requires_exact_source_member() {
         "speclib demo 1 {command demo {synopsis VALUE}}",
         "speclib demo 1 {command demo {hover {synopsis VALUE}",
     ] {
-        let other = Analyser::new().analyse(invalid, "spectcl");
+        let other = tcl_irules::analyser().analyse(invalid, "spectcl");
         let offset = u32::try_from(invalid.find("synopsis").unwrap() + 2).unwrap();
         assert!(
             selected_definition_scoped_hover(invalid, &other, offset).is_none(),
@@ -359,7 +361,7 @@ fn spectcl_nested_unicode_body_cards_keep_original_geometry_and_facets() {
         source.replace("TEXT", "café\\ncontinued"),
         source.replace("TEXT", "café\\\ncontinued"),
     ] {
-        let analysis = Analyser::new().analyse(&unicode_body, "spectcl");
+        let analysis = tcl_irules::analyser().analyse(&unicode_body, "spectcl");
         let cursor = u32::try_from(unicode_body.find("synopsis").unwrap() + 1).unwrap();
         let position =
             tcl_lexer::LineIndex::new(&unicode_body).position_at_utf16(cursor, &unicode_body);
@@ -403,7 +405,7 @@ fn spectcl_nested_unicode_body_cards_keep_original_geometry_and_facets() {
             "synopsis",
         ),
     ] {
-        let analysis = Analyser::new().analyse(invalid, "spectcl");
+        let analysis = tcl_irules::analyser().analyse(invalid, "spectcl");
         let cursor = u32::try_from(invalid.find(needle).unwrap() + 1).unwrap();
         assert!(
             selected_definition_scoped_hover(invalid, &analysis, cursor).is_none(),
@@ -447,7 +449,7 @@ fn original_registry_hover_keeps_current_context_and_conditional_shadow_barriers
     // naming.core.original-registry-source-hover
     // docs/design/analysis/name-resolution-proofs/original-registry-source-hover.md
     let source = "string length value";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     assert!(at(source, &analysis, "length").is_some());
     assert!(at("string length other", &analysis, "length").is_none());
     let mut changed = analysis.clone();
@@ -467,7 +469,7 @@ fn original_registry_hover_keeps_current_context_and_conditional_shadow_barriers
     ));
     assert!(at(source, &foreign, "length").is_none());
     let source_data = "puts string";
-    let data = Analyser::new().analyse(source_data, "tcl8.6");
+    let data = tcl_irules::analyser().analyse(source_data, "tcl8.6");
     assert!(at(source_data, &data, "string").is_none());
     for source in [
         "proc string args {return custom}\nstring length value",
@@ -476,7 +478,7 @@ fn original_registry_hover_keeps_current_context_and_conditional_shadow_barriers
         "proc string args {return custom}\nopaque\nstring length value",
         "rename string {}\nopaque\nstring length value",
     ] {
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let needle = if source.contains("length") {
             "length"
         } else {
@@ -491,7 +493,7 @@ fn original_registry_hover_keeps_current_context_and_conditional_shadow_barriers
         "set ::auto_index(opaque) {source lib.tcl}; opaque\nproc string args {return custom}\nstring length value",
         "set ::auto_index(opaque) {source lib.tcl}; opaque\nrename string {}\nstring length value",
     ] {
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let advice = at(source, &analysis, "length").expect("conditional source documentation");
         assert!(
             advice.value.contains("Source documentation"),
@@ -512,13 +514,13 @@ fn original_scoped_hover_keeps_body_receipts_and_ignores_copied_reporting_region
     // naming.core.original-registry-source-hover
     // docs/design/analysis/name-resolution-proofs/original-registry-source-hover.md
     let source = "::report::defstyle st {} {\n top set header\n}\n";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let head = at(source, &analysis, "top").expect("retained scoped head");
     assert!(head.value.contains("report style definition"));
     let operation = at(source, &analysis, "set").expect("retained scoped operation");
     assert!(operation.value.contains("`top set`"));
     assert!(at(source, &analysis, "header").is_none());
     let source = "namespace eval ::report {}\nproc ::report::defstyle args {}\n::report::defstyle st {} {top set header}";
-    let blocked = Analyser::new().analyse(source, "tcl8.6");
+    let blocked = tcl_irules::analyser().analyse(source, "tcl8.6");
     assert!(at(source, &blocked, "top").is_none());
 }

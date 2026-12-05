@@ -19,8 +19,6 @@
 //! Moved from `tcl-compiler/src/analyser/commands/original_lexical_source_inventory_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_diagnostics::analyser::Analyser;
-
 #[test]
 fn original_lexical_inventory_retains_brackets_without_parent_execution() {
     crate::install_surfaces();
@@ -33,7 +31,7 @@ fn original_lexical_inventory_retains_brackets_without_parent_execution() {
         "unknown $array([ILX::init p e])",
         "unknown [unknown [ILX::init p e]]",
     ] {
-        let analysis = Analyser::new().analyse(source, "f5-irules");
+        let analysis = tcl_irules::analyser().analyse(source, "f5-irules");
         let image = tcl_lexer::SourceImage::document(source);
         let config = analysis.body_lexer_config.unwrap();
         let offset = u32::try_from(source.find("ILX::init").unwrap()).unwrap();
@@ -103,7 +101,7 @@ fn original_lexical_inventory_keeps_inert_braces_and_escapes_opaque() {
         r"unknown \[ILX::init p e\]",
         "unknown [set text {[ILX::init p e]}]",
     ] {
-        let analysis = Analyser::new().analyse(source, "f5-irules");
+        let analysis = tcl_irules::analyser().analyse(source, "f5-irules");
         let offset = u32::try_from(source.find("ILX::init").unwrap()).unwrap();
         assert!(
             !analysis

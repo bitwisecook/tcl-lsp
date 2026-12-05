@@ -27,7 +27,7 @@ fn file_analysis_matches_direct_analyse() {
     let file = SourceFile::new(&db, SRC.to_owned(), "tcl".to_owned(), None);
     let got = file_analysis(&db, file, cfg(&db));
 
-    let mut direct = Analyser::new();
+    let mut direct = tcl_irules::analyser();
     let expected = direct.analyse(SRC, "tcl");
     assert_eq!(*got, expected);
     assert!(got.all_procs.contains_key("::greet"));

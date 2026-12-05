@@ -20,7 +20,6 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_diagnostics::analyser::Analyser;
 use tcl_diagnostics::analyser::types::AnalysisResult;
 use tcl_dialect::model::bigip_execution_context::BigIpExecutionContext;
 use tcl_lexer::{LexerConfig, SourceImage};
@@ -38,7 +37,7 @@ fn logical_profile() -> &'static tcl_dialect::DialectProfile {
 
 fn analyse_input(source: &str, input: ResolvedAnalysisInput) -> AnalysisResult {
     let profile = input.analyser_profile();
-    Analyser::new()
+    tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, profile.name)
 }
@@ -50,7 +49,7 @@ fn hosted_source_advice_domain_does_not_require_complete_name_occurrences() {
     // docs/design/analysis/name-resolution-proofs/original-workspace-diagnostic-refinement.md
     for dialect in ["f5-irules", "f5-tmsh", "f5-iapps"] {
         for source in ["", "# No command or name occurrence\n"] {
-            let mut analysis = Analyser::new().analyse(source, dialect);
+            let mut analysis = tcl_irules::analyser().analyse(source, dialect);
             let input = analysis.resolved_input.as_ref().unwrap();
             assert!(input.has_hosted_source_name_context(), "{dialect}");
             assert!(!analysis.has_original_vendor_source_names(), "{dialect}");
@@ -123,7 +122,7 @@ fn explicit_logical_source_advice_keeps_its_own_context_without_native_promotion
     assert!(analysis.allows_lexical_declaration_advice());
 
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
-        let analysis = Analyser::new().analyse("", dialect);
+        let analysis = tcl_irules::analyser().analyse("", dialect);
         assert!(
             !analysis
                 .resolved_input
