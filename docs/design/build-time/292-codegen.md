@@ -417,5 +417,7 @@ Done-when status after items 257, 258 and 284. `cargo tree -p tcl-codegen
 -e dev --depth 1` shows no `test-support` feature. The normal dependency
 tree excludes `tcl-diagnostics` and `tcl-optimiser`. It includes `tcl-unit`
 for the WASM emitter and the native planner, and `tcl-binding` for the
-remaining binding queries. See [item 659's handover](../../work/name-handling/handover/659/README.md)
-for the dependency and rebuild checks.
+remaining binding queries. The warm item 259 analyser edit rebuilt
+`tcl-diagnostics` and `tcl-compile` in 5.71 s. The driver's WASM test helpers
+retain a diagnostics dev-dependency. Cargo rebuilt zero `tcl-codegen` units.
+See [item 659's handover](../../work/name-handling/handover/659/README.md).

@@ -24,5 +24,12 @@ new wrappers. `make xtask-gates` passed all 50 gates.
 
 The reference shells are Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0, plus
 Jim `0.84-15-g2f8e155`. The pre-change CLI was built at `4aaab76de`.
-Workspace Clippy, the bytecode comparison, rebuild measurements and the
-five integration-suite comparisons remain open.
+It reproduced all 156 archived item 283 disassemblies on Tcl 8.4, 8.6, 9.0
+and 9.1. The post-extraction bytecode and five integration-suite comparisons
+remain open, along with workspace Clippy.
+
+The [rebuild measurements](../../../build-test-cost/current-state.md#unit-extraction-items-258-660662)
+cover the diagnostics, native-plan and optimiser edges. The module check
+still reports zero back-edges after merging `f840fe3ba`. That merge also
+brought in the archived bytecode baseline and two test binaries, which now
+have shard assignments. The locked metadata check covers 373 test targets.

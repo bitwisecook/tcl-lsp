@@ -552,6 +552,22 @@ test names.
 The [item 316 handover](../name-handling/handover/316/README.md) records
 the fixture consumers and wire checks.
 
+### Unit extraction (items 258, 660–662)
+
+On 5 December 2026, each selection below was built first with the test
+profile and four Cargo jobs. The timed run appended one anonymous constant
+to the source file, then ran the same selection again with `--no-run`.
+
+| Source edited | Test selection | Crates rebuilt | Wall time |
+|---|---|---|---:|
+| Diagnostics `bounds_checks.rs` | `tcl-codegen` | None | 0.37 s |
+| Diagnostics `widget_command.rs` (item 259) | `tcl-diagnostics`, `tcl-codegen`, `tcl-compile` | `tcl-diagnostics`, `tcl-compile` | 5.71 s |
+| Unit `compilation_unit.rs` | `tcl-optimiser --lib` | `tcl-unit`, `tcl-optimiser` | 4.65 s |
+
+Item 256 recorded three crates and 70 s for the first selection. The
+driver's WASM test helpers still depend on diagnostics in the second
+selection. [Unit extraction handover](../name-handling/handover/258/README.md)
+
 ## 1. CLI start-ups in tests
 
 What changed:
