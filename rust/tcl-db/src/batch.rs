@@ -22,7 +22,7 @@ use tcl_diagnostics::analyser::{AnalysisResult, NonAsciiMode};
 
 use crate::{AnalyserConfig, SourceFile, TclDatabase, file_analysis};
 
-/// Analyse one in-memory script with its caller's installed SpecTcl pack set.
+/// Analyse one in-memory script with its caller's installed `SpecTcl` pack set.
 ///
 /// A standalone script has no workspace evidence or file path. The database
 /// is scoped to this call, so no editor state or Salsa type crosses the API.

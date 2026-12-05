@@ -23,6 +23,7 @@
 //! as the user's `config.ini` is — never under the machine's.
 
 use super::*;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_session::config_ini::{Layer, settings_from_ini};
 
 /// A read of a variable nothing set: W210.

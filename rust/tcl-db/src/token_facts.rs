@@ -18,7 +18,7 @@
 
 //! Per-file and project facts for semantic token classification.
 
-use super::{AnalyserConfig, Project, SourceFile, TclDb};
+use super::{Project, SourceFile, TclDb};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_binding::declarations::ClassDef;

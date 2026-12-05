@@ -64,8 +64,9 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use tcl_db::{AnalyserConfig, SourceFile, TclDatabase, file_analysis_incremental, semantic_tokens};
+use tcl_db::{AnalyserConfig, SourceFile, TclDatabase, file_analysis_incremental};
 use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
+use tcl_lsp_session::display_queries::semantic_tokens;
 
 fn env_usize(name: &str, default: usize) -> usize {
     env::var(name)
