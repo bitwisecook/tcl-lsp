@@ -393,7 +393,9 @@ Handover: [`handover/257`](../../../work/name-handling/handover/257/README.md).
   `#[doc(hidden)]` item.
 - **Consumers** (41 crates) name `tcl_diagnostics::<module>`;
   `retired-api-gate` rejects the old `tcl_compiler::` paths.
-- **Measured** (item 90): see the handover.
+- **Measured** (item 90): after a one-line analyser edit, `cargo test -p
+  tcl-codegen --no-run` recompiles nothing (item 256: three crates).
+  Details in the handover.
 
 ### 284 (5 December 2026)
 

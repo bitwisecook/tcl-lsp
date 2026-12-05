@@ -203,6 +203,11 @@ wherever the question is "may I rewrite this use". `UseKind` is matched
 exhaustively everywhere it is consumed, so a new variant cannot be added
 without every consumer deciding.
 
+A use belongs to the block whose code evaluates it. Until plan item 635
+lowers expression operands into blocks, every read in a condition is a use
+in the dispatch block, whether or not its operand runs, and one substituted
+read can be counted twice: `expr {1 && [set m]}` draws two W210s (#2654).
+
 ### Memory-SSA for aliases
 
 Variables aliased into another frame or namespace — through `upvar`,
