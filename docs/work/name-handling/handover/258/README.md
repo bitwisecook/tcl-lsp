@@ -50,12 +50,14 @@ limit the number of test binaries held in the shared target at once.
 | `tcl-compiler-it` | 1,577 | 1,576 |
 | `tcl-codegen-it` | 111 | 111 |
 | `tcl-vm-it` | 42 | 43 |
-| `tcl-lsp-it` | 1,380 | Pending |
+| `tcl-lsp-it` | 1,380 | 1,380 |
 | `tcl-lsp-server-it` | 37 | Pending |
 
-The compiler run completed all 14 test binaries and codegen completed all
-seven. Item 283's named failure lists were held in its session scratchpad.
-The differences are confirmed by count. Both inliner containment tests pass.
+The compiler run completed all 14 test binaries, codegen completed all seven,
+and the LSP run completed all eight. These results precede the merge of the
+per-release VM script libraries. Item 283's named failure lists were held in
+its session scratchpad. The differences are confirmed by count. Both inliner
+containment tests pass.
 The initial codegen run reported 114 failures. With a writable Wasmtime
 cache, three checks passed that previously failed while creating the cache.
 The other failure names were identical across the two runs.
@@ -63,3 +65,6 @@ The initial VM run hit the old generated coroutine fixture's stale Cargo
 dependencies. After switching that fixture to the VM's public compile and
 evaluation path with the Tcl core surface, its isolated WASM test passed.
 The full VM rerun changed only that test's outcome, from failure to pass.
+The plain LSP suite count includes 808 conformance rows that stopped on the
+missing `TCL_LSP_TCLVM` setting. `cargo xtask conformance` builds that binary
+and the runtime `run_script` example and supplies both to the harness.
