@@ -27,9 +27,6 @@ license.workspace = true
 repository.workspace = true
 authors.workspace = true
 
-[dependencies]
-tcl-irules = { path = "../tcl-irules" }
-
 [dev-dependencies]
 tcl-expr = { path = "../tcl-expr" }
 tcl-lowering = { path = "../tcl-lowering" }
@@ -43,6 +40,7 @@ tcl-native-plan = { path = "../tcl-native-plan" }
 tcl-unit = { path = "../tcl-unit", features = ["test-support"] }
 tcl-optimiser = { path = "../tcl-optimiser" }
 tcl-diagnostics = { path = "../tcl-diagnostics" }
+tcl-irules = { path = "../tcl-irules" }
 tcl-ir = { path = "../tcl-ir" }
 # Supplies Jim's compiled-in core surface (`core_surfaces::JIM`) and loads
 # `.tclspec` packs; it depends on `tcl-unit`, so these tests live here
