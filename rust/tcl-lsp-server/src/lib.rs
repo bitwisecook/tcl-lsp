@@ -29483,13 +29483,23 @@ fn workspace_source_edges(
     index: &core_workspace_index::WorkspaceIndex,
 ) -> Vec<tcl_lsp_core::source_graph::RunEdge> {
     index
-        .resolved_sources()
-        .map(|(s, child)| tcl_lsp_core::source_graph::RunEdge {
-            parent: s.uri.clone(),
-            child,
-            at: s.range.start(),
-            enclosing_body: s.enclosing_body,
-            kind: tcl_lsp_core::source_graph::RunEdgeKind::Source,
+        .sources()
+        .filter_map(|s| {
+            let child = resolve_source_edge(
+                &s.uri,
+                &s.raw_path,
+                s.is_literal,
+                index.path_constant_assignments(&s.uri),
+                &index.imported_path_constants_for(&s.uri),
+                s.enclosing_body.is_none().then(|| s.range.start()),
+            )?;
+            Some(tcl_lsp_core::source_graph::RunEdge {
+                parent: s.uri.clone(),
+                child,
+                at: s.range.start(),
+                enclosing_body: s.enclosing_body,
+                kind: tcl_lsp_core::source_graph::RunEdgeKind::Source,
+            })
         })
         .collect()
 }
