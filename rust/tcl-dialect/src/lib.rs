@@ -49,7 +49,7 @@ mod arithmetic;
 pub mod build_info;
 mod command_grammar;
 pub use command_grammar::{
-    BinaryFormats, BinaryGrammar, ClockFormatGrammar, ClockGrammar, ClockOptionNoun, ClockUnits,
+    BinaryFormats, BinaryGrammar, ClockFormatGrammar, ClockFreeScan, ClockGrammar, ClockOptionNoun, ClockUnits,
     ScanGrammar, ScanIntWidth,
 };
 mod expr_number;

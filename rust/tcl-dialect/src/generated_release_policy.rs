@@ -22,6 +22,7 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
             units: crate::ClockUnits::None,
             format: crate::ClockFormatGrammar::Strftime84,
             option_noun: crate::ClockOptionNoun::Switch,
+            free_scan: crate::ClockFreeScan::GetDate84,
         },
         binary: crate::BinaryGrammar {
             formats: crate::BinaryFormats::Tcl84,
@@ -49,6 +50,7 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
             units: crate::ClockUnits::Tcl8,
             format: crate::ClockFormatGrammar::Tcl85,
             option_noun: crate::ClockOptionNoun::Switch,
+            free_scan: crate::ClockFreeScan::Oldscan85,
         },
         binary: crate::BinaryGrammar {
             formats: crate::BinaryFormats::Tcl85,
@@ -76,6 +78,7 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
             units: crate::ClockUnits::Tcl8,
             format: crate::ClockFormatGrammar::Tcl85,
             option_noun: crate::ClockOptionNoun::Option,
+            free_scan: crate::ClockFreeScan::Oldscan86,
         },
         binary: crate::BinaryGrammar {
             formats: crate::BinaryFormats::Tcl85,
@@ -103,6 +106,7 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
             units: crate::ClockUnits::Tcl9,
             format: crate::ClockFormatGrammar::Tcl85,
             option_noun: crate::ClockOptionNoun::Option,
+            free_scan: crate::ClockFreeScan::Tcl9,
         },
         binary: crate::BinaryGrammar {
             formats: crate::BinaryFormats::Tcl85,
@@ -130,6 +134,7 @@ const RELEASE_POLICIES: &[ReleasePolicyFacts] = &[
             units: crate::ClockUnits::Tcl9,
             format: crate::ClockFormatGrammar::Tcl85,
             option_noun: crate::ClockOptionNoun::Option,
+            free_scan: crate::ClockFreeScan::Tcl9,
         },
         binary: crate::BinaryGrammar {
             formats: crate::BinaryFormats::Tcl85,

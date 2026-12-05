@@ -86,6 +86,25 @@ pub struct ClockGrammar {
     pub format: ClockFormatGrammar,
     /// What a rejected option word is called.
     pub option_noun: ClockOptionNoun,
+    /// The free-form `clock scan` grammar (no `-format`).
+    pub free_scan: ClockFreeScan,
+}
+
+/// The free-form `clock scan` grammar, each a release of C's `tclGetDate.y`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum ClockFreeScan {
+    /// Tcl 8.4: C's `TclGetDate` computes the time itself; a bare year is
+    /// refused and a relative day keeps the base time of day.
+    GetDate84,
+    /// Tcl 8.5: `::tcl::clock::Oldscan` parses for `clock.tcl`'s
+    /// `FreeScan`; no ISO 8601 zone, a bare number is a time of day.
+    Oldscan85,
+    /// Tcl 8.6: as 8.5, with ISO 8601 zones (`+0000`) and a bare four-digit
+    /// number read as `hhmm`.
+    Oldscan86,
+    /// Tcl 9.x: C's `ClockFreeScan` over the 9.0 grammar, validated.
+    #[default]
+    Tcl9,
 }
 
 /// The noun `clock`'s option parsing reports a rejected word under.
@@ -174,8 +193,12 @@ mod tests {
                 units: ClockUnits::None,
                 format: ClockFormatGrammar::Strftime84,
                 option_noun: ClockOptionNoun::Switch,
+                free_scan: ClockFreeScan::GetDate84,
             }
         );
+        assert_eq!(clock(TclVersion::V8_5).free_scan, ClockFreeScan::Oldscan85);
+        assert_eq!(clock(TclVersion::V8_6).free_scan, ClockFreeScan::Oldscan86);
+        assert_eq!(clock(TclVersion::V9_1).free_scan, ClockFreeScan::Tcl9);
         assert_eq!(clock(TclVersion::V8_6).units, ClockUnits::Tcl8);
         assert_eq!(clock(TclVersion::V9_0).units, ClockUnits::Tcl9);
         assert_eq!(clock(TclVersion::V8_5).format, ClockFormatGrammar::Tcl85);

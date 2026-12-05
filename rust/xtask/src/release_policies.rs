@@ -57,6 +57,7 @@ const OBSERVATIONS: &[&str] = &[
     "clock-format-ez",
     "clock-scan-format",
     "clock-bad-switch",
+    "clock-free-scan",
     "binary-format-m",
 ];
 
@@ -332,6 +333,13 @@ fn render_kernel_grammars(rows: &Observations, text: &mut String) -> Result<()> 
     } else {
         "Option"
     };
+    let free_scan = match value(rows, "clock-free-scan")? {
+        "1 unable to convert date-time string \"1999\"" => "GetDate84",
+        "0 1699919999" => "Oldscan85",
+        "0 1699994340" => "Oldscan86",
+        "1 unable to convert input string" => "Tcl9",
+        _ => bail!("unmodelled free-form clock scan"),
+    };
     let formats = if boolean(rows, "binary-format-m")? {
         "Tcl85"
     } else {
@@ -340,7 +348,7 @@ fn render_kernel_grammars(rows: &Observations, text: &mut String) -> Result<()> 
     writeln!(
         text,
         "scan: crate::ScanGrammar {{ int_width: crate::ScanIntWidth::{int_width} }}, \
-         clock: crate::ClockGrammar {{ units: crate::ClockUnits::{units}, format: crate::ClockFormatGrammar::{format}, option_noun: crate::ClockOptionNoun::{option_noun} }}, \
+         clock: crate::ClockGrammar {{ units: crate::ClockUnits::{units}, format: crate::ClockFormatGrammar::{format}, option_noun: crate::ClockOptionNoun::{option_noun}, free_scan: crate::ClockFreeScan::{free_scan} }}, \
          binary: crate::BinaryGrammar {{ formats: crate::BinaryFormats::{formats} }},"
     )?;
     Ok(())
