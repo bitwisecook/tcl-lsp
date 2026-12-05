@@ -3872,6 +3872,60 @@ fn procedure_arity_counts_literal_expansion_elements() {
 }
 
 #[test]
+fn arity_follows_in_effect_namespace_imports() {
+    let exported = "namespace eval N {namespace export f; proc f {x} {puts $x}}\n";
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+        let jim = dialect == "jim";
+        for (tail, expected) in [
+            ("namespace import N::f\nf\n", true),
+            ("namespace import N::*\nf\n", true),
+            ("namespace eval D {namespace import ::N::f}\n::D::f\n", true),
+            ("namespace import N::f\nN::f\n", true),
+            ("namespace import N::f\nf yes\n", false),
+            ("f\nnamespace import N::f\n", false),
+            ("f\n", false),
+            ("if {0} {namespace import N::f}\nf\n", false),
+            ("proc install {} {namespace import N::f}\nf\n", false),
+            ("proc p {} {f}\nnamespace import N::f\np\n", true),
+            (
+                "namespace import N::f\nnamespace eval D {proc f {} {}; f}\n",
+                false,
+            ),
+            (
+                "namespace import N::f\ncatch {namespace forget f}\nf\n",
+                jim,
+            ),
+            ("namespace import N::f\nrename N::f N::g\nf\n", !jim),
+            ("namespace import N::f\nrename N::f {}\nf\n", false),
+            ("namespace import N::f\nproc N::f {x y} {}; f yes\n", true),
+            ("proc f {} {}; namespace import -force N::f; f\n", true),
+            ("proc f {} {}; catch {namespace import N::f}; f\n", jim),
+            (
+                "namespace import N::f; namespace eval N {namespace export -clear}; f\n",
+                true,
+            ),
+            (
+                "catch {namespace eval N {namespace export -clear}}; namespace import N::f; f\n",
+                jim,
+            ),
+        ] {
+            let source = format!("{exported}{tail}");
+            let codes = arity_shape_codes_in(&source, dialect);
+            assert_eq!(
+                codes,
+                if expected { vec!["E002"] } else { Vec::new() },
+                "{dialect}: {tail}"
+            );
+        }
+        let late_export = "namespace eval N {proc f {x} {}}\nnamespace import N::f\nnamespace eval N {namespace export f}\nf\n";
+        assert_eq!(
+            arity_shape_codes_in(late_export, dialect),
+            if jim { vec!["E002"] } else { Vec::new() }
+        );
+    }
+}
+
+#[test]
 fn e003_fires_for_same_file_proc_call_too_many_args() {
     // The reported bug: a same-file call to a 7-parameter proc with 8
     // arguments produced no diagnostic at all. `arg8` inside the body

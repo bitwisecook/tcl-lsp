@@ -3432,6 +3432,157 @@ impl Analyser {
             .rfind(|def| Self::fact_in_effect(cand, def.name_span.start()))
     }
 
+    fn import_source_is_exported(&self, namespace: &str, name: &str, at: u32) -> bool {
+        let exports = self.result.namespace_exports.iter().rev().filter(|export| {
+            export.ns == namespace && self.import_fact_precedes(export.range.start(), at)
+        });
+        exports
+            .take_while(|export| !export.clears)
+            .any(|export| tcl_syntax::glob::string_match(&export.pattern, name))
+    }
+
+    fn import_fact_precedes(&self, established: u32, at: u32) -> bool {
+        let body = self.result.innermost_definition_body_span(established);
+        let enclosing_body = self.result.innermost_definition_body_span(at);
+        (body.is_none() || body == enclosing_body)
+            && super::super::indirection::in_effect_within(established, at, enclosing_body)
+    }
+
+    fn import_source_arity(
+        &self,
+        target: &str,
+        at: u32,
+        cand: &PendingUserCallArity,
+        by_name: bool,
+    ) -> Option<Arity> {
+        let source_definition = |at| {
+            self.result
+                .proc_def_in_effect_at(target, at)
+                .filter(|def| self.import_fact_precedes(def.name_span.start(), at))
+        };
+        let original = source_definition(at)?;
+        let moved = self
+            .deleted_commands
+            .get(target)
+            .copied()
+            .filter(|&off| self.import_fact_precedes(off, cand.call_off));
+        if by_name {
+            let current = source_definition(cand.call_off)?;
+            return moved
+                .is_none_or(|off| self.import_fact_precedes(off, current.name_span.start()))
+                .then(|| current.arity());
+        }
+        if moved.is_some_and(|off| {
+            self.import_fact_precedes(original.name_span.start(), off)
+                && self.import_fact_precedes(off, at)
+        }) || self
+            .result
+            .destroyed_commands
+            .get(target)
+            .is_some_and(|&off| {
+                self.import_fact_precedes(at, off) && self.import_fact_precedes(off, cand.call_off)
+            })
+        {
+            return None;
+        }
+        // C Tcl imports follow redefinition under the same name and retain
+        // the command object if it moves to a different name.
+        let as_of = moved
+            .filter(|&off| self.import_fact_precedes(at, off))
+            .unwrap_or(cand.call_off);
+        source_definition(as_of).map(super::super::types::ProcDef::arity)
+    }
+
+    fn imported_procedure_arity(
+        &self,
+        qualified: &str,
+        direct_offset: Option<u32>,
+        cand: &PendingUserCallArity,
+    ) -> Option<Arity> {
+        if self.result.namespace_imports.is_empty() {
+            return None;
+        }
+        let (namespace, name) = qualified.rsplit_once("::")?;
+        let namespace = if namespace.is_empty() {
+            "::"
+        } else {
+            namespace
+        };
+        let context = self.analysis_context();
+        // Jim installs an alias by name and does not consult the export list.
+        let by_name = context
+            .context()
+            .authoring_query()
+            .core
+            .nearest()
+            .is_some_and(|(family, _)| family == tcl_dialect::model::Family::Jim);
+        self.result
+            .namespace_imports
+            .iter()
+            .rev()
+            .find_map(|import| {
+                let at = import.range.start();
+                if import.conjectured
+                    || import.conditional
+                    || import.ns != namespace
+                    || !self.import_fact_precedes(at, cand.call_off)
+                    || direct_offset.is_some_and(|off| {
+                        (!import.forced && !by_name) || !self.import_fact_precedes(off, at)
+                    })
+                    || self.fact_superseded_by_deletion(qualified, at, cand)
+                {
+                    return None;
+                }
+                let target =
+                    tcl_cmd_core::namespace::imported_command_candidate(&import.pattern, name)?;
+                let (origin, _) = target.rsplit_once("::")?;
+                let origin = if origin.is_empty() { "::" } else { origin };
+                if origin == namespace
+                    || !by_name
+                        && (!self.import_source_is_exported(origin, name, at)
+                            || self.result.namespace_forgets.iter().any(|forget| {
+                                forget.ns == namespace
+                                    && forget.source_ns.as_deref().is_none_or(|ns| ns == origin)
+                                    && tcl_syntax::glob::string_match(&forget.pattern, name)
+                                    && self.import_fact_precedes(at, forget.range.start())
+                                    && self
+                                        .import_fact_precedes(forget.range.start(), cand.call_off)
+                            }))
+                {
+                    return None;
+                }
+                self.import_source_arity(&target, at, cand, by_name)
+            })
+    }
+
+    fn local_procedure_arity(
+        &self,
+        name: &str,
+        cand: &PendingUserCallArity,
+        via_rename_hop: bool,
+    ) -> Option<Arity> {
+        let direct = self.proc_definition_reached_by(name, cand).filter(|def| {
+            // A rename keeps referring to the original object after the old
+            // name is vacated. A direct or ordinary alias call needs a live name.
+            via_rename_hop || !self.fact_superseded_by_deletion(name, def.name_span.start(), cand)
+        });
+        if !via_rename_hop
+            && self
+                .rename_offsets
+                .get(name)
+                .is_none_or(|&at| !Self::fact_in_effect(cand, at))
+            && self
+                .alias_offsets
+                .get(name)
+                .is_none_or(|&at| !Self::fact_in_effect(cand, at))
+            && let Some(arity) =
+                self.imported_procedure_arity(name, direct.map(|def| def.name_span.start()), cand)
+        {
+            return Some(arity);
+        }
+        direct.map(super::super::types::ProcDef::arity)
+    }
+
     fn resolve_indirect_call_target(&self, cand: &PendingUserCallArity) -> Option<Arity> {
         const MAX_HOPS: u8 = 8;
         let mut cur = cand.cmd_name.clone();
@@ -3454,22 +3605,9 @@ impl Analyser {
         for _ in 0..MAX_HOPS {
             let candidates = qualify_candidates(&cand.ns, &cur);
             for c in &candidates {
-                let Some(def) = self.proc_definition_reached_by(c, cand) else {
-                    continue;
-                };
-                let proc_off = def.name_span.start();
-                // A deletion recorded for `c` only shadows *this* proc
-                // definition when it postdates `proc_off` — a re-`proc`
-                // after a `rename c {}` supersedes the deletion (see
-                // `fact_superseded_by_deletion`). Skipped entirely while
-                // chasing a rename hop backward: `OLD` being deleted is
-                // precisely what freed it up to serve as this rename's
-                // source, never a reason to reject it.
-                if !via_rename_hop && self.fact_superseded_by_deletion(c, proc_off, cand) {
-                    continue;
+                if let Some(arity) = self.local_procedure_arity(c, cand, via_rename_hop) {
+                    return Some(shift_arity(arity, prepended_total));
                 }
-                let arity = def.arity();
-                return Some(shift_arity(arity, prepended_total));
             }
             if let Some(old) = candidates.iter().find_map(|c| {
                 let old = self.renamed_commands.get(c)?;

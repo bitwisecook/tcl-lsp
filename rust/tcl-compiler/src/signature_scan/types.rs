@@ -278,6 +278,8 @@ pub struct SignatureNamespaceImport {
     /// `<NS>::import <ALIAS>` call rather than a direct `namespace
     /// import` invocation.
     pub conjectured: bool,
+    /// The import occurs inside a branch or repeated body.
+    pub conditional: bool,
     /// `true` when the call consumed its leading option word — i.e. the
     /// import is `namespace import -force …`.
     ///

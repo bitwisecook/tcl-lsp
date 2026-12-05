@@ -236,6 +236,7 @@ fn dispatch_signature_handler(
             texts,
             argv,
             ns_prefix,
+            conditional,
             dispatch.subcommand,
             &mut ctx.result,
         ),
