@@ -198,7 +198,7 @@ const BAREWORD_WIDGET: &str = "package require Tk\nttk::treeview .t\n.t instate 
 #[test]
 fn bareword_widget_constructor_binds_instance_class() {
     crate::install_surfaces();
-    let mut a = tcl_diagnostics::analyser::state::tcl_irules::analyser();
+    let mut a = tcl_irules::analyser();
     let res = a.analyse(BAREWORD_WIDGET, "tcl8.6");
     assert_eq!(
         res.instance_classes.get(".t").map(String::as_str),
@@ -225,7 +225,7 @@ fn a_widget_constructor_without_its_package_publishes_no_instance() {
     let source =
         "ttk::treeview .t\n.t instate {selected} {}\nset lb [listbox .l]\n$lb curselection\n";
     for dialect in ["tcl8.6", "tcl9.0"] {
-        let mut a = tcl_diagnostics::analyser::state::tcl_irules::analyser();
+        let mut a = tcl_irules::analyser();
         let res = a.analyse(source, dialect);
         assert!(
             !res.instance_classes.contains_key(".t") && !res.instance_classes.contains_key("lb"),
@@ -258,7 +258,7 @@ fn a_widget_constructor_after_an_unproved_require_publishes_no_instance() {
         "package require Tk; rename ttk::treeview {}; proc ttk::treeview args {}\n",
     ] {
         let source = format!("{prefix}ttk::treeview .t\n");
-        let mut a = tcl_diagnostics::analyser::state::tcl_irules::analyser();
+        let mut a = tcl_irules::analyser();
         let res = a.analyse(&source, "tcl8.6");
         assert!(
             !res.instance_classes.contains_key(".t"),
@@ -280,7 +280,7 @@ fn a_widget_constructor_publishes_where_tk_is_present() {
             "tcl8.6",
         ),
     ] {
-        let mut a = tcl_diagnostics::analyser::state::tcl_irules::analyser();
+        let mut a = tcl_irules::analyser();
         let res = a.analyse(source, dialect);
         assert_eq!(
             res.instance_classes.get(".t").map(String::as_str),
@@ -295,7 +295,7 @@ fn a_widget_constructor_publishes_where_tk_is_present() {
 #[test]
 fn var_captured_widget_constructor_binds_instance_class() {
     crate::install_surfaces();
-    let mut a = tcl_diagnostics::analyser::state::tcl_irules::analyser();
+    let mut a = tcl_irules::analyser();
     let res = a.analyse(
         "package require Tk\nset lb [listbox .l]\n$lb curselection\n",
         "tcl8.6",
@@ -315,7 +315,7 @@ fn var_captured_widget_constructor_binds_instance_class() {
 #[test]
 fn simple_widget_without_subcommands_still_binds_instance_class() {
     crate::install_surfaces();
-    let mut a = tcl_diagnostics::analyser::state::tcl_irules::analyser();
+    let mut a = tcl_irules::analyser();
     let res = a.analyse("package require Tk\nbutton .b -text hi\n", "tcl8.6");
     assert_eq!(
         res.instance_classes.get(".b").map(String::as_str),

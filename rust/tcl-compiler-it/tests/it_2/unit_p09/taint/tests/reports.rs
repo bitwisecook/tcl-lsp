@@ -81,9 +81,7 @@ fn original_module_sink_candidates_keep_conditional_source_and_refuse_foreign_ow
         let _ = tcl_diagnostics::compiler_checks::push_taint_and_module_checks(
             unit,
             registry.facts(),
-            Some(profile),
             &solved,
-            None,
             &mut warnings,
         );
         warnings

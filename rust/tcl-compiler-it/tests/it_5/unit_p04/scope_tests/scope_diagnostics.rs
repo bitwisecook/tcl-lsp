@@ -19,7 +19,6 @@
 //! Moved from `tcl-unit/src/analyser/scope/tests/scope_diagnostics.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use super::*;
 use tcl_core_types::DiagCode;
 
 fn diag_codes(source: &str, dialect: &str) -> Vec<String> {

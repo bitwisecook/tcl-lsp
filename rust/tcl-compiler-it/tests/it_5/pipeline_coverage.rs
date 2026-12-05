@@ -75,7 +75,8 @@ use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 use tcl_registry::model::semantic::SemanticContext;
-use tcl_unit::api::{CompilationUnit, decode_param_constants};
+use tcl_unit::api::CompilationUnit;
+use tcl_unit::compilation_unit::decode_param_constants;
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
 /// Default dialect — 8.6 and 9.0 agree on every Tcl fact exercised here.

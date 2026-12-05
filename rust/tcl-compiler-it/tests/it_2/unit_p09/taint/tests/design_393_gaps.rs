@@ -22,6 +22,7 @@
 
 use tcl_core_types::DiagCode;
 use tcl_irules::run_all_checks;
+use tcl_unit::api::CompilationUnit;
 
 const TCL_RELEASES: [&str; 5] = ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"];
 const TCL_AND_JIM: [&str; 6] = ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"];
