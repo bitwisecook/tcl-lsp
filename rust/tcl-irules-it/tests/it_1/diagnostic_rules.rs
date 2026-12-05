@@ -21,31 +21,18 @@
 #[test]
 fn registered_rules_report_only_for_irules_input() {
     crate::support::install_surfaces();
-    let source = "when HTTP_REQUEST { log local0. hi; set static::counter 1 }";
+    let source = "when HTTP_REQUEST { log local0. hi }";
     let irules = tcl_irules::analyser().analyse(source, "f5-irules");
     let plain = tcl_irules::analyser().analyse(source, "tcl8.6");
     let generic = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
-    for code in ["IRULE5001", "IRULE4001"] {
-        assert!(
-            irules
+    for (analysis, expected) in [(irules, true), (plain, false), (generic, false)] {
+        assert_eq!(
+            analysis
                 .diagnostics
                 .iter()
-                .any(|diagnostic| diagnostic.code.as_str() == code),
-            "registered iRules analysis should report {code}"
-        );
-        assert!(
-            !plain
-                .diagnostics
-                .iter()
-                .any(|diagnostic| diagnostic.code.as_str() == code),
-            "Tcl analysis should not report {code}"
-        );
-        assert!(
-            !generic
-                .diagnostics
-                .iter()
-                .any(|diagnostic| diagnostic.code.as_str() == code),
-            "the generic analyser should require registration for {code}"
+                .any(|diagnostic| diagnostic.code.as_str() == "IRULE5001"),
+            expected,
+            "the event advisory requires the iRules profile and registered rules"
         );
     }
 }

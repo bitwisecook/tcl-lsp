@@ -14,7 +14,8 @@ define the source ownership and acceptance checks.
   keep their source evidence and the LSP database passes through the site's
   configured generic variable patterns. Whole-document profile hints keep
   the full-walk evidence boundary while incremental walks start with a
-  fresh rule memo.
+  fresh rule memo. The rule set also supplies interpreter-visible built-in
+  names and the policy for dynamic bodies that can introduce commands.
 - Compiler findings carry a library-owned payload in the generic envelope.
   The IDE adapter validates the typed iRules payload and projects its existing
   JSON fields.
@@ -26,8 +27,13 @@ rules. The integration suite is still named `tcl-compiler-it`.
 
 ## Checks
 
-The required acceptance checks are pending. The starting CLI reproduced all
-15 iRules outputs in the repository’s item 283 archive byte for byte.
+The source-boundary check passed. The three iRules rule modules are in
+`tcl-irules`, and `tcl-diagnostics` names no iRules-only module. CLI, LSP, MCP,
+and the other hosts register the set, including package and declaration
+discovery. Full gates and integration failset comparisons are pending.
+
+The starting CLI reproduced all 15 iRules outputs in the repository’s item
+283 archive byte for byte.
 [Archived comparisons](../crate-split-comparisons/README.md)
 
 Five pinned C Tcl builds

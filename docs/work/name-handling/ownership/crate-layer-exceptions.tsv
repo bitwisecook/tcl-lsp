@@ -37,7 +37,7 @@ salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/db_tests/tests/callback_arity.rs	so
 salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/db_tests/tests/check_solve.rs	source	1	286
 salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/db_tests/tests/command_signatures.rs	source	3	286
 salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/db_tests/tests/compiler_diagnostics.rs	source	2	286
-salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/db_tests/tests/declarations.rs	source	4	286
+salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/db_tests/tests/declarations.rs	source	5	286
 salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/db_tests/tests/document_analysis.rs	source	2	286
 salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/db_tests/tests/logical_source_arity.rs	source	1	286
 salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/db_tests/value_transfer_parity.rs	source	2	286
