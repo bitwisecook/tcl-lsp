@@ -36,9 +36,9 @@ The source-boundary check passed. The three iRules rule modules are in
 and the other hosts register the set, including package and declaration
 discovery. `make xtask-gates` passed all 50 gates on the tree with the
 per-release runtime merge. `make rust-check-lint` passed at `38d80183b`.
-The full LSP failset and pre-push gate are pending. All four numbered LSP
-shards matched the starting failure sets by name. Item 258 recorded 1,576
-compiler failures and 1,380 LSP failures in its own earlier runs.
+The full `tcl-lsp-it` comparison at `e2f0bdbc7` matched all 1,380 failing
+test names. The pre-push gate is pending. Item 258 recorded 1,576 compiler
+failures and 1,380 LSP failures in its own earlier runs.
 [Item 258 handover](../258/README.md)
 
 Four earlier compiler tests needed to call the registered analyser or compiler
