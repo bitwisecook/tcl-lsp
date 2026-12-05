@@ -146,6 +146,7 @@ impl OriginalOptimiserPreparedUnit {
         self.0.origin.0.registry.semantic_key() == registry.snapshot().semantic_key()
     }
     /// Whether this owner was captured from `unit` under this registry and dialect.
+    #[must_use]
     pub fn matches_worker(
         &self,
         unit: &CompilationUnit,
@@ -167,10 +168,12 @@ impl OriginalOptimiserPreparedUnit {
         )
     }
     /// The source origin this owner was captured from.
+    #[must_use]
     pub fn origin(&self) -> &OriginalOptimiserSourceOrigin {
         &self.0.origin
     }
     /// The captured unit.
+    #[must_use]
     pub fn unit(&self) -> &CompilationUnit {
         &self.0.unit
     }
@@ -178,10 +181,12 @@ impl OriginalOptimiserPreparedUnit {
         Arc::ptr_eq(&self.0, &other.0)
     }
     /// Whether this owner is the whole source unit, not a projection of one.
+    #[must_use]
     pub fn is_whole_source_unit(&self) -> bool {
         self.0.parent.is_none() && !self.0.top_level_projection
     }
     /// Whether this owner is the top-level projection of `original`.
+    #[must_use]
     pub fn is_top_level_projection_of(&self, original: &Self) -> bool {
         self.0.top_level_projection
             && self
@@ -191,6 +196,7 @@ impl OriginalOptimiserPreparedUnit {
                 .is_some_and(|parent| parent.same_allocation(original))
     }
     /// The unit without its procedure, method and body units.
+    #[must_use]
     pub fn top_level_view(&self) -> CompilationUnit {
         let mut selected = self.0.unit.clone();
         selected.procedures.clear();
@@ -267,6 +273,7 @@ impl CompilationUnit {
         self.optimiser_source_owner = Some(original.after_internal_enrichment(self));
     }
     /// The optimiser's retained owner, when it matches this unit, registry and dialect.
+    #[must_use]
     pub fn original_optimiser_prepared_unit(
         &self,
         registry: FactView<'_>,
@@ -279,6 +286,7 @@ impl CompilationUnit {
     }
     /// Retain this exact whole production snapshot for report-only owners.
     /// This neither rebuilds a unit nor changes runtime or host eligibility.
+    #[must_use]
     pub fn original_full_report_prepared_unit(
         &self,
         registry: FactView<'_>,
@@ -368,16 +376,19 @@ impl OriginalInterproceduralTaintRequest {
 impl OriginalOptimiserSourceOrigin {
     /// Same retained source-build issuer, separate from value equality of the
     /// immutable request and from the rebuilt CU's own token attachment.
+    #[must_use]
     pub fn same_request_allocation(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.0, &other.0)
     }
 
     /// This request's allocation identity, for binding's same-request check.
+    #[must_use]
     pub fn request_identity(&self) -> tcl_binding::command_binding::OriginalSourceRequestIdentity {
         tcl_binding::command_binding::OriginalSourceRequestIdentity::of_allocation(self.0.clone())
     }
 
     /// The analysis context this origin was built under.
+    #[must_use]
     pub fn analysis_context(&self) -> &tcl_analysis::value_transfer::AnalysisContextKey {
         &self.0.analysis_context
     }

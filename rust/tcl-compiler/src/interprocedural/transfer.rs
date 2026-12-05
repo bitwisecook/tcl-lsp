@@ -529,6 +529,7 @@ impl<'a> ModuleProcedures<'a> {
     /// The procedures of a built unit, with the summaries its build
     /// computed, for a run made after the build: a seedless return run and
     /// O103's argument-sensitive re-run.
+    #[must_use]
     pub fn of_unit(
         cu: &'a crate::compilation_unit::CompilationUnit,
         registry: FactView<'a>,
