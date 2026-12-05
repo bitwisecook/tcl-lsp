@@ -691,6 +691,9 @@ make the walk an evaluator for the interface:
   8.4, 8.5, 8.6, 9.0, and 9.1: with `x` set to 1, `expr {$x + [incr x] + $x}`
   is 5 and leaves `x` at 2; `expr {0 && [incr x]}` is 0 and leaves `x` at
   1; `expr {$x + [set x 10] + $x}` is 21 and leaves `x` at 10.
+  The evaluator's laziness answers values; the analysis CFG must answer
+  flow in the same order, or dataflow judges operands the evaluator never
+  reads. Plan item 635 lowers operands into blocks in this order.
 - **Bindings are evidence.** The math-function dispatcher in
   `tcl_syntax::expr::mathfunc` is the one owner of the function table,
   return types included: `MathFuncSpec::result_class` (a `MathResultClass`)
