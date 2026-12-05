@@ -167,11 +167,8 @@ fn dialect_columns(
     };
     let environment = tcl_registry::model::ingress::resolve_environment(name);
     let context = environment.default_context_registry();
-    let proposals = tcl_compiler::optimiser::optimise_with_dialect(
-        source,
-        context.commands().facts(),
-        Some(profile),
-    );
+    let proposals =
+        tcl_optimiser::optimise_with_dialect(source, context.commands().facts(), Some(profile));
     // Hints carry no replacement and are never applied; the executed file
     // takes every applicable rewrite, as `minify` does.
     let folds = proposals

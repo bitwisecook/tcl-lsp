@@ -457,9 +457,9 @@ SideEffect {
 - `rust/tcl-compiler/src/irules_checks.rs` — response-commit derivation, reading
   the registry `SideEffect` declarations directly
 - `rust/tcl-analysis/src/sccp.rs` — purity consumer via the GVN trace gate
-- `rust/tcl-compiler/src/optimiser/propagation.rs` — load-forwarding consumer
+- `rust/tcl-optimiser/src/propagation.rs` — load-forwarding consumer
   (threads `traced_commands` via `ctx.ir_module`)
-- `rust/tcl-compiler/src/optimiser/elimination.rs` — dead-store consumer
+- `rust/tcl-optimiser/src/elimination.rs` — dead-store consumer
 
 ## Failure modes
 

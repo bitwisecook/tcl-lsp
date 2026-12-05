@@ -325,10 +325,7 @@ pub fn original_quoted_word_contents(
 /// The supplied IR extent selects geometry only; every rewrite permission and
 /// semantic/effect/current-value obligation remains with the caller.
 #[must_use]
-pub fn original_statement_rewrite_span(
-    ctx: &crate::PassContext<'_>,
-    span: Span,
-) -> Option<Span> {
+pub fn original_statement_rewrite_span(ctx: &crate::PassContext<'_>, span: Span) -> Option<Span> {
     original_statement_rewrite_span_in(
         ctx.source,
         ctx.ir_module?,

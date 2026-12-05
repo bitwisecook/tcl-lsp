@@ -70,7 +70,7 @@ fn main() {
         println!("  fresh-only {k:?}");
     }
 
-    let ok = |o: &tcl_compiler::optimiser::Optimisation| (o.span.start(), o.span.end(), o.code);
+    let ok = |o: &tcl_optimiser::Optimisation| (o.span.start(), o.span.end(), o.code);
     let mo: BTreeSet<_> = memo.optimisations.iter().map(ok).collect();
     let fo: BTreeSet<_> = fresh.optimisations.iter().map(ok).collect();
     println!(

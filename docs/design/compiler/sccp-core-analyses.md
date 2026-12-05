@@ -131,7 +131,7 @@ barrier is answered from whole-module evidence, under one governing rule:
 **when the evidence is incomplete, the barrier widens to abstention.**
 
 The barrier is **per-method**
-(`rust/tcl-compiler/src/optimiser/method_barrier.rs`), keyed by actual
+(`rust/tcl-compiler/src/method_barrier.rs`), keyed by actual
 reachability of the invalidating fact:
 
 - A **bad** class is one defining a method — primary body, or any retained
@@ -691,7 +691,7 @@ Blocks that are never reached (due to constant branches, code after
 `return`/`break`, etc.) are the complement of `SccpResult.executable_blocks`
 — `FunctionUnit.sccp`, the return value of `sccp()`.  The optimiser derives
 the set with `unreachable_blocks(&fu.cfg, &fu.sccp)`
-(`rust/tcl-compiler/src/optimiser/elimination.rs`).  Taint analysis and
+(`rust/tcl-optimiser/src/elimination.rs`).  Taint analysis and
 optimisation passes skip unreachable blocks.
 
 ### Type lattice

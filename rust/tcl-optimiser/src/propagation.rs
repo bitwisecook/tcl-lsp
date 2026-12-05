@@ -60,8 +60,8 @@
 //! conditions) and [`super::expr_simplify::run`] (for standalone
 //! `expr` commands).
 
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_binding::command_binding::ir::{CommandTokens, Script, Statement};
+use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_core_types::DiagCode;
 use tcl_values::expr::FoldPolicy;
 use tcl_values::lattice::{ConstValue, LatticeValue};

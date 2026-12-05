@@ -19,11 +19,11 @@
 //! Apply diagnostic policy to the findings and source passes of one document.
 
 use tcl_compiler::analyser::{AnalysisResult, bidi_control_diagnostics};
-use tcl_compiler::optimiser::Optimisation;
 use tcl_core_types::{DiagCode, Severity};
 use tcl_dialect::DialectProfile;
 use tcl_lexer::LineIndex;
 use tcl_model::diagnostic::{Diagnostic, Producer};
+use tcl_optimiser::Optimisation;
 use tcl_source_store::source_decode::DecodeReport;
 
 use crate::diagnostic_policy::{Directives, Finding, Overlap, Policy, Report, apply};

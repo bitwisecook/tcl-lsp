@@ -959,12 +959,11 @@ impl Analyser {
             registry.facts(),
             Some(metadata),
         );
-        let global_aliases =
-            crate::source_reads::scan_global_scope_aliases_with_metadata_context(
-                &function.cfg,
-                registry.facts(),
-                Some(metadata),
-            );
+        let global_aliases = crate::source_reads::scan_global_scope_aliases_with_metadata_context(
+            &function.cfg,
+            registry.facts(),
+            Some(metadata),
+        );
         let defined = collect_defined_vars(&function.cfg);
         let considered = semantic_diagnostic_blocks(function);
         let supp = build_undef_suppression(
@@ -1259,12 +1258,11 @@ impl Analyser {
             scan_registry.facts(),
             Some(metadata),
         );
-        let global_aliases =
-            crate::source_reads::scan_global_scope_aliases_with_metadata_context(
-                &function_unit.cfg,
-                scan_registry.facts(),
-                Some(metadata),
-            );
+        let global_aliases = crate::source_reads::scan_global_scope_aliases_with_metadata_context(
+            &function_unit.cfg,
+            scan_registry.facts(),
+            Some(metadata),
+        );
         // Both physical-store warnings only emit for statement definitions.
         // Without one, there is no candidate for source-read suppression to
         // protect, so avoid the potentially expensive nested source survey.

@@ -37,9 +37,9 @@ mod transfer;
 
 pub use completion::CompletionWalk;
 pub(crate) use eager::DefinitionReach;
-pub use transfer::TransferSummaries;
 pub(crate) use transfer::ModuleInputs;
 pub use transfer::ModuleProcedures;
+pub use transfer::TransferSummaries;
 
 mod body_scan;
 mod call_by_name;

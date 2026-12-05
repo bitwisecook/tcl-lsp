@@ -76,7 +76,7 @@ pub(super) fn optimize_with(args: &Value, inputs: &PolicyInputs) -> Value {
 }
 
 fn optimize_under(args: &Value, inputs: &PolicyInputs) -> ToolResult {
-    use tcl_compiler::optimiser::profiles::OptimisationProfile;
+    use tcl_optimiser::profiles::OptimisationProfile;
 
     let raw = arg_str(args, "source");
     let dialect = resolve_dialect(args, raw);

@@ -14,13 +14,13 @@ gvn	tcl-unit	9
 inline_uplevel	tcl-unit	9
 interprocedural	tcl-unit	9
 lattice_rebase	tcl-unit	9
+method_barrier	tcl-unit	9
 object_types	tcl-unit	9
-optimiser::elimination	tcl-unit	9
-optimiser::method_barrier	tcl-unit	9
 path_concat	tcl-unit	9
 rendered_properties	tcl-unit	9
 shimmer	tcl-unit	9
 source_graph	tcl-unit	9
+source_reads	tcl-unit	9
 ssa_source_view	tcl-unit	9
 taint	tcl-unit	9
 taint_interproc	tcl-unit	9
@@ -29,9 +29,6 @@ uri_split	tcl-unit	9
 value_provenance	tcl-unit	9
 value_queries	tcl-unit	9
 var_escape	tcl-unit	9
-increment_rewrite	tcl-optimiser	10
-optimiser	tcl-optimiser	10
-read_schedule	tcl-optimiser	10
 analyser	tcl-diagnostics	11
 auto_path_eval	tcl-diagnostics	11
 compiler_checks	tcl-diagnostics	11

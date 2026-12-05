@@ -280,7 +280,7 @@ type, which is why `Producer` and the type are separate axes.
 |---|---|---|
 | `tcl_compiler::analyser::Diagnostic` | `rust/tcl-compiler/src/analyser/types/diagnostic.rs` | one generic `From<Issued<E>>` for both compiler-side issuers: the finding reports the issuer's `Diagnostic` and keeps the issuer in `FindingData` |
 | `tcl_compiler::compiler_checks::Diagnostic` | `rust/tcl-compiler/src/compiler_checks.rs` | the same `From`; the check's same-span replacement is already its last fix, titled with the message and classified `RequiresReview` |
-| `tcl_compiler::optimiser::Optimisation` | `rust/tcl-compiler/src/optimiser/mod.rs` | `From` — `severity` is `Hint`, `replacement` / `group` / `hint_only` become `FindingData::Rewrite` |
+| `tcl_optimiser::Optimisation` | `rust/tcl-optimiser/src/lib.rs` | `From` — `severity` is `Hint`, `replacement` / `group` / `hint_only` become `FindingData::Rewrite` |
 | `tcl_lsp_core::source_style::StyleDiagnostic` | `rust/tcl-ide-diagnostics/src/source_style.rs` | conversion, not `From`: its `LspRange` needs the document's line index to become a `Span` |
 | `tcl_lsp_core::source_style` encoding findings | `rust/tcl-ide-diagnostics/src/source_style/encoding_integrity.rs` | the same conversion — `encoding_integrity_diagnostics` returns `StyleDiagnostic` with `producer: SourceDecode` |
 | `tcl_sslictcl::dsl::DslDiagnostic` | projected by `rust/tcl-ide-sslictcl/src/lib.rs` | the projection keeps its span and gains `producer: SslicTcl`; it filters nothing |
@@ -1024,10 +1024,10 @@ row records one.
   `FixSafety`, `AnalysisResult::suppressed_lines`
 - `rust/tcl-compiler/src/compiler_checks.rs` — `Diagnostic`,
   `run_all_checks`, `run_all_checks_with_generic_patterns`
-- `rust/tcl-compiler/src/optimiser/mod.rs` — `Optimisation`
-- `rust/tcl-compiler/src/optimiser/manager.rs` — `optimise_with_dialect`,
+- `rust/tcl-optimiser/src/lib.rs` — `Optimisation`
+- `rust/tcl-optimiser/src/manager.rs` — `optimise_with_dialect`,
   `optimise_source_multipass_admitting`
-- `rust/tcl-compiler/src/optimiser/profiles.rs` — `OptimisationProfile`,
+- `rust/tcl-optimiser/src/profiles.rs` — `OptimisationProfile`,
   `profile_to_disabled`, `DEFAULT_EDITOR_PROFILE`
 - `rust/tcl-core-types/src/diag_code.rs` — `DiagCode`, `DiagSection`,
   `DiagTag`, `diagnostic_codes!`, `is_optimisation`, `lsp_tag`,

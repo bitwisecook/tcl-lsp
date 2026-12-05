@@ -35,6 +35,7 @@ tcl-spec-hooks = { path = "../tcl-spec-hooks" }
 tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-compiler = { path = "../tcl-compiler" }
+tcl-optimiser = { path = "../tcl-optimiser" }
 tcl-engine-api = { path = "../tcl-engine-api" }
 tcl-engine-tclvm = { path = "../tcl-engine-tclvm" }
 tcl-dialect = { path = "../tcl-dialect" }

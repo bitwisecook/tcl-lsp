@@ -22,10 +22,10 @@ use super::super::helpers::spans::original_quoted_word_rewrite_span;
 use super::super::{Optimisation, PassContext};
 use super::proc_folds::{try_o101_expr_arg_fold, try_o103_proc_fold};
 use super::render_propagation_word;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_registry::facts::FactView;
 

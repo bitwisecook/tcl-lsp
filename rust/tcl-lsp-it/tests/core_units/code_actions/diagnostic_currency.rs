@@ -72,11 +72,10 @@ fn optimiser_groups_keep_producer_settings_and_refuse_foreign_settings() {
         .original_optimiser_source_unit(source, registry.facts(), None)
         .unwrap()
         .with_interprocedural(registry.facts(), Some(input.unit_profile()));
-    let rewrite =
-        tcl_compiler::optimiser::optimise_unit(&unit, registry.facts(), Some(input.unit_profile()))
-            .into_iter()
-            .find(|row| row.code == tcl_core_types::DiagCode::O101)
-            .expect("actual constant-fold worker result");
+    let rewrite = tcl_optimiser::optimise_unit(&unit, registry.facts(), Some(input.unit_profile()))
+        .into_iter()
+        .find(|row| row.code == tcl_core_types::DiagCode::O101)
+        .expect("actual constant-fold worker result");
     assert_eq!(rewrite.replacement, "set x 3");
     let issuer = rewrite
         .original_rewrite_batch()

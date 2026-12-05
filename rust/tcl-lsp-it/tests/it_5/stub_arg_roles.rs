@@ -642,7 +642,7 @@ fn optimisation_codes(source: &str) -> Vec<String> {
     let profile = tcl_registry::model::ingress::resolve_environment(DIALECT).analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for(DIALECT).commands();
     let unit = summarised_unit(source);
-    tcl_compiler::optimiser::optimise_unit(&unit, registry.facts(), Some(profile))
+    tcl_optimiser::optimise_unit(&unit, registry.facts(), Some(profile))
         .iter()
         .map(|o| o.code.as_str().to_owned())
         .collect()

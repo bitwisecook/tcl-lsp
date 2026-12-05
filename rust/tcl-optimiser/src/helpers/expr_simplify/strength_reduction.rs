@@ -20,8 +20,8 @@
 
 use super::numeric_proofs::{node_cannot_be_nan, node_provably_integer, node_provably_numeric};
 use super::{NumericCtx, int_literal_value, make_int_literal};
-use tcl_expr::ast::{BinOp, ExprNode, render_expr};
 use tcl_binding::word_subst::expr_has_command_subst;
+use tcl_expr::ast::{BinOp, ExprNode, render_expr};
 
 /// Strength-reduce a single expression text.
 ///

@@ -98,12 +98,8 @@ fn a_head_holding_a_constructor_result_names_the_widget() {
         let profile = tcl_registry::model::ingress::resolve_environment(release).analyser_profile();
         let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
         let source = "package require Tk\nset e [entry .e]\nputs $e\n";
-        let (optimised, _) = tcl_compiler::optimiser::optimise_source_multipass(
-            source,
-            registry.facts(),
-            Some(profile),
-            4,
-        );
+        let (optimised, _) =
+            tcl_optimiser::optimise_source_multipass(source, registry.facts(), Some(profile), 4);
         assert!(optimised.contains("[entry .e]"), "{release}: {optimised}");
     }
 }

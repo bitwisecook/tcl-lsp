@@ -184,7 +184,7 @@ pub fn analyser_findings(
 /// order the lifts always published them: checks first, then rewrites.
 fn compiler_findings(
     checks: &[tcl_compiler::compiler_checks::Diagnostic],
-    optimisations: &[tcl_compiler::optimiser::Optimisation],
+    optimisations: &[tcl_optimiser::Optimisation],
 ) -> Vec<core_policy::Finding> {
     checks
         .iter()
@@ -205,7 +205,7 @@ fn compiler_findings(
 pub fn published_findings(
     analyser_diags: &[tcl_compiler::analyser::Diagnostic],
     compiler_checks: &[tcl_compiler::compiler_checks::Diagnostic],
-    optimisations: &[tcl_compiler::optimiser::Optimisation],
+    optimisations: &[tcl_optimiser::Optimisation],
     domain_findings: Vec<core_policy::Finding>,
 ) -> Vec<core_policy::Finding> {
     let mut produced = analyser_findings(analyser_diags);

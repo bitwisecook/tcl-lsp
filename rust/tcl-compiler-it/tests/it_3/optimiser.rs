@@ -51,7 +51,7 @@
 use tcl_compiler::analyser::{Analyser, Severity};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compiler_checks::run_all_checks;
-use tcl_compiler::optimiser::manager::{
+use tcl_optimiser::manager::{
     apply_optimisations, optimise_source_multipass, optimise_with_dialect,
 };
 use tcl_registry::model::ingress::static_context_for;
@@ -206,7 +206,7 @@ fn from_argv(vars: &str, body: &str) -> String {
 // `when` handlers share connection-scoped variables, so a store read in a later
 // event must survive.
 mod cross_event_dse {
-    use tcl_compiler::optimiser::manager::{apply_optimisations, optimise_with_dialect};
+    use tcl_optimiser::manager::{apply_optimisations, optimise_with_dialect};
     use tcl_registry::model::ingress::static_context_for;
 
     fn optimised(src: &str) -> String {

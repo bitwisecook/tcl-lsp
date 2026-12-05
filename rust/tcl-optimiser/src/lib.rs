@@ -72,6 +72,7 @@ pub mod manager;
 pub mod pattern_recognition;
 pub mod profiles;
 pub mod propagation;
+mod read_schedule;
 pub(crate) mod store_packing;
 pub mod structure_elimination;
 pub mod tail_call;
@@ -96,9 +97,9 @@ use tcl_lexer::Span;
 
 use tcl_compiler::compilation_unit::CompilationUnit;
 
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
 use tcl_binding::command_binding::ir::Module as IrModule;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_compiler::interprocedural::InterproceduralAnalysis;
 use tcl_lowering::ssa::ValueKey;
 
 // Optimisation diagnostic

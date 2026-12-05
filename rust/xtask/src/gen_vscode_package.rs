@@ -35,8 +35,8 @@ use std::process::ExitCode;
 
 use anyhow::{Context, Result};
 use serde_json::{Map, Value, json};
-use tcl_compiler::optimiser::profiles::{DEFAULT_EDITOR_PROFILE, OptimisationProfile};
 use tcl_core_types::{DiagCode, DocRow};
+use tcl_optimiser::profiles::{DEFAULT_EDITOR_PROFILE, OptimisationProfile};
 
 /// The profile tiers every editor's picker is built from.
 const PROFILES: [OptimisationProfile; OptimisationProfile::ALL.len()] = OptimisationProfile::ALL;

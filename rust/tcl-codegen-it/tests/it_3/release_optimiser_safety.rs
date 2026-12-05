@@ -18,10 +18,10 @@
 
 //! Deterministic release regressions for source optimiser safety.
 
-use tcl_compiler::optimiser::manager::optimise_source_multipass_admitting_standalone_with_analysis_input;
+use tcl_optimiser::manager::optimise_source_multipass_admitting_standalone_with_analysis_input;
 use tcl_registry::model::ingress::resolve_environment;
 
-fn optimise(source: &str, dialect: &str) -> (String, Vec<tcl_compiler::optimiser::Optimisation>) {
+fn optimise(source: &str, dialect: &str) -> (String, Vec<tcl_optimiser::Optimisation>) {
     let environment = resolve_environment(dialect);
     let context = environment.default_context_registry();
     let registry = std::sync::Arc::clone(context.commands());
@@ -1397,7 +1397,7 @@ fn item_153_audit_rewrites_preserve_file_execution() {
                 continue;
             }
             let original = std::fs::read_to_string(audit.join(area).join(fixture)).unwrap();
-            let (rewritten, edits) = tcl_compiler::optimiser::manager::optimise_source_multipass(
+            let (rewritten, edits) = tcl_optimiser::manager::optimise_source_multipass(
                 &original,
                 registry.facts(),
                 Some(profile),

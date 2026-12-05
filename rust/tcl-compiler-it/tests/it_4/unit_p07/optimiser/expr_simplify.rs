@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser/expr_simplify.rs` (item 264a): these tests read the
+//! Moved from `tcl-optimiser/src/expr_simplify.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
@@ -28,9 +28,9 @@ use tcl_core_types::DiagCode; // p07-parent-use
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::optimiser::Optimisation; // p07-parent-use
-use tcl_compiler::optimiser::PassContext; // p07-parent-use
-use tcl_compiler::optimiser::expr_simplify::*;
+use tcl_optimiser::Optimisation; // p07-parent-use
+use tcl_optimiser::PassContext; // p07-parent-use
+use tcl_optimiser::expr_simplify::*;
 use tcl_registry::CommandRegistry;
 
 fn registry() -> CommandRegistry {
@@ -363,11 +363,7 @@ fn run_passes_dispatches_expr_simplify() {
         &registry,
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
     );
-    tcl_compiler::optimiser::run_passes(
-        &mut ctx,
-        &cu,
-        &[tcl_compiler::optimiser::PassId::ExprSimplify],
-    );
+    tcl_optimiser::run_passes(&mut ctx, &cu, &[tcl_optimiser::PassId::ExprSimplify]);
     assert!(
         ctx.optimisations.iter().any(|o| o.code == DiagCode::O101),
         "expected O101 via run_passes, got {:?}",
@@ -386,7 +382,7 @@ fn full_expression_folds_retain_the_native_result_protocol() {
             "proc f {} {return [expr {2+2}]}; puts [f]",
             "expr {2+2}",
         ] {
-            let findings = tcl_compiler::optimiser::optimise_raw_for_profile(
+            let findings = tcl_optimiser::optimise_raw_for_profile(
                 source,
                 owner.commands().facts(),
                 Some(profile),
@@ -412,7 +408,7 @@ fn full_expression_folds_retain_the_native_result_protocol() {
 fn return_and_set_bodies_agree_on_expression_rewrites_issue_1962() {
     crate::install_surfaces();
     let codes = |src: &str| -> Vec<String> {
-        tcl_compiler::optimiser::optimise_raw_for_profile(
+        tcl_optimiser::optimise_raw_for_profile(
             src,
             tcl_registry::CommandRegistry::build_default().facts(),
             Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
@@ -456,7 +452,7 @@ fn return_and_set_bodies_agree_on_expression_rewrites_issue_1962() {
     // they do not permit returning the existing operand instead of the
     // separately produced result object.
     let source = "proc n {} {set x [expr {4}]; return [expr {$x ** 2}]}";
-    let findings = tcl_compiler::optimiser::optimise_raw_for_profile(
+    let findings = tcl_optimiser::optimise_raw_for_profile(
         source,
         tcl_registry::CommandRegistry::build_default().facts(),
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
@@ -467,7 +463,7 @@ fn return_and_set_bodies_agree_on_expression_rewrites_issue_1962() {
             && !finding.replacement.is_empty()),
         "native numeric producer must permit the actual edit: {findings:?}"
     );
-    let pooled = tcl_compiler::optimiser::optimise_raw_for_profile(
+    let pooled = tcl_optimiser::optimise_raw_for_profile(
         "proc n {} {set x [expr {2 + 2}]; return [expr {$x ** 2}]}",
         tcl_registry::CommandRegistry::build_default().facts(),
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
@@ -484,7 +480,7 @@ fn return_and_set_bodies_agree_on_expression_rewrites_issue_1962() {
             .all(|code| code != "O110"),
         "numeric input proof cannot introduce result sharing observed by later conversion"
     );
-    let unknown = tcl_compiler::optimiser::optimise_raw_for_profile(
+    let unknown = tcl_optimiser::optimise_raw_for_profile(
         "proc square {r} {return [expr {$r ** 2}]}",
         tcl_registry::CommandRegistry::build_default().facts(),
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),

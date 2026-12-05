@@ -140,7 +140,7 @@ representation evidence.
 
 ## What each optimisation reads
 
-Producers are under `rust/tcl-compiler/src/optimiser/` unless named. A
+Producers are under `rust/tcl-optimiser/src/` unless named. A
 rewrite needs source-edit validity and behavioural equivalence — errors,
 effects, binding, evaluation order, implicit results, target semantics —
 and a diagnostic is never that proof.
@@ -681,7 +681,7 @@ contract's budget section.
 ## File-path anchors
 
 - `rust/tcl-analysis/src/sccp.rs` — `execution_value_facts`, `semantic_value_facts`, `evaluate_defs_under`, `evaluate_def_dispatch` through the retained `LatticeDriver`, `evaluate_branch`, `enumerate_loops`, `catch_body_answer`
-- `rust/tcl-compiler/src/optimiser/propagation.rs`, `branch_folding.rs`, `structure_elimination.rs`, `elimination.rs`, `chain_fold.rs`, `end_offset.rs`, `manager.rs` — the consumers
+- `rust/tcl-optimiser/src/propagation.rs`, `branch_folding.rs`, `structure_elimination.rs`, `elimination.rs`, `chain_fold.rs`, `end_offset.rs`, `manager.rs` — the consumers
 - `rust/tcl-analysis/src/static_loops.rs`, `intervals.rs`, `interval_bounds.rs`, `type_infer.rs`, `unit_scope.rs`, `interprocedural.rs` — the analyses § *What each analysis reads* describes
 - `rust/tcl-compiler/src/analyser/handlers.rs`, `commands.rs`, `bounds_checks.rs`, `irules_event_checks.rs`, `param_traits.rs`, `diagnostics/dataflow.rs`, `diagnostics/var_command.rs`, `diagnostics/helpers.rs` — the analyser's dataflow sites
 - `rust/tcl-compiler/src/irules_checks.rs` — the iRules flow checks, each reading applied reachability
@@ -700,8 +700,8 @@ contract's budget section.
 ## Test anchors
 
 - `rust/tcl-analysis/src/sccp.rs` — the `evaluate_def_*` tests
-- `rust/tcl-compiler/src/optimiser/propagation.rs` — `o103_folds_implicit_return_proc_cmd_subst`, `o103_folds_arg_sensitive_passthrough_cmd_subst`
-- `rust/tcl-compiler/src/optimiser/branch_folding.rs` — `switch_dispatch_branches_are_skipped`
+- `rust/tcl-optimiser/src/propagation.rs` — `o103_folds_implicit_return_proc_cmd_subst`, `o103_folds_arg_sensitive_passthrough_cmd_subst`
+- `rust/tcl-optimiser/src/branch_folding.rs` — `switch_dispatch_branches_are_skipped`
 - `rust/tcl-analysis/src/sccp.rs` — `sccp_folds_post_loop_branch_via_static_summary` and the `existence_fold_abstains_*` tests, the existence and enumeration baselines
 - `rust/tcl-compiler/src/analyser/diagnostics/tests.rs` — the `info_exists_*`, `emit_cfg_ssa_diagnostics_w210_*`, `w213_*`, and `w102_*` tests
 - `rust/tcl-compiler-it/tests/it_2/value_transfer_witnesses.rs` — `program_four_yields_o112_and_i231_for_every_form`, `the_flattened_form_yields_o107`, `a_selection_fact_folds_no_condition_beside_it` and `a_decided_loop_header_gives_w240_or_w241`

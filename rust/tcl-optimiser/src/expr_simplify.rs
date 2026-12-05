@@ -55,11 +55,11 @@
 //! `if` / `while` / `for` conditions — those go through
 //! `branch_folding::optimise_branch_proc_calls` only.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_expr::ast::ExprNode;
 use tcl_binding::command_binding::SourceOriginLexical;
 use tcl_binding::command_binding::ir::{Script, Statement};
+use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode;
+use tcl_expr::ast::ExprNode;
 use tcl_lexer::Span;
 use tcl_values::expr::{Env, format_tcl_value_with_policy};
 

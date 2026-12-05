@@ -41,13 +41,11 @@ use tcl_compiler::analyser::utils::{
 };
 use tcl_compiler::analyser::{self, AnalysisResult, FILE_SUPPRESS_KEY};
 use tcl_compiler::compiler_checks;
-use tcl_compiler::optimiser::Optimisation;
-use tcl_compiler::optimiser::profiles::{
-    DEFAULT_EDITOR_PROFILE, OptimisationProfile, profile_to_disabled,
-};
 use tcl_core_types::{DiagCode, DiagSection, DiagTag, Severity};
 use tcl_dialect::DialectProfile;
 use tcl_lexer::{LineIndex, Span, Utf16Col};
+use tcl_optimiser::Optimisation;
+use tcl_optimiser::profiles::{DEFAULT_EDITOR_PROFILE, OptimisationProfile, profile_to_disabled};
 
 use crate::diagnostic_report::FindingSource;
 use crate::source_style::{StyleDiagnostic, StyleFix, StyleSeverity};

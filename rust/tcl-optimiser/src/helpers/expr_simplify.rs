@@ -51,12 +51,12 @@
 use std::collections::HashSet;
 use tcl_lowering::ssa::DiagnosticVersion;
 
+use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::word_subst::expr_has_command_subst;
 use tcl_compiler::compilation_unit::FunctionUnit;
 use tcl_expr::ast::{BinOp, ExprNode, ExprOffset, render_expr};
 #[cfg(test)]
 use tcl_expr::expr::parser::parse_expr_for_profile;
-use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
-use tcl_binding::word_subst::expr_has_command_subst;
 use tcl_model::types::{TclType, TypeKind, TypeLattice};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 
@@ -76,11 +76,6 @@ pub use constant_folding::{
 };
 #[cfg(test)]
 use numeric_proofs::node_cannot_be_nan;
-#[cfg(test)]
-use tcl_analysis::literal_numbers::{
-    is_nan_string_in_any_release, is_numeric_string_in_any_release,
-    is_numeric_string_in_every_release, is_numeric_string_under,
-};
 use reassociation::reassociate_node;
 #[cfg(test)]
 use reassociation::{collect_add_terms, collect_mul_terms};
@@ -92,6 +87,11 @@ use string_comparisons::streq_promote_node;
 pub use string_comparisons::{try_eq_ne_string_compare_simplify_expr, try_strlen_simplify_expr};
 pub use structural_equivalence::{
     structural_condition_equivalence, structural_rewrite_equivalence,
+};
+#[cfg(test)]
+use tcl_analysis::literal_numbers::{
+    is_nan_string_in_any_release, is_numeric_string_in_any_release,
+    is_numeric_string_in_every_release, is_numeric_string_under,
 };
 
 /// Operand type facts for the current function: which variable names are

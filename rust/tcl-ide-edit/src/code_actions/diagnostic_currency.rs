@@ -104,7 +104,7 @@ impl<'a> DiagnosticEditSource<'a> {
         else {
             return false;
         };
-        if !tcl_compiler::optimiser::Optimisation::is_original_rewrite_group(&originals) {
+        if !tcl_optimiser::Optimisation::is_original_rewrite_group(&originals) {
             return false;
         }
         members.iter().zip(&originals).all(|(finding, original)| {

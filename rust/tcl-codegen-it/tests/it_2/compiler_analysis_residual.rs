@@ -142,8 +142,8 @@ fn fires(src: &str, dialect: &str, code: &str) -> bool {
 /// analyser/`run_all_checks` diagnostic — union the optimiser output to test
 /// the reachability FP suppressor.
 fn o107_fires(src: &str, dialect: &str) -> bool {
-    use tcl_compiler::optimiser::manager::optimise_with_dialect;
     use tcl_core_types::DiagCode;
+    use tcl_optimiser::manager::optimise_with_dialect;
     let registry = static_context_for(dialect).commands();
     let d = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());

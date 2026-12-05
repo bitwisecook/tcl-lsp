@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser/chain_fold.rs` (item 264a): these tests read the
+//! Moved from `tcl-optimiser/src/chain_fold.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p07-parent-use
@@ -34,9 +34,9 @@ use tcl_binding::command_binding::ModuleInvocationSource;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::optimiser::Optimisation; // p07-parent-use
-use tcl_compiler::optimiser::PassContext; // p07-parent-use
-use tcl_compiler::optimiser::chain_fold::*;
+use tcl_optimiser::Optimisation; // p07-parent-use
+use tcl_optimiser::PassContext; // p07-parent-use
+use tcl_optimiser::chain_fold::*;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default().project_for_profile(
@@ -788,9 +788,6 @@ fn native_chain_layout_never_grants_erasure() {
 
         let opts = run_unit(&unit, registry);
         assert!(opts.iter().all(|opt| opt.hint_only), "{dialect}: {opts:?}");
-        assert_eq!(
-            tcl_compiler::optimiser::apply_optimisations(source, &opts),
-            source
-        );
+        assert_eq!(tcl_optimiser::apply_optimisations(source, &opts), source);
     }
 }

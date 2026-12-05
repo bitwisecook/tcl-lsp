@@ -20,11 +20,11 @@
 
 use super::super::{Optimisation, PassContext};
 use super::{is_value_safe_bare_word, render_propagation_word};
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::interprocedural::ConstantReturn;
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_compiler::interprocedural::ConstantReturn;
 use tcl_core_types::DiagCode;
 use tcl_values::expr::FoldPolicy;
 use tcl_values::lattice::{ConstValue, LatticeValue};

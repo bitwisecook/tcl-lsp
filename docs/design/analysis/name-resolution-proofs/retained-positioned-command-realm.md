@@ -33,7 +33,7 @@ This Rust immutable-source retention and projection contract does not run an ext
 - [rust/tcl-compiler/src/compilation_unit.rs](../../../../rust/tcl-compiler/src/compilation_unit.rs), `resolve_unit_scope`: Use the authentic Module projection; refusal records every reachable local callee as opaque, including future external merges.
 - [rust/tcl-compiler/src/compilation_unit.rs](../../../../rust/tcl-compiler/src/compilation_unit.rs), `CompilationUnit::with_interprocedural`: Use authentic original realm, withdraw stale summaries and stop when unavailable.
 - [rust/tcl-compiler/src/compilation_unit.rs](../../../../rust/tcl-compiler/src/compilation_unit.rs), `CompilationUnit::with_interprocedural_memoized`: The same Module projection and refusal boundary applies before a taint memo can execute.
-- [rust/tcl-compiler/src/optimiser/manager.rs](../../../../rust/tcl-compiler/src/optimiser/manager.rs), `optimise_raw_for_profile`: Build interprocedural analysis from the existing Module original inventory; missing ownership withholds results.
+- [rust/tcl-optimiser/src/manager.rs](../../../../rust/tcl-optimiser/src/manager.rs), `optimise_raw_for_profile`: Build interprocedural analysis from the existing Module original inventory; missing ownership withholds results.
 - [rust/tcl-compiler/src/unit_scope.rs](../../../../rust/tcl-compiler/src/unit_scope.rs), `scan_source_call_sites_with_entry`: Use actual freshly lowered Module owner; refusal retracts dispatch-reachable caller seeds.
 - [rust/tcl-compiler/src/taint.rs](../../../../rust/tcl-compiler/src/taint.rs), `find_taint_warnings_for_cu_base_with_external_variable_seeds`: Use authentic Module positioned owner before solving and withhold all results on refusal.
 - [rust/tcl-compiler/src/taint.rs](../../../../rust/tcl-compiler/src/taint.rs), `find_callback_substitution_warnings`: Lazily retain Module owner or refusal for command-substitution builders; refused candidate never allocates replay names or builds synthetic unit.
@@ -62,6 +62,6 @@ This Rust immutable-source retention and projection contract does not run an ext
 
 - [rust/tcl-compiler/src](../../../../rust/tcl-compiler/src)
 - [rust/tcl-binding/src/command_binding/retained_source.rs](../../../../rust/tcl-binding/src/command_binding/retained_source.rs)
-- [rust/tcl-compiler/src/optimiser/manager.rs](../../../../rust/tcl-compiler/src/optimiser/manager.rs)
-- [rust/tcl-compiler/src/optimiser/mod.rs](../../../../rust/tcl-compiler/src/optimiser/mod.rs)
+- [rust/tcl-optimiser/src/manager.rs](../../../../rust/tcl-optimiser/src/manager.rs)
+- [rust/tcl-optimiser/src/lib.rs](../../../../rust/tcl-optimiser/src/lib.rs)
 - `rust/tcl-binding/src/command_binding/original_restored_nested_declaration_tests.rs` (removed by the 264a test move; coverage gap, no public replacement, item 548)

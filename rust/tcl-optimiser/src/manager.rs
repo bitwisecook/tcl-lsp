@@ -649,7 +649,9 @@ fn couple_const_dead_stores_in_function(
             registry,
             Some(metadata),
         ),
-        rmw_hidden: tcl_compiler::source_reads::collect_rmw_hidden_reads_outside(fu, registry, &deleted),
+        rmw_hidden: tcl_compiler::source_reads::collect_rmw_hidden_reads_outside(
+            fu, registry, &deleted,
+        ),
         deleted,
         traced,
     };

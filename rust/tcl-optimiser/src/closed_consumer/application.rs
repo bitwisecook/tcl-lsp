@@ -109,8 +109,7 @@ pub fn select_application_folds(
         let Some(tokens) = statement.tokens() else {
             continue;
         };
-        let Some(calls) =
-            crate::propagation::retained_substitution_calls(tokens, module, registry)
+        let Some(calls) = crate::propagation::retained_substitution_calls(tokens, module, registry)
         else {
             continue;
         };
@@ -120,9 +119,7 @@ pub fn select_application_folds(
             let WordExpr::CommandSubstitution { source: site, .. } = word else {
                 continue;
             };
-            let Some(call) =
-                crate::propagation::retained_call_at(&calls, site.span.start())
-            else {
+            let Some(call) = crate::propagation::retained_call_at(&calls, site.span.start()) else {
                 continue;
             };
             let context = ConstSubstCtx {

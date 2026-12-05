@@ -265,7 +265,7 @@ impl Backend {
             .and_then(serde_json::Value::as_str)
         {
             *self.optimiser_profile.lock().await =
-                tcl_compiler::optimiser::profiles::OptimisationProfile::parse(profile);
+                tcl_optimiser::profiles::OptimisationProfile::parse(profile);
         }
     }
 

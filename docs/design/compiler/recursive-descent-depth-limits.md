@@ -239,7 +239,7 @@ Standout tests:
   at the exact `MAX_BODY_DEPTH` boundary.
 - `tcl_compiler::depth_guard::tests::the_source_walk_cap_fits_its_stack_budget`
   — the derived cap fits its stated budget.
-- `tcl_compiler::optimiser::manager::tests::deeply_nested_if_survives_full_optimiser_pipeline`
+- `tcl_optimiser::manager::tests::deeply_nested_if_survives_full_optimiser_pipeline`
   — source → lowering → every optimiser pass, on its own 64 MiB thread.
 - `tcl_compiler::codegen::structured::tests::deeply_nested_if_survives_structured_walk`
   / `very_long_elseif_chain_survives_structured_walk` — nested-body depth and

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser/closed_consumer/application.rs` (item 264a): these tests read the
+//! Moved from `tcl-optimiser/src/closed_consumer/application.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_registry::CommandRegistry; // p07-parent-use
@@ -25,7 +25,7 @@ use tcl_runtime_api::closed_native_consumer::ClosedSourceRefusal; // p07-parent-
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::optimiser::closed_consumer::*;
+use tcl_optimiser::closed_consumer::*;
 
 fn profile() -> &'static tcl_dialect::DialectProfile {
     tcl_registry::model::ingress::resolve_known_environment("tcl9.1")

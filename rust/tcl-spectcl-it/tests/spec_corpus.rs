@@ -127,9 +127,9 @@ use std::time::{Duration, Instant};
 
 use tcl_compiler::analyser::{Analyser, types::Diagnostic};
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::optimiser::{Optimisation, optimise_raw, optimise_unit_raw};
 use tcl_engine_api::{Budget, CompileUnit, Engine, EngineError, HostCommand, Value};
 use tcl_engine_tclvm::TclVmEngine;
+use tcl_optimiser::{Optimisation, optimise_raw, optimise_unit_raw};
 use tcl_registry::arg_role::ArgRole;
 use tcl_registry::arity::Arity;
 use tcl_registry::model::ingress::static_document_context_for_profile as ctx_for;

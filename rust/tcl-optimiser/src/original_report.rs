@@ -19,11 +19,11 @@
 //! Complete original optimiser collections, distinct from editable report vectors.
 
 use super::Optimisation;
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 use tcl_compiler::body_analysis_capsule::BodyAnalysisCapsule;
 use tcl_compiler::compilation_unit::OriginalOptimiserPreparedUnit;
 use tcl_compiler::compilation_unit::{CompilationUnit, OriginalOptimiserSourceOrigin};
-use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
 use tcl_registry::facts::FactView;
 
 type Dialect = Option<&'static tcl_dialect::DialectProfile>;
@@ -183,7 +183,9 @@ impl OriginalOptimiserAssembly {
     ) -> Self {
         let owner = cu
             .original_optimiser_prepared_unit(registry, dialect)
-            .filter(tcl_compiler::compilation_unit::OriginalOptimiserPreparedUnit::is_whole_source_unit);
+            .filter(
+                tcl_compiler::compilation_unit::OriginalOptimiserPreparedUnit::is_whole_source_unit,
+            );
         let mut expected = HashMap::new();
         let mut complete = cu.methods.is_empty();
         let required: HashSet<_> = cu

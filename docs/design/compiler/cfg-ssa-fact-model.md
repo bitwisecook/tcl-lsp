@@ -58,4 +58,4 @@ forest (`loops::build_loop_forest`), which is rebuilt per call.
 - `docs/design/compiler/def-use-chains.md`
 - `docs/design/compiler/memory-ssa.md`
 - `rust/tcl-compiler/src/shimmer/`
-- `rust/tcl-compiler/src/optimiser/`
+- `rust/tcl-optimiser/src/`

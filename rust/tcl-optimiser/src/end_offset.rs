@@ -34,9 +34,9 @@
 use tcl_core_types::DiagCode;
 use tcl_lexer::{Span, TokenType};
 
+use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_expr::ast::{BinOp, ExprNode};
-use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
@@ -445,7 +445,7 @@ fn closed_list_end_offset(
         return None;
     }
     let (_, second_read) = length.words()[1].sole_variable_substitution()?;
-    let reads = tcl_compiler::read_schedule::RepeatedReadContentsWitness::prove(
+    let reads = crate::read_schedule::RepeatedReadContentsWitness::prove(
         tokens,
         first_read,
         second_read,

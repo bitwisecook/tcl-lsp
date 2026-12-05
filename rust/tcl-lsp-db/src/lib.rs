@@ -209,8 +209,8 @@ use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compiler_checks::Diagnostic as CompilerCheck;
 #[cfg(test)]
 use tcl_compiler::interprocedural::ProcSummary;
-use tcl_compiler::optimiser::Optimisation;
 use tcl_compiler::unit_scope::CallSiteEvidence;
+use tcl_optimiser::Optimisation;
 // The compiler's per-proc return-taint summary (the colour-aware transfer
 // function the interprocedural fixpoint converges) — aliased to avoid clashing
 // with this crate's `ProcTaintSummary` (the *interproc-analysis* projection in

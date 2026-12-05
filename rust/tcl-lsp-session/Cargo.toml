@@ -29,6 +29,7 @@ tcl-registry = { path = "../tcl-registry" }
 tcl-syntax = { path = "../tcl-syntax" }
 tcl-source-store = { path = "../tcl-source-store" }
 tcl-compiler = { path = "../tcl-compiler" }
+tcl-optimiser = { path = "../tcl-optimiser" }
 tokio = { version = "1", default-features = false, features = ["sync", "macros"] }
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]

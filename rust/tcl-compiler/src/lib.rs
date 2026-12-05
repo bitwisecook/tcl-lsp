@@ -100,7 +100,6 @@ pub mod object_types;
 // `crate::naming::*` resolves across the compiler.
 pub use tcl_syntax::naming;
 pub mod path_concat;
-pub mod read_schedule;
 pub mod regex_source;
 pub mod rendered_properties;
 pub mod script_arg;

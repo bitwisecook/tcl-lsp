@@ -154,12 +154,9 @@ fn o103_scoped_call_withdraws_later_callee_changes_and_unknown_entry() {
     let source = "proc answer {} {return 42}; proc f {} {set y [answer]}; unknown_future_entry";
     for release in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
         let registry = tcl_registry::model::ingress::static_context_for(release).commands();
-        let opts = tcl_compiler::optimiser::optimise_with_dialect(
-            source,
-            registry.facts(),
-            registry.profile(),
-        );
-        let edited = tcl_compiler::optimiser::apply_optimisations(source, &opts);
+        let opts =
+            tcl_optimiser::optimise_with_dialect(source, registry.facts(), registry.profile());
+        let edited = tcl_optimiser::apply_optimisations(source, &opts);
         assert!(edited.contains("[answer]"), "{release}: {edited}");
     }
 }
@@ -493,7 +490,7 @@ fn o103_folds_the_actual_procedure_selected_by_interp_alias() {
     // jimsh 0.84 rejects the four-word `interp alias` (`wrong # args`), so
     // the call never reaches either body.
     let jim_registry = tcl_registry::model::ingress::static_context_for("jim").commands();
-    let jim = tcl_compiler::optimiser::optimise_raw(src, jim_registry.facts(), Some("jim"));
+    let jim = tcl_optimiser::optimise_raw(src, jim_registry.facts(), Some("jim"));
     assert!(jim.iter().all(|o| o.code != DiagCode::O103 || o.hint_only));
 }
 
@@ -537,15 +534,11 @@ fn o103_does_not_fold_call_to_proc_renamed_over_via_namespace_relative_rename() 
 
 /// The procedure each pure-procedure call fold (O103) in `source` resolves to.
 fn folded_procs(source: &str) -> Vec<String> {
-    crate::unit_p07::optimiser::observe::pass(
-        source,
-        "tcl8.6",
-        tcl_compiler::optimiser::PassId::Propagation,
-    )
-    .into_iter()
-    .filter(|o| o.code == DiagCode::O103)
-    .map(|o| o.message)
-    .collect()
+    crate::unit_p07::optimiser::observe::pass(source, "tcl8.6", tcl_optimiser::PassId::Propagation)
+        .into_iter()
+        .filter(|o| o.code == DiagCode::O103)
+        .map(|o| o.message)
+        .collect()
 }
 
 #[test]

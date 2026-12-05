@@ -25,8 +25,8 @@ use super::command_substitution_folds::{
 use super::constant_substitution::visit_call_tokens;
 use super::return_folds::original_return_value_replacement;
 use super::{render_propagation_word, sccp_constants_from};
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_binding::command_binding::ir::{CommandTokens, Script, Statement};
+use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_values::expr::FoldPolicy;
 

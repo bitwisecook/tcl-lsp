@@ -25,7 +25,7 @@ and LSP conversion.
 ## Anchors
 
 - `rust/tcl-compiler/src/compiler_checks.rs` — `run_all_checks`
-- `rust/tcl-compiler/src/optimiser/manager.rs` — `optimise_unit`
+- `rust/tcl-optimiser/src/manager.rs` — `optimise_unit`
 - `rust/tcl-compiler/src/taint.rs` — `find_taint_warnings_for_cu` /
   `find_taint_warnings_for_function`
 - `rust/tcl-compiler/src/shimmer/` — `find_shimmer_warnings_for_cu`

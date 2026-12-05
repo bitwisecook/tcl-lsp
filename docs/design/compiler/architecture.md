@@ -957,7 +957,7 @@ tables.
 | `rust/tcl-compiler/src/analyses.rs` | Analysis result records (`DeadStore`, `ConstantBranch`, …) |
 | `rust/tcl-compiler/src/compilation_unit.rs` | Pipeline orchestration and caching |
 | `rust/tcl-compiler/src/interprocedural.rs` | Call graph and procedure summaries |
-| `rust/tcl-compiler/src/optimiser/` | Optimisation passes (O100–O130) and the pass manager |
+| `rust/tcl-optimiser/src/` | Optimisation passes (O100–O130) and the pass manager |
 | `rust/tcl-compiler/src/gvn.rs` | Global value numbering / CSE / PRE / LICM (O105–O106) |
 | `rust/tcl-compiler/src/taint.rs`, `taint_interproc.rs` | Taint analysis for untrusted I/O (T100–T106) |
 | `rust/tcl-compiler/src/shimmer/` | Type-representation issue detection (S100–S103, S110) |

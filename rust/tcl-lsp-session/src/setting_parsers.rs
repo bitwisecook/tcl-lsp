@@ -28,14 +28,14 @@ use tcl_source_store::SourceStore;
 /// The startup optimisation profile: the `TCL_LSP_OPTIMISER_PROFILE` env
 /// override (used by the fp/ground-truth battery harness to request the
 /// `full` profile), else the editor default
-/// ([`tcl_compiler::optimiser::profiles::DEFAULT_EDITOR_PROFILE`]).
+/// ([`tcl_optimiser::profiles::DEFAULT_EDITOR_PROFILE`]).
 /// A `tclLsp.optimiser.profile` config pull overrides it at runtime.
 #[must_use]
-pub fn default_optimiser_profile() -> tcl_compiler::optimiser::profiles::OptimisationProfile {
-    std::env::var("TCL_LSP_OPTIMISER_PROFILE").map_or(
-        tcl_compiler::optimiser::profiles::DEFAULT_EDITOR_PROFILE,
-        |s| tcl_compiler::optimiser::profiles::OptimisationProfile::parse(&s),
-    )
+pub fn default_optimiser_profile() -> tcl_optimiser::profiles::OptimisationProfile {
+    std::env::var("TCL_LSP_OPTIMISER_PROFILE")
+        .map_or(tcl_optimiser::profiles::DEFAULT_EDITOR_PROFILE, |s| {
+            tcl_optimiser::profiles::OptimisationProfile::parse(&s)
+        })
 }
 
 /// Map a `tclLsp.style.nonAscii` setting string to a [`NonAsciiMode`].

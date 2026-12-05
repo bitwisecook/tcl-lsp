@@ -26,11 +26,11 @@ use tcl_runtime_api::closed_native_consumer::{
     ClosedNativeBackend, ClosedNativeConsumerScope, ClosedSourceRefusal, ClosedSourceRewrite,
 };
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_expr::ast::{BinOp, ExprNode};
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_expr::ast::{BinOp, ExprNode};
 use tcl_source::words::WordExpr;
 use tcl_values::expr::{Env, EnvValue, FoldPolicy, TclValue};
 

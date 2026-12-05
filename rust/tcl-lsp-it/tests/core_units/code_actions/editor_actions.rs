@@ -368,7 +368,7 @@ fn a_grouped_rewrite_is_one_action_with_every_edit() {
     crate::install_surfaces();
     let src = "proc p {y} {\n    set x [llength $y]\n    puts $x\n}\n";
     let registry = tcl_registry::CommandRegistry::build_default();
-    let pair: Vec<Finding> = tcl_compiler::optimiser::optimise_with_dialect(
+    let pair: Vec<Finding> = tcl_optimiser::optimise_with_dialect(
         src,
         registry.facts(),
         Some(tcl_catalogue::profile_for_dialect("tcl8.6")),

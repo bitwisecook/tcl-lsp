@@ -44,9 +44,9 @@ use std::fmt::Write as _;
 
 use serde_json::{Map, Value};
 use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::optimiser::optimise_with_dialect;
-use tcl_compiler::optimiser::profiles::OptimisationProfile;
 use tcl_core_types::{DiagCode, Severity};
+use tcl_optimiser::optimise_with_dialect;
+use tcl_optimiser::profiles::OptimisationProfile;
 
 use tcl_ide_diagnostics::diagnostic_policy::{
     Directives, Finding, OverlapOwner, PRODUCED_WITHOUT_THE_OPTIMISER, PolicyBuilder, PolicyLayer,

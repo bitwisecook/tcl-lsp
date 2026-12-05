@@ -74,9 +74,9 @@ use tcl_registry::facts::FactView;
 
 use tcl_lexer::LexerConfig;
 
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_binding::command_binding::ir::{CommandTokens, Script, Statement};
 use tcl_binding::registry_invocation::InvocationMetadataContext;
+use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_lowering::var_observability::analyse_var_observability_with_metadata_context;
 
 use super::helpers::literals::render_static_string_word_in;

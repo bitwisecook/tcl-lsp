@@ -27,7 +27,7 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::optimiser::closed_consumer::{
+use tcl_optimiser::closed_consumer::{
     ApplicationRewritePlan, ApplicationText, MIN_CLOSED_STACK_BYTES, SelectedApplicationFold,
     select_application_folds,
 };

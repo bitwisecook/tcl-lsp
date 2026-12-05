@@ -152,7 +152,7 @@ server links:
 | `tcl-bigip-query` | the jq-flavoured `f5 query` DSL: front-end, value model, evaluator, builtins, projection over the typed BIG-IP model, edit plans, renderers |
 
 Where a pure core already exists (`tcl_lsp_core::{minify,formatting}`,
-`tcl_compiler::optimiser`, `tcl_registry`), a verb calls it rather than
+`tcl_optimiser`, `tcl_registry`), a verb calls it rather than
 duplicating it. Engine crates stay I/O-free: typed in → typed out, with file and
 stdout handling confined to the binary.
 

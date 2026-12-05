@@ -27,8 +27,8 @@ use super::command_substitution_folds::{
     is_whole_word_cmd_subst, visit_string_interpolation_cmd_subs,
 };
 use super::{StatementSource, is_value_safe_bare_word, render_propagation_word};
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_binding::command_binding::ir::CommandTokens;
+use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_syntax::naming::whole_scalar_variable_reference_name;
 

@@ -18,11 +18,11 @@
 
 //! Folding an expression to a literal, unwrapping a redundant `[expr {…}]` and substituting known constants.
 
+use std::collections::HashSet;
 use tcl_analysis::literal_numbers::{is_numeric_string_in_every_release, is_numeric_string_under};
+use tcl_analysis::sccp::BuiltinFoldInputs;
 use tcl_expr::ast::ExprNode;
 use tcl_expr::expr::parser::parse_expr_for_profile;
-use std::collections::HashSet;
-use tcl_analysis::sccp::BuiltinFoldInputs;
 use tcl_lexer::ExprTokenType;
 use tcl_registry::value_transfer::ExactValue;
 use tcl_values::expr::{FoldPolicy, leading_zero_is_octal};

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser/mod.rs` (item 264a): these tests read the
+//! Moved from `tcl-optimiser/src/mod.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p07-parent-use
@@ -46,7 +46,7 @@ use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
 use tcl_compiler::interprocedural::InterproceduralAnalysis; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::optimiser::*;
+use tcl_optimiser::*;
 
 #[test]
 fn run_passes_empty_source_produces_nothing() {
@@ -56,10 +56,7 @@ fn run_passes_empty_source_produces_nothing() {
     let cu = CompilationUnit::build_for("", registry.facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
     run_passes(&mut ctx, &cu, &PassId::all());
-    assert_eq!(
-        ctx.optimisations,
-        [] as [tcl_compiler::optimiser::Optimisation; 0]
-    );
+    assert_eq!(ctx.optimisations, [] as [tcl_optimiser::Optimisation; 0]);
 }
 
 #[test]
@@ -70,8 +67,5 @@ fn run_passes_empty_list_is_noop() {
     let cu = CompilationUnit::build_for("set x 1", registry.facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
     run_passes(&mut ctx, &cu, &[]);
-    assert_eq!(
-        ctx.optimisations,
-        [] as [tcl_compiler::optimiser::Optimisation; 0]
-    );
+    assert_eq!(ctx.optimisations, [] as [tcl_optimiser::Optimisation; 0]);
 }

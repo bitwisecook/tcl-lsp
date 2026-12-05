@@ -56,10 +56,10 @@
 use std::collections::HashMap;
 use tcl_core_types::DiagCode;
 
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_expr::ast::ExprNode;
 use tcl_analysis::sccp::BranchFactKind;
 use tcl_binding::command_binding::ir::{Script, Statement, SwitchArm};
+use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_expr::ast::ExprNode;
 use tcl_lowering::ssa::SsaSourceView;
 use tcl_registry::value_transfer::ExactValue;
 use tcl_values::expr::{

@@ -19,11 +19,11 @@
 //! Whether an operand is provably numeric, provably an integer or cannot be NaN, under every release or any.
 
 use super::NumericCtx;
-use tcl_expr::ast::ExprNode;
 use tcl_analysis::literal_numbers::{
     fixed_operand_text, is_integer_string, is_nan_string_in_any_release,
     is_numeric_string_in_every_release,
 };
+use tcl_expr::ast::ExprNode;
 
 /// Whether `node` is provably numeric for `expr` arithmetic — so dropping it
 /// from an identity rewrite cannot hide Tcl's numeric-coercion error.

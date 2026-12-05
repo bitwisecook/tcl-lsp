@@ -21,9 +21,9 @@
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compiler_checks::run_all_checks;
-use tcl_compiler::optimiser::manager::optimise_source_multipass;
 use tcl_core_types::DiagCode;
 use tcl_dialect::TclVersion;
+use tcl_optimiser::manager::optimise_source_multipass;
 use tcl_registry::model::ingress::{resolve_environment, static_context_for};
 
 const ROOT_BODY: &str = include_str!(

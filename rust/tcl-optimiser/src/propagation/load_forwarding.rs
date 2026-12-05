@@ -20,8 +20,8 @@
 
 use super::super::{Optimisation, PassContext};
 use super::{is_value_safe_bare_word, sccp_value_literal};
-use tcl_compiler::compilation_unit::FunctionUnit;
 use tcl_binding::command_binding::ir::Statement;
+use tcl_compiler::compilation_unit::FunctionUnit;
 use tcl_core_types::DiagCode;
 use tcl_syntax::naming::whole_scalar_variable_reference_name;
 use tcl_values::expr::FoldPolicy;
