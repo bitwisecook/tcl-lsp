@@ -41,8 +41,8 @@ use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use tcl_platform::{
-    Capabilities, Clock, Env, ExecOutput, Filesystem, Host, HostError, Metadata, Process, StdIo,
-    SystemEncoding,
+    Capabilities, ChildExit, Clock, Env, ExecOutput, Filesystem, Host, HostError, Metadata,
+    Process, StdIo, StderrMode, SystemEncoding,
 };
 
 /// The native, std-backed host. Holds its capability objects so the `Host`
@@ -545,7 +545,7 @@ struct NativeProcess {
 }
 
 impl Process for NativeProcess {
-    fn run(&self, args: &[&str]) -> Result<ExecOutput, HostError> {
+    fn run(&self, args: &[&str], stderr: StderrMode) -> Result<ExecOutput, HostError> {
         let (cmd, rest) = args.split_first().ok_or(HostError::NotFound)?;
         let mut command = std::process::Command::new(cmd);
         command.args(rest);
@@ -560,13 +560,43 @@ impl Process for NativeProcess {
                 None => command.env_remove(key),
             };
         }
-        let output = command.output().map_err(|e| map_io(&e))?;
+        let child = command
+            .stdin(std::process::Stdio::inherit())
+            .stdout(std::process::Stdio::piped())
+            .stderr(match stderr {
+                StderrMode::Capture => std::process::Stdio::piped(),
+                StderrMode::Inherit => std::process::Stdio::inherit(),
+            })
+            .spawn()
+            .map_err(|e| map_io(&e))?;
+        let pid = child.id();
+        let output = child.wait_with_output().map_err(|e| map_io(&e))?;
         Ok(ExecOutput {
-            status: output.status.code().unwrap_or(-1),
+            pid,
+            exit: child_exit(output.status),
             stdout: output.stdout,
             stderr: output.stderr,
         })
     }
+}
+
+#[cfg(unix)]
+fn child_exit(status: std::process::ExitStatus) -> ChildExit {
+    use std::os::unix::process::ExitStatusExt as _;
+    match status.signal() {
+        Some(signal) => ChildExit::Killed {
+            signal,
+            name: nix::sys::signal::Signal::try_from(signal)
+                .ok()
+                .map(nix::sys::signal::Signal::as_str),
+        },
+        None => ChildExit::Exited(status.code().unwrap_or(-1)),
+    }
+}
+
+#[cfg(not(unix))]
+fn child_exit(status: std::process::ExitStatus) -> ChildExit {
+    ChildExit::Exited(status.code().unwrap_or(-1))
 }
 
 #[cfg(test)]
@@ -595,7 +625,7 @@ mod tests {
         let out = host
             .process()
             .expect("a process capability")
-            .run(&["cat", "/proc/self/environ"])
+            .run(&["cat", "/proc/self/environ"], StderrMode::Capture)
             .expect("cat runs");
         assert!(
             out.stdout
@@ -615,11 +645,14 @@ mod tests {
         let out = host
             .process()
             .expect("a process capability")
-            .run(&[
-                "sh",
-                "-c",
-                "echo \"$TCL_LSP_ENV_PROBE:${HOME-unset}:$TCL_LSP_NUL_VALUE\"",
-            ])
+            .run(
+                &[
+                    "sh",
+                    "-c",
+                    "echo \"$TCL_LSP_ENV_PROBE:${HOME-unset}:$TCL_LSP_NUL_VALUE\"",
+                ],
+                StderrMode::Capture,
+            )
             .expect("sh runs despite NULs in the overrides");
         assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "seen:unset:a");
     }

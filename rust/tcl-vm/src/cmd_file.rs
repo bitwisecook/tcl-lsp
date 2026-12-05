@@ -42,7 +42,7 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register("exec", cmd_exec);
 }
 
-/// `exec arg ?arg ...?` — run a subprocess via the shared
+/// `exec ?switches? arg ?arg ...?` — run a subprocess via the shared
 /// [`tcl_cmd_core::platform::exec`] body over `host.process()`. On a host
 /// without subprocess support (every WASM target, a sandbox) it yields the
 /// faithful "unsupported" Tcl error rather than running — the capability model
@@ -50,9 +50,11 @@ pub(crate) fn register(vm: &mut Vm) {
 /// alongside the `&mut Vm` the shared helper takes as its `ValueOps`.
 fn cmd_exec(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let host = vm.host_rc();
-    match tcl_cmd_core::platform::exec(vm, &*host, args) {
+    let release = vm.runtime_version();
+    let encoding = vm.system_encoding();
+    match tcl_cmd_core::platform::exec(vm, &*host, args, release, encoding) {
         Ok(v) => ok(v),
-        Err(e) => err(e.into_message()),
+        Err(e) => vm.cmd_error(e),
     }
 }
 
