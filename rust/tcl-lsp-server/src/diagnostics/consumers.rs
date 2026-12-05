@@ -403,7 +403,7 @@ pub(in super::super) fn orphaned_fact_consumers(
     let tails: Vec<&str> = change
         .command_names
         .iter()
-        .map(|name| tcl_compiler::naming::key_tail(name))
+        .map(|name| tcl_syntax::naming::key_tail(name))
         .filter(|tail| !tail.is_empty())
         .collect();
     docs.iter()
@@ -524,13 +524,13 @@ pub(in super::super) fn command_diagnostic_consumers(
     }
     let qualified: HashSet<&str> = changed_names
         .iter()
-        .map(|name| tcl_compiler::naming::unroot_rooted_key(name).unwrap_or(name))
+        .map(|name| tcl_syntax::naming::unroot_rooted_key(name).unwrap_or(name))
         .collect();
     // Constructed declaration keys and their bare tails are invalidation
     // dependencies. They supply no command binding or editable occurrence.
     let tails: HashSet<&str> = changed_names
         .iter()
-        .map(|name| tcl_compiler::naming::key_tail(name))
+        .map(|name| tcl_syntax::naming::key_tail(name))
         .collect();
     index
         .invocations()
@@ -538,7 +538,7 @@ pub(in super::super) fn command_diagnostic_consumers(
             tails.contains(invocation.name.as_str())
                 || invocation.resolution_candidates.iter().any(|candidate| {
                     qualified.contains(
-                        tcl_compiler::naming::unroot_rooted_key(candidate).unwrap_or(candidate),
+                        tcl_syntax::naming::unroot_rooted_key(candidate).unwrap_or(candidate),
                     )
                 })
         })

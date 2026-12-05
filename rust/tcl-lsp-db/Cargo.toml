@@ -48,7 +48,7 @@ tcl-syntax = { path = "../tcl-syntax" }
 # the minimal pair that both builds need.
 salsa = { version = "0.28.5", default-features = false, features = ["macros", "inventory"] }
 tcl-analysis = { path = "../tcl-analysis" }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-unit = { path = "../tcl-unit" }
 tcl-optimiser = { path = "../tcl-optimiser" }
 tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-lexer = { path = "../tcl-lexer" }

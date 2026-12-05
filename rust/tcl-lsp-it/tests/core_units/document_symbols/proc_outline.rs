@@ -103,7 +103,7 @@ fn proc_with_no_params_renders_empty_parens() {
 /// level than `if`-nesting does (empirically: 300 levels overflows
 /// `cargo test`'s bare ~2 MiB per-test default, unlike the 2000-level
 /// `if` case elsewhere in this codebase) — so, like
-/// `tcl-compiler`'s own `deeply_nested_if_survives_full_optimiser_pipeline`,
+/// `tcl-unit`'s own `deeply_nested_if_survives_full_optimiser_pipeline`,
 /// this spawns its own production-sized (64 MiB) thread rather than
 /// asserting on the test harness's thread directly; every real
 /// consumer already wraps analysis in one.

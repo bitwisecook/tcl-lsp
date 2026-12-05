@@ -425,7 +425,7 @@ fn initialize_block_variables_do_not_leak_between_sibling_classes() {
 
 // Class factories and dynamically-installed members, at the *LSP* surface.
 // The analyser-side mechanics have their own matrix
-// (`tcl-compiler/tests/analyser.rs`, `mod class_factories`); these pin what
+// (`tcl-unit/tests/analyser.rs`, `mod class_factories`); these pin what
 // the editor actually sees.
 
 /// Flatten an outline to `(container, member)` pairs, one per nested symbol.

@@ -72,12 +72,12 @@ use crate::function_identity;
 use function_identity::OriginalFixtureFunctions;
 
 use tcl_binding::command_binding::cfg::{Block, Function, Terminator};
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_lowering::ssa::{
     COMPLEXITY_GUARD_BLOCKS, DEEP_ANALYSIS_BODY_BYTES, build_ssa, is_complexity_guarded,
 };
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 const TCL: &str = "tcl8.6";
 

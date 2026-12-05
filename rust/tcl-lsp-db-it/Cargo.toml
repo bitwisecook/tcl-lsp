@@ -49,7 +49,7 @@ tcl-vm = { path = "../tcl-vm" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }
 tcl-bytecode = { path = "../tcl-bytecode" }
 tcl-analysis = { path = "../tcl-analysis" }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-unit = { path = "../tcl-unit" }
 tcl-optimiser = { path = "../tcl-optimiser" }
 tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-dialect = { path = "../tcl-dialect" }

@@ -54,10 +54,10 @@
 
 use tcl_binding::command_binding::SourceOriginLexical;
 use tcl_binding::command_binding::ir::{Script, Statement};
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_core_types::DiagCode;
 use tcl_expr::ast::ExprNode;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
+use tcl_unit::api::{CompilationUnit, FunctionUnit};
 
 use super::helpers::spans::{original_statement_rewrite_span, statement_delete_rewrite_range};
 use super::helpers::var_refs::bareword_occurrences;

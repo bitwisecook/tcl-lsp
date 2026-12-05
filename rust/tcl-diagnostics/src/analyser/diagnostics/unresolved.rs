@@ -66,10 +66,7 @@ impl Analyser {
     /// level, in a `namespace eval` body and in a procedure's own frame
     /// alike. A report whose call no marker covers — one the graph does not
     /// lower where it is written, as an `uplevel #0` body's — ends as it was.
-    pub(super) fn settle_w123_widening(
-        &mut self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
-    ) {
+    pub(super) fn settle_w123_widening(&mut self, cu: &tcl_unit::api::CompilationUnit) {
         if self.result.unresolved_command_sites.is_empty() {
             return;
         }

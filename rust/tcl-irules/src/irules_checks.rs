@@ -43,7 +43,7 @@ use tcl_model::diagnostic::CodeFix;
 use tcl_registry::events::{CollectionReleaseRequirement, PayloadCollectionRequirement};
 
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_unit::api::{CompilationUnit, FunctionUnit};
 use tcl_dialect::model::SurfaceQuery;
 
 mod collect_flow;

@@ -18,7 +18,7 @@
 
 //! Whole-unit iRules compiler findings and their typed source advice.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_unit::api::CompilationUnit;
 use tcl_core_types::{DiagCode, Severity};
 use tcl_diagnostics::compiler_checks::{
     CheckEvidence, CheckPayload, Diagnostic, DiagnosticSourceContext,
@@ -156,11 +156,11 @@ pub(super) fn check(
     generic_patterns: Option<&[String]>,
     out: &mut Vec<Diagnostic>,
 ) {
-    if !tcl_compiler::taint::is_irules_dialect(dialect) {
+    if !tcl_unit::taint::is_irules_dialect(dialect) {
         return;
     }
     for fu in cu.analysable_body_function_units() {
-        for warning in tcl_compiler::uri_split::find_uri_split_suggestions(
+        for warning in tcl_unit::uri_split::find_uri_split_suggestions(
             &fu.cfg,
             &fu.ssa,
             Some(&fu.sccp.values),

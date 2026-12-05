@@ -94,7 +94,7 @@ impl Analyser {
     /// cannot remove an existing source finding or resurrect a replacement.
     pub(in crate::analyser) fn emit_w102_template_plans(
         &mut self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
     ) {
         let generation = self.analysis_context();
         let registry = generation.commands();
@@ -126,7 +126,7 @@ impl Analyser {
             let records =
                 if purpose == tcl_binding::native::OriginalInvocationSourcePurpose::Logical {
                     let Some(values) =
-                        tcl_compiler::value_queries::OriginalDiagnosticValues::for_module_function(
+                        tcl_unit::value_queries::OriginalDiagnosticValues::for_module_function(
                             module,
                             unit,
                             registry.facts(),
@@ -280,7 +280,7 @@ fn substitution_narrowing_switches(
 /// A settled record must retain one unanimous original vector at the same
 /// template word. Labels, cooked strings and offsets alone cannot select it.
 fn original_template_segment(
-    unit: &tcl_compiler::compilation_unit::FunctionUnit,
+    unit: &tcl_unit::api::FunctionUnit,
     record: &tcl_analysis::sccp::TemplatePlanRecord,
 ) -> Option<tcl_source::segment::SegmentedCommand> {
     let statements = unit

@@ -20,7 +20,7 @@ mod controls {
     use self::src_scope::*;
     use tcl_binding::command_binding::ir_facts::ModuleBinding;
     mod src_scope {
-        pub use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+        pub use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit};
 
         pub use tcl_registry::CommandRegistry;
     }
@@ -55,7 +55,7 @@ mod controls {
         let channel = format!("set fd stdin\n{SOURCE}");
         let unit = CompilationUnit::build_for_dialect(&channel, registry.facts(), false, "tcl8.6");
         let warnings =
-            tcl_compiler::taint::find_taint_warnings_for_cu(&unit, registry.facts(), Some(dialect));
+            tcl_unit::taint::find_taint_warnings_for_cu(&unit, registry.facts(), Some(dialect));
         assert!(
             warnings
                 .iter()

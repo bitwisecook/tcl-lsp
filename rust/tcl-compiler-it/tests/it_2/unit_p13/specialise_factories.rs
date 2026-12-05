@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/specialise_factories.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/specialise_factories.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::ir::Module;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_lowering::lowering::lower_to_ir;
 use tcl_lowering::specialise_factories::*;
 use tcl_registry::CommandRegistry;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default()

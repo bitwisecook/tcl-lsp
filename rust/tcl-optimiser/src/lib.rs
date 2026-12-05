@@ -95,12 +95,12 @@ use tcl_registry::facts::FactView;
 
 use tcl_lexer::Span;
 
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_unit::api::CompilationUnit;
 
 use tcl_binding::command_binding::ir::Module as IrModule;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
 use tcl_lowering::ssa::ValueKey;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
 
 // Optimisation diagnostic
 
@@ -220,7 +220,7 @@ pub type ProcCfgs = HashMap<String, ProcCfgEntry>;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProcCfgEntry {
     /// Qualified CFG key (same string used to look the procedure
-    /// up in [`CompilationUnit::procedures`](tcl_compiler::compilation_unit::CompilationUnit::procedures)).
+    /// up in [`CompilationUnit::procedures`](tcl_unit::api::CompilationUnit::procedures)).
     pub cfg_key: String,
     /// Declared parameter names in positional order.
     pub params: Vec<String>,

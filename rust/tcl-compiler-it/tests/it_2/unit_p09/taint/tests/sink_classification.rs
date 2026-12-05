@@ -198,7 +198,7 @@ fn classify_sink_skips_irules_without_dialect_even_when_specs_loaded() {
 /// `read` / `exec` / `socket`.
 #[test]
 fn arch3_tcl_core_source_is_registry_driven() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     // Registry-side: TAINT_SOURCE trait is stamped on these.

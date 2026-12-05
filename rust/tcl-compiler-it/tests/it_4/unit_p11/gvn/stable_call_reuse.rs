@@ -15,10 +15,10 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::gvn::*;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_registry::CommandRegistry;
+use tcl_unit::gvn::*;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
 
 /// Production function-level GVN over one Tcl 9.0 top-level script.
 ///
@@ -28,7 +28,7 @@ use tcl_registry::CommandRegistry;
 fn stable_call_findings(registry: &CommandRegistry, source: &str) -> Vec<RedundantComputation> {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
     let registry = &registry.project_for_profile(profile);
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         source,
         registry.facts(),
         false,
@@ -514,7 +514,7 @@ fn variable_write_trace_on_another_variable_keeps_reuse() {
 fn procedure_units_abstain_under_the_unknown_world_entry_assumption() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "proc p {items} {\nllength $items\nllength $items\n}",
         registry.facts(),
         false,
@@ -549,7 +549,7 @@ fn procedure_units_abstain_under_the_unknown_world_entry_assumption() {
 fn repeated_stable_calls_in_a_while_body_are_mapped() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "while {$go} {\nllength {a b}\nllength {a b}\n}",
         registry.facts(),
         false,

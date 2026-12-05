@@ -19,14 +19,14 @@ use super::support::*;
 use std::collections::HashSet;
 use std::sync::Arc;
 use tcl_analysis::trace_facts::ModuleTraceFacts;
-use tcl_compiler::compilation_unit::*;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_model::types::TypeLattice;
 use tcl_registry::value_transfer::AnalysisTier;
 use tcl_registry::value_transfer::DeclineReason;
 use tcl_registry::value_transfer::DomainFact;
 use tcl_registry::value_transfer::FactView;
 use tcl_registry::value_transfer::NumericValue;
+use tcl_unit::compilation_unit::*;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
 
 /// A reached callee write withdraws the old value at later reads without
 /// poisoning the value that existed before the call.

@@ -39,11 +39,11 @@ use tcl_analysis::intervals::{Interval, compute_intervals_with};
 use tcl_binding::command_binding::cfg::BlockId;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_lowering::ssa::{SsaSourceView, SsaStatement, ValueKey};
 use tcl_lowering::var_observability::analyse_var_observability_with_metadata_context;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_model::types::{TypeLattice, TypeShape};
+use tcl_unit::api::{CompilationUnit, FunctionUnit};
 use tcl_values::expr::{FoldPolicy, TclValue, parse_integer_operand_with_policy};
 use tcl_values::lattice::{ConstValue, LatticeValue};
 

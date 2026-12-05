@@ -65,7 +65,7 @@ pub fn spec() -> CommandSpec {
             // `eval`/`uplevel` (Tcl apply(n)). Deliberately *not*
             // `EVALUATES_CODE`: that trait pairs with `TAINT_SINK` to mean
             // "the whole tail is one concatenated script" (`eval`'s shape,
-            // consumed by W101/W301/W309 in tcl-compiler's security.rs) —
+            // consumed by W101/W301/W309 in tcl-unit's security.rs) —
             // `apply`'s trailing arg1 arg2 ... are ordinary call arguments
             // bound to the lambda's formal parameters, never re-parsed as
             // script text, so that pairing would misclassify it.

@@ -18,6 +18,10 @@ define the source ownership and acceptance checks.
   JSON fields.
 - The diagnostic emission and retired API gates follow the moved rule owners.
 
+The concurrent item 258 landed at `9ea9ba123` while this change was in progress.
+The merge keeps the unit extraction and uses its `tcl-unit` API from the domain
+rules. The integration suite is still named `tcl-compiler-it`.
+
 ## Checks
 
 The required acceptance checks are pending. The public comparison corpus was

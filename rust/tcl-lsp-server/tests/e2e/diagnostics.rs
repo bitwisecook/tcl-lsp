@@ -110,7 +110,7 @@ fn with_code(diags: &[Value], code: &str) -> Vec<Value> {
 // -- E004 malformed `if` — end-to-end. Each message/range is
 // cross-checked against tclsh 8.6 and Tcl 9.0.4's `Tcl_IfObjCmd` source
 // in the unit-level truth table (`tcl-registry`'s
-// `commands::tcl::if_::tests`, `tcl-compiler`'s `analyser::state::tests`
+// `commands::tcl::if_::tests`, `tcl-unit`'s `analyser::state::tests`
 // `tp_*` / `fp_*` / `tn_*` cases); this layer only asserts the
 // diagnostic survives the full LSP round trip (server → JSON-RPC →
 // `publishDiagnostics`) with the right code, message, and — critically

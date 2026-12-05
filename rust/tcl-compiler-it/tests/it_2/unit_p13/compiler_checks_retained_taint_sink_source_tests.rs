@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/compiler_checks.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/compiler_checks.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_core_types::DiagCode;
 use tcl_diagnostics::compiler_checks::*;
 use tcl_model::input::ResolvedAnalysisInput;
+use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
 
 #[test]
 fn taint_sink_retains_original_invocation_independently_of_report_labels() {

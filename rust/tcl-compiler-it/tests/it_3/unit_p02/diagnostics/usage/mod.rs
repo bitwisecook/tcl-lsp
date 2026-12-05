@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved registry-reading unit tests of `tcl-compiler/src/analyser/diagnostics/usage` (item 264a).
+//! Moved registry-reading unit tests of `tcl-unit/src/analyser/diagnostics/usage` (item 264a).
 
 mod configured_w104_destination_controls;
 mod original_braced_array_proposal_controls;

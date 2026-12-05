@@ -1346,7 +1346,7 @@ smoke: ## Fast per-module smoke tier (seconds; run after compile, before push)
 		cargo xtask smoke-targets run; \
 	fi
 
-# Single-crate smoke: make smoke-p P=tcl-compiler
+# Single-crate smoke: make smoke-p P=tcl-unit
 smoke-p: ## Smoke tier for one crate: make smoke-p P=<crate-name>
 	@set -eu; \
 	if [ -z "$${P:-}" ]; then \

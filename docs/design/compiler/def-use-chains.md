@@ -190,7 +190,7 @@ name supplies no current source, frame, represented read or effect permission.
 ## Module Location
 
 - **Source**: `rust/tcl-lowering/src/def_use.rs`
-- **Integration**: `rust/tcl-compiler/src/compilation_unit.rs` — built by
+- **Integration**: `rust/tcl-unit/src/compilation_unit.rs` — built by
   `FunctionUnit::build` and held as `FunctionUnit::def_use`
 - **Graph export**: `rust/tcl-analysis/src/dataflow_graph.rs`
 

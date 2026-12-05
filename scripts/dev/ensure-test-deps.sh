@@ -945,7 +945,7 @@ ensure_rust() {
         info "Adding wasm32-wasip2 target"
         rustup target add wasm32-wasip2
     fi
-    # The tcl-compiler `wasm_real_link` test compiles + links a generated guest
+    # The tcl-unit `wasm_real_link` test compiles + links a generated guest
     # for wasm32-unknown-unknown; without this target it errors with
     # ``can't find crate for `std` `` and is silently skipped under
     # `cargo llvm-cov --ignore-run-fail`, losing the codegen/wasm coverage.

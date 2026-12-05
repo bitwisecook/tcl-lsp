@@ -125,7 +125,6 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::RecvTimeoutError;
 use std::time::{Duration, Instant};
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_diagnostics::analyser::{Analyser, types::Diagnostic};
 use tcl_engine_api::{Budget, CompileUnit, Engine, EngineError, HostCommand, Value};
 use tcl_engine_tclvm::TclVmEngine;
@@ -140,6 +139,7 @@ use tcl_spectcl::discovery::{Origin, PackFile, Tier};
 use tcl_spectcl::golden::ShippedPackFile;
 use tcl_spectcl::hooks;
 use tcl_spectcl::pack::PackSet;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 // Where things are
 

@@ -24,8 +24,6 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use ls_types::Uri;
 use tcl_binding::command_binding::{OriginalSourceConditionalRegion, OriginalSourcePointEntry};
-use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_lsp_session::Session;
 use tcl_lsp_session::analysis_cooperation::{AnalysisCooperation, TransportProgress};
@@ -38,6 +36,8 @@ use tcl_model::analysis_control::{AnalysisControl, AnalysisInterrupted};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::OverlayMiss;
 use tcl_source_store::SourceStore;
+use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
+use tcl_unit::unit_scope::CallSiteEvidence;
 
 use crate::document_state::DocumentState;
 use crate::path_admission::{

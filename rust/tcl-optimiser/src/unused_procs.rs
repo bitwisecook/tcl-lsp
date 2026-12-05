@@ -35,8 +35,8 @@
 use std::collections::HashSet;
 use tcl_core_types::DiagCode;
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::taint::is_irules_dialect;
+use tcl_unit::api::CompilationUnit;
+use tcl_unit::taint::is_irules_dialect;
 
 use super::helpers::spans::original_statement_rewrite_span;
 use super::{Optimisation, PassContext};
@@ -72,7 +72,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     let mut user_procs: Vec<tcl_binding::command_binding::ir::ProcedureId> = Vec::new();
     for (id, procedure) in ir_module.procedures.iter() {
         if let Some(event) =
-            tcl_compiler::source_graph::event_body_for_procedure(ir_module, id, procedure, registry)
+            tcl_unit::source_graph::event_body_for_procedure(ir_module, id, procedure, registry)
         {
             event_procs.insert(*id);
             event_names.insert(event.event().to_owned());
@@ -151,7 +151,7 @@ fn is_library_irule(event_names: &HashSet<String>) -> bool {
 
 fn reachable_procs(
     roots: &HashSet<tcl_binding::command_binding::ir::ProcedureId>,
-    interproc: &tcl_compiler::interprocedural::InterproceduralAnalysis,
+    interproc: &tcl_unit::interprocedural::InterproceduralAnalysis,
 ) -> HashSet<tcl_binding::command_binding::ir::ProcedureId> {
     let mut visited: HashSet<tcl_binding::command_binding::ir::ProcedureId> = HashSet::new();
     let mut stack: Vec<tcl_binding::command_binding::ir::ProcedureId> =
@@ -195,7 +195,7 @@ mod tests {
     use std::collections::HashMap;
 
     use super::*;
-    use tcl_compiler::interprocedural::{InterproceduralAnalysis, ProcSummary};
+    use tcl_unit::interprocedural::{InterproceduralAnalysis, ProcSummary};
 
     fn fixture_id(
         procedures: &HashMap<tcl_binding::command_binding::ir::ProcedureId, ProcSummary>,

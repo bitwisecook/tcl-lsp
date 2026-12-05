@@ -26,12 +26,12 @@
 //! *designed* to handle (a control-flow join of two known classes) — a
 //! correct `Resolved` set.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_diagnostics::analyser::class_lattice::TopReason;
 use tcl_diagnostics::analyser::class_lattice::{
     AblationConfig, DispatchVerdict, NsContext, SiteReport, analyse_dispatch,
 };
 use tcl_diagnostics::analyser::state::Analyser;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Analyse `src`, then run the resolver over its `$obj method` sites with
 /// the full model against the file's own class index.

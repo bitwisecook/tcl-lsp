@@ -50,16 +50,16 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use tcl_analysis::value_transfer::RouteTally;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;
 use tcl_registry::value_transfer::{
     Budget, EvalAnswer, LiteralInputs, evaluate_literal, resolve_semantics,
 };
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// The design's executable example, a workspace pack whose `tenant::label`
 /// is a declared implementation.
 const TENANT_PACK: &str =
-    include_str!("../../tcl-compiler/tests/fixtures/value_transfers/tenant.tclspec");
+    include_str!("../../tcl-unit/tests/fixtures/value_transfers/tenant.tclspec");
 
 /// The dialect every workload is analysed under.
 const DIALECT: &str = "tcl9.0";

@@ -11,14 +11,13 @@ interfaces that `tcl-diagnostics` defines, and the entry points register them.
 
 **State, 5 December 2026: item 257 built.** `rust/tcl-diagnostics` holds
 the analyser, `compiler_checks`, `auto_path_eval` and the analyser's helper
-modules, and defines the rule interfaces (`tcl_diagnostics::rules`). Until
-`tcl-unit` exists (item 258) the crate depends on `tcl-compiler` in its place.
+modules, and defines the rule interfaces (`tcl_diagnostics::rules`). The analyser now builds and reads units through `tcl-unit` (items 258 and 661).
 `irules_event_checks` moved with the analyser until item 285. See *As built*
 below.
 
 **State, 5 December 2026: item 284 built.** `rust/tcl-optimiser` holds the
-optimiser, `increment_rewrite` and `read_schedule`, and depends on
-`tcl-compiler` in place of `tcl-unit` until item 258. `method_barrier` and
+optimiser, `increment_rewrite` and `read_schedule`, and reads built units through
+`tcl-unit` (items 258 and 662). `method_barrier` and
 the elimination scans (`source_reads`) stay in the unit crate, and the
 literal-number classifiers are `tcl_analysis::literal_numbers`. It does not
 depend on `tcl-diagnostics`. See *As built* below.

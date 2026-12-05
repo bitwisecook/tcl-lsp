@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/place_bridge/original_read_source.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/place_bridge/original_read_source.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
 use tcl_binding::command_binding::ir::SyntheticMarker;
 use tcl_binding::registry_invocation::OwnedInvocationMetadataContext;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_model::input::ResolvedAnalysisInput;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::UnitBuildOptions;
 
 /// Native CFG controls retain actual selected availability independently
 /// from their complete caller-supplied lexical configuration.

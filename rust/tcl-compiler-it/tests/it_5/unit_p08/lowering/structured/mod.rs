@@ -25,7 +25,7 @@ pub(crate) use tcl_binding::command_binding::ExecutedScriptWords;
 pub(crate) use tcl_binding::command_binding::ir::{
     ForeachIterator, HandlerMatch, IfClause, SwitchArm, SwitchMode, TryHandler,
 };
-pub(crate) use tcl_compiler::expr_parser::parse_expr_for_profile_with_lexer_config;
+pub(crate) use tcl_expr::expr::parser::parse_expr_for_profile_with_lexer_config;
 pub(crate) use tcl_lexer::{Span, Token};
 pub(crate) use tcl_registry::arg_role::ArgRole;
 pub(crate) use tcl_registry::spec::CaseListSpec;

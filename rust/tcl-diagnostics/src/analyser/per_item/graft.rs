@@ -554,10 +554,10 @@ impl Analyser {
 /// comment rests on: an isolated body fragment never reaches the fact's one
 /// producer, so there is nothing to merge.  A future change that starts
 /// producing facts inside a body fails here instead of silently dropping them.
-fn assert_no_body_object_facts(facts: &tcl_compiler::object_types::ObjectHandleFacts) {
+fn assert_no_body_object_facts(facts: &tcl_unit::object_types::ObjectHandleFacts) {
     debug_assert_eq!(
         *facts,
-        tcl_compiler::object_types::ObjectHandleFacts::default(),
+        tcl_unit::object_types::ObjectHandleFacts::default(),
         "an isolated body fragment must not produce object_handle_facts — see \
          `graft_proc_body` before adding a merge"
     );

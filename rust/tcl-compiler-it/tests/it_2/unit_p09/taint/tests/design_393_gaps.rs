@@ -20,7 +20,6 @@
 //! § *Bugs found with today's analyser*, run end to end through
 //! `run_all_checks` as `tcl diag` does.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_irules::run_all_checks;
 

@@ -388,7 +388,7 @@ is missing or stale loads as foreign.
 ## Work list
 
 1. **312, steps 1–3:** the opcode table, `admitted` and `encode`/`decode`. Add an `export_lowering` column to `opcodes-by-release.tsv`.
-2. **Reference toolchain:** build tbcx at `2a7178d` against `tmp/tcl9.1.0` (the `fetch-tcl-source` skill gains it). Generate `.tbcx` fixtures under `evidence/tcl/tbcx/` with `tbcx::save` from the bytecode-compare corpus (`rust/tcl-compiler/tests/fixtures/codegen/matching/`, 72 fixtures), plus OO, lambda and `switch -integer` cases.
+2. **Reference toolchain:** build tbcx at `2a7178d` against `tmp/tcl9.1.0` (the `fetch-tcl-source` skill gains it). Generate `.tbcx` fixtures under `evidence/tcl/tbcx/` with `tbcx::save` from the bytecode-compare corpus (`rust/tcl-unit/tests/fixtures/codegen/matching/`, 72 fixtures), plus OO, lambda and `switch -integer` cases.
 3. **`tbcx::{read, write, validate}`** for interop units, with one rejection fixture per check. Our reader must accept every reference fixture.
 4. **`from_module`/`into_module`, `UnitMeta`** and the extended format: the extension aux, the extension table, and the pc-keyed side tables.
 5. **The interop writer:** `compile_traced` with compaction off, the top-level rewrite, the occurrence plan and export lowering.

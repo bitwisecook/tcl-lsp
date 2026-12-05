@@ -58,13 +58,13 @@ use tcl_model::scope::ScopeKind;
 
 impl AnalysisResult {
     /// Scoped receiver class candidates for an original scalar head, from this
-    /// report's object facts ([`tcl_compiler::object_types::ObjectHandleFacts::logical_source_receiver_class_candidates`]).
+    /// report's object facts ([`tcl_unit::object_types::ObjectHandleFacts::logical_source_receiver_class_candidates`]).
     #[must_use]
     pub fn logical_source_receiver_class_candidates<'a>(
         &'a self,
         head: &tcl_lexer::NativeWord,
         registry: FactView<'_>,
-    ) -> Option<tcl_compiler::object_types::LogicalSourceReceiverClassCandidates<'a>> {
+    ) -> Option<tcl_unit::object_types::LogicalSourceReceiverClassCandidates<'a>> {
         self.object_handle_facts
             .logical_source_receiver_class_candidates(self, head, registry)
     }
@@ -269,7 +269,7 @@ impl BodyReport for AnalysisResult {
         registry: FactView<'_>,
     ) -> Option<tcl_binding::command_binding::OriginalSourceRequestIdentity> {
         Self::original_optimiser_request_owner(self, source, registry)
-            .map(tcl_compiler::compilation_unit::OriginalOptimiserSourceOrigin::request_identity)
+            .map(tcl_unit::compilation_unit::OriginalOptimiserSourceOrigin::request_identity)
     }
     fn original_optimiser_source_module(
         &self,

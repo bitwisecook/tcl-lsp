@@ -30,18 +30,18 @@ use super::optimisation_solve::solve_optimisations;
 use super::{AnalyserConfig, CheckSolve, SourceFile, TclDb};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::taint::TaintLattice;
-use tcl_compiler::taint_interproc::ProcTaintSummary as ReturnTaintSummary;
 use tcl_diagnostics::compiler_checks::Diagnostic as CompilerCheck;
 use tcl_lowering::ssa::ValueKey;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::taint::TaintLattice;
+use tcl_unit::taint_interproc::ProcTaintSummary as ReturnTaintSummary;
 
 /// Actual compilation owner for a per-body interprocedural taint demand.
 #[salsa::interned]
 pub struct TaintSummaryKey<'db> {
     #[returns(ref)]
-    pub capsule: tcl_compiler::body_analysis_capsule::BodyAnalysisCapsule,
+    pub capsule: tcl_unit::body_analysis_capsule::BodyAnalysisCapsule,
 }
 
 #[salsa::tracked(lru = 512, returns(clone))]
@@ -73,7 +73,7 @@ pub fn taint_cascade<'db>(
 #[salsa::interned]
 pub struct OriginalTaintSummaryKey<'db> {
     #[returns(ref)]
-    pub capsule: tcl_compiler::body_analysis_capsule::BodyAnalysisCapsule,
+    pub capsule: tcl_unit::body_analysis_capsule::BodyAnalysisCapsule,
     #[returns(copy)]
     pub effective_dialect: Option<tcl_dialect::DialectProfileKey>,
     /// Actual prepared worker context; None is a reporting-only purpose.
@@ -87,7 +87,7 @@ pub struct OriginalTaintSummaryKey<'db> {
 pub fn original_taint_cascade<'db>(
     db: &'db dyn TclDb,
     key: OriginalTaintSummaryKey<'db>,
-) -> Arc<tcl_compiler::body_analysis_capsule::OriginalInterproceduralTaintReport> {
+) -> Arc<tcl_unit::body_analysis_capsule::OriginalInterproceduralTaintReport> {
     let capsule = key.capsule(db);
     let registry = capsule.registry_snapshot().shared_registry();
     let dialect = key.effective_dialect(db).map(|profile| profile.profile());
@@ -98,20 +98,20 @@ pub fn original_taint_cascade<'db>(
 #[salsa::interned]
 pub struct SummaryDepsKey<'db> {
     #[returns(ref)]
-    pub inputs: tcl_compiler::body_analysis_capsule::BodySummaryInputs,
+    pub inputs: tcl_unit::body_analysis_capsule::BodySummaryInputs,
     #[returns(ref)]
     pub dialect: String,
 }
 
 pub(super) fn summary_deps_key<'db>(
     db: &'db dyn TclDb,
-    capsule: tcl_compiler::body_analysis_capsule::BodyAnalysisCapsule,
+    capsule: tcl_unit::body_analysis_capsule::BodyAnalysisCapsule,
     summaries: &HashMap<tcl_binding::command_binding::ir::ProcedureId, ReturnTaintSummary>,
     known: &HashSet<tcl_binding::command_binding::ir::ProcedureId>,
     dialect: &str,
 ) -> SummaryDepsKey<'db> {
     let inputs =
-        tcl_compiler::body_analysis_capsule::BodySummaryInputs::retain(capsule, known, summaries)
+        tcl_unit::body_analysis_capsule::BodySummaryInputs::retain(capsule, known, summaries)
             .expect("the solver supplies current original procedure coordinates and formals");
     SummaryDepsKey::new(db, inputs, dialect.to_owned())
 }
@@ -127,7 +127,7 @@ pub fn proc_summary_cascade<'db>(
     let summaries = inputs.summaries().iter().cloned().collect();
     let registry = capsule.registry_snapshot().shared_registry();
     Arc::new(
-        tcl_compiler::taint_interproc::infer_proc_summary(
+        tcl_unit::taint_interproc::infer_proc_summary(
             capsule.unit(),
             capsule.body_id(),
             registry.facts(),
@@ -173,7 +173,7 @@ pub fn function_checks<'db>(db: &'db dyn TclDb, key: FnLatticeKey<'db>) -> Arc<V
 /// `function_lattice` cache hits, ~28 ms warm), then from that one build produces
 /// both:
 /// * the interprocedural taint solve via
-///   [`tcl_compiler::taint_interproc::solve_interprocedural_taints_with`] with an
+///   [`tcl_unit::taint_interproc::solve_interprocedural_taints_with`] with an
 ///   `infer` deferring to [`proc_summary_cascade`] (collapses the ~120 ms pass-1
 ///   floor);
 /// * the per-procedure non-taint checks via [`function_checks`] (an
@@ -252,13 +252,13 @@ fn solve_checks_for_unit<'db>(
 ) -> Arc<CheckSolve> {
     let retained = Arc::new(cu);
     let cu = retained.as_ref();
-    let taints = tcl_compiler::taint_interproc::solve_interprocedural_taints_with(
+    let taints = tcl_unit::taint_interproc::solve_interprocedural_taints_with(
         cu,
         registry.facts(),
         dialect_opt,
         &mut |actual, body_id, analysis, known, summaries| {
             let fresh = || {
-                tcl_compiler::taint_interproc::infer_proc_summary(
+                tcl_unit::taint_interproc::infer_proc_summary(
                     actual,
                     body_id,
                     registry.facts(),
@@ -272,7 +272,7 @@ fn solve_checks_for_unit<'db>(
             if analysis != retained.interproc.as_ref() {
                 return fresh();
             }
-            let Some(capsule) = tcl_compiler::body_analysis_capsule::BodyAnalysisCapsule::retain(
+            let Some(capsule) = tcl_unit::body_analysis_capsule::BodyAnalysisCapsule::retain(
                 Arc::clone(&retained),
                 body_id,
                 registry.facts(),

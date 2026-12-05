@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/ir/definition_script.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/ir/definition_script.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::ModuleDefinitionScripts;
 use tcl_binding::command_binding::ir::*;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_diagnostics::analyser::state::Analyser;
 use tcl_lexer::SourceImage;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::UnitBuildOptions;
 
 fn original_module(source: &str) -> Module {
     let analysis = Analyser::new().analyse(source, "tcl");

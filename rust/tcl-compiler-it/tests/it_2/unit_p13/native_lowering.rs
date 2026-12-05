@@ -16,14 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/native_lowering/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/native_lowering/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::BTreeMap;
 use tcl_analysis::dispatch_proof::DispatchEntryAssumption;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_native_plan::native_lowering::elide::{BarrierDecision, BarrierKept, IncrGuard};
 use tcl_native_plan::native_lowering::ir::{CompareKind, EntryProtocol, NativeFunction, NativeOp};
@@ -32,6 +30,8 @@ use tcl_native_plan::native_lowering::{
     lower_function,
 };
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
 
 fn native_config() -> SemanticOptimisationConfig {
     SemanticOptimisationConfig::new()
@@ -133,7 +133,7 @@ fn original_boolean_unit_with_compilation(
     };
     let unit = CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config,
@@ -592,7 +592,7 @@ fn a_proc_statement_lowers_to_the_definition_shape() {
     );
     assert_eq!(
         *entry_key,
-        tcl_compiler::interprocedural::test_body_identity::fixture_id(
+        tcl_unit::interprocedural::test_body_identity::fixture_id(
             &unit.ir_module.procedures,
             "::greet"
         )

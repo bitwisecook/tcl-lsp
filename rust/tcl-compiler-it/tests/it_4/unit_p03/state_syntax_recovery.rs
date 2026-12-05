@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/state/syntax_recovery.rs` (item 264a):
+//! Moved from `tcl-unit/src/analyser/state/syntax_recovery.rs` (item 264a):
 //! rewritten against `Analyser::analyse`, since `segment_with_recovery` is private.
 
 use tcl_core_types::DiagCode;

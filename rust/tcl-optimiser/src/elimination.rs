@@ -74,9 +74,9 @@ use tcl_registry::value_transfer::{BindingKind, Existence, NumericValue};
 use tcl_analysis::sccp::{SccpResult, cfg_order};
 use tcl_binding::command_binding::cfg::{Function as CfgFunction, Terminator};
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_expr::ast::ExprNode;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
+use tcl_unit::api::{CompilationUnit, FunctionUnit};
 
 use super::helpers::spans::original_statement_rewrite_span;
 use super::{Optimisation, PassContext};
@@ -278,7 +278,7 @@ struct CallCompletion<'a> {
     /// Each procedure's summary, by qualified name.
     procedures: &'a HashMap<
         tcl_binding::command_binding::ir::ProcedureId,
-        tcl_compiler::interprocedural::ProcSummary,
+        tcl_unit::interprocedural::ProcSummary,
     >,
     /// The procedures the module defines more than once.
     redefined: Option<&'a HashSet<String>>,
@@ -346,7 +346,7 @@ impl<'a> Defined<'a> {
     fn admits(
         &self,
         id: &tcl_binding::command_binding::ir::ProcedureId,
-        summary: &tcl_compiler::interprocedural::ProcSummary,
+        summary: &tcl_unit::interprocedural::ProcSummary,
         site: u32,
     ) -> bool {
         match self {
@@ -739,11 +739,9 @@ impl<'a> RaiseProof<'a> {
         let Some(module) = calls.module else {
             return false;
         };
-        let Some(mut walk) = tcl_compiler::interprocedural::CompletionWalk::for_module(
-            module,
-            calls.registry,
-            false,
-        ) else {
+        let Some(mut walk) =
+            tcl_unit::interprocedural::CompletionWalk::for_module(module, calls.registry, false)
+        else {
             return false;
         };
         let site = stmt.span().start();
@@ -835,13 +833,11 @@ impl<'a> RaiseProof<'a> {
             let Some(span) = word.original_written_span(unit.ir_module.source.bytes()) else {
                 continue;
             };
-            let Some(definition) =
-                tcl_compiler::ssa_source_view::original_analysis_definition_at_unit(
-                    unit,
-                    span,
-                    self.calls.registry,
-                )
-            else {
+            let Some(definition) = tcl_unit::ssa_source_view::original_analysis_definition_at_unit(
+                unit,
+                span,
+                self.calls.registry,
+            ) else {
                 continue;
             };
             if !std::ptr::eq(definition.function(), self.fu)
@@ -942,7 +938,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     // that gate RHS-side-effect-safe deletion (owned so the `&mut ctx`
     // calls below don't alias `ctx.interproc`).
     let interproc_pure = pure_call_targets(ctx);
-    let proc_index = tcl_compiler::interprocedural::build_proc_index_from_summaries(&ctx.interproc);
+    let proc_index = tcl_unit::interprocedural::build_proc_index_from_summaries(&ctx.interproc);
 
     if deep_analysis_available(&cu.top_level) {
         emit_unreachable(ctx, &cu.top_level);
@@ -978,7 +974,7 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         }
         ctx.cross_event_vars = if ctx.registry.is_some_and(|registry| {
             cu.ir_module.procedures.get(qname).is_some_and(|procedure| {
-                tcl_compiler::source_graph::event_body_for_procedure(
+                tcl_unit::source_graph::event_body_for_procedure(
                     &cu.ir_module,
                     qname,
                     procedure,

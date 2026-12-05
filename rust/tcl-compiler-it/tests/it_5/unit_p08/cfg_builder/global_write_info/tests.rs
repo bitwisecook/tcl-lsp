@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/cfg_builder/global_write_info/tests.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/cfg_builder/global_write_info/tests.rs` (item 264a, package P08).
 
 use super::*;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;

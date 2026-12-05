@@ -102,12 +102,12 @@ use std::process::Command;
 
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_codegen::codegen::wasm::{WasmCodegenPlan, WasmCompileOptions, compile_wasm};
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
 use tcl_registry::CommandRegistry;
 use tcl_runtime_api::codegen_abi::CodegenAbiImportId;
+use tcl_unit::compilation_unit::CompilationUnit;
 
-#[path = "../../tcl-compiler/tests/common/mod.rs"]
+#[path = "../../tcl-unit/tests/common/mod.rs"]
 mod common;
 #[path = "common/native_whole_program.rs"]
 mod native_whole_program;

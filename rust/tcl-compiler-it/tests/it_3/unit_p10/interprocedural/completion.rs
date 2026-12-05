@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/interprocedural/completion.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/interprocedural/completion.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::HashMap; // p10-parent-use
 // p10-parent-use
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compilation_unit::UnitBuildOptions;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_registry::CommandRegistry; // p10-parent-use
+use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::UnitBuildOptions;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present; // p10-parent-use
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
@@ -89,10 +89,8 @@ pub(crate) fn logical_unit(
 fn summaries(
     source: &str,
     dialect: &str,
-) -> HashMap<
-    tcl_binding::command_binding::ir::ProcedureId,
-    tcl_compiler::interprocedural::ProcSummary,
-> {
+) -> HashMap<tcl_binding::command_binding::ir::ProcedureId, tcl_unit::interprocedural::ProcSummary>
+{
     let (context, unit) = logical_unit(source, dialect);
     let profile = unit.ir_module.dialect_profile;
     unit.with_interprocedural(context.commands().facts(), profile)
@@ -354,11 +352,11 @@ fn the_ir_only_summary_states_no_completion() {
     let profile = tcl_registry::model::ingress::resolve_environment(DIALECT).analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for(DIALECT).commands();
     let ir = tcl_lowering::lowering::lower_to_ir("proc one {} {return 1}\n", registry.facts());
-    let summaries = tcl_compiler::interprocedural::build_interprocedural_analysis(
+    let summaries = tcl_unit::interprocedural::build_interprocedural_analysis(
         &ir,
         registry.facts(),
         Some(profile),
-        tcl_compiler::interprocedural::ObjectTypeMap::none(),
+        tcl_unit::interprocedural::ObjectTypeMap::none(),
         tcl_binding::realm::CommandBindingRealm::none(),
         None,
     );

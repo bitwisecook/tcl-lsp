@@ -216,7 +216,5 @@ pub(super) fn helper_publication_proposal(
     template: &str,
     call: &str,
 ) -> Option<tcl_binding::command_binding::OriginalSourcePublicationProposal> {
-    tcl_compiler::source_graph::original_logical_publication_proposal(
-        source, analysis, template, call,
-    )
+    tcl_unit::source_graph::original_logical_publication_proposal(source, analysis, template, call)
 }

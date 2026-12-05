@@ -232,7 +232,7 @@ impl UndefSuppression {
 /// update` variable whose key the dictionary holds.  A value that resolves
 /// to neither marks the dict shape unknown.
 pub(super) fn harvest_dict_with_suppression(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     considered: &HashSet<BlockId>,
     s: &mut UndefSuppression,
     rules: tcl_syntax::word_rules::WordValueRules,
@@ -318,7 +318,7 @@ pub(super) fn harvest_dict_with_suppression(
 
 /// Resolve only the dictionary value read by this original invocation.
 fn dictionary_suppression_literal(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     bn: BlockId,
     idx: usize,
     dvar: &str,
@@ -418,11 +418,11 @@ pub(in super::super) struct UndefSuppressionSemantics<'a> {
     pub context: &'a tcl_registry::model::ContextRegistry,
     /// The module's procedures, whose transfer summaries say what a call to
     /// one does to the places it names.
-    pub module: Option<&'a tcl_compiler::interprocedural::ModuleProcedures<'a>>,
+    pub module: Option<&'a tcl_unit::interprocedural::ModuleProcedures<'a>>,
 }
 
 fn collect_explicit_definitions(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     considered: &HashSet<BlockId>,
     s: &mut UndefSuppression,
 ) {
@@ -449,7 +449,7 @@ fn collect_explicit_definitions(
 }
 
 pub(in super::super) fn build_undef_suppression(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     considered: &HashSet<BlockId>,
     initial_global: bool,
     global_aliases: &HashSet<String>,
@@ -571,7 +571,7 @@ pub(in super::super) fn build_undef_suppression(
 /// empty literals) is excluded: its body never runs, so tclsh always errors,
 /// and the read must keep firing.
 fn build_loop_entry_only_undef(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     can_undef: &FxHashSet<(
         tcl_names::variable::VariableCellKey,
         tcl_lowering::ssa::Version,
@@ -688,7 +688,7 @@ fn build_loop_entry_only_undef(
 /// to zero elements only for an empty literal (a `$`/`[` substitution splits
 /// to a single opaque element, a non-empty literal to ≥1 element).
 fn foreach_header_provably_empty(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     header_id: BlockId,
     rules: tcl_syntax::word_rules::WordValueRules,
 ) -> bool {
@@ -713,7 +713,7 @@ fn foreach_header_provably_empty(
 /// command metadata; this name-level suppression establishes no executed
 /// namespace link, cell identity, frame or stored contents.
 pub(super) fn collect_qualified_variable_alias_tails(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     considered: &HashSet<BlockId>,
     context: &tcl_registry::model::ContextRegistry,
 ) -> FxHashSet<String> {

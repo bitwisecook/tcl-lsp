@@ -535,8 +535,8 @@ fn assignment_candidate_unit(
     registry: FactView<'_>,
     config: LexerConfig,
     input: &tcl_model::input::ResolvedAnalysisInput,
-) -> tcl_compiler::compilation_unit::CompilationUnit {
-    use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+) -> tcl_unit::compilation_unit::CompilationUnit {
+    use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
     CompilationUnit::build_with_analysis_input(
         source,
         UnitBuildOptions {
@@ -553,7 +553,7 @@ fn assignment_candidate_unit(
 }
 
 fn require_assignment_name_coverage(
-    function: &tcl_compiler::compilation_unit::FunctionUnit,
+    function: &tcl_unit::compilation_unit::FunctionUnit,
     native_name: &[u8],
 ) -> Result<(), String> {
     use tcl_names::variable::VariableCellKey;

@@ -57,10 +57,10 @@
 
 use tcl_binding::command_binding::SourceOriginLexical;
 use tcl_binding::command_binding::ir::{Script, Statement};
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_expr::ast::ExprNode;
 use tcl_lexer::Span;
+use tcl_unit::api::CompilationUnit;
 use tcl_values::expr::{Env, format_tcl_value_with_policy};
 
 use super::helpers::expr_simplify::NumericCtx;
@@ -72,7 +72,7 @@ use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     use super::helpers::expr_simplify::{operand_types, operand_types_with_original_advice};
     let procedures = &cu.ir_module.procedures;
-    let type_context = |fu: &tcl_compiler::compilation_unit::FunctionUnit| {
+    let type_context = |fu: &tcl_unit::api::FunctionUnit| {
         ctx.registry.map_or_else(
             || operand_types(fu),
             |registry| operand_types_with_original_advice(fu, registry),

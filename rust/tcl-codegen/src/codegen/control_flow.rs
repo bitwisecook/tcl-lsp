@@ -24,7 +24,7 @@
 use tcl_binding::command_binding::ExecutedScriptWords;
 use tcl_lexer::Span;
 
-use tcl_compiler::expr_ast::{BinOp, ExprNode};
+use tcl_expr::ast::{BinOp, ExprNode};
 
 use super::values::is_qualified;
 use super::{CodegenCtx, Op};

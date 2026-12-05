@@ -162,7 +162,7 @@ impl Arity {
     /// `true` unconditionally when `step == 0` (no parity constraint).
     /// Does **not** check the `min..=max` range or [`Self::also_exact`]
     /// on its own; combine with those separately (see
-    /// [`Self::accepts`], and `tcl_compiler`'s `arity_verdict`, which
+    /// [`Self::accepts`], and `tcl_unit`'s `arity_verdict`, which
     /// reports a count that's in-range but off the progression as its
     /// own diagnostic shape distinct from "too few"/"too many").
     #[must_use]
@@ -275,7 +275,7 @@ mod tests {
     fn matches_step_ignores_range_and_also_exact() {
         // `matches_step` alone only judges the progression — callers combine
         // it with their own range / also_exact handling (see `accepts` and
-        // `tcl_compiler`'s `arity_verdict`).
+        // `tcl_unit`'s `arity_verdict`).
         let a = Arity::stepped(4, 4, 2).with_also_exact(99);
         assert!(a.matches_step(6), "6 is on the progression, though > max");
         assert!(

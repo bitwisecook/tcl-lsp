@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The helpers `tcl-compiler/src/gvn/tests.rs` shared with its test modules.
+//! The helpers `tcl-unit/src/gvn/tests.rs` shared with its test modules.
 
 use std::collections::HashMap as Map;
 use tcl_binding::command_binding::cfg::{BlockId, Function};

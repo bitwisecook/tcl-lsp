@@ -235,7 +235,7 @@ fn compiled_dynamic_regexp_pattern_retains_its_original_operand_slot() {
     crate::install_surfaces();
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let registry = tcl_registry::model::ingress::static_context_for(profile).commands();
-        let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+        let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(
             "proc p {pattern subject} {regexp $pattern $subject}",
             registry.facts(),
             false,

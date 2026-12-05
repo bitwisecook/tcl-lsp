@@ -21,7 +21,7 @@
 use super::{IrulesCheckPayload, IrulesCheckWarning, IrulesSourceQuery, is_irules};
 use tcl_analysis::sccp::cfg_order;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_unit::api::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::Span;
@@ -38,6 +38,7 @@ pub(super) fn is_getter_form(args: &[String]) -> bool {
 }
 
 /// Format the IRULE3102 message for `cmd`.
+#[must_use]
 pub fn format_message(cmd: &str) -> String {
     format!(
         "Use '{cmd} -normalized' for canonicalized request data; \
@@ -47,6 +48,7 @@ pub fn format_message(cmd: &str) -> String {
 
 /// A selected option vocabulary declares normalization but its exact original
 /// flag-form operands do not select that option.
+#[must_use]
 pub fn is_unnormalised_getter(
     options: &tcl_registry::abbrev::KeywordTable<'_>,
     args: &[String],

@@ -16,7 +16,6 @@ authors.workspace = true
 [dependencies]
 tcl-binding = { path = "../tcl-binding" }
 rustc-hash = { workspace = true }
-tcl-compiler = { path = "../tcl-compiler" }
 tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-ide-names = { path = "../tcl-ide-names" }

@@ -32,7 +32,6 @@ ls-types = "0.0.6"
 serde = { workspace = true }
 serde_json = "1"
 tcl-cmd-core = { path = "../tcl-cmd-core" }
-tcl-compiler = { path = "../tcl-compiler" }
 tcl-optimiser = { path = "../tcl-optimiser" }
 tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-core-types = { path = "../tcl-core-types" }

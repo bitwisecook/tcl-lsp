@@ -35,10 +35,11 @@
 //! pre-existing plain-Tcl constant condition still fires (FN guard).
 
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::expr_ast::{BinOp, ExprNode};
+use tcl_unit::api::CompilationUnit;
+use tcl_unit::expr_ast::{BinOp, ExprNode};
 use tcl_lowering::lowering::{lower_to_ir_with_config, lower_to_ir_with_dialect};
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 const IRULES: &str = "f5-irules";
 const TCL: &str = "tcl8.6";

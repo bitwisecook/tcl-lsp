@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved registry-reading unit tests of `tcl-compiler/src/analyser/diagnostics/validity` (item 264a).
+//! Moved registry-reading unit tests of `tcl-unit/src/analyser/diagnostics/validity` (item 264a).
 
 mod configured_proposal_controls;
 mod logical_class_family_tests;

@@ -29,7 +29,7 @@ pub(crate) use tcl_binding::command_binding::cfg::{
 pub(crate) use tcl_binding::command_binding::ir::{
     CommandBindingSite, CommandTokens, Module, Script, Statement,
 };
-pub(crate) use tcl_compiler::expr_ast::ExprNode;
+pub(crate) use tcl_expr::ast::ExprNode;
 pub(crate) use tcl_lexer::{Span, TokenType};
 pub(crate) use tcl_lowering::cfg_builder::global_write_info::GlobalWriteInfo;
 pub(crate) use tcl_lowering::cfg_builder::upvar_info::UpvarInfo;

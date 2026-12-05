@@ -21,7 +21,7 @@ use std::sync::Arc;
 use tcl_names::command::AllocationIncarnation;
 use tcl_names::command::BindingKind;
 
-use tcl_compiler::naming::normalise_qualified_name as nqn;
+use tcl_syntax::naming::normalise_qualified_name as nqn;
 
 use tcl_registry::CommandRegistry;
 
@@ -31,7 +31,7 @@ mod module_bindings;
 mod mutation_summary;
 mod source_walk;
 use tcl_binding::command_binding::*;
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn analyse(src: &str) -> (CompilationUnit, CommandRegistry) {
     let reg = CommandRegistry::build_default()

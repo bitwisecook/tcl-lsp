@@ -93,8 +93,7 @@ fn shipped_builtins_stay_on_the_direct_route() {
             origin: tcl_spectcl::discovery::Origin::DotDir,
             dependency_tier: None,
         },
-        include_str!("../../../tcl-compiler/tests/fixtures/value_transfers/tenant.tclspec")
-            .to_owned(),
+        include_str!("../../../tcl-unit/tests/fixtures/value_transfers/tenant.tclspec").to_owned(),
     )]);
     assert!(packs.notices.is_empty(), "{:#?}", packs.notices);
     let mut reg = full_registry();

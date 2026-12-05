@@ -29,7 +29,7 @@ tcl-model = { path = "../tcl-model" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-syntax = { path = "../tcl-syntax" }
 tcl-source-store = { path = "../tcl-source-store" }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-unit = { path = "../tcl-unit" }
 tcl-optimiser = { path = "../tcl-optimiser" }
 tcl-diagnostics = { path = "../tcl-diagnostics" }
 tokio = { version = "1", default-features = false, features = ["sync", "macros"] }

@@ -64,12 +64,12 @@
 //!     because O107 (unreachable dead code) is an *optimiser* suggestion
 //!     (copied from `fp/rch.rs`).
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_diagnostics::analyser::Analyser;
 use tcl_irules::run_all_checks;
 use tcl_optimiser::manager::optimise_with_dialect;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Default dialect for reproducers that are not dialect-sensitive.
 const D: &str = "tcl8.6";

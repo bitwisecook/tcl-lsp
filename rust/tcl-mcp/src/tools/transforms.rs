@@ -155,7 +155,7 @@ pub(super) fn compile_wasm(args: &Value) -> Value {
     let dialect = resolve_dialect(args, source);
     let registry = registry(&dialect);
     let profile = crate::environment::profile_for_dialect(&dialect);
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         source,
         registry.facts(),
         false,

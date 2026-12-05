@@ -28,14 +28,14 @@ use tcl_binding::command_binding::ir::{CommandTokens, Procedure, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_binding::registry_invocation::InvocationMetadataContext;
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::var_escape::ProcEscapeSummary;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_model::types::{TypeKind, TypeLattice, type_join};
 use tcl_names::command::BindingKind;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::{DispatchDependencies, DispatchDependencyDomain, SemanticOperationId};
+use tcl_unit::api::{CompilationUnit, FunctionUnit};
+use tcl_unit::var_escape::ProcEscapeSummary;
 
 /// Selected direct-procedure proof.
 #[derive(Debug, Clone, PartialEq, Eq)]

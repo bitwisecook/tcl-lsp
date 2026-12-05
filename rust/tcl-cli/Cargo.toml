@@ -54,7 +54,7 @@ tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-ide-workspace = { path = "../tcl-ide-workspace" }
 tcl-ide-format = { path = "../tcl-ide-format" }
 tcl-ide-names = { path = "../tcl-ide-names" }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-unit = { path = "../tcl-unit" }
 tcl-optimiser = { path = "../tcl-optimiser" }
 tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-codegen = { path = "../tcl-codegen" }

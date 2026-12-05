@@ -109,7 +109,7 @@ fn uses_of_expr_eval() {
         span: Span::new(0, 20),
         command_binding: tcl_runtime_api::CommandBindingIdentity::new("expr", "expr"),
         expr: ExprNode::Binary {
-            op: tcl_compiler::expr_ast::BinOp::Add,
+            op: tcl_expr::ast::BinOp::Add,
             left: Box::new(ExprNode::Var {
                 text: "$a".into(),
                 name: "a".into(),

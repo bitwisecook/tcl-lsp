@@ -24,7 +24,7 @@
 //! This test proves it end to end.
 //!
 //! It generates a tiny `cdylib` that links this workspace's `tcl-vm` +
-//! `tcl-compiler`, compiles a few coroutine scripts and returns their integer
+//! `tcl-unit`, compiles a few coroutine scripts and returns their integer
 //! results, builds it to `wasm32-unknown-unknown`, and executes it under
 //! **Node**'s `WebAssembly` API (no imports, no WASI). The expectations are the
 //! same tclsh 9.0.4 oracle values the native coroutine suite pins.
@@ -44,7 +44,7 @@ fn crate_dir() -> PathBuf {
 /// A short, filesystem-safe key derived from `path`'s absolute form —
 /// stable across repeated runs against the same checkout, but distinct per
 /// checkout, so two concurrently-building checkouts of this repository
-/// (e.g. isolated agent worktrees, each with their own `rust/tcl-compiler`,
+/// (e.g. isolated agent worktrees, each with their own `rust/tcl-unit`,
 /// `rust/tcl-registry`, … under a *different* absolute path) never share
 /// the same scratch project / target directory. Sharing one would corrupt
 /// artefacts exactly the way AGENTS.md's "parallel worktrees" section
@@ -184,7 +184,7 @@ fn cargo_toml() -> String {
          tcl-vm = {{ path = \"{}\", default-features = false }}\n{}\n{}\n{}\n\n[workspace]\n\n\
          [profile.release]\npanic = \"abort\"\nopt-level = \"s\"\n",
         base.display(),
-        dep("tcl-compiler"),
+        dep("tcl-unit"),
         dep("tcl-registry"),
         dep("tcl-bytecode"),
     )

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/registry_invocation/authored_controls.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/registry_invocation/authored_controls.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
@@ -28,7 +28,7 @@ fn authored_scalar_ssa_keeps_source_frames_separate_from_cells_and_each_other() 
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "proc first {} {set value ONE; return $value}\nproc second {} {set value TWO; return $value}\n";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_with_config(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_with_config(
         source,
         registry.facts(),
         false,
@@ -37,7 +37,7 @@ fn authored_scalar_ssa_keeps_source_frames_separate_from_cells_and_each_other() 
     let definitions = source
         .match_indices("set value")
         .map(|(offset, _)| {
-            tcl_compiler::ssa_source_view::original_analysis_definition_at_unit(
+            tcl_unit::ssa_source_view::original_analysis_definition_at_unit(
                 &unit,
                 tcl_lexer::Span::new(
                     u32::try_from(offset).unwrap() + 4,
@@ -66,7 +66,7 @@ fn authored_scalar_bodies_retain_real_source_definitions_without_native_admissio
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "proc p {} {set value 123; set value TEXT; return $value}\n";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_with_config(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_with_config(
         source,
         registry.facts(),
         false,
@@ -113,7 +113,7 @@ fn authored_scalar_bodies_retain_real_source_definitions_without_native_admissio
     let definitions = source
         .match_indices("set value")
         .map(|(offset, _)| {
-            tcl_compiler::ssa_source_view::original_analysis_definition_at_unit(
+            tcl_unit::ssa_source_view::original_analysis_definition_at_unit(
                 &unit,
                 tcl_lexer::Span::new(
                     u32::try_from(offset).unwrap() + 4,
@@ -133,7 +133,7 @@ fn authored_scalar_bodies_retain_real_source_definitions_without_native_admissio
     assert_eq!(definitions[0].symbol(), definitions[1].symbol());
     assert_ne!(definitions[0].version(), definitions[1].version());
     let offset = u32::try_from(source.find("$value").unwrap()).unwrap();
-    let read = tcl_compiler::ssa_source_view::original_source_read_at_unit(
+    let read = tcl_unit::ssa_source_view::original_source_read_at_unit(
         &unit,
         tcl_lexer::Span::new(offset, offset + 6),
         registry.facts(),

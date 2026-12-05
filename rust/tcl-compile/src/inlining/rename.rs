@@ -46,7 +46,7 @@
 use std::collections::HashMap;
 
 use tcl_binding::command_binding::ir::{IfClause, Script, Statement, SwitchArm, TryHandler};
-use tcl_compiler::expr_ast::ExprNode;
+use tcl_expr::ast::ExprNode;
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 
 /// Return a new [`Script`] with `rename` applied everywhere reachable.
@@ -796,7 +796,7 @@ mod tests {
     /// truncating or panicking).
     #[test]
     fn deeply_nested_rewrite_expr_survives() {
-        use tcl_compiler::expr_ast::UnaryOp;
+        use tcl_expr::ast::UnaryOp;
         let mut node = ExprNode::Var {
             text: "$x".into(),
             name: "x".into(),

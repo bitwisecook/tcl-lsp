@@ -55,7 +55,7 @@ tcl-native-model = { path = "../tcl-native-model" }
 # SpecTcl runtime spec packs: discovery, load, and workspace-scope insertion
 # into the per-profile cached registry (docs/design/registry/spec-packs.md).
 tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-unit = { path = "../tcl-unit" }
 tcl-optimiser = { path = "../tcl-optimiser" }
 tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-ide-f5 = { path = "../tcl-ide-f5" }

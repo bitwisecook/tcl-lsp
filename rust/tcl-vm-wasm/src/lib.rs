@@ -23,7 +23,7 @@
 //! `num-bigint`, not C libtommath). A host writes a Tcl script into linear
 //! memory and calls [`tcl_eval`]; the VM compiles it in-module and runs it,
 //! coroutines included, on its explicit activation stack. This supersedes the
-//! canonical Tcl-to-WASM compiler path in `tcl-compiler`; it is an embeddable
+//! canonical Tcl-to-WASM compiler path in `tcl-unit`; it is an embeddable
 //! execution engine, not a selectable `tcl compwasm` code-generation backend.
 //!
 //! ## ABI

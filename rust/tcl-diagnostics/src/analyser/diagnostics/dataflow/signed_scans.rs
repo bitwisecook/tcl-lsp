@@ -73,7 +73,7 @@ impl Analyser {
     /// W156 over one function body.
     pub(in super::super) fn emit_signed_scan_comparisons(
         &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
     ) {
         let context = self.analysis_context();
         let registry = context.commands();
@@ -188,7 +188,7 @@ type ExpressionParser<'a> = dyn Fn(&str) -> Option<ExprNode> + 'a;
 /// each with its SSA view, the block's exit versions for a condition, its
 /// source base and a fallback span.
 fn for_each_expression(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     config: tcl_lexer::LexerConfig,
     (registry, parse): (tcl_registry::facts::FactView<'_>, &ExpressionParser<'_>),
     visit: &mut impl FnMut(
@@ -402,7 +402,7 @@ impl UnloweredWalk<'_, '_> {
 
 /// Every SSA version that holds a signed integer straight from a scan.
 fn signed_scan_values(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     registry: tcl_registry::facts::FactView<'_>,
     profile: &tcl_dialect::DialectProfile,
 ) -> HashMap<ValueKey, SignedOrigin> {
@@ -492,7 +492,7 @@ impl UnresolvedScans {
     /// Whether statement `at` of `block` may write `name`.
     fn writes(
         &self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         (block, at): (tcl_binding::command_binding::cfg::BlockId, usize),
         statement: &tcl_lowering::ssa::SsaStatement,
         name: &str,
@@ -513,7 +513,7 @@ impl UnresolvedScans {
 }
 
 fn unresolved_scans(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     registry: tcl_registry::facts::FactView<'_>,
     profile: &tcl_dialect::DialectProfile,
 ) -> UnresolvedScans {
@@ -561,7 +561,7 @@ fn unresolved_scans(
 /// defines or names it, and no unseen call other than the scan's own marker.
 /// The read must be a plain local name; a qualified or array name abstains.
 fn straight_line_scan<'a>(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     unresolved: &'a UnresolvedScans,
     read: &ExprNode,
     block: tcl_binding::command_binding::cfg::BlockId,
@@ -578,7 +578,7 @@ fn straight_line_scan<'a>(
 
 /// [`straight_line_scan`] for a plain local name.
 fn straight_line_scan_named<'a>(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     unresolved: &'a UnresolvedScans,
     name: &str,
     block: tcl_binding::command_binding::cfg::BlockId,
@@ -664,7 +664,7 @@ fn straight_line_scan_named<'a>(
 /// Blocks reachable from `from`'s successors and blocks that reach `to`
 /// through its predecessors, neither passing back through `from`.
 fn paths_between(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     from: tcl_binding::command_binding::cfg::BlockId,
     to: tcl_binding::command_binding::cfg::BlockId,
 ) -> (
@@ -706,7 +706,7 @@ fn paths_between(
 /// there instead of as defs; the check reads them as the scan's output, the
 /// same name-binding assumption every registry-driven check makes.
 fn beside_marker<'a>(
-    fu: &'a tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &'a tcl_unit::api::FunctionUnit,
     block: tcl_binding::command_binding::cfg::BlockId,
     statements: &[tcl_lowering::ssa::SsaStatement],
     index: usize,
@@ -728,7 +728,7 @@ fn beside_marker<'a>(
 
 /// A phi whose every input is the same signed scan holds that scan's value.
 fn extend_through_phis(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     signed: &mut HashMap<ValueKey, SignedOrigin>,
 ) {
     loop {
@@ -1085,7 +1085,7 @@ fn signed_scan_warning(span: tcl_lexer::Span, message: String) -> Diagnostic {
 /// non-negative domain or index role ([`argument_consumers`]), in every call
 /// a statement makes.
 fn call_consumers(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     (registry, context): (
         tcl_registry::facts::FactView<'_>,
         Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
@@ -1210,7 +1210,7 @@ fn statement_expression(statement: &Statement) -> Option<(&ExprNode, Option<u32>
 /// Where a call's variable words are read: the SSA versions in force there
 /// and the retained source accesses, if any.
 struct ReadSite<'a> {
-    fu: &'a tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &'a tcl_unit::api::FunctionUnit,
     block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
     versions: &'a HashMap<tcl_lowering::ssa::Symbol, tcl_lowering::ssa::Version>,

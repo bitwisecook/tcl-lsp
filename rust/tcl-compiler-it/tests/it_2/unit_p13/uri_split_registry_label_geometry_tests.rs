@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/uri_split.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/uri_split.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::uri_split::*;
 use tcl_registry::CommandRegistry;
+use tcl_unit::uri_split::*;
 
 #[test]
 fn uri_family_catalogue_keeps_exact_descriptor_prefixes_and_availability() {

@@ -9,10 +9,13 @@ step 11 (items 256 and 283, `tcl-native-plan` and named API), step 6 (item
 applies to its dev-dependency. Items 272 and 271's test crates and item 294's
 explorer work build on it.
 
-State (4 December 2026): the split is built (see [As built](#as-built)).
-`tcl-compile` holds the compile service and inlining; the WASM pipeline stayed
-with the emitters. The first and third "done when" lines wait for items 257
-and 258 and for `tcl-native-plan`'s edge to the unit crate (item 659).
+State after item 258. `tcl-compile` holds the compile service and inlining.
+The WASM pipeline lives with the emitters. `tcl-codegen` reaches `tcl-unit`
+both directly and through `tcl-native-plan`. The WASM planner and emitter
+read retained per-function facts and body receipts from `CompilationUnit`.
+The native-plan proofs use the same unit's caller scope, escape facts and
+function lattice. Item 659 tracks the verification, and item 50 owns the
+annotated-command reads that would narrow the emitter inputs further.
 
 ## Problem
 

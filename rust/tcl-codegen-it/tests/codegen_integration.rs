@@ -21,7 +21,7 @@
 //! Builds small CFG fixtures and runs them through `codegen_function`
 //! / `codegen_module` to verify the resulting `FunctionAsm` shape.
 
-#[path = "../../tcl-compiler/tests/support/body_identity.rs"]
+#[path = "../../tcl-unit/tests/support/body_identity.rs"]
 mod body_identity;
 #[path = "../../tcl-compile/tests/support/vm_compiled.rs"]
 mod vm_compiled;
@@ -34,7 +34,7 @@ use tcl_binding::command_binding::cfg::{
 };
 use tcl_binding::command_binding::ir::{Module as IrModule, Script, Statement};
 use tcl_codegen::codegen::{Op, codegen_function, codegen_module};
-use tcl_compiler::expr_ast::ExprNode;
+use tcl_expr::ast::ExprNode;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 
@@ -425,7 +425,7 @@ fn unseen_call_marker_after_if_arm_call_keeps_the_arm_value() {
 
 #[test]
 fn switch_dispatch_emits_jump_table() {
-    use tcl_compiler::expr_ast::BinOp;
+    use tcl_expr::ast::BinOp;
 
     // `end: pat.len() as u32` — the fixture patterns are short string literals
     // nowhere near `u32::MAX`, so the source-range cast never truncates.
@@ -744,7 +744,7 @@ fn complex_foreach_body_emits_step_at_end() {
 
 #[test]
 fn while_in_proc_emits_start_cmd() {
-    use tcl_compiler::expr_ast::ExprNode;
+    use tcl_expr::ast::ExprNode;
     crate::install_surfaces();
 
     let mut cfg = CfgFunction::new("::f", "entry_0");

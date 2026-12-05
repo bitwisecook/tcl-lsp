@@ -158,7 +158,7 @@ fn validate_legacy_trace_operations(
 
 // Command-level fallback for call sites where the actual subcommand can't
 // be resolved statically (`dialect_side_effect_hints` in
-// `tcl-compiler/src/side_effects.rs` prefers a resolved subcommand's own
+// `tcl-unit/src/side_effects.rs` prefers a resolved subcommand's own
 // `side_effects` over this one, so this only fires as the conservative
 // default). Declares the union of what any subcommand can do: `info`,
 // `vinfo`, `remove`, and `vdelete` read the existing trace table, while

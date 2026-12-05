@@ -37,6 +37,6 @@ workspace = true
 
 [features]
 # Test fixtures (`#[cfg(any(test, feature = "test-support"))]`) for the
-# compiler's external test crates, enabled through `tcl-compiler/test-support`.
+# compiler's external test crates, enabled through `tcl-unit/test-support`.
 # Never a production dependency.
 test-support = ["tcl-ir/test-support", "tcl-binding/test-support"]

@@ -21,7 +21,7 @@ use tcl_dialect::model::{Family, SurfaceQuery};
 use self::src_scope::*;
 mod src_scope {
 
-    pub use tcl_compiler::compilation_unit::CompilationUnit;
+    pub use tcl_unit::api::CompilationUnit;
     pub use tcl_core_types::DiagCode;
     pub use tcl_irules::irules_checks::*;
 
@@ -518,7 +518,7 @@ fn source_unit(
     );
     let cu = CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config,

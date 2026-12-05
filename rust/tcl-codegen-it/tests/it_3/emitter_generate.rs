@@ -269,7 +269,7 @@ fn generate_proc_empty_body() {
 
 #[test]
 fn generate_if_diamond() {
-    use tcl_compiler::expr_ast::ExprNode;
+    use tcl_expr::ast::ExprNode;
     crate::install_surfaces();
     let mut cfg = CfgFunction::new("::top", "entry_0");
     let entry = cfg.entry;

@@ -78,7 +78,7 @@ mod sink_suppression_matrix {
             "set raw [HTTP::query]\nset enc [URI::encode $raw]\nHTTP::respond 200 content $enc";
         assert_ne!(
             dialect_of_code(source, IR, "IRULE3001"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -88,7 +88,7 @@ mod sink_suppression_matrix {
         let source = "set raw [HTTP::query]\nset enc [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nHTTP::respond 200 content $enc";
         assert_eq!(
             of_code(source, IR, "IRULE3001"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -98,7 +98,7 @@ mod sink_suppression_matrix {
         let source = "set addr [IP::client_addr]\nHTTP::header insert X-Client $addr";
         assert_eq!(
             of_code(source, IR, "IRULE3002"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -108,7 +108,7 @@ mod sink_suppression_matrix {
         let source = "set port [TCP::client_port]\nHTTP::header insert X-Port $port";
         assert_eq!(
             of_code(source, IR, "IRULE3002"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -118,7 +118,7 @@ mod sink_suppression_matrix {
         let source = "set sni [SSL::sni]\nlog local0. $sni";
         assert_eq!(
             of_code(source, IR, "IRULE3003"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -128,7 +128,7 @@ mod sink_suppression_matrix {
         let source = "set raw [HTTP::payload]\nset enc [URI::encode $raw]\nregexp $enc test";
         assert_ne!(
             of_code(source, IR, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -138,7 +138,7 @@ mod sink_suppression_matrix {
         let source = "set raw [HTTP::payload]\nset enc [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $raw]\nregexp $enc test";
         assert_ne!(
             of_code(source, IR, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -148,7 +148,7 @@ mod sink_suppression_matrix {
         let source = "set raw [HTTP::uri]\neval $raw";
         assert_ne!(
             of_code(source, IR, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }
@@ -175,7 +175,7 @@ mod t100_sink_suppression {
         // suppresses T100 (an IP atom can't word-split an exec argument).
         assert_eq!(
             of_code(source, IR, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -186,7 +186,7 @@ mod t100_sink_suppression {
         let source = "set raw [read $fd]\nexec echo $raw";
         assert_ne!(
             channel_of_code(source, D, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -197,7 +197,7 @@ mod t100_sink_suppression {
         // tclsh: `eval [list $raw]` runs $raw as the command word.
         let source = "set raw [read $fd]\nset safe [list $raw]\neval $safe";
         let ws = channel_of_code(source, D, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws.iter().any(|w| w.sink_command == "eval"));
     }
 
@@ -208,7 +208,7 @@ mod t100_sink_suppression {
         let source = "set raw [read $fd]\neval $raw";
         assert_ne!(
             channel_of_code(source, D, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -219,7 +219,7 @@ mod t100_sink_suppression {
         // tclsh: same hazard as eval — uplevel runs the substituted $raw.
         let source = "set raw [read $fd]\nset safe [list $raw]\nuplevel $safe";
         let ws = channel_of_code(source, D, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws.iter().any(|w| w.sink_command == "uplevel"));
     }
 
@@ -231,7 +231,7 @@ mod t100_sink_suppression {
         let source = "set raw [read $fd]\neval [list puts $raw]";
         assert_eq!(
             of_code(source, D, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -242,7 +242,7 @@ mod t100_sink_suppression {
         // tclsh: `eval [list $raw]` → $raw becomes the cmd word → T100 fires.
         let source = "set raw [read $fd]\neval [list $raw]";
         let ws = channel_of_code(source, D, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws.iter().any(|w| w.sink_command == "eval"));
     }
 
@@ -253,7 +253,7 @@ mod t100_sink_suppression {
         let source = "set raw [read $fd]\nuplevel $raw";
         assert_ne!(
             channel_of_code(source, D, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -265,7 +265,7 @@ mod t100_sink_suppression {
         let source = "set addr [IP::client_addr]\nsubst $addr";
         assert_ne!(
             dialect_of_code(source, IR, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -276,7 +276,7 @@ mod t100_sink_suppression {
         let source = "set raw [read $fd]\nset safe [list $raw]\nexpr $safe";
         assert_ne!(
             channel_of_code(source, D, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -289,7 +289,7 @@ mod t100_sink_suppression {
         // suppresses T100.
         assert_eq!(
             of_code(source, IR, "T100"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }
@@ -307,7 +307,7 @@ mod t103_regexp_pattern_injection {
         crate::install_surfaces();
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         let ws = channel_of_code("set pat [read $fd]\nregexp $pat teststring", D, "T103");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert_eq!(ws[0].code.to_string(), "T103");
     }
 
@@ -320,7 +320,7 @@ mod t103_regexp_pattern_injection {
             D,
             "T103",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -332,7 +332,7 @@ mod t103_regexp_pattern_injection {
             D,
             "T103",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -341,7 +341,7 @@ mod t103_regexp_pattern_injection {
         let source = "set raw [read $fd]\nset safe [regex::quote $raw]\nregexp $safe teststring";
         assert_eq!(
             of_code(source, D, "T103"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -359,7 +359,7 @@ mod t103_regexp_pattern_injection {
         crate::install_surfaces();
         assert_eq!(
             of_code("regexp {^[a-z]+$} teststring", D, "T103"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -369,7 +369,7 @@ mod t103_regexp_pattern_injection {
         // tclsh: $input is the subject (string) position, not the pattern.
         assert_eq!(
             of_code("set input [read $fd]\nregexp {^\\d+$} $input", D, "T103"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -382,7 +382,7 @@ mod t103_regexp_pattern_injection {
             D,
             "T103",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -390,7 +390,7 @@ mod t103_regexp_pattern_injection {
         crate::install_surfaces();
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         let ws = channel_of_code("set pat [read $fd]\nregexp $pat teststring", D, "T103");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws[0].message.contains("pat"));
         assert!(ws[0].message.contains("regexp") || ws[0].message.to_lowercase().contains("regex"));
     }
@@ -407,7 +407,7 @@ mod t106_double_encoding {
         let source =
             "set raw [HTTP::payload]\nset enc [URI::encode $raw]\nset double [URI::encode $enc]";
         let ws = of_code(source, IR, "T106");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws[0].message.contains("URL-encoded"));
     }
 
@@ -422,7 +422,7 @@ mod t106_double_encoding {
             set esc [regsub -all {[][{}()*+?.\\\\^$|]} $raw {\\\\&}]\n\
             set double [regsub -all {[][{}()*+?.\\\\^$|]} $esc {\\\\&}]";
         let ws = of_code(source, IR, "T106");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws[0].message.contains("regex-escaped"));
     }
 
@@ -433,7 +433,7 @@ mod t106_double_encoding {
         let source = "set raw [HTTP::payload]\nset enc [URI::encode $raw]\nset html [string map {& &amp; < &lt; > &gt; {\"} &quot; \' &#39;} $enc]";
         assert_eq!(
             of_code(source, IR, "T106"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -443,7 +443,7 @@ mod t106_double_encoding {
         let source = "set raw [HTTP::payload]\nset safe [URI::encode $raw]";
         assert_eq!(
             of_code(source, IR, "T106"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -453,7 +453,7 @@ mod t106_double_encoding {
         let source = "set raw [HTTP::payload]\nset enc [URI::encode $raw]\nset copy $enc\nset double [URI::encode $copy]";
         assert_ne!(
             of_code(source, IR, "T106"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -466,7 +466,7 @@ mod t106_double_encoding {
         let source = "set raw [HTTP::payload]\nset double [URI::encode [URI::encode $raw]]";
         assert_ne!(
             of_code(source, IR, "T106"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -477,7 +477,7 @@ mod t106_double_encoding {
         let source = "set raw [HTTP::payload]\nset once [URI::encode $raw]";
         assert_eq!(
             of_code(source, IR, "T106"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -488,7 +488,7 @@ mod t106_double_encoding {
         let source = "set x [URI::encode \"hello\"]\nset y [URI::encode $x]";
         assert_eq!(
             of_code(source, IR, "T106"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -508,7 +508,7 @@ mod t106_double_encoding {
         let source =
             "set raw [HTTP::payload]\nset enc [URI::encode $raw]\nset dup [URI::encode $enc]";
         let ws = of_code(source, IR, "T106");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws[0].message.contains("$enc"));
         assert!(ws[0].message.contains("URI::encode"));
         assert!(ws[0].message.contains("URL-encoded"));

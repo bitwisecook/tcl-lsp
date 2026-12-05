@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/registry_invocation/execution_trace.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/registry_invocation/execution_trace.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p07-parent-use
@@ -26,7 +26,7 @@
 // p07-parent-use
 
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::CompilationUnit;
 fn native_unit(
     source: &str,
     context: std::sync::Arc<tcl_registry::model::ContextRegistry>,
@@ -75,7 +75,7 @@ fn native_profile_unit_from_entry(
     };
     let unit = CompilationUnit::build_with_context_registry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_dialect(profile.name),

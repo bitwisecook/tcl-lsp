@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/body_analysis_capsule` (item 264a).
+//! Moved from `tcl-unit/src/body_analysis_capsule` (item 264a).
 
 mod readonly_authored_coverage;
 mod tests;

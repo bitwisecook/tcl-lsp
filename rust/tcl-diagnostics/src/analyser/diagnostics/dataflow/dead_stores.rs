@@ -98,7 +98,7 @@ struct DeadStoreVisibility<'a> {
 }
 
 fn dead_store_has_visible_or_synthetic_effects(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     definition: &tcl_lowering::def_use::DefSite,
     cell_name: &tcl_names::variable::VariableCellKey,
     var: &str,
@@ -164,7 +164,7 @@ fn dead_store_has_visible_or_synthetic_effects(
 /// Find the original span of a conditional dead-assignment diagnostic.
 /// Supplied availability metadata grants no executable removal.
 fn reportable_dead_assignment_span(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     definition: &tcl_lowering::def_use::DefSite,
     original_overwrite: bool,
     registry: tcl_registry::facts::FactView<'_>,
@@ -256,7 +256,7 @@ impl Analyser {
     /// `emit_cfg_ssa_diagnostics` test path).
     fn place_suppressed_dead_stores(
         &self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
     ) -> std::collections::HashSet<(String, i32)> {
         self.registry
             .as_deref()
@@ -274,10 +274,7 @@ impl Analyser {
     /// `expr` values, and `if`/`while`/`for` branch conditions. A write to
     /// such a name is not a dead store even when its SSA version looks
     /// unused.
-    fn substitution_hidden_reads(
-        &self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
-    ) -> FxHashSet<String> {
+    fn substitution_hidden_reads(&self, fu: &tcl_unit::api::FunctionUnit) -> FxHashSet<String> {
         self.registry
             .as_deref()
             .as_ref()
@@ -289,10 +286,10 @@ impl Analyser {
     /// `self`-free core of [`Self::substitution_hidden_reads`] so the explorer's
     /// liveness dead-store pass (which has no `Analyser`) can reuse it.
     pub(crate) fn substitution_hidden_reads_of(
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> FxHashSet<String> {
-        tcl_compiler::source_reads::collect_rmw_hidden_reads(fu, registry)
+        tcl_unit::source_reads::collect_rmw_hidden_reads(fu, registry)
             .into_iter()
             .collect()
     }
@@ -332,12 +329,12 @@ impl Analyser {
     ///    side effect.
     pub(in super::super) fn emit_dead_store_diagnostics(
         &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         defined_vars: &HashSet<String>,
         scope_aliases: &HashSet<String>,
         cross_event_vars: &HashSet<String>,
         cell_facts: &super::super::helpers::DiagnosticCellFacts,
-        module: Option<&tcl_compiler::interprocedural::ModuleProcedures<'_>>,
+        module: Option<&tcl_unit::interprocedural::ModuleProcedures<'_>>,
     ) {
         use tcl_lowering::def_use::DefKind;
 
@@ -461,7 +458,7 @@ impl Analyser {
     /// earlier native read fails. It supplies no physical definition or edit.
     pub(in super::super) fn emit_conditional_declared_store_diagnostics(
         &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         procedure: &tcl_binding::command_binding::ir::Procedure,
         scope_aliases: &HashSet<String>,
         cross_event_vars: &HashSet<String>,
@@ -531,7 +528,7 @@ impl Analyser {
     /// intentional.
     pub(in super::super) fn emit_possible_paste_error_diagnostics(
         &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
     ) {
         use tcl_lowering::def_use::DefKind;
 
@@ -616,11 +613,11 @@ enum OverwriteDiagnostic {
 }
 
 fn original_overwrite_advice(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     definition: &tcl_lowering::def_use::DefSite,
     variable: &str,
     registry: tcl_registry::facts::FactView<'_>,
-    module: Option<&tcl_compiler::interprocedural::ModuleProcedures<'_>>,
+    module: Option<&tcl_unit::interprocedural::ModuleProcedures<'_>>,
 ) -> Option<OverwriteDiagnostic> {
     let block = fu.cfg.block_by_name(&definition.block)?;
     let Ok(index) = usize::try_from(definition.statement_index) else {
@@ -660,10 +657,10 @@ fn original_overwrite_advice(
 }
 
 pub(super) fn original_store_metadata<'a>(
-    function: &tcl_compiler::compilation_unit::FunctionUnit,
+    function: &tcl_unit::api::FunctionUnit,
     tokens: &'a tcl_binding::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
-    module: Option<&tcl_compiler::interprocedural::ModuleProcedures<'_>>,
+    module: Option<&tcl_unit::interprocedural::ModuleProcedures<'_>>,
 ) -> Option<tcl_binding::registry_invocation::InvocationMetadataContext<'a>> {
     if let Some(module) = module {
         return module.original_invocation_metadata_for_function(function, tokens, registry);
@@ -677,7 +674,7 @@ pub(super) fn original_store_metadata<'a>(
 /// Original uses missing from SSA only suppress store diagnostics. The query
 /// changes neither physical liveness nor store-removal permission.
 pub(super) fn original_unrepresented_use_advice(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     definition: &tcl_lowering::def_use::DefSite,
     variable: &str,
     registry: tcl_registry::facts::FactView<'_>,
@@ -742,14 +739,14 @@ pub(super) fn original_unrepresented_use_advice(
 }
 
 fn original_unread_store_advice(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     definition: &tcl_lowering::def_use::DefSite,
     variable: &str,
     registry: tcl_registry::facts::FactView<'_>,
     layout: &std::cell::OnceCell<
         Option<std::sync::Arc<tcl_binding::command_binding::DeclarationFlowReport>>,
     >,
-    module: Option<&tcl_compiler::interprocedural::ModuleProcedures<'_>>,
+    module: Option<&tcl_unit::interprocedural::ModuleProcedures<'_>>,
 ) -> bool {
     let Some(block) = fu.cfg.block_id(&definition.block) else {
         return false;
@@ -782,7 +779,7 @@ fn original_unread_store_advice(
 /// (`set a(k) …` / `set a($k) …` / `incr a(k)`) — the base def such a
 /// write records carries no reportable liveness of its own.
 fn def_is_element_write(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     def: &tcl_lowering::def_use::DefSite,
 ) -> bool {
     use tcl_binding::command_binding::ir::Statement;

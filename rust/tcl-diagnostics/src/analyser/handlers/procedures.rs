@@ -1173,7 +1173,7 @@ impl Analyser {
     ///
     /// Which command is the handler comes from
     /// [`tcl_registry::Traits::UNRESOLVED_COMMAND_HANDLER`], never a literal
-    /// name here — the same registry query `tcl_compiler::unit_scope` uses for
+    /// name here — the same registry query `tcl_unit::unit_scope` uses for
     /// the interprocedural call-site seed.
     ///
     /// **Global only.** Tcl consults `::unknown` for a bare unresolved word

@@ -34,8 +34,8 @@ use tcl_binding::command_binding::ir::{
 };
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::registry_invocation::effective_command_arguments;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::expr_ast::{ExprNode, render_expr};
+use tcl_unit::api::CompilationUnit;
+use tcl_unit::expr_ast::{ExprNode, render_expr};
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_registry::CommandRegistry;
 use tcl_registry::InvocationArguments;
@@ -43,6 +43,7 @@ use tcl_registry::events::EventRegistry;
 use tcl_registry::registry::{
     ExactInvocationCompletion, InvocationCompletion, InvocationCompletionKnowledge,
 };
+use tcl_unit::compilation_unit::CompilationUnit;
 
 const MAX_DEPTH: usize = 8;
 const MAX_EVENTS: usize = 12;
@@ -452,7 +453,7 @@ fn registry_command(
     if tokens.source_binding()?.invocation_site()?.offset != at {
         return None;
     }
-    let selected = tcl_compiler::source_graph::registry_words_for_original_call(
+    let selected = tcl_unit::source_graph::registry_words_for_original_call(
         context.source,
         context.analysis,
         context.module,
@@ -482,7 +483,7 @@ fn procedure_target_at(
     if tokens.source_binding()?.invocation_site()?.offset != at {
         return None;
     }
-    let (id, _) = tcl_compiler::source_graph::procedure_body_for_original_call(
+    let (id, _) = tcl_unit::source_graph::procedure_body_for_original_call(
         context.source,
         context.analysis,
         context.module,
@@ -497,7 +498,7 @@ fn procedure_target_at(
             .analysis
             .original_procedure_declarations()
             .nth(ordinal)?;
-        let (declared_id, _) = tcl_compiler::source_graph::procedure_body_for_declaration(
+        let (declared_id, _) = tcl_unit::source_graph::procedure_body_for_declaration(
             context.source,
             context.analysis,
             context.module,
@@ -524,7 +525,7 @@ fn original_procedure_target_at(at: u32, context: &DiagramContext<'_>) -> Option
                 .any(|invocation| {
                     invocation.range.start() == at
                         && invocation.lookup.is_execution_site()
-                        && tcl_compiler::source_graph::invocation_targets_declaration_in(
+                        && tcl_unit::source_graph::invocation_targets_declaration_in(
                             context.source,
                             context.analysis,
                             context.source,
@@ -921,7 +922,7 @@ fn document_from_one_input(
         .prepare_analysis_input(dialect)
         .ok()?;
     let availability = input.context_registry();
-    let options = tcl_compiler::compilation_unit::UnitBuildOptions {
+    let options = tcl_unit::compilation_unit::UnitBuildOptions {
         registry: availability.commands().facts(),
         defer_top_level: false,
         config: input.lexer_config(),
@@ -950,7 +951,7 @@ fn source_procedure_nodes(
         context.analysis.original_vendor_procedure_declarations().enumerate().map(|(ordinal, declaration)| {
             let metadata = declaration.metadata();
             let input = declaration.name_input();
-            let body = tcl_compiler::source_graph::hosted_procedure_body_for_declaration(
+            let body = tcl_unit::source_graph::hosted_procedure_body_for_declaration(
                 context.source, context.analysis, module, declaration,
             );
             let body_id = body.map(|(id, _)| id.ordinal());
@@ -965,7 +966,7 @@ fn source_procedure_nodes(
     } else {
         context.analysis.original_procedure_declarations().enumerate().map(|(ordinal, declaration)| {
             let metadata = declaration.metadata();
-            let body = tcl_compiler::source_graph::procedure_body_for_declaration(context.source, context.analysis, module, declaration);
+            let body = tcl_unit::source_graph::procedure_body_for_declaration(context.source, context.analysis, module, declaration);
             let flow = body.map(|(_, procedure)| walk_script(&procedure.body, context, 0));
             let body_id = body.map(|(id, _)| id.ordinal());
             let body_key = body.map(|(id, _)| id.reporting_key());
@@ -1033,7 +1034,7 @@ pub fn diagram_data_for_analysis(
         .iter()
         .copied()
         .filter(|(label, procedure)| {
-            tcl_compiler::source_graph::event_body_for_procedure(
+            tcl_unit::source_graph::event_body_for_procedure(
                 module,
                 label,
                 procedure,
@@ -1056,7 +1057,7 @@ pub fn diagram_data_for_analysis(
     > = HashMap::new();
     let mut unique_events = Vec::new();
     for (label, procedure) in &items {
-        let Some(event) = tcl_compiler::source_graph::event_body_for_procedure(
+        let Some(event) = tcl_unit::source_graph::event_body_for_procedure(
             module,
             label,
             procedure,

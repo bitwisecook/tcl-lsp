@@ -274,4 +274,4 @@ Jim_Obj *Jim_GetVariable(Jim_Interp *interp, Jim_Obj *nameObjPtr, int flags)
 
 ## Evidence
 
-- [rust/tcl-compiler/tests/data/native_callable_static_source/jim-statics.json](../../../../rust/tcl-compiler/tests/data/native_callable_static_source/jim-statics.json)
+- [rust/tcl-unit/tests/data/native_callable_static_source/jim-statics.json](../../../../rust/tcl-unit/tests/data/native_callable_static_source/jim-statics.json)

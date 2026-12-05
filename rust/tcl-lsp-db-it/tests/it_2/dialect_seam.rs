@@ -23,7 +23,6 @@
 //! object roles and Expect pattern regions, whose source grammar differs.
 
 use salsa::Setter as _;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_ide_tokens::legend_token_types;
 use tcl_ide_tokens::semantic_tokens::TokenHighlighter;
@@ -33,6 +32,7 @@ use tcl_lsp_db::{
     semantic_tokens_project_for_inputs, set_overlay_epoch,
 };
 use tcl_registry::model::OverlayMiss;
+use tcl_unit::compilation_unit::CompilationUnit;
 use tcl_values::lattice::LatticeValue;
 
 const IRULES_TOKENS: TokenHighlighter<'static> =

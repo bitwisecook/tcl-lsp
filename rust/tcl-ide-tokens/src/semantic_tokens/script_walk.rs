@@ -195,7 +195,7 @@ pub(super) struct ScriptCtx<'a> {
     /// compilation unit, keyed by source occurrence rather than variable text.
     /// `None` without a [`CompilationUnit`] or a source-receiver consumer.
     pub(super) original_collections:
-        Option<&'a tcl_compiler::object_types::OriginalObjectCollectionSources>,
+        Option<&'a tcl_unit::object_types::OriginalObjectCollectionSources>,
     pub(super) original_roles: &'a original::OriginalTokenRoles,
     pub(super) proc_roles: Option<&'a VarNameArgRoles>,
     /// The class whose definition body we are currently inside (as written at

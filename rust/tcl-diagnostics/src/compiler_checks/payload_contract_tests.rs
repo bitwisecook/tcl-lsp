@@ -17,11 +17,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::compiler_checks::{CheckPayload, Diagnostic};
-use tcl_compiler::shimmer::{SharingWarning, ShimmerWarning, ThunkingWarning};
-use tcl_compiler::taint::TaintWarning;
+use tcl_unit::shimmer::{SharingWarning, ShimmerWarning, ThunkingWarning};
+use tcl_unit::taint::TaintWarning;
 use tcl_core_types::DiagCode;
 use tcl_lexer::Span;
 use tcl_registry::types::TclType;
+use tcl_irules::irules_checks::{IrulesCheckPayload, IrulesCheckWarning};
+use tcl_unit::shimmer::{SharingWarning, ShimmerWarning, ThunkingWarning};
+use tcl_unit::taint::TaintWarning;
 
 fn taint(code: DiagCode) -> Diagnostic {
     Diagnostic::from_taint(&TaintWarning {
@@ -75,7 +78,7 @@ fn every_contract_code_converts_to_its_family_payload() {
         })
     };
     let redundant = |code| {
-        Diagnostic::from_redundant(&tcl_compiler::gvn::RedundantComputation {
+        Diagnostic::from_redundant(&tcl_unit::gvn::RedundantComputation {
             span: Span::new(4, 5),
             first_span: Span::new(0, 1),
             expression_text: "llength $l".to_owned(),
@@ -116,7 +119,7 @@ fn every_contract_code_converts_to_its_family_payload() {
             related: Vec::new(),
         }),
         shimmer(DiagCode::S110),
-        Diagnostic::from_path_concat(&tcl_compiler::path_concat::PathConcatWarning {
+        Diagnostic::from_path_concat(&tcl_unit::path_concat::PathConcatWarning {
             span: Span::new(0, 1),
             variable: "p".to_owned(),
             code: DiagCode::W201,

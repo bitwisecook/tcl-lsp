@@ -25,7 +25,7 @@ use super::{
 };
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_unit::api::{CompilationUnit, FunctionUnit};
 use tcl_lexer::Span;
 use tcl_registry::Traits;
 use tcl_registry::facts::FactView;

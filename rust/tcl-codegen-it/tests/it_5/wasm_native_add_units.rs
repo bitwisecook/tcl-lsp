@@ -18,10 +18,10 @@
 
 use tcl_codegen::codegen::wasm::*;
 use tcl_codegen::codegen::wasm::{WasmCodegenPlan, compile_wasm};
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_native_plan::common_aot_plan::NativePremise;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 const SEALED: &str =
     "proc add {b c} {return [expr {$b + $c}]}\nset d 2\nset e 4\nputs [add $d $e]\n";

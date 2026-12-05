@@ -44,7 +44,7 @@ pub(super) struct CodeActionReportInputs {
     pub(super) published: Vec<tcl_diagnostics::analyser::Diagnostic>,
     pub(super) registry: Arc<CommandRegistry>,
     pub(super) generic_patterns: Option<Vec<String>>,
-    pub(super) evidence: Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
+    pub(super) evidence: Option<Arc<tcl_unit::unit_scope::CallSiteEvidence>>,
     pub(super) layers: PolicyLayers,
     pub(super) style_line_length: u32,
     pub(super) xc_for_irules: bool,

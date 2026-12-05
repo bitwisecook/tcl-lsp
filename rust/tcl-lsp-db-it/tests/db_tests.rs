@@ -21,12 +21,12 @@ mod common;
 
 use std::sync::Arc;
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_diagnostics::analyser::{Analyser, AnalysisResult, NonAsciiMode};
 use tcl_diagnostics::compiler_checks::{DiagCode, Diagnostic as CompilerCheck};
 use tcl_ide_tokens::SemanticTokens;
 use tcl_ide_tokens::semantic_tokens::VarNameArgRoles;
 use tcl_lsp_db::*;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 #[path = "db_tests/compiler_snapshot.rs"]
 mod compiler_snapshot;

@@ -21,7 +21,7 @@
 //! (`scripts/dev/rust-test-binary-shards.tsv`). Add a test file here as a
 //! module; a new top-level `tests/*.rs` is a binary of its own.
 
-#[path = "../../../tcl-compiler/tests/support/body_identity.rs"]
+#[path = "../../../tcl-unit/tests/support/body_identity.rs"]
 mod body_identity;
 #[path = "../it_3/test_support.rs"]
 #[allow(dead_code)]

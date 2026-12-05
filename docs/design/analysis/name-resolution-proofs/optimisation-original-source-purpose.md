@@ -69,7 +69,7 @@ External bigip results are not tested here. The source-defined held-Jim software
 - [rust/tcl-optimiser/src/elimination/source_purity.rs](../../../../rust/tcl-optimiser/src/elimination/source_purity.rs), `logical_procedure_is_pure`: Same actual original call Logical purpose before conditional procedure-purity fallback.
 - [rust/tcl-optimiser/src/chain_fold.rs](../../../../rust/tcl-optimiser/src/chain_fold.rs), `classify_write`: Checked selected layout and constant fallback use actual original call purpose; executable publication is Logical-only.
 - [rust/tcl-optimiser/src/elimination.rs](../../../../rust/tcl-optimiser/src/elimination.rs), `RaiseProof::new`: RaiseProof retains actual function/Module metadata and explicit Logical purpose, independently of raw eligibility.
-- [rust/tcl-compiler/src/method_barrier.rs](../../../../rust/tcl-compiler/src/method_barrier.rs), `classify_tokens`: Actual purpose branches, unknown reachability and explicit tagged neutral compatibility.
+- [rust/tcl-unit/src/method_barrier.rs](../../../../rust/tcl-unit/src/method_barrier.rs), `classify_tokens`: Actual purpose branches, unknown reachability and explicit tagged neutral compatibility.
 - `rust/tcl-compiler/src/inlining/frame.rs`, `inlining::frame::tests::actual_jim_module_purpose_cannot_open_a_logical_inline_frame` (linked): A held real Jim software entry has raw Logical eligibility but actual Module Execution purpose and cannot issue SourceContext for the inline-frame walk. An independently retained Logical driver from the same input issues that context and the original parameter-only procedure passes the bound-read walk. No splice or Native activation/external execution is asserted.
 - [rust/tcl-optimiser/src/chain_fold.rs](../../../../rust/tcl-optimiser/src/chain_fold.rs), `optimiser::chain_fold::tests::actual_jim_chain_advice_cannot_become_a_logical_rewrite` (linked): For the fixed three-write source, any advice emitted from the held real Jim Execution entry stays hint-only; that set may be empty because Jim name/layout purposes are unavailable. The independently retained same-input Logical driver emits nonempty advice with hint_only false. No rewrite execution or Native erasure equivalence is asserted.
 - [rust/tcl-optimiser/src/chain_fold.rs](../../../../rust/tcl-optimiser/src/chain_fold.rs), `optimiser::chain_fold::tests::retained_authored_simulation_chain_layout_stays_hint_only` (linked): An explicit complete source entry retains its actual authored C naming policy, has no Native entry and issues AuthoredSimulation Module purpose. Its fixed selected chain layout produces nonempty hint-only advice. No raw profile fallback, executable rewrite, Native entry or trace absence is asserted.
@@ -79,7 +79,7 @@ External bigip results are not tested here. The source-defined held-Jim software
 
 - [rust/tcl-compiler](../../../../rust/tcl-compiler)
 - [rust/tcl-binding/src/command_binding](../../../../rust/tcl-binding/src/command_binding)
-- [rust/tcl-compiler/src](../../../../rust/tcl-compiler/src)
+- [rust/tcl-unit/src](../../../../rust/tcl-unit/src)
 - [rust/tcl-optimiser/src/elimination](../../../../rust/tcl-optimiser/src/elimination)
 - [rust/tcl-registry](../../../../rust/tcl-registry)
 - [rust/tcl-syntax/src](../../../../rust/tcl-syntax/src)

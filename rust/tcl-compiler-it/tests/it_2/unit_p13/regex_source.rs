@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/regex_source.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/regex_source.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_diagnostics::regex_source::*;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn spans_text(source: &str) -> Vec<String> {
     spans_text_dialect(source, tcl_dialect::DialectProfile::find("tcl9.0").unwrap())

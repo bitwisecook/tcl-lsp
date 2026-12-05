@@ -35,11 +35,11 @@ beyond the write itself.
 
 ## File-path anchors
 
-- `rust/tcl-compiler/src/connection_scope.rs` — the cross-event scope analysis
+- `rust/tcl-unit/src/connection_scope.rs` — the cross-event scope analysis
   and the `racy_static_defs` set.
 - `rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs` —
   `emit_racy_static_diagnostics`.
-- `rust/tcl-compiler/src/compilation_unit.rs` — where the connection-scope
+- `rust/tcl-unit/src/compilation_unit.rs` — where the connection-scope
   result is attached and consumed.
 - `rust/tcl-core-types/src/diag_code.rs` — the `Irule4005` row.
 - `editors/vscode/package.json` — the `tclLsp.diagnostics.IRULE4005` toggle
@@ -58,7 +58,7 @@ beyond the write itself.
 
 ## Test anchors
 
-- `rust/tcl-compiler/src/connection_scope.rs` (unit tests) — the
+- `rust/tcl-unit/src/connection_scope.rs` (unit tests) — the
   `racy_static_defs` computation.
 - `rust/tcl-diagnostics/src/analyser/diagnostics/tests.rs` — the cross-event
   firing and suppression cases.

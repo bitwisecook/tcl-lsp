@@ -18,13 +18,13 @@
 
 //! Naming consumers agree on original words, cells and executable bodies.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_diagnostics::analyser::Analyser;
 use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_dialect::TclVersion;
 use tcl_optimiser::manager::optimise_source_multipass;
 use tcl_registry::model::ingress::{resolve_environment, static_context_for};
+use tcl_unit::compilation_unit::CompilationUnit;
 
 const ROOT_BODY: &str = include_str!(
     "../../../tcl-test-support/tests/data/name_lookup_issues/2417-root-body-collision.tcl"

@@ -22,17 +22,17 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use salsa::Setter as _;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::gvn::{
-    find_loop_invariants_for_cu, find_partial_redundancies_for_cu, find_redundancies_for_cu,
-};
-use tcl_compiler::shimmer::{find_shimmer_warnings_for_cu, find_thunking_warnings_for_cu};
-use tcl_compiler::taint_interproc::solve_interprocedural_taints;
 use tcl_diagnostics::analyser::Analyser;
 use tcl_lsp_db::{
     AnalyserConfig, LexerCfgKey, SourceFile, TclDatabase, TclDb, compilation_unit,
     compiler_check_diagnostics, file_analysis_incremental,
 };
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::gvn::{
+    find_loop_invariants_for_cu, find_partial_redundancies_for_cu, find_redundancies_for_cu,
+};
+use tcl_unit::shimmer::{find_shimmer_warnings_for_cu, find_thunking_warnings_for_cu};
+use tcl_unit::taint_interproc::solve_interprocedural_taints;
 
 fn ms(d: std::time::Duration) -> f64 {
     d.as_secs_f64() * 1000.0

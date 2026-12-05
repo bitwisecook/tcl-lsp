@@ -19,12 +19,12 @@
 //! Source analysis and compilation for the CLI and MCP graph commands.
 
 use serde_json::Value;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_ide_names::call_resolution::CallResolution;
 use tcl_ide_nav::references::proc_reference_spans;
 use tcl_ide_views::graphs as views;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::facts::FactView;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Refusal at a supplied-source graph ingress, independent of execution entry.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -89,7 +89,7 @@ fn document_unit(
         tcl_binding::stubs::document_declared_surface(source, None, input.unit_profile().name);
     CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry,
             defer_top_level: false,
             config: input.lexer_config(),

@@ -7,7 +7,7 @@ tracking a value across a stage boundary.
 Every Tcl source string passes through seven stages, each producing typed
 Rust structs and enums.  Lexer types live in `rust/tcl-lexer/`, bytecode
 types in `rust/tcl-bytecode/`, and everything from segmentation onwards in
-`rust/tcl-compiler/src/`.
+`rust/tcl-unit/src/`.
 
 Source: `rust/tcl-lexer/src/tokens.rs`,
 `rust/tcl-source/src/segment.rs`,
@@ -16,7 +16,7 @@ Source: `rust/tcl-lexer/src/tokens.rs`,
 `rust/tcl-lowering/src/ssa.rs`,
 `rust/tcl-values/src/lattice.rs`, `rust/tcl-compiler/src/analyses.rs` / `rust/tcl-analysis/src/sccp.rs`,
 `rust/tcl-codegen/src/codegen/mod.rs`, `rust/tcl-bytecode/src/lib.rs`,
-`rust/tcl-compiler/src/compilation_unit.rs`
+`rust/tcl-unit/src/compilation_unit.rs`
 
 ### Stage 1 — Lexer types (`tokens.rs`)
 

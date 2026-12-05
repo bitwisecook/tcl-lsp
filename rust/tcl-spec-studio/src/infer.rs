@@ -50,13 +50,15 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Value, json};
 use tcl_binding::signature_scan::arity::arity_of;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::interprocedural::ProcSummary;
+use tcl_unit::api::CompilationUnit;
+use tcl_unit::interprocedural::ProcSummary;
 use tcl_model::procedure::ParamDef;
 use tcl_model::procedure::ProcArgTrait;
 use tcl_model::side_effects::EffectRegion;
 use tcl_registry::TclType;
 use tcl_registry::side_effects::{SideEffect, SideEffectTarget};
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::interprocedural::ProcSummary;
 
 use crate::catalogue;
 use crate::draft::{self, Draft};
@@ -183,7 +185,7 @@ fn unit_of(source: &str, dialect: &str) -> CompilationUnit {
     // none of the analyser's declarations.
     CompilationUnit::build_with_options(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
@@ -271,7 +273,7 @@ fn facts_in(
         tcl_binding::declarations::ProcDef,
     >,
 ) -> InferredFacts {
-    let Some((id, _)) = tcl_compiler::source_graph::procedure_body_for_declaration(
+    let Some((id, _)) = tcl_unit::source_graph::procedure_body_for_declaration(
         source,
         analysis,
         &unit.ir_module,

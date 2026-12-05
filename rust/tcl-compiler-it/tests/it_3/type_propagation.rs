@@ -19,8 +19,8 @@
 //! SSA type-inference (type-propagation) integration tests.
 //!
 //! Types are keyed by `(name, version)`: the per-function
-//! [`tcl_compiler::compilation_unit::FunctionUnit`] on a
-//! [`tcl_compiler::compilation_unit::CompilationUnit`], whose `types` field is a
+//! [`tcl_unit::compilation_unit::FunctionUnit`] on a
+//! [`tcl_unit::compilation_unit::CompilationUnit`], whose `types` field is a
 //! `HashMap<ValueKey, TypeLattice>` with `ValueKey = (Symbol, Version)`. A
 //! symbol resolves to its display name via `fu.ssa.var_name(sym)`.
 //!
@@ -46,9 +46,9 @@ use body_identity::fixture_id;
 
 use std::collections::HashMap;
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_model::types::{TclType, TypeKind, TypeLattice};
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// All `(version -> TypeLattice)` entries inferred for variable `var` in the
 /// function `qname` (`"::top"` for the top-level script) of `src`.

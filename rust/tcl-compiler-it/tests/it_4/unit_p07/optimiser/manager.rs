@@ -15,9 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode; // p07-parent-use
-use tcl_registry::CommandRegistry; // p07-parent-use // p07-parent-use
+use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
@@ -179,7 +179,7 @@ fn cross_event_vars_reach_code_sinking_before_elimination() {
 /// recursive call site threads `depth + 1`, matching the pattern
 /// already proven in `lowering`/`param_traits`).
 ///
-/// `tcl-compiler` is a library — it does not own the stack its callers
+/// `tcl-unit` is a library — it does not own the stack its callers
 /// run it on. Every real consumer (`tcl-lsp-server`/`tcl-mcp`/the `tcl`
 /// CLI/`f5-cli`/`tcl-debugger`) already wraps calls into it with a
 /// dedicated 64 MiB thread; `cargo test`'s
@@ -387,7 +387,7 @@ fn native_existence_optimisations(source: &str) -> Vec<Optimisation> {
     };
     let unit = CompilationUnit::build_with_source_entry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
@@ -437,7 +437,7 @@ fn info_exists_rewrite_requires_actual_selected_entry() {
     };
     let unit = CompilationUnit::build_with_source_entry(
         &format!("{declaration}; f VALUE"),
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),

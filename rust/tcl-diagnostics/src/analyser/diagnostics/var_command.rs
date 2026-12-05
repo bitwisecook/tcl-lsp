@@ -90,7 +90,7 @@ struct W307Ctx<'a> {
 
 /// Exact declaration owner retained with its original range.
 struct W307FunctionRange<'a> {
-    function: &'a tcl_compiler::compilation_unit::FunctionUnit,
+    function: &'a tcl_unit::api::FunctionUnit,
     start: u32,
     end: u32,
 }
@@ -107,7 +107,7 @@ impl Analyser {
     /// self-dispatch, namespaced ensemble, callback-array, dict-with unpack).
     pub(super) fn emit_var_command_diagnostics(
         &mut self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
     ) {
         if self.var_command_sites.is_empty() && self.cmd_command_sites.is_empty() {

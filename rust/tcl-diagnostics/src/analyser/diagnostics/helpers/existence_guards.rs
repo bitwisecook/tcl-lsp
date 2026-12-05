@@ -33,7 +33,7 @@ pub(in super::super) type ExistenceGuard = (tcl_names::variable::VariableCellKey
 /// true target by every conjunct, and a disjunction its false target by every
 /// disjunct: `[info exists x] && B`, `![info exists x] || B`.
 pub(in super::super) fn collect_existence_guards(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     registry: tcl_registry::facts::FactView<'_>,
     config: tcl_lexer::LexerConfig,
 ) -> Vec<ExistenceGuard> {
@@ -122,7 +122,7 @@ pub(in super::super) fn collect_existence_guards(
 /// An original read inside a condition can be guarded by an earlier operand,
 /// before the CFG branch reaches either successor block.
 pub(in super::super) fn original_condition_read_is_guarded(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     block: BlockId,
     span: tcl_lexer::Span,
     cell: &tcl_names::variable::VariableCellKey,
@@ -201,7 +201,7 @@ impl ConditionWrites {
 }
 
 pub(in super::super) fn collect_condition_writes(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
 ) -> ConditionWrites {
     let mut out = ConditionWrites::default();
     for (&block_id, block) in &fu.cfg.blocks {

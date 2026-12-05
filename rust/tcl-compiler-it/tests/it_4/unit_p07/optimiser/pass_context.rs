@@ -20,10 +20,10 @@
 //! (`optimise_unit_raw` and its siblings), assembled from public fields so a
 //! test can run one pass the way the pipeline runs it.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::connection_scope::ConnectionScope;
 use tcl_optimiser::PassContext;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::connection_scope::ConnectionScope;
 
 /// A [`PassContext`] over `cu` wired as the production entries wire it: the
 /// registry, the IR module, the module's command mutations and the

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Tests for the `tcl-compiler` code generator.
+//! Tests for the `tcl-unit` code generator.
 //!
 //! Coverage:
 //!   * bytecode-assembly backend basics
@@ -32,7 +32,7 @@
 //! X for input Y) and the codegen folds it at compile time, the folded
 //! literal is checked against C-Tcl (`scripts/dev/tclsh_check.sh`, 8.6 + 9.0)
 //! and cited with `// tclsh:`. The Rust VM (`tcl-vm`) is NOT a dependency of
-//! `tcl-compiler` (and adding one would edit Cargo.toml, out of scope here), so
+//! `tcl-unit` (and adding one would edit Cargo.toml, out of scope here), so
 //! an end-to-end VM value check is unavailable from this crate; the folded
 //! literal is the observable runtime result and is the value pinned to tclsh.
 //! Everything else is a structural / bytecode-shape assertion — compiler
@@ -66,7 +66,7 @@ use tcl_codegen::codegen::format::{esc, format_function_asm, format_module_asm};
 use tcl_codegen::codegen::{
     FunctionAsm, LiteralTable, LocalVarTable, Op, Operand, codegen_function, codegen_module,
 };
-use tcl_compiler::expr_ast::{BinOp, ExprNode, UnaryOp};
+use tcl_expr::ast::{BinOp, ExprNode, UnaryOp};
 use tcl_lexer::Span;
 use tcl_lowering::cfg_builder::{build_cfg, build_cfg_codegen};
 use tcl_lowering::lowering::lower_to_ir;

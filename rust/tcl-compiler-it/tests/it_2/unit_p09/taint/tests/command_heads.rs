@@ -44,7 +44,7 @@ fn point_binding_supplies_sink_alias_prefix_once() {
 /// `myEval`, which is not itself a registered command.
 #[test]
 fn t100_fires_through_interp_alias_indirection() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
@@ -67,7 +67,7 @@ fn t100_fires_through_interp_alias_indirection() {
 /// like an `interp alias`.
 #[test]
 pub(super) fn t100_fires_through_rename_indirection() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
@@ -88,7 +88,7 @@ pub(super) fn t100_fires_through_rename_indirection() {
 /// name.
 #[test]
 pub(super) fn t100_silent_for_unaliased_lookalike_command() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let source = "proc myEval {x} { return $x }\n\
@@ -110,7 +110,7 @@ pub(super) fn t100_silent_for_unaliased_lookalike_command() {
 fn an_event_handler_body_shadows_no_builtin() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc log {args} {}\nwhen HTTP_REQUEST {set x 1}\n",
         registry.facts(),
         false,

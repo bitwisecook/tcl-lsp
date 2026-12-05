@@ -45,12 +45,12 @@ pub(in super::super) struct PrebuiltRealm {
 /// Ownership of the pre-built unit consumed by one diagnostic tail.
 #[derive(Debug)]
 pub(in super::super) enum CompilationUnitOverride {
-    Shared(std::sync::Arc<tcl_compiler::compilation_unit::CompilationUnit>),
-    Owned(Box<tcl_compiler::compilation_unit::CompilationUnit>),
+    Shared(std::sync::Arc<tcl_unit::api::CompilationUnit>),
+    Owned(Box<tcl_unit::api::CompilationUnit>),
 }
 
 impl CompilationUnitOverride {
-    pub(in super::super) fn as_unit(&self) -> &tcl_compiler::compilation_unit::CompilationUnit {
+    pub(in super::super) fn as_unit(&self) -> &tcl_unit::api::CompilationUnit {
         match self {
             Self::Shared(unit) => unit,
             Self::Owned(unit) => unit,
@@ -284,7 +284,7 @@ impl Analyser {
         .with_analyser_source_settings(Arc::new(super::super::source_settings::capture(self)))
     }
 
-    /// Supply a pre-built [`tcl_compiler::compilation_unit::CompilationUnit`] for the
+    /// Supply a pre-built [`tcl_unit::api::CompilationUnit`] for the
     /// CFG/SSA diagnostic tail, so [`Self::emit_cfg_ssa_diagnostics`] consumes
     /// it (once) instead of rebuilding the whole-file unit.  The supplied unit
     /// must be equal to what the tail would build for this document's source —
@@ -293,14 +293,14 @@ impl Analyser {
     /// next `analyse`.
     pub fn set_cu_override(
         &mut self,
-        cu: std::sync::Arc<tcl_compiler::compilation_unit::CompilationUnit>,
+        cu: std::sync::Arc<tcl_unit::api::CompilationUnit>,
     ) {
         self.cu_override = Some(CompilationUnitOverride::Shared(cu));
     }
 
     /// Supply an owned unit. The same source-equivalence
     /// and consume-once contract as [`Self::set_cu_override`] applies.
-    pub fn set_owned_cu_override(&mut self, cu: tcl_compiler::compilation_unit::CompilationUnit) {
+    pub fn set_owned_cu_override(&mut self, cu: tcl_unit::api::CompilationUnit) {
         self.cu_override = Some(CompilationUnitOverride::Owned(Box::new(cu)));
     }
 }

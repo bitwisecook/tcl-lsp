@@ -383,18 +383,10 @@ fn tcltest_shared_frame_preserves_the_reported_setup_body_cleanup_reads() {
     crate::install_surfaces();
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         for source in [
-            include_str!(
-                "../../../../tcl-compiler/tests/data/diagnostics/tcltest-shared-frame/1.tcl"
-            ),
-            include_str!(
-                "../../../../tcl-compiler/tests/data/diagnostics/tcltest-shared-frame/2.tcl"
-            ),
-            include_str!(
-                "../../../../tcl-compiler/tests/data/diagnostics/tcltest-shared-frame/3.tcl"
-            ),
-            include_str!(
-                "../../../../tcl-compiler/tests/data/diagnostics/tcltest-shared-frame/4.tcl"
-            ),
+            include_str!("../../../../tcl-unit/tests/data/diagnostics/tcltest-shared-frame/1.tcl"),
+            include_str!("../../../../tcl-unit/tests/data/diagnostics/tcltest-shared-frame/2.tcl"),
+            include_str!("../../../../tcl-unit/tests/data/diagnostics/tcltest-shared-frame/3.tcl"),
+            include_str!("../../../../tcl-unit/tests/data/diagnostics/tcltest-shared-frame/4.tcl"),
         ] {
             let result = crate::unit_support::provider_fixtures::analyse(
                 source,
@@ -518,18 +510,10 @@ fn tcltest_aliases_preserve_the_reported_setup_body_cleanup_reads() {
     // Selecting a package fixture grants no new Native handler/frame permission.
     for profile in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         for source in [
-            include_str!(
-                "../../../../tcl-compiler/tests/data/diagnostics/tcltest-shared-frame/1.tcl"
-            ),
-            include_str!(
-                "../../../../tcl-compiler/tests/data/diagnostics/tcltest-shared-frame/2.tcl"
-            ),
-            include_str!(
-                "../../../../tcl-compiler/tests/data/diagnostics/tcltest-shared-frame/3.tcl"
-            ),
-            include_str!(
-                "../../../../tcl-compiler/tests/data/diagnostics/tcltest-shared-frame/4.tcl"
-            ),
+            include_str!("../../../../tcl-unit/tests/data/diagnostics/tcltest-shared-frame/1.tcl"),
+            include_str!("../../../../tcl-unit/tests/data/diagnostics/tcltest-shared-frame/2.tcl"),
+            include_str!("../../../../tcl-unit/tests/data/diagnostics/tcltest-shared-frame/3.tcl"),
+            include_str!("../../../../tcl-unit/tests/data/diagnostics/tcltest-shared-frame/4.tcl"),
         ] {
             for captured in [false, true] {
                 let (aliased, offset) = tcltest_aliased_fixture(source, profile, captured);

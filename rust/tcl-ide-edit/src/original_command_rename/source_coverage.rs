@@ -30,12 +30,12 @@ use super::{coverage_trace, require_coverage, trace_coverage_document};
 use tcl_binding::command_binding::BodyReport;
 use tcl_binding::command_binding::OriginalSingleSourceCutSurvey;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::source_graph::reference_matches_declaration;
 use tcl_ide_model::dispatch_regions;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::source_walk::FrameWalk;
 use tcl_ide_names::original_source_views::OriginalSourceViewDocument;
 use tcl_source::segment::SegmentedCommand;
+use tcl_unit::source_graph::reference_matches_declaration;
 
 pub(super) struct SourceCoverage<'a> {
     cuts: Vec<SourceCut<'a>>,

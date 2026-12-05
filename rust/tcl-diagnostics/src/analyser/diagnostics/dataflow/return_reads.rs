@@ -26,9 +26,9 @@ use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
 use rustc_hash::FxHashSet;
 use std::collections::HashSet;
-use tcl_compiler::compilation_unit::ExistencePoint;
 use tcl_core_types::DiagCode;
 use tcl_registry::value_transfer::FactView;
+use tcl_unit::compilation_unit::ExistencePoint;
 
 /// The read-only name/guard/suppression context for the `return`-value
 /// phi-from-undef W210 pass ([`Analyser::emit_return_phi_undef_w210`]):
@@ -66,7 +66,7 @@ impl Analyser {
     /// these (return values are terminator reads, not recorded uses).
     pub(in super::super) fn emit_return_phi_undef_w210(
         &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         ctx: &ReturnUndefCtx<'_>,
     ) {
         use tcl_binding::var_refs::{VarReferenceScanner, VarScanOptions};
@@ -201,7 +201,7 @@ impl Analyser {
     /// Version-0 reads are handled by the def-use `DefKind::Parameter`
     /// emitter, so they never fire here.
     fn return_read_fires_w210(
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         name: &str,
         ver: tcl_lowering::ssa::Version,
         bn: tcl_binding::command_binding::cfg::BlockId,

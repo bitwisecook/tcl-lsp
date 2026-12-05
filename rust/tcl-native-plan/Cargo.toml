@@ -14,8 +14,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
-# Stands in for tcl-unit (item 258): the plans read built compilation units.
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-unit = { path = "../tcl-unit" }
 tcl-analysis = { path = "../tcl-analysis" }
 tcl-lowering = { path = "../tcl-lowering" }
 tcl-binding = { path = "../tcl-binding" }

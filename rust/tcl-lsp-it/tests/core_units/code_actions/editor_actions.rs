@@ -575,9 +575,10 @@ fn check_actions_honour_disabled_codes() {
     // A check whose code is disabled (`tclLsp.diagnostics.IRULE5002 = false`)
     // must not offer its quick-fix — otherwise the lightbulb re-surfaces a
     // diagnostic the user turned off.
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::api::CompilationUnit;
     use tcl_irules::run_all_checks;
     use tcl_lexer::LexerConfig;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
 
     let mut registry = tcl_registry::CommandRegistry::build_default();
@@ -621,7 +622,7 @@ fn check_actions_honour_disabled_codes() {
 /// same "don't re-surface a hidden warning" rule as `IRULE5002` above.
 #[test]
 fn check_actions_shimmer_noqa_suppress_honours_disabled_codes() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::api::CompilationUnit;
     use tcl_irules::run_all_checks;
     crate::install_surfaces();
 
@@ -656,7 +657,7 @@ fn check_actions_shimmer_noqa_suppress_honours_disabled_codes() {
 /// command's own indentation, not flush to column 0.
 #[test]
 fn check_actions_shimmer_noqa_suppress_matches_indentation() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::api::CompilationUnit;
     use tcl_irules::run_all_checks;
     crate::install_surfaces();
 
@@ -696,7 +697,6 @@ fn check_actions_shimmer_noqa_suppress_matches_indentation() {
 /// quick-fix nor a suppress action for a line that is already suppressed.
 #[test]
 fn check_actions_skip_a_diagnostic_a_noqa_already_silences() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_diagnostics::analyser::Analyser;
     use tcl_irules::run_all_checks;
     crate::install_surfaces();
@@ -743,9 +743,10 @@ fn check_actions_surface_irule5002_flow_fix() {
     // An unguarded `drop` fires IRULE5002 through the compiler-checks
     // pass (not the analyser's `AnalysisResult.diagnostics`), carrying an
     // "insert event disable all + return" fix.  The provider must lift it.
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::api::CompilationUnit;
     use tcl_irules::run_all_checks;
     use tcl_lexer::LexerConfig;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
 
     let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
@@ -804,7 +805,7 @@ fn check_actions_surface_irule5002_flow_fix() {
 /// only lifting `diag.fixes`.
 #[test]
 fn check_actions_surface_shimmer_noqa_suppress_action() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::api::CompilationUnit;
     use tcl_irules::run_all_checks;
     crate::install_surfaces();
 

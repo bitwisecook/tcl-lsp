@@ -418,10 +418,10 @@ draft declared.
 | File | Purpose |
 |---|---|
 | `rust/tcl-diagnostics/src/analyser/utils.rs` | `scan_source_for_stubs`, `scan_sidecar_stubs`, `document_declared_surface` |
-| `rust/tcl-compiler/src/compilation_unit.rs` | `UnitBuildOptions::declared_commands`, `CompilationUnit::declared_commands` |
+| `rust/tcl-unit/src/compilation_unit.rs` | `UnitBuildOptions::declared_commands`, `CompilationUnit::declared_commands` |
 | `rust/tcl-lowering/src/lowering/mod.rs` | `Lowerer::with_declared_commands`, `Lowerer::command_surface` |
-| `rust/tcl-compiler/src/interprocedural.rs` | `ScanCtx::surface`, `scan_role_code_arguments` |
-| `rust/tcl-compiler/src/unit_scope.rs` | `CallSiteScanCtx::surface`, `note_surface_var_writes` |
+| `rust/tcl-unit/src/interprocedural.rs` | `ScanCtx::surface`, `scan_role_code_arguments` |
+| `rust/tcl-unit/src/unit_scope.rs` | `CallSiteScanCtx::surface`, `note_surface_var_writes` |
 | `rust/tcl-diagnostics/src/analyser/state.rs` | `Analyser::command_surface` |
 | `rust/tcl-diagnostics/src/analyser/types.rs` | `StubCommandDef`, `StubArgDef`, `StubExprDef`, `StubFlags`, `declared_traits`, `declared_side_effects` |
 | `rust/tcl-binding/src/command_binding.rs` | the module's command table, which binds a declared plain call beside the registry's names |

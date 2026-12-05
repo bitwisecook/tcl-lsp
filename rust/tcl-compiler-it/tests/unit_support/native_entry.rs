@@ -18,7 +18,7 @@
 
 //! The interpreter-entry capture the moved unit tests share, rebuilt on
 //! `tcl-vm`'s and `tcl-runtime-api`'s public API (the in-crate original is
-//! `#[cfg(test)]` in `tcl-compiler/src/environment_ingress.rs`).
+//! `#[cfg(test)]` in `tcl-unit/src/environment_ingress.rs`).
 //!
 //! An entry is captured from a real `tcl_vm::Vm` with its native core
 //! installed: the VM's compiler is swapped for a capture that records the
@@ -112,8 +112,7 @@ impl<T> std::ops::DerefMut for RetainedNativeFixture<T> {
 }
 
 /// A compilation unit kept with the interpreter whose entry it was built from.
-pub type RetainedNativeUnit =
-    RetainedNativeFixture<tcl_compiler::compilation_unit::CompilationUnit>;
+pub type RetainedNativeUnit = RetainedNativeFixture<tcl_unit::compilation_unit::CompilationUnit>;
 
 fn captured_native_entry_with_request(
     profile: &'static tcl_dialect::DialectProfile,

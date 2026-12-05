@@ -34,7 +34,7 @@ The result is a `ProcEscapeSummary`. It retains:
 
 ## Rust module layout
 
-The implementation is under `rust/tcl-compiler/src/var_escape/`:
+The implementation is under `rust/tcl-unit/src/var_escape/`:
 
 - `api.rs` orchestrates the analysis entry points;
 - `cfg_propagation/` propagates flow-sensitive CFG and SSA facts;

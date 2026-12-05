@@ -17,9 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::word_subst::*;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::model::DocumentCommandSurface;
 use tcl_source::words::WordExpr;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 #[test]
 fn single_command_parts_keep_selected_grammar_and_original_word_geometry() {
@@ -393,7 +393,7 @@ fn a_braced_word_that_is_not_an_expression_stays_literal() {
 }
 
 /// A `"…"` operand substitutes inside an expression; a `{…}` one does
-/// not. Reading every [`tcl_compiler::expr_ast::ExprNode::String`] as inert
+/// not. Reading every [`tcl_expr::ast::ExprNode::String`] as inert
 /// missed the call in `set r [expr {"[id 9]"}]`: tclsh 8.6.18 prints
 /// `7` then `9` and `--profile standard` folded `id`'s body to
 /// `return 7`, printing `7` twice.

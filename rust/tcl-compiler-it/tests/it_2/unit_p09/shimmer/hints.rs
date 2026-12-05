@@ -20,7 +20,7 @@ mod tests {
     use self::src_scope::*;
     mod src_scope {
 
-        pub use tcl_compiler::shimmer::hints::*;
+        pub use tcl_unit::shimmer::hints::*;
 
         pub use tcl_registry::TclType;
     }
@@ -40,14 +40,13 @@ mod tests {
             let profile = tcl_dialect::DialectProfile::find(name).unwrap();
             let registry =
                 tcl_registry::model::ingress::static_context_for_profile(profile).commands();
-            let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+            let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
                 "set x 0; incr x; llength $x",
                 registry.facts(),
                 false,
                 profile,
             );
-            let warnings =
-                tcl_compiler::shimmer::find_shimmer_warnings_for_cu(&unit, registry.facts());
+            let warnings = tcl_unit::shimmer::find_shimmer_warnings_for_cu(&unit, registry.facts());
             assert_eq!(
                 warnings
                     .iter()

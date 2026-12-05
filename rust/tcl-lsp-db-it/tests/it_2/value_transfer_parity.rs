@@ -26,19 +26,19 @@
 
 use std::sync::{Arc, Mutex};
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_diagnostics::analyser::NonAsciiMode;
 use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_lsp_db::{
     AnalyserConfig, SourceFile, TclDatabase, document_compilation_unit_for,
     file_analysis_incremental, set_evaluator_epoch,
 };
+use tcl_unit::compilation_unit::CompilationUnit;
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
 fn fixture_function<'a>(
     unit: &'a CompilationUnit,
     display: &str,
-) -> &'a tcl_compiler::compilation_unit::FunctionUnit {
+) -> &'a tcl_unit::compilation_unit::FunctionUnit {
     let mut declarations = unit.ir_module.procedures.iter().filter(|(_, procedure)| {
         procedure.qualified_name == display
             && procedure

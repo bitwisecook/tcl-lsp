@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/expression_rewrite.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/expression_rewrite.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_analysis::expression_rewrite::*;
@@ -31,7 +31,7 @@ fn witness(
     let source = format!("set a 1\nset result [expr {{{expression}}}]");
     let owner = tcl_registry::model::ingress::static_context_for(version);
     let registry = owner.commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         &source,
         registry.facts(),
         false,
@@ -154,7 +154,7 @@ fn a_pooled_result_cannot_be_replaced_by_numeric_normalisation() {
     let source = "set result [expr {2+2}]";
     let owner = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let registry = owner.commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         source,
         registry.facts(),
         false,
@@ -215,7 +215,7 @@ fn native_numeric_inputs_do_not_license_selecting_the_result_object() {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let owner = tcl_registry::model::ingress::static_context_for("tcl8.6");
     let registry = owner.commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         source,
         registry.facts(),
         false,
@@ -223,7 +223,7 @@ fn native_numeric_inputs_do_not_license_selecting_the_result_object() {
     );
     let mut context = tcl_optimiser::PassContext::new(
         source,
-        tcl_compiler::interprocedural::InterproceduralAnalysis::default(),
+        tcl_unit::interprocedural::InterproceduralAnalysis::default(),
     );
     context.registry = Some(registry.facts());
     context.dialect = Some(profile);

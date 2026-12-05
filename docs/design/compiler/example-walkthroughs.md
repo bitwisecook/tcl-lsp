@@ -19,7 +19,7 @@ produced at every stage, with field-level detail.
 | **CFG** | Control Flow Graph — a directed graph of basic blocks connected by jumps and branches.  Built by `build_cfg()` / `build_cfg_function()` (`rust/tcl-lowering/src/cfg_builder/mod.rs`) into the types in `rust/tcl-ir/src/cfg.rs`. |
 | **Dominator / idom** | Block A *dominates* block B if every path from the entry to B passes through A.  The *immediate dominator* (`idom`) is the closest dominator.  Stored in `SsaFunction::idom` (`rust/tcl-lowering/src/ssa.rs`). |
 | **Dominance frontier** | The set of blocks where a variable's dominance "ends" — these are where phi nodes must be inserted.  Stored in `SsaFunction::dominance_frontier` (`rust/tcl-lowering/src/ssa.rs`). |
-| **GVN** | Global Value Numbering — an optimisation that detects redundant computations by assigning a canonical identity to each expression.  See `rust/tcl-compiler/src/gvn.rs`. |
+| **GVN** | Global Value Numbering — an optimisation that detects redundant computations by assigning a canonical identity to each expression.  See `rust/tcl-unit/src/gvn.rs`. |
 | **IR** | Intermediate Representation — a structured, typed representation of Tcl commands between parsing and code generation.  Defined in `rust/tcl-ir/src/lib.rs`; every statement kind is a variant of the one `Statement` enum (`rust/tcl-ir/src/lib.rs`). |
 | **Lattice** | A mathematical structure used in dataflow analysis where values flow from *bottom* (unknown) toward *top* (overdefined).  The SCCP value lattice is `LatticeValue` (`rust/tcl-values/src/lattice.rs`); the type lattice is `TypeLattice` (`rust/tcl-compiler/src/types.rs`). |
 | **Liveness** | A dataflow analysis that determines which SSA values are "live" (may still be read) at each program point. It is computed at the point of use rather than stored on `FunctionUnit`. |
@@ -29,11 +29,11 @@ produced at every stage, with field-level detail.
 | **Shimmer** | Tcl's internal type coercion: when a value's string representation is reinterpreted as a different type (e.g. `"42"` read as an integer).  Tracked by `TypeKind::Shimmered` on the `TypeLattice` (`rust/tcl-compiler/src/types.rs`). |
 | **SSA** | Static Single Assignment — a form where every variable is defined exactly once.  Multiple definitions of the same source variable get unique *version numbers* (e.g. `x₁`, `x₂`).  Built by `build_ssa()` (`rust/tcl-lowering/src/ssa.rs`). |
 | **SSA value key** | A `(Symbol, Version)` pair that uniquely identifies one definition of a variable, where `Symbol` is the interned variable name.  Type alias `ValueKey` (`rust/tcl-lowering/src/ssa.rs`). |
-| **Taint analysis** | Tracks whether values originate from untrusted sources (user input).  Uses `TaintLattice` (`rust/tcl-compiler/src/taint.rs`). |
+| **Taint analysis** | Tracks whether values originate from untrusted sources (user input).  Uses `TaintLattice` (`rust/tcl-unit/src/taint.rs`). |
 | **Taint colour** | A `bitflags` set describing safety properties of tainted data (e.g. `CRLF_FREE`, `URL_ENCODED`, `HTML_ESCAPED`).  Colours compose with `\|` and join by intersection (`&`) — only properties shared by all incoming paths survive.  Defined as `TaintColour` (`rust/tcl-registry/src/taint.rs`). |
 | **Taint source** | A command whose return value introduces tainted data (e.g. `HTTP::host`, `HTTP::uri`).  Declared as `taint_source: Option<TaintColour>` on the command's registry spec, resolved by `is_taint_source` / `taint_source_colour` (`rust/tcl-registry/src/taint.rs`). |
-| **Taint sink** | A dangerous argument position where tainted data can cause harm (XSS, header injection, SSRF).  Classified by `classify_sink()` (`rust/tcl-compiler/src/taint.rs`). |
-| **CSE** | Common Subexpression Elimination — detects when the same pure computation is evaluated more than once and suggests extracting it to a variable.  Part of the GVN pass, reported as `O105`.  See `rust/tcl-compiler/src/gvn.rs`. |
+| **Taint sink** | A dangerous argument position where tainted data can cause harm (XSS, header injection, SSRF).  Classified by `classify_sink()` (`rust/tcl-unit/src/taint.rs`). |
+| **CSE** | Common Subexpression Elimination — detects when the same pure computation is evaluated more than once and suggests extracting it to a variable.  Part of the GVN pass, reported as `O105`.  See `rust/tcl-unit/src/gvn.rs`. |
 | **ICIP** | Interprocedural Constant/Inline Propagation — evaluates procedure calls with known constant arguments at compile time and replaces the call with the result.  Reported as `O103`.  See `optimise_static_proc_calls()` (`rust/tcl-optimiser/src/propagation.rs`). |
 | **LCP** | Loop Constant Propagation / Code Sinking — moves invariant assignments out of the hot path into the specific branch that uses them.  Reported as `O125`.  See `rust/tcl-optimiser/src/code_sinking.rs`. |
 | **DCE** | Dead Code Elimination — removes code whose result is never used.  `O107` (basic DCE), `O108` (aggressive DCE tracking statement liveness), `O109` (dead store elimination).  See `rust/tcl-optimiser/src/elimination.rs`. |
@@ -48,7 +48,7 @@ produced at every stage, with field-level detail.
 
 Every Tcl source string passes through these stages. The orchestrating
 entry point is `CompilationUnit::build_for()` in
-`rust/tcl-compiler/src/compilation_unit.rs`:
+`rust/tcl-unit/src/compilation_unit.rs`:
 
 ```
 Source text
@@ -476,7 +476,7 @@ pub enum ConstValue {
 
 What the pipeline actually produces is the per-function `FunctionUnit` on the
 `CompilationUnit` (below), built by `CompilationUnit::build_for()`
-(`rust/tcl-compiler/src/compilation_unit.rs`).  Its `sccp: SccpResult` — the
+(`rust/tcl-unit/src/compilation_unit.rs`).  Its `sccp: SccpResult` — the
 return value of `sccp()` (`rust/tcl-analysis/src/sccp.rs`) — carries `values`,
 `executable_blocks`, `executable_edges`, and `constant_branches`; its `types`,
 `taints`, `def_use`, and `return_type` fields carry the remaining core-analysis
@@ -597,10 +597,10 @@ consumer keyed by *name* — the VM's pre-compiled body cache — confirm that t
 body it was handed is the body that was compiled, since one name is reachable
 from several `proc` commands with different bodies.
 
-### Orchestration (`rust/tcl-compiler/src/compilation_unit.rs`)
+### Orchestration (`rust/tcl-unit/src/compilation_unit.rs`)
 
 ```rust
-// rust/tcl-compiler/src/compilation_unit.rs
+// rust/tcl-unit/src/compilation_unit.rs
 pub struct FunctionUnit {
     pub name: String,                  // qualified name, e.g. ::top, ::foo::bar
     pub cfg: cfg::Function,
@@ -1332,7 +1332,7 @@ dodge classification), and the registry's dialect-agnostic taint-source index.
 path-prefixed value also proves `NON_DASH_PREFIXED`; an IP / port / FQDN value
 also proves `NON_DASH_PREFIXED`, `CRLF_FREE`, and `SHELL_ATOM`.
 
-The taint engine (`rust/tcl-compiler/src/taint.rs`) propagates colours through
+The taint engine (`rust/tcl-unit/src/taint.rs`) propagates colours through
 the SSA graph, and emits diagnostics (e.g. `IRULE3001` for XSS, `IRULE3002`
 for header injection) when tainted data reaches a sink — classified by
 `classify_sink` — without sufficient safety colours.
@@ -2622,7 +2622,7 @@ A single straight-line block (no control flow):
 
 ### Taint propagation
 
-The taint engine (`propagate_taints` in `rust/tcl-compiler/src/taint.rs`)
+The taint engine (`propagate_taints` in `rust/tcl-unit/src/taint.rs`)
 walks the SSA graph and computes a `TaintLattice` for each SSA value key:
 
 1. **`(host, 1)`** — the `[HTTP::header value Host]` command substitution
@@ -2638,7 +2638,7 @@ walks the SSA graph and computes a `TaintLattice` for each SSA value key:
 2. **`(lower, 1)`** — `[string tolower $host]`:
    - The argument `$host` has taint `(host, 1)` → `TAINTED`.
    - `is_sanitiser(registry, "string", ["tolower", …])`
-     (`rust/tcl-compiler/src/taint.rs`) → `false` (case conversion does not
+     (`rust/tcl-unit/src/taint.rs`) → `false` (case conversion does not
      sanitise).
    - `transform_colour(registry, "string", ["tolower", …])` (same module,
      reading the subcommand's `taint_transform` hint) → no extra colours.
@@ -2648,7 +2648,7 @@ walks the SSA graph and computes a `TaintLattice` for each SSA value key:
 
 3. **`HTTP::respond`** — the sink check:
    - `classify_sink(registry, "HTTP::respond", args, dialect)`
-     (`rust/tcl-compiler/src/taint.rs`) queries the registry:
+     (`rust/tcl-unit/src/taint.rs`) queries the registry:
      `tcl_registry::taint::classify_taint_sinks(registry, "HTTP::respond",
      subcommand, point)`
      (`rust/tcl-registry/src/taint.rs`).
@@ -2775,7 +2775,7 @@ Module {
 
 ### Interprocedural analysis
 
-The `InterproceduralAnalysis` pass (`rust/tcl-compiler/src/interprocedural.rs`) builds summaries
+The `InterproceduralAnalysis` pass (`rust/tcl-unit/src/interprocedural.rs`) builds summaries
 for each procedure.  For `::double`:
 
 1. The body is a single `expr {$n * 2}` in tail position.
@@ -2929,7 +2929,7 @@ single event), so the second call is redundant.
 ### GVN pass — O105
 
 `find_redundancies()` in
-`rust/tcl-compiler/src/gvn.rs`, which returns `Vec<RedundantComputation>`:
+`rust/tcl-unit/src/gvn.rs`, which returns `Vec<RedundantComputation>`:
 
 1. **Purity check** (`is_pure_command()`, or `is_pure_command_with_traces()`
    where variable traces are in play): looks up `HTTP::uri` in the
@@ -3503,7 +3503,7 @@ positives: `W103` (read before set) for `$request_count` and
 ### EventVarSummary construction
 
 `extract_event_summary()` in
-`rust/tcl-compiler/src/connection_scope.rs` walks
+`rust/tcl-unit/src/connection_scope.rs` walks
 each event's SSA blocks:
 
 **CLIENT_ACCEPTED:**
@@ -4161,5 +4161,5 @@ Each stage transforms the data into a richer representation:
 3. **IR nodes** — typed, structured command semantics (`rust/tcl-ir/src/lib.rs`)
 4. **CFG blocks** — explicit control flow with terminators (`rust/tcl-ir/src/cfg.rs`)
 5. **SSA** — variable versioning with phi nodes at merge points (`rust/tcl-lowering/src/ssa.rs`)
-6. **FunctionUnit** — constant values, types, taints, and def-use chains per function; its `sccp: SccpResult` holds the SCCP lattice (`rust/tcl-compiler/src/compilation_unit.rs`, `rust/tcl-analysis/src/sccp.rs`).
+6. **FunctionUnit** — constant values, types, taints, and def-use chains per function; its `sccp: SccpResult` holds the SCCP lattice (`rust/tcl-unit/src/compilation_unit.rs`, `rust/tcl-analysis/src/sccp.rs`).
 7. **Bytecode** — executable instruction stream with literal/variable tables (`rust/tcl-bytecode/src/format.rs`)

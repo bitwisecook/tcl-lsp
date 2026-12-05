@@ -25,7 +25,7 @@ use tcl_registry::CommandRegistry; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
@@ -34,12 +34,12 @@ use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_optimiser::Optimisation; // p07-parent-use
 use tcl_optimiser::PassContext; // p07-parent-use
 use tcl_optimiser::elimination::*;
-use tcl_optimiser::helpers::spans::original_statement_rewrite_span; // p07-parent-use
+use tcl_optimiser::helpers::spans::original_statement_rewrite_span;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present; // p07-parent-use
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default().project_for_profile(

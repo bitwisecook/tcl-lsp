@@ -74,7 +74,7 @@ EDITS: tuple[Edit, ...] = (
     Edit(
         "analyser",
         "rust/tcl-diagnostics/src/analyser/diagnostics/widget_command.rs",
-        "tcl-compiler",
+        "tcl-diagnostics",
         "f9694053",
     ),
     Edit("lsp", "rust/tcl-ide-assist/src/hover.rs", "tcl-ide-assist", "f9694053"),

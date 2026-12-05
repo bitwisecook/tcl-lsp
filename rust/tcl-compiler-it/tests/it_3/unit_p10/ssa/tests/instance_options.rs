@@ -25,7 +25,7 @@ fn logical_option_metadata_fixture(
     source: &str,
 ) -> (
     std::sync::Arc<tcl_registry::model::ContextRegistry>,
-    tcl_compiler::compilation_unit::CompilationUnit,
+    tcl_unit::compilation_unit::CompilationUnit,
 ) {
     static OPTIONS: &[tcl_registry::hover::OptionSpec] = &[
         tcl_registry::hover::OptionSpec {
@@ -66,9 +66,9 @@ fn logical_option_metadata_fixture(
     );
     let entry =
         tcl_binding::command_binding::SourceAnalysisEntry::for_logical_source(&input).unwrap();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             config,
             dialect: Some(profile),
@@ -102,7 +102,7 @@ fn catalogue_widget_option_roles_do_not_donate_physical_store_proof() {
         registry.option_variable_scope("entry", &arguments, 2, registry.own_surface_query()),
         Some(tcl_registry::VariableScope::Global)
     );
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_standalone_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_standalone_for(
         "entry .e -textvariable value",
         registry.facts(),
         false,
@@ -135,7 +135,7 @@ fn catalogue_instance_options_do_not_manufacture_live_widget_handlers() {
             .traits
             .contains(tcl_registry::Traits::CONFIGURES_INSTANCE_OPTIONS)
     );
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_standalone_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_standalone_for(
         "entry .e; .e configure -textvariable value",
         registry.facts(),
         false,
@@ -187,7 +187,7 @@ fn qualified_catalogue_option_keeps_scope_assistance_without_a_store() {
         registry.option_variable_scope("entry", &arguments, 2, registry.own_surface_query()),
         Some(tcl_registry::VariableScope::Global)
     );
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_standalone_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_standalone_for(
         "namespace eval ns {}; entry .e -textvariable ::ns::value",
         registry.facts(),
         false,
@@ -226,7 +226,7 @@ fn build_ssa_global_option_without_absolute_def_has_no_bare_alias() {
 fn procedure_widget_catalogue_does_not_write_global_or_local_values() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tk").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_standalone_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_standalone_for(
         "proc make_entry {} {entry .e -textvariable value; .e configure -textvariable value}",
         registry.facts(),
         false,

@@ -21,7 +21,7 @@
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::ssa_source_view::*;
+use tcl_unit::ssa_source_view::*;
 // p10-parent-use
 // p10-parent-use
 // p10-parent-use
@@ -33,11 +33,8 @@ use tcl_registry::CommandRegistry; // p10-parent-use
 // p10-parent-use
 // p10-parent-use
 
-fn unit(
-    source: &str,
-    registry: &CommandRegistry,
-) -> tcl_compiler::compilation_unit::CompilationUnit {
-    tcl_compiler::compilation_unit::CompilationUnit::build_for_with_config(
+fn unit(source: &str, registry: &CommandRegistry) -> tcl_unit::compilation_unit::CompilationUnit {
+    tcl_unit::compilation_unit::CompilationUnit::build_for_with_config(
         source,
         registry.facts(),
         false,

@@ -28,15 +28,15 @@ use tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_c
 use tcl_binding::var_resolve::ContentsOrigin;
 use tcl_binding::var_resolve::ContentsPresence;
 use tcl_binding::var_resolve::ResolveContext;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compilation_unit::FunctionUnit;
-use tcl_compiler::value_provenance::ValueContributor;
 use tcl_names::place::Place;
 use tcl_registry::VarElementsEffect;
 use tcl_registry::facts::FactView;
 use tcl_source::words::Provenance;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
+use tcl_unit::api::CompilationUnit;
+use tcl_unit::api::FunctionUnit;
+use tcl_unit::value_provenance::ValueContributor;
 
 const VALUE_BUDGET: usize = 64;
 

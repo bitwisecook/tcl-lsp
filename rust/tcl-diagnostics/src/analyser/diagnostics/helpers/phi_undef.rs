@@ -521,9 +521,9 @@ pub(in super::super) type CallStepMap = FxHashMap<
 /// The [`CallStepMap`] of `fu`'s calls in `considered` blocks: empty where
 /// no module's procedures are in hand.
 pub(in super::super) fn call_steps(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     considered: &HashSet<BlockId>,
-    module: Option<&tcl_compiler::interprocedural::ModuleProcedures<'_>>,
+    module: Option<&tcl_unit::interprocedural::ModuleProcedures<'_>>,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> CallStepMap {
     let mut steps = CallStepMap::default();
@@ -594,7 +594,7 @@ pub(in super::super) struct UndefIndexMaps {
 /// index, and the set of `unset`-killed versions for [`phi_can_undef`],
 /// restricted to `considered` (executable) blocks.
 pub(in super::super) fn build_phi_undef_index(
-    function: &tcl_compiler::compilation_unit::FunctionUnit,
+    function: &tcl_unit::api::FunctionUnit,
     considered: &HashSet<BlockId>,
     registry: tcl_registry::facts::FactView<'_>,
     steps: &CallStepMap,

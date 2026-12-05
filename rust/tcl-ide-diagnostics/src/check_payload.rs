@@ -26,6 +26,7 @@ use serde_json::Value;
 use tcl_core_types::DiagCode;
 use tcl_diagnostics::compiler_checks::{CheckPayload, CheckPayloadKind, Diagnostic};
 use tcl_registry::types::TclType;
+use tcl_irules::irules_checks::IrulesCheckPayload;
 
 const VERSION: u32 = 1;
 

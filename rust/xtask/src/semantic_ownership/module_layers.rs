@@ -38,7 +38,7 @@ const LAYERS: &str = "module-layers.tsv";
 const BACK_EDGES: &str = "module-back-edges.tsv";
 const DEV_EDGES: &str = "dev-edges.tsv";
 const TEST_BODIES: &str = "test-support-bodies.tsv";
-const COMPILER: &str = "rust/tcl-compiler/src";
+const UNIT: &str = "rust/tcl-unit/src";
 const UNASSIGNED: &str = "unassigned";
 const FEATURE: &str = "test-support";
 const TOOLING: &[&str] = &["xtask", "xtask-backing"];
@@ -1199,7 +1199,7 @@ fn check_module_map(
 
 pub(super) fn run(root: &Path, write: bool) -> Result<ExitCode> {
     let directory = root.join(DIRECTORY);
-    let mut problems = check_module_map(root, COMPILER, LAYERS, BACK_EDGES, write)?;
+    let mut problems = check_module_map(root, UNIT, LAYERS, BACK_EDGES, write)?;
 
     let metadata = metadata(root)?;
     let graph = Graph::new(&metadata.packages);
@@ -1370,15 +1370,15 @@ mod tests {
     fn a_new_dependency_cycle_through_a_dev_edge_fails() {
         let packages = [
             package("tcl-registry", &[("tcl-spectcl", Some("dev"))]),
-            package("tcl-compiler", &[("tcl-registry", None)]),
+            package("tcl-unit", &[("tcl-registry", None)]),
             package(
                 "tcl-spectcl",
-                &[("tcl-compiler", None), ("tcl-spectcl", Some("dev"))],
+                &[("tcl-unit", None), ("tcl-spectcl", Some("dev"))],
             ),
-            package("tcl-vm", &[("tcl-compiler", Some("dev"))]),
+            package("tcl-vm", &[("tcl-unit", Some("dev"))]),
             package(
                 "tcl-vm-it",
-                &[("tcl-vm", Some("dev")), ("tcl-compiler", Some("dev"))],
+                &[("tcl-vm", Some("dev")), ("tcl-unit", Some("dev"))],
             ),
             package("tcl-cli", &[("tcl-vm", None)]),
         ];
@@ -1403,7 +1403,7 @@ mod tests {
         let [(range, Gate::TestSupport)] = gated.as_slice() else {
             panic!("one test-support module");
         };
-        let source_of_tests = "#[test]\nfn keeps_the_world() { tcl_compiler::bodies::keeps_the_world(); }\n#[test]\nfn fixture_user() { tcl_compiler::bodies::fixture(); }\nmacro_rules! run { ($($n:ident),*) => { $( #[test] fn $n() { bodies::$n(); } )* } }\nrun!(seeded);";
+        let source_of_tests = "#[test]\nfn keeps_the_world() { tcl_unit::bodies::keeps_the_world(); }\n#[test]\nfn fixture_user() { tcl_unit::bodies::fixture(); }\nmacro_rules! run { ($($n:ident),*) => { $( #[test] fn $n() { bodies::$n(); } )* } }\nrun!(seeded);";
         let candidates = public_fns(&tokens[range.clone()])
             .map(str::to_owned)
             .collect();
@@ -1417,15 +1417,15 @@ mod tests {
             BTreeSet::from(["keeps_the_world".to_owned(), "seeded".to_owned()])
         );
         assert_eq!(body_count(&tokens[range.clone()], &called), 3);
-        let actual = BTreeMap::from([("tcl-compiler\tbodies".to_owned(), 2)]);
+        let actual = BTreeMap::from([("tcl-unit\tbodies".to_owned(), 2)]);
         assert_eq!(
-            ratchet(TEST_BODIES, &actual, "tcl-compiler\tbodies\t1\n")
+            ratchet(TEST_BODIES, &actual, "tcl-unit\tbodies\t1\n")
                 .unwrap()
                 .len(),
             1
         );
         assert_eq!(
-            ratchet(TEST_BODIES, &actual, "tcl-compiler\tbodies\t2\n").unwrap(),
+            ratchet(TEST_BODIES, &actual, "tcl-unit\tbodies\t2\n").unwrap(),
             [] as [String; 0]
         );
     }

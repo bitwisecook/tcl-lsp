@@ -47,7 +47,7 @@ fn opaque_native_call_retains_unknown_accesses_without_invented_named_definition
         [] as [std::string::String; 0]
     );
     assert!(native.source_edit_span().is_none());
-    assert!(tcl_compiler::gvn::statement_writes_state(
+    assert!(tcl_unit::gvn::statement_writes_state(
         registry.facts(),
         &native,
         registry.profile()

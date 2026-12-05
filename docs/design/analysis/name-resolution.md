@@ -990,7 +990,7 @@ Two known asymmetries worth naming because they look like bugs and are not:
 | TclOO members, export state, per-object methods | `rust/tcl-diagnostics/src/analyser/oo.rs` |
 | Class hierarchy, MRO map, method providers | `rust/tcl-diagnostics/src/analyser/class_hierarchy.rs` |
 | Object→class lattice, ⊤ taxonomy | `rust/tcl-diagnostics/src/analyser/class_lattice.rs` |
-| Flow-sensitive constant provenance | `rust/tcl-compiler/src/value_provenance.rs` |
+| Flow-sensitive constant provenance | `rust/tcl-unit/src/value_provenance.rs` |
 | Compiler place/alias layer | `rust/tcl-binding/src/var_resolve.rs` |
 | Target selection for every provider | `rust/tcl-lsp-core/src/definition.rs` |
 | Original source/schema selection and complete operand correspondence | `rust/tcl-binding/src/registry_invocation/source_structure.rs`, `conditional_metadata.rs`, `conditional_vendor_metadata.rs` |

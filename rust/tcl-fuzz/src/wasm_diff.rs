@@ -55,7 +55,7 @@ use tcl_binding::native_compilation_admission::{
 };
 use tcl_codegen::codegen::wasm::{WasmCompileOptions, compile_wasm};
 use tcl_compile::compile_service::BytecodeCompileService;
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::CompilationUnit;
 use tcl_vm::{Code, Vm};
 
 mod host_abi;

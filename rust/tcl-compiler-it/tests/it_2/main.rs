@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `tcl-compiler` integration tests assigned to CI shard 2, one module per
+//! `tcl-unit` integration tests assigned to CI shard 2, one module per
 //! former test binary, linked once instead of 14 times
 //! (`scripts/dev/rust-test-binary-shards.tsv`). Add a test file here as a
 //! module; a new top-level `tests/*.rs` is a binary of its own.
 
-#[path = "../../../tcl-compiler/tests/support/body_identity.rs"]
+#[path = "../../../tcl-unit/tests/support/body_identity.rs"]
 mod body_identity;
 
 mod alias_scoping;
@@ -41,7 +41,7 @@ mod w210_empty_loop_source;
 #[path = "../unit_support/mod.rs"]
 mod unit_support;
 
-// Item 264a work packages: tcl-compiler unit tests moved out of `src`.
+// Item 264a work packages: tcl-unit unit tests moved out of `src`.
 mod unit_p01;
 mod unit_p05;
 mod unit_p09;

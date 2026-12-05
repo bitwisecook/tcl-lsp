@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/hooks/control.rs`'s `tests` module (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/hooks/control.rs`'s `tests` module (item 264a, package P08).
 
 #![allow(unused_imports)]
 pub(crate) use super::*;
 pub(crate) use tcl_binding::command_binding::ir::Statement;
-pub(crate) use tcl_compiler::expr_parser::parse_expr_for_profile_with_lexer_config;
+pub(crate) use tcl_expr::expr::parser::parse_expr_for_profile_with_lexer_config;
 pub(crate) use tcl_lowering::lowering_hooks::{ArgTokenKind, LoweringCommand};
 pub(crate) use tcl_model::alias::CommandAliasMap;
 pub(crate) use tcl_runtime_api::CommandBindingIdentity;

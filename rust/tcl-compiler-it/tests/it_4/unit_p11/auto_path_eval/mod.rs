@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/auto_path_eval` (item 264a).
+//! Moved from `tcl-unit/src/auto_path_eval` (item 264a).
 
 mod path_constants;
 mod path_constants_descriptor_metadata_tests;

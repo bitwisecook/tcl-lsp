@@ -116,7 +116,7 @@ fn native_loop_conditions_retain_source_reads_without_replay_boundaries() {
         "for {set i 0} {$x} {incr x -1} {}",
     ] {
         let source = format!("proc p {{}} {{set x 1; {loop_script}}}");
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
             &source,
             registry.facts(),
             false,
@@ -135,7 +135,7 @@ fn native_loop_conditions_retain_source_reads_without_replay_boundaries() {
                 else {
                     return None;
                 };
-                matches!(condition, tcl_compiler::expr_ast::ExprNode::Var { .. }).then_some((
+                matches!(condition, tcl_expr::ast::ExprNode::Var { .. }).then_some((
                     block,
                     condition,
                     *condition_base,
@@ -431,11 +431,8 @@ fn with_probe_state(
 ) {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
     let source = format!("proc f {{}} {{{script}\nputs PROBE}}");
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
-        &source,
-        registry.facts(),
-        false,
-    );
+    let unit =
+        tcl_unit::compilation_unit::CompilationUnit::build_for(&source, registry.facts(), false);
     let function = unit.function("::f").expect("procedure body");
     let points = function.ssa.point_contexts.as_ref().unwrap();
     let (block, index) = function

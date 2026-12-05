@@ -21,7 +21,7 @@
 //! Compares two sources across three layers, byte-for-byte with the captured
 //! golden output (modulo a residual CFG/SSA construction gap on complex scripts):
 //!
-//! - **AST** — segments each side (`tcl-compiler` segmenter) and serialises
+//! - **AST** — segments each side (`tcl-unit` segmenter) and serialises
 //!   the command list to canonical JSON (`sort_keys`).
 //! - **IR** — reproduces the `serialise_result(compiled)["ir"]` view via the
 //!   `tcl-explorer` `serialise::serialise_ir`, so the diff calls it directly
@@ -41,7 +41,7 @@ use tcl_cli_support::{
     OutputTarget, combine_sources, combined_effective_dialect, difflib, ensure_ascii,
     read_input_documents, registry_for_dialect, write_text_output,
 };
-use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+use tcl_unit::api::{CompilationUnit, UnitBuildOptions};
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, LineIndex};
 use tcl_model::input::ResolvedAnalysisInput;
@@ -50,6 +50,7 @@ use tcl_registry::snapshot::Json;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::UnclosedDelimiter;
 use tcl_source::segment::segment_commands_with_offset_and_config;
+use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
 
 /// Unified-diff context lines. Exposes `--context` (default
 /// 3); the Rust CLI surface does not, so the default is used.

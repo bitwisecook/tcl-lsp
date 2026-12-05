@@ -35,11 +35,11 @@ use tcl_core_types::DiagCode;
 use tcl_lexer::{Span, TokenType};
 
 use tcl_binding::command_binding::ir::{Script, Statement};
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_expr::ast::{BinOp, ExprNode};
 use tcl_source::limits::MAX_BRACKET_TEXT_DEPTH;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
+use tcl_unit::api::CompilationUnit;
 
 use super::{Optimisation, PassContext};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;

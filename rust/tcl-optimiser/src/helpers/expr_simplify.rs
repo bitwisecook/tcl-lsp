@@ -53,12 +53,12 @@ use tcl_lowering::ssa::DiagnosticVersion;
 
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::word_subst::expr_has_command_subst;
-use tcl_compiler::compilation_unit::FunctionUnit;
 use tcl_expr::ast::{BinOp, ExprNode, ExprOffset, render_expr};
 #[cfg(test)]
 use tcl_expr::expr::parser::parse_expr_for_profile;
 use tcl_model::types::{TclType, TypeKind, TypeLattice};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
+use tcl_unit::api::FunctionUnit;
 
 mod constant_folding;
 mod numeric_proofs;

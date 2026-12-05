@@ -33,8 +33,8 @@ use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_binding::registry_invocation::InvocationMetadataContext;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_source::words::WordExpr;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct RetainedI64Publication {

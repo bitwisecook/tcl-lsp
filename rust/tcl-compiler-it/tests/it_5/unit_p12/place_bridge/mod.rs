@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/place_bridge` (item 264a).
+//! Moved from `tcl-unit/src/place_bridge` (item 264a).
 
 mod original_read_source_tests;
 mod tests;

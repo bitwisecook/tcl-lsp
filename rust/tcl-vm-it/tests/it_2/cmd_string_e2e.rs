@@ -18,7 +18,7 @@
 
 //! End-to-end coverage for the `string` / `format` command surface
 //! (`tcl-vm/src/cmd_string.rs`, `cmd_string_is.rs`, `cmd_format.rs`), compiled as
-//! real Tcl via `tcl-compiler` and run through `tcl-vm`. Every expectation is
+//! real Tcl via `tcl-unit` and run through `tcl-vm`. Every expectation is
 //! pinned against real tclsh — the oracle is `tclsh8.6` + `tclsh9.0`. Where the
 //! two reference interpreters disagree (e.g. the Tcl 9 `%#o`/`%#d` prefixes,
 //! `string is dict`, arbitrary-precision `string is integer`) the VM targets

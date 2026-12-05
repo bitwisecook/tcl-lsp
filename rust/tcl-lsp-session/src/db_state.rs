@@ -248,7 +248,7 @@ pub async fn sync_evaluator_epoch(db: &TrackedMutex<tcl_lsp_db::TclDatabase>) {
 pub fn retained_source_unit(
     source: &str,
     analysis: &tcl_diagnostics::analyser::AnalysisResult,
-) -> Option<tcl_compiler::compilation_unit::CompilationUnit> {
+) -> Option<tcl_unit::compilation_unit::CompilationUnit> {
     let registry = analysis.resolved_registry()?;
     tcl_lsp_db::compilation_unit_uncached_from_analysis(source, registry, analysis, None)
 }

@@ -67,7 +67,7 @@ External bigip behavior is not tested here. The authored spelling ledgers cannot
 - [rust/tcl-analysis/src/dispatch_proof.rs](../../../../rust/tcl-analysis/src/dispatch_proof.rs), `analyse_original_dispatch_stability`: Checked production source subject projection into the same contents fixpoint; no Native pristine baseline.
 - [rust/tcl-analysis/src/dispatch_proof.rs](../../../../rust/tcl-analysis/src/dispatch_proof.rs), `original_ledger_subject`: Complete original vector/purpose/facts and same unmoved direct builtin called-slot receipt; descriptor data cannot recreate a slot.
 - [rust/tcl-analysis/src/dispatch_proof.rs](../../../../rust/tcl-analysis/src/dispatch_proof.rs), `analyse_dispatch_stability_using`: One shared bounded contents/edge fixpoint and optional subject at original capture replay.
-- [rust/tcl-compiler/src/gvn.rs](../../../../rust/tcl-compiler/src/gvn.rs), `GvnSemanticFacts::from_function`: Actual FunctionUnit metadata and Registry before all three production CSE/LICM/PRE source ports.
+- [rust/tcl-unit/src/gvn.rs](../../../../rust/tcl-unit/src/gvn.rs), `GvnSemanticFacts::from_function`: Actual FunctionUnit metadata and Registry before all three production CSE/LICM/PRE source ports.
 - [rust/tcl-analysis/src/dispatch_proof.rs](../../../../rust/tcl-analysis/src/dispatch_proof.rs), `analyse_reuse_dispatch_stability`: The same fixpoint for GVN, admitting a supplied source's AuthoredSimulation entry as its release's fresh interpreter.
 - [rust/tcl-native-plan/src/native_lowering/lower.rs](../../../../rust/tcl-native-plan/src/native_lowering/lower.rs), `Lowerer::new`: Actual supplied Module/Registry metadata for dispatch proofs; native trace and other lowering guards stay separate.
 - [rust/tcl-binding/src/command_binding/origin_inventory.rs](../../../../rust/tcl-binding/src/command_binding/origin_inventory.rs), `original_invocation_source_purpose`: Existing central complete source purpose; classification supplies no reached target or domain absence.
@@ -78,7 +78,7 @@ External bigip behavior is not tested here. The authored spelling ledgers cannot
 
 ## Evidence
 
-- [rust/tcl-compiler/src](../../../../rust/tcl-compiler/src)
+- [rust/tcl-unit/src](../../../../rust/tcl-unit/src)
 - [rust/tcl-native-plan/src/native_lowering/lower.rs](../../../../rust/tcl-native-plan/src/native_lowering/lower.rs)
 - [rust/tcl-binding/src/command_binding](../../../../rust/tcl-binding/src/command_binding)
 - [rust/tcl-binding/src/registry_invocation/metadata_context.rs](../../../../rust/tcl-binding/src/registry_invocation/metadata_context.rs)

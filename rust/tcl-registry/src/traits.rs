@@ -989,7 +989,7 @@ declare_traits! {
     /// Declares the enclosing file to be a loadable **package**, so the
     /// commands it defines are public API that files this compilation unit
     /// cannot see may call — `package provide`, `package ifneeded`.  The
-    /// interprocedural call-site seed (`tcl_compiler::unit_scope`) refuses
+    /// interprocedural call-site seed (`tcl_unit::unit_scope`) refuses
     /// to treat a file's visible call sites as the complete caller set once
     /// this appears, because no project enumeration bounds a consumer in
     /// another checkout.
@@ -1017,7 +1017,7 @@ declare_traits! {
     /// user-defined `proc unknown {cmd args}` in scope runs the handler
     /// with `cmd` = `bogus`, `args` = `beta gamma`).
     ///
-    /// The interprocedural call-site seed (`tcl_compiler::unit_scope`)
+    /// The interprocedural call-site seed (`tcl_unit::unit_scope`)
     /// consults this trait so it can enumerate those dispatches as real
     /// call sites of a module's own handler instead of seeing only its
     /// direct callers — a coincidentally-uniform set of which would
@@ -1048,7 +1048,7 @@ declare_traits! {
     /// A consumer that walks `ArgRole::Body` arguments with the enclosing
     /// unit's own context must skip these bodies: the context is wrong, so
     /// every bare command word in the body resolves against the wrong
-    /// namespace. `tcl_compiler::unit_scope` has a dedicated scan
+    /// namespace. `tcl_unit::unit_scope` has a dedicated scan
     /// (`upframe_scan_bodies`) that visits them with the frame the level
     /// argument actually selects.
     ///
@@ -1421,7 +1421,7 @@ declare_trait_examples! {
 
 /// Every trait that widens a file's caller set beyond the file itself — the
 /// union [`crate::registry::CommandRegistry::unit_linkage`] reports, and that
-/// `tcl_compiler::unit_scope` gates the interprocedural call-site seed on.
+/// `tcl_unit::unit_scope` gates the interprocedural call-site seed on.
 ///
 /// Kept beside the declarations so a newly-stamped linkage trait joins the
 /// union here rather than needing a second edit in the consumer.
@@ -1437,7 +1437,7 @@ pub const UNIT_LINKAGE_TRAITS: Traits = Traits::PROVIDES_PACKAGE
 /// outright ([`Traits::REPLACES_FRAME`]).
 ///
 /// A transform that moves a script from one frame into another — the
-/// `uplevel`-passthrough inliner in `tcl_compiler::inline_uplevel` — must
+/// `uplevel`-passthrough inliner in `tcl_unit::inline_uplevel` — must
 /// refuse a body carrying any of them, because the frame the body was
 /// written against is exactly what the move changes.  Composed over the
 /// resolved subcommand as well as the command

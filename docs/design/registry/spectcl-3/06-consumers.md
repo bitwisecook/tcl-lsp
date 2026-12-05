@@ -89,7 +89,7 @@ hover and completion read `positioned_context`; `package_version_floor`,
 `DocumentFloor` and the `V9_1` fallbacks are deleted (item 308).
 
 **Handles and error codes** run through one engine: `ObjectHandleFacts`
-(`rust/tcl-compiler/src/object_types.rs:248`) becomes `HandleFacts`, with a
+(`rust/tcl-unit/src/object_types.rs:248`) becomes `HandleFacts`, with a
 handle type lattice, capabilities, a state per CFG point and `Must`/`May`
 certainty; proc summaries carry the handle types returned and needed, the
 error set and the completion codes. `catch` and `try` sites get `CatchFacts`

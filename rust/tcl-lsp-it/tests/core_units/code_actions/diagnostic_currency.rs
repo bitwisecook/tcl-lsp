@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::collections::{HashMap, HashSet};
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_unit::api::CompilationUnit;
 use tcl_diagnostics::analyser::{AnalysisResult, Diagnostic};
 use tcl_ide_edit::ActionKind;
 use tcl_ide_edit::code_actions::DiagnosticEditSource;
@@ -28,6 +28,7 @@ use tcl_lexer::LexerConfig;
 use tcl_lexer::{SourceImage, Span};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn analysis(source: &str, registry: &CommandRegistry, config: LexerConfig) -> AnalysisResult {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
@@ -247,7 +248,7 @@ fn logical_check_issuer(
         .analyse(source, profile.name);
     let unit = CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config,

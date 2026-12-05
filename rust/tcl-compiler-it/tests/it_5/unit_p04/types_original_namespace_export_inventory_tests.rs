@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/types/original_namespace_export_inventory_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/types/original_namespace_export_inventory_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_diagnostics::analyser::Analyser;

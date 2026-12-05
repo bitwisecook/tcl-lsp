@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The declaration-flow read and overwrite facts of
-//! `tcl-compiler/src/command_binding/declaration_flow/tests/evaluation.rs`,
+//! `tcl-unit/src/command_binding/declaration_flow/tests/evaluation.rs`,
 //! observed through the analyser's W210 (read before set) and W220
 //! (overwritten before read) diagnostics.
 

@@ -253,9 +253,9 @@ fn removed_and_replayed_statements_keep_their_closer() {
 
 /// `src` compiled to a unit whose top level carries the SCCP result the
 /// deletion passes read.
-fn top_level_unit(src: &str) -> tcl_compiler::compilation_unit::CompilationUnit {
+fn top_level_unit(src: &str) -> tcl_unit::compilation_unit::CompilationUnit {
     let registry = static_context_for(TCL).commands();
-    tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         src,
         registry.facts(),
         false,
@@ -272,7 +272,7 @@ fn gvn_offers_under_sccp(src: &str) -> (usize, usize) {
     let fu = &cu.top_level;
     let executable = &fu.sccp.executable_blocks;
     (
-        tcl_compiler::gvn::find_loop_invariants(
+        tcl_unit::gvn::find_loop_invariants(
             registry.facts(),
             &fu.cfg,
             &fu.ssa,
@@ -280,7 +280,7 @@ fn gvn_offers_under_sccp(src: &str) -> (usize, usize) {
             Some(tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile()),
         )
         .len(),
-        tcl_compiler::gvn::find_partial_redundancies(
+        tcl_unit::gvn::find_partial_redundancies(
             registry.facts(),
             &fu.cfg,
             &fu.ssa,
@@ -355,7 +355,7 @@ fn production_gvn_entries_read_the_sccp_executable_fact_issue_1385() {
         "the reproducer must actually contain SCCP-dead blocks"
     );
     assert!(
-        tcl_compiler::gvn::find_loop_invariants_for_function(
+        tcl_unit::gvn::find_loop_invariants_for_function(
             registry.facts(),
             fu,
             Some(tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile())
@@ -364,7 +364,7 @@ fn production_gvn_entries_read_the_sccp_executable_fact_issue_1385() {
         "O106 must not fire inside SCCP-dead code"
     );
     assert!(
-        tcl_compiler::gvn::find_partial_redundancies_for_function(
+        tcl_unit::gvn::find_partial_redundancies_for_function(
             registry.facts(),
             fu,
             Some(tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile())

@@ -27,10 +27,10 @@ use crate::{Optimisation, PassContext};
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::variable_bindings::FunctionSourceTokens;
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_core_types::DiagCode;
 use tcl_lowering::def_use::DefKind;
 use tcl_registry::facts::FactView;
+use tcl_unit::api::{CompilationUnit, FunctionUnit};
 
 /// A dead store the optimiser determined eliminable (**O109**) — exposed so
 /// tools can show dead stores from where Rust *actually* computes them
@@ -99,7 +99,7 @@ pub(super) fn emit_dead_stores_and_unused(
     is_top_level: bool,
     purity: PurityCtx<'_>,
     execution_namespace: Option<&tcl_binding::command_binding::ir::ExecutionNamespace>,
-    proc_index: &tcl_compiler::interprocedural::ProcIndex,
+    proc_index: &tcl_unit::interprocedural::ProcIndex,
 ) -> HashSet<(tcl_names::variable::VariableCellKey, u32)> {
     // A dynamic read (`[set $name]`, `subst $tmpl`) can observe *any* store,
     // so no assignment in this function is provably dead.  Deleting one would
@@ -138,8 +138,7 @@ pub(super) fn emit_dead_stores_and_unused(
     };
     let raise_proof =
         RaiseProof::new(ctx, fu, execution_namespace, is_top_level).with_source_unit(unit);
-    let call_by_name =
-        tcl_compiler::interprocedural::collect_call_by_name_reads(&fu.cfg, proc_index);
+    let call_by_name = tcl_unit::interprocedural::collect_call_by_name_reads(&fu.cfg, proc_index);
     // The `def_use` builder does not scan Return-value reads or
     // embedded string-interpolation reads; do a supplementary
     // textual pass over the CFG to collect every var name that
@@ -305,9 +304,9 @@ fn dead_store_textual_reads(ctx: &PassContext<'_>, fu: &FunctionUnit) -> HashSet
         || fu.invocation_metadata_context(registry),
         |module| fu.invocation_metadata_context_for_module(registry, module),
     );
-    let mut reads = tcl_compiler::source_reads::original_hidden_reads(fu, registry, metadata)
-        .possible_names(fu);
-    reads.extend(tcl_compiler::source_reads::collect_textual_var_references(
+    let mut reads =
+        tcl_unit::source_reads::original_hidden_reads(fu, registry, metadata).possible_names(fu);
+    reads.extend(tcl_unit::source_reads::collect_textual_var_references(
         ctx.source, fu, registry,
     ));
     reads

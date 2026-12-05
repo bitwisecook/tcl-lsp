@@ -491,7 +491,7 @@ fn original_inline_binding(
     analysis: &AnalysisResult,
     command: &SegmentedCommand,
 ) -> Option<OriginalInlineBinding> {
-    use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+    use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
     let input = analysis.resolved_input.as_ref()?;
     let mut context = OriginalInlineContext {
         image: tcl_lexer::SourceImage::document(source),
@@ -551,7 +551,7 @@ fn original_inline_binding(
 
 fn point_inline_binding(
     context: &OriginalInlineContext<'_>,
-    function: &tcl_compiler::compilation_unit::FunctionUnit,
+    function: &tcl_unit::compilation_unit::FunctionUnit,
     block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
 ) -> Option<OriginalInlineBinding> {
@@ -623,7 +623,7 @@ fn point_inline_binding(
 
 fn value_read_binding(
     context: &OriginalInlineContext<'_>,
-    function: &tcl_compiler::compilation_unit::FunctionUnit,
+    function: &tcl_unit::compilation_unit::FunctionUnit,
     view: tcl_lowering::ssa::SsaSourceView<'_>,
     block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,

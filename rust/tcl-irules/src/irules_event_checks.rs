@@ -142,7 +142,7 @@ fn is_deprecated_event(event: &str, target: Option<&str>) -> bool {
 }
 
 struct FileProfiles(Vec<String>);
-struct DebugFlags((Vec<tcl_compiler::connection_scope::EventCell>, bool));
+struct DebugFlags((Vec<tcl_unit::connection_scope::EventCell>, bool));
 
 struct EventCheck<'a, 'site> {
     site: &'a SiteContext<'site>,
@@ -774,7 +774,7 @@ pub(super) fn suppresses_in_bodies(site: &SiteContext<'_>) -> bool {
                     registry,
                     tcl_registry::TraceOperation::Read,
                 );
-                if tcl_compiler::connection_scope::cell_from_place(&place)
+                if tcl_unit::connection_scope::cell_from_place(&place)
                     .is_some_and(|cell| *open || flags.contains(&cell))
                     || names_static_variable(&access.original_spelling)
                     || (!place.dynamic
@@ -805,7 +805,7 @@ pub(super) fn suppresses_in_bodies(site: &SiteContext<'_>) -> bool {
                 registry,
                 tcl_registry::TraceOperation::Read,
             );
-            tcl_compiler::connection_scope::cell_from_place(&place)
+            tcl_unit::connection_scope::cell_from_place(&place)
                 .is_some_and(|cell| *open || flags.contains(&cell))
                 || names_static_variable(name)
                 || (!place.dynamic
@@ -896,7 +896,7 @@ fn collect_debug_flag_names(
     resolver: &tcl_binding::realm::CommandBindingRealm,
     config: tcl_lexer::LexerConfig,
     metadata: &std::sync::Arc<tcl_registry::model::ContextRegistry>,
-) -> (Vec<tcl_compiler::connection_scope::EventCell>, bool) {
+) -> (Vec<tcl_unit::connection_scope::EventCell>, bool) {
     use tcl_registry::events::EventExecutionMultiplicity;
     let mut names = std::collections::HashSet::new();
     let mut open = false;
@@ -976,7 +976,7 @@ fn collect_debug_flag_names(
                     points.after_statement(block_id, index),
                     registry,
                 ) {
-                    if let Some(name) = tcl_compiler::connection_scope::cell_from_place(&place) {
+                    if let Some(name) = tcl_unit::connection_scope::cell_from_place(&place) {
                         names.insert(name);
                     }
                 }

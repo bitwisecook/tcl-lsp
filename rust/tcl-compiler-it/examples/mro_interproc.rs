@@ -43,7 +43,6 @@ use std::path::{Path, PathBuf};
 
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::declarations::ClassDef;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_diagnostics::analyser::class_lattice::{
     AblationConfig, ClassValue, DispatchVerdict, NsContext, TopReason, analyse_dispatch,
     class_values,
@@ -51,6 +50,7 @@ use tcl_diagnostics::analyser::class_lattice::{
 use tcl_diagnostics::analyser::state::Analyser;
 use tcl_diagnostics::analyser::types::AnalysisResult;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Lossless-enough `usize`→`f64` for percentage reporting (counts fit u32).
 fn as_f64(n: usize) -> f64 {

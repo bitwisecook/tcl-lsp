@@ -20,14 +20,14 @@ mod tests {
     use self::src_scope::*;
     mod src_scope {
 
-        pub use tcl_compiler::shimmer::ShimmerWarning;
+        pub use tcl_unit::shimmer::ShimmerWarning;
 
         pub use tcl_core_types::DiagCode;
 
         pub use tcl_registry::TclType;
     }
-    use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_registry::CommandRegistry;
+    use tcl_unit::compilation_unit::CompilationUnit;
 
     fn irules_registry() -> std::sync::Arc<CommandRegistry> {
         tcl_registry::model::ingress::static_context_for("f5-irules")
@@ -38,7 +38,7 @@ mod tests {
     /// Run the detector over `src`, returning the S110 warnings.
     fn warnings(src: &str, reg: &CommandRegistry) -> Vec<ShimmerWarning> {
         let cu = CompilationUnit::build_for(src, reg.facts(), false);
-        tcl_compiler::shimmer::find_byte_array_warnings_for_cu(&cu, reg.facts())
+        tcl_unit::shimmer::find_byte_array_warnings_for_cu(&cu, reg.facts())
     }
 
     #[test]
@@ -56,14 +56,14 @@ mod tests {
             let unit = crate::unit_p09::shimmer::retained_representation_unit(&source, &context);
             let function = unit.function("::f").expect("original procedure");
             assert!(
-                tcl_compiler::shimmer::ShimmerContext::for_function(
+                tcl_unit::shimmer::ShimmerContext::for_function(
                     function,
                     context.commands().facts()
                 )
                 .is_some(),
                 "actual source metadata"
             );
-            let warnings = tcl_compiler::shimmer::find_byte_array_warnings_for_cu(
+            let warnings = tcl_unit::shimmer::find_byte_array_warnings_for_cu(
                 &unit,
                 context.commands().facts(),
             );
@@ -205,7 +205,7 @@ mod tests {
         let reg = CommandRegistry::build_default();
         let src = "proc f {} {\n  set h [mylib::bytes]\n  set u [string toupper $h]\n}";
         let mut cu = CompilationUnit::build_for(src, reg.facts(), false);
-        let silent = tcl_compiler::shimmer::find_byte_array_warnings_for_cu(&cu, reg.facts());
+        let silent = tcl_unit::shimmer::find_byte_array_warnings_for_cu(&cu, reg.facts());
         assert!(
             silent.is_empty(),
             "no byte source without evidence: {silent:?}"
@@ -224,7 +224,7 @@ mod tests {
                 representation: RepresentationEvidence::Constructed(TclType::ByteArray),
             },
         );
-        let found = tcl_compiler::shimmer::find_byte_array_warnings_for_cu(&cu, reg.facts());
+        let found = tcl_unit::shimmer::find_byte_array_warnings_for_cu(&cu, reg.facts());
         assert!(
             found.iter().any(|w| w.code == DiagCode::S110),
             "a constructed byte array is a byte source: {found:?}"
@@ -338,7 +338,7 @@ set q [string tolower $p]";
         crate::install_surfaces();
         let reg = irules_registry();
         let w = warnings("", &reg);
-        assert_eq!(w, [] as [tcl_compiler::shimmer::ShimmerWarning; 0]);
+        assert_eq!(w, [] as [tcl_unit::shimmer::ShimmerWarning; 0]);
     }
 
     fn fires_s110(src: &str, reg: &CommandRegistry) -> bool {

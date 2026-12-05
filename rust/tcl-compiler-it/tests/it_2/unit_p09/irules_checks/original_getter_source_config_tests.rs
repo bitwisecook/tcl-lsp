@@ -19,14 +19,14 @@
 use self::src_scope::*;
 mod src_scope {
 
-    pub use tcl_compiler::compilation_unit::CompilationUnit;
+    pub use tcl_unit::api::CompilationUnit;
     pub use tcl_core_types::DiagCode;
     pub use tcl_irules::irules_checks::*;
 }
 use std::sync::Arc;
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_model::input::ResolvedAnalysisInput;
+use tcl_unit::compilation_unit::UnitBuildOptions;
 
 fn supplied(
     config: tcl_lexer::LexerConfig,

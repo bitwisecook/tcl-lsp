@@ -39,7 +39,7 @@ struct OriginalReadonlyReferenceDocument {
     config: tcl_lsp_db::AnalyserConfig,
     configuration: tcl_lsp_db::DiagnosticConfigurationSnapshot,
     input: Arc<ResolvedAnalysisInput>,
-    external_call_sites: Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
+    external_call_sites: Option<Arc<tcl_unit::unit_scope::CallSiteEvidence>>,
     admission: Arc<DocumentPathAdmission>,
     publication: LibraryPublicationSource,
     database_revision: DatabaseRevision,
@@ -53,7 +53,7 @@ pub(super) struct ReadonlySourceDocument {
     /// Configuration values read under the same database lock as `input`.
     configuration: tcl_lsp_db::DiagnosticConfigurationSnapshot,
     input: Arc<ResolvedAnalysisInput>,
-    external_call_sites: Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
+    external_call_sites: Option<Arc<tcl_unit::unit_scope::CallSiteEvidence>>,
     admission: Arc<DocumentPathAdmission>,
     publication: LibraryPublicationSource,
     database_revision: DatabaseRevision,

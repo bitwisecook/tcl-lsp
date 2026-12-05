@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/structured/switch_span_tests.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/structured/switch_span_tests.rs` (item 264a, package P08).
 
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 #[test]
 fn switch_arm_and_default_spans_point_at_body_text() {

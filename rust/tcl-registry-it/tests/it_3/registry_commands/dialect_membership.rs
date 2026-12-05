@@ -360,7 +360,7 @@ fn is_irules_dialect_predicate() {
 
 // Dialect-name surface (the part that lives in this crate)
 //
-// `detect_dialect_from_source` itself is implemented in tcl-compiler /
+// `detect_dialect_from_source` itself is implemented in tcl-unit /
 // tcl-lsp-core, not tcl-registry, so the source-scanning behaviour is out of
 // scope here. The dialect *vocabulary* it resolves into — and which this
 // crate owns — is covered instead.

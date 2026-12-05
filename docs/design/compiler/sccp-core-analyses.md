@@ -14,7 +14,7 @@ or a pass-local return value such as `liveness_dead_stores()`'s
 
 Source: `rust/tcl-analysis/src/sccp.rs` (`sccp`, `SccpResult`),
 `rust/tcl-values/src/lattice.rs` (the lattice types),
-`rust/tcl-compiler/src/compilation_unit.rs` (`FunctionUnit`),
+`rust/tcl-unit/src/compilation_unit.rs` (`FunctionUnit`),
 `rust/tcl-compiler/src/types.rs`
 
 ### SCCP — constant propagation
@@ -131,7 +131,7 @@ barrier is answered from whole-module evidence, under one governing rule:
 **when the evidence is incomplete, the barrier widens to abstention.**
 
 The barrier is **per-method**
-(`rust/tcl-compiler/src/method_barrier.rs`), keyed by actual
+(`rust/tcl-unit/src/method_barrier.rs`), keyed by actual
 reachability of the invalidating fact:
 
 - A **bad** class is one defining a method — primary body, or any retained

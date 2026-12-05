@@ -20,7 +20,7 @@
 //! Safe Base diagnostic) missing a hidden command reached only through
 //! `[...]` bracket-substitution indirection.
 //!
-//! The unit tests in `tcl-compiler`'s `analyser::handlers::tests` module
+//! The unit tests in `tcl-unit`'s `analyser::handlers::tests` module
 //! (suffixed `_1001`) exercise every indirection path exhaustively —
 //! including the pervasive `[list apply {...} $x]` deferred-command idiom
 //! (`package ifneeded ... [list apply {...} $dir]`) — via `Analyser::analyse`
@@ -34,7 +34,7 @@
 //! bracket-substitution (it loses a *directly-written* hidden call the
 //! same way), pinned separately by
 //! `safe_interp_w129_lost_across_per_item_deferred_proc_body_1001` in
-//! `tcl-compiler`, not fixed here (see that test's doc for why).
+//! `tcl-unit`, not fixed here (see that test's doc for why).
 
 use serde_json::Value;
 

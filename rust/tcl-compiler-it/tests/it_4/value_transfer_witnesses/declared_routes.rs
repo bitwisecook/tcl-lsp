@@ -180,7 +180,7 @@ pub(super) fn a_declared_implementation_folds_through_the_driver() {
 /// a workspace pack declares under its own name, a second name, and a
 /// subcommand form whose operand sits one word later.
 const TENANT_PACK: &str =
-    include_str!("../../../../tcl-compiler/tests/fixtures/value_transfers/tenant.tclspec");
+    include_str!("../../../../tcl-unit/tests/fixtures/value_transfers/tenant.tclspec");
 
 /// The example's three spellings, each taking the name as its last word.
 const TENANT_SPELLINGS: [&str; 3] = ["tenant::label", "tenant::tag", "tenant label"];
@@ -215,9 +215,9 @@ fn tenant_workspace() -> tcl_spectcl::PackSet {
 #[test]
 fn program_two_folds_and_is_a_byte_array() {
     use tcl_analysis::value_transfer::FoldedType;
-    use tcl_compiler::shimmer::{find_byte_array_warnings_for_cu, find_shimmer_warnings_for_cu};
     use tcl_registry::TclType;
     use tcl_registry::value_transfer::RepresentationEvidence;
+    use tcl_unit::shimmer::{find_byte_array_warnings_for_cu, find_shimmer_warnings_for_cu};
     crate::install_surfaces();
     let source = "proc p {} {\n    set h [binary format H* 414243444546]\n    puts $h\n}\n\
                   proc b {} {\n    set g [binary format H* 4748]\n    return $g\n}\np\nputs [b]\n";

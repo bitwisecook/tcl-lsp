@@ -23,7 +23,7 @@ tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-ide-edit = { path = "../tcl-ide-edit" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-core-types = { path = "../tcl-core-types" }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-unit = { path = "../tcl-unit" }
 tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-ide-symbols = { path = "../tcl-ide-symbols" }
 tcl-ide-model = { path = "../tcl-ide-model" }

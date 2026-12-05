@@ -24,11 +24,11 @@ use std::collections::BTreeMap;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::native::resolve_command_tokens_with_metadata_context;
 use tcl_binding::registry_invocation::{InvocationMetadataContext, RegistryInvocationResolution};
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_names::command::BindingKind;
 use tcl_registry::model::semantic::SemanticContext;
 use tcl_registry::{DispatchDependencies, SemanticOperationId, Traits};
+use tcl_unit::api::{CompilationUnit, FunctionUnit};
 
 /// Whether every registry spelling of one semantic operation retains its
 /// declared binding in this module.

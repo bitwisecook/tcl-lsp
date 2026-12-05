@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/cfg_builder/tests/prepared_context.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/cfg_builder/tests/prepared_context.rs` (item 264a, package P08).
 
 //! The prepared module context: source metadata, `detect_upvar_procs` propagation and the compatibility entry point.
 

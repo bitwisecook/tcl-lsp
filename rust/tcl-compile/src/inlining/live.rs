@@ -36,7 +36,7 @@ use tcl_binding::command_binding::SourceAnalysisOptions;
 use tcl_binding::command_binding::ir::{
     Module, Procedure, ProcedureId, ReferenceImport, Script, Statement,
 };
-use tcl_compiler::expr_ast::ExprNode;
+use tcl_expr::ast::ExprNode;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_names::namespace::SourceNamespaceKey;

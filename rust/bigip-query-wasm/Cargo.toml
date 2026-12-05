@@ -74,7 +74,6 @@ tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 # Analyser (diagnostics + optimiser suggestions) for the report's inline
 # iRule diagnostics toggle.
-tcl-compiler = { path = "../tcl-compiler" }
 tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-core-types = { path = "../tcl-core-types" }
 wasm-bindgen = "=0.2.130"

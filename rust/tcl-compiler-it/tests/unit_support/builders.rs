@@ -18,11 +18,11 @@
 
 //! Public-API builders for a source string under a dialect name.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_diagnostics::analyser::Analyser;
 use tcl_diagnostics::analyser::types::AnalysisResult;
 use tcl_irules::run_all_checks;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// The command registry of `dialect`'s static context.
 pub fn registry(dialect: &str) -> &'static CommandRegistry {
@@ -100,7 +100,7 @@ pub fn logical_completion_unit(
     };
     let unit = CompilationUnit::build_with_source_entry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config,

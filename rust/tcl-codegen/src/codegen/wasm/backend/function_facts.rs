@@ -29,7 +29,6 @@ use tcl_binding::command_binding::{
 };
 use tcl_binding::native::resolve_command_tokens_with_metadata_context;
 use tcl_binding::registry_invocation::{InvocationMetadataContext, RegistryInvocationResolution};
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_lexer::Span;
 use tcl_names::command::BindingKind;
 use tcl_native_plan::api::name_data_place;
@@ -40,6 +39,7 @@ use tcl_registry::facts::FactView;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::{SemanticOperationId, TclType};
 use tcl_syntax::expr::{BinOp, ExprNode};
+use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_values::references::CellPlace;
 
 pub(super) fn span_key(span: Span) -> (u32, u32) {
