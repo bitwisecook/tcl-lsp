@@ -194,6 +194,7 @@ struct NamespaceResolutionProjection {
 struct NonBindingObservationStamp {
     opaque_domain: bool,
     opaque_binding_mutation: bool,
+    opaque_except_computed_heads: bool,
     dynamic_proc_binding: bool,
     unnameable_rebinding_subject: bool,
     namespace_changed: bool,
@@ -282,6 +283,12 @@ pub struct ModuleCommandBindings {
     /// rather than from a namespace/lookup transition. Only this dimension
     /// poisons the optimiser's whole-module command-trust projection.
     opaque_binding_mutation: bool,
+    /// [`Self::opaque_binding_mutation`] from every cause but a command
+    /// whose head is computed (`[$o m]`, [`Self::mark_computed_head_call`]).
+    /// Such a call may be any command, so the full flag keeps it; the #2607
+    /// instance-variable proof decides computed-head calls by its own rule
+    /// and reads this one ([`ModuleCommandMutations::has_dynamic_mutation_except_computed_heads`]).
+    opaque_except_computed_heads: bool,
     /// A dynamic command-binding transition subject (or a runtime-selected
     /// executable root) invalidates a procedure's declared identity. This is
     /// intentionally narrower than [`Self::opaque_binding_mutation`]: an
@@ -339,6 +346,7 @@ impl PartialEq for ModuleCommandBindings {
             && self.root_boundary_bindings == other.root_boundary_bindings
             && self.opaque_domain == other.opaque_domain
             && self.opaque_binding_mutation == other.opaque_binding_mutation
+            && self.opaque_except_computed_heads == other.opaque_except_computed_heads
             && self.dynamic_proc_binding == other.dynamic_proc_binding
             && self.unnameable_rebinding_subject == other.unnameable_rebinding_subject
             && self.namespace_resolution == other.namespace_resolution
@@ -415,7 +423,7 @@ impl ModuleCommandBindings {
             .first()
             .and_then(crate::ir_helpers::CommandWord::literal)
         else {
-            self.mark_opaque_binding_mutation();
+            self.mark_computed_head_call();
             return;
         };
         let Some(command_namespace) = namespace.for_head(head) else {
@@ -453,6 +461,7 @@ impl ModuleCommandBindings {
                 || self.root_boundary_bindings == other.root_boundary_bindings)
             && self.opaque_domain == other.opaque_domain
             && self.opaque_binding_mutation == other.opaque_binding_mutation
+            && self.opaque_except_computed_heads == other.opaque_except_computed_heads
             && self.dynamic_proc_binding == other.dynamic_proc_binding
             && self.unnameable_rebinding_subject == other.unnameable_rebinding_subject
             && self.namespace_resolution == other.namespace_resolution
@@ -467,6 +476,7 @@ impl ModuleCommandBindings {
         NonBindingObservationStamp {
             opaque_domain: self.opaque_domain,
             opaque_binding_mutation: self.opaque_binding_mutation,
+            opaque_except_computed_heads: self.opaque_except_computed_heads,
             dynamic_proc_binding: self.dynamic_proc_binding,
             unnameable_rebinding_subject: self.unnameable_rebinding_subject,
             namespace_changed: self.namespace_resolution.changed,
@@ -492,6 +502,7 @@ impl std::hash::Hash for ModuleCommandBindings {
         self.baseline.hash(state);
         self.opaque_domain.hash(state);
         self.opaque_binding_mutation.hash(state);
+        self.opaque_except_computed_heads.hash(state);
         self.dynamic_proc_binding.hash(state);
         self.unnameable_rebinding_subject.hash(state);
         self.namespace_resolution.hash(state);
@@ -618,6 +629,13 @@ impl ModuleCommandBindings {
     /// Widen both command resolution and the optimiser's command-trust
     /// projection because an unbounded command-binding effect may occur.
     fn mark_opaque_binding_mutation(&mut self) {
+        self.mark_computed_head_call();
+        self.opaque_except_computed_heads = true;
+    }
+
+    /// [`Self::mark_opaque_binding_mutation`] for a command whose head is
+    /// computed: every consumer but the #2607 proof sees the same widening.
+    fn mark_computed_head_call(&mut self) {
         self.opaque_domain = true;
         self.opaque_binding_mutation = true;
     }
@@ -673,6 +691,7 @@ impl ModuleCommandBindings {
             baseline: Arc::new(BindingBaseline::for_module(registry, module)),
             opaque_domain: opaque_binding_mutation,
             opaque_binding_mutation,
+            opaque_except_computed_heads: opaque_binding_mutation,
             dynamic_proc_binding,
             procedure_bodies: Arc::new(procedure_bodies),
             rebound_names: discarded.rebound_names,
@@ -784,6 +803,7 @@ impl ModuleCommandBindings {
             initial.root_boundary_bindings = Arc::new(HashMap::new());
             initial.opaque_domain = false;
             initial.opaque_binding_mutation = false;
+            initial.opaque_except_computed_heads = false;
             initial.dynamic_proc_binding = false;
             initial.unnameable_rebinding_subject = false;
             initial.namespace_resolution = NamespaceResolutionProjection::default();
@@ -1175,6 +1195,14 @@ impl ModuleCommandBindings {
             dynamic: self.opaque_binding_mutation
                 || self.namespace_resolution.dynamic
                 || self.has_redefined_procedures,
+            dynamic_scope: DynamicMutationScope::of(
+                self.opaque_binding_mutation
+                    || self.namespace_resolution.dynamic
+                    || self.has_redefined_procedures,
+                self.opaque_except_computed_heads
+                    || self.namespace_resolution.dynamic
+                    || self.has_redefined_procedures,
+            ),
             // The narrowest of the three binding-opacity flags, deliberately.
             // `opaque_binding_mutation` also rises for an opaque substitution,
             // a non-literal head, an unresolvable head namespace and the walk
@@ -1229,6 +1257,7 @@ impl ModuleCommandBindings {
         let mut baseline = self.clone();
         baseline.opaque_domain = false;
         baseline.opaque_binding_mutation = false;
+        baseline.opaque_except_computed_heads = false;
         baseline.dynamic_proc_binding = false;
         baseline.unnameable_rebinding_subject = false;
         baseline.bindings.clone_from(&self.root_boundary_bindings);
@@ -1577,6 +1606,10 @@ impl ModuleCommandBindings {
         }
         if other.opaque_binding_mutation && !self.opaque_binding_mutation {
             self.opaque_binding_mutation = true;
+            changed = true;
+        }
+        if other.opaque_except_computed_heads && !self.opaque_except_computed_heads {
+            self.opaque_except_computed_heads = true;
             changed = true;
         }
         if other.dynamic_proc_binding && !self.dynamic_proc_binding {
@@ -2404,7 +2437,7 @@ fn apply_embedded_command_transition(
         return;
     };
     let Some(head_name) = head.literal() else {
-        bindings.mark_opaque_binding_mutation();
+        bindings.mark_computed_head_call();
         return;
     };
     let Some(command_namespace) = namespace.for_head(head_name) else {
@@ -4185,6 +4218,10 @@ pub struct ModuleCommandMutations {
     /// A body performs a dynamic `rename`/alias/proc (target not
     /// statically known) → resolution of *any* name is opaque.
     dynamic: bool,
+    /// Whether [`Self::dynamic`] rose only because some command's head is
+    /// computed (`[$o m]`) — see
+    /// [`Self::has_dynamic_mutation_except_computed_heads`].
+    dynamic_scope: DynamicMutationScope,
     /// A `rename` / `interp alias` / command delete ran whose **subject** this
     /// scan could not name — `rename $a {}`, not `foo bar`.
     ///
@@ -4258,6 +4295,32 @@ impl ProcBindingTrustProjection {
     }
 }
 
+/// Whether [`ModuleCommandMutations`]'s dynamic flag rose for a cause other
+/// than a command whose head is computed (`[$o m]`). Such a call may be any
+/// command, so every consumer but the #2607 instance-variable proof
+/// ([`crate::unwritten_instance_vars`]) treats it as dynamic all the same.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+enum DynamicMutationScope {
+    /// Not dynamic, or dynamic for some cause beyond computed heads.
+    #[default]
+    Full,
+    /// Dynamic only because some command's head is computed.
+    ComputedHeadsOnly,
+}
+
+impl DynamicMutationScope {
+    /// The scope of a summary whose dynamic flag is `dynamic` and, less
+    /// what computed heads raise, `beyond_computed_heads`. A summary that is
+    /// not dynamic has [`Self::Full`] scope, so it equals the default.
+    const fn of(dynamic: bool, beyond_computed_heads: bool) -> Self {
+        if dynamic && !beyond_computed_heads {
+            Self::ComputedHeadsOnly
+        } else {
+            Self::Full
+        }
+    }
+}
+
 /// Hashes the complete projection [`ModuleCommandMutations::snapshot`] keeps
 /// — every field, the sets sorted — so two summaries equal as sets hash
 /// alike and the value can join an interned memo key beside the snapshot
@@ -4284,6 +4347,26 @@ impl ModuleCommandMutations {
     #[must_use]
     pub const fn has_dynamic_mutation(&self) -> bool {
         self.dynamic
+    }
+
+    /// [`Self::has_dynamic_mutation`] without the rise a command whose head
+    /// is computed (`set r [$o m]`) causes on its own. Such a call may be any
+    /// command, so every other consumer keeps the full answer; the #2607
+    /// instance-variable proof ([`crate::unwritten_instance_vars`]) reads
+    /// this one and decides computed-head calls by its own rule, the same
+    /// for `[$o m]` as for the statement `$o m`.
+    #[must_use]
+    pub(crate) fn has_dynamic_mutation_except_computed_heads(&self) -> bool {
+        self.dynamic && self.dynamic_scope != DynamicMutationScope::ComputedHeadsOnly
+    }
+
+    /// Whether a `rename` / `interp alias` / `proc` / delete ran whose
+    /// subject this scan could not name — see [`Self::rebinding_subjects`].
+    /// Unlike [`Self::has_dynamic_mutation`] it does not rise for an
+    /// unresolved head, a redefined procedure or a load of unseen code.
+    #[must_use]
+    pub(crate) fn has_unnameable_rebinding_subject(&self) -> bool {
+        self.rebinding_subjects != RebindingSubjects::AllNameable
     }
 
     /// Whether `name` sits in a namespace whose resolution this scan could
@@ -4379,6 +4462,7 @@ impl ModuleCommandMutations {
             names: std::collections::HashSet::new(),
             rebound: std::collections::HashSet::new(),
             dynamic: true,
+            dynamic_scope: DynamicMutationScope::Full,
             rebinding_subjects: RebindingSubjects::SomeUnnameable,
             runtime_selected_frames: true,
             resolution_changed: true,
@@ -4399,6 +4483,7 @@ impl ModuleCommandMutations {
             untrusted_builtins,
             rebound,
             dynamic: self.dynamic,
+            dynamic_scope: self.dynamic_scope,
             runtime_selected_frames: self.runtime_selected_frames,
             rebinding_subjects: self.rebinding_subjects,
             resolution_changed: self.resolution_changed,
@@ -4472,6 +4557,7 @@ pub struct CommandTrustSnapshot {
     untrusted_builtins: Vec<String>,
     rebound: Vec<String>,
     dynamic: bool,
+    dynamic_scope: DynamicMutationScope,
     /// Part of the key: a memo taken while every rebinding subject was
     /// nameable must not be reused once a `rename $x` appears, or the fold it
     /// carries would be replayed under a binding it never saw (#2168).
@@ -4509,6 +4595,7 @@ impl CommandTrustSnapshot {
             names: self.untrusted_builtins.iter().cloned().collect(),
             rebound: self.rebound.iter().cloned().collect(),
             dynamic: self.dynamic,
+            dynamic_scope: self.dynamic_scope,
             rebinding_subjects: self.rebinding_subjects,
             runtime_selected_frames: self.runtime_selected_frames,
             resolution_changed: self.resolution_changed,
@@ -4886,7 +4973,10 @@ fn declares_command_binding_effect(
 }
 
 /// The single-statement half of [`declares_command_binding_effect`].
-fn statement_declares_command_binding_effect(stmt: &Statement, registry: &CommandRegistry) -> bool {
+pub(crate) fn statement_declares_command_binding_effect(
+    stmt: &Statement,
+    registry: &CommandRegistry,
+) -> bool {
     let Some(facts) = invocation_facts(stmt, registry) else {
         return false;
     };
@@ -5000,6 +5090,7 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
     // Project its closed may-state into the same optimiser trust summary so
     // every compiler consumer agrees about those runtime-created procedures.
     let projected = command_bindings.mutation_projection(registry);
+    let beyond_computed_heads = dynamic || projected.has_dynamic_mutation_except_computed_heads();
     names.extend(projected.names);
     rebound.extend(projected.rebound);
     dynamic |= projected.dynamic;
@@ -5015,6 +5106,7 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
         names,
         rebound,
         dynamic,
+        dynamic_scope: DynamicMutationScope::of(dynamic, beyond_computed_heads),
         rebinding_subjects,
         runtime_selected_frames,
         resolution_changed,
@@ -5220,6 +5312,7 @@ mod tests {
             names: std::iter::once("llength".to_owned()).collect(),
             rebound: std::iter::once("p".to_owned()).collect(),
             dynamic: true,
+            dynamic_scope: DynamicMutationScope::Full,
             rebinding_subjects: RebindingSubjects::SomeUnnameable,
             runtime_selected_frames: true,
             resolution_changed: true,

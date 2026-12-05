@@ -1,0 +1,84 @@
+# `uplevel 0 script` runs in the current frame, like `eval` (#2684), checked
+# against real tclsh 8.6 and 9.0. Every other level keeps W210.
+# Positions in `codes` are 1-based LINE:COL, as `tcl diag` prints.
+# Run: python3 .claude/skills/tcl-probe/tcl_probe.py cases .claude/skills/tcl-probe/examples/uplevel0-w210.toml
+
+[[case]]
+name = "uplevel0-repro"
+description = "#2684 repro: literal words, braced script, script variable and upvar inside `uplevel 0`; tclsh prints 111 and G."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc b {} { uplevel 0 set x 1; return $x }
+proc c {} { set s {set x 1}; uplevel 0 $s; return $x }
+proc e {} { uplevel 0 {set x 1}; return $x }
+proc f {} { uplevel 0 {upvar 1 g x}; return $x }
+proc a {} { uplevel 0 [list set x 1]; return $x }
+set g G
+puts [b][c][e][a]
+puts [f]
+'''
+
+[[case.diag]]
+absent = ["W210", "W220"]
+
+[[case]]
+name = "uplevel0-zero-spellings"
+description = "#2684: `+0` and `-0` name the current frame too (TclObjGetFrame)."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc p {} { uplevel +0 {set x 1}; return $x }
+proc m {} { uplevel -0 {set x 1}; return $x }
+puts [p][m]
+'''
+
+[[case.diag]]
+absent = ["W210"]
+
+[[case]]
+name = "uplevel-global-keeps-w210"
+description = "#2684 control: `uplevel #0` sets a global; the local read fails."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "can't read \"y\": no such variable"
+
+[case.files]
+"main.tcl" = '''
+proc p1 {} {
+    uplevel #0 {set y 1}
+    return $y
+}
+puts [p1]
+'''
+
+[[case.diag]]
+codes = ["W210@3:12"]
+only = true
+
+[[case]]
+name = "uplevel-caller-keeps-w210"
+description = "#2684 control: `uplevel 1` and the default level set the caller's variable."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "can't read \"z\": no such variable"
+
+[case.files]
+"main.tcl" = '''
+proc q {} {
+    uplevel 1 {set z 1}
+    return $z
+}
+proc r {} {
+    uplevel {set w 1}
+    return $w
+}
+proc caller {} { q }
+caller
+'''
+
+[[case.diag]]
+codes = ["W210@3:12", "W210@7:12"]
+only = true

@@ -36,9 +36,8 @@ use crate::var_escape::handlers::{
     handle_dynamic_name_first, handle_introspection, handle_variable_aliases, has_expand_word,
 };
 use crate::var_escape::helpers::{
-    default_registry, invocation_facts, invocation_facts_from_tokens, is_dynamic_name,
-    is_dynamic_token, is_frameless_runtime_command_in, normalise_cmd_subst_head,
-    scan_value_for_info_hazards,
+    default_registry, invocation_facts, is_dynamic_name, is_dynamic_token,
+    is_frameless_runtime_command_in, normalise_cmd_subst_head, scan_value_for_info_hazards,
 };
 use crate::var_escape::known_names::collect_known_names;
 use crate::var_escape::state::EscapeState;
@@ -360,30 +359,8 @@ fn handle_barrier(
     }
 }
 
-/// Reconstitute a `Statement::Barrier`-style view of an eval-shape
-/// `Statement::Block` for the escape walk.
-fn synthesise_eval_args(block_tokens: Option<&crate::ir::CommandTokens>) -> Vec<String> {
-    block_tokens.map_or_default(|t| t.argv_texts.iter().skip(1).cloned().collect())
-}
-
 fn synthesise_uplevel_args(tokens: Option<&crate::ir::CommandTokens>) -> Vec<String> {
     tokens.map_or_default(|t| t.argv_texts.iter().skip(1).cloned().collect())
-}
-
-/// True when an [`Statement::Block`] was produced by relaxing
-/// `eval` (vs `namespace eval`).
-fn is_eval_block(
-    tokens: Option<&crate::ir::CommandTokens>,
-    registry: &tcl_registry::CommandRegistry,
-) -> bool {
-    tokens
-        .and_then(|tokens| invocation_facts_from_tokens(tokens, registry))
-        .is_some_and(|facts| {
-            facts.operation
-                == tcl_registry::SemanticOperationId::StructuredLowering(
-                    tcl_registry::hooks::LoweringHookId::Eval,
-                )
-        })
 }
 
 /// Escape every literal Tcl name the body writes, reads, or
@@ -562,8 +539,7 @@ fn escape_structural(
             }
         }
         Statement::Block { body, tokens, .. } => {
-            if is_eval_block(tokens.as_ref(), registry) {
-                let args = synthesise_eval_args(tokens.as_ref());
+            if let Some(args) = super::helpers::eval_block_script_args(tokens.as_ref(), registry) {
                 state.record_fallback();
                 handle_eval(&args, state, registry);
             } else {
@@ -770,8 +746,7 @@ fn walk_structured_statement(
             }
         }
         Statement::Block { body, tokens, .. } => {
-            if is_eval_block(tokens.as_ref(), registry) {
-                let args = synthesise_eval_args(tokens.as_ref());
+            if let Some(args) = super::helpers::eval_block_script_args(tokens.as_ref(), registry) {
                 state.record_fallback();
                 handle_eval(&args, state, registry);
             } else {

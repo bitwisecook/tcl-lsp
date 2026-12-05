@@ -3251,6 +3251,7 @@ pub fn function_optimisations<'db>(
         oo_unanalysed_classes: HashSet::new(),
         oo_evidence: tcl_compiler::ir::OoDefinitionEvidence::default(),
         class_relations: Vec::new(),
+        instance_var_declarations: Vec::new(),
         namespace_imports: Vec::new(),
         namespace_exports: Vec::new(),
         // Always empty/false here — the caller (`memoised_module_optimisations`)
@@ -3492,6 +3493,7 @@ fn top_level_only_unit(
             oo_unanalysed_classes: HashSet::new(),
             oo_evidence: tcl_compiler::ir::OoDefinitionEvidence::default(),
             class_relations: Vec::new(),
+            instance_var_declarations: Vec::new(),
             namespace_imports: Vec::new(),
             namespace_exports: Vec::new(),
             traced_commands: cu.ir_module.traced_commands.clone(),

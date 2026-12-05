@@ -6388,6 +6388,24 @@ pub enum MethodDispatchKind {
     Introspection,
 }
 
+impl MethodDispatchKind {
+    /// Whether the dispatched method runs one call level below the
+    /// dispatching body, so its `upvar 1` / `uplevel 1` land in the
+    /// dispatcher's frame.
+    ///
+    /// A `my` dispatch pushes a level like any command call. A `next` chain
+    /// does not: the next method runs at the dispatcher's own level, `info
+    /// level` reads the same in both, and `upvar 1` binds the dispatcher's
+    /// *caller* (tclsh 8.6.18 and 9.0.4: `proc caller {} {[C new] m}` where
+    /// `C.m` is `next; info exists x` and the next method is
+    /// `upvar 1 x x; set x 1` reports `0`, and `caller` sees `x`). No level,
+    /// relative or absolute, reaches the dispatcher's frame from there.
+    #[must_use]
+    pub const fn callee_level_one_is_dispatcher(self) -> bool {
+        matches!(self, Self::SelfDispatch)
+    }
+}
+
 /// Outcome of [`CommandRegistry::resolve_call`].
 ///
 /// Carries borrowed references into the registry's spec table; the

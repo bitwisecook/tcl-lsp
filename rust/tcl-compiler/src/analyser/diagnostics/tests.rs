@@ -8044,16 +8044,16 @@ fn info_exists_does_not_fold_upvar_defined_local_across_my_dispatch() {
 }
 
 #[test]
-fn info_exists_does_not_fold_upvar_defined_local_across_next_dispatch() {
-    // Abstention guard, `next`-chain shape.  `next` names no
-    // target at all, so which implementation runs — and which frame its
-    // `upvar 1` lands in — needs MRO modelling this analysis does not do.
-    // Oracle (tclsh 9.0.4): the chained implementation's
-    // `upvar 1` actually SKIPS the calling implementation's frame and
-    // lands in the frame of whoever invoked the whole method
-    // (`in-sub:0`, `global:1` for a top-level `[Sub new] probe`) — so a
-    // per-chain answer is provable only with the chain in hand.  Until
-    // then the fold must abstain rather than claim either constant.
+fn info_exists_folds_across_next_dispatch_whose_upvar_skips_this_frame() {
+    // `next`-chain shape. Oracle (tclsh 8.6.18 and 9.0.4): the chained
+    // implementation runs at the dispatching implementation's own level, so
+    // its `upvar 1` SKIPS the calling implementation's frame and lands in
+    // the frame of whoever invoked the whole method (`in-sub:0`, `global:1`
+    // for a top-level `[Sub new] probe`). That holds whichever implementation
+    // the chain reaches: a forwarded proc, a nested `my` dispatch and an
+    // absolute `upvar #N` all miss the dispatcher's frame too. So `status`
+    // is provably unset in `Sub.probe` and the fold is sound (#2607; this
+    // test previously asserted abstention while the chain was unmodelled).
     let codes = codes_for(
         "oo::class create Base {\n \
          method probe {} { upvar 1 status status\n set status ok\n return 1 }\n}\n\
@@ -8062,8 +8062,8 @@ fn info_exists_does_not_fold_upvar_defined_local_across_next_dispatch() {
          if {[info exists status]} { puts hi }\n }\n}\n",
     );
     assert!(
-        !codes.contains(&"I230".to_string()),
-        "an upvar-defined local across a `next` dispatch must not fold; got {codes:?}",
+        codes.contains(&"I230".to_string()),
+        "a local the `next` method's upvar cannot reach is provably unset; got {codes:?}",
     );
 }
 
