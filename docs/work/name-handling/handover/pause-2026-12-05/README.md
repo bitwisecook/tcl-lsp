@@ -23,7 +23,7 @@ These were stopped by the park and are the first thing to do on resume:
 - 257: the CLI diagnostic-output comparison against the 283 CLI, the `tcl dis` comparison (8.4, 8.6, 9.0, 9.1), a clippy rerun, and a solo rerun of `tcl-lsp-server-it` `preview_tickets_e2e::document_features::a_pack_declared_configuration_member_declares_no_method` (new at 257; may be timing).
 - 284: `tcl-codegen-it`, `tcl-vm-it`, `tcl-lsp-it`, `tcl-lsp-server-it` against the 283 baselines; `tcl dis` on the 39-file corpus; the before/after LSP and CLI optimise output; `cargo test -p xtask` rerun (`registry_axes` pin failure was seen before 257's fixes landed).
 
-Baselines at 283: `tcl-compiler-it` 1,577, `tcl-codegen-it` 111, `tcl-vm-it` 42, `tcl-lsp-it` 1,380, `tcl-lsp-server-it` 37 (timing-flaky); `cargo test -p xtask` has 4 known failures. The 257 and 284 handovers name the comparison scripts; they lived in the session scratchpad and will not survive the container, so rebuild them from the handover descriptions.
+Baselines at 283: `tcl-compiler-it` 1,577, `tcl-codegen-it` 111, `tcl-vm-it` 42, `tcl-lsp-it` 1,380, `tcl-lsp-server-it` 37 (timing-flaky); `cargo test -p xtask` has 4 known failures. The comparison corpora, scripts and the item 283 baseline outputs are in [crate-split-comparisons](../crate-split-comparisons/README.md); the scripts reproduce the 283 baselines byte for byte.
 
 ## Next, in order
 

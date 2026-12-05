@@ -56,3 +56,7 @@ Commits `5706d21654` (the move), `955ba901d2` (consumers and the `elimination.rs
 - **Item 662:** swap `tcl-optimiser`'s `tcl-compiler` edge for `tcl-unit` when item 258 builds it, drop `tcl-compiler` from `OPTIMISER_FOUNDATION_OWNERS`, and re-measure an edit inside the unit crate.
 - Not run here (parked): the `tcl-codegen-it`, `tcl-vm-it`, `tcl-lsp-it` and `tcl-lsp-server-it` comparisons, `tcl dis` on the 39-file corpus and the LSP and CLI optimise-output comparison. Run them before relying on this split for a release.
 - Item 257's session: the clippy findings above, if its close-out has not fixed them.
+
+## Comparison inputs
+
+The corpora, scripts and item 283 baseline outputs for the unrun `dis`, diagnostic and optimise comparisons are in [crate-split-comparisons](../crate-split-comparisons/README.md).
