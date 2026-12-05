@@ -41,5 +41,7 @@ have shard assignments. The locked metadata check covers 373 test targets.
 The drift rerun before the native-host merge passed 48 of 50. Its two ledger
 failures came from the merged scan changes. The focused rerun passed both
 `crate-layer` and `memo-type` after recording the new memo sites and the
-additional database test observation. Full drift and `prep-pr` are pending
-on the later merge.
+additional database test observation. The later `make xtask-gates` passed
+all 50 gates. `make prep-pr` is pending after the workspace reached its disk
+limit during the reruns. The integration suites are split into batches to
+limit the number of test binaries held in the shared target at once.
