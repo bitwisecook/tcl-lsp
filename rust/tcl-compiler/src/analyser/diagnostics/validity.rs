@@ -171,6 +171,35 @@ impl ExcessInputs {
     }
 }
 
+fn leading_arity_option_words(
+    sig: &super::dispatch::CommandSig,
+    args: &[String],
+    expanded: impl Fn(usize) -> bool,
+    prefix: tcl_registry::abbrev::PrefixMatching,
+) -> usize {
+    let mut index = 0;
+    while let Some(arg) = args.get(index) {
+        if expanded(index) {
+            break;
+        }
+        if arg == "--" {
+            return index + 1;
+        }
+        if let Some(option) = tcl_registry::patterns::resolve_available_option_prefix_with(
+            &sig.leading_option_specs,
+            arg,
+            prefix,
+        ) {
+            index += 1 + option.value_word_count(args, index);
+        } else if sig.leading_options.contains(arg) {
+            index += 1;
+        } else {
+            break;
+        }
+    }
+    index.min(args.len())
+}
+
 fn count_positionals(args: &[String], arg_expand: &[bool], start: usize) -> (usize, bool) {
     let expanded = |i: usize| arg_expand.get(i).copied().unwrap_or(false);
     let start = start.min(args.len());
@@ -2214,30 +2243,15 @@ impl Analyser {
         // dst src`) from having its value counted as a positional argument
         // — the same `value_word_count` skip the W004 dialect-option loop
         // uses.
-        let mut i = 0usize;
-        while i < args.len() {
-            if expanded(i) {
-                break;
-            }
-            let arg = &args[i];
-            if arg == "--" {
-                i += 1;
-                break;
-            }
-            if let Some(opt) = sig.leading_option_specs.iter().find(|o| o.matches(arg)) {
-                // Skip the flag itself plus however many value words it
-                // consumes at this position (0 for a bare flag).
-                i += 1 + opt.value_word_count(args, i);
-            } else if sig.leading_options.contains(arg) {
-                // Recognised as an option name but no spec carries its value
-                // arity (e.g. a form-only or generated option) — skip just
-                // the flag word, matching the prior name-only behaviour.
-                i += 1;
-            } else {
-                break;
-            }
-        }
-        let positional_start = i.min(args.len());
+        let case_prefix = self
+            .analysis_context()
+            .commands()
+            .get(resolution_name)
+            .filter(|spec| spec.case_list.is_some())
+            .map_or(tcl_registry::abbrev::PrefixMatching::Strict, |spec| {
+                spec.prefix_matching
+            });
+        let positional_start = leading_arity_option_words(sig, args, expanded, case_prefix);
         let (nargs_min, positional_any_expand) =
             count_positionals(args, arg_expand, positional_start);
 

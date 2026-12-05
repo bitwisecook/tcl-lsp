@@ -122,7 +122,7 @@ pub fn option_selected_pattern_args(
 /// remaining exact-or-unique abbreviation grammar without accidentally
 /// restoring an option from another release.
 #[must_use]
-pub(crate) fn resolve_available_option_prefix_with<'a>(
+pub fn resolve_available_option_prefix_with<'a>(
     options: &'a [&crate::hover::OptionSpec],
     word: &str,
     prefix_matching: PrefixMatching,

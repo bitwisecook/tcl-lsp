@@ -3586,6 +3586,31 @@ fn switch_unpaired_pattern_fires_e005() {
 }
 
 #[test]
+fn switch_option_abbreviation_keeps_positional_arity() {
+    let calls = [
+        ("switch -ex -- a {a {puts ok}}\n", None),
+        ("switch -ex -- a\n", Some(DiagCode::E002)),
+        ("switch -ex -- a a {puts ok} b\n", Some(DiagCode::E005)),
+    ];
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+        for (source, expected) in calls {
+            let findings: Vec<_> = Analyser::new()
+                .analyse(source, dialect)
+                .diagnostics
+                .iter()
+                .filter(|d| matches!(d.code, DiagCode::E002 | DiagCode::E003 | DiagCode::E005))
+                .map(|d| d.code)
+                .collect();
+            assert_eq!(
+                findings,
+                expected.into_iter().collect::<Vec<_>>(),
+                "{dialect}: {source}"
+            );
+        }
+    }
+}
+
+#[test]
 fn switch_flat_pairs_are_silent() {
     assert_eq!(
         arity_shape_codes("switch $s a b c d\n"),
