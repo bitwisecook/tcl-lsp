@@ -1673,6 +1673,7 @@ file; this call falls through to the 'unknown' handler."
             // Skip the existence-query word itself and reads in the region
             // an enclosing `[info exists X]` guard proves `X` bound.
             if is_existence_query_word(stmt_opt, var, self.registry.as_deref(), self.lexer_config())
+                || self.tolerates_absent_read(stmt_opt, var, span)
                 || self.expression_guards_use(stmt_opt, block.terminator.as_ref(), var, span)
                 || fu
                     .cfg
@@ -1790,6 +1791,54 @@ file; this call falls through to the 'unknown' handler."
                 })
                 .or_insert(read_span);
         }
+    }
+
+    /// An absent-tolerant name argument still counts as a read for liveness.
+    /// Exempt its W210 only if every read of the same name here is tolerant.
+    fn tolerates_absent_read(
+        &self,
+        stmt: Option<&crate::ir::Statement>,
+        name: &str,
+        span: tcl_lexer::Span,
+    ) -> bool {
+        let (Some(stmt), Some(registry)) = (stmt, self.registry.as_deref()) else {
+            return false;
+        };
+        let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+        let nested = embedded.all_commands().filter_map(|words| {
+            let (command, args) = words.split_first()?;
+            let command = self
+                .head_identities
+                .resolve(command.literal()?, span.start());
+            Some((
+                command.spec_name(),
+                args.iter()
+                    .map(crate::ir_helpers::CommandWord::invocation_word)
+                    .collect::<Vec<_>>(),
+            ))
+        });
+        let config = self.lexer_config();
+        let direct = statement_invocation_words(stmt, config);
+        let direct_head = self
+            .head_identities
+            .resolve(stmt.canonical_command_or_source(), span.start());
+        let reads = nested.chain(direct.as_ref().map(|args| {
+            (
+                direct_head.spec_name(),
+                args.iter()
+                    .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
+                    .collect(),
+            )
+        }));
+        let mut tolerant = false;
+        for (command, args) in reads {
+            match absent_read_policy(command, &args, name, registry) {
+                Some(false) => return false,
+                Some(true) => tolerant = true,
+                None => {}
+            }
+        }
+        tolerant && !statement_substitutes_name(stmt, name, registry, config)
     }
 
     fn expression_guards_use(
@@ -3231,6 +3280,70 @@ fn is_existence_query_word(
             .iter()
             .any(|q| q == var)
     })
+}
+
+fn statement_invocation_words(
+    stmt: &crate::ir::Statement,
+    config: tcl_lexer::LexerConfig,
+) -> Option<Vec<crate::registry_invocation::EffectiveInvocationWord>> {
+    let crate::ir::Statement::Call {
+        tokens: Some(tokens),
+        ..
+    } = stmt
+    else {
+        return None;
+    };
+    Some(crate::registry_invocation::effective_command_arguments(
+        tokens,
+        config.escapes,
+        tcl_syntax::word_rules::WordValueRules::from_config(&config),
+    ))
+}
+
+fn absent_read_policy(
+    command: &str,
+    args: &[tcl_registry::InvocationWord<'_>],
+    name: &str,
+    registry: &tcl_registry::CommandRegistry,
+) -> Option<bool> {
+    use tcl_registry::{ArgRole, InvocationWord, InvocationWords, Traits};
+
+    let words = InvocationWords::structured(InvocationWord::Literal(command), args);
+    let indices =
+        registry.arg_indices_for_role_words(command, words.arguments(), ArgRole::VarRead)?;
+    if !indices
+        .into_iter()
+        .any(|index| words.arguments().literal_at(index) == Some(name))
+    {
+        return None;
+    }
+    let invocation = registry
+        .resolve_structured_invocation(words, registry.own_surface_query())
+        .resolved()?;
+    Some(
+        invocation
+            .semantics
+            .traits
+            .contains(Traits::TOLERATES_ABSENT_VAR_READ),
+    )
+}
+
+fn statement_substitutes_name(
+    stmt: &crate::ir::Statement,
+    name: &str,
+    registry: &tcl_registry::CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+) -> bool {
+    let mut scanner = crate::var_refs::VarReferenceScanner::with_config(
+        crate::var_refs::VarScanOptions {
+            element_qualified: true,
+            ..Default::default()
+        },
+        config,
+    );
+    crate::ssa::uses_of_classified(stmt, &mut scanner, registry)
+        .into_iter()
+        .any(|(var, class)| var == name && class == crate::ssa::UseClass::Substituted)
 }
 
 /// True when a read of `var` at this use-site statement is in fact a safe

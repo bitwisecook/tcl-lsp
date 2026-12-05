@@ -881,11 +881,9 @@ mod no_read_before_set {
     }
 
     #[test]
-    fn array_get_is_a_value_read_still_flagged() {
-        // `array get FOO` reads the array contents — not an existence check.
-        // tclsh: `array get FOO` on unset FOO returns "" but is a value read;
-        // `puts $undefined`-style unset access through it is flagged.
-        assert!(fires("proc p {} { puts [array get FOO] }", "W210"));
+    fn array_get_accepts_an_unset_array() {
+        // #2657: Tcl 8.6.18 and 9.0.4 both print an empty line and exit 0.
+        assert!(!fires("proc p {} { puts [array get FOO] }", "W210"));
     }
 
     #[test]

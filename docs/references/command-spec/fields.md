@@ -1681,6 +1681,7 @@ The registry's behavioural vocabulary — one flag per fact a consumer might nee
 | `DEFINITION_BODY_MEMBER_ONLY` | legal only inside a definition body that declares it as a member |
 | `INVOKES_TRAILING_WORDS` | invokes its command-prefix word with the remaining words as arguments |
 | `BUILDS_SELF_METHOD_PREFIX` | builds a command prefix that calls a method of the current object |
+| `TOLERATES_ABSENT_VAR_READ` | accepts an absent variable named by a variable-read argument |
 
 ### Transform conditions
 

@@ -874,6 +874,34 @@ mod diagnostics {
     }
 
     #[test]
+    fn array_queries_that_accept_an_absent_array_do_not_emit_w210() {
+        let cases = [
+            ("puts [array size a]", false),
+            ("puts [array get a]", false),
+            ("puts [array names a]", false),
+            ("array size a; return ok", false),
+            ("puts [::array si a]", false),
+            ("array startsearch a", true),
+            ("puts [list [array get a] $a]", true),
+            ("puts [list [array get a] [set a]]", true),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            for (body, warns) in cases {
+                let source = format!("proc p {{}} {{{body}}}\np\n");
+                assert_eq!(fires(&source, dialect, "W210"), warns, "{dialect}: {body}");
+            }
+        }
+        for (body, warns) in cases {
+            // Jim has no array startsearch subcommand.
+            if body.contains("startsearch") {
+                continue;
+            }
+            let source = format!("proc p {{}} {{{body}}}\np\n");
+            assert_eq!(fires(&source, "jim", "W210"), warns, "jim: {body}");
+        }
+    }
+
+    #[test]
     fn w210_respects_expression_evaluation_order() {
         let sources = [
             ("puts [expr {1 || $missing}]", false),
