@@ -1017,10 +1017,26 @@ class LspSession:
                 latest is not None
                 and not pending
                 and time.monotonic() - quiet_since >= 0.75
+                and self._workspace_diagnostics_idle(deadline - time.monotonic())
             ):
-                return latest
+                # A peer may have published while we were requesting the
+                # worker state. Read the wire result again after the barrier.
+                return self.client.diagnostic_publications(uri)[-1]
             time.sleep(0.05)
         self._fail(f"diagnostics for {self.rel(uri)} did not settle within {timeout}s")
+
+    def _workspace_diagnostics_idle(self, timeout: float) -> bool:
+        try:
+            idle = self.client.send_request(
+                "workspace/executeCommand",
+                {"command": "tcl-lsp.workspaceDiagnosticsIdle"},
+                timeout=max(0.01, timeout),
+            )
+        except TimeoutError as exc:
+            self._fail(str(exc))
+        if not isinstance(idle, bool):
+            self._fail("server does not report workspace diagnostics state; rebuild it")
+        return idle
 
 
 def loc_sort_key(loc: dict) -> tuple:

@@ -26570,6 +26570,12 @@ impl LanguageServer for Backend {
                 Self::suggest_packages_for_symbol_command(&params.arguments),
             )),
             "tcl-lsp.exportConfig" => Ok(Some(self.export_config_command().await)),
+            WORKSPACE_DIAGNOSTICS_IDLE_COMMAND => {
+                let slots = self.diag_slots.lock().await;
+                Ok(Some(serde_json::Value::Bool(
+                    slots.values().all(|slot| !slot.running && !slot.dirty),
+                )))
+            }
             "tcl-lsp.listTclInstallations" => Ok(Some(self.list_tcl_installations_command().await)),
             "tcl-lsp.listDialects" => Ok(Some(Self::list_dialects_command())),
             "tcl-lsp.setDialect" => self.set_dialect_command(&params.arguments).await,
@@ -30313,6 +30319,8 @@ impl tower_lsp_server::ls_types::request::Request for FoldingRangeRefreshRequest
     const METHOD: &'static str = "workspace/foldingRange/refresh";
 }
 
+const WORKSPACE_DIAGNOSTICS_IDLE_COMMAND: &str = "tcl-lsp.workspaceDiagnosticsIdle";
+
 /// Every workspace command an editor may invoke. A command absent here is
 /// not offered by conforming clients, so this list and the `execute_command`
 /// dispatch move together.
@@ -30339,6 +30347,7 @@ const EXECUTE_COMMANDS: &[&str] = &[
     "tcl-lsp.listKnownPackages",
     "tcl-lsp.suggestPackagesForSymbol",
     "tcl-lsp.exportConfig",
+    WORKSPACE_DIAGNOSTICS_IDLE_COMMAND,
     "tcl-lsp.listTclInstallations",
     "tcl-lsp.listDialects",
     "tcl-lsp.setDialect",

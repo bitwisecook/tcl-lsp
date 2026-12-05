@@ -118,8 +118,10 @@ it small, the scan covers all of it), `--also-open FILE`, `--server-bin`,
 `--scan-timeout`, `--new-name`. Diagnostics report the publication mode in
 the text output and JSON `result.publish`. The default shows the first
 `publishDiagnostics` for the requested file. `--settle` waits for the
-workspace scan, an analysis completion for every open file and a quiet
-period with no further publications. A timeout is a probe error.
+workspace scan, an analysis completion for every open file, a quiet period
+with no further publications and confirmation that the workspace's diagnostics
+workers have finished. Use a rebuilt server with this mode. A timeout is a
+probe error.
 Locations are `{file (relative to the server
 dir), line0, col0, end_line0, end_col0, text}` with the source text under the
 range, sorted. References add `status` (`OK`, `NOT_ON_SYMBOL?`,

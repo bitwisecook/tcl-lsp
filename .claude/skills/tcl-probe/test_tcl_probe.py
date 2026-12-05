@@ -699,11 +699,17 @@ def test_settle_waits_for_later_workspace_publications(tmp_path, monkeypatch):
             ]
             if clock[0] >= 0.2:
                 published.append({"uri": library, "version": 1, "diagnostics": []})
-            if clock[0] >= 0.6:
+            if clock[0] >= 2.0:
                 published.append(
                     {"uri": app, "version": 1, "diagnostics": [{"code": "E003"}]}
                 )
             return [p for p in published if uri is None or p["uri"] == uri]
+
+        def send_request(self, method, params, timeout=30.0):
+            assert method == "workspace/executeCommand"
+            assert params["command"] == "tcl-lsp.workspaceDiagnosticsIdle"
+            assert timeout > 0
+            return clock[0] >= 2.1
 
         def wait_for_diagnostics(self, uri, timeout=10.0, *, first=False):
             del timeout
