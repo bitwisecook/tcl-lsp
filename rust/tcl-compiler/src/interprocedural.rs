@@ -3508,6 +3508,7 @@ fn seedless_returns(
             let result = crate::sccp::sccp_in_module(&crate::sccp::SolveInputs {
                 cfg: &fu.cfg,
                 ssa: &fu.ssa,
+                config: module.lexer_config(),
                 param_constants: None,
                 policy,
                 extra_escaping: &HashSet::new(),

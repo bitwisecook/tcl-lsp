@@ -3725,3 +3725,136 @@ fn a_constant_in_the_empty_name_variable_inlines_cleanly() {
         assert!(out.contains(want), "{want}: {out}");
     }
 }
+
+fn assert_c_tcl_round_trip(source: &str, rewritten: &str) {
+    use tcl_dialect::TclVersion::{V8_6, V9_0};
+    use tcl_test_support::{run_script, witness_tclsh};
+
+    for release in [V8_6, V9_0] {
+        let Some(tclsh) = witness_tclsh(release) else {
+            continue;
+        };
+        let eval = |script: &str| {
+            let word = tcl_syntax::list::list_element(script);
+            let driver = format!("puts stderr [list [catch {word} result] $result]\n");
+            run_script(&tclsh.path, driver.as_bytes()).unwrap()
+        };
+        assert_eq!(
+            eval(source),
+            eval(rewritten),
+            "{}: {source:?} was rewritten as {rewritten:?}",
+            tclsh.patchlevel,
+        );
+    }
+}
+
+#[test]
+fn issue_2618_inline_literal_quoted_if_body() {
+    for source in [
+        r#"if {1} then "puts YES" else "puts NO""#,
+        r#"if {0} then "puts NO" else "puts YES""#,
+    ] {
+        let rewritten = optimised(source, TCL);
+        assert_c_tcl_round_trip(source, &rewritten);
+        assert_eq!(rewritten.trim(), "puts YES");
+    }
+
+    for source in [
+        r#"set ::test 5; if {1} then """#,
+        r##"set ::test 5; if {0} then "puts NO" else "# empty body""##,
+    ] {
+        assert_c_tcl_round_trip(source, &optimised(source, TCL));
+        assert!(!opt_fires(source, TCL, "O112"), "{source}");
+    }
+
+    for source in [
+        r#"if {$condition} then "puts YES" else "puts NO""#,
+        r#"if {1} then "puts $value" else "puts NO""#,
+        r#"if {1} then "puts \"hello world\"" else "puts NO""#,
+    ] {
+        assert!(!opt_fires(source, TCL, "O112"), "{source}");
+    }
+}
+
+#[test]
+fn issue_2619_keep_a_store_observed_through_a_same_frame_alias() {
+    let source = "proc p {} {set longname 4; upvar 0 longname alias; puts $alias}; p";
+    let profile = tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile();
+    let (rewritten, _) =
+        optimise_source_multipass(source, static_context_for(TCL).commands(), Some(profile), 5);
+    assert_c_tcl_round_trip(source, &rewritten);
+    assert!(rewritten.contains("set longname 4"), "{rewritten}");
+
+    let source = "proc p {} {\n set x 1\n upvar 0 x y\n puts $y\n}\np";
+    assert!(!analyser_codes(source, TCL).contains(&"W211".to_owned()));
+
+    let other_frame = "proc p {} {set x 1; upvar 1 x y; puts $y}";
+    assert!(analyser_codes(other_frame, TCL).contains(&"W211".to_owned()));
+}
+
+#[test]
+fn issue_2620_keep_an_element_assignment_to_a_scalar_base() {
+    let source = "proc p {} {\n set x 0\n set x(k) 1\n return ok\n}\nputs [catch p msg]\nputs $msg";
+    let rewritten = optimised(source, TCL);
+    assert_c_tcl_round_trip(source, &rewritten);
+    assert!(rewritten.contains("set x(k) 1"), "{rewritten}");
+
+    let scalar_parameter = "proc p {x} {set x(k) 1; return ok}; puts [catch {p 0}]";
+    assert_c_tcl_round_trip(scalar_parameter, &optimised(scalar_parameter, TCL));
+
+    let actual_array = "proc p {} {set x(k) 1; set x(k) 2; puts $x(k)}; p";
+    let rewritten = optimised(actual_array, TCL);
+    assert_c_tcl_round_trip(actual_array, &rewritten);
+    assert!(!rewritten.contains("set x(k) 1"), "{rewritten}");
+}
+
+#[test]
+fn issue_2621_preserve_jim_braced_line_continuations() {
+    let source = "set value {alpha \\\n    beta}\nputs [list $value]";
+    let jim = optimised(source, "jim");
+    // Jim 0.84 retains the continuation in the value. The list prints it
+    // as escaped data, even when the optimiser removes the substitution.
+    let expected = concat!(
+        "set value {alpha \\\n    beta}\n",
+        r"puts {alpha\ \\\n\ \ \ \ beta}"
+    );
+    assert_eq!(jim, expected);
+    if let Some(jimsh) = std::env::var_os("TCL_LSP_JIMSH") {
+        let run = |script: &str| {
+            tcl_test_support::run_script(std::path::Path::new(&jimsh), script.as_bytes()).unwrap()
+        };
+        assert_eq!(run(source), run(&jim));
+    }
+    let tcl = optimised(source, TCL);
+    assert_c_tcl_round_trip(source, &tcl);
+    assert!(tcl.contains("puts {{alpha  beta}}"), "{tcl}");
+}
+
+#[test]
+fn issue_2622_leave_calls_to_a_rebound_builtin_intact() {
+    let source =
+        "rename if original_if; proc if {args} {puts [lindex $args 1]}; if 1 {\n  foo  bar\n}";
+    let rewritten = optimised(source, TCL);
+    assert_c_tcl_round_trip(source, &rewritten);
+    assert!(!opt_fires(source, TCL, "O112"));
+
+    let namespace = "namespace eval n {proc if {a b} {puts $b}; if 1 {puts NO}}";
+    assert_c_tcl_round_trip(namespace, &optimised(namespace, TCL));
+    assert!(opt_fires("if {1} {puts YES}", TCL, "O112"));
+}
+
+#[test]
+fn issue_2623_replace_the_whole_braced_variable_reference() {
+    let source = "proc p {} {set {a b} 7; puts ${a b}; set ::qualified Z; puts $::qualified}; p";
+    let rewritten = optimised(source, TCL);
+    assert_c_tcl_round_trip(source, &rewritten);
+    assert!(!rewritten.contains("${a b}"), "{rewritten}");
+
+    for source in [
+        "proc p {} {set x 7; puts ${x}}; p",
+        "proc p {} {set {a b} 7; puts \"${a b}\"}; p",
+        "proc p {} {set {} 7; puts ${}}; p",
+    ] {
+        assert_c_tcl_round_trip(source, &optimised(source, TCL));
+    }
+}
