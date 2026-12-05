@@ -21,7 +21,6 @@
 use tcl_core_types::DiagCode;
 use tcl_diagnostics::compiler_checks::{CheckPayload, Diagnostic};
 use tcl_irules::irules_checks::IrulesCheckPayload;
-use tcl_irules::irules_checks::IrulesCheckPayload;
 use tcl_registry::types::TclType;
 
 /// One compiler-check diagnostic per payload family, with quoted, spaced,
