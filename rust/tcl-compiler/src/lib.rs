@@ -128,6 +128,7 @@ pub mod irules_checks;
 pub mod lambda_literal;
 mod lattice_rebase;
 pub mod realm;
+mod receiver_frame;
 pub use lattice_rebase::rebase_script;
 pub mod loops;
 pub mod lowering;

@@ -1204,6 +1204,14 @@ impl ExtraCallSiteScanContext {
     pub(crate) fn analysis_cfg(&self, qname: &str) -> Option<&CfgFunction> {
         (self.analysis_unit.as_deref() == Some(qname)).then_some(&self.cfg)
     }
+
+    /// The method CFG for `qname` and whether its relative command heads
+    /// still depend on the receiver-selected namespace (that is, the #2607
+    /// proof did not admit it).
+    pub(crate) fn method_cfg(&self, qname: &str) -> Option<(&CfgFunction, bool)> {
+        self.analysis_cfg(qname)
+            .map(|cfg| (cfg, self.requires_runtime_command_namespace))
+    }
 }
 
 /// Build bare CFGs (no further per-function analysis) for every `TclOO` method,
@@ -1232,6 +1240,7 @@ pub(crate) fn build_extra_call_site_scan_contexts(
     cfg_context: Option<&crate::cfg_builder::PreparedCfgContext>,
     registry: &CommandRegistry,
     config: tcl_lexer::LexerConfig,
+    receiver_frames: Option<&crate::receiver_frame::ReceiverFrameProof<'_>>,
 ) -> Vec<ExtraCallSiteScanContext> {
     let upframes = upframe_scan_bodies(ir_module);
     if ir_module.methods.is_empty() && ir_module.body_units.is_empty() && upframes.is_empty() {
@@ -1257,11 +1266,23 @@ pub(crate) fn build_extra_call_site_scan_contexts(
         .iter()
         .map(|(mqname, method)| {
             let execution_namespace = method.execution_namespace.clone();
-            let requires_runtime_command_namespace = matches!(
-                &execution_namespace,
-                crate::ir::ExecutionNamespace::RuntimeSelected
-            )
-                && crate::ir_helpers::requires_runtime_command_namespace(&method.body, registry);
+            let receiver_selected =
+                matches!(
+                    &execution_namespace,
+                    crate::ir::ExecutionNamespace::RuntimeSelected
+                ) && crate::ir_helpers::requires_runtime_command_namespace(&method.body, registry);
+            // A body the module proves free of object-local shadows (#2607)
+            // resolves every relative head as the global namespace does, so
+            // its CFG resolves them there instead of widening each call into
+            // an opaque frame barrier.
+            let admitted = receiver_selected
+                && receiver_frames.is_some_and(|proof| proof.admits(&method.body));
+            let requires_runtime_command_namespace = receiver_selected && !admitted;
+            let command_namespace = if admitted {
+                crate::ir::ExecutionNamespace::exact("::")
+            } else {
+                execution_namespace.clone()
+            };
             let resolve_as = match &execution_namespace {
                 // A qname ending in the method leaf gives
                 // `resolve_internal_call` exactly this defining namespace.
@@ -1274,7 +1295,7 @@ pub(crate) fn build_extra_call_site_scan_contexts(
             let cfg = crate::cfg_builder::build_cfg_method_function_with_prepared_context(
                 mqname,
                 &method.body,
-                execution_namespace.clone(),
+                command_namespace,
                 true,
                 registry,
                 ir_module.plain_command_dispatch,
@@ -1770,8 +1791,13 @@ pub fn scan_source_call_sites<S: std::hash::BuildHasher>(
     );
     let cfg_context =
         needs_extra_call_site_scan_contexts(&ir_module).then_some(prepared_cfg_context);
-    let extra =
-        build_extra_call_site_scan_contexts(&ir_module, cfg_context.as_ref(), registry, config);
+    let extra = build_extra_call_site_scan_contexts(
+        &ir_module,
+        cfg_context.as_ref(),
+        registry,
+        config,
+        None,
+    );
     // The cross-file scan resolves a dispatch word exactly as the in-unit one
     // does — `scan_cfg_callers`/`record_call_site_evidence` are shared, so a
     // `set cmd helper; $cmd dev` in *another* file retracts this unit's seed

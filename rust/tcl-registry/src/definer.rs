@@ -1408,6 +1408,18 @@ pub enum MemberCurrentNamespace {
 }
 
 impl DefinerFamily {
+    /// Every family, for a consumer that knows only that a body runs in a
+    /// [`MemberCurrentNamespace::RuntimeReceiver`] frame and must ask each
+    /// family that selects one.
+    pub const ALL: &'static [Self] = &[
+        Self::TclOo,
+        Self::Snit,
+        Self::Itcl,
+        Self::JimClass,
+        Self::SpecTcl,
+        Self::SslicTcl,
+    ];
+
     /// Whether this grammar defines commands/objects that can be invoked by
     /// the Tcl runtime after the declaration completes.
     ///
@@ -1442,6 +1454,33 @@ impl DefinerFamily {
             Self::Snit | Self::Itcl | Self::JimClass | Self::SpecTcl | Self::SslicTcl => {
                 MemberCurrentNamespace::DefinedEntity
             }
+        }
+    }
+
+    /// The built-in object methods (each one of the family grammar's
+    /// [`DefinitionBodyGrammar::builtin_object_methods`]) that evaluate a
+    /// caller-supplied script with the receiver's own namespace current.
+    ///
+    /// Such a script can create a command in the object namespace that
+    /// shadows a relative command head in every method body of that object,
+    /// so a consumer proving a [`MemberCurrentNamespace::RuntimeReceiver`]
+    /// body's command resolution must abstain wherever one may be reached.
+    /// tclsh 8.6.18 and 9.0.4 agree:
+    ///
+    /// ```text
+    /// oo::class create C { method m {} {
+    ///     my eval {proc set args {return SHADOW}}; set x 1; return [set x] } }
+    /// [C new] m                      ->  SHADOW
+    /// ```
+    ///
+    /// The method is unexported, but `export` or a `forward` makes it
+    /// reachable through the object command as well (`$obj eval {…}` after
+    /// `oo::define C export eval` shadows the same way).
+    #[must_use]
+    pub const fn receiver_namespace_script_methods(self) -> &'static [&'static str] {
+        match self {
+            Self::TclOo => &["eval"],
+            Self::Snit | Self::Itcl | Self::JimClass | Self::SpecTcl | Self::SslicTcl => &[],
         }
     }
 }
@@ -3535,6 +3574,28 @@ mod tests {
 
     fn strs(words: &[&str]) -> Vec<String> {
         words.iter().map(ToString::to_string).collect()
+    }
+
+    /// #2607: every receiver-namespace script method is a real built-in
+    /// object method of its family's grammar, reachable at least through
+    /// self-dispatch.
+    #[test]
+    fn receiver_namespace_script_methods_are_builtin_object_methods() {
+        let names = DefinerFamily::TclOo.receiver_namespace_script_methods();
+        assert!(!names.is_empty());
+        for name in names {
+            assert!(
+                TCLOO_GRAMMAR
+                    .builtin_object_method(name, super::MethodReach::SelfDispatch)
+                    .is_some(),
+                "{name}"
+            );
+        }
+        for family in DefinerFamily::ALL {
+            if family.member_current_namespace() == super::MemberCurrentNamespace::DefinedEntity {
+                assert!(family.receiver_namespace_script_methods().is_empty());
+            }
+        }
     }
 
     #[test]

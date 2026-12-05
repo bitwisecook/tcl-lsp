@@ -1844,6 +1844,7 @@ impl MethodKind {
 /// statically model, grouped so consumers widen on exactly the right
 /// axis.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[allow(clippy::struct_excessive_bools)] // Independent monotone evidence axes, not a state machine.
 pub struct OoDefinitionEvidence {
     /// An `oo::class create` / `oo::define` targeted a class whose name
     /// is dynamic (`oo::define $cls { … }`): *any* class's methods may
@@ -1861,6 +1862,12 @@ pub struct OoDefinitionEvidence {
     /// when this is set: absence from `methods` is not evidence that the runtime
     /// body cannot mutate the command table.
     pub unretained_executable_roots: bool,
+    /// A definition member names one of the family's
+    /// [`tcl_registry::definer::DefinerFamily::receiver_namespace_script_methods`]
+    /// (`export eval`, `forward e my eval`): a script may then run with an
+    /// object's namespace current and create a command there that shadows a
+    /// relative head in that object's method bodies (#2607).
+    pub receiver_namespace_script_reachable: bool,
 }
 
 /// What a [`Module`]'s top level holds.

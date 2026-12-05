@@ -1,0 +1,184 @@
+# W210 in TclOO method bodies (#2607) and definition-word argument counts
+# (#2606), each checked against real tclsh 8.6 and 9.0.
+# Positions in `codes` are 1-based LINE:COL, as `tcl diag` prints.
+# Run: python3 .claude/skills/tcl-probe/tcl_probe.py cases .claude/skills/tcl-probe/examples/tcloo-w210-defwords.toml
+
+# ---- #2607: W210 inside method bodies ---------------------------------------
+
+[[case]]
+name = "w210-method-repro"
+description = "#2607 variant 1: an undeclared local read in a method body."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "can't read \"count\": no such variable"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    method m {} { return $count }
+}
+[C new] m
+'''
+
+[[case.diag]]
+codes = ["W210@2:26"]
+only = true
+
+[[case]]
+name = "w210-method-after-unqualified-call"
+description = "#2607: a relative command head no longer hides the read."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "can't read \"count\": no such variable"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    method m {} { string length abc; return $count }
+}
+[C new] m
+'''
+
+[[case.diag]]
+codes = ["W210@2:45"]
+only = true
+
+[[case]]
+name = "w210-constructor-destructor"
+description = "#2607: constructor and destructor bodies are analysed too."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "can't read \"undefined\": no such variable"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    constructor {} { string length abc; puts $undefined }
+    destructor { string length abc; puts $gone }
+}
+[C new] destroy
+'''
+
+[[case.diag]]
+codes = ["W210@2:46", "W210@3:42"]
+only = true
+
+[[case]]
+name = "w210-shadow-my-eval"
+description = "#2607 guard: `my eval` puts a `string` in the object namespace; the read is bound (prints 5)."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    constructor {} { my eval {proc string args {uplevel 1 {set count 5}}} }
+    method m {} { string length abc; return $count }
+}
+puts [[C new] m]
+'''
+
+[[case.diag]]
+absent = ["W210"]
+
+[[case]]
+name = "w210-shadow-info-object-namespace"
+description = "#2607 guard: a proc created in a computed object namespace."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { method m {} { string length abc; return $count } }
+set o [C new]
+proc [info object namespace $o]::string args {uplevel 1 {set count 5}}
+puts [$o m]
+'''
+
+[[case.diag]]
+absent = ["W210"]
+
+[[case]]
+name = "w210-shadow-exported-eval"
+description = "#2607 guard: `export eval` then `$o eval {proc …}`."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { method m {} { string length abc; return $count } }
+oo::define C export eval
+set o [C new]
+$o eval {proc string args {uplevel 1 {set count 5}}}
+puts [$o m]
+'''
+
+[[case.diag]]
+absent = ["W210"]
+
+[[case]]
+name = "w210-shadow-helpers"
+description = "#2607 guard: a command in ::oo::Helpers precedes the global one."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc ::oo::Helpers::string args {uplevel 1 {set count 5}}
+oo::class create C { method m {} { string length abc; return $count } }
+puts [[C new] m]
+'''
+
+[[case.diag]]
+absent = ["W210"]
+
+[[case]]
+name = "w210-shadow-namespace-path"
+description = "#2607 guard: `namespace path` set from inside the object."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+namespace eval ::shadow { proc string args {uplevel 1 {set count 5}} }
+oo::class create C {
+    constructor {} { namespace path ::shadow }
+    method m {} { string length abc; return $count }
+}
+puts [[C new] m]
+'''
+
+[[case.diag]]
+absent = ["W210"]
+
+[[case]]
+name = "w210-guards-bound-reads"
+description = "#2607 false-positive guards: variable / my variable / upvar / global / info exists / catch / try."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+set g 1
+oo::class create C {
+    variable count
+    constructor {} { set count 0; my variable x; set x 1 }
+    method a {} { incr count; return $count }
+    method b {} { my variable x; string length abc; return $x }
+    method c {n} { upvar 1 $n v; string length abc; return $v }
+    method d {} { global g; string length abc; return $g }
+    method e {} { string length abc; if {[info exists y]} { return $y }; return none }
+    method f {} { string length abc; catch {set y $undefined} err; try { set z $u2 } on error {e} { set z f }; return [list $err $z] }
+    method setx {} { upvar 1 w w; set w 1 }
+    method h {} { my setx; string length abc; return $w }
+}
+set o [C new]
+set q 1
+$o a
+$o b
+$o c q
+$o d
+$o e
+$o f
+$o h
+'''
+
+[[case.diag]]
+absent = ["W210"]
