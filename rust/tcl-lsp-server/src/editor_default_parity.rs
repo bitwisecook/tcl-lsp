@@ -59,8 +59,10 @@ fn vscode_default_payload() -> Value {
             node.insert(leaf.to_owned(), default);
         }
     }
-    // `clientCore.ts` drops these three: each default means "unset", and the
-    // server reads the literal value as a choice.
+    // `clientCore.ts` drops these: each default means "unset", and the server
+    // reads the literal value as a choice. `dialect` goes unless a settings
+    // layer sets it (`dialectConfigured`).
+    root.remove("dialect");
     if let Some(diagnostics) = root.get_mut("diagnostics").and_then(Value::as_object_mut) {
         diagnostics.remove("genericVariablePatterns");
         diagnostics.remove("exclude");
@@ -87,19 +89,9 @@ async fn vscode_package_defaults_change_nothing_the_server_reports() {
     // The real constructor, so a default set there is what is compared.
     let (service, _socket) = tower_lsp_server::LspService::new(crate::Backend::new);
     let backend = service.inner();
-    let mut before = effective_config(backend).await;
+    let before = effective_config(backend).await;
     backend.apply_global_config(&vscode_default_payload()).await;
-    let mut after = effective_config(backend).await;
-
-    // The one deliberate echo exception: a configured `tclLsp.dialect` counts as
-    // explicit even when it equals the default (dialect-detection.md). The
-    // dialect itself must still agree.
-    for report in [&mut before, &mut after] {
-        report
-            .as_object_mut()
-            .expect("an object")
-            .remove("dialect_explicitly_set");
-    }
+    let after = effective_config(backend).await;
 
     let (before, after) = (before.as_object().unwrap(), after.as_object().unwrap());
     let moved: Vec<String> = before
