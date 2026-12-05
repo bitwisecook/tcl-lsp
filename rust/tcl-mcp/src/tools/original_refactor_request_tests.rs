@@ -17,7 +17,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_diagnostics::analyser::Analyser;
 
 fn authored_datagroup_registry() -> std::sync::Arc<CommandRegistry> {
     const OUTPUTS: &[tcl_registry::SubCommand] = &[
