@@ -155,6 +155,10 @@ struct Step {
     is_object: bool,
     /// Set on a filter step: the filter it runs on behalf of.
     filter: Option<Rc<FilterTag>>,
+    /// Set on every step of a chain built while one of the object's filters
+    /// was running: the whole chain keeps filtering suppressed (C's
+    /// `FILTER_HANDLING` call-chain flag).
+    under_filter: bool,
 }
 
 /// Which classes a filter-collection pass takes declarations from: C walks a
@@ -180,6 +184,7 @@ impl Step {
             provider,
             is_object,
             filter: None,
+            under_filter: false,
         }
     }
 
@@ -1031,14 +1036,36 @@ pub(crate) fn oo_dispatch(
     let rest = &argv[1..];
     // A class responds to the factory built-ins first (create/new); anything
     // else is a class-side method (or `destroy`).
-    if vm.oo.classes.contains_key(&key) {
-        match method.as_str() {
-            "create" => return factory(vm, key, invoked, false, rest),
-            "new" if Some(key) != vm.oo.class_root => {
-                return factory(vm, key, invoked, true, rest);
-            }
-            _ => {}
-        }
+    if vm.oo.classes.contains_key(&key)
+        && (method == "create" || (method == "new" && Some(key) != vm.oo.class_root))
+    {
+        let anon = method == "new";
+        let precedence = vm.oo.object_precedence(key);
+        let Some(root) = vm
+            .oo
+            .class_root
+            .filter(|_| !vm.oo.filter_steps(key, &precedence).is_empty())
+        else {
+            return factory(vm, key, invoked, anon, rest);
+        };
+        // Filters on the class object wrap its factory built-ins too.
+        let chain = vm
+            .oo
+            .with_filters(key, &precedence, vec![Step::new(root, false)]);
+        let mut call_identity = vec![Value::string(invoked), Value::string(method.as_str())];
+        call_identity.extend_from_slice(rest);
+        return run_step(
+            vm,
+            key,
+            &chain,
+            0,
+            method.clone(),
+            rest,
+            true,
+            invoked.to_string(),
+            format!("{invoked} {method}"),
+            call_identity,
+        );
     }
     oo_invoke(vm, key, &method, rest, true, invoked)
 }
@@ -1281,14 +1308,41 @@ impl OoState {
         }
     }
 
-    /// Whether `step` is `oo::object`'s built-in `destroy`/`unknown`, the
-    /// terminus of those methods' chains (`next` from an override reaches it,
-    /// and a filter wraps it).
+    /// Whether `step` is one of the built-in methods `oo::object` and
+    /// `oo::class` define in C, the terminus of that method's chain (`next`
+    /// from an override reaches it, and a filter wraps it).
     fn is_terminus(&self, step: &Step, name: &str) -> bool {
-        !step.is_object
-            && Some(step.provider) == self.object_root
-            && matches!(name, "destroy" | "unknown")
-            && self.step_method(step, name).is_none()
+        if step.is_object || self.step_method(step, name).is_some() {
+            return false;
+        }
+        let provider = Some(step.provider);
+        (provider == self.object_root
+            && matches!(
+                name,
+                "destroy" | "unknown" | "eval" | "variable" | "varname"
+            ))
+            || (provider == self.class_root && matches!(name, "create" | "new"))
+    }
+
+    /// `chain` behind the object's active filters, or, while one of its
+    /// filters runs, marked so that the whole chain stays unfiltered.
+    fn with_filters(&self, obj_key: OoId, precedence: &[Step], chain: Vec<Step>) -> Vec<Step> {
+        if self
+            .objects
+            .get(&obj_key)
+            .is_some_and(|o| o.filter_handling)
+        {
+            return chain
+                .into_iter()
+                .map(|s| Step {
+                    under_filter: true,
+                    ..s
+                })
+                .collect();
+        }
+        let mut full = self.filter_steps(obj_key, precedence);
+        full.extend(chain);
+        full
     }
 
     /// The implementations of `name` along `precedence`, most specific first.
@@ -1490,17 +1544,25 @@ fn oo_invoke(
         ));
     }
     // Object built-in methods (available internally, or when exported).
-    if matches!(method, "variable" | "varname" | "eval")
-        && (!external || is_exported_builtin(vm, obj_key, method))
-    {
-        return builtin_method(vm, obj_key, method, args);
-    }
-
+    // `variable`/`varname` act on the calling frame, so they stay unfiltered;
+    // `eval` runs as the terminus of a filtered chain when filters are active.
+    let builtin = matches!(method, "variable" | "varname" | "eval")
+        && (!external || is_exported_builtin(vm, obj_key, method));
     let precedence = vm.oo.object_precedence(obj_key);
-    let chain = vm.oo.impl_chain(&precedence, method);
-    let reachable = chain
-        .first()
-        .is_some_and(|s| !external || vm.oo.step_exported(s, method));
+    let chain = match vm.oo.object_root {
+        Some(root) if builtin => {
+            if method != "eval" || vm.oo.filter_steps(obj_key, &precedence).is_empty() {
+                let head = if external { invoked } else { "my" };
+                return builtin_method(vm, obj_key, method, args, &format!("{head} {method}"));
+            }
+            vec![Step::new(root, false)]
+        }
+        _ => vm.oo.impl_chain(&precedence, method),
+    };
+    let reachable = builtin
+        || chain
+            .first()
+            .is_some_and(|s| !external || vm.oo.step_exported(s, method));
     // `configure` with no user override is TIP 558's property accessor.
     if chain.is_empty() && method == "configure" && vm.oo.object_is_configurable(obj_key) {
         return configure_method(vm, obj_key, args);
@@ -1528,8 +1590,7 @@ fn oo_invoke(
         call_identity.extend_from_slice(&uargs);
         (unknown_chain, "unknown", uargs, invoked.to_string())
     };
-    let mut full = vm.oo.filter_steps(obj_key, &precedence);
-    full.extend(chain);
+    let full = vm.oo.with_filters(obj_key, &precedence, chain);
     run_step(
         vm,
         obj_key,
@@ -1598,7 +1659,7 @@ fn run_step(
     if let Err(c) = vm.enter_oo_dispatch() {
         return c;
     }
-    let filtering = chain[index].filter.is_some();
+    let filtering = chain[index].filter.is_some() || chain[index].under_filter;
     let was_filtering = vm
         .oo
         .objects
@@ -1652,7 +1713,14 @@ fn run_step_inner(
         vm.oo.step_method(&step, step.method_name(&method))
     };
     let Some(m) = m else {
-        return run_terminus(vm, obj_key, &step, &method, args, external);
+        return run_terminus(
+            vm,
+            obj_key,
+            &step,
+            &method,
+            args,
+            (external, &invoked, &call_identity),
+        );
     };
     let impl_name = step.method_name(&method).to_string();
 
@@ -1797,21 +1865,34 @@ fn run_step_inner(
     vm.oo_run_method(&proc, args, &link_vars, frame)
 }
 
-/// `oo::object`'s built-in `destroy` and `unknown`, reached at the end of
-/// their chains.
+/// A built-in method of `oo::object` or `oo::class`, reached at the end of
+/// its chain. `call` is whether the call was external, the object as the
+/// caller named it, and the words of the call that reached it (`next …` from
+/// an override or filter).
 fn run_terminus(
     vm: &mut Vm,
     obj_key: OoId,
     step: &Step,
     method: &str,
     args: &[Value],
-    external: bool,
+    call: (bool, &str, &[Value]),
 ) -> Completion<Value> {
+    let (external, invoked, identity) = call;
     if !vm.oo.is_terminus(step, method) {
         return err("no such method");
     }
-    if method == "destroy" {
-        return oo_destroy(vm, obj_key);
+    match method {
+        "destroy" => return oo_destroy(vm, obj_key),
+        "create" | "new" => return factory(vm, obj_key, invoked, method == "new", args),
+        "eval" | "variable" | "varname" => {
+            let head = identity[..identity.len().saturating_sub(args.len())]
+                .iter()
+                .map(|w| w.to_str().to_string())
+                .collect::<Vec<_>>()
+                .join(" ");
+            return builtin_method(vm, obj_key, method, args, &head);
+        }
+        _ => {}
     }
     let Some(missing) = args.first() else {
         return err("wrong # args: should be \"my unknown method ?arg ...?\"");
@@ -1820,7 +1901,14 @@ fn run_terminus(
 }
 
 /// The object built-in methods `variable name…`, `varname name`, `eval script`.
-fn builtin_method(vm: &mut Vm, obj_key: OoId, method: &str, args: &[Value]) -> Completion<Value> {
+/// `usage` is the words before the arguments in the `wrong # args` message.
+fn builtin_method(
+    vm: &mut Vm,
+    obj_key: OoId,
+    method: &str,
+    args: &[Value],
+    usage: &str,
+) -> Completion<Value> {
     let ns = match vm.oo.objects.get(&obj_key) {
         Some(o) => o.ns.clone(),
         None => {
@@ -1857,18 +1945,28 @@ fn builtin_method(vm: &mut Vm, obj_key: OoId, method: &str, args: &[Value]) -> C
             ))))
         }
         "eval" => {
-            let script = args
-                .iter()
-                .map(|v| v.to_str().to_string())
-                .collect::<Vec<_>>()
-                .join(" ");
-            vm.push_ns(ns);
-            let res = match vm.eval_source(&script) {
-                Ok(c) => c,
-                Err(e) => err(e.message),
+            // C runs the script in a namespace frame of the object, never in
+            // the calling procedure's frame.
+            if args.is_empty() {
+                return err(format!("wrong # args: should be \"{usage} arg ?arg ...?\""));
+            }
+            let body = if let [single] = args {
+                single.to_str().to_string()
+            } else {
+                let texts: Vec<_> = args.iter().map(Value::to_str).collect();
+                tcl_cmd_core::list::concat_strings(texts.iter().map(|text| &**text))
             };
-            vm.pop_ns();
-            res
+            let evaluation = vm.script_evaluation_for("eval", args);
+            let mut call_argv = vec![Value::string("my"), Value::string("eval")];
+            call_argv.extend_from_slice(args);
+            crate::cmd_namespace::eval_in_ns(
+                vm,
+                crate::cmd_namespace::ScriptLabel::Fixed("in \"my eval\" script"),
+                &display(&ns),
+                &body,
+                evaluation,
+                call_argv,
+            )
         }
         _ => unreachable!("builtin_method called with {method}"),
     }

@@ -44,9 +44,16 @@ use tcl_dialect::model::surface_admits;
 /// and `uplevel`/`upvar` from a proc called within reach it (and its namespace
 /// variables). `call_argv` is the invoking command (e.g. `namespace eval ::ns
 /// {…}`) for `info level N`.
-fn eval_in_ns(
+/// The `errorInfo` frame a script evaluated in a namespace reports: a
+/// `namespace` subcommand's (naming the namespace), or a fixed label.
+pub(crate) enum ScriptLabel<'a> {
+    Namespace(&'a str),
+    Fixed(&'a str),
+}
+
+pub(crate) fn eval_in_ns(
     vm: &mut Vm,
-    command: &str,
+    label: ScriptLabel<'_>,
     written: &str,
     body: &str,
     evaluation: CommandEvaluation,
@@ -93,13 +100,19 @@ fn eval_in_ns(
         Err(e) => err(e.message),
     };
     if completion.code == Code::Error {
-        let fqn = display_ns(&frame_ns);
-        let text = tcl_cmd_core::namespace::script_frame_text(
-            command,
-            fqn.as_bytes(),
-            vm.runtime_version(),
-        );
-        vm.append_frame_line(&String::from_utf8_lossy(&text));
+        let text = match label {
+            ScriptLabel::Namespace(command) => {
+                let fqn = display_ns(&frame_ns);
+                String::from_utf8_lossy(&tcl_cmd_core::namespace::script_frame_text(
+                    command,
+                    fqn.as_bytes(),
+                    vm.runtime_version(),
+                ))
+                .into_owned()
+            }
+            ScriptLabel::Fixed(text) => text.to_owned(),
+        };
+        vm.append_frame_line(&text);
     }
     settle_control_options(completion, ControlOptionPolicy::FRESH_FORWARDED)
 }
@@ -814,7 +827,14 @@ fn ns_inscope(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let evaluation = vm.script_evaluation(&[script.clone(), Value::list(extra.to_vec())]);
     let mut call_argv = vec![Value::string("namespace"), Value::string("inscope")];
     call_argv.extend(rest.iter().cloned());
-    eval_in_ns(vm, "inscope", &written, &body, evaluation, call_argv)
+    eval_in_ns(
+        vm,
+        ScriptLabel::Namespace("inscope"),
+        &written,
+        &body,
+        evaluation,
+        call_argv,
+    )
 }
 
 /// The script `namespace inscope ns script ?arg ...?` evaluates:
@@ -878,5 +898,12 @@ fn ns_eval(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let evaluation = vm.script_evaluation_for("namespace eval", body_parts);
     let mut call_argv = vec![Value::string("namespace"), Value::string("eval")];
     call_argv.extend(rest.iter().cloned());
-    eval_in_ns(vm, "eval", &written, &body, evaluation, call_argv)
+    eval_in_ns(
+        vm,
+        ScriptLabel::Namespace("eval"),
+        &written,
+        &body,
+        evaluation,
+        call_argv,
+    )
 }

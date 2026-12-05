@@ -266,10 +266,14 @@ The VM manages the object/class registry at runtime:
   mixed-in classes ahead of plain ones, each name once), then the method's
   implementations. A method that is missing, or unexported and called
   publicly, dispatches to the object's `unknown` chain with its name prepended
-  to the arguments, filters still applied. `oo::object`'s built-in `destroy`
-  and `unknown` close their chains, so `next` and filters reach them. A
-  per-object flag keeps a filter's own calls on its object unfiltered (C's
-  `FILTER_HANDLING`).
+  to the arguments, filters still applied. The built-ins C defines as
+  methods (`oo::object`'s `destroy`, `unknown` and `eval`, `oo::class`'s
+  `create` and `new`) close their chains, so `next` and filters reach them;
+  `eval` runs its script in a namespace frame of the object, never the
+  caller's procedure frame. `variable` and `varname` act on the calling
+  frame and are not yet filtered. While one of an object's filters runs,
+  every chain built for that object is unfiltered for its whole length,
+  helpers included (C's `FILTER_HANDLING` call-chain flag).
 - **Variable binding** — `my variable`, `my varname`, private variable
   mangling using creation IDs (TIP 500).
 - **Introspection** — `info object` / `info class` subcommands
