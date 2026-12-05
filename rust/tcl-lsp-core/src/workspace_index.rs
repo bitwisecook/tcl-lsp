@@ -1832,6 +1832,8 @@ pub struct WorkspaceIndex {
     /// map, with the document's own filesystem path standing in for
     /// `[info script]`.
     constant_folder: Option<ConstantFolder>,
+    /// Host mapping for the entry script's startup variable.
+    source_entry_path: Option<fn(&str) -> Option<String>>,
     /// The `source`-graph load order derived from it — see
     /// [`WorkspaceIndex::run_order`].
     run_order: Derived<crate::source_graph::RunOrder>,
@@ -1858,13 +1860,15 @@ pub struct WorkspaceIndex {
 /// The fifth argument is the document's **imported** constants — values its
 /// source-graph ancestors establish before it runs
 /// ([`WorkspaceIndex::imported_constants`]); empty until the
-/// import fixpoint has something to say.
+/// import fixpoint has something to say. The sixth argument is the lexical
+/// offset when the site runs at script evaluation time.
 pub type SourceResolver = fn(
     &str,
     &str,
     bool,
     &[tcl_compiler::auto_path_eval::PathConstantWrite],
     &HashMap<String, String>,
+    Option<u32>,
 ) -> Option<String>;
 
 /// The host's constant folder: `(document URI, raw write facts, imported
@@ -2316,6 +2320,45 @@ impl WorkspaceIndex {
         self.export_snapshot = Derived::default();
     }
 
+    /// Supply the filesystem name of a document running as an entry script.
+    /// The source graph carries that name to files the entry script sources.
+    pub fn set_source_entry_path(&mut self, path: fn(&str) -> Option<String>) {
+        self.source_entry_path = Some(path);
+        self.run_order = Derived::default();
+        self.imported_constants = Derived::default();
+        self.export_snapshot = Derived::default();
+    }
+
+    /// The statically resolved targets of the index's `source` statements.
+    /// Targets may name documents the host has yet to index.
+    pub fn resolved_sources(&self) -> impl Iterator<Item = (&WorkspaceSource, String)> {
+        let imports = self.imported_constants();
+        self.source_targets_with_imports(imports)
+    }
+
+    fn source_targets_with_imports(
+        &self,
+        imports: impl std::borrow::Borrow<HashMap<String, HashMap<String, String>>>,
+    ) -> impl Iterator<Item = (&WorkspaceSource, String)> {
+        let empty = HashMap::new();
+        self.sources().filter_map(move |source| {
+            let resolve = self.source_resolver?;
+            let key = &source.uri;
+            let child = resolve(
+                key,
+                &source.raw_path,
+                source.is_literal,
+                self.path_constant_assignments(key),
+                imports.borrow().get(key).unwrap_or(&empty),
+                source
+                    .enclosing_body
+                    .is_none()
+                    .then(|| source.range.start()),
+            )?;
+            Some((source, child))
+        })
+    }
+
     /// The load order over this workspace's documents, built at most once per
     /// [`Self::generation`] from the `source` graph
     /// ([`Self::set_source_resolver`]) **and** the `package require` graph
@@ -2329,28 +2372,15 @@ impl WorkspaceIndex {
     /// `package provide` records, so it works on a host that installs none.
     fn run_order(&self) -> Arc<crate::source_graph::RunOrder> {
         self.run_order.get_or_build(|| {
-            let imports = self.imported_constants();
-            let empty = HashMap::new();
-            let source_edges = self.source_resolver.into_iter().flat_map(|resolve| {
-                let imports = &imports;
-                let empty = &empty;
-                self.sources().filter_map(move |s| {
-                    resolve(
-                        &s.uri,
-                        &s.raw_path,
-                        s.is_literal,
-                        self.path_constant_assignments(&s.uri),
-                        imports.get(&s.uri).unwrap_or(empty),
-                    )
-                    .map(|child| crate::source_graph::RunEdge {
+            let source_edges =
+                self.resolved_sources()
+                    .map(|(s, child)| crate::source_graph::RunEdge {
                         parent: s.uri.clone(),
                         child,
                         at: s.range.start(),
                         enclosing_body: s.enclosing_body,
                         kind: crate::source_graph::RunEdgeKind::Source,
-                    })
-                })
-            });
+                    });
             let edges: Vec<crate::source_graph::RunEdge> =
                 source_edges.chain(self.package_run_edges()).collect();
             crate::source_graph::RunOrder::build(&edges)
@@ -2386,96 +2416,26 @@ impl WorkspaceIndex {
     ///    provided maps only grow and agreement over a fixed edge set is
     ///    monotone.
     ///
-    /// Rounds repeat until the map is stable (edges resolved under map M
-    /// reproduce M), almost always round two.  A workspace that has not
-    /// converged by the cap — constructible only from pathological
-    /// import-unlocked cycles — ships **no** imports rather than a map its
-    /// own edges disagree with.
+    /// Rounds repeat until the map is stable. The number of source sites
+    /// bounds the search while giving each site a turn to acquire its path
+    /// from an earlier edge. If the graph does not settle, no imports are
+    /// available.
     fn imported_constants(&self) -> Arc<HashMap<String, HashMap<String, String>>> {
-        const ROUND_CAP: usize = 5;
         self.imported_constants.get_or_build(|| {
-            let (Some(resolve), Some(fold)) = (self.source_resolver, self.constant_folder) else {
+            let Some(fold) = self.constant_folder else {
                 return HashMap::new();
             };
-            let empty: HashMap<String, String> = HashMap::new();
-            let rows: Vec<&WorkspaceSource> = self.sources().collect();
-            let mut imports: HashMap<String, HashMap<String, String>> = HashMap::new();
-            for _round in 0..ROUND_CAP {
-                // Step 1: the round's edge set, from scratch.
-                let edges: Vec<(&WorkspaceSource, String)> = rows
-                    .iter()
-                    .filter_map(|s| {
-                        let child = resolve(
-                            &s.uri,
-                            &s.raw_path,
-                            s.is_literal,
-                            self.path_constant_assignments(&s.uri),
-                            imports.get(&s.uri).unwrap_or(&empty),
-                        )?;
-                        // Self-sourcing provides nothing new.
-                        (child != s.uri).then_some((*s, child))
-                    })
+            let mut imports = HashMap::new();
+            // Allow a round to establish the entry paths and another to
+            // confirm agreement after resolving the last site.
+            for _round in 0..self.sources().count() + 2 {
+                let edges: Vec<_> = self
+                    .source_targets_with_imports(&imports)
+                    .filter(|(s, child)| child != &s.uri)
                     .collect();
-                // Steps 2 + 3 to their own fixpoint over this fixed edge set.
-                let mut next: HashMap<String, HashMap<String, String>> = HashMap::new();
-                for _inner in 0..ROUND_CAP {
-                    let mut candidates: HashMap<&str, Vec<HashMap<String, String>>> =
-                        HashMap::new();
-                    for (s, child) in &edges {
-                        // A `source` inside a proc or method body runs when
-                        // that body is *called*, not at its lexical position
-                        // — `set dir /a; proc load {} {source child.tcl};
-                        // set dir /b; load` reaches the child with `/b`.
-                        // The position gate below reads lexical order, so a
-                        // body-local route instead contributes an **empty**
-                        // candidate: it still reaches the child, and
-                        // intersecting the agreement with an empty map
-                        // correctly drops every name for it.
-                        if s.enclosing_body.is_some() {
-                            candidates
-                                .entry(child.as_str())
-                                .or_default()
-                                .push(HashMap::new());
-                            continue;
-                        }
-                        let before: Vec<tcl_compiler::auto_path_eval::PathConstantWrite> = self
-                            .path_constant_assignments(&s.uri)
-                            .iter()
-                            .filter(|w| w.at < s.range.start())
-                            .cloned()
-                            .collect();
-                        // From `next` only — never the previous round's map:
-                        // the inner iteration is a fixpoint **from below**
-                        // over this round's fixed edge set, and seeding it
-                        // with values the current agreement may drop would
-                        // break exactly the monotonicity that makes it
-                        // terminate.
-                        let parent_imports = next.get(&s.uri).unwrap_or(&empty);
-                        candidates.entry(child.as_str()).or_default().push(fold(
-                            &s.uri,
-                            &before,
-                            parent_imports,
-                        ));
-                    }
-                    let stepped: HashMap<String, HashMap<String, String>> = candidates
-                        .into_iter()
-                        .filter_map(|(child, maps)| {
-                            let (first, rest) = maps.split_first()?;
-                            let agreed: HashMap<String, String> = first
-                                .iter()
-                                .filter(|(name, value)| {
-                                    rest.iter().all(|m| m.get(*name) == Some(*value))
-                                })
-                                .map(|(name, value)| (name.clone(), value.clone()))
-                                .collect();
-                            (!agreed.is_empty()).then(|| (child.to_owned(), agreed))
-                        })
-                        .collect();
-                    if stepped == next {
-                        break;
-                    }
-                    next = stepped;
-                }
+                let Some(next) = self.stable_edge_imports(&edges, fold) else {
+                    return HashMap::new();
+                };
                 if next == imports {
                     return imports;
                 }
@@ -2484,6 +2444,90 @@ impl WorkspaceIndex {
             // Cap hit without convergence: conservative empty map.
             HashMap::new()
         })
+    }
+
+    fn stable_edge_imports(
+        &self,
+        edges: &[(&WorkspaceSource, String)],
+        fold: ConstantFolder,
+    ) -> Option<HashMap<String, HashMap<String, String>>> {
+        let roots = self.source_entry_constants(edges);
+        let mut imports = roots.clone();
+        // A value can cross one edge per pass. Allow every edge to carry
+        // it and check that one more pass makes no changes.
+        for _ in 0..=edges.len() {
+            let provided = self.source_edge_imports(edges, &imports, fold);
+            let next = roots.clone().into_iter().chain(provided).collect();
+            if next == imports {
+                return Some(imports);
+            }
+            imports = next;
+        }
+        None
+    }
+
+    /// Files with no known incoming edge act as entry scripts. A sourced
+    /// file receives the startup variable by agreement across its callers,
+    /// just like any other imported path constant.
+    fn source_entry_constants(
+        &self,
+        edges: &[(&WorkspaceSource, String)],
+    ) -> HashMap<String, HashMap<String, String>> {
+        use tcl_registry::special_vars::TCL_MAIN_SCRIPT_VAR;
+        let Some(entry_path) = self.source_entry_path else {
+            return HashMap::new();
+        };
+        let children: HashSet<_> = edges.iter().map(|(_, child)| child.as_str()).collect();
+        let parents: HashSet<_> = self.sources().map(|s| s.uri.as_str()).collect();
+        parents
+            .into_iter()
+            .filter(|parent| !children.contains(parent))
+            .filter_map(|parent| {
+                let path = entry_path(parent)?;
+                Some((
+                    parent.to_owned(),
+                    HashMap::from([(TCL_MAIN_SCRIPT_VAR.to_owned(), path)]),
+                ))
+            })
+            .collect()
+    }
+
+    fn source_edge_imports(
+        &self,
+        edges: &[(&WorkspaceSource, String)],
+        imports: &HashMap<String, HashMap<String, String>>,
+        fold: ConstantFolder,
+    ) -> HashMap<String, HashMap<String, String>> {
+        let empty = HashMap::new();
+        let mut candidates: HashMap<&str, Vec<HashMap<String, String>>> = HashMap::new();
+        for (s, child) in edges {
+            // Body-local sources execute at the call site, so lexical
+            // order cannot tell which writes reach their target.
+            let provided = if s.enclosing_body.is_some() {
+                HashMap::new()
+            } else {
+                let before: Vec<_> = self
+                    .path_constant_assignments(&s.uri)
+                    .iter()
+                    .filter(|w| w.at < s.range.start())
+                    .cloned()
+                    .collect();
+                fold(&s.uri, &before, imports.get(&s.uri).unwrap_or(&empty))
+            };
+            candidates.entry(child).or_default().push(provided);
+        }
+        candidates
+            .into_iter()
+            .filter_map(|(child, maps)| {
+                let (first, rest) = maps.split_first()?;
+                let agreed: HashMap<_, _> = first
+                    .iter()
+                    .filter(|(name, value)| rest.iter().all(|m| m.get(*name) == Some(*value)))
+                    .map(|(name, value)| (name.clone(), value.clone()))
+                    .collect();
+                (!agreed.is_empty()).then(|| (child.to_owned(), agreed))
+            })
+            .collect()
     }
 
     /// The imported constants for one document — the map
@@ -3033,6 +3077,7 @@ impl WorkspaceIndex {
             bool,
             &[tcl_compiler::auto_path_eval::PathConstantWrite],
             &HashMap<String, String>,
+            Option<u32>,
         ) -> Option<String>,
     ) -> std::collections::HashMap<String, std::collections::BTreeSet<String>> {
         let imports = self.imported_constants();
@@ -3046,6 +3091,7 @@ impl WorkspaceIndex {
                 src.is_literal,
                 self.path_constant_assignments(&src.uri),
                 imports.get(&src.uri).unwrap_or(&empty),
+                src.enclosing_body.is_none().then(|| src.range.start()),
             ) else {
                 continue;
             };
@@ -7815,30 +7861,17 @@ mod tests {
         is_literal: bool,
         raw_constants: &[tcl_compiler::auto_path_eval::PathConstantWrite],
         imported: &HashMap<String, String>,
+        before: Option<u32>,
     ) -> Option<String> {
-        let parent = parent_uri.strip_prefix("file://")?;
-        let dir = std::path::Path::new(parent).parent()?;
-        // The server's two tiers, in miniature: a literal resolves directly, a
-        // computed path only when it folds statically — with the parent's own
-        // constants (and imports) chained in, exactly as the real resolver
-        // folds them — anything else names no document and sequences nothing.
-        let raw = if is_literal {
-            raw_path.to_owned()
-        } else {
-            let constants = tcl_compiler::auto_path_eval::fold_constant_assignments_with_imports(
-                raw_constants,
-                Some(parent),
-                imported,
-                None,
-            );
-            tcl_compiler::auto_path_eval::evaluate_auto_path_expr_with_constants(
-                raw_path,
-                Some(parent),
-                &constants,
-                None,
-            )?
-        };
-        let child = crate::source_graph::resolve_under(dir, &raw);
+        let parent = std::path::Path::new(parent_uri.strip_prefix("file://")?);
+        let child = crate::source_graph::resolve_analysed_source_target(
+            parent,
+            raw_path,
+            is_literal,
+            raw_constants,
+            imported,
+            before,
+        )?;
         Some(format!("file://{}", child.display()))
     }
 

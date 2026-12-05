@@ -299,6 +299,9 @@ struct DocumentState {
     /// revision. Semantic tokens need the Salsa boundary; cross-document
     /// providers need the indexed boundary.
     publication: DocumentPublication,
+    /// Facts before a cold-open index seed, retained until diagnostics
+    /// can wake callers that ran while the provider's slot was missing.
+    diagnostic_index_baseline: Option<Arc<IndexedDiagnosticFacts>>,
     /// Monotonic request to re-resolve `dialect` from the current language id,
     /// text hints, folder settings, and session default. A later edit carries
     /// an unresolved generation forward instead of losing the earlier change.
@@ -327,6 +330,7 @@ impl DocumentState {
             backing_file_deleted: false,
             view_only: false,
             publication: DocumentPublication::Indexed,
+            diagnostic_index_baseline: None,
             dialect_resolution_generation: 0,
             resolved_dialect_generation: 0,
         }
@@ -348,6 +352,7 @@ impl DocumentState {
             backing_file_deleted: false,
             view_only: false,
             publication: DocumentPublication::Indexed,
+            diagnostic_index_baseline: None,
             dialect_resolution_generation: 0,
             resolved_dialect_generation: 0,
         }
@@ -7103,6 +7108,10 @@ fn source_diagnostic_consumers_with_sources(
                 source.is_literal,
                 replaced.constants,
                 &index.imported_path_constants_for(&source.uri),
+                source
+                    .enclosing_body
+                    .is_none()
+                    .then(|| source.range.start()),
             )
             .map(|child| tcl_lsp_core::source_graph::RunEdge {
                 parent: source.uri.clone(),
@@ -7136,6 +7145,30 @@ async fn add_entry_point_diagnostic_consumers(
             consumers.insert(uri.as_str().to_owned());
         }
     }
+}
+
+fn indexed_diagnostic_consumers(
+    index: &core_workspace_index::WorkspaceIndex,
+    uri: &str,
+    previous: &IndexedDiagnosticFacts,
+    before_seed: Option<&IndexedDiagnosticFacts>,
+) -> (IndexedDiagnosticChange, HashSet<String>) {
+    let after = IndexedDiagnosticFacts::capture(index, uri);
+    let mut change = previous.change_to(&after);
+    if let Some(before_seed) = before_seed {
+        let seeded = before_seed.change_to(previous);
+        change.command_names.extend(seeded.command_names);
+        change.source_or_package_changed |= seeded.source_or_package_changed;
+    }
+    let mut consumers = command_diagnostic_consumers(index, &change.command_names);
+    if change.source_or_package_changed {
+        consumers.extend(previous.stale_source_consumers(index, uri));
+        if let Some(before_seed) = before_seed {
+            consumers.extend(before_seed.stale_source_consumers(index, uri));
+        }
+        consumers.extend(source_diagnostic_consumers(index, uri));
+    }
+    (change, consumers)
 }
 
 /// Publish the lifted diagnostics: re-check currency, refresh the workspace
@@ -7192,7 +7225,7 @@ async fn publish_diagnostics_result(
         // nothing but the rehoming gate (the order `publish_rehomed_if_current`
         // and `did_open` use), and currency is re-checked under a fresh map
         // guard before the update is applied.
-        let (docs, mut index) = loop {
+        let (mut docs, mut index) = loop {
             let docs = delivery.documents.lock("publish_diagnostics_result").await;
             if !delivery.is_current(&docs).await {
                 // Superseded by a newer edit (open run), a reopen, or a newer
@@ -7219,19 +7252,21 @@ async fn publish_diagnostics_result(
             .is_some_and(DocumentState::outside_index);
         let (change, mut consumers) = {
             docs.retag("publish_diagnostics_result: index update");
-            let before = IndexedDiagnosticFacts::capture(&index, delivery.uri.as_str());
+            let previous = IndexedDiagnosticFacts::capture(&index, delivery.uri.as_str());
+            let baseline = docs
+                .get_mut(delivery.uri)
+                .and_then(|doc| doc.diagnostic_index_baseline.take());
             if orphaned {
                 index.remove_document(delivery.uri.as_str());
             } else {
                 index.replace_document(delivery.uri.as_str(), analysis);
             }
-            let after = IndexedDiagnosticFacts::capture(&index, delivery.uri.as_str());
-            let change = before.change_to(&after);
-            let mut consumers = command_diagnostic_consumers(&index, &change.command_names);
-            if change.source_or_package_changed {
-                consumers.extend(before.stale_source_consumers(&index, delivery.uri.as_str()));
-                consumers.extend(source_diagnostic_consumers(&index, delivery.uri.as_str()));
-            }
+            let (change, mut consumers) = indexed_diagnostic_consumers(
+                &index,
+                delivery.uri.as_str(),
+                &previous,
+                baseline.as_deref(),
+            );
             // …plus the open documents no index query can reach. Two disjoint
             // sets, one per role: documents the index does not hold *yet*
             // (the transient open-before-first-publish race), and orphaned
@@ -10317,6 +10352,11 @@ impl Backend {
             if self.live_publication_uri_generation(uri) != uri_generation {
                 return false;
             }
+            let baseline = if index.contains_document(uri.as_str()) {
+                IndexedDiagnosticFacts::capture(&index, uri.as_str())
+            } else {
+                IndexedDiagnosticFacts::default()
+            };
             let index_revision = index.replace_document_with_revision(uri.as_str(), &seed.analysis);
             drop(index);
             // This is a standalone replacement. Invalidate any source-site
@@ -10337,10 +10377,11 @@ impl Backend {
                 return false;
             }
             documents.retag("did_open_publish_complete: commit");
-            documents
+            let doc = documents
                 .get_mut(uri)
-                .expect("the document cannot disappear while its map is locked")
-                .publication = DocumentPublication::Indexed;
+                .expect("the document cannot disappear while its map is locked");
+            doc.publication = DocumentPublication::Indexed;
+            doc.diagnostic_index_baseline = Some(Arc::new(baseline));
             drop(documents);
             self.live_publication_advanced.notify_waiters();
             return true;
@@ -10387,6 +10428,7 @@ impl Backend {
             if self.live_publication_uri_generation(uri) != uri_generation {
                 return false;
             }
+            let filled_missing_slot = !index.contains_document(uri.as_str());
             let index_revision = index.replace_document_with_revision(uri.as_str(), &seed.analysis);
             drop(index);
             self.rehomed_source_seeds.lock().await.remove(uri.as_str());
@@ -10404,10 +10446,13 @@ impl Backend {
                 return false;
             }
             documents.retag("did_change_publish_complete: commit");
-            documents
+            let doc = documents
                 .get_mut(uri)
-                .expect("the document cannot disappear while its map is locked")
-                .publication = DocumentPublication::Indexed;
+                .expect("the document cannot disappear while its map is locked");
+            doc.publication = DocumentPublication::Indexed;
+            if filled_missing_slot && doc.diagnostic_index_baseline.is_none() {
+                doc.diagnostic_index_baseline = Some(Arc::default());
+            }
             drop(documents);
             self.live_publication_advanced.notify_waiters();
             return true;
@@ -26555,6 +26600,12 @@ impl LanguageServer for Backend {
                 Self::suggest_packages_for_symbol_command(&params.arguments),
             )),
             "tcl-lsp.exportConfig" => Ok(Some(self.export_config_command().await)),
+            WORKSPACE_DIAGNOSTICS_IDLE_COMMAND => {
+                let slots = self.diag_slots.lock().await;
+                Ok(Some(serde_json::Value::Bool(
+                    slots.values().all(|slot| !slot.running && !slot.dirty),
+                )))
+            }
             "tcl-lsp.listTclInstallations" => Ok(Some(self.list_tcl_installations_command().await)),
             "tcl-lsp.listDialects" => Ok(Some(Self::list_dialects_command())),
             "tcl-lsp.setDialect" => self.set_dialect_command(&params.arguments).await,
@@ -29459,14 +29510,15 @@ fn workspace_source_edges(
     index
         .sources()
         .filter_map(|s| {
-            resolve_source_edge(
+            let child = resolve_source_edge(
                 &s.uri,
                 &s.raw_path,
                 s.is_literal,
                 index.path_constant_assignments(&s.uri),
                 &index.imported_path_constants_for(&s.uri),
-            )
-            .map(|child| tcl_lsp_core::source_graph::RunEdge {
+                s.enclosing_body.is_none().then(|| s.range.start()),
+            )?;
+            Some(tcl_lsp_core::source_graph::RunEdge {
                 parent: s.uri.clone(),
                 child,
                 at: s.range.start(),
@@ -29523,19 +29575,22 @@ fn compute_source_inheritance(
     let mut unresolvable_source = false;
     let mut own_edges: Vec<tcl_lsp_core::source_graph::RunEdge> = Vec::new();
     for src in &analysis.source_targets {
+        let at = src.range.start();
+        let enclosing_body = analysis.innermost_definition_body_span(at);
         match resolve_source_edge(
             uri_str,
             &src.raw_path,
             src.is_literal,
             &analysis.path_constant_assignments,
             &index.imported_path_constants_for(uri_str),
+            enclosing_body.is_none().then_some(at),
         ) {
             Some(child) if index.contains_document(&child) => {
                 own_edges.push(tcl_lsp_core::source_graph::RunEdge {
                     parent: uri_str.to_owned(),
                     child,
-                    at: src.range.start(),
-                    enclosing_body: analysis.innermost_definition_body_span(src.range.start()),
+                    at,
+                    enclosing_body,
                     kind: tcl_lsp_core::source_graph::RunEdgeKind::Source,
                 });
             }
@@ -29662,7 +29717,13 @@ fn resolve_source_uri(parent_uri: &str, raw_path: &str) -> Option<String> {
 fn new_workspace_index() -> core_workspace_index::WorkspaceIndex {
     let mut index = core_workspace_index::WorkspaceIndex::new();
     index.set_source_resolver(resolve_source_edge, fold_document_constants);
+    index.set_source_entry_path(source_entry_path);
     index
+}
+
+fn source_entry_path(uri: &str) -> Option<String> {
+    let uri = Uri::from_str(uri).ok()?;
+    Some(uri.to_file_path()?.to_str()?.to_owned())
 }
 
 /// The [`core_workspace_index::ConstantFolder`] this server installs: the
@@ -29707,25 +29768,18 @@ fn resolve_source_edge(
     is_literal: bool,
     raw_constants: &[tcl_compiler::auto_path_eval::PathConstantWrite],
     imported: &HashMap<String, String>,
+    before: Option<u32>,
 ) -> Option<String> {
-    if is_literal {
-        return resolve_source_uri(parent_uri, raw_path);
-    }
     let parent = Uri::from_str(parent_uri).ok()?;
     let parent_path = parent.to_file_path()?;
-    let constants = tcl_compiler::auto_path_eval::fold_constant_assignments_with_imports(
-        raw_constants,
-        parent_path.to_str(),
-        imported,
-        None,
-    );
-    let folded = tcl_compiler::auto_path_eval::evaluate_auto_path_expr_with_constants(
+    let child = tcl_lsp_core::source_graph::resolve_analysed_source_target(
+        &parent_path,
         raw_path,
-        parent_path.to_str(),
-        &constants,
-        None,
+        is_literal,
+        raw_constants,
+        imported,
+        before,
     )?;
-    let child = tcl_lsp_core::source_graph::resolve_source_target(parent_path.as_ref(), &folded);
     canonical_file_uri(&child).map(|u| u.as_str().to_owned())
 }
 
@@ -30342,6 +30396,8 @@ impl tower_lsp_server::ls_types::request::Request for FoldingRangeRefreshRequest
     const METHOD: &'static str = "workspace/foldingRange/refresh";
 }
 
+const WORKSPACE_DIAGNOSTICS_IDLE_COMMAND: &str = "tcl-lsp.workspaceDiagnosticsIdle";
+
 /// Every workspace command an editor may invoke. A command absent here is
 /// not offered by conforming clients, so this list and the `execute_command`
 /// dispatch move together.
@@ -30368,6 +30424,7 @@ const EXECUTE_COMMANDS: &[&str] = &[
     "tcl-lsp.listKnownPackages",
     "tcl-lsp.suggestPackagesForSymbol",
     "tcl-lsp.exportConfig",
+    WORKSPACE_DIAGNOSTICS_IDLE_COMMAND,
     "tcl-lsp.listTclInstallations",
     "tcl-lsp.listDialects",
     "tcl-lsp.setDialect",
@@ -42292,6 +42349,43 @@ proc p {} {
             )
             .await
         })
+    }
+
+    #[tokio::test]
+    async fn an_open_index_seed_wakes_callers_when_diagnostics_publish() {
+        let backend = Arc::new(test_backend());
+        let library = Uri::from_str("file:///proj/lib.tcl").unwrap();
+        let caller = Uri::from_str("file:///proj/caller.tcl").unwrap();
+        let library_text = "proc helper {x} {}\n";
+        register(&backend, &caller, "source lib.tcl\nhelper 1 2\n").await;
+        let inputs = backend
+            .diag_inputs(&caller, tcl_lsp_core::profile_for_dialect("tcl8.6"))
+            .await;
+        backend.diag_slots.lock().await.insert(
+            caller.clone(),
+            DiagSlot {
+                running: true,
+                latest_inputs: Some(inputs),
+                ..DiagSlot::default()
+            },
+        );
+
+        backend.documents.lock("test").await.insert(
+            library.clone(),
+            DocumentState::with_version(library_text.to_owned(), "tcl8.6".to_owned(), 1)
+                .with_publication_pending(),
+        );
+        assert!(
+            backend
+                .commit_open_document(&library, library_text, "tcl8.6", 1)
+                .await
+        );
+        assert!(
+            spawn_diagnostics_publish(&backend, &library, library_text, 0)
+                .await
+                .unwrap()
+        );
+        assert!(backend.diag_slots.lock().await[&caller].dirty);
     }
 
     /// Wait until `count` writers are parked in the workspace index's queue.

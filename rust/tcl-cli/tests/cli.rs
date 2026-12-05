@@ -567,6 +567,96 @@ fn diag_shares_procs_across_inputs_and_sourced_files() {
     );
 }
 
+fn computed_source_call_rows(scratch: &Scratch) -> Vec<(String, String, u64, u64)> {
+    // W300 is the separate security check for a substituted source argument.
+    diag_rows_in(scratch, &["main.tcl"])
+        .into_iter()
+        .filter(|(_, code, _, _)| code != "W300")
+        .collect()
+}
+
+#[test]
+fn diag_follows_computed_source_paths() {
+    let scratch = Scratch::new("computed-source");
+    scratch.write("lib.tcl", "proc helper {x} { return $x }\n");
+    for (setup, source, line) in [
+        ("", "[file join [file dirname [info script]] lib.tcl]", 3),
+        ("set dir [file dirname [info script]]\n", "$dir/lib.tcl", 4),
+        (
+            "",
+            "[file normalize [file join [file dirname [info script]] sub .. lib.tcl]]",
+            3,
+        ),
+        ("", "[file join [file dirname $::argv0] lib.tcl]", 3),
+    ] {
+        scratch.write(
+            "main.tcl",
+            &format!("{setup}source {source}\nhelper 1\nhelper 1 2\n"),
+        );
+        assert_eq!(
+            computed_source_call_rows(&scratch),
+            vec![row("main.tcl", "E003", line, 1)],
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn diag_follows_computed_source_paths_from_sourced_files() {
+    let scratch = Scratch::new("computed-source-transitive");
+    scratch.write(
+        "lib.tcl",
+        "proc helper {x} { return $x }\nmissing_lib_command\n",
+    );
+    scratch.write("sub/local.tcl", "proc local_helper {x} { return $x }\n");
+    for relay in 1..7 {
+        scratch.write(
+            &format!("sub/relay{relay}.tcl"),
+            &format!(
+                "source [file join [file dirname [info script]] relay{}.tcl]\n",
+                relay + 1
+            ),
+        );
+    }
+    scratch.write(
+        "sub/relay7.tcl",
+        "source [file join [file dirname $::argv0] lib.tcl]\nsource $root/sub/local.tcl\n",
+    );
+    scratch.write(
+        "main.tcl",
+        "set root [file dirname [info script]]\nsource $root/sub/relay1.tcl\nhelper 1 2\nlocal_helper 1 2\n",
+    );
+    assert_eq!(
+        computed_source_call_rows(&scratch),
+        vec![row("main.tcl", "E003", 3, 1), row("main.tcl", "E003", 4, 1)]
+    );
+}
+
+#[test]
+fn diag_does_not_follow_ambiguous_source_paths() {
+    let scratch = Scratch::new("computed-source-ambiguous");
+    scratch.write("lib.tcl", "proc helper {x} { return $x }\n");
+    scratch.write(
+        "main.tcl",
+        "set dir [file dirname [info script]]\nset dir [file join $dir missing]\nsource $dir/lib.tcl\nhelper 1\n",
+    );
+    assert_eq!(
+        computed_source_call_rows(&scratch),
+        vec![row("main.tcl", "W123", 4, 1)]
+    );
+}
+
+#[test]
+fn diag_does_not_follow_a_source_path_assigned_later() {
+    let scratch = Scratch::new("computed-source-late");
+    scratch.write("lib.tcl", "proc helper {x} { return $x }\n");
+    scratch.write(
+        "main.tcl",
+        "source $dir/lib.tcl\nset dir [file dirname [info script]]\nhelper 1\n",
+    );
+    assert!(computed_source_call_rows(&scratch).contains(&row("main.tcl", "W123", 3, 1)));
+}
+
 /// #2613 (b): an instance of a class another file creates is checked
 /// against that class: W308 for a method it lacks, E002 for a short call,
 /// and no W123 on the class command or W307 on the instance. tclsh 8.6.18 /

@@ -60,7 +60,7 @@ use std::sync::Arc;
 /// absolute path it refers to.
 ///
 /// A relative `raw_path` resolves against the **directory** of `parent_file`
-/// (Tcl's `source` is relative to the sourcing script's location); an absolute
+/// (the workspace's convention for locating a project's files); an absolute
 /// `raw_path` passes through unchanged.  The result is lexically normalised —
 /// `.` and `..` segments are folded without touching the filesystem, so a
 /// symlink is never followed and the call is cheap and deterministic.
@@ -70,6 +70,43 @@ pub fn resolve_source_target(parent_file: &Path, raw_path: &str) -> PathBuf {
         parent_file.parent().unwrap_or_else(|| Path::new("")),
         raw_path,
     )
+}
+
+/// Fold an analysed `source` word using the document's path and the path
+/// constants supplied by its workspace. An unresolved substitution yields
+/// no edge. For a source site with static order, only preceding writes are
+/// visible. A relative result uses the same project convention as a literal.
+#[must_use]
+pub fn resolve_analysed_source_target<S: BuildHasher>(
+    parent: &Path,
+    raw: &str,
+    is_literal: bool,
+    writes: &[tcl_compiler::auto_path_eval::PathConstantWrite],
+    imported: &HashMap<String, String, S>,
+    before: Option<u32>,
+) -> Option<PathBuf> {
+    use tcl_compiler::auto_path_eval::{
+        evaluate_auto_path_expr_with_constants, fold_constant_assignments_with_imports,
+    };
+    if is_literal {
+        return Some(resolve_source_target(parent, raw));
+    }
+    let preceding;
+    let writes = if let Some(before) = before
+        && writes.iter().any(|write| write.at >= before)
+    {
+        preceding = writes
+            .iter()
+            .filter(|write| write.at < before)
+            .cloned()
+            .collect::<Vec<_>>();
+        preceding.as_slice()
+    } else {
+        writes
+    };
+    let constants = fold_constant_assignments_with_imports(writes, parent.to_str(), imported, None);
+    let folded = evaluate_auto_path_expr_with_constants(raw, parent.to_str(), &constants, None)?;
+    Some(resolve_source_target(parent, &folded))
 }
 
 /// Resolve `raw_path` relative to the directory `base_dir` (absolute paths pass

@@ -143,3 +143,90 @@ fn editing_the_class_republishes_its_users() {
     let pulled = lsp.pull_diagnostics(&app);
     assert!(has(&pulled, "E002") && !has(&pulled, "W308"), "{pulled:?}");
 }
+
+#[test]
+fn computed_sources_settle_cross_file_arity_and_link_to_the_library() {
+    let mut lsp = Lsp::tcl();
+    let root = unique_uri("tcl");
+    let lib = format!("{root}/lib.tcl");
+    lsp.open_ready(&lib, "proc helper {x} { return $x }\n");
+    for (name, setup, path, line) in [
+        (
+            "script",
+            "",
+            "[file join [file dirname [info script]] lib.tcl]",
+            2,
+        ),
+        (
+            "var",
+            "set dir [file dirname [info script]]\n",
+            "$dir/lib.tcl",
+            3,
+        ),
+        (
+            "normalise",
+            "",
+            "[file normalize [file join [file dirname [info script]] sub .. lib.tcl]]",
+            2,
+        ),
+        (
+            "argv0",
+            "",
+            "[file join [file dirname $::argv0] lib.tcl]",
+            2,
+        ),
+    ] {
+        let app = format!("{root}/{name}.tcl");
+        lsp.open_ready(
+            &app,
+            &format!("{setup}source {path}\nhelper 1\nhelper 1 2\n"),
+        );
+        assert_computed_source_arity(&mut lsp, &app, line);
+        let links = lsp.document_links(&app);
+        assert_eq!(links[0]["target"], lib, "{name}: {links}");
+    }
+}
+
+#[test]
+fn argv0_in_a_sourced_file_refers_to_the_entry_script() {
+    let mut lsp = Lsp::tcl();
+    let root = unique_uri("tcl");
+    let app = format!("{root}/main.tcl");
+    let lib = format!("{root}/lib.tcl");
+    let relay = format!("{root}/sub/relay7.tcl");
+    lsp.open_ready(&lib, "proc helper {x} { return $x }\n");
+    lsp.open_ready(
+        &app,
+        "source [file join [file dirname [info script]] sub relay1.tcl]\nhelper 1\nhelper 1 2\n",
+    );
+    for relay in 1..7 {
+        lsp.open_ready(
+            &format!("{root}/sub/relay{relay}.tcl"),
+            &format!(
+                "source [file join [file dirname [info script]] relay{}.tcl]\n",
+                relay + 1
+            ),
+        );
+    }
+    lsp.open_ready(
+        &relay,
+        "source [file join [file dirname $::argv0] lib.tcl]\n",
+    );
+    let links = lsp.document_links(&relay);
+    assert_eq!(links[0]["target"], lib, "{links}");
+    assert_computed_source_arity(&mut lsp, &app, 2);
+}
+
+fn assert_computed_source_arity(lsp: &mut Lsp, uri: &str, line: u64) {
+    for (surface, diags) in pushed_and_pulled(lsp, uri, |diags| has(diags, "E003")) {
+        let codes: Vec<_> = positioned(&diags)
+            .into_iter()
+            .filter(|(code, _, _)| code == "E003" || code == "W123")
+            .collect();
+        assert_eq!(
+            codes,
+            vec![("E003".to_owned(), line, 0)],
+            "[{surface}] {diags:?}"
+        );
+    }
+}

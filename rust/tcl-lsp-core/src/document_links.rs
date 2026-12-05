@@ -169,12 +169,7 @@ pub fn document_links_in_context(
     dialect: &'static tcl_dialect::DialectProfile,
     ctx: &LinkContext<'_>,
 ) -> Vec<DocumentLink> {
-    let LinkContext {
-        workspace_root,
-        home,
-        script_path,
-        imported_constants: _,
-    } = *ctx;
+    let script_path = ctx.script_path;
     let line_index = LineIndex::new(source);
     let mut links = Vec::new();
     // Constant single-assignment `set` map for the `set dir [file dirname
@@ -273,27 +268,42 @@ pub fn document_links_in_context(
         ) else {
             continue;
         };
-        let Some(target) = resolve_path(&path_owned, workspace_root, home) else {
+        let Some(arg_tok) = seg.argv.get(idx) else {
             continue;
         };
-        let arg_tok = seg.argv.get(idx);
-        let Some(arg_tok) = arg_tok else { continue };
-        let Some((anchor_start, anchor_end)) = link_anchor(source, dialect, arg_tok) else {
-            continue;
-        };
-        let start = line_index.position_at_utf16(anchor_start, source);
-        let end = line_index.position_at_utf16(anchor_end, source);
-        links.push(DocumentLink {
-            start_line: start.line,
-            start_character: start.character.get(),
-            end_line: end.line,
-            end_character: end.character.get(),
-            target,
-            tooltip: Some(path_owned),
-        });
+        links.extend(source_path_link(
+            source,
+            &line_index,
+            dialect,
+            arg_tok,
+            path_owned,
+            ctx,
+        ));
     }
 
     links
+}
+
+fn source_path_link(
+    source: &str,
+    line_index: &LineIndex,
+    dialect: &'static tcl_dialect::DialectProfile,
+    arg: &Token,
+    path: String,
+    ctx: &LinkContext<'_>,
+) -> Option<DocumentLink> {
+    let target = resolve_path(&path, ctx.workspace_root, ctx.home)?;
+    let (anchor_start, anchor_end) = link_anchor(source, dialect, arg, Some(&path))?;
+    let start = line_index.position_at_utf16(anchor_start, source);
+    let end = line_index.position_at_utf16(anchor_end, source);
+    Some(DocumentLink {
+        start_line: start.line,
+        start_character: start.character.get(),
+        end_line: end.line,
+        end_character: end.character.get(),
+        target,
+        tooltip: Some(path),
+    })
 }
 
 /// Every `include NAME` row of a spec pack, as a link to the sibling file it
@@ -373,7 +383,7 @@ fn pack_include_links(
             }
             let target = file_uri_for_path(&dir.join(name).to_string_lossy());
             let Some(tok) = row.argv.get(1) else { continue };
-            let Some((anchor_start, anchor_end)) = link_anchor(source, dialect, tok) else {
+            let Some((anchor_start, anchor_end)) = link_anchor(source, dialect, tok, None) else {
                 continue;
             };
             let start = line_index.position_at_utf16(anchor_start, source);
@@ -404,54 +414,55 @@ fn pack_include_links(
 /// something untrue, that the *code* is the link rather than the file it
 /// names.
 ///
-/// So a substitution anchors on its **last** word, and only when that word is
-/// a plain literal: the file name, which is both the part a reader clicks and
-/// the only part that survives evaluation as itself.  Every idiom this
-/// provider resolves ends in one — `[file join $dir x.tcl]`, `[file join
-/// [file dirname [info script]] util.tcl]`, `[file join lib helper.tcl]`.
-///
-/// Strictly the *last* word, never the last literal one: scanning backwards
-/// for any literal makes `[file join $dir $name]` anchor on the subcommand
-/// word `join`, underlining a piece of the call rather than a path.  A
-/// substitution whose last word is not a literal yields `None` and so no link
-/// at all, the same abstention the unresolvable paths take — a missing link
-/// costs a click, a link over code costs the highlighting of the whole line.
-///
-/// A single-word substitution (`[pwd]`) has only its command name to offer
-/// and so abstains too, hence the `1..` lower bound.
+/// A substitution anchors on its last path word. A last-word substitution
+/// can supply an anchor through its own last word when the literal names the
+/// resulting file. This lets `[file normalize [file join $dir x.tcl]]` anchor
+/// on `x.tcl`. A single-word call such as `[pwd]` has no path word.
 fn link_anchor(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     arg: &Token,
+    source_path: Option<&str>,
 ) -> Option<(u32, u32)> {
-    let content_start = arg.span.start() + u32::from(arg.content_offset);
-    if arg.kind != TokenType::Cmd {
-        return Some((content_start, arg.span.end()));
+    let mut arg = *arg;
+    let mut expected_leaf = None;
+    loop {
+        let content_start = arg.span.start() + u32::from(arg.content_offset);
+        if arg.kind != TokenType::Cmd {
+            return Some((content_start, arg.span.end()));
+        }
+        // For a Cmd token this slice excludes both brackets, so the
+        // segmenter's rebased positions still point into the source.
+        let inner = source.get(content_start as usize..arg.span.end() as usize)?;
+        let seg = segment_commands_with_offset_and_config(
+            inner,
+            content_start,
+            tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar),
+        )
+        .pop()?;
+        let last = seg.texts.len().checked_sub(1).filter(|i| *i >= 1)?;
+        if seg.single_token_word.get(last) != Some(&true) {
+            return None;
+        }
+        let tok = *seg.argv.get(last)?;
+        if tok.kind == TokenType::Cmd {
+            expected_leaf = Some(std::path::Path::new(source_path?).file_name()?);
+            arg = tok;
+            continue;
+        }
+        let text = seg.texts.get(last)?;
+        if text.is_empty()
+            || carries_substitution(text)
+            || expected_leaf
+                .is_some_and(|leaf| std::path::Path::new(text).file_name() != Some(leaf))
+        {
+            return None;
+        }
+        return Some((
+            tok.span.start() + u32::from(tok.content_offset),
+            tok.span.end(),
+        ));
     }
-    // A `Cmd` token's span runs from the `[` to the closing `]`, and
-    // `content_offset` steps past the `[`, so this slice is exactly the
-    // substitution's inner text — byte-identical to `source` at
-    // `content_start`, which is what makes rebasing the inner spans truthful.
-    let inner = source.get(content_start as usize..arg.span.end() as usize)?;
-    let seg = segment_commands_with_offset_and_config(
-        inner,
-        content_start,
-        tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar),
-    )
-    .pop()?;
-    let last = seg.texts.len().checked_sub(1).filter(|i| *i >= 1)?;
-    let text = seg.texts.get(last)?;
-    if text.is_empty()
-        || carries_substitution(text)
-        || seg.single_token_word.get(last) != Some(&true)
-    {
-        return None;
-    }
-    let tok = seg.argv.get(last)?;
-    Some((
-        tok.span.start() + u32::from(tok.content_offset),
-        tok.span.end(),
-    ))
 }
 
 /// The path a `source` argument denotes, or `None` when it cannot be
@@ -897,6 +908,27 @@ mod tests {
             links[0].target, "file:///proj/test/helper.tcl",
             "the computed path must resolve against `[info script]`'s own \
              directory: {links:?}",
+        );
+    }
+
+    #[test]
+    fn nested_source_link_anchors_on_the_resulting_file_name() {
+        let dialect = tcl_registry::model::ingress::resolve_environment("tcl").analyser_profile();
+        let source = "source [file normalize [file join /proj sub .. lib.tcl]]\n";
+        let links = document_links_in_context(source, dialect, &LinkContext::default());
+        assert_eq!(links.len(), 1, "{links:?}");
+        let link = &links[0];
+        assert_eq!(link.target, "file:///proj/lib.tcl");
+        let start = link.start_character as usize;
+        let end = link.end_character as usize;
+        assert_eq!(&source[start..end], "lib.tcl");
+        assert!(
+            document_links_in_context(
+                "source [file dirname [file join /proj lib.tcl]]\n",
+                dialect,
+                &LinkContext::default(),
+            )
+            .is_empty()
         );
     }
 

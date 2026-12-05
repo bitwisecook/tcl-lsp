@@ -522,28 +522,25 @@ class LspClient:
         with self._lock:
             return [n for n in self._notifications if n.get("method") == method]
 
-    def wait_for_diagnostics(self, uri: str, timeout: float = 10.0) -> dict | None:
-        """Wait for the diagnostics the server publishes for *uri*.
+    def diagnostic_publications(self, uri: str | None = None) -> list[dict]:
+        """Snapshot of diagnostic publications in wire order."""
+        with self._lock:
+            return [
+                n["params"]
+                for n in self._notifications
+                if n.get("method") == "textDocument/publishDiagnostics"
+                and (uri is None or n.get("params", {}).get("uri") == uri)
+            ]
 
-        The workspace scan publishes for other documents too, so waiting for
-        *any* `publishDiagnostics` can return while this document's own
-        publish is still in flight — only one carrying this `uri` answers
-        the question the caller asked. Returns the newest matching params
-        (the server republishes as workspace state settles, and the latest
-        supersedes rather than adds to the earlier ones), or None when the
-        server published nothing for *uri* within *timeout*.
-        """
+    def wait_for_diagnostics(
+        self, uri: str, timeout: float = 10.0, *, first: bool = False
+    ) -> dict | None:
+        """Wait for a publication for *uri*, then return the latest or first."""
         deadline = time.monotonic() + timeout
         while True:
-            with self._lock:
-                matching = [
-                    n["params"]
-                    for n in self._notifications
-                    if n.get("method") == "textDocument/publishDiagnostics"
-                    and n.get("params", {}).get("uri") == uri
-                ]
+            matching = self.diagnostic_publications(uri)
             if matching:
-                return matching[-1]
+                return matching[0 if first else -1]
             if time.monotonic() >= deadline:
                 return None
             time.sleep(0.05)

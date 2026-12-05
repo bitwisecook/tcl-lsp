@@ -50,12 +50,13 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.parse
 import urllib.request
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Self
+from typing import Any, NoReturn, Self
 
 import tomllib
 
@@ -466,7 +467,7 @@ def row_sort_key(row: dict) -> tuple:
 
 def row_codes(row: dict) -> set[str]:
     codes = {row["code"]} if row["code"] else set()
-    return codes | set(row["codes"] or [])
+    return codes | set(row.get("codes") or [])
 
 
 def filter_rows(
@@ -902,7 +903,7 @@ class LspSession:
                 with contextlib.suppress(Exception):
                     self.client.shutdown()
 
-    def _fail(self, message: str) -> None:
+    def _fail(self, message: str) -> NoReturn:
         tail = "\n".join(self.client.get_stderr_lines()[-15:]) if self.client else ""
         code = (
             self.client.process.poll() if self.client and self.client.process else None
@@ -971,8 +972,12 @@ class LspSession:
             "text": range_text(self.text_for(uri), rng, self.encoding),
         }
 
-    def diagnostics_for(self, uri: str, timeout: float = 15.0) -> dict:
-        params = self.client.wait_for_diagnostics(uri, timeout=timeout)
+    def diagnostics_for(
+        self, uri: str, timeout: float = 15.0, *, settle: bool = False
+    ) -> dict:
+        if settle:
+            return self._settled_diagnostics(uri, timeout)
+        params = self.client.wait_for_diagnostics(uri, timeout=timeout, first=True)
         self._alive("publishDiagnostics")
         if params is None:
             raise ProbeError(
@@ -980,6 +985,58 @@ class LspSession:
                 f"{timeout}s — that is not the same as no diagnostics"
             )
         return params
+
+    def _settled_diagnostics(self, uri: str, timeout: float) -> dict:
+        # Startup has already waited for the scan. Wait for delivery from
+        # every didOpen before measuring quiet time across the workspace.
+        pending = set(self.texts) | {uri}
+        latest = None
+        deadline = time.monotonic() + timeout
+        quiet_since = time.monotonic()
+        seen = 0
+        while time.monotonic() < deadline:
+            self._alive("settled publishDiagnostics")
+            for message in self.client.get_log_messages():
+                if message.startswith(
+                    (
+                        "[timing] deep diagnostics ",
+                        "[timing] diagnostics master-off ",
+                        "[timing] diagnostics excluded ",
+                    )
+                ):
+                    _, _, subject = message.partition("(uri=")
+                    pending.discard(subject.partition(", diags=")[0])
+            published = self.client.diagnostic_publications()
+            if len(published) != seen:
+                for params in published[seen:]:
+                    if params.get("uri") == uri:
+                        latest = params
+                seen = len(published)
+                quiet_since = time.monotonic()
+            if (
+                latest is not None
+                and not pending
+                and time.monotonic() - quiet_since >= 0.75
+                and self._workspace_diagnostics_idle(deadline - time.monotonic())
+            ):
+                # A peer may have published while we were requesting the
+                # worker state. Read the wire result again after the barrier.
+                return self.client.diagnostic_publications(uri)[-1]
+            time.sleep(0.05)
+        self._fail(f"diagnostics for {self.rel(uri)} did not settle within {timeout}s")
+
+    def _workspace_diagnostics_idle(self, timeout: float) -> bool:
+        try:
+            idle = self.client.send_request(
+                "workspace/executeCommand",
+                {"command": "tcl-lsp.workspaceDiagnosticsIdle"},
+                timeout=max(0.01, timeout),
+            )
+        except TimeoutError as exc:
+            self._fail(str(exc))
+        if not isinstance(idle, bool):
+            self._fail("server does not report workspace diagnostics state; rebuild it")
+        return idle
 
 
 def loc_sort_key(loc: dict) -> tuple:
@@ -1314,8 +1371,8 @@ def op_symbols(session: LspSession, uri: str) -> dict:
     return {"count": len(flat), "symbols": flat}
 
 
-def op_diagnostics(session: LspSession, uri: str) -> dict:
-    params = session.diagnostics_for(uri)
+def op_diagnostics(session: LspSession, uri: str, *, settle: bool = False) -> dict:
+    params = session.diagnostics_for(uri, settle=settle)
     rows = []
     for d in params.get("diagnostics", []):
         loc = session.location(uri, d["range"])
@@ -1330,7 +1387,12 @@ def op_diagnostics(session: LspSession, uri: str) -> dict:
             }
         )
     rows.sort(key=lambda r: (*loc_sort_key(r), str(r["code"])))
-    return {"count": len(rows), "version": params.get("version"), "diagnostics": rows}
+    return {
+        "count": len(rows),
+        "version": params.get("version"),
+        "publish": "settled" if settle else "first",
+        "diagnostics": rows,
+    }
 
 
 def run_lsp_op(
@@ -1339,13 +1401,15 @@ def run_lsp_op(
     uri: str,
     pos: dict | None,
     new_name: str | None = None,
+    *,
+    settle: bool = False,
 ) -> dict:
     if op == "code-lens":
         return op_code_lens(session, uri)
     if op == "symbols":
         return op_symbols(session, uri)
     if op == "diagnostics":
-        return op_diagnostics(session, uri)
+        return op_diagnostics(session, uri, settle=settle)
     if op not in POSITIONAL_OPS:
         raise ProbeError(f"unknown op {op!r}")
     if pos is None:
@@ -1461,7 +1525,9 @@ def render_lsp(op: str, result: dict) -> str:
         if rows:
             out.append(render_table(["FILE", "START0", "END0", "KIND", "PATH"], rows))
     elif op == "diagnostics":
-        out.append(f"{result['count']} diagnostic(s) (publishDiagnostics received)")
+        out.append(
+            f"{result['count']} diagnostic(s) ({result['publish']} publishDiagnostics)"
+        )
         rows = [
             [
                 d["file"],
@@ -1489,6 +1555,7 @@ def render_lsp(op: str, result: dict) -> str:
 CODE_SPEC_RE = re.compile(r"^([A-Za-z]+\d+)(?:@(\d+)(?::(\d+))?)?$")
 NEEDLE_SUFFIX_RE = re.compile(r"#(\d+)(?:\+(\d+))?$")
 CASE_KEYS = {
+    "diag_main_only",
     "name",
     "description",
     "files",
@@ -1507,6 +1574,8 @@ LSP_KEYS = {
     "expect_status",
     "expect_title",
     "expect_count",
+    "expect_diagnostics",
+    "settle",
     "expect_agree",
     "expect_contains",
     "expect_labels",
@@ -1622,6 +1691,7 @@ class Case:
     diag: list[DiagExpect]
     lsp: list[LspCheck]
     description: str = ""
+    diag_main_only: bool = False
 
 
 def _as_list(value: Any, what: str) -> list:
@@ -1707,6 +1777,7 @@ def parse_cases(data: dict) -> list[Case]:
                 diag,
                 lsp,
                 rc.get("description", ""),
+                bool(rc.get("diag_main_only", False)),
             )
         )
     return cases
@@ -1884,7 +1955,14 @@ def evaluate_lsp(
     try:
         pos = _needle_pos(case, check.at, session.encoding) if check.at else None
         uri = uris[check.at.file] if check.at else uris[case.main]
-        result = run_lsp_op(session, check.op, uri, pos, spec.get("new_name"))
+        result = run_lsp_op(
+            session,
+            check.op,
+            uri,
+            pos,
+            spec.get("new_name"),
+            settle=spec.get("settle", False),
+        )
     except ProbeError as exc:
         return [CheckResult(case.name, label, False, [f"error: {exc}"])]
     out: list[CheckResult] = []
@@ -1997,6 +2075,23 @@ def evaluate_lsp(
                 [f"missing {missing}", f"actual: {sorted(labels)}"] if missing else [],
             )
         )
+    if check.op == "diagnostics" and "expect_diagnostics" in spec:
+        rows = result["diagnostics"]
+        wanted = [parse_code_spec(code) for code in spec["expect_diagnostics"]]
+        missing = [
+            code for code in wanted if not any(code.matches(row) for row in rows)
+        ]
+        extra = [row for row in rows if not any(code.matches(row) for code in wanted)]
+        detail = [f"missing {code} (1-based)" for code in missing]
+        detail += [
+            f"unexpected {row['code']}@{row['line1']}:{row['col1']} (1-based)"
+            for row in extra
+        ]
+        out.append(
+            CheckResult(
+                case.name, f"{label} {result['publish']} publish", not detail, detail
+            )
+        )
     if "expect_count" in spec and check.op != "code-lens":
         ok = result.get("count") == spec["expect_count"]
         out.append(
@@ -2046,7 +2141,9 @@ def run_case(
                 try:
                     run = run_tcl_diag(
                         tcl_bin,
-                        [str(p) for p in paths],
+                        [str(root / case.main)]
+                        if case.diag_main_only
+                        else list(map(str, paths)),
                         dialect,
                         show_suppressed=True,
                         base=root,
@@ -2239,6 +2336,8 @@ def cmd_diag(args: argparse.Namespace) -> int:
 
 
 def cmd_lsp(args: argparse.Namespace) -> int:
+    if args.settle and args.op != "diagnostics":
+        raise ProbeError("--settle requires lsp diagnostics")
     path = Path(args.file).resolve()
     if not path.is_file():
         raise ProbeError(f"no such file: {args.file}")
@@ -2284,7 +2383,9 @@ def cmd_lsp(args: argparse.Namespace) -> int:
                 session, uri, {"start": start, "end": end}, args.apply
             )
         else:
-            result = run_lsp_op(session, args.op, uri, pos, args.new_name)
+            result = run_lsp_op(
+                session, args.op, uri, pos, args.new_name, settle=args.settle
+            )
         encoding = session.encoding
     payload = {
         "tool": f"tcl-probe lsp {args.op}",
@@ -2433,6 +2534,9 @@ def build_parser() -> argparse.ArgumentParser:
     lsp.add_argument("--also-open", action="append", default=[], metavar="FILE")
     lsp.add_argument(
         "--strict", action="store_true", help="exit 1 when lens and references disagree"
+    )
+    lsp.add_argument(
+        "--settle", action="store_true", help="wait for settled workspace diagnostics"
     )
     lsp.set_defaults(func=cmd_lsp)
 

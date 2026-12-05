@@ -434,6 +434,7 @@ impl<'a> Walker<'a> {
                     *is_literal,
                     &parent.constants,
                     &HashMap::new(),
+                    None,
                 );
                 match target {
                     Some(uri) if binary => self.list_binary(edge, &uri).await,

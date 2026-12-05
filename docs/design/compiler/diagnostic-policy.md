@@ -889,14 +889,28 @@ row records one.
    the project and global layers resolve per input file. `run_opt` in
    `rust/tcl-cli/src/commands/transform.rs` applies only shown rewrites,
    and never folds several inputs into one `combine_sources` text.
-   Several inputs, or one whose literal `source` commands reach other
-   files, form one workspace (`DiagWorkspace` in
+   Several inputs, or one whose statically resolved `source` commands
+   reach other files, form one workspace (`DiagWorkspace` in
    `rust/tcl-cli/src/commands/diag_workspace.rs`), read through the
    editor's own cross-file steps in
    `rust/tcl-lsp-core/src/cross_file_calls.rs`: the classes other files
    write reach the analyser, a W123 the workspace settles is dropped, and
-   a settled proc call is checked for arity (#2613). These are producer
-   inputs, not policy.
+   a settled proc call is checked for arity (#2613). The CLI follows these
+   paths transitively and reports diagnostics for the named inputs.
+
+   The CLI and LSP fold source paths with the same analyser facts. The fold
+   supports `[info script]`, path operations such as `file join`,
+   `file dirname` and anchored `file normalize`, and single-definition
+   path variables. The workspace models a file with no known incoming
+   source edge as an entry script. A sourced file inherits `$::argv0`
+   when its known callers agree on the entry script. Relative paths use
+   the containing script's directory as the workspace's project lookup
+   convention. Tcl itself uses the process working directory for a
+   relative `source`.
+
+   Inline `--source` snippets and stdin contribute definitions to the
+   diagnostics workspace. Their labels identify reports, and only
+   filesystem-backed inputs participate in the source graph.
 6. **MCP.** `analyze`, `validate`, `review`, `find-legacy`, `optimize`
    and `code_actions` in `rust/tcl-mcp/src/tools.rs` read the report, and
    the diagnostics tools take a `disable` argument.
