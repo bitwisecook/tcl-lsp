@@ -2072,6 +2072,13 @@ reachability and drops no block. `Proven` names a condition proven with no
 reachability applied, and no producer states it. A consumer reads the stored
 kind and never reruns the proof.
 
+An edge fact needs an edge. Inside one condition there is none today:
+`[info exists x] && $x > 0` cannot narrow `x` for its right operand, and the
+interim `collect_existence_guards` walk re-reads `&&`, `||` and `!` to narrow
+the body only. Plan item 635 gives each short-circuit operand a block, so the
+existence, value and type refinements below apply inside conditions through
+the same `EdgeRefinement`, and the walk is deleted.
+
 ### `if`, `elseif`, `while`, `for`
 
 Conditions are parsed expressions, and `evaluate_branch` in `sccp.rs` runs
