@@ -48,3 +48,31 @@ fn a_braced_expr_operand_is_literal_and_a_quoted_one_substitutes() {
         assert_eq!(eval(script), (Code::Ok, expected.to_owned()), "{script}");
     }
 }
+
+#[cfg(have_tommath)]
+#[test]
+fn compiled_expr_normalises_results_and_preserves_operand_spelling() {
+    use tcl_dialect::TclVersion;
+
+    let script = br#"
+        proc p {} {
+            list [expr {1e21}] [expr {1e21 eq "1e21"}] [expr {1e21 eq "1e+21"}] [expr {"word"}]
+        }
+        list [p] [p]
+    "#;
+    // Tclsh 8.5.19, 8.6.18, 9.0.4 and 9.1.0 agree, including the
+    // repeated result when the procedure reuses its resident literals.
+    let expected = b"{1e+21 1 0 word} {1e+21 1 0 word}";
+    for release in [
+        TclVersion::V8_5,
+        TclVersion::V8_6,
+        TclVersion::V9_0,
+        TclVersion::V9_1,
+    ] {
+        let mut interp = Interp::new();
+        interp.set_runtime_version(release);
+        let code = interp.eval_str(script);
+        assert_eq!(code, Code::Ok, "{release:?}: {:?}", interp.result_bytes());
+        assert_eq!(interp.result_bytes(), expected, "{release:?}");
+    }
+}

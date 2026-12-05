@@ -52,6 +52,11 @@ pub(super) struct PreparedNativeExpression {
     logical_left84: HashMap<tcl_syntax::expr::NativeExprNode, [usize; 2]>,
 }
 
+enum BodyExpressionUse {
+    Command,
+    Condition,
+}
+
 #[cfg(have_tommath)]
 struct ConstantExpressionContext {
     // Literal cleanup runs while the actual original entry is still held.
@@ -978,11 +983,12 @@ impl Interp {
         )
     }
 
-    pub(super) fn execute_body_expression(
+    fn execute_body_expression(
         &mut self,
         artifact: &NativeBodyArtifact,
         prepared: &PreparedNativeExpression,
         execution: &mut BodyExecution,
+        purpose: BodyExpressionUse,
     ) -> Result<obj::Owned, Code> {
         let original =
             BodyObjectOperation::capture(self).map_err(|error| self.report_cmd_error(error))?;
@@ -1022,7 +1028,7 @@ impl Interp {
         }
         #[cfg(not(have_tommath))]
         {
-            let _ = execution;
+            let _ = (execution, purpose);
             Err(self.refuse_missing_compiled_expression_backend())
         }
         #[cfg(have_tommath)]
@@ -1040,20 +1046,13 @@ impl Interp {
             };
             let result =
                 crate::expr::eval_compiled_expression_node(tree, &mut context).and_then(|value| {
-                    if prepared.program.context.native_syntax
-                        == tcl_syntax::expr::parser::NativeExprSyntax::Tcl(
-                            tcl_dialect::TclVersion::V8_4,
-                        )
-                        && matches!(
-                            tree,
-                            ExprNode::Literal { .. }
-                                | ExprNode::String { .. }
-                                | ExprNode::Var { .. }
-                                | ExprNode::Command { .. }
-                                | ExprNode::Call { .. }
-                        )
-                    {
-                        crate::expr::normalize_compiled_primary84(value, context.interp)
+                    let convert = matches!(purpose, BodyExpressionUse::Command)
+                        || prepared.program.context.native_syntax
+                            == tcl_syntax::expr::parser::NativeExprSyntax::Tcl(
+                                tcl_dialect::TclVersion::V8_4,
+                            );
+                    if convert && tree.needs_numeric_result_conversion() {
+                        crate::expr::normalise_compiled_numeric_result(value, context.interp)
                     } else {
                         Ok(value)
                     }
@@ -1122,7 +1121,12 @@ impl Interp {
         let mut parts = Vec::new();
         let reached = (|| {
             if let Some(prepared) = &expression.static_program {
-                let value = self.execute_body_expression(artifact, prepared, execution)?;
+                let value = self.execute_body_expression(
+                    artifact,
+                    prepared,
+                    execution,
+                    BodyExpressionUse::Command,
+                )?;
                 original
                     .check(self)
                     .map_err(|error| self.report_cmd_error(error))?;
@@ -1190,6 +1194,7 @@ impl Interp {
                     artifact,
                     &control.prepared.expressions[&program.operand],
                     execution,
+                    BodyExpressionUse::Condition,
                 )?;
                 crate::typed_value::expression_boolean_for_interp(self, value.as_ptr(),
                     tcl_native_model::native_boolean_truth::NativeBooleanExpressionResultProduction::InlineExpression)
@@ -1274,6 +1279,7 @@ impl Interp {
                         artifact,
                         &control.prepared.expressions[&test.operand],
                         execution,
+                        BodyExpressionUse::Condition,
                     )?;
                     if !crate::typed_value::expression_boolean_for_interp(self, value.as_ptr(),
                         tcl_native_model::native_boolean_truth::NativeBooleanExpressionResultProduction::InlineExpression)

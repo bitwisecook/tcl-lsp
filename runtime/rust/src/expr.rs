@@ -1284,29 +1284,19 @@ pub(crate) fn eval_compiled_expression_node(
     )?)
 }
 
-/// C8.4 TRY_CVT_TO_NUMERIC on a compiled primary. Conversion failures keep
-/// the same original nonnumeric header; a shared resident numeric header
-/// yields an absent-string duplicate with the same long/wide distinction.
-pub(crate) fn normalize_compiled_primary84(
+/// Execute the numeric result instruction for a compiled scalar expression.
+/// It retains nonnumeric values and copies shared numeric headers before
+/// discarding their authored string representation.
+pub(crate) fn normalise_compiled_numeric_result(
     value: Owned,
     interpreter: &mut crate::interp::Interp,
 ) -> Result<Owned, ExprError> {
     use crate::interp::native_operation_currency::NativeOperationScope;
     let scope =
         NativeOperationScope::enter(interpreter).map_err(ExprError::from_execution_refusal)?;
-    let dialect = interpreter.native_invocation_dialect();
-    let result = if dialect
-        .native_scalar_getter_protocol()
-        .and_then(tcl_syntax::scalar_getter::NativeScalarGetterProtocol::tcl_version)
-        != Some(tcl_dialect::TclVersion::V8_4)
-    {
-        Err(ExprError::from_cmd_error(
-            tcl_syntax::value::ValueError::ScalarNumericInputUnavailable.into(),
-        ))
-    } else {
+    let result =
         crate::typed_value::normalize_numeric_instruction_for_interp(interpreter, value.ptr())
-            .map_err(ExprError::from_cmd_error)
-    };
+            .map_err(ExprError::from_cmd_error);
     drop(value);
     scope
         .currency()
