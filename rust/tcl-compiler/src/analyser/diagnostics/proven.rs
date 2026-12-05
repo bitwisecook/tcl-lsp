@@ -552,6 +552,15 @@ impl Analyser {
                 numbers,
                 &config,
             );
+            if !found.is_empty()
+                && self.list_bounds_shadowed(
+                    &site.cmd_name,
+                    site.cmd_tok.span.start(),
+                    Some(&site.scope_path),
+                )
+            {
+                found.clear();
+            }
             found.extend(super::super::bounds_checks::string_index_diagnostics(
                 &site.cmd_name,
                 args,

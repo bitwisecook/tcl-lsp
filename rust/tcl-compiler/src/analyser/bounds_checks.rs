@@ -974,6 +974,7 @@ pub(crate) fn list_index_diagnostics(
 ) -> Vec<Diagnostic> {
     let rules = tcl_syntax::word_rules::WordValueRules::from_config(config);
     // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
+    let cmd_name = cmd_name.strip_prefix("::").unwrap_or(cmd_name);
     if !matches!(cmd_name, "lindex" | "lrange" | "lreplace")
         || args.len() < 2
         || arg_tokens.len() < 2
@@ -2480,6 +2481,90 @@ mod tests {
                     result.diagnostics.iter().any(|d| d.code == DiagCode::W230),
                     warns,
                     "{dialect}: {source}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn w230_respects_namespace_local_list_commands() {
+        let local = "namespace eval N {
+ proc lindex {args} {return CUSTOM}
+ puts [lindex {a b} 100]
+}
+";
+        assert!(idx_codes_for(local, "tcl8.6").is_empty());
+        let early_compilation = [
+            local,
+            "namespace eval N {proc lindex {args} {return CUSTOM}; if {1} {puts [lindex {a b} 100]}}
+",
+            "proc outer {} {namespace eval N {proc lindex {args} {return CUSTOM}; puts [lindex {a b} 100]}}; outer
+",
+            "namespace eval :: {proc lindex {args} {return CUSTOM}; puts [lindex {a b} 100]}
+",
+            "namespace eval :: {proc lindex {args} {return CUSTOM}; puts [::lindex {a b} 100]}
+",
+        ];
+        let local_calls = [
+            "proc lindex {args} {return CUSTOM}
+puts [lindex {a b} 100]
+",
+            "proc lindex {args} {return CUSTOM}; puts [lindex {a b} 100]
+",
+            "namespace eval N {proc lindex {args} {return CUSTOM}}; namespace eval N {puts [lindex {a b} 100]}
+",
+            "namespace eval N {}; proc ::N::lindex {args} {return CUSTOM}; namespace eval N {puts [lindex {a b} 100]}
+",
+            "namespace eval N {proc lindex {args} {return PREVIOUS}}; namespace eval N {proc lindex {args} {return CUSTOM}; puts [lindex {a b} 100]}
+",
+            "namespace eval N {proc lindex {args} {return CUSTOM}; proc p {} {set items {a b}; set idx 100; puts [lindex $items $idx]}; p}
+",
+            "namespace eval N {proc lindex {args} {return CUSTOM}; proc p {} {set idx 100; puts [lindex {a b} $idx]}; p}
+",
+            "namespace eval N {proc lrange {args} {return CUSTOM}; proc lreplace {args} {return CUSTOM}; puts [lrange {a b} 100 end]; puts [lreplace {a b} 100 end]}
+",
+        ];
+        let controls = [
+            "namespace eval N {proc lindex {args} {return CUSTOM}}; rename ::N::lindex ::N::other; namespace eval N {puts [lindex {a b} 100]}
+",
+            "namespace eval N {proc lindex {args} {return CUSTOM}; puts [::lindex {a b} 100]}
+",
+            "namespace eval N {puts [lindex {a b} 100]; proc lindex {args} {return CUSTOM}}
+",
+        ];
+        let global_interval =
+            "namespace eval N {proc p {} {set idx 100; puts [lindex {a b} $idx]}; p}
+";
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for source in early_compilation {
+                assert_eq!(
+                    idx_codes_for(source, dialect),
+                    if dialect == "tcl8.4" {
+                        vec!["W230"]
+                    } else {
+                        Vec::new()
+                    },
+                    "{dialect}: {source}"
+                );
+            }
+            for source in local_calls {
+                assert!(
+                    idx_codes_for(source, dialect).is_empty(),
+                    "{dialect}: {source}"
+                );
+            }
+            for source in controls {
+                assert_eq!(
+                    idx_codes_for(source, dialect),
+                    ["W230"],
+                    "{dialect}: {source}"
+                );
+            }
+            if dialect != "jim" {
+                assert_eq!(
+                    idx_codes_for(global_interval, dialect),
+                    ["W230"],
+                    "{dialect}"
                 );
             }
         }
