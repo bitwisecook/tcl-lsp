@@ -330,6 +330,45 @@ fn every_edge_of_the_load_tree_is_recorded_and_replays() {
 }
 
 #[test]
+fn a_manifest_entry_that_climbs_out_of_the_workspace_is_not_read() {
+    let scratch = Scratch::new("escape");
+    scratch.write(
+        "ws/main.tcl",
+        format!("lappend auto_path [file join {HERE} pkgs]\npackage require esc\n"),
+    );
+    scratch.write(
+        "ws/pkgs/esc/tclpkg.tcl",
+        "package esc\nversion 1.0\nentry ../../../outside/escape.tcl\n",
+    );
+    scratch.write("outside/escape.tcl", "proc escaped {} { return private }\n");
+    let (text, bundle) = scratch.report(&["main.tcl", "--root", "."]);
+
+    let escape = edge(&bundle, "packageRequire", "esc");
+    assert_eq!(
+        (&escape["reason"], &escape["target"]),
+        (&"outsideWorkspace".into(), &"../outside/escape.tcl".into())
+    );
+    assert!(!text.contains("return private"), "{text}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_symlink_out_of_the_workspace_is_not_read() {
+    let scratch = Scratch::new("symlink");
+    scratch.write(
+        "ws/main.tcl",
+        format!("source [file join {HERE} linked.tcl]\n"),
+    );
+    let target = scratch.write("outside/linked.tcl", "proc linked {} { return private }\n");
+    std::os::unix::fs::symlink(target, scratch.ws().join("linked.tcl")).expect("symlink");
+    let (text, bundle) = scratch.report(&["main.tcl", "--root", "."]);
+
+    let linked = edge(&bundle, "source", &format!("[file join {HERE} linked.tcl]"));
+    assert_eq!(linked["reason"], "outsideWorkspace");
+    assert!(!text.contains("return private"), "{text}");
+}
+
+#[test]
 fn a_report_that_no_longer_matches_shows_the_difference() {
     let scratch = Scratch::new("drift");
     scratch.write("ws/main.tcl", "source $path\n");

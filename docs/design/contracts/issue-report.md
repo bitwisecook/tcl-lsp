@@ -82,7 +82,10 @@ resolution, declaredBy}`, where `resolution` is `pkgIndex`, `module`,
 
 The walk is depth-first from the named document and records each node the
 first time it is reached; the Markdown tree nests a node under the edge that
-first read it. It stops at 1000 nodes and sets `truncated`. Every edge is
+first read it. It holds at most 1000 nodes: the edge that would read one
+more is dropped, the walk stops, and `truncated` is set. A workspace file
+is read only if its path, with `..` folded and symlinks followed, is inside
+the workspace; otherwise its edge is `outsideWorkspace`. Every edge is
 resolved by the resolver the analysis itself uses (`resolve_source_edge`,
 `PackageResolver::select_provider`, `resolve_auto_command`,
 `resolve_auto_import`), never by a second implementation.

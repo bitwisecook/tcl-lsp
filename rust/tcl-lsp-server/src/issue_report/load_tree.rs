@@ -36,11 +36,12 @@ use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::auto_path_eval::PathConstantWrite;
 use tcl_compiler::signature_scan::types::PackageRequireOrigin;
 use tcl_lsp_core::package_resolver::{PackageInfo, PackageOrigin, PackagePrefer};
+use tcl_lsp_core::vfs::lexically_normalise;
 use tower_lsp_server::ls_types::Uri;
 
 use crate::Backend;
 
-/// The most files a tree records; a walk that reaches it says so.
+/// The most nodes a tree records; the walk stops there and says so.
 const NODE_CAP: usize = 1_000;
 
 /// Why an edge's target was not read.
@@ -74,12 +75,7 @@ enum Pending {
         raw_path: String,
         is_literal: bool,
     },
-    Require {
-        name: String,
-        requirements: Vec<String>,
-        exact: bool,
-        prefer: PackagePrefer,
-    },
+    Require(Require),
     Load {
         raw_path: String,
         is_literal: bool,
@@ -96,6 +92,15 @@ enum Pending {
         command: String,
         uri: String,
     },
+}
+
+/// A `package require` as the walk resolves it.
+#[derive(Debug, Clone)]
+struct Require {
+    name: String,
+    requirements: Vec<String>,
+    exact: bool,
+    prefer: PackagePrefer,
 }
 
 #[derive(Debug, Clone)]
@@ -116,6 +121,24 @@ struct Frame {
     sites: std::vec::IntoIter<Site>,
 }
 
+/// The walk as one edge sees it: the nodes on the stack, and the files the
+/// edge newly reads.
+struct Reach<'s> {
+    on_stack: &'s [usize],
+    read: Vec<(usize, ReadFile)>,
+}
+
+impl Reach<'_> {
+    /// How an edge to `node`, already loaded, reaches it again.
+    fn repeat(&self, node: usize) -> &'static str {
+        if self.on_stack.contains(&node) {
+            "cycle"
+        } else {
+            "repeat"
+        }
+    }
+}
+
 /// What the report knows about one file.
 struct ReadFile {
     uri: String,
@@ -127,7 +150,12 @@ struct ReadFile {
 pub(super) struct Walker<'a> {
     backend: &'a Backend,
     root: PathBuf,
+    /// The root with its symlinks followed: what a file's real path must
+    /// lie under to be read.
+    real_root: PathBuf,
     include_libraries: bool,
+    /// The most nodes the tree records: [`NODE_CAP`].
+    cap: usize,
     nodes: Vec<Value>,
     edges: Vec<Value>,
     visited: HashMap<PathBuf, usize>,
@@ -157,10 +185,20 @@ impl<'a> Walker<'a> {
             }
             map
         };
+        let root = lexically_normalise(&root);
+        let store = Arc::clone(&backend.store);
+        let probe = root.clone();
+        let real_root = crate::rt::spawn_blocking(move || store.canonicalize(&probe))
+            .await
+            .ok()
+            .and_then(Result::ok)
+            .unwrap_or_else(|| root.clone());
         Self {
             backend,
             root,
+            real_root,
             include_libraries,
+            cap: NODE_CAP,
             nodes: Vec::new(),
             edges: Vec::new(),
             visited: HashMap::new(),
@@ -174,7 +212,7 @@ impl<'a> Walker<'a> {
     /// Walk from the named file, whose `text` and `dialect` are what the
     /// report records for it (the minimised source when there is one).
     pub(super) async fn walk(mut self, uri: &Uri, text: Arc<str>, dialect: String) -> Value {
-        let Some(path) = uri.to_file_path().map(std::borrow::Cow::into_owned) else {
+        let Some(path) = uri.to_file_path().map(|path| lexically_normalise(&path)) else {
             return json!({ "nodes": [], "edges": [], "truncated": false });
         };
         let analysis = self
@@ -189,35 +227,18 @@ impl<'a> Walker<'a> {
         };
         let node = self.add_workspace_node(&path, &first);
         let mut stack = vec![self.frame(node, first).await];
-        while let Some(frame) = stack.last_mut() {
+        while !self.truncated {
+            let Some(frame) = stack.last_mut() else {
+                break;
+            };
             let Some(site) = frame.sites.next() else {
                 stack.pop();
                 continue;
             };
-            let from = frame.node;
-            let parent_uri = frame.uri.clone();
-            let parent_text = Arc::clone(&frame.text);
-            let constants = frame.constants.clone();
-            let dialect = frame.dialect.clone();
-            let on_stack: Vec<usize> = stack.iter().map(|f| f.node).collect();
-            let reached = self
-                .resolve(
-                    from,
-                    &parent_uri,
-                    &parent_text,
-                    &constants,
-                    &dialect,
-                    &site,
-                    &on_stack,
-                )
-                .await;
+            let reached = self.resolve(&stack, &site).await;
             // Pushed last-first, so the first file an edge reached is walked
             // first and the order stays the order Tcl would reach them.
             for (node, file) in reached.into_iter().rev() {
-                if self.nodes.len() >= NODE_CAP {
-                    self.truncated = true;
-                    break;
-                }
                 let frame = self.frame(node, file).await;
                 stack.push(frame);
             }
@@ -274,7 +295,7 @@ impl<'a> Walker<'a> {
             sites.push(Site {
                 offset: require.range.start(),
                 written: require.name.clone(),
-                pending: Pending::Require {
+                pending: Pending::Require(Require {
                     name: require.name.clone(),
                     requirements: require.requirements.clone(),
                     exact: require.exact,
@@ -283,7 +304,7 @@ impl<'a> Walker<'a> {
                         require.range.start(),
                         default_prefer,
                     ),
-                },
+                }),
             });
         }
         for load in &analysis.load_targets {
@@ -376,25 +397,23 @@ impl<'a> Walker<'a> {
         sites
     }
 
-    /// Resolve one edge, record it, and return the files it newly reads.
-    #[allow(clippy::too_many_arguments)]
-    async fn resolve(
-        &mut self,
-        from: usize,
-        parent_uri: &str,
-        parent_text: &str,
-        constants: &[PathConstantWrite],
-        dialect: &str,
-        site: &Site,
-        on_stack: &[usize],
-    ) -> Vec<(usize, ReadFile)> {
-        let (line, column) = line_column(parent_text, site.offset);
+    /// Resolve one edge of the file on top of `stack`, record it, and return
+    /// the files it newly reads.
+    async fn resolve(&mut self, stack: &[Frame], site: &Site) -> Vec<(usize, ReadFile)> {
+        let Some(parent) = stack.last() else {
+            return Vec::new();
+        };
+        let on_stack: Vec<usize> = stack.iter().map(|f| f.node).collect();
+        let mut reach = Reach {
+            on_stack: &on_stack,
+            read: Vec::new(),
+        };
+        let (line, column) = line_column(&parent.text, site.offset);
         let base = json!({
-            "from": from,
-            "site": { "path": parent_uri, "line": line, "column": column },
+            "from": parent.node,
+            "site": { "path": parent.uri, "line": line, "column": column },
             "written": site.written,
         });
-        let mut reached = Vec::new();
         match &site.pending {
             Pending::Source {
                 raw_path,
@@ -410,48 +429,30 @@ impl<'a> Walker<'a> {
                 let cause = if binary { "load" } else { "source" };
                 let edge = with(&base, json!({ "cause": cause }));
                 let target = crate::resolve_source_edge(
-                    parent_uri,
+                    &parent.uri,
                     raw_path,
                     *is_literal,
-                    constants,
+                    &parent.constants,
                     &HashMap::new(),
                 );
                 match target {
                     Some(uri) if binary => self.list_binary(edge, &uri).await,
-                    Some(uri) => {
-                        self.reach_workspace_file(edge, &uri, on_stack, &mut reached)
-                            .await;
-                    }
+                    Some(uri) => self.reach_workspace_file(edge, &uri, &mut reach).await,
                     None if *is_literal => self.unresolved(&edge, Unresolved::FileNotFound, None),
                     None => self.unresolved(&edge, Unresolved::DynamicPath, None),
                 }
             }
-            Pending::Require {
-                name,
-                requirements,
-                exact,
-                prefer,
-            } => {
+            Pending::Require(request) => {
                 let edge = with(&base, json!({ "cause": "packageRequire" }));
-                self.require(
-                    edge,
-                    name,
-                    requirements,
-                    *exact,
-                    *prefer,
-                    dialect,
-                    on_stack,
-                    &mut reached,
-                )
-                .await;
+                self.require(edge, request, &parent.dialect, &mut reach)
+                    .await;
             }
             Pending::Import { pattern, namespace } => {
                 let edge = with(
                     &base,
                     json!({ "cause": "namespaceImport", "pattern": pattern }),
                 );
-                self.import(edge, pattern, namespace, on_stack, &mut reached)
-                    .await;
+                self.import(edge, pattern, namespace, &mut reach).await;
             }
             Pending::AutoLoad { command, files } => {
                 for file in files {
@@ -464,30 +465,22 @@ impl<'a> Walker<'a> {
                             "tclIndex": index.map(|p| p.display().to_string()),
                         }),
                     );
-                    self.reach_path(edge, file, on_stack, &mut reached).await;
+                    self.reach_path(edge, file, &mut reach).await;
                 }
             }
             Pending::Defined { command, uri } => {
-                self.defined(&base, command, uri, on_stack, &mut reached)
-                    .await;
+                self.defined(&base, command, uri, &mut reach).await;
             }
         }
-        reached
+        reach.read
     }
 
     /// Follow a call to the file the workspace scan or an open editor says
     /// defines the command, unless something has already read that file.
-    async fn defined(
-        &mut self,
-        base: &Value,
-        command: &str,
-        uri: &str,
-        on_stack: &[usize],
-        reached: &mut Vec<(usize, ReadFile)>,
-    ) {
+    async fn defined(&mut self, base: &Value, command: &str, uri: &str, reach: &mut Reach<'_>) {
         let Some(path) = Uri::from_str(uri)
             .ok()
-            .and_then(|u| u.to_file_path().map(std::borrow::Cow::into_owned))
+            .and_then(|u| u.to_file_path().map(|path| lexically_normalise(&path)))
         else {
             return;
         };
@@ -506,22 +499,22 @@ impl<'a> Walker<'a> {
             "workspaceScan"
         };
         let edge = with(base, json!({ "cause": cause, "command": command }));
-        self.reach_workspace_file(edge, uri, on_stack, reached)
-            .await;
+        self.reach_workspace_file(edge, uri, reach).await;
     }
 
-    #[allow(clippy::too_many_arguments)]
     async fn require(
         &mut self,
         edge: Value,
-        name: &str,
-        requirements: &[String],
-        exact: bool,
-        prefer: PackagePrefer,
+        request: &Require,
         dialect: &str,
-        on_stack: &[usize],
-        reached: &mut Vec<(usize, ReadFile)>,
+        reach: &mut Reach<'_>,
     ) {
+        let Require {
+            name,
+            requirements,
+            exact,
+            prefer,
+        } = request;
         let requested = requirements.join(" ");
         let chosen: Option<PackageInfo> = {
             let resolver = self.backend.package_resolver.read().await;
@@ -529,8 +522,8 @@ impl<'a> Walker<'a> {
                 .select_provider(
                     name,
                     requirements.first().map(String::as_str),
-                    exact,
-                    prefer,
+                    *exact,
+                    *prefer,
                 )
                 .cloned()
         };
@@ -566,10 +559,8 @@ impl<'a> Walker<'a> {
             }
             for file in &info.source_files {
                 match &library_root {
-                    None => self.reach_path(edge.clone(), file, on_stack, reached).await,
-                    Some(root) => {
-                        self.reach_library(&edge, file, &info, root, on_stack);
-                    }
+                    None => self.reach_path(edge.clone(), file, reach).await,
+                    Some(root) => self.reach_library(&edge, file, &info, root, reach),
                 }
             }
             return;
@@ -660,14 +651,7 @@ impl<'a> Walker<'a> {
         }
     }
 
-    async fn import(
-        &mut self,
-        edge: Value,
-        pattern: &str,
-        namespace: &str,
-        on_stack: &[usize],
-        reached: &mut Vec<(usize, ReadFile)>,
-    ) {
+    async fn import(&mut self, edge: Value, pattern: &str, namespace: &str, reach: &mut Reach<'_>) {
         let imported: Vec<(String, Vec<PathBuf>)> = {
             let resolver = self.backend.package_resolver.read().await;
             resolver
@@ -687,7 +671,7 @@ impl<'a> Walker<'a> {
                             "tclIndex": index.map(|p| p.display().to_string()),
                         }),
                     );
-                    self.reach_path(edge, &file, on_stack, reached).await;
+                    self.reach_path(edge, &file, reach).await;
                 }
             }
             return;
@@ -701,15 +685,7 @@ impl<'a> Walker<'a> {
             .find(|(_, defined)| defined.contains(&wanted))
         {
             let node = *node;
-            let repeat = if on_stack.contains(&node) {
-                "cycle"
-            } else {
-                "repeat"
-            };
-            self.record(with(
-                &edge,
-                json!({ "to": node, "outcome": "alreadyLoaded", "repeat": repeat }),
-            ));
+            self.already_loaded(&edge, node, reach.repeat(node));
             return;
         }
         let prefix = format!("{wanted}::");
@@ -720,10 +696,7 @@ impl<'a> Walker<'a> {
             .map(|(_, uri)| uri.clone())
             .min();
         match defined {
-            Some(uri) => {
-                self.reach_workspace_file(edge, &uri, on_stack, reached)
-                    .await;
-            }
+            Some(uri) => self.reach_workspace_file(edge, &uri, reach).await,
             None => self.unresolved(&edge, Unresolved::NamespaceNotFound, None),
         }
     }
@@ -744,11 +717,12 @@ impl<'a> Walker<'a> {
 
     /// Record a workspace index file a resolution read, once.
     async fn index_node(&mut self, path: &Path) {
-        if !path.starts_with(&self.root) || self.indexes.contains_key(path) {
+        let path = lexically_normalise(path);
+        if self.indexes.contains_key(&path) || self.outside(&path).await || !self.admit() {
             return;
         }
-        let store = std::sync::Arc::clone(&self.backend.store);
-        let read_path = path.to_path_buf();
+        let store = Arc::clone(&self.backend.store);
+        let read_path = path.clone();
         let Some((text, _)) = crate::rt::spawn_blocking(move || store.read_source(&read_path))
             .await
             .ok()
@@ -764,14 +738,14 @@ impl<'a> Walker<'a> {
             "sha256": crate::sha256_hex(text.as_bytes()),
             "text": text,
         }));
-        self.indexes.insert(path.to_path_buf(), node);
+        self.indexes.insert(path, node);
     }
 
     /// The directory a library package's paths are shown relative to — the
     /// `auto_path` entry it was found under — or `None` for a package inside
     /// the workspace.
     fn library_root(&self, info: &PackageInfo) -> Option<PathBuf> {
-        if info.pkg_index_path.starts_with(&self.root) {
+        if lexically_normalise(&info.pkg_index_path).starts_with(&self.root) {
             return None;
         }
         let levels = match info.origin {
@@ -785,56 +759,40 @@ impl<'a> Walker<'a> {
     }
 
     /// Follow an edge to `uri`, a document URI the workspace may hold.
-    async fn reach_workspace_file(
-        &mut self,
-        edge: Value,
-        uri: &str,
-        on_stack: &[usize],
-        reached: &mut Vec<(usize, ReadFile)>,
-    ) {
+    async fn reach_workspace_file(&mut self, edge: Value, uri: &str, reach: &mut Reach<'_>) {
         match Uri::from_str(uri)
             .ok()
             .and_then(|u| u.to_file_path().map(std::borrow::Cow::into_owned))
         {
-            Some(path) => self.reach_path(edge, &path, on_stack, reached).await,
+            Some(path) => self.reach_path(edge, &path, reach).await,
             None => self.unresolved(&edge, Unresolved::FileNotFound, None),
         }
     }
 
     /// Follow an edge to `path`: already loaded, outside the workspace,
     /// missing, or read now.
-    async fn reach_path(
-        &mut self,
-        edge: Value,
-        path: &Path,
-        on_stack: &[usize],
-        reached: &mut Vec<(usize, ReadFile)>,
-    ) {
-        if let Some(&node) = self.visited.get(path) {
-            let repeat = if on_stack.contains(&node) {
-                "cycle"
-            } else {
-                "repeat"
-            };
-            self.record(with(
-                &edge,
-                json!({ "to": node, "outcome": "alreadyLoaded", "repeat": repeat }),
-            ));
+    async fn reach_path(&mut self, edge: Value, path: &Path, reach: &mut Reach<'_>) {
+        let path = lexically_normalise(path);
+        if let Some(&node) = self.visited.get(&path) {
+            self.already_loaded(&edge, node, reach.repeat(node));
             return;
         }
-        if !path.starts_with(&self.root) {
-            let edge = with(&edge, json!({ "target": relative_to(path, &self.root) }));
+        if !self.admit() {
+            return;
+        }
+        if self.outside(&path).await {
+            let edge = with(&edge, json!({ "target": relative_to(&path, &self.root) }));
             self.unresolved(&edge, Unresolved::OutsideWorkspace, None);
             return;
         }
-        let Some(file) = self.read(path).await else {
-            let edge = with(&edge, json!({ "target": relative_to(path, &self.root) }));
+        let Some(file) = self.read(&path).await else {
+            let edge = with(&edge, json!({ "target": relative_to(&path, &self.root) }));
             self.unresolved(&edge, Unresolved::FileNotFound, None);
             return;
         };
-        let node = self.add_workspace_node(path, &file);
+        let node = self.add_workspace_node(&path, &file);
         self.record(with(&edge, json!({ "to": node, "outcome": "read" })));
-        reached.push((node, file));
+        reach.read.push((node, file));
     }
 
     /// Follow an edge into a library: listed with its version and hash, its
@@ -845,18 +803,13 @@ impl<'a> Walker<'a> {
         file: &Path,
         info: &PackageInfo,
         root: &Path,
-        on_stack: &[usize],
+        reach: &Reach<'_>,
     ) {
         if let Some(&node) = self.visited.get(file) {
-            let repeat = if on_stack.contains(&node) {
-                "cycle"
-            } else {
-                "repeat"
-            };
-            self.record(with(
-                edge,
-                json!({ "to": node, "outcome": "alreadyLoaded", "repeat": repeat }),
-            ));
+            self.already_loaded(edge, node, reach.repeat(node));
+            return;
+        }
+        if !self.admit() {
             return;
         }
         let Ok((text, _)) = self.backend.store.read_source(file) else {
@@ -885,19 +838,19 @@ impl<'a> Walker<'a> {
     async fn list_binary(&mut self, edge: Value, uri: &str) {
         let Some(path) = Uri::from_str(uri)
             .ok()
-            .and_then(|u| u.to_file_path().map(std::borrow::Cow::into_owned))
+            .and_then(|u| u.to_file_path().map(|path| lexically_normalise(&path)))
         else {
             self.unresolved(&edge, Unresolved::FileNotFound, None);
             return;
         };
         if let Some(&node) = self.visited.get(&path) {
-            self.record(with(
-                &edge,
-                json!({ "to": node, "outcome": "alreadyLoaded", "repeat": "repeat" }),
-            ));
+            self.already_loaded(&edge, node, "repeat");
             return;
         }
-        if !path.starts_with(&self.root) {
+        if !self.admit() {
+            return;
+        }
+        if self.outside(&path).await {
             let edge = with(&edge, json!({ "target": relative_to(&path, &self.root) }));
             self.unresolved(&edge, Unresolved::OutsideWorkspace, None);
             return;
@@ -963,6 +916,39 @@ impl<'a> Walker<'a> {
         }));
         self.visited.insert(path.to_path_buf(), node);
         node
+    }
+
+    /// Whether `path`, already folded, lies outside the workspace: by its
+    /// `..` steps, or on the disk through a symlink. A path the store cannot
+    /// resolve is left to the read, where only an open editor buffer can
+    /// supply it.
+    async fn outside(&self, path: &Path) -> bool {
+        if !path.starts_with(&self.root) {
+            return true;
+        }
+        let store = Arc::clone(&self.backend.store);
+        let probe = path.to_path_buf();
+        crate::rt::spawn_blocking(move || store.canonicalize(&probe))
+            .await
+            .ok()
+            .and_then(Result::ok)
+            .is_some_and(|real| !real.starts_with(&self.real_root))
+    }
+
+    /// Whether the tree may hold one more node. At the cap it is truncated
+    /// and the walk stops: no further file is read.
+    fn admit(&mut self) -> bool {
+        if self.nodes.len() >= self.cap {
+            self.truncated = true;
+        }
+        !self.truncated
+    }
+
+    fn already_loaded(&mut self, edge: &Value, node: usize, repeat: &str) {
+        self.record(with(
+            edge,
+            json!({ "to": node, "outcome": "alreadyLoaded", "repeat": repeat }),
+        ));
     }
 
     fn unresolved(&mut self, edge: &Value, reason: Unresolved, detail: Option<&str>) {
@@ -1039,6 +1025,43 @@ pub(super) fn line_column(text: &str, offset: u32) -> (usize, usize) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn the_walk_reads_no_file_past_its_cap() {
+        use std::fmt::Write as _;
+
+        let root =
+            std::env::temp_dir().join(format!("tcl-lsp-load-tree-cap-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let root = root.canonicalize().unwrap();
+        let mut main = String::new();
+        for i in 0..5 {
+            std::fs::write(root.join(format!("f{i}.tcl")), format!("set v{i} {i}\n")).unwrap();
+            writeln!(
+                main,
+                "source [file join [file dirname [info script]] f{i}.tcl]"
+            )
+            .unwrap();
+        }
+        let uri = crate::canonical_file_uri(root.join("main.tcl")).unwrap();
+        let backend = crate::tests::test_backend();
+        let mut walker = Walker::new(&backend, root.clone(), false).await;
+        walker.cap = 3;
+        let tree = walker
+            .walk(&uri, Arc::from(main.as_str()), "tcl8.6".to_owned())
+            .await;
+        std::fs::remove_dir_all(&root).ok();
+
+        assert_eq!(tree["truncated"], true);
+        assert_eq!(tree["nodes"].as_array().map(Vec::len), Some(3));
+        let outcomes: Vec<&Value> = tree["edges"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| &e["outcome"])
+            .collect();
+        assert_eq!(outcomes, ["read", "read"]);
+    }
 
     #[test]
     fn line_column_is_one_based_and_counts_characters() {

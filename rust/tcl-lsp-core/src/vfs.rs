@@ -92,7 +92,7 @@
 
 use std::collections::HashMap;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 
 /// What a directory listing reports about one entry.
@@ -220,6 +220,42 @@ pub trait SourceStore: std::fmt::Debug + Send + Sync {
     fn read_source(&self, path: &Path) -> io::Result<(String, crate::source_decode::DecodeReport)> {
         Ok(crate::source_decode::decode_source(&self.read(path)?))
     }
+    /// The path a file really is: `.` and `..` folded and, where the store
+    /// has them, symlinks followed — `std::fs::canonicalize`. A store without
+    /// links folds the path and reports whether it holds it.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::metadata`]: a path the store does not hold is
+    /// [`io::ErrorKind::NotFound`].
+    fn canonicalize(&self, path: &Path) -> io::Result<PathBuf> {
+        let path = lexically_normalise(path);
+        self.metadata(&path).map(|_| path)
+    }
+}
+
+/// Fold `.` and `..` segments lexically (no filesystem access). A leading `..`
+/// with nothing to pop is preserved so a path that escapes its root still
+/// resolves to a stable, comparable form.
+#[must_use]
+pub fn lexically_normalise(path: &Path) -> PathBuf {
+    let mut out: Vec<Component<'_>> = Vec::new();
+    for comp in path.components() {
+        match comp {
+            Component::CurDir => {}
+            Component::ParentDir => match out.last() {
+                Some(Component::Normal(_)) => {
+                    out.pop();
+                }
+                _ => out.push(comp),
+            },
+            other => out.push(other),
+        }
+    }
+    if out.is_empty() {
+        return PathBuf::from(".");
+    }
+    out.iter().collect()
 }
 
 /// The real filesystem — a direct delegation to `std::fs`.
@@ -265,6 +301,9 @@ impl SourceStore for NativeStore {
 
     fn create_dir_all(&self, path: &Path) -> io::Result<()> {
         std::fs::create_dir_all(path)
+    }
+    fn canonicalize(&self, path: &Path) -> io::Result<PathBuf> {
+        std::fs::canonicalize(path)
     }
 }
 
@@ -429,7 +468,7 @@ impl SourceStore for MemoryStore {
 
 #[cfg(test)]
 mod tests {
-    use super::{MemoryStore, NativeStore, SourceStore as _};
+    use super::{MemoryStore, NativeStore, SourceStore as _, lexically_normalise};
     use std::path::Path;
 
     #[test]
@@ -525,6 +564,50 @@ mod tests {
                 .expect("listing")
                 .iter()
                 .any(|e| e.path == file)
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn dot_dot_folds_without_touching_the_disk() {
+        assert_eq!(
+            lexically_normalise(Path::new("/w/pkg/../../outside.tcl")),
+            Path::new("/outside.tcl")
+        );
+        assert_eq!(lexically_normalise(Path::new("a/./b/..")), Path::new("a"));
+    }
+
+    #[test]
+    fn a_store_without_links_canonicalises_by_folding() {
+        let store = MemoryStore::new();
+        store.upsert("/w/a.tcl", b"".to_vec());
+        assert_eq!(
+            store
+                .canonicalize(Path::new("/w/lib/../a.tcl"))
+                .expect("held"),
+            Path::new("/w/a.tcl")
+        );
+        let err = store
+            .canonicalize(Path::new("/w/gone.tcl"))
+            .expect_err("missing");
+        assert_eq!(err.kind(), std::io::ErrorKind::NotFound);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_native_store_follows_a_symlink() {
+        let dir = std::env::temp_dir().join("tcl-lsp-vfs-native-symlink");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("w")).expect("mkdir");
+        std::fs::write(dir.join("outside.tcl"), b"").expect("write");
+        std::os::unix::fs::symlink(dir.join("outside.tcl"), dir.join("w/link.tcl"))
+            .expect("symlink");
+        let real = NativeStore
+            .canonicalize(&dir.join("w/link.tcl"))
+            .expect("resolves");
+        assert_eq!(
+            real,
+            std::fs::canonicalize(dir.join("outside.tcl")).expect("target")
         );
         let _ = std::fs::remove_dir_all(&dir);
     }
