@@ -41,6 +41,7 @@ pub(crate) struct RuntimeClockDateOps {
     pub(super) scope: crate::interp::native_operation_currency::NativeOperationScope,
     literals: tcl_cmd_core::clock::DateFieldLiterals<*mut TclObj>,
     literal_receipts: Vec<obj::NativePrimaryReceipt>,
+    protocol: tcl_syntax::native_string::NativeStringProtocol,
     windows: Vec<Rc<RuntimeDateListState>>,
     children: Vec<obj::NativeObjectLifetime>,
 }
@@ -50,25 +51,31 @@ impl RuntimeClockDateOps {
         interpreter: &Interp,
         literals: tcl_cmd_core::clock::DateFieldLiterals<*mut TclObj>,
     ) -> Result<Self, ValueError> {
+        use tcl_dialect::TclVersion;
         use tcl_syntax::{naming::NamePolicyAuthority, native_string::NativeStringProtocol};
         let scope =
             crate::interp::native_operation_currency::NativeOperationScope::enter(interpreter)
                 .map_err(|first| ValueCoercion::execution_error(interpreter, first))?;
-        if interpreter
-            .native_invocation_dialect()
-            .clock_get_date_fields_registration()
-            .is_none()
-            || !interpreter.name_policy_protocol().is_some_and(|policy| {
-                policy.authority() == NamePolicyAuthority::Native
-                    && policy.string_protocol()
-                        == NativeStringProtocol::C(tcl_dialect::TclVersion::V8_6)
-            })
-        {
+        let dialect = interpreter.native_invocation_dialect();
+        let protocol = interpreter
+            .name_policy_protocol()
+            .filter(|policy| policy.authority() == NamePolicyAuthority::Native)
+            .map(tcl_syntax::naming::NamePolicyProtocol::string_protocol);
+        let selected = match protocol {
+            Some(NativeStringProtocol::C(TclVersion::V8_6)) => {
+                dialect.clock_get_date_fields_registration().is_some()
+            }
+            Some(NativeStringProtocol::C(TclVersion::V9_0 | TclVersion::V9_1)) => dialect
+                .clock_native_workers()
+                .contains(&"::tcl::clock::GetDateFields"),
+            _ => false,
+        };
+        let (true, Some(protocol)) = (selected, protocol) else {
             return Err(ValueCoercion::value_error(
                 interpreter,
-                ValueError::CommandProtocolUnavailable("native C86 GetDateFields worker"),
+                ValueError::CommandProtocolUnavailable("native C GetDateFields worker"),
             ));
-        }
+        };
         let literal_receipts = literals
             .keys
             .iter()
@@ -81,6 +88,7 @@ impl RuntimeClockDateOps {
             scope,
             literals,
             literal_receipts,
+            protocol,
             windows: Vec::new(),
             children: Vec::new(),
         };
@@ -149,7 +157,6 @@ impl RuntimeClockDateOps {
         value: &*mut TclObj,
         ordinary: bool,
     ) -> Result<RuntimeDateList, ValueError> {
-        use tcl_syntax::native_string::NativeStringProtocol;
         self.check_value()?;
         obj::check_native_liveness(*value)?;
         let original = obj::NativeObjectLifetime::retain(*value);
@@ -158,7 +165,7 @@ impl RuntimeClockDateOps {
             obj::check_native_liveness(*value)
         };
         let retain = |error| ValueCoercion::value_error(&self.interpreter, error);
-        let protocol = NativeStringProtocol::C(tcl_dialect::TclVersion::V8_6);
+        let protocol = self.protocol;
         let result = if ordinary {
             crate::list::ordinary_list_elements_native_using(*value, protocol, &check, &retain)
         } else {
@@ -334,19 +341,15 @@ impl tcl_cmd_core::clock::NativeClockDateOps for RuntimeClockDateOps {
                     self.interpreter.native_execution_refusal().unwrap_or(first)
                 })
         };
-        let result = crate::dict::new_dict_obj_native_with_stage_check(
-            &pairs,
-            None,
-            tcl_syntax::native_string::NativeStringProtocol::C(tcl_dialect::TclVersion::V8_6),
-            &check,
-        )
-        .inspect_err(|error| {
-            if let Some(first) = error.native_execution_refusal() {
-                self.interpreter
-                    .clone()
-                    .refuse_native_execution(first.clone());
-            }
-        });
+        let result =
+            crate::dict::new_dict_obj_native_with_stage_check(&pairs, None, self.protocol, &check)
+                .inspect_err(|error| {
+                    if let Some(first) = error.native_execution_refusal() {
+                        self.interpreter
+                            .clone()
+                            .refuse_native_execution(first.clone());
+                    }
+                });
         let result = result.map(obj::Owned::fresh);
         check()?;
         Ok(result?.into_native_unowned())

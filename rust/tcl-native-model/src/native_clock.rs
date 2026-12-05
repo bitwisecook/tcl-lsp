@@ -82,18 +82,6 @@ impl crate::InvocationDialect {
             && self.tcl_version == Some(TclVersion::V8_5)
     }
 
-    /// Julian-day workers registered directly by the Tcl 9 clock engine.
-    #[must_use]
-    pub fn clock_native_julian_workers(self) -> &'static [&'static str] {
-        if self.family() == Some(tcl_dialect::model::Family::Tcl)
-            && matches!(self.tcl_version, Some(TclVersion::V9_0 | TclVersion::V9_1))
-        {
-            &LIBRARY_WORKERS[4..6]
-        } else {
-            &[]
-        }
-    }
-
     /// The private workers C registers for the script clock library, in
     /// registration order; none where `clock` is wholly native or absent.
     #[must_use]

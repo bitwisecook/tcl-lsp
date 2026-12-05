@@ -132,6 +132,26 @@ unsafe extern "C" fn get_date_fields(
     count: std::ffi::c_int,
     words: *const *mut TclObj,
 ) -> std::ffi::c_int {
+    unsafe { date_fields_command(data, interp, count, words, false) }
+}
+
+/// C 9's `GetDateFields`, which names its zone rather than carrying its table.
+unsafe extern "C" fn get_date_fields_zone(
+    data: *mut std::ffi::c_void,
+    interp: *mut Interp,
+    count: std::ffi::c_int,
+    words: *const *mut TclObj,
+) -> std::ffi::c_int {
+    unsafe { date_fields_command(data, interp, count, words, true) }
+}
+
+unsafe fn date_fields_command(
+    data: *mut std::ffi::c_void,
+    interp: *mut Interp,
+    count: std::ffi::c_int,
+    words: *const *mut TclObj,
+    named_zone: bool,
+) -> std::ffi::c_int {
     // The real registration owns data; the call lease survives callback deletion.
     let pointer = data.cast::<ClockLiteralPool>();
     unsafe { Rc::increment_strong_count(pointer) };
@@ -143,12 +163,55 @@ unsafe extern "C" fn get_date_fields(
     };
     let words = unsafe { std::slice::from_raw_parts(words, count) };
     if words.len() != 4 {
-        let code = interp.wrong_args_for_invocation(words, b"seconds tzdata changeover");
+        let usage: &[u8] = if named_zone {
+            b"seconds timezone changeover"
+        } else {
+            b"seconds tzdata changeover"
+        };
+        let code = interp.wrong_args_for_invocation(words, usage);
         if !interp.host_refusal_pending() {
             interp.note_c_api_error();
         }
         return if code == Code::Ok { 0 } else { 1 };
     }
+    if !named_zone {
+        return date_fields(interp, &pool, &words[1..]);
+    }
+    // C checks the seconds and changeover before it reads the zone's table.
+    let probe = zone_probe();
+    if date_fields(interp, &pool, &[words[1], probe.as_ptr(), words[3]]) != 0 {
+        return 1;
+    }
+    match zone_table(interp, words[2]) {
+        Ok(table) => date_fields(interp, &pool, &[words[1], table.as_ptr(), words[3]]),
+        Err(_) => 1,
+    }
+}
+
+/// A one-transition table standing in for a named zone while a Tcl 9 worker
+/// checks its other arguments.
+fn zone_probe() -> crate::obj::Owned {
+    crate::obj::Owned::fresh(crate::obj::new_string_bytes(
+        b"{-9223372036854775808 0 0 UTC}",
+    ))
+}
+
+/// C 9's `ClockGetTZData`: the table `::tcl::clock::TZData` holds for `zone`.
+fn zone_table(interp: &mut Interp, zone: *mut TclObj) -> Result<crate::obj::Owned, Code> {
+    let mut name = b"::tcl::clock::TZData(".to_vec();
+    name.extend_from_slice(&crate::interp::obj_bytes(zone));
+    name.push(b')');
+    let name = crate::obj::Owned::fresh(crate::obj::new_string_bytes(&name));
+    interp
+        .read_original_named_variable(name.as_ptr())
+        .map(crate::obj::Owned::retain)
+}
+
+fn date_fields(
+    interp: &mut Interp,
+    pool: &ClockLiteralPool,
+    words: &[*mut TclObj],
+) -> std::ffi::c_int {
     let mut operations =
         match crate::value_ops::RuntimeClockDateOps::new(interp, pool.date_literals()) {
             Ok(operations) => operations,
@@ -157,7 +220,7 @@ unsafe extern "C" fn get_date_fields(
                 return 1;
             }
         };
-    match core_clock::get_date_fields(&mut operations, &words[1..]) {
+    match core_clock::get_date_fields(&mut operations, words) {
         Ok(result) => {
             let result = crate::obj::Owned::fresh(result);
             if let Err(error) = operations.check_value() {
@@ -241,14 +304,13 @@ unsafe extern "C" fn clock_getenv(
 
 /// Register `clock`.
 pub fn install(interp: &mut Interp) {
-    let dialect = interp.native_invocation_dialect();
-    let workers = dialect.clock_library_workers();
-    let native_julian = dialect.clock_native_julian_workers();
+    let workers = interp.native_invocation_dialect().clock_library_workers();
     for (name, handler) in CLOCK_LIBRARY_WORKERS {
-        if workers.contains(name) || native_julian.contains(name) {
+        if workers.contains(name) {
             interp.register_stock_builtin(name.as_bytes(), *handler);
         }
     }
+    install_native_workers(interp);
     if let Some(name) = interp
         .native_invocation_dialect()
         .clock_parse_format_args_registration()
@@ -330,6 +392,31 @@ pub fn install(interp: &mut Interp) {
     interp.register_stock_builtin(b"::tcl::clock::scan", clock_scan);
 }
 
+/// Tcl 9's private workers, registered beside its native clock engine.
+fn install_native_workers(interp: &mut Interp) {
+    let native = interp.native_invocation_dialect().clock_native_workers();
+    for (name, handler) in CLOCK_NATIVE_WORKERS {
+        if native.contains(name) {
+            interp.register_stock_builtin(name.as_bytes(), *handler);
+        }
+    }
+    if let Some(name) = native
+        .iter()
+        .find(|name| **name == "::tcl::clock::GetDateFields")
+    {
+        interp.register_stock_obj_command(
+            name.as_bytes(),
+            crate::interp::ObjCommand::new_owned_runtime_shim(
+                get_date_fields_zone,
+                Rc::into_raw(Rc::new(ClockLiteralPool::new()))
+                    .cast_mut()
+                    .cast(),
+                Some(delete_clock_pool),
+            ),
+        );
+    }
+}
+
 const CLOCK_MEMBERS: &[(&[u8], crate::interp::BuiltinFn)] = &[
     (b"add", clock_add),
     (b"clicks", clock_clicks),
@@ -386,6 +473,75 @@ const CLOCK_LIBRARY_WORKERS: &[(&str, crate::interp::BuiltinFn)] = &[
         julian_day_from_week_day,
     ),
 ];
+
+/// Tcl 9's workers, which name a time zone rather than carry its table.
+const CLOCK_NATIVE_WORKERS: &[(&str, crate::interp::BuiltinFn)] = &[
+    ("::tcl::clock::getenv", getenv_cmd),
+    ("::tcl::clock::ConvertLocalToUTC", convert_local_to_utc_zone),
+    (
+        "::tcl::clock::GetJulianDayFromEraYearMonthDay",
+        julian_day_from_month_day,
+    ),
+    (
+        "::tcl::clock::GetJulianDayFromEraYearWeekDay",
+        julian_day_from_week_day,
+    ),
+    ("::tcl::clock::catch", safe_catch),
+];
+
+fn convert_local_to_utc_zone(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    if argv.len() != 4 {
+        return interp.wrong_args_for_invocation(argv, b"dict timezone changeover");
+    }
+    let host = interp.host();
+    // C checks the dictionary and changeover before it reads the zone's table.
+    let probe = zone_probe();
+    let result = core_clock::library_workers::convert_local_to_utc(
+        interp,
+        &[argv[1], probe.as_ptr(), argv[3]],
+        host.clock(),
+    );
+    if clock_worker_result(interp, result) != Code::Ok {
+        return Code::Error;
+    }
+    let Ok(table) = zone_table(interp, argv[2]) else {
+        return Code::Error;
+    };
+    let result = core_clock::library_workers::convert_local_to_utc(
+        interp,
+        &[argv[1], table.as_ptr(), argv[3]],
+        host.clock(),
+    );
+    clock_worker_result(interp, result)
+}
+
+/// C 9's `ClockSafeCatchCmd`: `catch`, then the error state as it was unless
+/// `catch` itself fails.
+fn safe_catch(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    if !(2..=4).contains(&argv.len()) {
+        return interp.wrong_args_for_invocation(argv, b"script ?resultVarName? ?optionVarName?");
+    }
+    let saved = interp.error_snapshot();
+    let globals = [&b"::errorInfo"[..], b"::errorCode"]
+        .map(|name| (name, interp.var_get(name).map(crate::obj::Owned::retain)));
+    let code = crate::cmd_error::catch_cmd(interp, argv);
+    if code == Code::Error {
+        return code;
+    }
+    let result = crate::obj::Owned::retain(interp.get_obj_result());
+    for (name, value) in globals {
+        if let Some(value) = value {
+            if interp.var_set(name, value.as_ptr()).is_err() {
+                return Code::Error;
+            }
+        }
+    }
+    if let Err(first) = interp.error_restore(saved) {
+        return interp.refuse_native_execution(first);
+    }
+    interp.set_result(result.as_ptr());
+    code
+}
 
 fn clock_worker_result(
     interp: &mut Interp,
@@ -538,6 +694,76 @@ mod bootstrap_tests {
         }
     }
 
+    /// Rows pinned against tclsh 9.0.4 and 9.1.0.
+    #[test]
+    fn c9_named_zone_workers_and_safe_catch_match_tclsh() {
+        for dialect in ["tcl9.0", "tcl9.1"] {
+            let mut interp = Interp::with_native_core(
+                crate::interp::default_host(),
+                crate::environment::profile_for_dialect(dialect),
+                tcl_registry::special_vars::NativeBootstrapInputs::default(),
+            )
+            .unwrap();
+            for (command, expected) in [
+                (
+                    "set c tcl::clock::GetDateFields; list [catch {$c} m] $m",
+                    "1 {wrong # args: should be \"tcl::clock::GetDateFields seconds timezone changeover\"}",
+                ),
+                (
+                    "list [catch ::tcl::clock::ConvertLocalToUTC m] $m",
+                    "1 {wrong # args: should be \"::tcl::clock::ConvertLocalToUTC dict timezone changeover\"}",
+                ),
+                (
+                    "list [catch ::tcl::clock::catch m] $m",
+                    "1 {wrong # args: should be \"::tcl::clock::catch script ?resultVarName? ?optionVarName?\"}",
+                ),
+                (
+                    "list [catch {::tcl::clock::GetDateFields x :Nowhere 2299161} m] $m",
+                    "1 {expected integer but got \"x\"}",
+                ),
+                (
+                    "list [catch {::tcl::clock::ConvertLocalToUTC {} :Nowhere 2299161} m] $m",
+                    "1 {key \"localseconds\" not found in dictionary}",
+                ),
+                (
+                    "list [catch {::tcl::clock::GetDateFields 0 :Nowhere 2299161} m] $m",
+                    "1 {can't read \"::tcl::clock::TZData(:Nowhere)\": no such variable}",
+                ),
+                (
+                    "set ::tcl::clock::TZData(:Foo) {{-9223372036854775808 3600 0 X}}; ::tcl::clock::GetDateFields 0 :Foo 2299161",
+                    "localSeconds 3600 seconds 0 tzName X tzOffset 3600 julianDay 2440588 gregorian 1 era CE year 1970 dayOfYear 1 month 1 dayOfMonth 1 iso8601Year 1970 iso8601Week 1 dayOfWeek 4",
+                ),
+                (
+                    "::tcl::clock::ConvertLocalToUTC {localSeconds 3600} :Foo 2299161",
+                    "localSeconds 3600 seconds 0",
+                ),
+                (
+                    "list [catch {::tcl::clock::ConvertLocalToUTC {localSeconds 0} :Nowhere 2299161} m] $m",
+                    "1 {can't read \"::tcl::clock::TZData(:Nowhere)\": no such element in array}",
+                ),
+                (
+                    "catch {error outer OUTINFO {OUT CODE}}; list [::tcl::clock::catch {error inner INFO {IN CODE}} r o] $r [dict get $o -errorcode] $::errorInfo $::errorCode",
+                    "1 inner {IN CODE} OUTINFO {OUT CODE}",
+                ),
+                (
+                    "list [::tcl::clock::catch {return -level 0 -code 5 x} r] $r $::errorInfo",
+                    "5 x OUTINFO",
+                ),
+                (
+                    "list [catch {::tcl::clock::catch {} ::nonexist::x} m] $m",
+                    "1 {can't set \"::nonexist::x\": parent namespace doesn't exist}",
+                ),
+            ] {
+                assert_eq!(interp.eval_str(command.as_bytes()), Code::Ok, "{dialect}: {command}");
+                assert_eq!(
+                    String::from_utf8_lossy(&interp.result_bytes()),
+                    expected,
+                    "{dialect}: {command}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn get_date_fields_checks_arity_before_selecting_value_protocol() {
         for dialect in ["tcl8.5", "tcl8.6"] {
@@ -572,15 +798,17 @@ mod bootstrap_tests {
             )
             .unwrap();
             let report = interp.backing_report();
-            for identity in [
-                "tcl::clock::ParseFormatArgs",
-                "tcl::clock::getenv",
-                "tcl::clock::GetDateFields",
+            for (identity, in_c8, in_c9) in [
+                ("tcl::clock::ParseFormatArgs", true, false),
+                ("tcl::clock::getenv", true, true),
+                ("tcl::clock::GetDateFields", true, true),
+                ("tcl::clock::catch", false, true),
             ] {
-                let selected = matches!(
-                    version,
-                    tcl_dialect::TclVersion::V8_5 | tcl_dialect::TclVersion::V8_6
-                );
+                let selected = match version {
+                    tcl_dialect::TclVersion::V8_5 | tcl_dialect::TclVersion::V8_6 => in_c8,
+                    tcl_dialect::TclVersion::V9_0 | tcl_dialect::TclVersion::V9_1 => in_c9,
+                    tcl_dialect::TclVersion::V8_4 => false,
+                };
                 let declared = registry
                     .get_for_surface(identity, dialect.authoring_query())
                     .map(|spec| spec.runtime_backing);
@@ -969,10 +1197,10 @@ mod tests {
                 i.result_bytes(),
                 b"unable to convert input string: invalid month"
             );
-            // Free-form scan (without -format).
+            // Free-form scan, pinned vs tclsh 9.0.
             assert_eq!(
-                run(i, b"clock scan {2023-11-14 22:13:20} -gmt 1"),
-                b"1700000000"
+                run(i, b"clock scan {2000-01-01} -gmt 1 -base 0"),
+                b"946684800"
             );
         });
     }
