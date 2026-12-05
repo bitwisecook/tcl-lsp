@@ -46,6 +46,7 @@ use tcl_dialect::model::surface_admits;
 /// {…}`) for `info level N`.
 /// The `errorInfo` frame a script evaluated in a namespace reports: a
 /// `namespace` subcommand's (naming the namespace), or a fixed label.
+#[derive(Clone, Copy)]
 pub(crate) enum ScriptLabel<'a> {
     Namespace(&'a str),
     Fixed(&'a str),
