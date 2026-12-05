@@ -885,11 +885,21 @@ pub fn format_values<O: FormatValueOps>(
     fmt: &[u8],
     args: &[O::Value],
 ) -> Result<Vec<u8>, CmdError> {
+    format_values_in(ops, fmt, args, tcl_dialect::BinaryFormats::default())
+}
+
+/// [`format_values`] under the release's field letters.
+pub fn format_values_in<O: FormatValueOps>(
+    ops: &mut O,
+    fmt: &[u8],
+    args: &[O::Value],
+    formats: tcl_dialect::BinaryFormats,
+) -> Result<Vec<u8>, CmdError> {
     format_values_using(
         ops,
         fmt,
         args,
-        tcl_dialect::BinaryFormats::default(),
+        formats,
         &mut |field| CmdError::new(format!("bad field specifier \"{}\"", field[0] as char)),
     )
 }
@@ -1219,6 +1229,15 @@ pub fn scan(data: &[u8], fmt: &[u8]) -> Result<Vec<Vec<u8>>, CmdError> {
 /// assigns the values (erroring if it runs out of variables) and returns the
 /// conversion count.
 pub fn scan_values(data: &[u8], fmt: &[u8]) -> Result<Vec<ScanValue>, CmdError> {
+    scan_values_in(data, fmt, tcl_dialect::BinaryFormats::default())
+}
+
+/// [`scan_values`] under the release's field letters.
+pub fn scan_values_in(
+    data: &[u8],
+    fmt: &[u8],
+    formats: tcl_dialect::BinaryFormats,
+) -> Result<Vec<ScanValue>, CmdError> {
     let mut out = Vec::new();
     scan_values_using(
         data,
@@ -1227,7 +1246,7 @@ pub fn scan_values(data: &[u8], fmt: &[u8]) -> Result<Vec<ScanValue>, CmdError> 
             out.push(value);
             Ok(())
         },
-        tcl_dialect::BinaryFormats::default(),
+        formats,
         &mut |field| CmdError::new(format!("bad field specifier \"{}\"", field[0] as char)),
     )?;
     Ok(out)

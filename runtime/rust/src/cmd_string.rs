@@ -36,9 +36,23 @@ use crate::obj::{self, TclObj};
 /// Register `append` + the `string` ensemble.
 pub fn install(interp: &mut Interp) {
     interp.register_stock_builtin(b"append", append);
-    // Prefix is a separate command, with its own installed token.
-    interp.register_stock_builtin(b"::tcl::prefix", tcl_prefix);
+    install_prefix(interp);
     install_ensemble(interp);
+}
+
+/// `tcl::prefix`, a separate command with its own token: Tcl's from 8.6,
+/// and Jim's.
+pub(crate) fn install_prefix(interp: &mut Interp) {
+    let dialect = interp.native_invocation_dialect();
+    if dialect.tcl_version.is_none()
+        || dialect
+            .ensemble_implementation_namespace(
+                tcl_native_model::EnsembleImplementationFamily::Prefix,
+            )
+            .is_some()
+    {
+        interp.register_stock_builtin(b"::tcl::prefix", tcl_prefix);
+    }
 }
 
 pub(crate) fn install_ensemble(interp: &mut Interp) {

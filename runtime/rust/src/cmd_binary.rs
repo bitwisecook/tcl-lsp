@@ -452,7 +452,8 @@ fn binary_format(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return binary_wrong_args(interp, argv, 2, NativeBinaryArgumentUsage::Format);
     }
     let fmt = obj_bytes(argv[2]);
-    match tcl_cmd_core::binary::format_values(interp, &fmt, &argv[3..]) {
+    let formats = interp.runtime_version().release_policy().binary.formats;
+    match tcl_cmd_core::binary::format_values_in(interp, &fmt, &argv[3..], formats) {
         Ok(out) => {
             if interp
                 .native_invocation_dialect()
@@ -537,7 +538,8 @@ fn binary_scan(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let fmt = obj_bytes(argv[3]);
     let vars = &argv[4..];
     // The unpack grammar is shared; the variable assignment (Family-B) stays here.
-    let values = match tcl_cmd_core::binary::scan_values(&data, &fmt) {
+    let formats = interp.runtime_version().release_policy().binary.formats;
+    let values = match tcl_cmd_core::binary::scan_values_in(&data, &fmt, formats) {
         Ok(v) => v,
         Err(e) => return interp.report_cmd_error(e),
     };
