@@ -27,10 +27,10 @@ Jim `0.84-15-g2f8e155`. The pre-change CLI was built at `4aaab76de`.
 It reproduced all 156 archived item 283 disassemblies on Tcl 8.4, 8.6, 9.0
 and 9.1. The extracted CLI at `8518786d4` reproduced all 156 as well, using
 the recovered 39-file corpus. The five integration-suite comparisons remain
-open. `cargo clippy --workspace --all-targets -- -D warnings` passes at
-`7ad1a4bf2`. The merged lowering code keeps the same CFG enrichment and
-clobber index with the lint fixes applied. The rerun on the later merge is
-underway.
+open. `cargo clippy --workspace --all-targets -- -D warnings` passed on
+the merged source with the lowering lint fixes (664) and retired qualifier
+deduplication (665). The exact seeded test and all 22 retired-API tests
+passed.
 
 The [rebuild measurements](../../../build-test-cost/current-state.md#unit-extraction-items-258-660662)
 cover the diagnostics, native-plan and optimiser edges. The module check
