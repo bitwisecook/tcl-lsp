@@ -1599,8 +1599,10 @@ fn element_shape_at_definition<S: std::hash::BuildHasher>(
                             budget - 1,
                             under_way,
                         )
-                    } else {
+                    } else if value.starts_with('[') && value.ends_with(']') {
                         substitution_element_shape(&assignment_ctx, value, budget - 1)
+                    } else {
+                        None
                     }
                 }
                 _ => None,

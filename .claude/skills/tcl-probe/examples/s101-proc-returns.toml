@@ -340,3 +340,23 @@ if {$rep ne "pure"} {error "unexpected element representation"}
 
 [[case.diag]]
 codes = ["S101@2"]
+
+[[case]]
+name = "padded-assignment-loses-element-representation"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc useHits {m} {
+    set r " [lsearch -all $m x] "
+    foreach i $r { puts [lindex $m $i] }
+}
+useHits {a x x}
+set value " [lsearch -all {a x x} x] "
+set rep [lindex [split [::tcl::unsupported::representation [lindex $value 0]]] 3]
+if {$rep ne "pure"} {error "expected a pure string element"}
+'''
+
+[[case.diag]]
+codes = ["S101@3"]

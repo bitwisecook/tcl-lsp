@@ -689,3 +689,58 @@ if {[info commands D] ne "D" || [info commands Renamed] ne "Renamed"} {error "re
 
 [[case.diag]]
 absent = ["W123", "W315", "E002", "E003", "E005"]
+
+[[case]]
+name = "document-proc-before-definition-prefix"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc meth {args} {set ::seen $args}
+oo::class create C {meth arbitrary}
+if {$::seen ne "arbitrary"} {error "global command did not run"}
+oo::define C meth
+if {$::seen ne {}} {error "single-word script did not run"}
+'''
+
+[[case.diag]]
+absent = ["W123", "E002", "E003", "E005"]
+
+[[case.lsp]]
+op = "definition"
+at = "meth arbitrary"
+expect = ["proc meth#1+5"]
+
+[[case]]
+name = "definition-namespace-proc-before-prefix"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc meth {args} {error "global fallback ran"}
+proc ::oo::define::meth {value} {set ::seen $value}
+oo::class create C {meth script}
+if {$::seen ne "script"} {error "definition command did not run"}
+oo::define C meth inline
+if {$::seen ne "inline"} {error "inline definition command did not run"}
+proc ::oo::objdefine::meth {value} {set ::seen $value}
+oo::define C {self {meth wrapped}}
+if {$::seen ne "wrapped"} {error "wrapped definition command did not run"}
+oo::define C self meth inline-wrapped
+if {$::seen ne "inline-wrapped"} {error "inline wrapped command did not run"}
+'''
+
+[[case.diag]]
+absent = ["W123", "E002", "E003", "E005"]
+
+[[case.lsp]]
+op = "definition"
+at = "meth script"
+expect = ["proc ::oo::define::meth#1+5"]
+
+[[case.lsp]]
+op = "definition"
+at = "meth inline-wrapped"
+expect = ["proc ::oo::objdefine::meth#1+5"]

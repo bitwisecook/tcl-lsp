@@ -9739,7 +9739,7 @@ impl Analyser {
             return;
         };
         let definer_disabled = self.command_dialect_disabled(cmd_name);
-        if args.len() == 2 {
+        if args.len() == 2 && token.kind == TokenType::Str {
             self.parse_oo_definition_body(
                 &args[1],
                 token,
@@ -9748,6 +9748,22 @@ impl Analyser {
                 Some((grammar, side)),
                 definer_disabled,
             );
+            return;
+        }
+        let written = &args[1..];
+        let words = self.canonical_definition_words((grammar, side), written);
+        let tokens = &arg_tokens[1..];
+        if let Some((index, resolved)) = self.definition_prefix_command(
+            (grammar, side),
+            (written, &words),
+            (args.len() == 2).then_some(0),
+        ) {
+            if let Some(token) = tokens.get(index) {
+                self.record_definition_prefix_command(&written[index], *token, resolved);
+            }
+            return;
+        }
+        if args.len() == 2 {
             return;
         }
         let context = self.analysis_context();
@@ -9765,8 +9781,6 @@ impl Analyser {
             );
             return;
         };
-        let words = self.canonical_definition_words((grammar, side), &args[1..]);
-        let tokens = &arg_tokens[1..];
         self.emit_w002_oo_member_disabled(grammar, member.keyword, token, definer_disabled);
         self.emit_w002_oo_member_option_disabled(
             member,

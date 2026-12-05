@@ -1229,6 +1229,16 @@ impl Analyser {
         }
         let (texts, tokens) = (&args[1..], arg_tokens.get(1..).unwrap_or(&[]));
         let member_words = self.canonical_definition_words((grammar, side), texts);
+        if self
+            .definition_prefix_command(
+                (grammar, side),
+                (texts, &member_words),
+                (args.len() == 2).then_some(0),
+            )
+            .is_some()
+        {
+            return;
+        }
         if let Some(inner) = expand_wrapper_block_members(
             &self.source,
             grammar,
@@ -1238,7 +1248,14 @@ impl Analyser {
         ) {
             for member in inner.iter().filter(|m| m.words_known) {
                 let canonical = self.canonical_definition_words((grammar, side), &member.texts);
-                if self.definition_script_global_prefix(&member.texts, &canonical, 1) {
+                if self
+                    .definition_prefix_command(
+                        (grammar, side),
+                        (&member.texts, &canonical),
+                        Some(1),
+                    )
+                    .is_some()
+                {
                     continue;
                 }
                 self.check_definition_member_word_count(
@@ -1277,25 +1294,55 @@ impl Analyser {
         words
     }
 
-    /// A script's exact global command is found before its namespace
-    /// unknown handler attempts a member prefix, for example `rename`
-    /// versus `renamemethod` in both reference Tcl releases.
-    fn definition_script_global_prefix(
+    /// Exact local commands precede abbreviations. A script head also looks
+    /// up an exact global command before the namespace's unknown handler.
+    pub(super) fn definition_prefix_command(
         &self,
-        written: &[String],
-        canonical: &[String],
-        index: usize,
-    ) -> bool {
-        written
-            .get(index)
-            .zip(canonical.get(index))
-            .is_some_and(|(name, resolved)| {
-                name != resolved
-                    && self
-                        .registry
-                        .as_deref()
-                        .is_some_and(|registry| registry.declares_command_at(name))
-            })
+        (grammar, mut side): (&DefinitionBodyGrammar, TclOoDefinitionSide),
+        (written, canonical): (&[String], &[String]),
+        script_head: Option<usize>,
+    ) -> Option<(usize, String)> {
+        if grammar.family != tcl_registry::definer::DefinerFamily::TclOo {
+            return None;
+        }
+        for (index, (name, resolved)) in written.iter().zip(canonical).enumerate() {
+            let member = grammar.member(resolved)?;
+            if name != resolved {
+                let local = crate::naming::qualify(side.namespace(), name);
+                if self.result.all_procs.contains_key(&local) {
+                    return Some((index, local));
+                }
+                if script_head == Some(index) {
+                    let global = crate::naming::qualify("::", name);
+                    if self.result.all_procs.contains_key(&global)
+                        || self
+                            .registry
+                            .as_deref()
+                            .is_some_and(|r| r.declares_command_at(name))
+                    {
+                        return Some((index, global));
+                    }
+                }
+            }
+            if member.kind != MemberKind::Wrapper {
+                break;
+            }
+            side = side.wrapped_by(member);
+        }
+        None
+    }
+
+    pub(super) fn record_definition_prefix_command(
+        &mut self,
+        name: &str,
+        token: Token,
+        resolved: String,
+    ) {
+        let (namespace, _) = crate::naming::key_holder_and_tail(&resolved);
+        self.result
+            .namespace_overrides
+            .push((token.span, namespace.to_owned()));
+        self.push_command_reference(name.to_owned(), token.span, resolved, None);
     }
 
     /// Record the first word of a `TclOO` definition-script command that is
@@ -1370,9 +1417,11 @@ impl Analyser {
         let written = texts;
         let canonical = self.canonical_definition_words((grammar, side), written);
         let texts = canonical.as_ref();
-        if self.definition_script_global_prefix(written, texts, 0) {
-            if let (Some(name), Some(token)) = (written.first(), argv.first()) {
-                self.push_command_reference(name.clone(), token.span, format!("::{name}"), None);
+        if let Some((index, resolved)) =
+            self.definition_prefix_command((grammar, side), (written, texts), Some(0))
+        {
+            if let Some(token) = argv.get(index) {
+                self.record_definition_prefix_command(&written[index], *token, resolved);
             }
             return;
         }
@@ -1414,7 +1463,13 @@ impl Analyser {
         );
         for (texts, argv, words_known) in member_calls {
             let canonical = self.canonical_definition_words((grammar, side), texts);
-            if expanded.is_some() && self.definition_script_global_prefix(texts, &canonical, 1) {
+            if expanded.is_some()
+                && let Some((index, resolved)) =
+                    self.definition_prefix_command((grammar, side), (texts, &canonical), Some(1))
+            {
+                if let Some(token) = argv.get(index) {
+                    self.record_definition_prefix_command(&texts[index], *token, resolved);
+                }
                 continue;
             }
             if words_known && !definer_disabled {

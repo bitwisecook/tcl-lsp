@@ -2390,6 +2390,15 @@ pub enum TclOoDefinitionSide {
 }
 
 impl TclOoDefinitionSide {
+    /// The standard namespace for commands on this definition side.
+    #[must_use]
+    pub const fn namespace(self) -> &'static str {
+        match self {
+            Self::Class => "::oo::define",
+            Self::Object => "::oo::objdefine",
+        }
+    }
+
     /// The namespace entered by a definer's analysis hook.
     #[must_use]
     pub const fn for_hook(hook: crate::hooks::AnalyserHookId) -> Option<Self> {
