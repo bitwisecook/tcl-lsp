@@ -33,8 +33,8 @@ The source-boundary check passed. The three iRules rule modules are in
 and the other hosts register the set, including package and declaration
 discovery. Full gates and integration failset comparisons are pending.
 
-The starting CLI reproduced all 15 iRules outputs in the repository’s item
-283 archive byte for byte. The public analyser produced byte-identical
+The starting and candidate CLIs both reproduced all 15 iRules outputs in the
+repository’s item 283 archive byte for byte. The public analyser produced byte-identical
 spans, severities, codes, messages and fixes before and after the move on
 those inputs. The paired output SHA-256 is
 `68130196825a7c5f26bde701cc4b279da69ae8f2e0f18ad26e5e43b716dbb383`.
@@ -54,6 +54,9 @@ inputs use `.irul` copies so the CLI accepts them. The baseline uses
 `4aaab76deb` and the command `tcl diag --dialect f5-irules --json`.
 The baseline emitted 6,269 diagnostics across all 418 inputs. Its JSON
 SHA-256 is `ac7d0899753d57e66244a9d1fc14a1644cfcc63ba33b4ccd491e52544852697d`.
+The first 25 inputs matched in both JSON and the diagnostic summary on standard
+error. Their JSON SHA-256 is
+`59fb3b60b06bd971492a5c468aaef44aeb80df2f8ade0a478b33f76d4c4a464c`.
 
 | Repository | Revision |
 |---|---|
