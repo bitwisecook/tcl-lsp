@@ -54,9 +54,37 @@ Commits `5706d21654` (the move), `955ba901d2` (consumers and the `elimination.rs
 ## Leftovers
 
 - **Item 662:** swap `tcl-optimiser`'s `tcl-compiler` edge for `tcl-unit` when item 258 builds it, drop `tcl-compiler` from `OPTIMISER_FOUNDATION_OWNERS`, and re-measure an edit inside the unit crate.
-- Not run here (parked): the `tcl-codegen-it`, `tcl-vm-it`, `tcl-lsp-it` and `tcl-lsp-server-it` comparisons, `tcl dis` on the 39-file corpus and the LSP and CLI optimise-output comparison. Run them before relying on this split for a release.
+- The four integration failsets and the full historical output comparisons are pending. See the rerun below.
 - Item 257's session: the clippy findings above, if its close-out has not fixed them.
 
 ## Comparison inputs
 
-The corpora, scripts and item 283 baseline outputs for the unrun `dis`, diagnostic and optimise comparisons are in [crate-split-comparisons](../crate-split-comparisons/README.md).
+The corpora, scripts and item 283 baseline outputs for the `dis`, diagnostic and optimise comparisons are in [crate-split-comparisons](../crate-split-comparisons/README.md).
+
+## Parked-check rerun
+
+On 5 December 2026 the rerun compared the item 283 CLI (`b22f650b07`)
+with `work` as fetched at `4aaab76deb`. The branch advanced to include item
+258 while the checks ran. The results here are for the earlier checkout.
+The runs used Rust 1.100.1, a shared target directory, four Cargo build jobs,
+test-profile incremental compilation disabled, and `RUST_MIN_STACK=67108864`
+for the output comparisons.
+
+- **CLI diagnostics.** Stopped on the missing `T100` at line 14, column 17
+  of Tcl 9.0.4's `library/foreachline.tcl`. The archived item 283 output
+  includes `T100` and `W103`. The rerun retained `W103` and lost `T100`
+  with auto dialect and with explicit Tcl 8.4 and 9.0. See the reduced
+  [item 663 fixture](../663/open-path.tcl).
+- **Bytecode.** All 156 `tcl dis` outputs matched on a reconstructed
+  39-file selection across Tcl 8.4, 8.6, 9.0 and 9.1. The recovered
+  historical manifest differs, so its full comparison is pending.
+- **Clippy.** `cargo clippy --workspace --all-targets -- -D warnings`
+  stopped with 18 findings in `tcl-compiler`, including
+  `must_use_candidate` and `implicit_hasher` on public APIs.
+- **xtask.** `cargo test -p xtask` gave 462 passes and the same four known
+  failures. `registry_axes::tests::every_file_is_clean_or_at_its_pin` passed.
+- **Pending after the stop.** The full 185-file diagnostic comparison, the
+  historical bytecode and CLI optimise comparisons, LSP optimise output,
+  the four integration failsets and the isolated server test. The original
+  CLI inputs and archived item 283 outputs are available in
+  [crate-split-comparisons](../crate-split-comparisons/README.md).

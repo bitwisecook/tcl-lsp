@@ -18,12 +18,28 @@ Gates were 50 of 50 on the merged tree after 257 and 284.
 
 ## Checks not yet run
 
-These were stopped by the park and are the first thing to do on resume:
+The rerun stopped after reproducing the missing `T100` on the item 257
+diagnostic corpus when comparing `b22f650b07` with pre-258 `work`
+(`4aaab76deb`). A reduced fixture is recorded under item 663.
+All 156 disassemblies matched on a reconstructed 39-file selection.
+Clippy stopped with 18 findings in `tcl-compiler`. The xtask run reproduced
+the four known failures and passed the `registry_axes` pin test.
+The [257](../257/README.md#parked-check-rerun) and
+[284](../284/README.md#parked-check-rerun) handovers record the details.
 
-- 257: the CLI diagnostic-output comparison against the 283 CLI, the `tcl dis` comparison (8.4, 8.6, 9.0, 9.1), a clippy rerun, and a solo rerun of `tcl-lsp-server-it` `preview_tickets_e2e::document_features::a_pack_declared_configuration_member_declares_no_method` (new at 257; may be timing).
-- 284: `tcl-codegen-it`, `tcl-vm-it`, `tcl-lsp-it`, `tcl-lsp-server-it` against the 283 baselines; `tcl dis` on the 39-file corpus; the before/after LSP and CLI optimise output; `cargo test -p xtask` rerun (`registry_axes` pin failure was seen before 257's fixes landed).
+- Finish the bytecode, diagnostic and CLI optimise comparisons with the
+  recovered corpora and archived item 283 outputs. The original diagnostic
+  corpus includes the failing `foreachline.tcl` input.
+  [Comparison scripts](../crate-split-comparisons/README.md)
+- Compare LSP optimise output and rerun `tcl-codegen-it`, `tcl-vm-it`,
+  `tcl-lsp-it` and `tcl-lsp-server-it` against item 283. Run the server's
+  `preview_tickets_e2e::document_features::a_pack_declared_configuration_member_declares_no_method`
+  alone and isolate any other new server failure.
+- Rerun clippy and xtask on the head that includes item 258.
 
-Baselines at 283: `tcl-compiler-it` 1,577, `tcl-codegen-it` 111, `tcl-vm-it` 42, `tcl-lsp-it` 1,380, `tcl-lsp-server-it` 37 (timing-flaky); `cargo test -p xtask` has 4 known failures. The comparison corpora, scripts and the item 283 baseline outputs are in [crate-split-comparisons](../crate-split-comparisons/README.md); the scripts reproduce the 283 baselines byte for byte.
+Item 283 failure counts were 1,577 for `tcl-compiler-it`, 111 for
+`tcl-codegen-it`, 42 for `tcl-vm-it`, 1,380 for `tcl-lsp-it` and 37 for
+`tcl-lsp-server-it` (timing-flaky).
 
 ## Next, in order
 
@@ -34,7 +50,7 @@ Baselines at 283: `tcl-compiler-it` 1,577, `tcl-codegen-it` 111, `tcl-vm-it` 42,
 5. 495 with 118b and 119.
 6. The Now 5 end-of-stage pass: full gates, all `-it` failsets against the 283 baselines, oracle runs, atlas republish.
 
-Follow-up items still open: 564, 572, 573, 582, 602, 603, 612, 613, 614, 630, 641, 642, 659, 660, 661, 662.
+Follow-up items still open: 564, 572, 573, 582, 602, 603, 612, 613, 614, 630, 641, 642, 659, 660, 661, 662, 663.
 
 ## Open questions for the owner
 
@@ -45,6 +61,6 @@ Follow-up items still open: 564, 572, 573, 582, 602, 603, 612, 613, 614, 630, 64
 
 ## Hazards
 
-- The shared target directory fills the disk during parallel `-it` runs. Prune only when no cargo holds the lock (`scripts/dev/prune-targets.py --keep 1`, then trim `target/debug/build/*` to the two newest entries); never delete build directories by date.
+- The shared target directory fills the disk during parallel `-it` runs. Use `scripts/dev/prune-targets.py --keep 1` while cargo is idle and leave `target/debug/build` directories under the script's policy.
 - The shared target can serve a stale rlib from a sibling checkout; rebuild before trusting a surprising failure.
 - Three 255 wip commits (`fc517f7d5e`, `f8166c50d5`, `e7e7f30310`) and the 257 merge `e69d0feb05` lack trailing trailers; fixing them would need a force-push, so they stay.
