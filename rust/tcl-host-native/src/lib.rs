@@ -42,7 +42,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use tcl_platform::{
     Capabilities, ChildExit, Clock, Env, ExecOutput, Filesystem, Host, HostError, Metadata,
-    Process, StdIo, SystemEncoding,
+    Process, StdIo, StderrMode, SystemEncoding,
 };
 
 /// The native, std-backed host. Holds its capability objects so the `Host`
@@ -545,7 +545,7 @@ struct NativeProcess {
 }
 
 impl Process for NativeProcess {
-    fn run(&self, args: &[&str]) -> Result<ExecOutput, HostError> {
+    fn run(&self, args: &[&str], stderr: StderrMode) -> Result<ExecOutput, HostError> {
         let (cmd, rest) = args.split_first().ok_or(HostError::NotFound)?;
         let mut command = std::process::Command::new(cmd);
         command.args(rest);
@@ -563,7 +563,10 @@ impl Process for NativeProcess {
         let child = command
             .stdin(std::process::Stdio::inherit())
             .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::piped())
+            .stderr(match stderr {
+                StderrMode::Capture => std::process::Stdio::piped(),
+                StderrMode::Inherit => std::process::Stdio::inherit(),
+            })
             .spawn()
             .map_err(|e| map_io(&e))?;
         let pid = child.id();
@@ -622,7 +625,7 @@ mod tests {
         let out = host
             .process()
             .expect("a process capability")
-            .run(&["cat", "/proc/self/environ"])
+            .run(&["cat", "/proc/self/environ"], StderrMode::Capture)
             .expect("cat runs");
         assert!(
             out.stdout
@@ -642,11 +645,14 @@ mod tests {
         let out = host
             .process()
             .expect("a process capability")
-            .run(&[
-                "sh",
-                "-c",
-                "echo \"$TCL_LSP_ENV_PROBE:${HOME-unset}:$TCL_LSP_NUL_VALUE\"",
-            ])
+            .run(
+                &[
+                    "sh",
+                    "-c",
+                    "echo \"$TCL_LSP_ENV_PROBE:${HOME-unset}:$TCL_LSP_NUL_VALUE\"",
+                ],
+                StderrMode::Capture,
+            )
             .expect("sh runs despite NULs in the overrides");
         assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "seen:unset:a");
     }

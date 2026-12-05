@@ -51,7 +51,8 @@ pub(crate) fn register(vm: &mut Vm) {
 fn cmd_exec(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let host = vm.host_rc();
     let release = vm.runtime_version();
-    match tcl_cmd_core::platform::exec(vm, &*host, args, release) {
+    let encoding = vm.system_encoding();
+    match tcl_cmd_core::platform::exec(vm, &*host, args, release, encoding) {
         Ok(v) => ok(v),
         Err(e) => vm.cmd_error(e),
     }

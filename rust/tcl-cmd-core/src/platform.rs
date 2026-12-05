@@ -27,7 +27,7 @@
 //! intends.
 
 use tcl_dialect::TclVersion;
-use tcl_platform::{ChildExit, ExecOutput, Host, HostError};
+use tcl_platform::{ChildExit, ExecOutput, Host, HostError, StderrMode, SystemEncoding};
 use tcl_syntax::value::ValueOps;
 
 use crate::channel::EncodingProfile;
@@ -77,6 +77,9 @@ fn exec_options(release: TclVersion) -> &'static OptionTable<'static> {
 /// this yields the faithful unsupported error instead of running — the same
 /// shared body, a different host.
 ///
+/// Output is decoded with `-encoding`, or else `system_encoding`: the
+/// interpreter's current `encoding system`, which a script can change.
+///
 /// # Errors
 /// A bad switch, an unsupported host, a child that could not be started, or a
 /// child that failed as above.
@@ -85,12 +88,13 @@ pub fn exec<O: ValueOps>(
     host: &dyn Host,
     args: &[O::Value],
     release: TclVersion,
+    system_encoding: SystemEncoding,
 ) -> Result<O::Value, CmdError> {
     let words: Vec<String> = args.iter().map(|a| ops.as_str(a).to_string()).collect();
     let options = exec_options(release);
     let mut keep_newline = false;
     let mut ignore_stderr = false;
-    let mut encoding = host.system_encoding();
+    let mut encoding = system_encoding;
     let mut skip = 0;
     while let Some(word) = words.get(skip) {
         if !word.starts_with('-') {
@@ -124,17 +128,18 @@ pub fn exec<O: ValueOps>(
     };
     let command: Vec<&str> = words[skip..].iter().map(String::as_str).collect();
     let output = process
-        .run(&command)
+        .run(
+            &command,
+            if ignore_stderr {
+                StderrMode::Inherit
+            } else {
+                StderrMode::Capture
+            },
+        )
         .map_err(|e| couldnt_execute(command[0], &e))?;
     let decode = |bytes: &[u8]| convert_from(bytes, encoding, release, EncodingProfile::Tcl8).value;
     let mut result = decode(&output.stdout);
-    // `-ignorestderr` hands the child the interpreter's own stderr.
-    let stderr = if ignore_stderr {
-        host.stdio().write_stderr(&output.stderr);
-        String::new()
-    } else {
-        decode(&output.stderr)
-    };
+    let stderr = decode(&output.stderr);
     let failure = child_failure(&output, &stderr);
     if let Some((message, _)) = &failure {
         result.push_str(message);

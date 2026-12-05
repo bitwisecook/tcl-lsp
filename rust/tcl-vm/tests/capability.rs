@@ -26,6 +26,7 @@
 
 use tcl_cmd_core::platform;
 use tcl_dialect::TclVersion;
+use tcl_platform::SystemEncoding;
 use tcl_vm::host_native::NativeHost;
 use tcl_vm::{Value, Vm};
 
@@ -34,8 +35,14 @@ fn exec_runs_on_native_host() {
     let mut vm = Vm::new();
     let host = NativeHost::new();
     let args = [Value::string("echo"), Value::string("hello")];
-    let result = platform::exec(&mut vm, &host, &args, TclVersion::V9_1)
-        .expect("native host should run exec");
+    let result = platform::exec(
+        &mut vm,
+        &host,
+        &args,
+        TclVersion::V9_1,
+        SystemEncoding::Utf8,
+    )
+    .expect("native host should run exec");
     assert_eq!(&*result.to_str(), "hello");
 }
 
@@ -45,18 +52,36 @@ fn exec_ignorestderr_lets_stderr_output_pass() {
     let host = NativeHost::new();
     let script = ["sh", "-c", "echo out; echo err >&2"];
     let plain: Vec<Value> = script.iter().copied().map(Value::string).collect();
-    let err = platform::exec(&mut vm, &host, &plain, TclVersion::V9_1)
-        .expect_err("stderr output is an error by default");
+    let err = platform::exec(
+        &mut vm,
+        &host,
+        &plain,
+        TclVersion::V9_1,
+        SystemEncoding::Utf8,
+    )
+    .expect_err("stderr output is an error by default");
     assert_eq!((err.message(), err.error_code()), ("out\nerr", None));
     let ignoring: Vec<Value> = std::iter::once("-ignorestderr")
         .chain(script)
         .map(Value::string)
         .collect();
-    let result = platform::exec(&mut vm, &host, &ignoring, TclVersion::V9_1)
-        .expect("-ignorestderr accepts stderr output");
+    let result = platform::exec(
+        &mut vm,
+        &host,
+        &ignoring,
+        TclVersion::V9_1,
+        SystemEncoding::Utf8,
+    )
+    .expect("-ignorestderr accepts stderr output");
     assert_eq!(&*result.to_str(), "out");
-    let err = platform::exec(&mut vm, &host, &ignoring, TclVersion::V8_4)
-        .expect_err("8.4 has no -ignorestderr");
+    let err = platform::exec(
+        &mut vm,
+        &host,
+        &ignoring,
+        TclVersion::V8_4,
+        SystemEncoding::Utf8,
+    )
+    .expect_err("8.4 has no -ignorestderr");
     assert_eq!(
         err.message(),
         "bad switch \"-ignorestderr\": must be -keepnewline or --"
@@ -70,8 +95,14 @@ fn exec_unsupported_on_sandboxed_host() {
     // returns `None` for on every WASM target.
     let host = NativeHost::sandboxed();
     let args = [Value::string("echo"), Value::string("hello")];
-    let err = platform::exec(&mut vm, &host, &args, TclVersion::V9_1)
-        .expect_err("a sandboxed host has no subprocess");
+    let err = platform::exec(
+        &mut vm,
+        &host,
+        &args,
+        TclVersion::V9_1,
+        SystemEncoding::Utf8,
+    )
+    .expect_err("a sandboxed host has no subprocess");
     assert!(
         err.message().contains("no subprocess support"),
         "expected the faithful unsupported error, got: {}",
@@ -292,4 +323,48 @@ fn source_defaults_to_the_system_encoding_before_tcl_nine() {
     vm.set_runtime_version(tcl_dialect::TclVersion::V8_6);
     let legacy = eval(&mut vm, "source /virtual/latin1.tcl");
     assert_eq!(legacy.result.to_str().as_ref(), "233");
+}
+
+/// `exec` decodes with the interpreter's current `encoding system`, which a
+/// script can change, not the host's locale default.
+#[test]
+fn exec_decodes_with_the_scripts_encoding_system() {
+    let mut vm = Vm::new();
+    vm.set_compiler(Box::new(
+        tcl_compiler::compile_service::BytecodeCompileService::default(),
+    ));
+    let length = |vm: &mut Vm, encoding: &str| {
+        let script = format!(
+            "encoding system {encoding}; string length [exec sh -c {{printf '\\303\\251'}}]"
+        );
+        eval(vm, &script).result.to_str().to_string()
+    };
+    assert_eq!(length(&mut vm, "iso8859-1"), "2");
+    assert_eq!(length(&mut vm, "utf-8"), "1");
+}
+
+/// With `-ignorestderr` the child writes to the interpreter's own stderr, so
+/// a background descendant still holding it does not keep `exec` waiting.
+#[test]
+fn exec_ignorestderr_does_not_wait_for_stderr_to_close() {
+    let mut vm = Vm::new();
+    let host = NativeHost::new();
+    let args: Vec<Value> = ["-ignorestderr", "sh", "-c", "sleep 5 >&2 &"]
+        .into_iter()
+        .map(Value::string)
+        .collect();
+    let started = std::time::Instant::now();
+    platform::exec(
+        &mut vm,
+        &host,
+        &args,
+        TclVersion::V9_1,
+        SystemEncoding::Utf8,
+    )
+    .expect("the child exits cleanly");
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(3),
+        "exec waited {:?} for the background child's stderr",
+        started.elapsed()
+    );
 }
