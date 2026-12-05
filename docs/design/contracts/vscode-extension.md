@@ -31,7 +31,11 @@ own tests pass.
    tri-state: a `null` toggle resolves through `clientCore.ts` to an
    inherited editor setting whose VS Code default agrees with the server, or
    else to `src/generated/featureDefaults.ts`, generated from
-   `tcl_lsp_core::feature_toggles`. `tclLsp.features.linkedEditingRange`
+   `tcl_lsp_core::feature_toggles`. An inherited setting is read under each
+   Tcl language id, so a `[tcl]` override counts, and the toggle is on while
+   any Tcl language has the setting on: the server's toggle covers them all,
+   and VS Code applies the setting in each editor itself.
+   `tclLsp.features.linkedEditingRange`
    inherits nothing: VS Code gates the request on `editor.linkedEditing`
    itself, per editor and with language overrides, and Start Linked Editing
    asks regardless of it.

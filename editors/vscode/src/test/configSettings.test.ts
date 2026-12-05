@@ -132,6 +132,30 @@ suite("Configuration Settings", () => {
     assert.strictEqual(resolveFeatureToggle("linkedEditingRange", null), true);
   });
 
+  // A `[tcl]` override of an inherited editor setting counts: turning code
+  // lenses off everywhere but on for Tcl keeps the server's toggle on, and
+  // the override's change alone re-pushes the toggle to the server.
+  test("a [tcl] editor.codeLens override reaches features.codeLens", async () => {
+    const docUri = getDocUri("procs.tcl");
+    await activate(docUri);
+    const global = vscode.ConfigurationTarget.Global;
+    const editorCfg = vscode.workspace.getConfiguration("editor");
+    const tclEditorCfg = vscode.workspace.getConfiguration("editor", { languageId: "tcl" });
+    try {
+      await editorCfg.update("codeLens", false, global);
+      assert.strictEqual(resolveFeatureToggle("codeLens", null), false);
+      await waitForFeatureToggle(docUri, "codeLens", false);
+
+      await tclEditorCfg.update("codeLens", true, global, true);
+      assert.strictEqual(resolveFeatureToggle("codeLens", null), true);
+      await waitForFeatureToggle(docUri, "codeLens", true);
+    } finally {
+      await tclEditorCfg.update("codeLens", undefined, global, true);
+      await editorCfg.update("codeLens", undefined, global);
+    }
+    await waitForFeatureToggle(docUri, "codeLens", true);
+  });
+
   // Tri-state inheritance: null feature toggles inherit from editor globals.
   // These tests change a VS Code editor global, verify the feature toggle
   // reflects it, then restore the original value.
