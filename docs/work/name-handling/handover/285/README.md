@@ -34,9 +34,16 @@ and the other hosts register the set, including package and declaration
 discovery. `make xtask-gates` passed all 50 gates. The remaining pre-push
 and integration failset checks are pending.
 
-The starting `tcl-compiler-it` run produced 1,577 distinct failing test names,
-matching the item 283 count. The sorted failure list SHA-256 is
-`6f3c7e04b94959b5e0422fd55c5fc2eb475cd8fe15d94b27474193ceca12b1ed`.
+Both starting suites matched the published item 283 counts. The counts
+and SHA-256 values are for the sorted lists of failing test names.
+
+| Suite | Failures | SHA-256 |
+|---|---:|---|
+| `tcl-compiler-it` | 1,577 | `6f3c7e04b94959b5e0422fd55c5fc2eb475cd8fe15d94b27474193ceca12b1ed` |
+| `tcl-lsp-it` | 1,380 | `8ecdfd7f852ceafe7d06c668656f51e339587248b1d33bc68572c8f5c8769ab2` |
+
+The runs used `RUST_MIN_STACK=67108864`, left `TCL_LIBRARY` unset and
+selected the pinned C Tcl and Jim executables.
 
 The starting and candidate CLIs both reproduced all 15 iRules outputs in the
 repository’s item 283 archive byte for byte. The public analyser produced byte-identical
