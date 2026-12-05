@@ -27,7 +27,7 @@ fn callback_alias_transport_keeps_capture_baked_and_suffix_premises() {
     // docs/design/analysis/name-resolution-proofs/source-original-callback-procedure-target.md
     use std::sync::Arc;
     use tcl_diagnostics::analyser::{
-        Analyser, Diagnostic, DiagnosticSubject, Severity, SourceCallbackAritySubject,
+        Diagnostic, DiagnosticSubject, Severity, SourceCallbackAritySubject,
     };
     super::install_surfaces();
     let source = "proc target {a b c d} {}\ninterp alias {} inner {} target INNER\ninterp alias {} outer {} inner OUTER\nlsort -command {outer BAKED} {2 1}";
@@ -92,7 +92,7 @@ fn callback_signature_transport_retains_original_counts_and_source_purpose() {
     // Readonly source assessment; the callback is not executed.
     use std::sync::Arc;
     use tcl_diagnostics::analyser::{
-        Analyser, Diagnostic, DiagnosticSubject, ItemTree, Severity, SourceCallbackAritySubject,
+        Diagnostic, DiagnosticSubject, ItemTree, Severity, SourceCallbackAritySubject,
     };
     super::install_surfaces();
     let source = "proc cb {a b} {return 0}\nlsort -command {cb fixed} {3 1 2}";
@@ -377,7 +377,7 @@ fn original_callback_transport_keeps_unavailable_frame_and_registration_premises
     // its unknown frame is never replaced by the registration frame.
     use std::sync::Arc;
     use tcl_diagnostics::analyser::{
-        Analyser, Diagnostic, DiagnosticSubject, Severity, SourceCallbackAritySubject,
+        Diagnostic, DiagnosticSubject, Severity, SourceCallbackAritySubject,
     };
     super::install_surfaces();
     let source = "# tcl-lsp: requires smtp\npackage require smtp\nproc cb {} {}\nsmtp::sendmessage message -tlspolicy ::cb";

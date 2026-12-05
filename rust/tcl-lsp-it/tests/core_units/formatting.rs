@@ -1293,7 +1293,6 @@ mod provider_tests {
     fn analysed_formatting_keeps_current_source_and_typed_unavailability() {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
-        use tcl_diagnostics::analyser::Analyser;
         use tcl_model::input::ResolvedAnalysisInput;
         super::super::install_surfaces();
         let source = "if 1 {\nset value 1\n}\n";
@@ -1353,7 +1352,6 @@ mod provider_tests {
     fn analysed_formatting_keeps_original_terminators_and_lone_cr_analysis_currency() {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
-        use tcl_diagnostics::analyser::Analyser;
         super::super::install_surfaces();
         for ending in ["\n", "\r\n", "\r"] {
             let source = format!("if 1 {{{ending}set value 1{ending}}}{ending}");
@@ -1372,7 +1370,6 @@ mod provider_tests {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
         // Source layout/edit coordinates only; captured prefixes gain no written word.
-        use tcl_diagnostics::analyser::Analyser;
         super::super::install_surfaces();
         let source =
             "interp alias {} choose {} if 1\r\nchoose {if 1 {puts α}}\r\nset data {a\r\nb}\r\n";
@@ -1421,7 +1418,6 @@ mod provider_tests {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
         // The coverage field neither closes unknown dispatch nor cancels authentic syntax advice.
-        use tcl_diagnostics::analyser::Analyser;
         super::super::install_surfaces();
         let config = FormatterConfig::default();
         for source in [
@@ -1446,7 +1442,6 @@ mod provider_tests {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
         // Member script applicability comes from the genuine retained parent vocabulary.
-        use tcl_diagnostics::analyser::Analyser;
         super::super::install_surfaces();
         for ending in ["\n", "\r\n", "\r"] {
             let source = format!("oo::class create C {{method m {{}} {{puts α}}}}{ending}");
@@ -1468,7 +1463,6 @@ mod provider_tests {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
         // Genuine parent syntax; a global alias grants no member role or trait.
-        use tcl_diagnostics::analyser::Analyser;
         super::super::install_surfaces();
         let source =
             "interp alias {} method {} if 1\r\noo::class create C {method m {} {puts α}}\r\n";

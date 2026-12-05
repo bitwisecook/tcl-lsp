@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::collections::{HashMap, HashSet};
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult, Diagnostic};
+use tcl_diagnostics::analyser::{AnalysisResult, Diagnostic};
 use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_ide_diagnostics::diagnostic_policy::{
     Directives, Finding, Policy, PolicyBuilder, PolicyLayer, apply,
@@ -692,7 +692,6 @@ fn check_actions_shimmer_noqa_suppress_matches_indentation() {
 /// quick-fix nor a suppress action for a line that is already suppressed.
 #[test]
 fn check_actions_skip_a_diagnostic_a_noqa_already_silences() {
-    use tcl_diagnostics::analyser::Analyser;
     crate::install_surfaces();
 
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();

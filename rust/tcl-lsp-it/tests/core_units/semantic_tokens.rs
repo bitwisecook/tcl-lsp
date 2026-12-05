@@ -243,7 +243,7 @@ mod irules_overlay_tests;
 
 #[test]
 fn original_semantic_consumer_declines_missing_realm_without_nominal_recapture() {
-    use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+    use tcl_diagnostics::analyser::AnalysisResult;
     use tcl_ide_tokens::legend_token_modifiers;
     super::install_surfaces();
     let source = "set value 1; proc p {} {return $value}";
@@ -294,7 +294,6 @@ mod original_comment_token_tests;
 
 #[test]
 fn original_readonly_worker_value_does_not_retag_variable_syntax_as_member_declaration() {
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_lexer::LineIndex;
     super::install_surfaces();
     let source = "oo::class create C {foreach item {left right} {method $item {} {return body}}}";

@@ -23,8 +23,6 @@ mod rename_hazards {
     };
     use tcl_lexer::LineIndex;
 
-    use tcl_diagnostics::analyser::Analyser;
-
     fn analyse_as(source: &str, dialect: &'static tcl_dialect::DialectProfile) -> AnalysisResult {
         let mut a = tcl_irules::analyser();
         a.analyse(source, dialect.name).clone()
@@ -854,8 +852,6 @@ mod original_receiver_hazard {
     use tcl_ide_edit::rename_safety::{MethodRenameTarget, method_rename_hazard};
     use tcl_lexer::LineIndex;
 
-    use tcl_diagnostics::analyser::Analyser;
-
     #[test]
     fn original_receiver_hazards_cannot_be_narrowed_by_detached_source_class_reports() {
         crate::install_surfaces();
@@ -897,7 +893,6 @@ mod original_hazard_context {
     use tcl_lexer::LineIndex;
 
     use std::sync::Arc;
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_model::input::ResolvedAnalysisInput;
 
     fn store() -> Arc<tcl_registry::CommandRegistry> {
@@ -1037,7 +1032,6 @@ mod original_hazard_context {
     fn supplied_variable_hazard_patterns_do_not_exclude_native_or_missing_targets() {
         // naming.core.original-dynamic-name-value-purpose
         // docs/design/analysis/name-resolution-proofs/core-original-dynamic-name-value-purpose.md
-        use tcl_diagnostics::analyser::Analyser;
         crate::install_surfaces();
         let source = "set ::other::$n 1";
         for dialect in [
@@ -1173,7 +1167,6 @@ mod configured_dispatch_receiver {
     use tcl_ide_edit::rename_safety::{MethodRenameTarget, RenameRefusal, method_rename_hazard};
     use tcl_lexer::LineIndex;
 
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_model::input::ResolvedAnalysisInput;
 
     fn analyse(source: &str, config: tcl_lexer::LexerConfig) -> AnalysisResult {
@@ -1284,8 +1277,6 @@ mod checked_rename_hazard_census {
         MethodRenameTarget, RenameRefusal, method_rename_hazard, namespace_variable_rename_hazard,
     };
     use tcl_lexer::LineIndex;
-
-    use tcl_diagnostics::analyser::Analyser;
 
     fn refusals(
         source: &str,

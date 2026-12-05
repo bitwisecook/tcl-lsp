@@ -1383,7 +1383,6 @@ mod source_catalogue_word_tests {
 
     #[test]
     fn event_candidates_use_the_actual_configured_placement() {
-        use tcl_diagnostics::analyser::Analyser;
         crate::install_surfaces();
         let source = "when ";
         let old = tcl_irules::analyser()

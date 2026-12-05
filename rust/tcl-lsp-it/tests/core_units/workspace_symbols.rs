@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 mod tests {
-    use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+    use tcl_diagnostics::analyser::AnalysisResult;
     use tcl_ide_workspace::workspace_index::WorkspaceIndex;
     use tcl_ide_workspace::workspace_symbols::*;
 

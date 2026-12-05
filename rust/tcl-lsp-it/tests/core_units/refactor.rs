@@ -33,7 +33,6 @@ mod brace_expr {
         }
     }
 
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::{RefactorEdit, Refactoring, brace_expr};
     use tcl_lexer::LineIndex;
 
@@ -130,7 +129,6 @@ mod brace_expr {
 }
 
 mod expression_parens {
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::{parenthesise_expression, remove_redundant_parens};
 
     fn analysis(source: &str, dialect: &str) -> tcl_diagnostics::analyser::AnalysisResult {
@@ -181,7 +179,6 @@ mod expression_parens {
 }
 
 mod source_command {
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_model::source_command::find_original_command_at;
 
     #[test]
@@ -255,7 +252,6 @@ mod switch_to_dict;
 mod extract_variable;
 
 mod switch_to_dict_additional {
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::{Refactoring, switch_to_dict};
     use tcl_lexer::LineIndex;
 
@@ -569,7 +565,6 @@ mod datagroup_schema {
 }
 
 mod if_to_switch_source_contracts {
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::{Refactoring, if_to_switch};
     use tcl_lexer::LineIndex;
 
@@ -651,7 +646,6 @@ mod inline_variable;
 mod inline_proc;
 
 mod inline_proc_original_source {
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::{Refactoring, inline_proc};
 
     fn action(source: &str, call: &str, clear_reports: bool) -> Option<Refactoring> {
@@ -750,7 +744,6 @@ mod inline_variable_source_behavior;
 mod extraction_availability;
 
 mod member_formals {
-    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn member_formals_keep_the_selected_original_paramlist_word() {
@@ -988,7 +981,6 @@ mod standalone_body_roles {
 }
 
 mod original_extraction_permissions {
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::extract_proc;
 
     fn run(
@@ -1027,7 +1019,6 @@ mod original_extraction_permissions {
 
 mod deeply_nested_scopes {
     use std::fmt::Write as _;
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::inline_variable;
     use tcl_lexer::LineIndex;
 

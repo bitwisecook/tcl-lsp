@@ -23,8 +23,6 @@ mod tests {
     };
     use tcl_registry::CommandRegistry;
 
-    use tcl_diagnostics::analyser::Analyser;
-
     fn analyse(source: &str) -> AnalysisResult {
         let mut a = tcl_irules::analyser();
         a.analyse(source, "tcl8.6").clone()
@@ -787,7 +785,6 @@ mod original_schema_tests {
     use tcl_diagnostics::analyser::AnalysisResult;
     use tcl_ide_assist::signature_help::{SignatureHelp, signature_help};
 
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_model::input::ResolvedAnalysisInput;
 
     fn help(source: &str, analysis: &AnalysisResult, cursor: usize) -> Option<SignatureHelp> {
@@ -918,7 +915,6 @@ mod original_logical_query_tests {
     use tcl_diagnostics::analyser::AnalysisResult;
     use tcl_ide_assist::signature_help::{SignatureHelp, signature_help};
 
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_model::input::ResolvedAnalysisInput;
     fn analyse(source: &str) -> AnalysisResult {
         let profile = tcl_dialect::DialectProfile::plain_tcl();

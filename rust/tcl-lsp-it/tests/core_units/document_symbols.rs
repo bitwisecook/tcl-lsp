@@ -17,7 +17,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::fmt::Write as _;
-use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_symbols::document_symbols::{
     DocumentSymbol, LineRange, SymbolKind, document_symbols_from_analysis,
 };
@@ -393,7 +392,6 @@ mod original_tests;
 
 mod registry_ledger_tests {
     use super::*;
-    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn original_registry_outline_uses_sealed_roles_and_names_after_reporting_maps_clear() {
