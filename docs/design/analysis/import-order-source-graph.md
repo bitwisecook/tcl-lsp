@@ -16,7 +16,7 @@ itself, and §7 is the `package require` half that reuses it.
 ## 1. What the order settles
 
 Within one document the tiers order import-lifecycle events by **byte offset**,
-via `tcl_compiler::analyser::indirection::in_effect_within`. Nothing in a Tcl
+via `tcl_diagnostics::analyser::indirection::in_effect_within`. Nothing in a Tcl
 source tree says which *file* runs first in general, so across documents the
 order comes from the `source` / `package require` graph:
 

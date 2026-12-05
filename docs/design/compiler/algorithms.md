@@ -229,7 +229,7 @@ Optimization," *POPL* 1973 (the monotone-framework fixpoint that underlies the
 worklist solvers).
 
 **Where.** `rust/tcl-lowering/src/slot_allocation.rs` (`live_out_by_name`) and
-`rust/tcl-compiler/src/dead_stores.rs` (liveness),
+`rust/tcl-diagnostics/src/dead_stores.rs` (liveness),
 `rust/tcl-analysis/src/type_infer.rs` (`propagate_types`),
 `rust/tcl-compiler/src/rendered_properties.rs` (`propagate_rendered_props`),
 `rust/tcl-compiler/src/taint.rs`.  `analyses.rs` holds only the shared lattice

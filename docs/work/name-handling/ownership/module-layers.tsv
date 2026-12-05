@@ -4,7 +4,6 @@
 # longest matching row wins. Ranks follow the design's crate table.
 # mode: reporting
 # module	crate	rank
-analyser::types	tcl-model	4
 taint::is_irules_dialect	tcl-model	4
 body_analysis_capsule	tcl-unit	9
 compilation_unit	tcl-unit	9
@@ -18,6 +17,7 @@ method_barrier	tcl-unit	9
 object_types	tcl-unit	9
 path_concat	tcl-unit	9
 rendered_properties	tcl-unit	9
+report_correspondence	tcl-unit	9
 shimmer	tcl-unit	9
 source_graph	tcl-unit	9
 source_reads	tcl-unit	9
@@ -29,16 +29,4 @@ uri_split	tcl-unit	9
 value_provenance	tcl-unit	9
 value_queries	tcl-unit	9
 var_escape	tcl-unit	9
-analyser	tcl-diagnostics	11
-auto_path_eval	tcl-diagnostics	11
-compiler_checks	tcl-diagnostics	11
-dead_stores	tcl-diagnostics	11
-regex_source	tcl-diagnostics	11
-script_arg	tcl-diagnostics	11
-source_command_observation	tcl-diagnostics	11
-analyser::types::AnalysisResult	tcl-diagnostics	11
-analyser::types::diagnostic	tcl-diagnostics	11
-issued	tcl-diagnostics	11
-table_value_provenance	tcl-diagnostics	11
-analyser::irules_event_checks	tcl-irules	12
 irules_checks	tcl-irules	12

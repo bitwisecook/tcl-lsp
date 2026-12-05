@@ -1,7 +1,7 @@
 # The parent keeps `ResultProjection` and `project_result`, which the entry
 # tests and the incremental oracle share. The file tests `analyse` end to end,
 # so most modules are named for the diagnostic or record they exercise.
-file = "rust/tcl-compiler/src/analyser/state/tests.rs"
+file = "rust/tcl-diagnostics/src/analyser/state/tests.rs"
 
 [[module]]
 name = "analysis_entries"

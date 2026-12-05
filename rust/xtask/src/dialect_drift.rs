@@ -101,6 +101,7 @@ const SEGMENTER_OWNER: &str = "rust/tcl-source/src/segment.rs";
 const DOCUMENT_CRATES: &[&str] = &[
     "rust/tcl-source/src/",
     "rust/tcl-compiler/src/",
+    "rust/tcl-diagnostics/src/",
     "rust/tcl-codegen/src/",
     "rust/tcl-compile/src/",
     "rust/tcl-ide-model/src/",
@@ -656,7 +657,7 @@ mod tests {
         ));
         assert!(!is_exempt_path("rust/tcl-compiler/src/a/contests.rs"));
         assert!(is_exempt_path(
-            "rust/tcl-compiler/src/analyser/diagnostics/tests.rs"
+            "rust/tcl-diagnostics/src/analyser/diagnostics/tests.rs"
         ));
         assert!(!is_exempt_path("rust/tcl-lowering/src/lowering/mod.rs"));
     }

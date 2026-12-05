@@ -247,7 +247,7 @@ stub expr-op starts_with 2
 ## Data model
 
 `StubCommandDef` / `StubArgDef` / `StubExprDef`
-(`rust/tcl-compiler/src/analyser/types.rs`) are the analyser-side records:
+(`rust/tcl-diagnostics/src/analyser/types.rs`) are the analyser-side records:
 name, parsed argument list, the span of the declaring comment line, a
 `StubFlags` bitflag set, the frame effect the `-frame` word states, and the
 `from_sidecar` marker. They are collected onto
@@ -389,7 +389,7 @@ lowering asked.
   body's commands resolve and a declared expression draws the expression
   diagnostics.
 
-`tcl_compiler::analyser::utils::document_declared_surface` is the one
+`tcl_binding::stubs::document_declared_surface` is the one
 ingestion path all of them use: the analyser for its own
 `declared_commands`, and every host that supplies a unit through the
 `cu_override` seam (`tcl diag`, `tcl_lsp_db`, `xtask fp_sweep`), so the unit
@@ -397,7 +397,7 @@ it supplies declares exactly what the analyser's own unit would.
 
 ## Parsing
 
-`tcl_compiler::analyser::utils::scan_source_for_stubs(source)` is a line-based
+`tcl_binding::stubs::scan_source_for_stubs(source)` is a line-based
 pre-scan run before lexing: it finds the begin/end markers and parses every
 stub definition between them. `scan_sidecar_stubs` does the same for the
 nearest `<dialect>.tcl.stubs` ancestor file.
@@ -417,17 +417,17 @@ draft declared.
 
 | File | Purpose |
 |---|---|
-| `rust/tcl-compiler/src/analyser/utils.rs` | `scan_source_for_stubs`, `scan_sidecar_stubs`, `document_declared_surface` |
+| `rust/tcl-diagnostics/src/analyser/utils.rs` | `scan_source_for_stubs`, `scan_sidecar_stubs`, `document_declared_surface` |
 | `rust/tcl-compiler/src/compilation_unit.rs` | `UnitBuildOptions::declared_commands`, `CompilationUnit::declared_commands` |
 | `rust/tcl-lowering/src/lowering/mod.rs` | `Lowerer::with_declared_commands`, `Lowerer::command_surface` |
 | `rust/tcl-compiler/src/interprocedural.rs` | `ScanCtx::surface`, `scan_role_code_arguments` |
 | `rust/tcl-compiler/src/unit_scope.rs` | `CallSiteScanCtx::surface`, `note_surface_var_writes` |
-| `rust/tcl-compiler/src/analyser/state.rs` | `Analyser::command_surface` |
-| `rust/tcl-compiler/src/analyser/types.rs` | `StubCommandDef`, `StubArgDef`, `StubExprDef`, `StubFlags`, `declared_traits`, `declared_side_effects` |
+| `rust/tcl-diagnostics/src/analyser/state.rs` | `Analyser::command_surface` |
+| `rust/tcl-diagnostics/src/analyser/types.rs` | `StubCommandDef`, `StubArgDef`, `StubExprDef`, `StubFlags`, `declared_traits`, `declared_side_effects` |
 | `rust/tcl-binding/src/command_binding.rs` | the module's command table, which binds a declared plain call beside the registry's names |
 | `rust/tcl-binding/src/dynamic_names.rs` | the computed-name walk, which reads a declared plain call's frame effect |
 | `rust/tcl-analysis/src/side_effects.rs` | `classify_side_effects_in` |
-| `rust/tcl-compiler/src/analyser/bounds_checks.rs` | `loop_shape` |
+| `rust/tcl-diagnostics/src/analyser/bounds_checks.rs` | `loop_shape` |
 | `rust/tcl-lsp-core/src/minify.rs` | `find_rename_barriers` |
 | `rust/tcl-registry/src/model/declaration.rs` | `DeclaredCommand`, `DeclaredArgument`, `DeclaredFrameEffect`, `DeclaredSurface`, `DocumentCommandSurface`, `role_for_word` |
 | `rust/tcl-spec-studio/src/render_stub.rs` | stub rendering |

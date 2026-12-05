@@ -273,7 +273,7 @@ if {$a} {
 
 Put ``# noqa: O125`` on the line *before* the assignment.  The suppression
 scanner (`apply_preceding_noqa`,
-`rust/tcl-compiler/src/analyser/utils.rs`) reads a command's
+`rust/tcl-diagnostics/src/analyser/utils.rs`) reads a command's
 `preceding_comment`, so a trailing ``;# noqa: O125`` on the ``set`` line
 attaches to the *next* command instead and does not suppress the sink:
 

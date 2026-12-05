@@ -29,10 +29,10 @@ This original-source implementation contract supplies no native process, reached
 ## Consumer bindings
 
 - [rust/tcl-syntax/src/naming.rs](../../../../rust/tcl-syntax/src/naming.rs), `split_element_ref`: Split an already literal resolved combined name only when its final closing parenthesis exists; do not strip substitution sigils or infer a runtime element key.
-- [rust/tcl-compiler/src/analyser/handlers.rs](../../../../rust/tcl-compiler/src/analyser/handlers.rs), `Analyser::upvar_link_target`: Retain positive Logical readonly scalar/element target geometry and independent global/rooted versus dynamic/relative-frame refusal.
-- [rust/tcl-compiler/src/analyser/handlers.rs](../../../../rust/tcl-compiler/src/analyser/handlers.rs), `analyser::handlers::tests::logical_upvar_targets_share_literal_scalar_and_element_geometry` (linked): Eight genuine complete plain Logical analyses assert positive retained input, whole scalar/Unicode geometry versus balanced array base, dynamic key omission and dynamic-base refusal. Readonly symbolic target labels do not install Native links or prove caller frames/storage values.
+- [rust/tcl-diagnostics/src/analyser/handlers.rs](../../../../rust/tcl-diagnostics/src/analyser/handlers.rs), `Analyser::upvar_link_target`: Retain positive Logical readonly scalar/element target geometry and independent global/rooted versus dynamic/relative-frame refusal.
+- [rust/tcl-diagnostics/src/analyser/handlers.rs](../../../../rust/tcl-diagnostics/src/analyser/handlers.rs), `analyser::handlers::tests::logical_upvar_targets_share_literal_scalar_and_element_geometry` (linked): Eight genuine complete plain Logical analyses assert positive retained input, whole scalar/Unicode geometry versus balanced array base, dynamic key omission and dynamic-base refusal. Readonly symbolic target labels do not install Native links or prove caller frames/storage values.
 
 ## Evidence
 
-- [rust/tcl-compiler/src/analyser/handlers.rs](../../../../rust/tcl-compiler/src/analyser/handlers.rs)
+- [rust/tcl-diagnostics/src/analyser/handlers.rs](../../../../rust/tcl-diagnostics/src/analyser/handlers.rs)
 - [rust/tcl-syntax/src/naming.rs](../../../../rust/tcl-syntax/src/naming.rs)

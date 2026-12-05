@@ -2,7 +2,7 @@
 
 Experiment for the two-halves TclOO model (MRO graph + object→class
 lattice). Design: `docs/design/analysis/name-resolution.md` §5.6. Prototype:
-`rust/tcl-compiler/src/analyser/class_lattice.rs` (not wired into shipping
+`rust/tcl-diagnostics/src/analyser/class_lattice.rs` (not wired into shipping
 diagnostics). Harness: `rust/tcl-compiler-it/examples/mro_eval.rs`.
 
 Reproduce:

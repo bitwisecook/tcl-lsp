@@ -115,7 +115,7 @@ That one function causes every c20 wrong answer in both engines. The option name
 
 **Analysis.**
 
-- `ArgRole::Channel` drives W126 (`tcl-compiler/src/analyser/diagnostics/dataflow/value_domains.rs`, `original_roles.rs`), the taint rule that a value reaching only a channel slot is not a sink (`taint/sink_warnings/sink_emission.rs:198`), and the optimiser's closed-consumer pass (`optimiser/closed_consumer/application.rs:421`).
+- `ArgRole::Channel` drives W126 (`tcl-diagnostics/src/analyser/diagnostics/dataflow/value_domains.rs`, `original_roles.rs`), the taint rule that a value reaching only a channel slot is not a sink (`taint/sink_warnings/sink_emission.rs:198`), and the optimiser's closed-consumer pass (`optimiser/closed_consumer/application.rs:421`).
 - W127 for channel options comes from `analyser/diagnostics/usage/source_channel.rs`.
 - W103 is the word-shape rule in `security/source_paths.rs`.
 - Callback heads are recorded with their appended arity (`signature_scan/walker.rs:745–785`), which feeds navigation, but no diagnostic compares that arity with the target procedure's parameters.

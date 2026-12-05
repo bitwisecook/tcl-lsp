@@ -733,7 +733,7 @@ each block boundary.  There is no stored per-function liveness map: each
 consumer computes what it needs from the `FunctionUnit`, via
 `live_out_by_name()` (`rust/tcl-lowering/src/slot_allocation.rs`) for slot
 interference and `liveness_dead_stores()`
-(`rust/tcl-compiler/src/dead_stores.rs`) for dead stores.
+(`rust/tcl-diagnostics/src/dead_stores.rs`) for dead stores.
 
 `live_out_by_name` is keyed by variable **name**, not by `ValueKey`: slots
 are per-name, so dropping SSA versions makes phi renaming across an edge a
@@ -751,22 +751,22 @@ Dead values trigger:
 
 If `x₁ = "42"` and `x₁` never appears in any `uses` dict, it is a dead
 store.  `liveness_dead_stores(fu, registry)`
-(`rust/tcl-compiler/src/dead_stores.rs`) returns the `Vec<DeadStore>`
+(`rust/tcl-diagnostics/src/dead_stores.rs`) returns the `Vec<DeadStore>`
 directly from the `FunctionUnit`; the diagnostics layer consumes it in
 `emit_dead_store_diagnostics`
-(`rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs`).
+(`rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs`).
 
 ### Read-before-set
 
 If a variable is read at version 0 (never defined before use),
 `emit_read_before_set_diagnostics`
-(`rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs`) reports it
+(`rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs`) reports it
 straight off the `FunctionUnit`'s SSA and def-use facts → diagnostic **W210**.
 
 Existence checks are excluded: `info exists X` / `array exists X` test a
 variable rather than reading its value, so the check reference itself is never
 a read-before-set.  `existence_query_vars`
-(`rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs`) recognises both the
+(`rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs`) recognises both the
 bare-call form (`info exists X`) and the command-substitution form
 (`set y [info exists X]`, `puts [array exists X]`).
 
@@ -800,7 +800,7 @@ idioms (`[info vars X]` / `[info locals X]` compared with `""`, `[llength
 
 Variables that are defined but never read (across all versions) are reported
 by `emit_unused_variable_diagnostics`
-(`rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs`), again from the
+(`rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs`), again from the
 `FunctionUnit` → diagnostic **W211**.
 
 ### Worked example — `set x 5; if {$x < 0} {…} elseif {$x > 0} {…} else {…}`

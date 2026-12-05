@@ -13,7 +13,7 @@ answer it for the whole file.
 
 | Site | What it does |
 |---|---|
-| `version_gate::package_version_floor` (`tcl-compiler/src/analyser/diagnostics/version_gate.rs:1154`) | The highest written **lower bound** of the unconditional requires. It falls back to `TclVersion::V9_1` when the profile names no Tcl release (`:1155-1156`). Upper bounds, `-exact` ranges, alternatives as a union, and train selection are dropped. A conditional require is ignored |
+| `version_gate::package_version_floor` (`tcl-diagnostics/src/analyser/diagnostics/version_gate.rs:1154`) | The highest written **lower bound** of the unconditional requires. It falls back to `TclVersion::V9_1` when the profile names no Tcl release (`:1155-1156`). Upper bounds, `-exact` ranges, alternatives as a union, and train selection are dropped. A conditional require is ignored |
 | `DocumentFloor` (`tcl-lsp-core/src/document_floor.rs:43`) | The same rule again for request-time providers, with its own `V9_1` fallback (`:142`). Used from 8 files |
 | `ResolvedContext::require_package` (`tcl-registry/src/model/context.rs:373`) | Records a require into the context's floors. Its six callers are all tests (`model/context/tests.rs`, `registry/tests/effective_semantics.rs`) |
 | hover (`tcl-lsp-core/src/hover/builtin_commands.rs:109-121`) | Prints `**Requires**: package require P` from `spec.required_package` and a whole-file scan of `analysis.package_requires`. iRules events read `placement_floor("f5-irules-cmds")` (`:150`) |
@@ -466,7 +466,7 @@ the `check` atom value. Each row is one file and one cursor position:
 - `positioned_context` is the only version source for the version gate,
   hover, completion, signature help, MCP `command_info` and the CLI.
 - `rg 'package_version_floor|DocumentFloor|TclVersion::V9_1\)'` finds none in
-  `tcl-compiler/src/analyser/diagnostics` or `tcl-lsp-core/src`.
+  `tcl-diagnostics/src/analyser/diagnostics` or `tcl-lsp-core/src`.
 - `ResolvedContext::require_package` has a production caller or is gone.
 - Every row above is green.
 

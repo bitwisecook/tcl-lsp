@@ -139,7 +139,7 @@ puts [package present msgcat]                                ;# 1.7.1 — presen
 
 So a `winfo` written *above* the `source` still draws W120, and one written
 below it does not. Order-gating uses
-`tcl_compiler::analyser::indirection::in_effect_within`, the same primitive
+`tcl_diagnostics::analyser::indirection::in_effect_within`, the same primitive
 the single-document tiers use, which also gets the proc-body case right: a
 load-level `source` contributes advice for a call written inside a proc body
 under the reporting model that the module loads before those bodies run. A future source header or a

@@ -181,7 +181,7 @@ before IR lowering. It combines the lexer's `args` and `arg_tokens` with the
 resolved `CommandSpec`, including command forms, options, subcommands,
 dialect availability, and argument roles. Command-validity, security,
 version, iRules-event, Tk, and scope diagnostics originate here; they do not
-require a typed IR statement. Implemented across `tcl_compiler::analyser`.
+require a typed IR statement. Implemented across `tcl_diagnostics::analyser`.
 
 KCS tag: `command-walk`.
 
@@ -417,7 +417,7 @@ because it does not guarantee the version on every path; a `try`
 `finally` script does, because it always runs. An explicit require can
 only *raise* the floor, never lower what the profile already ships. See
 `Analyser::package_version_floor` in
-`tcl_compiler::analyser::diagnostics::version_gate`.
+`tcl_diagnostics::analyser::diagnostics::version_gate`.
 
 See also: [W135](kcs/codes/kcs-diagnostic-w135-command-needs-newer-package.md).
 
@@ -435,7 +435,7 @@ and cannot straddle anything. The straddling case reports the ordinary
 requirement …") rather than the plain retirement wording, because the
 entity genuinely is available at the low end of the range. See
 `Analyser::requirement_straddle_diagnostic` in
-`tcl_compiler::analyser::diagnostics::version_gate`, and
+`tcl_diagnostics::analyser::diagnostics::version_gate`, and
 `tcl_registry::version::requirement_upper_bound`.
 
 See also: [W139](kcs/codes/kcs-diagnostic-w139-retired-at-resolved-version.md).
@@ -747,7 +747,7 @@ still be read) at each program point.  Liveness is computed where a
 consumer needs it rather than stashed on a per-function aggregate:
 `live_out_by_name()` (`rust/tcl-lowering/src/slot_allocation.rs`) for slot
 interference, and `liveness_dead_stores()`
-(`rust/tcl-compiler/src/dead_stores.rs`) for the `DeadStore` list, both
+(`rust/tcl-diagnostics/src/dead_stores.rs`) for the `DeadStore` list, both
 reading the `FunctionUnit` that `CompilationUnit::build_for()` builds.
 
 ```mermaid

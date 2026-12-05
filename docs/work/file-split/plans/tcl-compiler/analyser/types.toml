@@ -3,7 +3,7 @@
 # `macro_rules!` and the `PartialEq` impl that uses them) and
 # `ScopedBodyRegion`. The `bitflags!` block of stub flags cannot be moved by the
 # tool: move it into `stubs` by hand after applying.
-file = "rust/tcl-compiler/src/analyser/types.rs"
+file = "rust/tcl-diagnostics/src/analyser/types.rs"
 
 [[module]]
 name = "diagnostic"

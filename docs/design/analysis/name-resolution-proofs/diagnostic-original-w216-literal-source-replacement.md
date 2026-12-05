@@ -30,12 +30,12 @@ This original-source implementation contract supplies no native process, reached
 
 - [rust/tcl-syntax/src/backslash.rs](../../../../rust/tcl-syntax/src/backslash.rs), `literal_quoted_source_fragment`: Render an exact literal quoted source fragment only if selected escape grammar round-trips its characters.
 - [rust/tcl-syntax/src/backslash.rs](../../../../rust/tcl-syntax/src/backslash.rs), `substituting_quoted_source_fragment`: Keep authentic original substitution components and verify shared-parser equivalence under complete retained config, without evaluating them.
-- [rust/tcl-compiler/src/analyser/diagnostics/usage.rs](../../../../rust/tcl-compiler/src/analyser/diagnostics/usage.rs), `build_w216_replacement`: Validate authentic array-index source geometry and render the bounded proposal while preserving independent unwritten stock-set RequiresReview premise.
+- [rust/tcl-diagnostics/src/analyser/diagnostics/usage.rs](../../../../rust/tcl-diagnostics/src/analyser/diagnostics/usage.rs), `build_w216_replacement`: Validate authentic array-index source geometry and render the bounded proposal while preserving independent unwritten stock-set RequiresReview premise.
 - [rust/tcl-syntax/src/backslash.rs](../../../../rust/tcl-syntax/src/backslash.rs), `backslash::tests::quoted_fragments_preserve_literal_characters_and_original_substitutions` (linked): Actual selected grammar round-trips literal root characters and preserves original substituting variable/command/expression components; malformed/incompletely retained components refuse.
-- [rust/tcl-compiler/src/analyser/diagnostics/tests.rs](../../../../rust/tcl-compiler/src/analyser/diagnostics/tests.rs), `analyser::diagnostics::tests::w216_literal_root_replacement_preserves_bytes_and_index_source` (linked): Genuine fullsource diagnostics propose exact literal root/index spellings and retain explicit RequiresReview for unwritten ::set; selected bytes/components are source controls, not actual Native lookup/current cell or safe editor edit.
+- [rust/tcl-diagnostics/src/analyser/diagnostics/tests.rs](../../../../rust/tcl-diagnostics/src/analyser/diagnostics/tests.rs), `analyser::diagnostics::tests::w216_literal_root_replacement_preserves_bytes_and_index_source` (linked): Genuine fullsource diagnostics propose exact literal root/index spellings and retain explicit RequiresReview for unwritten ::set; selected bytes/components are source controls, not actual Native lookup/current cell or safe editor edit.
 
 ## Evidence
 
-- [rust/tcl-compiler/src/analyser/diagnostics/tests.rs](../../../../rust/tcl-compiler/src/analyser/diagnostics/tests.rs)
-- [rust/tcl-compiler/src/analyser/diagnostics/usage.rs](../../../../rust/tcl-compiler/src/analyser/diagnostics/usage.rs)
+- [rust/tcl-diagnostics/src/analyser/diagnostics/tests.rs](../../../../rust/tcl-diagnostics/src/analyser/diagnostics/tests.rs)
+- [rust/tcl-diagnostics/src/analyser/diagnostics/usage.rs](../../../../rust/tcl-diagnostics/src/analyser/diagnostics/usage.rs)
 - [rust/tcl-syntax/src/backslash.rs](../../../../rust/tcl-syntax/src/backslash.rs)

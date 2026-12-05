@@ -1,7 +1,7 @@
 # The facade keeps the module docs and the text predicates every diagnostic
 # family uses: source slices, dotted-quad scanning, the substitution
 # predicates and the brace-wrap safety class.
-file = "rust/tcl-compiler/src/analyser/diagnostics/helpers.rs"
+file = "rust/tcl-diagnostics/src/analyser/diagnostics/helpers.rs"
 
 [[module]]
 name = "existence_guards"

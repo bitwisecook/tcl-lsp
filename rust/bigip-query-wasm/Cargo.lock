@@ -90,6 +90,7 @@ dependencies = [
  "tcl-catalogue",
  "tcl-compiler",
  "tcl-core-types",
+ "tcl-diagnostics",
  "tcl-ide-format",
  "tcl-lexer",
  "tcl-registry",
@@ -1536,12 +1537,39 @@ dependencies = [
  "tcl-syntax",
  "tcl-values",
  "thiserror",
- "unicode-general-category",
 ]
 
 [[package]]
 name = "tcl-core-types"
 version = "0.1.0"
+
+[[package]]
+name = "tcl-diagnostics"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "rustc-hash",
+ "tcl-analysis",
+ "tcl-binding",
+ "tcl-cmd-core",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-ir",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
+ "unicode-general-category",
+]
 
 [[package]]
 name = "tcl-dialect"
@@ -1598,6 +1626,7 @@ dependencies = [
  "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
+ "tcl-diagnostics",
  "tcl-dialect",
  "tcl-ide-model",
  "tcl-lexer",
@@ -1621,6 +1650,7 @@ dependencies = [
  "tcl-cmd-core",
  "tcl-compiler",
  "tcl-core-types",
+ "tcl-diagnostics",
  "tcl-dialect",
  "tcl-lexer",
  "tcl-model",
@@ -1659,6 +1689,7 @@ dependencies = [
  "tcl-binding",
  "tcl-compiler",
  "tcl-core-types",
+ "tcl-diagnostics",
  "tcl-dialect",
  "tcl-lexer",
  "tcl-model",

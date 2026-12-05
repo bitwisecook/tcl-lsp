@@ -1425,7 +1425,7 @@ A check the walk abstains from because a word it reads is not literal runs
 again over the value the lattice proves for that word at its statement,
 and reports at the word the user wrote, once, with no fix: the word is a
 substitution, which a fix would replace with a constant
-(`rust/tcl-compiler/src/analyser/diagnostics/proven.rs`). The words it
+(`rust/tcl-diagnostics/src/analyser/diagnostics/proven.rs`). The words it
 reads are a call statement's, those of the command substitutions a
 statement or a terminator performs, and a `return`'s own, read where the
 procedure leaves; a `return` that leaves the procedure writes nothing, so

@@ -1,7 +1,7 @@
 # Second level of `handlers/tests.toml`; the file exists once that plan is
 # applied. Modules carry the names planned in `handlers/classes.toml`. Nothing
 # but the module list stays in the parent.
-file = "rust/tcl-compiler/src/analyser/handlers/tests/classes.rs"
+file = "rust/tcl-diagnostics/src/analyser/handlers/tests/classes.rs"
 
 [[module]]
 name = "class_factories"

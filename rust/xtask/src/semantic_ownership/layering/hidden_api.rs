@@ -39,6 +39,7 @@ const SPLIT_CRATES: &[&str] = &[
     "tcl-compiler",
     "tcl-native-plan",
     "tcl-optimiser",
+    "tcl-diagnostics",
     "tcl-codegen",
     "tcl-compile",
 ];

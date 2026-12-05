@@ -58,7 +58,7 @@ below both of them.
    different settings.
 4. **Directive facts come from the front end once.** `# noqa` and
    `# tcl-lsp: disable=` are source facts, parsed where the source is
-   parsed (`tcl_compiler::analyser`), and reach the policy step as inputs.
+   parsed (`tcl_diagnostics::analyser`), and reach the policy step as inputs.
    No consumer re-scans the text for them.
 5. **One precedence order, stated once.** The five scopes resolve in the
    order the KCS documents — inline, file, project, editor or invocation,
@@ -146,14 +146,14 @@ layer and the call's `disable` / `enable`, `analyse_under` runs
 tools' report (optimiser off) and `code_actions`'s (with the rewrites);
 `optimize` runs `optimise_under_policy`.
 
-**tcl-compiler** — `rust/tcl-compiler/src/analyser/utils.rs`:
+**tcl-compiler** — `rust/tcl-diagnostics/src/analyser/utils.rs`:
 `line_suppressed`, `parse_noqa_marker`, `parse_file_suppression`,
 `parse_noqa_line_suppressions_for_dialect`, `apply_preceding_noqa` and
 `FILE_SUPPRESS_KEY` build `AnalysisResult::suppressed_lines`, the directive
 facts every surface's policy reads. One policy step stays inside the
 producer: the analyser folds a top-of-file `# tcl-lsp: disable=` into its
 own skip (`apply_disabled_diagnostics`,
-`rust/tcl-compiler/src/analyser/diagnostics.rs`), which the report declares
+`rust/tcl-diagnostics/src/analyser/diagnostics.rs`), which the report declares
 as a gap. The W305 producer filters nothing, so a `# noqa` over a
 bidirectional control reaches `apply` and the finding is suppressed with
 its reason.
@@ -258,8 +258,8 @@ pub enum FindingData {
 
 `Severity` is the shared five-value ladder the analyser and the compiler
 checks already agree on — `Error`, `Warning`, `Info`, `Hint`, `Suggestion`
-— which `tcl_compiler::analyser::Severity` and
-`tcl_compiler::compiler_checks::Severity` both re-export from
+— which `tcl_diagnostics::analyser::Severity` and
+`tcl_diagnostics::compiler_checks::Severity` both re-export from
 `tcl_core_types::Severity` and carry over unchanged; the tree's three
 narrower severity enums map into it on conversion:
 `source_style::StyleSeverity` as `Warning` / `Hint`;
@@ -278,8 +278,8 @@ type, which is why `Producer` and the type are separate axes.
 
 | Producer type | Where | Conversion |
 |---|---|---|
-| `tcl_compiler::analyser::Diagnostic` | `rust/tcl-compiler/src/analyser/types/diagnostic.rs` | one generic `From<Issued<E>>` for both compiler-side issuers: the finding reports the issuer's `Diagnostic` and keeps the issuer in `FindingData` |
-| `tcl_compiler::compiler_checks::Diagnostic` | `rust/tcl-compiler/src/compiler_checks.rs` | the same `From`; the check's same-span replacement is already its last fix, titled with the message and classified `RequiresReview` |
+| `tcl_diagnostics::analyser::Diagnostic` | `rust/tcl-diagnostics/src/analyser/types/diagnostic.rs` | one generic `From<Issued<E>>` for both compiler-side issuers: the finding reports the issuer's `Diagnostic` and keeps the issuer in `FindingData` |
+| `tcl_diagnostics::compiler_checks::Diagnostic` | `rust/tcl-diagnostics/src/compiler_checks.rs` | the same `From`; the check's same-span replacement is already its last fix, titled with the message and classified `RequiresReview` |
 | `tcl_optimiser::Optimisation` | `rust/tcl-optimiser/src/lib.rs` | `From` — `severity` is `Hint`, `replacement` / `group` / `hint_only` become `FindingData::Rewrite` |
 | `tcl_lsp_core::source_style::StyleDiagnostic` | `rust/tcl-ide-diagnostics/src/source_style.rs` | conversion, not `From`: its `LspRange` needs the document's line index to become a `Span` |
 | `tcl_lsp_core::source_style` encoding findings | `rust/tcl-ide-diagnostics/src/source_style/encoding_integrity.rs` | the same conversion — `encoding_integrity_diagnostics` returns `StyleDiagnostic` with `producer: SourceDecode` |
@@ -1012,17 +1012,17 @@ row records one.
 - `rust/tcl-mcp/src/tools.rs` — `PolicyInputs`, `analyse_under`,
   `Analysed`, `analyze`, `validate`, `review`, `find_legacy`, `optimize`,
   `code_actions`
-- `rust/tcl-compiler/src/analyser/utils.rs` — `line_suppressed`,
+- `rust/tcl-diagnostics/src/analyser/utils.rs` — `line_suppressed`,
   `parse_noqa_marker`, `parse_file_suppression`,
   `parse_noqa_line_suppressions_for_dialect`, `apply_preceding_noqa`,
   `FILE_SUPPRESS_KEY`
-- `rust/tcl-compiler/src/analyser/state.rs` —
+- `rust/tcl-diagnostics/src/analyser/state.rs` —
   `Analyser::with_disabled_diagnostics`
-- `rust/tcl-compiler/src/analyser/diagnostics.rs` —
+- `rust/tcl-diagnostics/src/analyser/diagnostics.rs` —
   `apply_disabled_diagnostics`
-- `rust/tcl-compiler/src/analyser/types.rs` — `Diagnostic`, `CodeFix`,
+- `rust/tcl-diagnostics/src/analyser/types.rs` — `Diagnostic`, `CodeFix`,
   `FixSafety`, `AnalysisResult::suppressed_lines`
-- `rust/tcl-compiler/src/compiler_checks.rs` — `Diagnostic`,
+- `rust/tcl-diagnostics/src/compiler_checks.rs` — `Diagnostic`,
   `run_all_checks`, `run_all_checks_with_generic_patterns`
 - `rust/tcl-optimiser/src/lib.rs` — `Optimisation`
 - `rust/tcl-optimiser/src/manager.rs` — `optimise_with_dialect`,

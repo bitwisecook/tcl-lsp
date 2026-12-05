@@ -1,7 +1,7 @@
 # The facade keeps the module docs, `UserResolutionFacts` (the deferred
 # "does this call reach a user definition" facts the arity and
 # disabled-command flushes share) and `is_tcloo_source_class`.
-file = "rust/tcl-compiler/src/analyser/diagnostics/validity.rs"
+file = "rust/tcl-diagnostics/src/analyser/diagnostics/validity.rs"
 
 [[module]]
 name = "arity"

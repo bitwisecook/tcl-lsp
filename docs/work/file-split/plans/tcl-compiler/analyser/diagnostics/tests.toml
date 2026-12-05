@@ -4,7 +4,7 @@
 # use (`has_code`, `code_sevs`, `codes_for_dialect`, `diag`, `count_code`,
 # `count_code_in`, `w003_hits`, `w216_count`, `in_proc`) and six inline
 # modules, which a plan cannot move.
-file = "rust/tcl-compiler/src/analyser/diagnostics/tests.rs"
+file = "rust/tcl-diagnostics/src/analyser/diagnostics/tests.rs"
 
 [[module]]
 name = "usage"

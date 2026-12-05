@@ -8,11 +8,11 @@ and lets the rest of the pipeline proceed on the repaired parse.
 
 Source:
 
-- `rust/tcl-compiler/src/analyser/state/syntax_recovery.rs` — `segment_with_recovery`, the re-lex
+- `rust/tcl-diagnostics/src/analyser/state/syntax_recovery.rs` — `segment_with_recovery`, the re-lex
   driver.
 - `rust/tcl-source/src/cst/build.rs` and `segment.rs` —
   `build_document_with_ghosts` and `segments_from_document`, the re-parse.
-- `rust/tcl-compiler/src/analyser/syntax_checks.rs` — the per-code heuristics
+- `rust/tcl-diagnostics/src/analyser/syntax_checks.rs` — the per-code heuristics
   (`detect_e201` and its `e201_at_comment` / `e201_at_command` / `e201_at_brace`
   candidates, plus the E202 / E203 builders).
 - `rust/tcl-lexer/src/lexer.rs` — ghost delimiter injection

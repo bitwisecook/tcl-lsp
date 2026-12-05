@@ -1,7 +1,7 @@
 # The parent keeps the fixtures every group uses: `tcloo`, `class`,
 # `w315_messages`, `has_w315` and the token builders `tok` and `str_tok`.
 # Modules carry the names planned in `oo.toml` where the tests line up.
-file = "rust/tcl-compiler/src/analyser/oo/tests.rs"
+file = "rust/tcl-diagnostics/src/analyser/oo/tests.rs"
 
 [[module]]
 name = "retained_member_source"

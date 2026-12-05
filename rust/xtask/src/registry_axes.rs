@@ -93,10 +93,10 @@ const AXES: &[&str] = &[
 const CLEAN_FILES: &[&str] = &[
     "rust/tcl-cli/src/commands/pkg_discover.rs",
     "rust/tcl-codegen/src/codegen/emitter/ordering.rs",
-    "rust/tcl-compiler/src/auto_path_eval.rs",
-    "rust/tcl-compiler/src/analyser/commands.rs",
-    "rust/tcl-compiler/src/analyser/param_traits.rs",
-    "rust/tcl-compiler/src/analyser/recovery.rs",
+    "rust/tcl-diagnostics/src/auto_path_eval.rs",
+    "rust/tcl-diagnostics/src/analyser/commands.rs",
+    "rust/tcl-diagnostics/src/analyser/param_traits.rs",
+    "rust/tcl-diagnostics/src/analyser/recovery.rs",
     "rust/tcl-lowering/src/cfg_builder/cfg_lower.rs",
     "rust/tcl-analysis/src/executable_ir.rs",
     "rust/tcl-analysis/src/interval_bounds.rs",
@@ -155,17 +155,17 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-cli/src/commands/spec.rs", 1),
     ("rust/tcl-cli/src/commands/transform.rs", 2),
     ("rust/tcl-cli/src/lib.rs", 1),
-    ("rust/tcl-compiler/src/analyser/bounds_checks.rs", 3),
-    ("rust/tcl-compiler/src/analyser/class_lattice.rs", 1),
-    ("rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs", 6),
-    ("rust/tcl-compiler/src/analyser/diagnostics/validity.rs", 4),
+    ("rust/tcl-diagnostics/src/analyser/bounds_checks.rs", 3),
+    ("rust/tcl-diagnostics/src/analyser/class_lattice.rs", 1),
+    ("rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs", 6),
+    ("rust/tcl-diagnostics/src/analyser/diagnostics/validity.rs", 4),
     (
-        "rust/tcl-compiler/src/analyser/diagnostics/var_command.rs",
+        "rust/tcl-diagnostics/src/analyser/diagnostics/var_command.rs",
         1,
     ),
-    ("rust/tcl-compiler/src/analyser/irules_event_checks.rs", 2),
-    ("rust/tcl-compiler/src/analyser/per_item.rs", 4),
-    ("rust/tcl-compiler/src/analyser/tk_checks.rs", 1),
+    ("rust/tcl-diagnostics/src/analyser/irules_event_checks.rs", 2),
+    ("rust/tcl-diagnostics/src/analyser/per_item.rs", 4),
+    ("rust/tcl-diagnostics/src/analyser/tk_checks.rs", 1),
     ("rust/tcl-codegen/src/codegen/cmd_subst.rs", 19),
     ("rust/tcl-codegen/src/codegen/emitter/bytecoded.rs", 13),
     ("rust/tcl-compiler/src/inline_uplevel.rs", 1),
@@ -373,7 +373,11 @@ fn constant_owner_verdicts(root: &Path) -> Result<Vec<String>> {
 
 fn literal_value_parsers(root: &Path) -> Result<Vec<String>> {
     let mut files = Vec::new();
-    for dir in ["rust/tcl-compiler/src", "rust/tcl-analysis/src"] {
+    for dir in [
+        "rust/tcl-compiler/src",
+        "rust/tcl-diagnostics/src",
+        "rust/tcl-analysis/src",
+    ] {
         collect_rs_files(&root.join(dir), &mut files);
     }
     let mut parsers = Vec::new();

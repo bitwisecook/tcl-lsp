@@ -90,7 +90,7 @@ profile through three distinct codes:
 | `W001` | The command resolved, but its first word is not a recognised subcommand. Suppressed when the spec sets `allow_unknown_subcommands` |
 
 The emitters live in
-`rust/tcl-compiler/src/analyser/diagnostics/validity.rs`.
+`rust/tcl-diagnostics/src/analyser/diagnostics/validity.rs`.
 
 ### Event requirements (iRules)
 

@@ -282,7 +282,7 @@ impl Analyser {
                 return true;
             }
             for written in class.superclasses.iter().chain(&class.mixins) {
-                if OO_BASE.contains(&written.strip_prefix("::").unwrap_or(written)) {
+                if OO_BASE.contains(&tcl_syntax::naming::normalise_qualified_name(written).as_str()) {
                     continue;
                 }
                 let Some((key, ancestor)) = super::super::class_hierarchy::resolved_relation(
@@ -302,5 +302,7 @@ impl Analyser {
 
 /// External OO base classes that aren't in the per-document
 /// ``ClassDef`` index but are recognised as legitimate
-/// superclasses / mixins for W308 / W308-related gates.
-const OO_BASE: [&str; 2] = ["oo::object", "oo::class"];
+/// superclasses / mixins for W308 / W308-related gates, as
+/// [`tcl_syntax::naming::normalise_qualified_name`] spells them: a written
+/// `oo::object` and `::oo::object` both name the root class.
+const OO_BASE: [&str; 2] = ["::oo::object", "::oo::class"];

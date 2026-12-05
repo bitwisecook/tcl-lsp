@@ -1,7 +1,7 @@
 # The facade keeps the module docs, the `Analyser` struct (982 lines of
 # documented fields that every analyser module reads), `NonAsciiMode`,
 # `Analyser::new`, `Default` and the line-offset helpers.
-file = "rust/tcl-compiler/src/analyser/state.rs"
+file = "rust/tcl-diagnostics/src/analyser/state.rs"
 
 [[module]]
 name = "walk_records"

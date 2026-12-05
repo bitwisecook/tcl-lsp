@@ -2,7 +2,7 @@
 # (`emit_var_command_diagnostics`, `diagnose_var_command_site`) and the context
 # types the driver fills and the checks read (`W308DiagnosticSite`, `W307Ctx`,
 # `W307FunctionRange`, `FactoryObjectAdvice`).
-file = "rust/tcl-compiler/src/analyser/diagnostics/var_command.rs"
+file = "rust/tcl-diagnostics/src/analyser/diagnostics/var_command.rs"
 
 [[module]]
 name = "computed_command_names"

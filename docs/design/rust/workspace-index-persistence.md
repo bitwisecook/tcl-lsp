@@ -111,7 +111,7 @@ today and must move behind it before persistence ships, or a new nearer stubs
 file or a tcllib upgrade would leave stale facts:
 
 - sidecar stubs: `std::fs::read_to_string` in `scan_sidecar_stubs`
-  (`rust/tcl-compiler/src/analyser/utils/stub_directives.rs`), which walks up to
+  (`rust/tcl-binding/src/stubs/directives.rs`), which walks up to
   the filesystem root;
 - Tcl installation discovery: `std::fs::read_dir` and environment reads in
   `rust/tcl-ide-workspace/src/tcl_install.rs`.
@@ -267,7 +267,7 @@ The order, tracked on issue #2559:
   the in-process inputs the settings fingerprint reproduces.
 - `rust/tcl-source-store/src/vfs.rs` — `SourceStore`, which the recording
   wrapper wraps.
-- `rust/tcl-compiler/src/analyser/utils/stub_directives.rs`,
+- `rust/tcl-binding/src/stubs/directives.rs`,
   `rust/tcl-ide-workspace/src/tcl_install.rs` — the two reads that bypass the store.
 - `rust/tcl-spectcl/src/cache.rs` — the existing disposable cache whose
   conventions (xxh3 keys, environment switches, fall back and never fail) this

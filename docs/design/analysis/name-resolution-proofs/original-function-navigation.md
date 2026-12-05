@@ -30,7 +30,7 @@ This is a Rust implementation contract. No interpreter or appliance observation 
 
 - [rust/tcl-binding/src/command_binding/original_math_function.rs](../../../../rust/tcl-binding/src/command_binding/original_math_function.rs), `SourceCommandBindings::original_math_functions_in_source`: Retain exact original expression identifiers and keep independent fixed-function metadata and positioned command lookup.
 - [rust/tcl-binding/src/registry_invocation.rs](../../../../rust/tcl-binding/src/registry_invocation.rs), `original_expression_operand_advice_for_word`: Select the Expression role from genuine original effective operands and parse it under the retained full lexer configuration.
-- [rust/tcl-compiler/src/analyser/types.rs](../../../../rust/tcl-compiler/src/analyser/types.rs), `AnalysisResult::original_math_function_at_source`: Require complete analysis/source correspondence before exposing the readonly function occurrence.
+- [rust/tcl-diagnostics/src/analyser/types.rs](../../../../rust/tcl-diagnostics/src/analyser/types.rs), `AnalysisResult::original_math_function_at_source`: Require complete analysis/source correspondence before exposing the readonly function occurrence.
 - [rust/tcl-registry/src/mathfunc.rs](../../../../rust/tcl-registry/src/mathfunc.rs), `NativeExpressionFunctionCommandName::from_original_expression`: Construct a sealed relative native function command-name value from a complete checked original expression and ordinal, without manufacturing a command-head word.
 - [rust/tcl-registry/src/conditional_expression.rs](../../../../rust/tcl-registry/src/conditional_expression.rs), `ConditionalExpressionEvaluation::original_function_command_name`: Retain checked expression ownership and decline fixed-table or foreign contexts before selecting native function-name construction.
 - [rust/tcl-binding/src/command_binding/original_command_table.rs](../../../../rust/tcl-binding/src/command_binding/original_command_table.rs), `ModuleCommandBindings::original_function_diagnostic_presence`: Use the canonical byte paths, original occupancy and fallback closure for the sealed source function-name value.
@@ -51,4 +51,4 @@ This is a Rust implementation contract. No interpreter or appliance observation 
 
 - [rust/tcl-binding/src/command_binding/original_math_function.rs](../../../../rust/tcl-binding/src/command_binding/original_math_function.rs)
 - [rust/tcl-binding/src/registry_invocation.rs](../../../../rust/tcl-binding/src/registry_invocation.rs)
-- [rust/tcl-compiler/src/analyser/types.rs](../../../../rust/tcl-compiler/src/analyser/types.rs)
+- [rust/tcl-diagnostics/src/analyser/types.rs](../../../../rust/tcl-diagnostics/src/analyser/types.rs)
