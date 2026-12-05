@@ -1172,8 +1172,8 @@ fn lindex_diagnostics(
 /// W231: an `lset` with a constant index known to be out of range.
 /// Unlike `lindex` (which silently returns empty), `lset` raises a
 /// runtime error; a plain negative literal always errors, and — when the
-/// list length is recoverable from a recent literal `set` — an index past
-/// the length or below zero errors too. An index equal to the length is the
+/// list is recoverable from a recent literal `set` — check the index at
+/// each level of the path against that list's length. An index equal to the length is the
 /// append slot only where `release.lset_appends_at_length`
 /// ([`tcl_dialect::TclVersion::lset_appends_at_length_for`]) says the release
 /// takes it: it raises when every candidate release refuses it, and stays
@@ -1194,9 +1194,26 @@ pub(crate) fn lset_index_diagnostics(
     }
     // `lset varName ?index ...? value` — index positions are 1..len-1.
     let index_positions: Vec<usize> = (1..args.len() - 1).collect();
+    let rules = tcl_syntax::word_rules::WordValueRules::from_config(&lexer_config);
+    let end = args.len() - 1;
+    if let Some(index_tokens) = arg_tokens.get(1..end)
+        && let Some(path) = list_index_path(&args[1..end], index_tokens, rules)
+        && path.len() > 1
+        && let Some(value) = infer_list_value_from_recent_set(
+            source,
+            &args[0],
+            arg_tokens[0].span.start(),
+            registry,
+            lexer_config,
+        )
+    {
+        return nested_lset_diagnostic(value, &path, rules, release)
+            .into_iter()
+            .collect();
+    }
     let nested = index_positions.len() > 1;
-    // Multi-index (nested-sublist) forms only fire on plain-negative
-    // literals; length-based checks need the single-index top-level form.
+    // If a nested path could not be walked, a plain-negative literal
+    // still proves a failure without a sublist length.
     let list_len = if nested {
         None
     } else {
@@ -1246,7 +1263,7 @@ pub(crate) fn lset_index_diagnostics(
             {
                 let reason = if resolved == length {
                     format!(
-                        "{}; this release does not append at the list length (Tcl 8.6 does)",
+                        "{}; this release does not append at the list length",
                         describe_index(resolved, length)
                     )
                 } else {
@@ -1267,8 +1284,22 @@ pub(crate) fn lset_index_diagnostics(
     out
 }
 
-/// The literal length of the list `var_name` holds when the `lset` at
-/// `before_offset` runs, or `None` when it is not statically recoverable.
+/// The number of elements in the recovered literal list.
+fn infer_list_length_from_recent_set(
+    source: &str,
+    var_name: &str,
+    before_offset: u32,
+    registry: Option<&tcl_registry::CommandRegistry>,
+    lexer_config: tcl_lexer::LexerConfig,
+) -> Option<i64> {
+    let rules = tcl_syntax::word_rules::WordValueRules::from_config(&lexer_config);
+    let value =
+        infer_list_value_from_recent_set(source, var_name, before_offset, registry, lexer_config)?;
+    i64::try_from(rules.split_list(&value).ok()?.len()).ok()
+}
+
+/// The literal list `var_name` holds when the `lset` at `before_offset`
+/// runs, or `None` when it is not statically recoverable.
 ///
 /// Structural, not textual.  The walk segments the document, descends the
 /// braced word that *contains* the `lset` one level at a time, and takes the
@@ -1289,22 +1320,18 @@ pub(crate) fn lset_index_diagnostics(
 /// * a `set` not written at a line start, or one whose literal contains a
 ///   nested `{…}` sublist, still counts, because the segmenter reports words
 ///   rather than matching a line-anchored `\{[^{}]*\}` regex.
-fn infer_list_length_from_recent_set(
+fn infer_list_value_from_recent_set(
     source: &str,
     var_name: &str,
     before_offset: u32,
     registry: Option<&tcl_registry::CommandRegistry>,
     lexer_config: tcl_lexer::LexerConfig,
-) -> Option<i64> {
+) -> Option<String> {
     if before_offset == 0 || before_offset as usize > source.len() || var_name.is_empty() {
         return None;
     }
     let registry = registry
         .unwrap_or_else(|| tcl_registry::model::ingress::static_context_for("tcl8.6").commands());
-    let rules = tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile());
-    let length_of = |value: &str| {
-        i64::try_from(crate::tcl_expr_eval::split_tcl_list(value, rules).len()).unwrap_or(i64::MAX)
-    };
     let mut script: &str = source;
     let mut base: u32 = 0;
     let mut best: Option<String> = None;
@@ -1360,10 +1387,10 @@ fn infer_list_length_from_recent_set(
                 script = text;
                 base = text_base;
             }
-            None => return best.as_deref().map(length_of),
+            None => return best,
         }
     }
-    best.as_deref().map(length_of)
+    best
 }
 
 /// A same-frame body or eager command substitution may invalidate a recent
@@ -1515,6 +1542,44 @@ fn writes_the_name(
 /// Native-stack safety net for [`infer_list_length_from_recent_set`]'s
 /// descent through nested braced bodies.
 const MAX_SCOPE_DESCENT: tcl_core_types::RecursionLimit = tcl_core_types::RecursionLimit(256);
+
+fn nested_lset_diagnostic(
+    mut list: String,
+    path: &[(std::borrow::Cow<'_, str>, tcl_lexer::Span)],
+    rules: tcl_syntax::word_rules::WordValueRules,
+    release: crate::interval_bounds::BoundsRelease,
+) -> Option<Diagnostic> {
+    for (index, span) in path {
+        let items = rules.split_list(&list).ok()?;
+        let length = i64::try_from(items.len()).ok()?;
+        let at = resolve_index(index, length, release.numbers)?;
+        if let Some(value) = usize::try_from(at).ok().and_then(|i| items.get(i)) {
+            list = value.as_ref().to_owned();
+        } else if at == length {
+            match release.lset_appends_at_length {
+                Some(true) => list.clear(),
+                None => return None,
+                Some(false) => return Some(nested_lset_failure(index, *span, at, length)),
+            }
+        } else {
+            return Some(nested_lset_failure(index, *span, at, length));
+        }
+    }
+    None
+}
+
+fn nested_lset_failure(index: &str, span: tcl_lexer::Span, at: i64, length: i64) -> Diagnostic {
+    Diagnostic::new(
+        DiagCode::W231,
+        span,
+        format!(
+            "lset index '{}' {}; raises 'index out of range' at runtime.",
+            index.trim(),
+            describe_index(at, length)
+        ),
+        Severity::Warning,
+    )
+}
 
 /// The literal list value `cmd` assigns to `var_name`, or `None`.
 ///
@@ -2767,9 +2832,6 @@ puts [lindex {a b} 100]
         assert!(idx_codes("lrange {a b c} 0 1\n").is_empty());
     }
 
-    /// The length W231 checks against is the list's value after every cell
-    /// update on it the walk can evaluate: `lappend xs a b c` after `set xs
-    /// {}` leaves three elements (#2054).
     #[test]
     fn w231_does_not_use_a_length_from_before_a_script_write() {
         let prefix = "set xs {}\n";
@@ -2795,6 +2857,9 @@ puts [lindex {a b} 100]
         }
     }
 
+    /// The length W231 checks against is the list's value after every cell
+    /// update on it the walk can evaluate: `lappend xs a b c` after `set xs
+    /// {}` leaves three elements (#2054).
     #[test]
     fn w231_length_follows_the_cell_updates() {
         assert!(code_msgs("set xs {}\nlappend xs a b c\nlset xs 2 X\n", "W231").is_empty());
@@ -2914,6 +2979,55 @@ puts [lindex {a b} 100]
 
     fn code_msgs(src: &str, code: &str) -> Vec<String> {
         code_msgs_for(src, "tcl8.6", code)
+    }
+
+    #[test]
+    fn w231_follows_each_nested_list_store_index() {
+        let prefix = "set xs {{a} b c}\n";
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for (call, expected) in [
+                ("lset xs 0 2 X", true),
+                ("lset xs 0 end-2 X", true),
+                ("lset xs {0 2} X", dialect != "jim"),
+                ("lset xs 0 0 X", false),
+                ("lset xs 4 X", true),
+            ] {
+                let result = Analyser::new().analyse(&format!("{prefix}{call}\n"), dialect);
+                assert_eq!(
+                    result.diagnostics.iter().any(|d| d.code == DiagCode::W231),
+                    expected,
+                    "{dialect}: {call}"
+                );
+            }
+            let append =
+                Analyser::new().analyse("set xs {{a}}\nlset xs 1 0 X\nputs $xs\n", dialect);
+            let rejects = matches!(dialect, "tcl8.4" | "tcl8.5" | "jim");
+            assert_eq!(
+                append.diagnostics.iter().any(|d| d.code == DiagCode::W231),
+                rejects,
+                "{dialect}"
+            );
+            let flat = Analyser::new().analyse("set xs {a b}\nlset xs 2 X\nputs $xs\n", dialect);
+            assert_eq!(
+                flat.diagnostics.iter().any(|d| d.code == DiagCode::W231),
+                rejects,
+                "{dialect}"
+            );
+            let updated =
+                Analyser::new().analyse("set xs {}\nlappend xs {a}\nlset xs 0 2 X\n", dialect);
+            assert!(
+                updated.diagnostics.iter().any(|d| d.code == DiagCode::W231),
+                "{dialect}"
+            );
+            let branch = Analyser::new().analyse(
+                "set xs {{a}}\nif {1} {set xs {{a b c}}}\nlset xs 0 2 X\n",
+                dialect,
+            );
+            assert!(
+                !branch.diagnostics.iter().any(|d| d.code == DiagCode::W231),
+                "{dialect}"
+            );
+        }
     }
 
     #[test]

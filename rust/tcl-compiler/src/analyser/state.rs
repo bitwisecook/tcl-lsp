@@ -1518,7 +1518,18 @@ impl Analyser {
         crate::interval_bounds::BoundsRelease {
             characters: self.profile.character_model(),
             numbers: crate::intervals::numbers_for_dialect(Some(self.profile)),
-            lset_appends_at_length: tcl_dialect::TclVersion::lset_appends_at_length_for(release),
+            lset_appends_at_length: if matches!(
+                self.analysis_context()
+                    .context()
+                    .authoring_query()
+                    .core
+                    .nearest(),
+                Some((tcl_dialect::model::Family::Jim, _))
+            ) {
+                Some(false)
+            } else {
+                tcl_dialect::TclVersion::lset_appends_at_length_for(release)
+            },
         }
     }
 
