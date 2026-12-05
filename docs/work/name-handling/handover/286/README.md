@@ -21,6 +21,5 @@ resolve the renamed packages.
 
 Strict workspace Clippy and all 50 `make xtask-gates` checks passed after
 the move. The crate-layer block was regenerated after resolving the two
-LSP host lockfiles. `cargo deny check bans` also passed. The installer
-smoke, format and editor checks ran during `make prep-pr`; the Cargo
-smoke run is still building its selected test binaries.
+LSP host lockfiles. `cargo deny check bans` also passed. The installer, format and editor checks passed in `make prep-pr`, along
+with 31 Rust smoke tests across 15 harness invocations.
