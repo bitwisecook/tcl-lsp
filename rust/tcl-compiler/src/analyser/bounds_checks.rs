@@ -1545,8 +1545,9 @@ pub(crate) fn string_index_diagnostics(
     cmd_name: &str,
     args: &[String],
     arg_tokens: &[Token],
-    numbers: tcl_dialect::NumberSyntax,
+    release: crate::interval_bounds::BoundsRelease,
 ) -> Vec<Diagnostic> {
+    let numbers = release.numbers;
     // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
     if cmd_name != "string" || args.len() < 2 {
         return Vec::new();
@@ -1560,25 +1561,7 @@ pub(crate) fn string_index_diagnostics(
     if args.len() < min_args || arg_tokens.len() < min_args {
         return Vec::new();
     }
-    let str_tok = &arg_tokens[1];
-    let str_text = &args[1];
-    // Safe runtime length: braced strings do no backslash processing;
-    // a backslash-free ESC word is byte-identical to its runtime form.
-    // Back off (None) otherwise.
-    let str_len: Option<i64> = if has_subst(str_text, str_tok) || !is_braced_or_esc(str_tok) {
-        None
-    } else if str_tok.kind == tcl_lexer::TokenType::Str {
-        // `str_text` already has its outer `{…}` delimiter stripped by
-        // the segmenter; a braced string does no backslash processing,
-        // so its char count is its runtime length.  A second
-        // `strip_braces` here would wrongly shorten a literal braced
-        // string such as `{{hello}}` (segmented to `{hello}`).
-        i64::try_from(str_text.chars().count()).ok()
-    } else if str_text.contains('\\') {
-        None
-    } else {
-        i64::try_from(str_text.chars().count()).ok()
-    };
+    let str_len = string_operand_length(&args[1], &arg_tokens[1], release);
 
     // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
     if sub == "index" {
@@ -1588,6 +1571,20 @@ pub(crate) fn string_index_diagnostics(
 }
 
 /// The single-index arm of W232.
+fn string_operand_length(
+    text: &str,
+    token: &Token,
+    release: crate::interval_bounds::BoundsRelease,
+) -> Option<i64> {
+    if !is_braced_or_esc(token)
+        || has_subst(text, token)
+        || (token.kind != TokenType::Str && text.contains('\\'))
+    {
+        return None;
+    }
+    release.string_length(text)
+}
+
 fn string_single_index(
     args: &[String],
     arg_tokens: &[Token],
@@ -2609,6 +2606,55 @@ puts [lindex {a b} 100]
                     "{dialect}: {source}"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn w232_counts_runtime_character_units() {
+        let witnesses = [
+            "puts [string length 😀]\nputs [scan [string index 😀 1] %c]\n",
+            "puts [llength [split [string range 😀 1 1] {}]]\n",
+            "proc p {} {\n set i 1\n puts [scan [string index 😀 $i] %c]\n}\np\n",
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for source in witnesses {
+                let result = Analyser::new().analyse(source, dialect);
+                let warned = result.diagnostics.iter().any(|d| d.code == DiagCode::W232);
+                assert_eq!(
+                    warned,
+                    matches!(dialect, "tcl9.0" | "tcl9.1"),
+                    "{dialect}: {source}"
+                );
+            }
+            let guard = Analyser::new().analyse("puts [string index abc 10]\n", dialect);
+            assert!(
+                guard.diagnostics.iter().any(|d| d.code == DiagCode::W232),
+                "{dialect}"
+            );
+            let bmp = Analyser::new().analyse("puts [scan [string index é 1] %c]\n", dialect);
+            assert_eq!(
+                bmp.diagnostics.iter().any(|d| d.code == DiagCode::W232),
+                dialect != "jim",
+                "{dialect}"
+            );
+            let bmp_var = Analyser::new().analyse(
+                "proc p {} {set s é; set i 1; puts [scan [string index $s $i] %c]}; p\n",
+                dialect,
+            );
+            assert_eq!(
+                bmp_var.diagnostics.iter().any(|d| d.code == DiagCode::W232),
+                dialect != "jim",
+                "{dialect}"
+            );
+            let escaped = Analyser::new().analyse(
+                "proc p {} {set s \\u00e9; set i 1; return [string index $s $i]}; p\n",
+                dialect,
+            );
+            assert_eq!(
+                escaped.diagnostics.iter().any(|d| d.code == DiagCode::W232),
+                dialect != "jim",
+                "{dialect}"
+            );
         }
     }
 

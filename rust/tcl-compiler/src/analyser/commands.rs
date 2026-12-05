@@ -1975,8 +1975,15 @@ impl Analyser {
                 ..self.bounds_release()
             },
         );
-        let str_diags =
-            super::bounds_checks::string_index_diagnostics(cmd_name, args, arg_tokens, numbers);
+        let str_diags = super::bounds_checks::string_index_diagnostics(
+            cmd_name,
+            args,
+            arg_tokens,
+            crate::interval_bounds::BoundsRelease {
+                numbers,
+                ..self.bounds_release()
+            },
+        );
         if !idx_diags.is_empty()
             && !self.list_bounds_shadowed(cmd_name, head.span.start(), Some(scope_path))
         {

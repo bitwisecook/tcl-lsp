@@ -565,7 +565,10 @@ impl Analyser {
                 &site.cmd_name,
                 args,
                 tokens,
-                numbers,
+                crate::interval_bounds::BoundsRelease {
+                    numbers,
+                    ..self.bounds_release()
+                },
             ));
             found
         };

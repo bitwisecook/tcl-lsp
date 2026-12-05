@@ -201,6 +201,20 @@ pub struct BoundsRelease {
     pub lset_appends_at_length: Option<bool>,
 }
 
+impl BoundsRelease {
+    pub(crate) fn string_length(self, text: &str) -> Option<i64> {
+        let count = StringCharacterModel::count_for(self.characters, text)?;
+        // Generic Jim covers UTF-8 builds and older byte-oriented builds.
+        if matches!(self.numbers, NumberSyntax::Jim | NumberSyntax::Jim080)
+            && self.characters.is_none()
+            && count != text.len()
+        {
+            return None;
+        }
+        i64::try_from(count).ok()
+    }
+}
+
 /// A proven out-of-range dynamic index access.
 #[derive(Debug, Clone)]
 pub struct BoundsFinding {
@@ -311,13 +325,9 @@ fn list_length_map(
 /// Character length of string-valued SSA versions from literal assignments,
 /// counted under the selected dialect's character model.
 ///
-/// `None` means no runtime release was selected: a string the two models count
-/// identically still contributes its length, while a supplementary character
-/// leaves the width ambiguous and contributes no fact at all.
-fn string_length_map(
-    ssa: &SsaFunction,
-    characters: Option<StringCharacterModel>,
-) -> HashMap<ValueKey, i64> {
+/// Keep only lengths the selected profile can prove, including when a
+/// profile can count the same string in different units.
+fn string_length_map(ssa: &SsaFunction, release: BoundsRelease) -> HashMap<ValueKey, i64> {
     let mut lengths = HashMap::new();
     for sb in ssa.blocks.values() {
         for s in &sb.statements {
@@ -338,9 +348,7 @@ fn string_length_map(
             } else {
                 value.clone()
             };
-            if let Some(count) = StringCharacterModel::count_for(characters, &resolved)
-                && let Ok(len) = i64::try_from(count)
-            {
+            if let Some(len) = release.string_length(&resolved) {
                 for (&sym, &ver) in &s.defs {
                     lengths.insert((sym, ver), len);
                 }
@@ -678,7 +686,7 @@ where
         lengths: list_length_map(ssa, grammar),
         grammar,
         lset_appends_at_length: release.lset_appends_at_length,
-        str_lengths: string_length_map(ssa, release.characters),
+        str_lengths: string_length_map(ssa, release),
         phi_index: ssa
             .blocks
             .values()
