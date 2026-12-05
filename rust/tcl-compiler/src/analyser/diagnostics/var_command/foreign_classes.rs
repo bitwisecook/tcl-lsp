@@ -32,9 +32,10 @@
 //! The fold is conservative, because the order other files load in is not
 //! known:
 //!
-//! * A class created in more than one place (two creation records, or one
-//!   here and one elsewhere) is re-created; its view keeps every member but
-//!   abstains on existence, visibility and arity.
+//! * A class this document creates is checked against its own record alone,
+//!   as before any workspace view existed.
+//! * A class created in more than one other place is re-created; its view
+//!   keeps every member but abstains on existence, visibility and arity.
 //! * A class no seen document creates (only `oo::define` stubs) is left out
 //!   unless this document holds a record of its own.
 //! * Every other record a class has (an `oo::define` stub in another file,
@@ -102,8 +103,12 @@ impl Analyser {
 /// The record the object-dispatch checks read for one class: this
 /// document's own record `local`, if any, joined with the `foreign` ones.
 fn foreign_class_view(local: Option<&ClassDef>, foreign: &[Arc<ClassDef>]) -> Option<ClassDef> {
-    let creations = usize::from(local.is_some_and(|c| !c.via_define))
-        + foreign.iter().filter(|c| !c.via_define).count();
+    // A class this document creates keeps its own record: another file
+    // reusing the name must not loosen the checks here.
+    if local.is_some_and(|c| !c.via_define) {
+        return None;
+    }
+    let creations = foreign.iter().filter(|c| !c.via_define).count();
     // Lead with this document's record, else the foreign creation record,
     // so the view's identity and metaclass are the class's own.
     let (mut view, lead) = if let Some(local) = local {
@@ -357,6 +362,18 @@ mod tests {
             Vec::new(),
             "no seen document creates the class"
         );
+    }
+
+    /// A class this document creates is checked against its own definition,
+    /// as before any workspace view existed: another file reusing the name
+    /// (test fixtures, examples) must not switch the checks off here.
+    #[test]
+    fn a_locally_created_class_ignores_a_foreign_namesake() {
+        let app = "oo::class create Store { method put {k} {} }\nset s [Store new]\n$s put a b\n$s nosuch\n";
+        let other = "oo::class create Store { method put {a b} {}; method nosuch {} {} }\n";
+        let expected = vec![("E003".to_owned(), 3), ("W308".to_owned(), 4)];
+        assert_eq!(codes_with(&[], app), expected);
+        assert_eq!(codes_with(&[other], app), expected);
     }
 
     /// An `oo::define` in a third file adds a member and a property; an
