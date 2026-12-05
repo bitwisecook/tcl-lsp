@@ -38,11 +38,33 @@ import { Range, Uri, workspace, WorkspaceEdit } from "vscode";
 import type { Disposable, Location, LocationLink, TextEdit } from "vscode";
 import type { BaseLanguageClient, LanguageClientOptions } from "vscode-languageclient";
 import type { DiffDiagnosticsSuppressor } from "./diffAnalysis";
+import { SERVER_FEATURE_DEFAULTS } from "./generated/featureDefaults";
 import { TCL_LANGUAGE_IDS } from "./languageIds";
 
 // The dialect a document is analysed under when nothing selects another: the
 // generated copy of `tcl_dialect::model::DEFAULT_ENVIRONMENT_ID`.
 export { DEFAULT_DIALECT } from "./chat/dialectCatalog";
+
+/**
+ * Whether any settings layer sets `tclLsp.dialect` for `scopeUri`.
+ *
+ * The setting's default is the built-in dialect, so VS Code answers with it
+ * whether or not anyone chose it. Sent anyway, it would outrank a dialect in
+ * the user's `config.ini` and read as the user's own choice (in an issue
+ * report, for one), so the configuration sync leaves it out unless it is set.
+ */
+export function dialectConfigured(scopeUri: string | undefined): boolean {
+  const scope = scopeUri ? Uri.parse(scopeUri) : undefined;
+  const set = workspace.getConfiguration("tclLsp", scope).inspect<string>("dialect");
+  return [
+    set?.globalValue,
+    set?.workspaceValue,
+    set?.workspaceFolderValue,
+    set?.globalLanguageValue,
+    set?.workspaceLanguageValue,
+    set?.workspaceFolderLanguageValue,
+  ].some((value) => value !== undefined);
+}
 
 /**
  * The editor's Workspace Trust state, as the server reads it.
@@ -136,20 +158,40 @@ export function workspaceEditFromLsp(edit: LspWorkspaceEdit): WorkspaceEdit {
 }
 
 /**
+ * Whether the editor setting `key` is on for some Tcl language, reading each
+ * Tcl language id's `[<id>]` override over the plain setting. A server feature
+ * toggle covers every Tcl language at once, so it stays on while any of them
+ * wants the feature; VS Code still applies the setting in each editor itself.
+ */
+function editorSettingOnForTcl<T>(key: string, fallback: T, isOn: (value: T) => boolean): boolean {
+  for (const languageId of TCL_LANGUAGE_IDS) {
+    if (isOn(workspace.getConfiguration("editor", { languageId }).get<T>(key, fallback))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Map from feature toggle key to the VS Code editor setting it inherits from.
- * Features not listed here default to true when null.
+ * A feature not listed here resolves a null toggle to the server's own default
+ * ({@link SERVER_FEATURE_DEFAULTS}, generated from the server), so VS Code and
+ * an editor that sends nothing agree.
  */
 export const FEATURE_EDITOR_DEFAULTS: Record<string, () => boolean> = {
-  hover: () => {
-    const v = workspace.getConfiguration("editor").get<string | boolean>("hover.enabled", true);
-    return v !== "off" && v !== false;
-  },
-  semanticTokens: () => {
-    const v = workspace
-      .getConfiguration("editor")
-      .get<boolean | string>("semanticHighlighting.enabled", true);
-    return v !== false; // "configuredByTheme" and true both resolve to enabled
-  },
+  hover: () =>
+    editorSettingOnForTcl<string | boolean>(
+      "hover.enabled",
+      true,
+      (v) => v !== "off" && v !== false,
+    ),
+  // "configuredByTheme" and true both resolve to enabled.
+  semanticTokens: () =>
+    editorSettingOnForTcl<boolean | string>(
+      "semanticHighlighting.enabled",
+      true,
+      (v) => v !== false,
+    ),
   // Deliberately NOT inherited from `editor.folding`. Vanilla
   // VS Code's sticky-scroll model provider calls
   // `FoldingController.getFoldingRangeProviders` unconditionally — it never
@@ -164,27 +206,19 @@ export const FEATURE_EDITOR_DEFAULTS: Record<string, () => boolean> = {
   // `tclLsp.features.folding: false`.
   folding: () => true,
   signatureHelp: () =>
-    workspace.getConfiguration("editor").get<boolean>("parameterHints.enabled", true),
-  // Inlay hints split into two opt-in families, both off unless the user
-  // explicitly enables them (they do not inherit editor.inlayHints.enabled).
-  inlayTypeHints: () => false,
-  inlayParameterHints: () => false,
-  documentHighlight: () => {
-    const v = workspace
-      .getConfiguration("editor")
-      .get<string | boolean>("occurrencesHighlight", "singleFile");
-    return v !== "off" && v !== false;
-  },
-  codeLens: () => workspace.getConfiguration("editor").get<boolean>("codeLens", true),
-  linkedEditingRange: () =>
-    workspace.getConfiguration("editor").get<boolean>("linkedEditing", false),
-  // Opt-in, off unless the user explicitly enables them — same rationale as
-  // the inlay-hint families above. Without an entry here, an unset (null)
-  // value falls through resolveFeatureToggle's "no resolver -> true" default,
-  // which silently turns on workspace-wide cross-file scanning / XC100-301
-  // translatability lints for every user who has never touched the setting.
-  xcDiagnostics: () => false,
-  crossFileResolution: () => false,
+    editorSettingOnForTcl<boolean>("parameterHints.enabled", true, (v) => v !== false),
+  documentHighlight: () =>
+    editorSettingOnForTcl<string | boolean>(
+      "occurrencesHighlight",
+      "singleFile",
+      (v) => v !== "off" && v !== false,
+    ),
+  codeLens: () => editorSettingOnForTcl<boolean>("codeLens", true, (v) => v !== false),
+  // linkedEditingRange deliberately does NOT inherit `editor.linkedEditing`.
+  // VS Code already gates the request on that option itself, per editor and
+  // with `[tcl]` overrides applied, and asks regardless of it for Start Linked
+  // Editing (Ctrl+Shift+F2). Inheriting it here would answer that command with
+  // nothing.
 };
 
 /**
@@ -198,22 +232,20 @@ export const EDITOR_SETTINGS_AFFECTING_FEATURES = [
   "editor.hover.enabled",
   "editor.semanticHighlighting.enabled",
   "editor.parameterHints.enabled",
-  "editor.inlayHints.enabled",
   "editor.occurrencesHighlight",
   "editor.codeLens",
-  "editor.linkedEditing",
 ];
 
 /**
  * Resolve a tri-state feature toggle (boolean | null) to a concrete boolean.
  * When the user has not set an explicit value (null), the toggle inherits
- * from the corresponding VS Code editor setting where applicable, or
- * defaults to true.
+ * from the corresponding VS Code editor setting where applicable, or takes
+ * the server's default.
  */
 export function resolveFeatureToggle(key: string, value: boolean | null): boolean {
   if (typeof value === "boolean") return value;
   const resolver = FEATURE_EDITOR_DEFAULTS[key];
-  return resolver ? resolver() : true;
+  return resolver ? resolver() : (SERVER_FEATURE_DEFAULTS[key] ?? true);
 }
 
 /**
@@ -400,8 +432,9 @@ export function buildClientOptions(
         // Pull path: server requests configuration via workspace/configuration
         // for each workspace folder (plus an unscoped fallback request).
         // The default LanguageClient implementation honours scopeUri and
-        // returns the folder's effective settings; we just resolve null
-        // feature toggles to booleans for each item.
+        // returns the folder's effective settings; we resolve null feature
+        // toggles to booleans and drop the defaults the server must not take
+        // for a choice.
         configuration: async (params, token, next) => {
           const result = await next(params, token);
           if (Array.isArray(result)) {
@@ -409,6 +442,9 @@ export function buildClientOptions(
               const section = params.items[i].section;
               if (section === "tclLsp" && result[i] && typeof result[i] === "object") {
                 const settings = result[i] as Record<string, unknown>;
+                if (!dialectConfigured(params.items[i].scopeUri)) {
+                  delete settings.dialect;
+                }
                 const features = settings.features;
                 if (features && typeof features === "object") {
                   const feat = features as Record<string, unknown>;

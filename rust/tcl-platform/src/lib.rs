@@ -39,6 +39,10 @@
 //! the impls are `#[cfg]`-selected per target, so a browser build need carry no
 //! process-spawn code at all.
 
+/// The time-zone type [`Clock`] speaks, re-exported so hosts need no jiff
+/// dependency of their own to implement it.
+pub use jiff::tz::TimeZone;
+
 /// What a host environment can do. A uniform query over the [`Host`] regardless
 /// of build; the conditional accessors ([`Host::filesystem`] etc.) still gate
 /// actual use.
@@ -161,11 +165,36 @@ pub struct Metadata {
     pub ctime_secs: i64,
 }
 
+/// How a finished subprocess ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChildExit {
+    /// It exited with this status.
+    Exited(i32),
+    /// A signal killed it: the host's number for the signal and, where the
+    /// host knows one, its `SIG…` name.
+    Killed {
+        signal: i32,
+        name: Option<&'static str>,
+    },
+}
+
+/// What a subprocess's standard error is connected to ([`Process::run`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StderrMode {
+    /// Captured into [`ExecOutput::stderr`].
+    Capture,
+    /// The interpreter's own standard error, written as the child runs;
+    /// [`ExecOutput::stderr`] is empty.
+    Inherit,
+}
+
 /// The output of a finished subprocess ([`Process::run`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExecOutput {
-    /// The process exit status.
-    pub status: i32,
+    /// The child's process id.
+    pub pid: u32,
+    /// How the child ended.
+    pub exit: ChildExit,
     /// Captured standard output.
     pub stdout: Vec<u8>,
     /// Captured standard error.
@@ -284,12 +313,17 @@ pub trait Clock {
     fn now_micros(&self) -> i128 {
         self.now_millis() * 1000
     }
-    /// The local timezone's offset from UTC in **seconds east of UTC**, at the
-    /// instant `at_secs` (so DST is accounted for). Backs `clock format`/`scan`
-    /// without an explicit `-gmt`. A host with no timezone database (the std host
-    /// today, and a bare browser) returns `0` — local time then equals UTC.
-    fn local_offset_secs(&self, _at_secs: i64) -> i32 {
-        0
+    /// The local time zone, behind `clock format`/`scan`/`add` without `-gmt`
+    /// or `-timezone`. Defaults to UTC, so a host with no zone of its own (a
+    /// sandbox, a bare browser) keeps local time equal to UTC.
+    fn local_time_zone(&self) -> TimeZone {
+        TimeZone::UTC
+    }
+    /// The zone an IANA identifier names (`clock … -timezone :Europe/Paris`),
+    /// from jiff's database: the system zoneinfo, or the bundled copy on
+    /// targets without one.
+    fn time_zone(&self, name: &str) -> Option<TimeZone> {
+        TimeZone::get(name).ok()
     }
 }
 
@@ -344,8 +378,9 @@ pub trait Sockets {}
 /// Subprocess execution (`exec`, `open |pipe`). Conditional — absent on every
 /// WASM target. A host without it makes [`Host::process`] return `None`.
 pub trait Process {
-    /// Run `args[0]` with `args[1..]`, capturing output to completion.
-    fn run(&self, args: &[&str]) -> Result<ExecOutput, HostError>;
+    /// Run `args[0]` with `args[1..]` to completion, capturing its standard
+    /// output and, as `stderr` says, its standard error.
+    fn run(&self, args: &[&str], stderr: StderrMode) -> Result<ExecOutput, HostError>;
 }
 
 /// The host environment a Tcl runtime executes in: the aggregate of the

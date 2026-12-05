@@ -170,6 +170,13 @@ configuration:
 dialect = tcl8.4
 ```
 
+The VS Code client sends `tclLsp.dialect` only when a settings layer sets it,
+so the setting's default does not shadow a `config.ini` dialect. Removing
+the setting, from either place, returns the session to the built-in default
+at the next configuration pull. An issue report names the tier that chose a
+document's dialect and every tier checked before it
+([issue-report.md](issue-report.md)).
+
 ## Where detection runs
 
 - **VS Code extension** (`detectDialectFromDocument` in `extension.ts`):

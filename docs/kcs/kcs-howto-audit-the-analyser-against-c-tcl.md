@@ -20,6 +20,10 @@ C Tcl interpreter as the oracle?
 - The server under test: `make rust-server`.
 - The `lsp-client` skill, which drives the server over JSON-RPC without an
   editor.
+- The `tcl-probe` skill, which reads `tcl diag --json` and the server's raw
+  JSON results deterministically — labelled 0- and 1-based positions, the
+  binary and its mtime, empty results proven real — and runs the file under
+  the matching `tclsh` beside them.
 
 ## Answer
 
@@ -30,10 +34,12 @@ C Tcl interpreter as the oracle?
 3. Run the file under the reference interpreter to establish ground truth:
    `tclsh9.0` by default, `tclsh8.6` when the behaviour is version-sensitive.
    Verify Tcl semantics; never assume them.
-4. Run the same file through the server:
-   `python3 .claude/skills/lsp-client/lsp_client.py diagnostics <file>`, or
-   `hover` / `definition` / `references` with a position for a
-   position-dependent feature.
+4. Run the same file through the analyser and the server:
+   `python3 .claude/skills/tcl-probe/tcl_probe.py diag <file> --dialect tcl9.0 --oracle`
+   (never a regex over `tcl diag`'s text output), and
+   `tcl_probe.py lsp references|definition|hover <file> --at <needle>` for a
+   position-dependent feature. `--show-suppressed` explains a diagnostic that
+   did not fire; a `tcl-probe` case file keeps the repro re-runnable.
 5. Compare the two and classify: **confirmed** (the server provably diverges
    from `tclsh`), **refuted** (the server is right, or the pattern does not
    reproduce), **plausible** (a divergence that needs a stronger repro), or

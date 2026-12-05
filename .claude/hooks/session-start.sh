@@ -37,12 +37,90 @@ fi
 
 ARCH="$(uname -m)"
 REPO_ROOT="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}"
+
+# ---------------------------------------------------------------------------
+# 0. Reporting.
+#
+# Claude Code reads a SessionStart hook's stdout either as one JSON object or
+# as plain-text context, cut to a 2,000-character preview past 10,000; stderr
+# from a hook that exits 0 reaches neither the user nor Claude.  So progress
+# goes to SESSION_START_LOG (and stderr), and stdout, kept on fd 3, carries
+# only the final JSON report: `systemMessage` shows the user every failed
+# step, `additionalContext` tells Claude.  Always exit 0 so the report is read.
+# ---------------------------------------------------------------------------
+SESSION_START_LOG="${REPO_ROOT}/tmp/session-start.log"
+mkdir -p "${REPO_ROOT}/tmp"
+STEPS=()
+FAILED_STEPS=()
+FAILURE_DETAILS=()
+STEP_ERROR=""
+REPORTED=0
+
+# Record why the current step failed, for the report and the log.
+step_error() {
+    STEP_ERROR="$*"
+    echo "session-start: ERROR: $*" >&2
+}
+
+json_string() {
+    local s="$1"
+    s="${s//\\/\\\\}"
+    s="${s//\"/\\\"}"
+    s="${s//$'\n'/\\n}"
+    s="${s//$'\r'/\\r}"
+    s="${s//$'\t'/\\t}"
+    printf '"%s"' "$s"
+}
+
+# Print the JSON report on fd 3.  $1, if given, says why the hook stopped early.
+emit_report() {
+    local aborted="${1:-}" context message=""
+    REPORTED=1
+    if [ -n "$aborted" ]; then
+        message="tcl-lsp session-start stopped early (${aborted}); later setup steps did not run."
+    fi
+    if [ "${#FAILED_STEPS[@]}" -gt 0 ]; then
+        message="${message:+${message}
+}tcl-lsp session-start: ${#FAILED_STEPS[@]} of ${#STEPS[@]} setup steps FAILED; this session does not have what they install:
+$(printf -- '- %s\n' "${FAILURE_DETAILS[@]}")"
+    fi
+    if [ -n "$message" ]; then
+        message="${message}
+Full log: ${SESSION_START_LOG}"
+        context="${message}
+Tools from the failed steps are missing. Tell the user before relying on them, and do not install them by hand around a failed checksum."
+    else
+        context="tcl-lsp session-start: all ${#STEPS[@]} setup steps succeeded. Full log: ${SESSION_START_LOG}"
+    fi
+    {
+        printf '{'
+        if [ -n "$message" ]; then
+            printf '"systemMessage":%s,' "$(json_string "$message")"
+        fi
+        printf '"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":%s}}\n' \
+            "$(json_string "$context")"
+    } >&3
+}
+
+on_exit() {
+    local status=$?
+    if [ "$REPORTED" -eq 0 ]; then
+        emit_report "exit status ${status}"
+    fi
+    exit 0
+}
+
+exec 3>&1 > >(tee "$SESSION_START_LOG" >&2) 2>&1
+trap on_exit EXIT
+
 # shellcheck source=../../scripts/dev/tcl-reference-toolchains.sh
 . "${REPO_ROOT}/scripts/dev/tcl-reference-toolchains.sh"
 tcl_reference_load_toolchains "$REPO_ROOT"
+# shellcheck source=../../scripts/dev/wasmtime-release.sh
+. "${REPO_ROOT}/scripts/dev/wasmtime-release.sh"
 
 # Pinned toolchain versions. Bump these when new stable releases land.
-WASMTIME_VERSION="49.0.3"
+# Wasmtime's version and hashes live in scripts/dev/wasmtime-release.sh.
 BINARYEN_VERSION="133"
 WASI_SDK_VERSION="34.0"
 # Rust tracks the floating `stable` channel to match `rust-toolchain.toml`
@@ -148,47 +226,46 @@ install_wasmtime() {
     case "$ARCH" in
         x86_64)  local wasm_arch="x86_64-linux" ;;
         aarch64) local wasm_arch="aarch64-linux" ;;
-        *) echo "session-start: unsupported arch for wasmtime: $ARCH" >&2; return 1 ;;
+        *) step_error "wasmtime not installed: no release for arch ${ARCH}"; return 1 ;;
     esac
 
-    local tarball="wasmtime-v${WASMTIME_VERSION}-${wasm_arch}.tar.xz"
-    local url="https://github.com/bytecodealliance/wasmtime/releases/download/v${WASMTIME_VERSION}/${tarball}"
+    local tarball url expected_sha
+    tarball="$(wasmtime_asset_name "$wasm_arch")"
+    url="$(wasmtime_asset_url "$wasm_arch")"
+    if ! expected_sha="$(wasmtime_asset_sha256 "$tarball")"; then
+        step_error "wasmtime v${WASMTIME_VERSION} not installed: no sha256 pinned for ${tarball} in scripts/dev/wasmtime-release.sh"
+        return 1
+    fi
     local tmpdir
     tmpdir="$(mktemp -d)"
     trap cleanup_tmpdir RETURN
 
     echo "session-start: fetching wasmtime v${WASMTIME_VERSION}"
     if ! fetch_with_retry "$url" "${tmpdir}/${tarball}"; then
-        echo "session-start: failed to download wasmtime v${WASMTIME_VERSION}" >&2
+        step_error "wasmtime v${WASMTIME_VERSION} not installed: download failed: ${url}"
         return 1
     fi
 
-    # Wasmtime releases do not publish SHA-256 sidecars, so we pin the
-    # hashes here alongside the version.  Re-compute these when bumping
-    # WASMTIME_VERSION above.
-    local expected_sha=""
-    case "$wasm_arch" in
-        x86_64-linux)
-            expected_sha="4001225413f208345b980525f31c4080e1873808b38d0ddc7918497340667fbb" ;;
-        aarch64-linux)
-            expected_sha="880fcb026da88ad7fc1713d572b0d03d139758b7da96cd3cb8c9cbf847a521df" ;;
-    esac
-    if [ -z "$expected_sha" ]; then
-        echo "session-start: no pinned wasmtime sha256 for ${wasm_arch}" >&2
-        return 1
-    fi
     local actual_sha
     actual_sha="$(sha256sum "${tmpdir}/${tarball}" | awk '{print $1}')"
     if [ "$actual_sha" != "$expected_sha" ]; then
-        echo "session-start: wasmtime sha256 mismatch (expected $expected_sha, got $actual_sha)" >&2
+        step_error "wasmtime v${WASMTIME_VERSION} not installed: SHA-256 MISMATCH for ${url} (expected ${expected_sha}, got ${actual_sha}). The download was deleted unextracted. Check the pin in scripts/dev/wasmtime-release.sh against the digest on the release page before trusting either."
         return 1
     fi
 
+    echo "session-start: wasmtime sha256 ${actual_sha} matches the pin"
+
     rm -rf "$WASMTIME_PREFIX"
     mkdir -p "$WASMTIME_PREFIX"
-    tar -xJf "${tmpdir}/${tarball}" -C "$WASMTIME_PREFIX" --strip-components=1
+    local version
+    if ! tar -xJf "${tmpdir}/${tarball}" -C "$WASMTIME_PREFIX" --strip-components=1 \
+       || ! version="$("${WASMTIME_PREFIX}/wasmtime" --version)"; then
+        rm -rf "$WASMTIME_PREFIX"
+        step_error "wasmtime v${WASMTIME_VERSION} not installed: the verified ${tarball} did not extract to a working binary"
+        return 1
+    fi
     ln -sfn "${WASMTIME_PREFIX}/wasmtime" /usr/local/bin/wasmtime
-    echo "session-start: wasmtime $(${WASMTIME_PREFIX}/wasmtime --version) installed at ${WASMTIME_PREFIX}"
+    echo "session-start: ${version} installed at ${WASMTIME_PREFIX}"
 }
 
 # ---------------------------------------------------------------------------
@@ -219,7 +296,7 @@ install_binaryen() {
 
     echo "session-start: fetching binaryen v${BINARYEN_VERSION}"
     if ! fetch_with_retry "$url" "${tmpdir}/${tarball}"; then
-        echo "session-start: failed to download binaryen v${BINARYEN_VERSION}" >&2
+        step_error "binaryen v${BINARYEN_VERSION} not installed: download failed: ${url}"
         return 1
     fi
 
@@ -237,12 +314,11 @@ install_binaryen() {
     local actual_sha
     actual_sha="$(sha256sum "${tmpdir}/${tarball}" | awk '{print $1}')"
     if [ -z "$expected_sha" ]; then
-        echo "session-start: no pinned binaryen sha256 for ${bin_arch}; refusing to install unverified." >&2
-        echo "session-start: downloaded artifact hashes to ${actual_sha} — pin it in install_binaryen and re-run." >&2
+        step_error "binaryen v${BINARYEN_VERSION} not installed: no sha256 pinned for ${bin_arch} in install_binaryen (download hashed to ${actual_sha})"
         return 1
     fi
     if [ "$actual_sha" != "$expected_sha" ]; then
-        echo "session-start: binaryen sha256 mismatch (expected $expected_sha, got $actual_sha)" >&2
+        step_error "binaryen v${BINARYEN_VERSION} not installed: SHA-256 MISMATCH for ${url} (expected ${expected_sha}, got ${actual_sha}). The download was deleted unextracted."
         return 1
     fi
 
@@ -282,7 +358,7 @@ install_wasi_sdk() {
 
     echo "session-start: fetching wasi-sdk ${WASI_SDK_VERSION}"
     if ! fetch_with_retry "${base}/${tarball}" "${tmpdir}/${tarball}"; then
-        echo "session-start: failed to download wasi-sdk ${WASI_SDK_VERSION}" >&2
+        step_error "wasi-sdk ${WASI_SDK_VERSION} not installed: download failed: ${base}/${tarball}"
         return 1
     fi
 
@@ -304,11 +380,11 @@ install_wasi_sdk() {
     esac
     actual="$(sha256sum "${tmpdir}/${tarball}" | awk '{print $1}')"
     if [ -z "$expected" ]; then
-        echo "session-start: no pinned wasi-sdk sha256 for ${sdk_arch}; refusing to install unverified." >&2
+        step_error "wasi-sdk ${WASI_SDK_VERSION} not installed: no sha256 pinned for ${sdk_arch} in install_wasi_sdk"
         return 1
     fi
     if [ "$actual" != "$expected" ]; then
-        echo "session-start: wasi-sdk sha256 mismatch (expected $expected, got $actual)" >&2
+        step_error "wasi-sdk ${WASI_SDK_VERSION} not installed: SHA-256 MISMATCH for ${base}/${tarball} (expected ${expected}, got ${actual}). The download was deleted unextracted."
         return 1
     fi
 
@@ -367,7 +443,7 @@ install_tcllib() {
 
     echo "session-start: downloading tcllib ${TCLLIB_VERSION} tarball"
     if ! fetch_with_retry "$url" "$tmp_tarball"; then
-        echo "session-start: failed to download tcllib ${TCLLIB_VERSION}" >&2
+        step_error "tcllib ${TCLLIB_VERSION} not installed: download failed: ${url}"
         return 1
     fi
 
@@ -549,7 +625,11 @@ install_node_and_python() {
         tar -xJf "${tmpdir}/${tarball}" -C "$prefix" --strip-components=1 || return 1
     fi
     if [ "$(PATH="${prefix}/bin:${PATH}" "${prefix}/bin/corepack" --version 2>/dev/null)" != "$corepack" ]; then
-        PATH="${prefix}/bin:${PATH}" npm install -g --no-audit --no-fund "corepack@${corepack}" >/dev/null || return 1
+        PATH="${prefix}/bin:${PATH}" bash "${REPO_ROOT}/scripts/dev/install-corepack.sh" "${prefix}/bin" || return 1
+        [ "$(PATH="${prefix}/bin:${PATH}" "${prefix}/bin/corepack" --version)" = "$corepack" ] || {
+            echo "session-start: Corepack lockfile does not match ${corepack}" >&2
+            return 1
+        }
     fi
     PATH="${prefix}/bin:${PATH}" "${prefix}/bin/corepack" enable npm || return 1
     local tool
@@ -630,21 +710,22 @@ setup_tcl_library() {
 # toolchain to the required stable) or setup_tcl_library run. Under
 # `set -euo pipefail` a bare `install_wasmtime; install_rust; ...` chain does
 # exactly that — one flaky download leaves a stale pre-baked toolchain. Isolate
-# each step so a failure is logged and the rest still run, while still
-# surfacing failures (and a genuine everything-failed state) at the end.
-FAILED_STEPS=()
-
+# each step so a failure is logged and the rest still run; emit_report then
+# puts every failure in front of the user.  Steps run without fd 3, so nothing
+# they start can write to, or hold open, the hook's stdout.
 run_step() {
     local step="$1"
-    if "$step"; then
+    STEP_ERROR=""
+    if "$step" 3>&-; then
         return 0
     fi
     echo "session-start: step '$step' failed — continuing with remaining steps" >&2
     FAILED_STEPS+=("$step")
+    FAILURE_DETAILS+=("${step}: ${STEP_ERROR:-failed; see the log}")
     return 0
 }
 
-STEPS=(
+ALL_STEPS=(
     install_wasmtime
     install_binaryen
     install_wasi_sdk
@@ -657,18 +738,26 @@ STEPS=(
     setup_tcl_library
 )
 
+# SESSION_START_STEPS="install_wasmtime ..." re-runs only the named steps.
+if [ -n "${SESSION_START_STEPS:-}" ]; then
+    read -r -a STEPS <<< "$SESSION_START_STEPS"
+else
+    STEPS=("${ALL_STEPS[@]}")
+fi
+
 for step in "${STEPS[@]}"; do
-    run_step "$step"
+    case " ${ALL_STEPS[*]} " in
+        *" ${step} "*) run_step "$step" ;;
+        *)
+            FAILED_STEPS+=("$step")
+            FAILURE_DETAILS+=("${step}: no such setup step (known: ${ALL_STEPS[*]})")
+            ;;
+    esac
 done
 
 if [ "${#FAILED_STEPS[@]}" -gt 0 ]; then
     echo "session-start: completed with failed steps: ${FAILED_STEPS[*]}" >&2
-    # A genuine everything-failed state (no step succeeded) points at a broken
-    # environment rather than an isolated network hiccup — surface it loudly.
-    if [ "${#FAILED_STEPS[@]}" -eq "${#STEPS[@]}" ]; then
-        echo "session-start: all setup steps failed — environment is not usable" >&2
-        exit 1
-    fi
+else
+    echo "session-start: done"
 fi
-
-echo "session-start: done"
+emit_report

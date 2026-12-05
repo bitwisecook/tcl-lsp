@@ -32,6 +32,7 @@ use tcl_cli_support::{
 use tcl_compiler::analyser::Severity;
 use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_lexer::LineIndex;
+use tcl_lsp_core::cross_file_calls::WorkspaceView;
 use tcl_lsp_core::diagnostic_policy::{Directives, Policy, PolicyBuilder, Reason, Report};
 use tcl_lsp_core::diagnostic_report::{
     DocumentSource, SourcePass, StandaloneDocument, document_report, standalone_findings,
@@ -39,6 +40,7 @@ use tcl_lsp_core::diagnostic_report::{
 use tcl_lsp_core::source_style::DEFAULT_LINE_LENGTH;
 
 use crate::cli::{DiagArgs, InputArgs, ReportArgs};
+use crate::commands::diag_workspace::DiagWorkspace;
 use crate::commands::policy::{ConfigLayers, invocation_layer};
 
 /// One diagnostic in the `diag` report (fields are emitted in a fixed order).
@@ -286,6 +288,7 @@ fn collect_rows(
     dialect: &'static tcl_dialect::DialectProfile,
     layers: &ConfigLayers,
     external_call_sites: Option<&CallSiteEvidence>,
+    workspace: Option<WorkspaceView<'_>>,
 ) -> DocumentRows {
     // The *analysis* form of the document, not the bytes on disk — see
     // `InputDocument::analysis_source`. `LineIndex` is built over it too:
@@ -348,6 +351,7 @@ fn collect_rows(
             registry: &registry,
             pack_overlay: tcl_cli_support::spec_pack_key(dialect.name),
             external_call_sites,
+            workspace,
         },
         &skip,
     );
@@ -549,13 +553,15 @@ pub fn run_diag(input: &InputArgs, diag: &DiagArgs, report: &ReportArgs) -> anyh
 
     let explicit_dialect = input.dialect_profile()?;
     let evidence = cross_file_call_site_evidence(&documents, explicit_dialect);
-    for document in &documents {
+    let workspace = DiagWorkspace::build(&documents, explicit_dialect);
+    for (i, document) in documents.iter().enumerate() {
         let dialect = document.effective_dialect(explicit_dialect);
         let declared = document_proc_names(document, dialect);
         let slice = evidence
             .as_ref()
             .map(|all| all.slice_for(declared.iter().map(String::as_str)));
-        let rows = collect_rows(document, dialect, &layers, slice.as_ref());
+        let view = workspace.as_ref().and_then(|ws| ws.view(i));
+        let rows = collect_rows(document, dialect, &layers, slice.as_ref(), view);
         let mut items = Vec::with_capacity(rows.shown.len());
         for r in rows.shown {
             diagnostic_count += 1;
@@ -646,13 +652,15 @@ pub fn run_validate(input: &InputArgs, diag: &DiagArgs) -> anyhow::Result<u8> {
     let mut errors: Vec<ValidateError> = Vec::new();
     let explicit_dialect = input.dialect_profile()?;
     let evidence = cross_file_call_site_evidence(&documents, explicit_dialect);
-    for document in &documents {
+    let workspace = DiagWorkspace::build(&documents, explicit_dialect);
+    for (i, document) in documents.iter().enumerate() {
         let dialect = document.effective_dialect(explicit_dialect);
         let declared = document_proc_names(document, dialect);
         let slice = evidence
             .as_ref()
             .map(|all| all.slice_for(declared.iter().map(String::as_str)));
-        for r in collect_rows(document, dialect, &layers, slice.as_ref()).shown {
+        let view = workspace.as_ref().and_then(|ws| ws.view(i));
+        for r in collect_rows(document, dialect, &layers, slice.as_ref(), view).shown {
             if r.severity == Severity::Error {
                 errors.push(ValidateError {
                     file: document.label.clone(),

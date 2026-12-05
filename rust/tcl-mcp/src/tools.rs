@@ -44,10 +44,8 @@ use tcl_registry::profiles::ProfileRegistry;
 
 const IRULES_DIALECT: &str = "f5-irules";
 
-/// The release an MCP session starts on: the newest stable Tcl, so a call that
-/// names no dialect sees every current command. It is separate from the
-/// editors' and the language server's `DEFAULT_ENVIRONMENT_ID`.
-const DEFAULT_DIALECT: &str = "tcl9.0";
+/// The dialect an MCP session starts on.
+const DEFAULT_DIALECT: &str = tcl_dialect::model::DEFAULT_ENVIRONMENT_ID;
 
 /// Process-wide session dialect — the detection default set by `set_dialect`,
 /// held in a `_session_dialect` module global.
@@ -317,6 +315,7 @@ fn analyse_under(source: &str, dialect: &str, inputs: &PolicyInputs) -> Analysed
             registry: &registry,
             pack_overlay: tcl_spectcl::bundled::packs().key,
             external_call_sites: None,
+            workspace: None,
         },
         &skip,
     );
@@ -1340,7 +1339,7 @@ fn extract_variable(args: &Value) -> Value {
         start_off,
         end_off,
         var_name,
-        &line_index,
+        &registry(&dialect),
         config,
     ) {
         Some(r) => refactoring_json(source, &r),
@@ -1416,12 +1415,7 @@ fn refactor(args: &Value) -> Value {
         push(
             "extract_variable",
             tcl_lsp_core::refactor::extract_variable(
-                source,
-                start_off,
-                end_off,
-                "result",
-                &line_index,
-                config,
+                source, start_off, end_off, "result", &reg, config,
             ),
         );
     }

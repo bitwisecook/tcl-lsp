@@ -2175,6 +2175,54 @@ fn e003_not_emitted_for_leading_switches() {
     }
 }
 
+/// #2233, #2247: a relative or rooted spelling of an ensemble's
+/// implementation command is the builtin, available wherever `dict` is.
+#[test]
+fn qualified_dict_implementation_spellings_are_available() {
+    for source in [
+        "set d {a 1}\ntcl::dict::set d k v\nputs $d",
+        "set d {a 1}\n::tcl::dict::with d {puts $a}",
+    ] {
+        assert!(!has_code(source, "tcl8.6", "W002"), "{source}");
+    }
+}
+
+/// #2260, #2350, #2351, #2412: stores a later read observes in a way the
+/// SSA does not record are neither dead nor unused.
+#[test]
+fn observed_stores_draw_no_dead_or_unused_hint() {
+    for source in [
+        "proc p {} {set {} 5; puts [set {}]}; p",
+        "set y 0; set y(c) 3; puts [array exists y]",
+        "proc p {} {catch {set y 1; set y(a) 2} m; return $m}\nputs [p]",
+        "proc init2 {} {variable ::cfg2; set cfg2 2}\ninit2\nputs $cfg2",
+    ] {
+        for code in ["W211", "W220"] {
+            assert!(!has_code(source, "tcl8.6", code), "{code}: {source}");
+        }
+    }
+}
+
+#[test]
+fn socket_server_form_counts_only_its_port_as_positional() {
+    assert!(
+        !has_code("socket -server accept 1234", "tcl8.6", "E002"),
+        "the server callback is the value of -server; only the port is positional"
+    );
+    assert!(
+        has_code("socket -server accept", "tcl8.6", "E002"),
+        "the server form still requires its port"
+    );
+    assert!(
+        !has_code("socket example.com 80", "tcl8.6", "E002"),
+        "the client form still accepts host and port"
+    );
+    assert!(
+        has_code("socket example.com", "tcl8.6", "E002"),
+        "the client form still requires both host and port"
+    );
+}
+
 #[test]
 fn e003_not_emitted_for_value_taking_leading_option() {
     // `-start` consumes a value word, so
@@ -7509,6 +7557,24 @@ fn i231_messages(source: &str, dialect: &str) -> Vec<String> {
     whole
 }
 
+/// #2375: a decided `if` inside a switch arm or at the switch's join is an
+/// `if`: it is never I231, whatever block the lowering placed it in. tclsh
+/// 8.4 to 9.1 print `A` for each program.
+#[test]
+fn a_decided_if_beside_a_switch_is_never_a_switch_arm() {
+    for source in [
+        "set x a\nswitch -- $x { a {puts A} b {puts B} }\nif {$x eq \"z\"} {puts never}",
+        "set x a\nswitch -- $x { a {puts A; if {$x eq \"z\"} {puts never}} b {puts B} }",
+    ] {
+        let body = in_proc(source);
+        let messages = i231_messages(&body, "tcl8.6");
+        assert!(
+            messages.iter().all(|m| !m.contains("$x eq")),
+            "{body}: {messages:?}"
+        );
+    }
+}
+
 /// `source` as the body of a procedure, which the per-item walk analyses on
 /// its own.
 fn in_proc(source: &str) -> String {
@@ -8003,17 +8069,25 @@ fn info_exists_does_not_fold_upvar_defined_local_across_next_dispatch() {
 
 #[test]
 fn info_exists_still_folds_across_my_when_no_method_reaches_the_caller_frame() {
-    // Tcl 9.0.4 resolves the relative `my` command head at runtime and an
-    // object's namespace may shadow it, so the fold must abstain.
-    let codes = codes_for(
-        "oo::class create C {\n \
+    // Tcl resolves the relative `my` command head at runtime, in the
+    // object's namespace. When nothing in the module can put a command
+    // there (#2607, `crate::receiver_frame`), `my` is TclOO's own and the
+    // fold stands: tclsh 8.6.18 and 9.0.4 both take the else branch.
+    let body = "oo::class create C {\n \
          method Helper {} { ::return 1 }\n \
          method m {} {\n my Helper\n \
-         ::if {[::info exists zzz]} { ::puts hi }\n }\n}\n",
+         ::if {[::info exists zzz]} { ::puts hi }\n }\n}\n";
+    let codes = codes_for(body);
+    assert!(
+        codes.contains(&"I230".to_string()),
+        "an unshadowable `my` dispatch must keep the fold; got {codes:?}",
     );
+    // Once the object's namespace may hold a shadowing command (here through
+    // an exported `eval`), the fold must abstain.
+    let codes = codes_for(&format!("{body}oo::define C export eval\n"));
     assert!(
         !codes.contains(&"I230".to_string()),
-        "relative `my` dispatch must make the fold abstain; got {codes:?}",
+        "a shadowable `my` dispatch must make the fold abstain; got {codes:?}",
     );
 }
 
@@ -8833,9 +8907,12 @@ fn tcloo_forward_to_bare_method_name_abstains() {
     // A bare method name is *never* a resolvable `forward` target — tclsh
     // 9.0.4 fails at run time with `invalid command name "base"`, since
     // `forward`'s TARGET is looked up as an ordinary command and a
-    // `method` never creates one. Must abstain, not guess an arity.
+    // `method` never creates one. Must abstain, not guess an arity. The `;`
+    // matters: without it `method base … forward fwdBad base` is one
+    // six-word `method` call, which tclsh 8.6.18 and 9.0.4 reject with
+    // `wrong # args` (#2606's E003) before the class exists.
     let src = "\
-oo::class create Bad { method base {a b c} {} forward fwdBad base }
+oo::class create Bad { method base {a b c} {}; forward fwdBad base }
 set b1 [Bad new]
 $b1 fwdBad 1 2 3 4 5
 ";
@@ -10391,21 +10468,23 @@ fn analyse_w123_emits_did_you_mean_suggestion() {
     // ``puta`` is one edit away from ``puts`` — the
     // emitter should attach a suggestion and a CodeFix.
     let mut a = Analyser::new();
-    let r = a.analyse("puta hi", "tcl");
-    let w123 = r
-        .diagnostics
-        .iter()
-        .find(|d| d.code == DiagCode::W123)
-        .expect("W123 emitted");
-    assert!(
-        w123.message.contains("did you mean 'puts'"),
-        "expected suggestion in message, got: {}",
-        w123.message,
-    );
-    assert!(!w123.fixes.is_empty(), "expected CodeFix payload");
-    let fix = &w123.fixes[0];
-    assert_eq!(fix.new_text, "puts");
-    assert!(fix.description.contains("puts"));
+    let r = a.analyse("puta hi\nputa bye", "tcl");
+    let mut w123s = r.diagnostics.iter().filter(|d| d.code == DiagCode::W123);
+    for (start, end) in [(0, 4), (8, 12)] {
+        let w123 = w123s.next().expect("W123 emitted for each call");
+        assert!(
+            w123.message.contains("did you mean 'puts'"),
+            "expected suggestion in message, got: {}",
+            w123.message,
+        );
+        let [fix] = w123.fixes.as_slice() else {
+            panic!("expected one CodeFix, got {:?}", w123.fixes);
+        };
+        assert_eq!(fix.new_text, "puts");
+        assert!(fix.description.contains("puts"));
+        assert_eq!(fix.span, tcl_lexer::Span::new(start, end));
+    }
+    assert!(w123s.next().is_none());
 }
 
 #[test]
@@ -13948,6 +14027,86 @@ fn dispatch_table_value_abstains_when_the_table_is_not_consumed_m7() {
             .map(|i| (&i.name, i.range.start()))
             .collect::<Vec<_>>(),
     );
+}
+
+#[test]
+fn workspace_index_analysis_matches_full_index_facts() {
+    let factory = Analyser::new().analyse(
+        "oo::class create Meta { superclass oo::class; self method create {name body} { next $name $body } }",
+        "tcl9.0",
+    );
+    let factories = std::sync::Arc::new(factory.class_factories());
+    for (source, dialect, dispatch) in [
+        (
+            "namespace eval demo { variable value 1; proc ready {} { variable value; return $value } }\npackage require Tcl 8.6\nsource helper.tcl\nlappend auto_path [file dirname [info script]]\n",
+            "tcl8.6",
+            false,
+        ),
+        (
+            "proc run {} { return ok }\nset cmd run\n$cmd\narray set handlers {a run}\nset key a\n$handlers($key)\n",
+            "tcl8.6",
+            true,
+        ),
+        (
+            "\u{feff}Meta create Widget { method show {} { return visible } }\n",
+            "tcl9.0",
+            false,
+        ),
+        (
+            "proc first {} {}\nset bad [oops\nproc later {} {}\n",
+            "tcl9.0",
+            false,
+        ),
+        (
+            "when RULE_INIT { set static::name test }\nwhen HTTP_REQUEST { HTTP::header insert X-Name $static::name }\n",
+            "f5-irules",
+            false,
+        ),
+    ] {
+        let make_analyser = || {
+            Analyser::new().with_workspace_class_factories(Some(std::sync::Arc::clone(&factories)))
+        };
+        let full = make_analyser().analyse(source, dialect);
+        let index = make_analyser().analyse_for_workspace_index(source, dialect);
+        macro_rules! same {
+            ($($field:ident),+ $(,)?) => {
+                $(assert_eq!(index.$field, full.$field, "{} for {source:?}", stringify!($field));)+
+            };
+        }
+        same!(
+            global_scope,
+            all_procs,
+            all_classes,
+            all_defined_symbols,
+            command_invocations,
+            package_requires,
+            package_provides,
+            package_ifneededs,
+            package_prefer_latest,
+            source_targets,
+            path_constant_assignments,
+            auto_path_entries,
+            namespace_exports,
+            namespace_imports,
+            namespace_forgets,
+            qualified_var_refs,
+            namespace_refs,
+            command_aliases,
+            alias_offsets,
+            renamed_commands,
+            rename_offsets,
+            destroyed_commands,
+        );
+        assert_eq!(index.class_factories(), full.class_factories());
+        if dispatch {
+            assert!(index.command_invocations.iter().any(|inv| {
+                inv.indirect && inv.resolved_qualified_name.as_deref() == Some("::run")
+            }));
+        }
+        if source.contains("Meta create") {
+            assert!(index.all_classes.contains_key("::Widget"));
+        }
+    }
 }
 
 // `emit_dispatch_table_command_references`'s `known` closure must not

@@ -190,6 +190,22 @@ impl Default for BytePayloadSpec {
     }
 }
 
+/// What a command substitution used as a dispatch head evaluates to when
+/// its value is a `TclOO` class object — see
+/// [`crate::CommandRegistry::class_object_receiver`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClassObjectReceiver {
+    /// The class defining the executing method (`[self class]`), with the
+    /// abstentions [`OoContextFact::DefiningClass`] lists.
+    DefiningClass,
+    /// The class of the object named by argument `object_arg` (counted after
+    /// the command word): `[info object class $o]`.
+    ClassOfObject {
+        /// Index of the object word in the substitution's arguments.
+        object_arg: usize,
+    },
+}
+
 /// A compile-time-constant fact about the **enclosing `TclOO` method frame**
 /// that an introspection keyword answers with.
 ///
@@ -361,6 +377,8 @@ pub struct CaseListSpec {
     pub fallthrough_body: Option<&'static str>,
     /// Value-taking options legal only in regular-expression mode.
     pub value_options_require_regex: &'static [&'static str],
+    /// Options that name variables written before an action body runs.
+    pub action_binding_options: &'static [&'static str],
     /// Zero-value command options selecting a specialised comparison mode.
     pub special_match_options: &'static [&'static str],
     /// Flags that may precede a pattern *inside* the list (Expect's `-re`,
@@ -538,12 +556,15 @@ pub struct InlineCaseClause {
 }
 
 impl CaseListSpec {
+    const SWITCH_CAPTURE_OPTIONS: &'static [&'static str] = &["-matchvar", "-indexvar"];
+
     /// The `switch … { pat body … }` shape.
     pub const SWITCH: Self = Self {
         subject_args: 1,
         two_arg_optionless_surface: Some(SpecSurface::TCL85_PLUS),
         fallthrough_body: Some("-"),
-        value_options_require_regex: &["-matchvar", "-indexvar"],
+        value_options_require_regex: Self::SWITCH_CAPTURE_OPTIONS,
+        action_binding_options: Self::SWITCH_CAPTURE_OPTIONS,
         // `-integer`'s mode is its option row's `Selects(Selection(Other))`
         // effect, like the other three modes.
         special_match_options: &[],
@@ -576,6 +597,7 @@ impl CaseListSpec {
         two_arg_optionless_surface: None,
         fallthrough_body: None,
         value_options_require_regex: &[],
+        action_binding_options: &[],
         special_match_options: &[],
         clause_flags: &[],
         clause_regex_flag: None,
@@ -610,6 +632,7 @@ impl CaseListSpec {
         // `-brace { … }` shape. Keep these options out of a speculative
         // list-remainder grammar so every consumer abstains consistently.
         value_options_require_regex: &[],
+        action_binding_options: &[],
         special_match_options: &[],
         clause_flags: &[
             "-glob",
@@ -644,12 +667,42 @@ impl CaseListSpec {
     /// layout. The two-argument switch exception, `--`, option values, and
     /// pair arity are all registry-owned here.
     #[must_use]
-    #[allow(clippy::too_many_lines)] // option and outer-shape grammar are one descriptor operation
     pub fn invocation(
         self,
         args: &[&str],
         options: &[&crate::hover::OptionSpec],
         dialect: Option<SurfaceQuery<'_>>,
+    ) -> Option<CaseInvocation> {
+        self.scan_invocation(args, options, dialect, |_, _| {})
+    }
+
+    /// Argument positions naming variables bound before a selected action.
+    pub(crate) fn action_bindings(
+        self,
+        args: &[&str],
+        options: &[&crate::hover::OptionSpec],
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> Option<Vec<usize>> {
+        let mut bindings = Vec::new();
+        self.scan_invocation(args, options, dialect, |option, indices| {
+            bindings.retain(|(name, _)| *name != option);
+            bindings.push((option, indices));
+        })?;
+        Some(
+            bindings
+                .into_iter()
+                .flat_map(|(_, indices)| indices)
+                .collect(),
+        )
+    }
+
+    #[allow(clippy::too_many_lines)] // option and outer-shape grammar are one descriptor operation
+    fn scan_invocation(
+        self,
+        args: &[&str],
+        options: &[&crate::hover::OptionSpec],
+        dialect: Option<SurfaceQuery<'_>>,
+        mut bind_action: impl FnMut(&'static str, std::ops::Range<usize>),
     ) -> Option<CaseInvocation> {
         let mut mode = self.default_mode;
         let mut special_option = None;
@@ -756,6 +809,9 @@ impl CaseListSpec {
                         }
                         saw_regex_value_option |=
                             self.value_options_require_regex.contains(&option_name);
+                        if self.action_binding_options.contains(&option_name) {
+                            bind_action(option_name, i + 1..i + 1 + consumed);
+                        }
                         i += 1 + consumed;
                     }
                 }
@@ -3075,6 +3131,49 @@ impl CommandSpec {
         }
     }
 
+    /// The type each element of `[<this command> args…]` holds when the
+    /// result is a non-empty list — `lsearch -all`'s indices are ints even
+    /// though [`Self::return_type_for_call`] cannot promise a list.
+    ///
+    /// Read only where the elements alone are consumed (a `foreach` over the
+    /// result); `None` means nothing is known about them for this call.
+    #[must_use]
+    pub fn return_element_type_for_call(&self, args: &[&str]) -> Option<TclType> {
+        match self.return_elements_for_call(args)? {
+            crate::return_type::CallElements::Typed(t) => Some(t),
+            crate::return_type::CallElements::SameAsArg(_)
+            | crate::return_type::CallElements::ScriptResults(_) => None,
+        }
+    }
+
+    /// Where the elements of `[<this command> args…]` come from when the
+    /// result is a non-empty list: a fixed type, the elements of a list
+    /// argument (`lrange`, a plain `lsort`), or the results of a script
+    /// argument (`lmap`). The hook answers first; a [`ReturnElements::SubListOf`]
+    /// fact answers for a command without one.
+    ///
+    /// `None` means nothing is known about the elements for this call.
+    #[must_use]
+    pub fn return_elements_for_call(
+        &self,
+        args: &[&str],
+    ) -> Option<crate::return_type::CallElements> {
+        if !self.subcommands.is_empty() {
+            return None;
+        }
+        if let Some(hook) = self.return_type_hook {
+            return crate::return_type::resolve_elements(hook, self, args);
+        }
+        match self.return_elements? {
+            ReturnElements::SubListOf { container_arg } => Some(
+                crate::return_type::CallElements::SameAsArg(usize::from(container_arg)),
+            ),
+            ReturnElements::ListOfArgs { .. }
+            | ReturnElements::DictOfPairs { .. }
+            | ReturnElements::ElementOf { .. } => None,
+        }
+    }
+
     /// The canonical names of the switches in front of this call's first
     /// positional argument.
     ///
@@ -4119,6 +4218,17 @@ pub struct SubSubCommand {
     /// empty table: its C arm takes `cmdname` and nothing else, so inheriting
     /// the parent's union would offer flags that are not options there at all.
     pub options: Option<&'static [OptionSpec]>,
+    /// Called with only its object word (`info object class OBJ`), this
+    /// operation returns the name of that object's class, so its substitution
+    /// used as a command head (`[info object class $o] make`) dispatches on
+    /// the class object — a class-side method call (#2599). The object word is
+    /// the one argument after the operation word; any further argument turns
+    /// the call into something else (`info object class OBJ CLS` answers a
+    /// membership test) and the fact does not apply.
+    ///
+    /// tclsh 8.6.18 / 9.0.4: `oo::class create F { self method make {}
+    /// { return f } }; set o [F new]; [info object class $o] make` → `f`.
+    pub returns_object_class: bool,
 }
 
 /// The option table one call dispatches on, as resolved by
@@ -4157,6 +4267,7 @@ impl SubSubCommand {
         surface: None,
         lifecycle: Lifecycle::UNSPECIFIED,
         options: None,
+        returns_object_class: false,
     };
 
     /// Whether this second-level subcommand exists given the resolved

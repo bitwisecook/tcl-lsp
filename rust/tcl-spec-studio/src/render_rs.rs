@@ -428,7 +428,8 @@ fn member_spec_expr(member: &Value) -> Option<String> {
          optional_argument: {optional}, all_args_var: {all_vars}, all_args_ref: {all_refs}, \
          kind: crate::definer::MemberKind::{kind}, wrapper_block_body: {block}, \
          surface: {surface}, retraction: {retraction}, slot: {slot}, \
-         visibility_effect: {visibility}, effect: {effect}, wrapper_shift: {shift} }}",
+         visibility_effect: {visibility}, effect: {effect}, wrapper_shift: {shift}, \
+         word_count: {words} }}",
         keyword = rust_string(member.get("keyword")?.as_str()?),
         roles = roles?.join(", "),
         all_vars = member.get("all_args_var")?.as_bool()?,
@@ -439,6 +440,10 @@ fn member_spec_expr(member: &Value) -> Option<String> {
         retraction = named("retraction", "MemberRetraction")?,
         visibility = named("visibility_effect", "MemberVisibility")?,
         effect = member_effect_expr(member.get("effect")?)?,
+        words = match member.get("word_count") {
+            None | Some(Value::Null) => "None".to_owned(),
+            Some(arity) => format!("Some(crate::arity::{})", arity_expr(arity)),
+        },
     ))
 }
 
@@ -1405,6 +1410,9 @@ fn sub_subcommand_expr(entry: &Value, indent: &str) -> String {
     parts.extend(dialects_line(entry, indent));
     if let Some(lifecycle) = lifecycle_expr(entry) {
         parts.push(format!("{indent}    lifecycle: {lifecycle},"));
+    }
+    if entry["returns_object_class"].as_bool() == Some(true) {
+        parts.push(format!("{indent}    returns_object_class: true,"));
     }
     row_literal("SubSubCommand", &parts, indent)
 }

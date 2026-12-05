@@ -66,7 +66,7 @@ sha2 = "0.11"
 # is computed once and awaited by both the deep pass's `join!` and the fast-tier
 # publish, so the coarse tier reuses the in-flight read rather than issuing a
 # second one. Already in the tree via `tower-lsp-server`'s transport.
-futures-util = { version = "0.3", default-features = false, features = ["std"] }
+futures-util = { version = "0.3", default-features = false, features = ["std", "sink"] }
 # NOTE: `tower-lsp-server` and `tokio` are declared per-target below.
 #
 # Bounded, backpressured client transport (`futures::mpsc::channel(1)` +

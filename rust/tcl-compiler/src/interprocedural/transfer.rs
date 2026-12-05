@@ -444,6 +444,18 @@ impl<'a> ModuleProcedures<'a> {
         stands.then_some(qname)
     }
 
+    /// The type every element of the list the procedure `head` names from
+    /// `function` returns holds, where its binding stands
+    /// ([`crate::type_infer::return_element_summary`]).
+    pub(crate) fn return_elements(
+        &self,
+        head: &str,
+        function: &str,
+    ) -> Option<tcl_registry::TclType> {
+        let qname = self.resolve(head, function, FoldTrust::ObservedBindings)?;
+        crate::type_infer::return_element_summary(self.cfg.procedures.get(&qname)?, self.registry)
+    }
+
     /// The default `info default` reads for `procedure`'s `parameter`, the
     /// procedure named from `function`: its value, none, or unknown where
     /// the name denotes no procedure of the module whose binding stands, or
@@ -701,6 +713,7 @@ impl<'a> ModuleProcedures<'a> {
         let result = crate::sccp::sccp_in_module(&SolveInputs {
             cfg,
             ssa: &ssa,
+            config: self.config,
             param_constants: Some(&seed),
             policy: stance.policy,
             extra_escaping: &HashSet::new(),
@@ -1480,6 +1493,7 @@ impl<'a> ModuleProcedures<'a> {
         crate::sccp::sccp_in_module(&SolveInputs {
             cfg,
             ssa,
+            config: inputs.config,
             param_constants: None,
             policy: crate::tcl_expr_eval::FoldPolicy::from_registry(inputs.registry),
             extra_escaping: &HashSet::new(),

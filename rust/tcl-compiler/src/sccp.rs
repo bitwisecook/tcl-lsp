@@ -476,9 +476,8 @@ pub struct EdgeRefinement {
 
 impl SccpResult {
     /// The existence fact the statement at `index` of `block` finds at
-    /// `symbol`'s place, when the statement reads it and the run computed
-    /// existence; `None` is unavailable, which is neither bound nor
-    /// unbound.
+    /// `symbol`'s place, when the run computed existence for that input
+    /// or synthetic array write. `None` is neither bound nor unbound.
     #[must_use]
     pub fn existence_before(
         &self,
@@ -889,9 +888,14 @@ pub fn sccp_with_builtin_folds(
     trace: TraceInputs<'_>,
     folds: Option<BuiltinFoldInputs<'_>>,
 ) -> SccpResult {
+    let config = trace.existence.map_or_else(
+        || tcl_lexer::LexerConfig::for_profile(policy.dialect.or_else(|| trace.registry.profile())),
+        |entry| entry.config,
+    );
     let inputs = SolveInputs {
         cfg,
         ssa,
+        config,
         param_constants,
         policy,
         extra_escaping,
@@ -1008,6 +1012,8 @@ fn drive(mut solve: impl FnMut(&Round) -> Solved) -> SccpResult {
 pub(crate) struct SolveInputs<'a> {
     pub(crate) cfg: &'a CfgFunction,
     pub(crate) ssa: &'a SsaFunction,
+    /// The lexical rules used to lower this function's words.
+    pub(crate) config: tcl_lexer::LexerConfig,
     pub(crate) param_constants: Option<&'a HashMap<(String, crate::ssa::Version), LatticeValue>>,
     pub(crate) policy: FoldPolicy,
     pub(crate) extra_escaping: &'a HashSet<String>,
@@ -1020,7 +1026,7 @@ impl<'a> SolveInputs<'a> {
     /// The run's driver over `trace` and the escaping set, reading what the
     /// run reads of the module.
     fn driver(&self, trace: TraceInputs<'a>, escaping: &HashSet<String>) -> LatticeDriver<'a> {
-        LatticeDriver::new(trace, self.folds, self.policy, escaping)
+        LatticeDriver::new(trace, self.folds, self.policy, escaping, self.config)
             .in_module(&self.cfg.name, self.module)
     }
 }
@@ -1050,6 +1056,7 @@ fn solve(inputs: &SolveInputs<'_>, round: &Round) -> Solved {
     let SolveInputs {
         cfg,
         ssa,
+        config,
         param_constants,
         policy,
         extra_escaping,
@@ -1074,10 +1081,6 @@ fn solve(inputs: &SolveInputs<'_>, round: &Round) -> Solved {
     driver.catch_ends(cfg);
     // What every branch edge's condition proves, in every domain, read
     // under the document's grammar.
-    let config = trace.existence.map_or_else(
-        || crate::dynamic_names::lexer_config_for(trace.registry),
-        |entry| entry.config,
-    );
     let facts = branch_facts(cfg, &preds, (trace, config, policy), &driver);
     // The existence rung runs beside the values, over the same executable
     // blocks and edges, when the caller asks for it.
@@ -1534,7 +1537,9 @@ impl ExistenceAt<'_> {
         let Ok(index) = u32::try_from(index) else {
             return;
         };
-        for &symbol in stmt_ssa.uses.keys() {
+        // An element write implicitly checks its base even though SSA
+        // represents that base as a synthetic definition rather than a use.
+        for &symbol in stmt_ssa.uses.keys().chain(&stmt_ssa.may_defs) {
             let fact = driver.existence_now(symbol).unwrap_or(Existence::Pending);
             self.run.reads.insert((self.block, index, symbol), fact);
         }
@@ -8454,11 +8459,17 @@ p
         let cu = crate::compilation_unit::CompilationUnit::build_for(preserved, &registry, false);
         let f = cu.function("::p").expect("analysed");
         let x = f.ssa.var_symbol("x").expect("x");
+        // #2654: tclsh 8.6.18 and 9.0.4 both return `0 1` for
+        // `list $r $x`. The skipped increment creates no new SSA definition.
         assert_eq!(
-            f.sccp.preserved.get(&(x, 2)),
-            Some(&1),
-            "the call leaves `x` as it was where no write ran"
+            *f.ssa.blocks[&f.ssa.entry]
+                .exit_versions
+                .get(&x)
+                .expect("x at exit"),
+            1,
+            "the call leaves the original definition of x in force"
         );
+        assert_eq!(last_values(preserved, "::p", &["x"]), [int(1)]);
     }
 
     /// The writes a word's own command makes are the command's, ahead of its
@@ -8588,11 +8599,20 @@ p
             "proc p {} {set r [expr {[incr x] + 1}]; return $x}\n",
             &["x"],
         );
-        // A place no statement reads or defines ahead of the call has no value
-        // to keep where the expression leaves it alone.
-        widened(
+        // #2654: tclsh 8.6.18 and 9.0.4 both return `0 0` for
+        // `list $r [info exists y]`. The skipped store defines no place.
+        let skipped = crate::compilation_unit::CompilationUnit::build_for(
             "proc p {} {set r [expr {0 && [set y 3]}]; return 1}\n",
-            &["y"],
+            &CommandRegistry::build_default(),
+            false,
+        );
+        assert!(
+            skipped
+                .function("::p")
+                .expect("analysed")
+                .ssa
+                .var_symbol("y")
+                .is_none()
         );
         // A module that defines `expr` runs its own.
         for source in [

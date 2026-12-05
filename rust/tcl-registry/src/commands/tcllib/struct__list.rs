@@ -29,6 +29,10 @@ const SUBCOMMANDS: &[SubCommand] = &[
         semantics: SemanticsDeclaration::Declared(
             &crate::value_transfer::builtins::ROUTE_UNAUTHORED,
         ),
+        // Writes every variable after the sequence (#2419).
+        repeated_args: &[RepeatedArgLayout::every(ArgRole::VarWrite, 1)],
+        traits: Traits::UNCONDITIONAL_VARIABLE_WRITE,
+        mutator: true,
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -195,6 +199,10 @@ const SUBCOMMANDS: &[SubCommand] = &[
         semantics: SemanticsDeclaration::Declared(
             &crate::value_transfer::builtins::ROUTE_UNAUTHORED,
         ),
+        // Rewrites the list variable it names (#2419).
+        arg_roles: &[(0, ArgRole::VarWrite)],
+        traits: Traits::READS_BEFORE_WRITE.union(Traits::UNCONDITIONAL_VARIABLE_WRITE),
+        mutator: true,
         ..SubCommand::DEFAULT
     },
     SubCommand {

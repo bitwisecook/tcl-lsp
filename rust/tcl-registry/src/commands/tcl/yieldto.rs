@@ -125,6 +125,7 @@ pub fn spec() -> CommandSpec {
             | Traits::LANGUAGE_KEYWORD
             | Traits::NOT_PROC_FACTORY
             | Traits::COROUTINE_PRIMITIVE
+            | Traits::INVOKES_TRAILING_WORDS
             | Traits::TRANSFERS_CONTROL,
         arity: Arity::at_least(1),
         // "The return value of the yieldto call will be the list of

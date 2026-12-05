@@ -182,6 +182,28 @@ fn a_workspace_pack_makes_an_unknown_command_resolve_with_hover() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// "Create minimal repro" reduces a diagnostic only a pack raises: its oracle
+/// is the analysis that reported it, packs included.
+#[test]
+fn a_diagnostic_a_pack_raises_reduces_to_a_minimal_repro() {
+    let root = workspace("minimize");
+    write(&root.join(".tcl-lsp/mylib.tclspec"), MYLIB_PACK);
+    let source = "set a 1\nputs $a\nmylib::with_var counter\nputs done\n";
+    let doc = root.join("app.tcl");
+    write(&doc, source);
+
+    let mut lsp = Lsp::with_config_at_root(json!({}), &root);
+    let uri = file_uri(&doc);
+    await_pack_named(&mut lsp, "mylib");
+    lsp.open_ready(&uri, source);
+
+    let result = lsp.execute_command("tcl-lsp.minimizeDiagnostic", json!([uri, "E002"]));
+    assert_eq!(result["source"], "mylib::with_var counter\n", "{result}");
+    assert_eq!(result["reproduces"], true, "{result}");
+
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// Pack argument roles must reach the memoised semantic-token query too, not
 /// only hover and diagnostics. `Body` recurses into the script and `VarWrite`
 /// paints the caller variable as a variable rather than a string.

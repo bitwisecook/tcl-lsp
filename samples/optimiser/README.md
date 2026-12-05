@@ -72,7 +72,7 @@ Adds constant folding and pattern recognition on top of readability:
 
 Shows "this could be simpler" without deleting any code. Dead stores from
 constant propagation remain in the output — the code is simplified but not
-shortened. **27 rewrites** on the sample input.
+shortened. **23 rewrites** on the sample input.
 
 `set candidate [expr {$request_count + 1 + 2}]` is left as written: O110
 regroups a constant chain only over terms the type lattice proves integer,
@@ -99,8 +99,9 @@ the arithmetic could not be folded at all. With the gate on, one pass reaches
 those was checked against `tclsh9.0.4`: the optimised file prints exactly what
 the original prints.
 
-The summary footer lists a propagation as O102 because it was *found*; a
-hint-only entry is advice, not an applied edit.
+The summary footer lists only the edits that changed the text: a candidate
+another rewrite already covered, or a hint-only entry (advice, not an edit),
+is not counted (#2439).
 
 ### `full`
 
@@ -144,9 +145,10 @@ non-literal `candidate` assignment separates `route` from the other two. The
 `lassign` in the committed output is the O119 stanza's own
 `set a 1; set b 2; set c 3`.
 
-The aggressive profile finds **44 rewrites** on the sample input against 34 in
-single-pass `full` (each one fewer than before the chain regrouping began
-requiring an integer proof, as in `standard`). Both counts moved when the
+The aggressive profile applies **33 rewrites** on the sample input against 29 in
+single-pass `full`. The footer read 44 and 34 while it also counted
+candidates it did not apply (#2439), each one fewer than before the chain
+regrouping began requiring an integer proof, as in `standard`. Both counts moved when the
 `expr`-trust gate stopped being
 switched off by the `factorial` stanza: `full` gained the folds it could not
 previously prove, and `aggressive` lost two, because work its second pass used

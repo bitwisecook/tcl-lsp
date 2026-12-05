@@ -1,0 +1,512 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Settling one document's calls against the workspace: which unresolved
+//! call sites another document's proc or class answers, and the argument
+//! counts the procs it settles on accept.
+//!
+//! The editor's diagnostics and navigation and `tcl diag` over several
+//! files all read this one settlement, so a call another file defines is
+//! neither unknown in one and resolved in the other, nor checked against a
+//! different signature (#2613).
+
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+
+use tcl_compiler::analyser::AnalysisResult;
+use tcl_compiler::compiler_checks::DiagCode;
+use tcl_registry::CommandRegistry;
+
+/// Settle one call site against the whole workspace: the first of its
+/// `resolution_candidates` that names a command the workspace actually has,
+/// or `None` when none of them do.
+///
+/// **This is the cross-document command lookup — there is one, and both
+/// navigation and diagnostics call it.**  Two lookups cost precision directly:
+/// `textDocument/definition` settling `libtest` against the workspace index
+/// while `publishDiagnostics` consults a different, bare-tail name set makes
+/// the same server both resolve the command and call it unknown. With one, a
+/// refinement to how a call is settled — a new indirection kind, a new
+/// visibility rule — lands in one place and both consumers move together.
+///
+/// The rules it applies, in order:
+///
+/// * A live `namespace import -force` has *replaced* the importing namespace's
+///   own command of this name, so **no** candidate may settle the call — it
+///   reaches the import's source instead, which the caller's wildcard tier
+///   handles.
+/// * A candidate naming a real registry builtin counts a proc definition only
+///   when that definition is not itself nested inside another proc's or
+///   class's body: the "rename the builtin away, install a same-named shadow,
+///   restore it" idiom must not make the shadow permanently outrank the
+///   builtin.
+/// * A name this document gains only from a `rename` / `interp alias` written
+///   *after* the call is not a command there yet (tclsh: `invalid command
+///   name`), so a workspace link cannot settle it.
+/// * Otherwise the candidate settles if this document defines it, or the
+///   workspace does ([`workspace_command_exists_for_call`](crate::workspace_index::WorkspaceIndex::workspace_command_exists_for_call)).
+///
+/// Candidates are tried in `Tcl_FindCommand` priority order — the order
+/// `finalise_invocation_resolutions` recorded them in — so the answer is the
+/// command the call would actually reach, not merely one that shares its tail.
+pub fn settle_call_against_workspace<'a>(
+    index: &crate::workspace_index::WorkspaceIndex,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    uri: &str,
+    inv: &'a tcl_compiler::signature_scan::types::SignatureCommandInvocation,
+    exports: &dyn crate::namespace_import::NamespaceExportOracle,
+    call_off: u32,
+) -> Option<&'a str> {
+    if crate::definition::forced_import_shadows_call(
+        analysis,
+        crate::definition::CallResolution::document_only().in_program(
+            crate::definition::ProgramExports {
+                uri,
+                oracle: exports,
+            },
+        ),
+        &inv.name,
+        &inv.resolution_candidates,
+        call_off,
+    ) {
+        return None;
+    }
+    inv.resolution_candidates
+        .iter()
+        .map(String::as_str)
+        .find(|cand| {
+            let has_builtin = registry.get(cand.trim_start_matches("::")).is_some();
+            if crate::definition::indirection_pending_at(analysis, cand, call_off) {
+                return false;
+            }
+            // The index is the single command-existence oracle.  In
+            // particular, its live-definition view knows when this document
+            // later renamed or destroyed a definition; consulting
+            // `all_procs` / `all_classes` here would resurrect that vacated
+            // name only for its own document.
+            index.workspace_command_exists_for_call(cand, has_builtin)
+        })
+}
+
+/// One accepted argument-count range of a proc: `(min, max)`, `None` for an
+/// unbounded `args` tail.
+pub type ProcArityRange = (u32, Option<u32>);
+/// The ranges of every proc sharing one qualified name.
+pub type ProcArityUnion = Vec<ProcArityRange>;
+
+/// One document's unresolved call sites, settled against the workspace by
+/// [`settle_call_against_workspace`].
+#[derive(Debug, Default)]
+pub struct CrossFileCalls {
+    /// Spans of call sites the workspace *does* resolve. Keyed exactly as a
+    /// diagnostic's own span is — the analyser raises W123 at the invocation's
+    /// range — so a W123 is matched by span, never by re-parsing its message.
+    pub resolved: HashSet<(u32, u32)>,
+    /// For a site that settles on workspace **procs**, the individual
+    /// `(min, max)` ranges of every proc sharing the settled qualified name.
+    /// Keeping the ranges separate matters when their union is disjoint:
+    /// exact-one plus exact-three does not admit two arguments. Absent
+    /// when the site settles on something with no fixed signature (a class,
+    /// an `interp alias`, an ensemble, a `namespace import` link) or on
+    /// nothing at all — those resolve the command but must never draw an
+    /// arity error.
+    pub arity: HashMap<(u32, u32), ProcArityUnion>,
+}
+
+/// Settle every unresolved call site in `analysis` against the workspace
+/// index, recording which ones resolve and — where the resolution is a proc —
+/// what arity it accepts.
+///
+/// Driven off [`AnalysisResult::unresolved_command_sites`], which the analyser
+/// records only when it has actually attempted resolution. That single choice
+/// inherits every abstention the analyser already makes, at no cost and with
+/// no duplicated rules: the sites list is left **empty** when the document has
+/// any `package require`, when `has_dynamic_providers` is set (a `load`, an
+/// `auto_path` mutation, a `namespace unknown` handler, a dynamic `namespace
+/// import` pattern, a dynamic `rename`), or when a user `proc unknown` has a
+/// dynamic dispatch shape. In all of those the command set is unknowable, so
+/// this returns nothing and both the W123 suppression and the arity check
+/// abstain together — which is the correct answer, not a missing feature.
+pub fn settle_cross_file_calls(
+    index: &crate::workspace_index::WorkspaceIndex,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    uri: &str,
+) -> CrossFileCalls {
+    let mut out = CrossFileCalls::default();
+    if analysis.unresolved_command_sites.is_empty() {
+        return out;
+    }
+    let unresolved: HashSet<(u32, u32)> = analysis
+        .unresolved_command_sites
+        .iter()
+        .map(|(span, _)| (span.start(), span.end()))
+        .collect();
+    let exports = index.export_snapshot();
+    for inv in &analysis.command_invocations {
+        let key = (inv.range.start(), inv.range.end());
+        if !unresolved.contains(&key) || inv.resolution_candidates.is_empty() {
+            continue;
+        }
+        let Some(settled) = settle_call_against_workspace(
+            index,
+            analysis,
+            registry,
+            uri,
+            inv,
+            exports.as_ref(),
+            inv.range.start(),
+        ) else {
+            continue;
+        };
+        out.resolved.insert(key);
+        if let Some(ranges) = workspace_proc_arities(index, settled) {
+            out.arity.insert(key, ranges);
+        }
+    }
+    out
+}
+
+/// The argument-range union of the workspace procs named exactly
+/// `qualified_name`, or `None` when that name is **not** answerable as a proc
+/// signature.
+///
+/// `None` — abstain — in three distinct situations, all of which resolve the
+/// command but none of which pin a signature:
+///
+/// * no proc carries the name (it settled on a class, an ensemble, or an
+///   `interp alias` / `rename` / `namespace import` link);
+/// * a class *also* carries it, so the call may dispatch to the arity-less
+///   class command;
+/// * a link introduces it, so the call may be re-pointed at a different
+///   command with a different signature — and an `interp alias` may bind
+///   leading arguments, which shifts the count the callee sees.
+///
+/// Where several procs share the name (the same file re-analysed under two
+/// `source`-site namespace seeds, or a genuine redefinition), an argument
+/// count that fits *any* range is not an error. The ranges are not collapsed
+/// to their outer envelope: doing so would fill gaps the definitions do not
+/// accept.
+fn workspace_proc_arities(
+    index: &crate::workspace_index::WorkspaceIndex,
+    qualified_name: &str,
+) -> Option<ProcArityUnion> {
+    let target = qualified_name.trim_start_matches("::");
+    let same = |q: &str| q.trim_start_matches("::") == target;
+    if index.live_classes().any(|c| same(&c.qualified_name)) {
+        return None;
+    }
+    // A name an `interp alias` / `rename` / `namespace import` introduces
+    // chases to a *different* command, so the procs carrying this name (if
+    // any) are not what the call reaches — and an alias may bind leading
+    // arguments, shifting the count the callee sees. `resolve_command_target`
+    // returns the name unchanged when it is not linked, which is the test.
+    if index
+        .resolve_command_target(target)
+        .trim_start_matches("::")
+        != target
+    {
+        return None;
+    }
+    let mut ranges: Vec<(u32, Option<u32>)> = index
+        .live_procs()
+        .filter(|p| same(&p.qualified_name))
+        .map(|p| p.arity)
+        .map(|arity| {
+            (
+                u32::from(arity.min),
+                (!arity.is_unlimited()).then(|| u32::from(arity.max)),
+            )
+        })
+        .collect();
+    ranges.sort_unstable();
+    ranges.dedup();
+    (!ranges.is_empty()).then_some(ranges)
+}
+
+/// Render a compact argument-count union for the E005 gap verdict.
+fn display_arity_ranges(ranges: &[ProcArityRange]) -> String {
+    ranges
+        .iter()
+        .map(|&(min, max)| match max {
+            Some(max) if min == max => min.to_string(),
+            Some(max) => format!("{min}..={max}"),
+            None => format!("at least {min}"),
+        })
+        .collect::<Vec<_>>()
+        .join(" or ")
+}
+
+/// The cross-file wrong-argument-count diagnostics for `calls` — `E002` (too
+/// few) / `E003` (too many), the analyser's **own** arity codes, message shape
+/// and `Severity::Error`, so a cross-file arity problem is classified, linked,
+/// and disabled exactly like a same-file one.
+///
+/// Emitted only for a call whose argument count is *known*: `argc` is `None`
+/// for a `{*}`-expanded call (the true count is a runtime fact) and for a
+/// command-prefix callback head, and both are skipped. A count inside the
+/// resolved proc's envelope is silence, which is what makes an `args`-tailed
+/// or defaulted signature abstain — one of its ranges accepts the count. A
+/// count in a gap between disjoint ranges reports E005 (wrong count shape),
+/// rather than being mislabelled as globally too few or too many.
+pub fn cross_file_arity_diagnostics(
+    analysis: &AnalysisResult,
+    calls: &CrossFileCalls,
+    is_disabled: impl Fn(&str) -> bool,
+) -> Vec<tcl_compiler::analyser::Diagnostic> {
+    use tcl_compiler::analyser::types::Severity;
+    let mut out = Vec::new();
+    for inv in &analysis.command_invocations {
+        let key = (inv.range.start(), inv.range.end());
+        let (Some(ranges), Some(argc)) = (calls.arity.get(&key), inv.argc) else {
+            continue;
+        };
+        let argc = u32::try_from(argc).unwrap_or(u32::MAX);
+        if ranges
+            .iter()
+            .any(|&(min, max)| argc >= min && max.is_none_or(|max| argc <= max))
+        {
+            continue;
+        }
+        let min = ranges.iter().map(|&(min, _)| min).min().unwrap_or(0);
+        let max = ranges
+            .iter()
+            .filter_map(|&(_, max)| max)
+            .max()
+            .filter(|_| ranges.iter().all(|&(_, max)| max.is_some()));
+        let (code, message) = if argc < min {
+            (
+                DiagCode::E002,
+                format!(
+                    "Too few arguments for '{}': expected at least {min}, got {argc}",
+                    inv.name
+                ),
+            )
+        } else if max.is_some_and(|max| argc > max) {
+            (
+                DiagCode::E003,
+                format!(
+                    "Too many arguments for '{}': expected at most {}, got {argc}",
+                    inv.name,
+                    max.unwrap_or(argc)
+                ),
+            )
+        } else {
+            (
+                DiagCode::E005,
+                format!(
+                    "Wrong argument-count shape for '{}': expected {}, got {argc}",
+                    inv.name,
+                    display_arity_ranges(ranges),
+                ),
+            )
+        };
+        if is_disabled(code.as_str()) {
+            continue;
+        }
+        out.push(tcl_compiler::analyser::Diagnostic {
+            code,
+            span: inv.range,
+            message,
+            severity: Severity::Error,
+            fixes: Vec::new(),
+        });
+    }
+    out
+}
+
+/// Drop every W123 whose command the **workspace index** defines — a proc or
+/// class in a sibling document — in two tiers with very different confidence.
+///
+/// The analyser's own known-name set (`build_w123_known_names`) is
+/// single-document by construction, so a command whose `proc` lives in another
+/// file is "unknown" to it however plainly the workspace defines it.  That put
+/// two subsystems of the same server in flat contradiction: go-to-definition
+/// and find-references resolved `Pi()` to `::tcl::mathfunc::Pi` in the sibling
+/// file while the diagnostic called it unknown *and* offered a quick-fix that
+/// would have rewritten it to the unrelated `ni` operator, breaking working
+/// code.
+///
+/// # Tier 1 — the interpreter-global tier, always on
+///
+/// An `expr` math-function application (`Pi()`) does not dispatch through the
+/// caller's own namespace the way an ordinary bareword does: it dispatches
+/// through `::tcl::mathfunc::<name>`, a single slot the *language* owns, one
+/// per interpreter.  A workspace that injects `::tcl::mathfunc::Pi` anywhere
+/// therefore defines the one and only `Pi` every `expr` in that workspace can
+/// call — there is no project-scoped second meaning of expr function `Pi` the
+/// way every project has its own `helper`.  Suppressing the W123 for such a
+/// call is a statement about the language, not a cross-file guess, so it needs
+/// no opt-in.
+///
+/// The match runs the call's **own** `resolution_candidates` — the
+/// `Tcl_FindCommand` priority order `finalise_invocation_resolutions` already
+/// settled for that exact site, recorded precisely so "a cross-document
+/// consumer can re-settle this call against a workspace-wide existence check"
+/// — against the index's names.  Every candidate is fully qualified by
+/// `command_resolution_candidates`' own contract, so this can only ever match
+/// the index's *qualified* entries; the bare tails
+/// [`insert_qualified_and_tail`](tcl_compiler::analyser::utils::insert_qualified_and_tail)
+/// also puts in `names` are unreachable from here.
+///
+/// # Tier 2 — the settled cross-file tier, always on
+///
+/// A W123 whose call site [`settle_call_against_workspace`] resolves — the
+/// *same* lookup `textDocument/definition` uses, run over the same candidates
+/// in the same `Tcl_FindCommand` priority order.  Without it a `proc libtest`
+/// in `deflib.tcl` and a bare `libtest 1 2` in `plaincaller.tcl` yield a
+/// resolving definition and an "Unknown command" hint from the same server,
+/// because navigation consults the index and diagnostics do not.
+///
+/// It is always on for the reason tier 1 is: it makes no cross-file *guess*.
+/// A bare `current_class` called from `::foo` has candidates `::foo::current_class`
+/// and `::current_class`; a `proc ::clay::define::current_class` defined
+/// elsewhere matches neither, so this tier leaves that W123 standing — the
+/// unjustified suppression that keeps tier 3 opt-in.
+/// Whatever this tier suppresses, go-to-definition would have navigated.
+///
+/// # Tier 3 — the project tier, opt-in via `crossFileResolution`
+///
+/// Any W123 whose bare name the workspace index carries in *any* of its three
+/// name forms.  This is the genuine cross-file inference — it treats the whole
+/// workspace as one program — and it is deliberately lossy: matching a bare
+/// tail resolves nothing, so a `proc ::clay::define::current_class` in one file
+/// silences a bare `current_class` call that Tcl would never route there.
+/// Measured over tcllib 2.0 (790 files, 450 W123s) that tail match silences 396
+/// of them, 197 of which no `Tcl_FindCommand` candidate of the call site
+/// justifies — which is why it stays behind the toggle while tier 1 does not.
+///
+/// Cost is one hash lookup per surviving W123 plus, only when the document has
+/// math-function call sites at all, one pass over them: `names` is the
+/// generation-keyed memo, so nothing is walked or rebuilt here.  Callers decide
+/// whether to demand that memo at all — see [`needs_workspace_command_names`].
+pub fn refine_workspace_index_w123<S: std::hash::BuildHasher>(
+    diags: Vec<tcl_compiler::analyser::Diagnostic>,
+    analysis: &AnalysisResult,
+    names: Option<&HashSet<String, S>>,
+    settled: &CrossFileCalls,
+    project_tier: bool,
+) -> Vec<tcl_compiler::analyser::Diagnostic> {
+    if !diags.iter().any(|d| d.code == DiagCode::W123) {
+        return diags;
+    }
+    // Tier 1: the spans of every math-function call site the workspace does
+    // define, keyed the way a diagnostic's own span is (the analyser raises the
+    // W123 at exactly the invocation's range). Needs the name memo; tier 2 does
+    // not, so an absent memo must not skip the whole refinement.
+    let mathfunc_spans: HashSet<(u32, u32)> =
+        names.filter(|n| !n.is_empty()).map_or_default(|names| {
+            analysis
+                .command_invocations
+                .iter()
+                .filter(|inv| {
+                    inv.is_mathfunc_call
+                        && inv
+                            .resolution_candidates
+                            .iter()
+                            .any(|candidate| names.contains(candidate.as_str()))
+                })
+                .map(|inv| (inv.range.start(), inv.range.end()))
+                .collect()
+        });
+    diags
+        .into_iter()
+        .filter(|d| {
+            if d.code != DiagCode::W123 {
+                return true;
+            }
+            let span = (d.span.start(), d.span.end());
+            // Tiers 1 and 2 — both always on, both span-keyed.
+            if mathfunc_spans.contains(&span) || settled.resolved.contains(&span) {
+                return false;
+            }
+            // Tier 3 — the opt-in bare-tail match over the whole workspace.
+            !(project_tier
+                && names.is_some_and(|names| {
+                    w123_command_name(&d.message).is_some_and(|name| names.contains(name))
+                }))
+        })
+        .collect()
+}
+
+/// Extract the unknown-command name from a W123 message
+/// (`"Unknown command 'NAME'"`, optionally `+ "; did you mean 'X'?"`) — the
+/// first single-quoted token, the bare name the analyser failed to resolve.
+/// Mirrors `tcl_lsp_db`'s private `w123_command`.
+#[must_use]
+pub fn w123_command_name(message: &str) -> Option<&str> {
+    let start = message.find('\'')? + 1;
+    let rest = &message[start..];
+    let end = rest.find('\'')?;
+    Some(&rest[..end])
+}
+
+/// One document's place in a workspace a host without the salsa database
+/// built itself — `tcl diag` over several files, or over one that `source`s
+/// others (#2613).
+///
+/// The same three cross-file steps the editor applies, in the same order:
+/// the analyser reads the classes other documents write
+/// ([`Self::class_defs`]), then a W123 whose call the workspace settles is
+/// dropped and a settled proc call is checked against its arity
+/// ([`Self::refine_diagnostics`]).
+#[derive(Debug, Clone, Copy)]
+pub struct WorkspaceView<'a> {
+    /// The workspace, every member indexed from its own analysis.
+    pub index: &'a crate::workspace_index::WorkspaceIndex,
+    /// This document's key in [`Self::index`].
+    pub uri: &'a str,
+}
+
+impl WorkspaceView<'_> {
+    /// The class records other documents write that this one can meet, for
+    /// [`tcl_compiler::analyser::Analyser::with_workspace_class_defs`].
+    #[must_use]
+    pub fn class_defs(&self) -> Option<Arc<tcl_compiler::analyser::WorkspaceClassDefs>> {
+        self.index.foreign_class_defs(self.uri).map(Arc::new)
+    }
+
+    /// `diags` with every W123 the workspace settles dropped (the always-on
+    /// tiers of [`refine_workspace_index_w123`]) and the cross-file arity
+    /// errors added ([`cross_file_arity_diagnostics`]), as the editor's
+    /// publish path applies them.
+    #[must_use]
+    pub fn refine_diagnostics(
+        &self,
+        diags: Vec<tcl_compiler::analyser::Diagnostic>,
+        analysis: &AnalysisResult,
+        registry: &CommandRegistry,
+        is_disabled: impl Fn(&str) -> bool,
+    ) -> Vec<tcl_compiler::analyser::Diagnostic> {
+        let settled = settle_cross_file_calls(self.index, analysis, registry, self.uri);
+        let names = analysis
+            .command_invocations
+            .iter()
+            .any(|inv| inv.is_mathfunc_call)
+            .then(|| self.index.command_names());
+        let mut out =
+            refine_workspace_index_w123(diags, analysis, names.as_deref(), &settled, false);
+        out.extend(cross_file_arity_diagnostics(
+            analysis,
+            &settled,
+            is_disabled,
+        ));
+        out
+    }
+}

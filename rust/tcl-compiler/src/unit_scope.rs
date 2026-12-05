@@ -879,6 +879,13 @@ fn record_invocation(
             continue;
         };
         match args {
+            // A procedure's call to itself is no evidence of what its outside
+            // callers pass: when it is the only call in the file, the real
+            // callers are elsewhere and its literals would seed the body with
+            // values no outside call gives (#2522).
+            IndirectArgs::Words(_) if target == caller.scope => {
+                out.record_opaque_caller(&target);
+            }
             IndirectArgs::Words(words) => out.record_call(target, words),
             IndirectArgs::Unknowable => out.record_opaque_caller(&target),
         }
@@ -1197,6 +1204,14 @@ impl ExtraCallSiteScanContext {
     pub(crate) fn analysis_cfg(&self, qname: &str) -> Option<&CfgFunction> {
         (self.analysis_unit.as_deref() == Some(qname)).then_some(&self.cfg)
     }
+
+    /// The method CFG for `qname` and whether its relative command heads
+    /// still depend on the receiver-selected namespace (that is, the #2607
+    /// proof did not admit it).
+    pub(crate) fn method_cfg(&self, qname: &str) -> Option<(&CfgFunction, bool)> {
+        self.analysis_cfg(qname)
+            .map(|cfg| (cfg, self.requires_runtime_command_namespace))
+    }
 }
 
 /// Build bare CFGs (no further per-function analysis) for every `TclOO` method,
@@ -1225,6 +1240,7 @@ pub(crate) fn build_extra_call_site_scan_contexts(
     cfg_context: Option<&crate::cfg_builder::PreparedCfgContext>,
     registry: &CommandRegistry,
     config: tcl_lexer::LexerConfig,
+    receiver_frames: Option<&crate::receiver_frame::ReceiverFrameProof<'_>>,
 ) -> Vec<ExtraCallSiteScanContext> {
     let upframes = upframe_scan_bodies(ir_module);
     if ir_module.methods.is_empty() && ir_module.body_units.is_empty() && upframes.is_empty() {
@@ -1250,11 +1266,23 @@ pub(crate) fn build_extra_call_site_scan_contexts(
         .iter()
         .map(|(mqname, method)| {
             let execution_namespace = method.execution_namespace.clone();
-            let requires_runtime_command_namespace = matches!(
-                &execution_namespace,
-                crate::ir::ExecutionNamespace::RuntimeSelected
-            )
-                && crate::ir_helpers::requires_runtime_command_namespace(&method.body, registry);
+            let receiver_selected =
+                matches!(
+                    &execution_namespace,
+                    crate::ir::ExecutionNamespace::RuntimeSelected
+                ) && crate::ir_helpers::requires_runtime_command_namespace(&method.body, registry);
+            // A body the module proves free of object-local shadows (#2607)
+            // resolves every relative head as the global namespace does, so
+            // its CFG resolves them there instead of widening each call into
+            // an opaque frame barrier.
+            let admitted = receiver_selected
+                && receiver_frames.is_some_and(|proof| proof.admits(&method.body));
+            let requires_runtime_command_namespace = receiver_selected && !admitted;
+            let command_namespace = if admitted {
+                crate::ir::ExecutionNamespace::exact("::")
+            } else {
+                execution_namespace.clone()
+            };
             let resolve_as = match &execution_namespace {
                 // A qname ending in the method leaf gives
                 // `resolve_internal_call` exactly this defining namespace.
@@ -1267,7 +1295,7 @@ pub(crate) fn build_extra_call_site_scan_contexts(
             let cfg = crate::cfg_builder::build_cfg_method_function_with_prepared_context(
                 mqname,
                 &method.body,
-                execution_namespace.clone(),
+                command_namespace,
                 true,
                 registry,
                 ir_module.plain_command_dispatch,
@@ -1579,13 +1607,32 @@ fn scan_cfg_callers<'a>(
                     config,
                     &ctx.surface(),
                 ) {
-                    record_call_site_evidence(out, ctx, &caller, &lifted.command, &lifted.args, 0);
+                    let args = lifted_argument_values(&lifted);
+                    record_call_site_evidence(out, ctx, &caller, &lifted.command, &args, 0);
                 }
                 record_surface_call_sites(out, ctx, &caller, config, stmt);
             }
             record_terminator_call_sites(out, ctx, &caller, config, block.terminator.as_ref());
         }
     }
+}
+
+/// A nested call's argument words as the values the callee receives: a
+/// lifted call keeps each word as spelled, so a braced literal still carries
+/// its braces, which a statement's own arguments never do (#2386).
+fn lifted_argument_values(lifted: &crate::word_subst::LiftedCall) -> Vec<String> {
+    if lifted.arg_words.len() != lifted.args.len() {
+        return lifted.args.clone();
+    }
+    lifted
+        .args
+        .iter()
+        .zip(&lifted.arg_words)
+        .map(|(spelled, word)| match word {
+            crate::ir::WordExpr::BracedLiteral { text, .. } => text.clone(),
+            _ => spelled.clone(),
+        })
+        .collect()
 }
 
 /// Record the call sites a statement runs through a surface its **words** do
@@ -1627,7 +1674,8 @@ fn record_surface_call_sites(
         _ => return,
     };
     for lifted in lifted {
-        record_call_site_evidence(out, ctx, caller, &lifted.command, &lifted.args, 0);
+        let args = lifted_argument_values(&lifted);
+        record_call_site_evidence(out, ctx, caller, &lifted.command, &args, 0);
     }
 }
 
@@ -1675,7 +1723,8 @@ fn record_terminator_call_sites(
         Some(crate::cfg::Terminator::Goto { .. }) | None => return,
     };
     for lifted in lifted {
-        record_call_site_evidence(out, ctx, caller, &lifted.command, &lifted.args, 0);
+        let args = lifted_argument_values(&lifted);
+        record_call_site_evidence(out, ctx, caller, &lifted.command, &args, 0);
     }
 }
 
@@ -1742,8 +1791,13 @@ pub fn scan_source_call_sites<S: std::hash::BuildHasher>(
     );
     let cfg_context =
         needs_extra_call_site_scan_contexts(&ir_module).then_some(prepared_cfg_context);
-    let extra =
-        build_extra_call_site_scan_contexts(&ir_module, cfg_context.as_ref(), registry, config);
+    let extra = build_extra_call_site_scan_contexts(
+        &ir_module,
+        cfg_context.as_ref(),
+        registry,
+        config,
+        None,
+    );
     // The cross-file scan resolves a dispatch word exactly as the in-unit one
     // does — `scan_cfg_callers`/`record_call_site_evidence` are shared, so a
     // `set cmd helper; $cmd dev` in *another* file retracts this unit's seed
@@ -1761,18 +1815,22 @@ pub fn scan_source_call_sites<S: std::hash::BuildHasher>(
     // its sourcer reaches the library's.  Only the host knows that graph, so
     // it supplies the set (`tcl_lsp_db::file_dispatch_reach`); with none
     // given, the file's own declarations are the honest bound.
-    let reach: Vec<String> = if dispatch_reach.is_empty() {
-        let mut own: Vec<String> = ir_module.procedures.keys().cloned().collect();
-        own.sort();
-        own
+    let own;
+    let reach = if dispatch_reach.is_empty() {
+        own = {
+            let mut names: Vec<_> = ir_module.procedures.keys().cloned().collect();
+            names.sort();
+            names
+        };
+        own.as_slice()
     } else {
-        dispatch_reach.to_vec()
+        dispatch_reach
     };
     // `known` here is the *project*-wide procedure set, so a handler defined
     // in any scanned file is visible — matching Tcl, where `::unknown` is one
     // command shared by the whole interpreter, not a per-file one.
     let unresolved_handler = unresolved_command_handler(registry, known);
-    out = run_to_fixpoint(&reach, |previous| {
+    out = run_to_fixpoint(reach, |previous| {
         let ctx = CallSiteScanCtx {
             known,
             registry,
@@ -1782,7 +1840,7 @@ pub fn scan_source_call_sites<S: std::hash::BuildHasher>(
             var_facts: &var_facts,
             previous,
             procedures: &ir_module.procedures,
-            unenumerable_reach: &reach,
+            unenumerable_reach: reach,
             unresolved_handler,
         };
         let funcs = std::iter::once(("::top", &cfg_module.top_level))

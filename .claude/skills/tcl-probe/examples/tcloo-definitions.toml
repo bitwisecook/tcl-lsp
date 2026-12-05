@@ -1,0 +1,127 @@
+# Malformed TclOO definitions (#2606), each checked against real tclsh.
+# Positions in `codes` are 1-based LINE:COL, as `tcl diag` prints.
+# Run: python3 .claude/skills/tcl-probe/tcl_probe.py cases .claude/skills/tcl-probe/examples/tcloo-definitions.toml
+
+[[case]]
+name = "w123-oo-define-undefined"
+description = "#2606: oo::define on a name that is not an object."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "Nope does not refer to an object"
+
+[case.files]
+"main.tcl" = '''
+oo::define Nope method m {} {}
+'''
+
+[[case.diag]]
+codes = ["W123@1:12"]
+
+[[case]]
+name = "w123-oo-objdefine-undefined"
+description = "#2606: oo::objdefine on a name that is not an object."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "nope does not refer to an object"
+
+[case.files]
+"main.tcl" = '''
+oo::objdefine nope method m {} {}
+'''
+
+[[case.diag]]
+codes = ["W123@1:15"]
+
+[[case]]
+name = "oo-define-targets-ok"
+description = "#2606 guards: every kind of defined target stays silent."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::object create obj
+oo::objdefine obj method m {} { return m }
+oo::class create C { method x {} {} }
+C create named
+oo::objdefine named method m {} { return m }
+oo::copy named cp
+oo::objdefine cp method m2 {} { return m2 }
+set o [C new]
+oo::objdefine $o method m3 {} {}
+oo::define C method y {} {}
+oo::define C { method z {} {} }
+oo::objdefine C method cm {} {}
+namespace eval ns { oo::class create K {} }
+oo::define ns::K method k {} {}
+namespace eval ns { oo::define K method k2 {} {} }
+oo::class create ::G {}
+oo::define G method g {} {}
+set cls [oo::class create D]
+oo::define D method d {} {}
+oo::define $cls method d2 {} {}
+'''
+
+[[case.diag]]
+absent = ["W123"]
+
+[[case]]
+name = "w123-unknown-class-body-keyword"
+description = "#2606: a misspelt keyword in a class body."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'invalid command name "methodd"'
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { methodd m {} {} }
+'''
+
+[[case.diag]]
+codes = ["W123@1:22"]
+
+[[case]]
+name = "w123-unknown-define-spread-keyword"
+description = "#2606: a misspelt keyword in the spread oo::define form."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'invalid command name "methodd"'
+
+[case.files]
+"main.tcl" = '''
+oo::class create D {}
+oo::define D methodd foo {} {}
+'''
+
+[[case.diag]]
+codes = ["W123@2:14"]
+
+[[case]]
+name = "w123-unknown-objdefine-body-keyword"
+description = "#2606: a misspelt keyword in an oo::objdefine script."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'invalid command name "methodd"'
+
+[case.files]
+"main.tcl" = '''
+oo::class create D {}
+oo::objdefine [D new] { methodd q {} {} }
+'''
+
+[[case.diag]]
+codes = ["W123@2:25"]
+
+[[case]]
+name = "definition-script-commands-ok"
+description = "#2606 guards: global commands and an oo::define extension run in a definition script."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create D { set x 1; puts hi; method m {} {} }
+oo::define D puts hi
+oo::objdefine [D new] puts hi2
+oo::define D {*}{method z {} {}}
+proc ::oo::define::kw {args} {}
+oo::class create E { kw 2 }
+'''
+
+[[case.diag]]
+absent = ["W123"]

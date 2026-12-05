@@ -117,6 +117,7 @@ pub fn spec() -> CommandSpec {
         lowering_hook: Some(crate::hooks::LoweringHookId::Lmap),
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::iteration::LMAP),
         return_type: Some(TclType::List),
+        return_type_hook: Some(ReturnTypeHookId::Lmap),
         var_write_typing: VarWriteTyping::ElementsOf { container_arg: 0 },
         hover: Some(HoverSnippet {
             summary: "Iterate over all elements in one or more lists and collect results",

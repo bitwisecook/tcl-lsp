@@ -40,7 +40,7 @@ None of the three slices is a general Tcl AOT mode.
 ### Tcl 8 supplementary-character boundary
 
 The guarded `StringLength` slice must not be read as authorisation for general
-native Tcl string operations. C Tcl 8 stores characters as 16-bit
+native Tcl string operations. C Tcl 8.6 stores characters as 16-bit
 `Tcl_UniChar` units. A supplementary-plane character therefore occupies two
 units, and `string index` or `string range` can produce a Tcl value containing
 one isolated surrogate. Rust `String` cannot represent that value. Counting a
@@ -57,37 +57,28 @@ The executable C Tcl oracle for the literal string `A😀B` is:
 | `string range` 1 2 | the complete emoji | the emoji followed by `B` |
 | `string first B` | `3` | `2` |
 
-Until the shared Tcl value layer can retain unpaired UTF-16 surrogates (for
-example through an exact UTF-16, WTF-8, or equivalent lossless internal
-representation) and defines conversion and shimmering at every boundary, Tcl
-8 string index/range/search specialisation must decline to generic runtime
-dispatch. The representation belongs below both TclVM and WASM code generation;
-an emitter or command-specific compiler branch must not approximate it with
-Unicode scalar iteration or replacement characters.
+#### Runtime value representation
 
-#### Current support status: unsupported, not approximated
+`tcl_syntax::text::TclText` retains ordinary UTF-8 or the three-byte Tcl UTF
+form of an isolated surrogate. Adjacent high and low halves combine into one
+supplementary code point in the lossless text view. `StringCharacterModel`
+then defines how that code point is addressed. TclVM's string cache and the
+WASM runtime's byte-backed objects carry the surrogate through the shared
+`ValueOps` text methods. List quoting and parsing work on those same bytes.
 
-Only `string length`, and `regsub -all {}`'s walk of the same units (below),
-is versioned today. Every character-*indexed* string
-operation — `index`, `range`, `first`, `last`, `replace`, `insert`, `reverse`,
-`wordstart`/`wordend`, and the ranged case converters — addresses Unicode
-scalars in both runtimes and in the compile-time folds, whichever dialect is
-selected.
+The TclVM index and range opcodes and the shared command implementations use
+the release's addressable units. The shared split and scan implementations
+can also read an isolated half. Tcl 8.6 `split s {}` and `scan s %c` keep a
+complete pair together. Tcl 8.6 `scan s %n` reports Tcl's byte width, including
+three bytes for a lone half and six for the complete character.
 
-The consequence is deliberate and stated rather than hidden: on a Tcl 8
-dialect, a string holding a supplementary character has a `string length` that
-does not agree with the indices those operations use. That case is **not
-supported**. It is also not approximated — addressing UTF-16 code units and
-decoding a split surrogate pair to U+FFFD was implemented and then reverted,
-because a replacement character is a wrong answer that looks like a right one,
-and the oracle above is what it would have to meet.
+Compiler source literals and several existing scalar-oriented operations
+still use Rust strings. The compiler continues to decline folds that would
+need an isolated surrogate, and the guarded native `StringLength` slice
+does not advertise other string intrinsics. Indexed search, replacement,
+and regular-expression handling have their own release-sensitive boundaries.
 
-Strings outside the supplementary planes are unaffected: both models agree on
-every index, so ordinary Tcl 8 scripts see exact behaviour. Closing the gap
-means the lossless value representation described above, below both runtimes,
-as its own change.
-
-#### 8.4 and 8.5 are not 8.6
+#### Tcl 8.4 and 8.5 supplementary characters
 
 The table above is 8.6's. 8.4 and 8.5 (`TCL_UTF_MAX` 3) never assemble a
 supplementary scalar at all: its four UTF-8 bytes are four ordinary characters,
@@ -101,13 +92,12 @@ Measured with `scan [string index $s $i] %c` over a literal `a<U+1D11E>b`
 | 8.6.18 | `97 55348 56606 98` |
 | 9.0.4, 9.1.0 | `97 119070 98` |
 
-Nothing about 8.4/8.5 needs the lossless representation; what is missing there
-is the decode, which keeps the scalar where those releases see four characters
-(#2129). `StringCharacterModel::units` yields each model's characters as runs a
-Rust string holds: the four byte-characters on 8.4/8.5, one run of two units
-for 8.6's surrogate pair, one run per scalar on 9.x.
+`string index` and `split` with an empty separator set yield four separate
+byte-valued characters for each supplementary scalar on Tcl 8.4 and 8.5.
+On Tcl 8.6, `string index` can return either surrogate and `split` keeps a
+supplementary scalar as one element.
 
-#### The one consumer of the units: `regsub -all {}`
+#### Character counting in `regsub -all {}`
 
 `regsub`'s literal empty pattern substitutes before each character and never at
 end-of-string, so its count is `string length` and it publishes no index. It

@@ -701,6 +701,7 @@ pub fn core_report(row: &Row) -> (String, Report) {
             registry,
             pack_overlay: 0,
             external_call_sites: None,
+            workspace: None,
         },
         &skip,
     );

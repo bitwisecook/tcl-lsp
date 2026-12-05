@@ -140,6 +140,14 @@ server even for a one-line file, so size gates the tier independently of machine
 speed. The budget race is the other half — it suppresses the fast tier for large
 but warm files whose memoised deep pass lands inside the budget.
 
+**Unopened workspace files.** The disk scan uses
+`Analyser::analyse_for_workspace_index` to project declarations, package and
+source edges, and command references from the ordinary analysis walk. It builds
+the compiler unit when deferred command dispatch or a consumed dispatch table
+can add references. The full diagnostics path serves open documents. Class
+factory discovery still uses the Salsa item tree and its workspace factory
+input, so one file can manufacture a class with a factory declared in another.
+
 **Workspace warm.** `project_class_index` and `project_proc_var_index` walk the
 project's files serially, so a cold workspace's first enriched
 `semantic_tokens_project` would analyse every file in that loop.

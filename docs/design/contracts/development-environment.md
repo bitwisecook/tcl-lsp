@@ -36,11 +36,15 @@ names are the executable truth.
 `.claude/hooks/session-start.sh` runs only where `CLAUDE_CODE_REMOTE=true`
 (a no-op on laptops) and prepares the container before the agent takes
 instructions — no manual `apt install` or `curl` step is ever required. It is
-idempotent; a warm container re-runs it in seconds.
+idempotent; a warm container re-runs it in seconds. Its progress goes to
+`tmp/session-start.log`; its stdout is one JSON report, whose `systemMessage`
+shows the user every failed step (a checksum mismatch, say) and whose
+`additionalContext` tells the agent. `SESSION_START_STEPS="install_wasmtime"`
+re-runs only the named steps.
 
 | Provided | Version | Where |
 |---|---|---|
-| Wasmtime | 49.0.3 | `/opt/wasmtime-49.0.3/`, on `PATH` as `wasmtime` |
+| Wasmtime | 51.0.0 | `/opt/wasmtime-51.0.0/`, on `PATH` as `wasmtime` |
 | Binaryen | 133 | `/opt/binaryen-133/`, `wasm-opt` / `wasm-merge` on `PATH` |
 | wasi-sdk | 34.0 | `/opt/wasi-sdk` (found by `runtime/rust/build.rs`) |
 | Rust | floating `stable` | `/root/.rustup`, `/root/.cargo` |
@@ -63,8 +67,9 @@ upstream than `tcl.tk` / SourceForge on every cold session. The hook exports
 | Node.js minimum | `.github/workflows/ci.yml` `node-version`; `NODE_MIN_MAJOR` in `ensure-test-deps.sh` |
 | Corepack | `COREPACK_VERSION` in `ensure-test-deps.sh`; the `npm install -g corepack@…` steps in `.github/workflows/ci.yml` |
 | Tcl / Tk patchlevels and source tags | `rust/tcl-dialect/data/reference-toolchains.tsv` (the fetch skill, host installer, and `tcl docker` source-build layers consume it) |
-| Wasmtime, Binaryen, wasi-sdk, tcllib, Python (remote) | variables at the top of `.claude/hooks/session-start.sh` |
-| Wasmtime, wasi-sdk, tcllib (laptop) | variables near the top of `scripts/dev/ensure-test-deps.sh` |
+| Wasmtime CLI release and tarball SHA-256s (remote and laptop) | `scripts/dev/wasmtime-release.sh`, keyed by asset name; record each hash's source beside it |
+| Binaryen, wasi-sdk, tcllib, Python (remote) | variables at the top of `.claude/hooks/session-start.sh` |
+| wasi-sdk, tcllib (laptop) | variables near the top of `scripts/dev/ensure-test-deps.sh` |
 | Rust dependencies, including standalone WASM/VM/editor/Python crates | every tracked `Cargo.lock`; manifests beside each lockfile |
 | npm dependencies and npm CLI | the three application `package.json` / `package-lock.json` pairs |
 | Python lint/typecheck/test tooling | `Makefile` `RUFF_VERSION`, `TY_VERSION`, `PYRIGHT_VERSION`, `PYTEST_VERSION` |
@@ -85,13 +90,15 @@ release when refreshing all twelve Cargo roots.
 
 Audit every Rust root with `bash scripts/dev/cargo-deny-all.sh` and each
 application lockfile with `npm audit`. An existing green test run does not
-replace a fresh advisory check. The root workspace audit checks each target
-separately. The native-only `f5-cli` and `tcl-mcp` roots are excluded only for
-WebAssembly; their complete dependency graphs remain audited on every native
-target. Standalone WebAssembly lockfiles are audited in full. Open VSX uses
+replace a fresh advisory check. Every configured target is audited. Open VSX uses
 the same `@vscode/vsce` release as VS Code packaging through an override: its
 older nested packager pulled in the vulnerable `braces` chain
 (GHSA-vfj7-8cjw-p6xm).
+
+The workspace uses Jiff for its timestamps. The vendored `russh-util` patch
+backports upstream's monotonic WebAssembly clock, removing its remaining
+`chrono` dependency; [its provenance](../../../vendor/russh-util/UPSTREAM.md)
+records when to remove the patch.
 
 Changing a minimum version touches all of: `rust-toolchain.toml`, `ci.yml`,
 the Makefile's Prerequisites comment block, `README.md` § *Building and

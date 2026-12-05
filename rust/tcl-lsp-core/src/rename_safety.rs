@@ -366,8 +366,14 @@ fn unlocatable_member_reference(
         if !recorded {
             continue;
         }
-        if crate::references::member_reference_spans(source, dialect, class_def, target.method)
-            .is_empty()
+        if crate::references::member_reference_spans(
+            source,
+            dialect,
+            analysis,
+            class_def,
+            target.method,
+        )
+        .is_empty()
         {
             return Some(RenameRefusal::new(
                 format!(

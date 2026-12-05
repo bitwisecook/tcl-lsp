@@ -647,6 +647,18 @@ pub struct SourceFile {
     /// provides changes no declaration structure.
     #[returns(ref)]
     pub workspace_subclass_methods: Option<Arc<tcl_compiler::analyser::SubclassProvidedMethods>>,
+    /// Class records **other** documents write that this one's
+    /// object-dispatch checks (W308, method arity, properties) can meet,
+    /// keyed by qualified name (#2613): `lib.tcl` creates `Store`,
+    /// `app.tcl` calls `[Store new] nosuch`.
+    ///
+    /// `None` means "no workspace view": a class this file does not see is
+    /// unknown and its instances go unchecked, as every standalone consumer
+    /// keeps. Set by the server from the workspace index (compare-then-set),
+    /// the same discipline as its siblings above; feeds only the analysis
+    /// queries.
+    #[returns(ref)]
+    pub workspace_class_defs: Option<Arc<tcl_compiler::analyser::WorkspaceClassDefs>>,
     /// Monotonic revision of workspace sidecar stubs. The server advances this
     /// input for every `<dialect>.tcl.stubs` create/change/delete, so Salsa
     /// invalidates analyses that read an external declaration bundle.
@@ -665,7 +677,7 @@ impl SourceFile {
         dialect: String,
         path: Option<String>,
     ) -> Self {
-        Self::with_call_site_evidence(db, text, dialect, path, None, None, None, 0)
+        Self::with_call_site_evidence(db, text, dialect, path, None, None, None, None, 0)
     }
 }
 
@@ -774,7 +786,8 @@ pub fn file_analysis(
         .with_package_provides(config.package_provides(db).clone())
         .with_file_path(file.path(db).clone())
         .with_workspace_class_factories(file.workspace_class_factories(db).clone())
-        .with_workspace_subclass_methods(file.workspace_subclass_methods(db).clone());
+        .with_workspace_subclass_methods(file.workspace_subclass_methods(db).clone())
+        .with_workspace_class_defs(file.workspace_class_defs(db).clone());
     Arc::new(analyser.analyse(file.text(db), file.dialect(db)))
 }
 
@@ -865,8 +878,11 @@ pub struct Project {
 /// Proven by `project_proc_names_firewall` (a body edit re-runs zero
 /// `project_proc_names`; a decl change re-runs exactly one).
 #[salsa::tracked(returns(clone))]
-pub fn project_proc_names(db: &dyn salsa::Database, project: Project) -> Arc<BTreeSet<String>> {
-    let mut names: BTreeSet<String> = BTreeSet::new();
+pub fn project_proc_names(
+    db: &dyn salsa::Database,
+    project: Project,
+) -> Arc<std::collections::HashSet<String>> {
+    let mut names = std::collections::HashSet::new();
     for &file in project.files(db) {
         names.extend(file_decls(db, file).procs.iter().cloned());
     }
@@ -1009,24 +1025,30 @@ fn component_root(parent: &mut [usize], mut i: usize) -> usize {
 /// The `source`-connected components of a project, each carrying the merged
 /// declarations of its members — the per-project half of
 /// [`file_dispatch_reach`].
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Default, PartialEq, Eq)]
 pub struct DispatchComponents {
-    /// Component number of each project file, positionally aligned with
-    /// [`Project::files`].
-    component_of: Vec<usize>,
+    component_of: HashMap<SourceFile, usize>,
     /// Per component, every procedure its member files declare.  Shared by
     /// `Arc` with each member's [`file_dispatch_reach`], so a component is
     /// merged once and stored once however many files belong to it.
-    procs: Vec<Arc<BTreeSet<String>>>,
+    procs: Vec<Arc<Vec<String>>>,
+}
+
+impl std::fmt::Debug for DispatchComponents {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DispatchComponents")
+            .field("files", &self.component_of.len())
+            .field("procs", &self.procs)
+            .finish()
+    }
 }
 
 impl DispatchComponents {
-    /// The procedures the file at `index` in [`Project::files`] may reach
-    /// through an unenumerable dispatch; `None` when `index` is past the file
-    /// set this was computed for.
+    /// The procedures the project `file` may reach
+    /// through an unenumerable dispatch; `None` for files outside the project.
     #[must_use]
-    pub fn reach(&self, index: usize) -> Option<&Arc<BTreeSet<String>>> {
-        self.procs.get(*self.component_of.get(index)?)
+    pub fn reach(&self, file: SourceFile) -> Option<&Arc<Vec<String>>> {
+        self.procs.get(*self.component_of.get(&file)?)
     }
 }
 
@@ -1094,12 +1116,17 @@ pub fn project_dispatch_components(db: &dyn TclDb, project: Project) -> Arc<Disp
         component_of.push(*number.entry(root).or_insert(next));
     }
     let mut merged: Vec<BTreeSet<String>> = vec![BTreeSet::new(); number.len()];
-    for (i, f) in files.iter().enumerate() {
-        merged[component_of[i]].extend(file_decls(db, *f).procs.iter().cloned());
+    let mut by_file = HashMap::with_capacity(files.len());
+    for (&file, component) in files.iter().zip(component_of) {
+        merged[component].extend(file_decls(db, file).procs.iter().cloned());
+        by_file.entry(file).or_insert(component);
     }
     Arc::new(DispatchComponents {
-        component_of,
-        procs: merged.into_iter().map(Arc::new).collect(),
+        component_of: by_file,
+        procs: merged
+            .into_iter()
+            .map(|names| Arc::new(names.into_iter().collect()))
+            .collect(),
     })
 }
 
@@ -1115,18 +1142,11 @@ pub fn project_dispatch_components(db: &dyn TclDb, project: Project) -> Arc<Disp
 /// file outside that component gets back an equal set and backdates, leaving
 /// [`file_call_site_evidence`] untouched.
 #[salsa::tracked(returns(clone))]
-pub fn file_dispatch_reach(
-    db: &dyn TclDb,
-    file: SourceFile,
-    project: Project,
-) -> Arc<BTreeSet<String>> {
-    let Some(me) = project.files(db).iter().position(|f| *f == file) else {
-        return Arc::new(file_decls(db, file).procs.clone());
-    };
+pub fn file_dispatch_reach(db: &dyn TclDb, file: SourceFile, project: Project) -> Arc<Vec<String>> {
     let components = project_dispatch_components(db, project);
-    match components.reach(me) {
+    match components.reach(file) {
         Some(reach) => Arc::clone(reach),
-        None => Arc::new(file_decls(db, file).procs.clone()),
+        None => Arc::new(file_decls(db, file).procs.iter().cloned().collect()),
     }
 }
 
@@ -1153,12 +1173,8 @@ pub fn file_call_site_evidence(
 ) -> Arc<CallSiteEvidence> {
     let dialect = file.dialect(db).clone();
     let registry = db.registry(&dialect);
-    let known: std::collections::HashSet<String> =
-        project_proc_names(db, project).iter().cloned().collect();
-    let reach: Vec<String> = file_dispatch_reach(db, file, project)
-        .iter()
-        .cloned()
-        .collect();
+    let known = project_proc_names(db, project);
+    let reach = file_dispatch_reach(db, file, project);
     // The file's own stub declarations, through the same query the build
     // reads: a call site sitting in a stub-declared body or behind a
     // stub-declared callback counts for this file exactly as a catalogue one
@@ -3788,7 +3804,8 @@ pub fn file_analysis_incremental(
         .with_package_provides(config.package_provides(db).clone())
         .with_file_path(file.path(db).clone())
         .with_workspace_class_factories(workspace_class_factories.clone())
-        .with_workspace_subclass_methods(file.workspace_subclass_methods(db).clone());
+        .with_workspace_subclass_methods(file.workspace_subclass_methods(db).clone())
+        .with_workspace_class_defs(file.workspace_class_defs(db).clone());
 
     // Build the CFG/SSA tail's compilation unit with per-procedure lattices
     // memoised by `function_lattice`, and feed it through the analyser's
@@ -5119,7 +5136,9 @@ mod tests {
                 "a decl change recomputes the decomposition once, not once per file"
             );
             assert!(
-                file_dispatch_reach(&db, files[0], project).contains("::extra"),
+                file_dispatch_reach(&db, files[0], project)
+                    .iter()
+                    .any(|name| name == "::extra"),
                 "the new proc joins every component member's reach"
             );
         }

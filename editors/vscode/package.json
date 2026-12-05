@@ -5,7 +5,7 @@
   "version": "0.0.0-dev",
   "publisher": "bitwisecook",
   "license": "AGPL-3.0-or-later",
-  "packageManager": "npm@12.2.0",
+  "packageManager": "npm@12.2.3",
   "icon": "docs/icon.png",
   "repository": {
     "type": "git",
@@ -446,6 +446,11 @@
       {
         "command": "tclLsp.exportConfig",
         "title": "Export Settings to Config File",
+        "category": "Tcl"
+      },
+      {
+        "command": "tclLsp.generateIssueReport",
+        "title": "Generate Issue Report",
         "category": "Tcl"
       },
       {
@@ -4170,7 +4175,7 @@
               "null"
             ],
             "default": null,
-            "description": "Override linked editing range. When null, inherits from editor.linkedEditing.",
+            "description": "Override linked editing range. When null, enabled. VS Code itself asks for linked editing only while editor.linkedEditing is on, or when Start Linked Editing (Ctrl+Shift+F2) is run.",
             "order": 27
           },
           "tclLsp.features.crossFileResolution": {
@@ -4677,20 +4682,22 @@
           "tclLsp.style.nonAscii": {
             "scope": "language-overridable",
             "type": "string",
-            "default": "confusables",
+            "default": "default",
             "enum": [
+              "default",
               "strict",
               "confusables",
               "common",
               "off"
             ],
             "enumDescriptions": [
-              "Flag every non-ASCII character (most restrictive). Default for iRules/iApps.",
-              "Flag Unicode confusables (homoglyphs per unicode.org/Public/security confusables.txt) plus copy-paste artifacts. Default for Tcl.",
+              "Strict for F5 iRules and iApps, confusables for every other dialect. The server's own choice when nothing sets this.",
+              "Flag every non-ASCII character, comments included (most restrictive).",
+              "Flag Unicode confusables (homoglyphs per unicode.org/Public/security confusables.txt) plus copy-paste artefacts.",
               "Allow intentional Unicode (letters, digits, symbols in any script); only flag confusables and control characters.",
               "Disable W108 entirely."
             ],
-            "markdownDescription": "Controls how **W108** (non-ASCII character) is detected.\n\n- **strict**: flag all non-ASCII characters (default for iRules/iApps).\n- **confusables** *(default for Tcl)*: flag Unicode confusables (homoglyphs from the Unicode security spec) and copy-paste artifacts.\n- **common**: allow Unicode letters, symbols, and punctuation; flag only confusables and control characters.\n- **off**: disable W108.",
+            "markdownDescription": "Controls how **W108** (non-ASCII character) is detected.\n\n- **default**: Strict for F5 iRules and iApps, confusables for every other dialect. The server's own choice when nothing sets this.\n- **strict**: Flag every non-ASCII character, comments included (most restrictive).\n- **confusables**: Flag Unicode confusables (homoglyphs per unicode.org/Public/security confusables.txt) plus copy-paste artefacts.\n- **common**: Allow intentional Unicode (letters, digits, symbols in any script); only flag confusables and control characters.\n- **off**: Disable W108 entirely.",
             "order": -1
           },
           "tclLsp.diagnostics.W001": {
@@ -10344,7 +10351,6 @@
     "test:coverage": "mkdir -p ../../tmp/coverage/.v8-coverage-vscode ../../tmp/coverage/vscode && NODE_V8_COVERAGE=../../tmp/coverage/.v8-coverage-vscode node ./out/test/runTest.js && node scripts/coverage-report.cjs"
   },
   "devDependencies": {
-    "@types/glob": "^9.0.0",
     "@types/mocha": "^10.0.10",
     "@types/node": "~20.17.0",
     "@types/vscode": "~1.95.0",
@@ -10353,20 +10359,23 @@
     "@vscode/vsce": "^4.1.1",
     "c8": "^12.0.0",
     "esbuild": "^0.28.2",
-    "glob": "^14.0.6",
+    "glob": "^15.0.0",
     "mocha": "^12.0.3",
     "ovsx": "^1.4.0",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "typescript": "~7.0.2",
     "vscode-oniguruma": "^2.0.1",
-    "vscode-textmate": "^9.3.2"
+    "vscode-textmate": "^9.4.0"
   },
   "dependencies": {
     "@vscode/wasm-wasi": "^1.0.2",
     "@vscode/wasm-wasi-lsp": "0.1.0-pre.9",
-    "vscode-languageclient": "^11.0.1"
+    "vscode-languageclient": "^12.0.0"
   },
   "overrides": {
+    "cross-spawn": "^7.1.2",
+    "glob": "$glob",
+    "minimatch": "^11.0.10",
     "@vscode/wasm-wasi-lsp": {
       "vscode-languageclient": "$vscode-languageclient"
     },

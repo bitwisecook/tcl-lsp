@@ -1,3 +1,4 @@
 pip==26.3
 maturin==1.16.0
 shiv==1.0.8
+setuptools>=84.1.0

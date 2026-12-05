@@ -36,7 +36,7 @@
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_registry::model::{BindingKnowledge, BindingTarget, SpecKey};
 
 use crate::analyser::state::Analyser;
@@ -534,7 +534,9 @@ impl Analyser {
             .result
             .all_classes
             .iter()
-            .filter(|(qn, def)| self.fact_live_at_file_end(qn, def.name_span.start()))
+            .filter(|(qn, def)| {
+                !def.via_define && self.fact_live_at_file_end(qn, def.name_span.start())
+            })
             .filter_map(|(qn, _)| qn.rsplit_once("::").map(|(_, t)| t.to_string()))
             .filter(|s| !s.is_empty())
             .collect();
@@ -551,10 +553,14 @@ impl Analyser {
                 .iter()
                 .map(|(qn, def)| (qn, def.name_span.start())),
         );
+        // An `oo::define` stub (`via_define`) is not a definition: the
+        // command must already exist (tclsh: `Nope does not refer to an
+        // object`), so it never proves its own name (#2606).
         let class_defs_by_tail = group_defs_by_tail(
             self.result
                 .all_classes
                 .iter()
+                .filter(|(_, def)| !def.via_define)
                 .map(|(qn, def)| (qn, def.name_span.start())),
         );
         // These two tail sets feed only the "did you mean…?" candidate list
@@ -999,7 +1005,8 @@ impl Analyser {
         if self.result.all_procs.get(&absolute).is_some_and(|def| {
             self.fact_live_for_call(&absolute, def.name_span.start(), range.start())
         }) || self.result.all_classes.get(&absolute).is_some_and(|def| {
-            self.fact_live_for_call(&absolute, def.name_span.start(), range.start())
+            !def.via_define
+                && self.fact_live_for_call(&absolute, def.name_span.start(), range.start())
         }) {
             return BindingKnowledge::Must(BindingTarget::document(&absolute));
         }
@@ -1054,6 +1061,7 @@ impl Analyser {
         // ``self.result.diagnostics`` freely; restore at the end
         // (matches the snapshot/restore round-trip contract).
         let invocations = std::mem::take(&mut self.result.command_invocations);
+        let mut suggestions = FxHashMap::default();
         for inv in &invocations {
             let name = &inv.name;
             // An existence probe (`namespace which -command NAME`, exact
@@ -1087,33 +1095,29 @@ impl Analyser {
                 continue;
             }
 
-            // "Did you mean…?" suggestion via edit distance (max 1
-            // suggestion, budget scaled to the name's length so a short
-            // typo can't match an unrelated short command).
-            // ``candidate_strs`` was
-            // deduplicated above so every name in it is unique;
-            // copying the slice per invocation is cheap (Vec of
-            // ``&str`` references).  The name itself is excluded — a
-            // renamed-away builtin is still in the registry candidate set,
-            // and suggesting the very name that no longer resolves would be
-            // a self-referential fix.
-            let suggestions = crate::text::suggest_similar(
-                name,
-                candidate_strs
-                    .iter()
-                    .copied()
-                    .filter(|candidate| *candidate != name.as_str()),
-                1,
-                crate::text::scaled_max_distance(name),
-            );
+            // Rank suggestions once per spelling against this file's fixed
+            // candidates. A renamed-away builtin must not suggest itself.
+            let best = *suggestions.entry(name.as_str()).or_insert_with(|| {
+                crate::text::suggest_similar(
+                    name,
+                    candidate_strs
+                        .iter()
+                        .copied()
+                        .filter(|candidate| *candidate != name.as_str()),
+                    1,
+                    crate::text::scaled_max_distance(name),
+                )
+                .first()
+                .copied()
+            });
             let mut message = format!("Unknown command '{name}'");
             let mut fixes: Vec<super::types::CodeFix> = Vec::new();
-            if let Some(best) = suggestions.first() {
+            if let Some(best) = best {
                 use std::fmt::Write as _;
                 let _ = write!(message, "; did you mean '{best}'?");
                 fixes.push(super::types::CodeFix {
                     span: inv.range,
-                    new_text: (*best).to_string(),
+                    new_text: best.to_string(),
                     description: format!("Replace with '{best}'"),
                     // W123: an edit-distance guess at the intended command.
                     safety: crate::irules_checks::FixSafety::RequiresReview,

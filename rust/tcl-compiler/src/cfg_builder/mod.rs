@@ -2175,6 +2175,11 @@ impl<'a> CfgBuilder<'a> {
         func.body_scripts = std::mem::take(&mut self.body_scripts);
         func.caller_frame_barrier = self.caller_frame_barrier;
         func.declared_frame_effects = self.command_bindings.declared_frame_effects();
+        self.alias_observed_vars
+            .extend(crate::var_observability::same_frame_alias_targets(
+                &func,
+                self.registry,
+            ));
         func.alias_observed_vars = std::mem::take(&mut self.alias_observed_vars);
         func
     }
@@ -4508,12 +4513,19 @@ pub(crate) fn foreach_runs_at_least_once(
     stmt: &Statement,
     rules: tcl_syntax::word_rules::WordValueRules,
 ) -> bool {
-    let Statement::Foreach { iterators, .. } = stmt else {
+    let Statement::Foreach {
+        iterators,
+        is_array_iteration,
+        ..
+    } = stmt
+    else {
         return false;
     };
-    iterators
-        .iter()
-        .any(|it| list_literal_nonempty(&it.list_arg, rules))
+    // `array for`'s word names an array, which may be empty.
+    !*is_array_iteration
+        && iterators
+            .iter()
+            .any(|it| list_literal_nonempty(&it.list_arg, rules))
 }
 
 impl CfgBuilder<'_> {

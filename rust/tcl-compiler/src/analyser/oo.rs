@@ -52,6 +52,10 @@ use tcl_dialect::model::SurfaceQuery;
 use tcl_dialect::model::surface_admits;
 use tcl_lexer::{Span, Token, TokenType};
 use tcl_registry::arg_role::ArgRole;
+use tcl_registry::commands::tcl::{
+    TclOoPropertyKind, TclOoPropertyOption, resolve_tcloo_property_kind,
+    resolve_tcloo_property_option,
+};
 use tcl_registry::definer::{
     CallableRole, DefinitionBodyGrammar, InitTiming, MemberCurrentNamespace, MemberEffect,
     MemberKind, MemberReceiver, MemberRefKind, MemberRow, MemberSpec, MemberVisibility,
@@ -834,12 +838,7 @@ impl Analyser {
         // without running the program.  Tested per word (not "did any
         // splice happen"), so a command mixing a spliceable and an
         // unspliceable expansion is still opaque.
-        if let Some(expand) = cmd.expand_word.as_ref()
-            && expand.iter().enumerate().any(|(i, &e)| {
-                e && !(cmd.argv.get(i).is_some_and(|t| t.kind == TokenType::Str)
-                    && cmd.single_token_word.get(i).copied().unwrap_or(false))
-            })
-        {
+        if has_unspliceable_expansion(cmd) {
             return true;
         }
         // A computed member **name** — `method $m …`, the installer-loop
@@ -1158,6 +1157,141 @@ impl Analyser {
         bodies
     }
 
+    /// E002 / E003 / E005 for the word count of one definition member call
+    /// (`texts[0]` the keyword), when the registry pins one (#2606,
+    /// [`MemberSpec::word_count`]). A wrapper's prefix form (`self method m
+    /// {}`) counts its inner member; a member the dialect lacks abstains (its
+    /// W002 covers it), as does a caller that saw a `{*}` word.
+    pub(super) fn check_definition_member_word_count(
+        &mut self,
+        grammar: &DefinitionBodyGrammar,
+        texts: &[String],
+        argv: &[Token],
+    ) {
+        let context = self.analysis_context();
+        let dialect = context.context().authoring_query();
+        let mut start = 0;
+        let counted = loop {
+            let Some(member) = texts.get(start).and_then(|keyword| grammar.member(keyword)) else {
+                return;
+            };
+            if member
+                .surface
+                .is_some_and(|available| !surface_admits(available, Some(&dialect)))
+            {
+                return;
+            }
+            if member.kind == MemberKind::Wrapper {
+                if texts
+                    .get(start + 1)
+                    .is_some_and(|w| grammar.member(w).is_some())
+                {
+                    start += 1;
+                    continue;
+                }
+                return;
+            }
+            match member.counted_words_in(&texts[start + 1..], Some(dialect)) {
+                Some(counted) => break counted,
+                None => return,
+            }
+        };
+        drop(context);
+        let (Some(keyword), Some(&keyword_tok)) = (texts.get(start), argv.get(start)) else {
+            return;
+        };
+        super::diagnostics::emit_definition_member_word_count(
+            self,
+            (keyword, keyword_tok),
+            argv.get(start + 1..).unwrap_or(&[]),
+            &counted,
+        );
+    }
+
+    /// [`Self::check_definition_member_word_count`] for an inline definer
+    /// call (`oo::define C method m {}`, `oo::objdefine o class`): `args`
+    /// are the definer's arguments, the target at 0; `expanded` flags each
+    /// `{*}` word, any of which makes the count unknowable.
+    pub(super) fn check_inline_definition_word_count(
+        &mut self,
+        cmd_name: &str,
+        (args, arg_tokens): (&[String], &[Token]),
+        expanded: &[bool],
+    ) {
+        let Some(grammar) = self.definition_grammar(cmd_name) else {
+            return;
+        };
+        if expanded.iter().any(|&e| e)
+            || self.command_dialect_disabled(cmd_name)
+            || !args.get(1).is_some_and(|word| grammar.is_member(word))
+        {
+            return;
+        }
+        let (member_words, member_tokens) = (&args[1..], arg_tokens.get(1..).unwrap_or(&[]));
+        let config = self.lexer_config();
+        match expand_wrapper_block_members(
+            &self.source,
+            grammar,
+            member_words,
+            member_tokens,
+            config,
+        ) {
+            Some(inner) => {
+                for member in inner.iter().filter(|m| m.words_known) {
+                    self.check_definition_member_word_count(grammar, &member.texts, &member.argv);
+                }
+            }
+            None => self.check_definition_member_word_count(grammar, member_words, member_tokens),
+        }
+    }
+
+    /// Record the first word of a `TclOO` definition-script command that is
+    /// no member of the grammar as an ordinary command call, so W123 reports
+    /// a misspelt keyword (#2606).
+    ///
+    /// A definition script is a Tcl script: tclsh 8.6.18, 9.0.4 and 9.1 run
+    /// it in the definer's own namespace and then fall back to global, so
+    /// `puts hi` or `set x 1` in a class body work and `methodd foo {} {}`
+    /// fails with `invalid command name "methodd"`. The word is resolved
+    /// globally; a document command with the same tail in another namespace
+    /// abstains, because `proc ::oo::define::kw` is the documented way to add
+    /// a definition keyword. Abstains for a non-`TclOO` grammar, a class
+    /// made by a user metaclass (its constructor may not run `oo::define`),
+    /// a disabled definer (its W002 covers the construct), and a relative
+    /// qualified or substituted word.
+    pub(super) fn record_definition_script_command(
+        &mut self,
+        grammar: &DefinitionBodyGrammar,
+        (name, tok): (&str, Token),
+        metaclass: &str,
+        definer_disabled: bool,
+    ) {
+        if grammar.family != tcl_registry::definer::DefinerFamily::TclOo
+            || definer_disabled
+            || grammar.member(name).is_some()
+            || name.is_empty()
+            || crate::naming::is_dynamic_word(name)
+            || (name.contains("::") && !name.starts_with("::"))
+            || self
+                .registry
+                .as_deref()
+                .is_none_or(|registry| registry.get(metaclass).is_none())
+        {
+            return;
+        }
+        let tail = format!("::{}", name.trim_start_matches("::"));
+        if !name.starts_with("::")
+            && self
+                .result
+                .all_procs
+                .keys()
+                .any(|qn| qn.ends_with(&tail) && *qn != tail)
+        {
+            return;
+        }
+        self.push_command_reference(name.to_owned(), tok.span, tail, None);
+    }
+
     /// Process one segmented OO definition member using only its registered
     /// grammar, including wrapper expansion and profile-aware argument roles.
     fn collect_oo_definition_member(
@@ -1176,6 +1310,13 @@ impl Analyser {
         );
         if let (Some(subcmd), Some(token)) = (texts.first(), argv.first()) {
             self.emit_w002_oo_member_disabled(grammar, subcmd, *token, definer_disabled);
+            let metaclass = class_def.metaclass.clone();
+            self.record_definition_script_command(
+                grammar,
+                (subcmd, *token),
+                &metaclass,
+                definer_disabled,
+            );
         }
         if let Some(member) = texts.first().and_then(|subcmd| grammar.member(subcmd))
             && self.emit_w002_oo_member_option_disabled(
@@ -1193,16 +1334,20 @@ impl Analyser {
         }
         let expanded =
             expand_wrapper_block_members(&self.source, grammar, texts, argv, self.lexer_config());
-        let member_calls: Vec<(&[String], &[Token])> = expanded.as_ref().map_or_else(
-            || vec![(texts, argv)],
+        let words_known = !has_unspliceable_expansion(cmd);
+        let member_calls: Vec<(&[String], &[Token], bool)> = expanded.as_ref().map_or_else(
+            || vec![(texts, argv, words_known)],
             |inner| {
                 inner
                     .iter()
-                    .map(|(texts, argv)| (texts.as_slice(), argv.as_slice()))
+                    .map(|m| (m.texts.as_slice(), m.argv.as_slice(), m.words_known))
                     .collect()
             },
         );
-        for (texts, argv) in member_calls {
+        for (texts, argv, words_known) in member_calls {
+            if words_known && !definer_disabled {
+                self.check_definition_member_word_count(grammar, texts, argv);
+            }
             if let Some((keyword, args)) = texts.split_first()
                 && let Some(member) = grammar.member(keyword)
             {
@@ -2527,6 +2672,40 @@ pub(super) fn parse_oo_define_inline_in(
     if args.is_empty() {
         return;
     }
+    // `oo::define C self { method m … }` is a wrapper's block form spelled as
+    // an inline member: read each inner member as the prefix form it stands
+    // for, exactly as the braced definition body does (#2597).
+    let expanded = expand_wrapper_block_members(
+        &analyser.source,
+        grammar,
+        args,
+        arg_tokens,
+        analyser.lexer_config(),
+    );
+    let calls: Vec<(&[String], &[Token])> = expanded.as_ref().map_or_else(
+        || vec![(args, arg_tokens)],
+        |inner| {
+            inner
+                .iter()
+                .map(|m| (m.texts.as_slice(), m.argv.as_slice()))
+                .collect()
+        },
+    );
+    for (args, arg_tokens) in calls {
+        apply_inline_member(analyser, grammar, (args, arg_tokens), class_def, dialect);
+    }
+}
+
+/// Record one inline member statement (`method NAME ARGS BODY`, `self method
+/// …`) into `class_def`, after the registry's option-availability and
+/// parameter-list checks.
+fn apply_inline_member(
+    analyser: &mut Analyser,
+    grammar: &DefinitionBodyGrammar,
+    (args, arg_tokens): (&[String], &[Token]),
+    class_def: &mut ClassDef,
+    dialect: Option<SurfaceQuery<'_>>,
+) {
     if args
         .first()
         .and_then(|subcmd| grammar.member(subcmd))
@@ -2811,7 +2990,7 @@ fn expand_wrapper_block_members(
     texts: &[String],
     argv: &[Token],
     config: tcl_lexer::LexerConfig,
-) -> Option<Vec<(Vec<String>, Vec<Token>)>> {
+) -> Option<Vec<ExpandedMember>> {
     use tcl_registry::definer::MemberKind;
     let keyword = texts.first()?;
     let keyword_tok = *argv.first()?;
@@ -2843,7 +3022,7 @@ fn expand_wrapper_block_members(
     let base_offset = body_tok.span.start() + u32::from(body_tok.content_offset);
     let cmds =
         crate::segmenter::segment_commands_with_offset_and_config(body_text, base_offset, config);
-    let mut out: Vec<(Vec<String>, Vec<Token>)> = Vec::new();
+    let mut out: Vec<ExpandedMember> = Vec::new();
     for cmd in &cmds {
         if cmd.is_partial || cmd.argv.is_empty() {
             continue;
@@ -2860,9 +3039,34 @@ fn expand_wrapper_block_members(
         let mut wrapped_argv = Vec::with_capacity(inner_argv.len() + 1);
         wrapped_argv.push(keyword_tok);
         wrapped_argv.extend(inner_argv.iter().copied());
-        out.push((wrapped_texts, wrapped_argv));
+        out.push(ExpandedMember {
+            texts: wrapped_texts,
+            argv: wrapped_argv,
+            words_known: !has_unspliceable_expansion(cmd),
+        });
     }
     Some(out)
+}
+
+/// One inner member call of a wrapper's block form, spelled as the prefix
+/// form it stands for ([`expand_wrapper_block_members`]).
+struct ExpandedMember {
+    texts: Vec<String>,
+    argv: Vec<Token>,
+    /// No unspliceable `{*}` word: the call's runtime words are these.
+    words_known: bool,
+}
+
+/// Whether `cmd` has a `{*}` word [`splice_static_member_expansions`] would
+/// refuse — anything but a single braced literal — so its runtime words are
+/// not known.
+fn has_unspliceable_expansion(cmd: &crate::segmenter::SegmentedCommand) -> bool {
+    cmd.expand_word.as_ref().is_some_and(|expand| {
+        expand.iter().enumerate().any(|(i, &e)| {
+            e && !(cmd.argv.get(i).is_some_and(|t| t.kind == TokenType::Str)
+                && cmd.single_token_word.get(i).copied().unwrap_or(false))
+        })
+    })
 }
 
 fn splice_static_member_expansions(
@@ -3242,7 +3446,8 @@ fn apply_visibility_member(
 /// `record_member_command_references`, so no per-name span is kept here.
 /// A class object's own ancestry is not the class's (`self mixin M` mixes
 /// into the class object, which no instance inherits), so a class-side
-/// superclass or mixin row records nothing.
+/// superclass or mixin row lands in the class object's own list
+/// ([`ClassDef::class_object_relations`]), never the class's.
 ///
 /// The two filter slots are separate slots that intercept different
 /// dispatches (see [`ClassDef::filters`] and [`ClassDef::class_filters`] for
@@ -3273,7 +3478,9 @@ fn apply_relation_member(
         (RelationSlot::Superclass, MemberSide::Instance) => &mut class_def.superclasses,
         (RelationSlot::Mixin, MemberSide::Instance) => &mut class_def.mixins,
         (RelationSlot::Filter, side) => side.filter_list(class_def),
-        (RelationSlot::Superclass | RelationSlot::Mixin, MemberSide::ClassObject) => return,
+        (RelationSlot::Superclass | RelationSlot::Mixin, MemberSide::ClassObject) => {
+            &mut class_def.class_object_relations
+        }
     };
     apply_slot_member(Some(member), args, list);
 }
@@ -3549,64 +3756,57 @@ fn record_declared_method(
 
 /// Extract property definitions from a ``property`` subcommand.
 ///
-/// Walks the args, splitting names from option values
-/// (``-get BODY``, ``-set BODY``, ``-kind readable|writable|readwrite``).
-/// Each property gets a [`PropertyDef`] entry in
-/// ``class_def.properties``.
-///
-/// All property options take a value (``-get``, ``-set``,
-/// ``-kind``); there are no flag-only options.  When ``-kind``
-/// is omitted the property defaults to ``"readwrite"``.
+/// `property name ?option value …? ?name ?option value …? …?`: each option
+/// applies to the name before it (tclsh 9.0.4 / 9.1: `property x y -kind
+/// writable` makes `x` readwrite and `y` writable). Option names and kind
+/// values are matched by unique prefix, as `Tcl_GetIndexFromObj` does
+/// (`-k w` is `-kind writable`). Each property gets a [`PropertyDef`] entry in
+/// ``class_def.properties``; one without ``-kind`` is ``"readwrite"``, and
+/// a kind that is not a literal, unique prefix of a kind is kept as written
+/// so a consumer can tell it is unknown.
 ///
 /// This records only the class-level `PropertyDef` entries; the
 /// accessor (`-get` / `-set`) bodies are collected and walked
 /// separately by [`collect_property_accessor_bodies`].
 fn extract_property_defs(args: &[String], arg_tokens: &[Token], class_def: &mut ClassDef) {
     let zero = Span::new(0, 0);
-
-    // Collect property names + their per-arg index, then the
-    // trailing options, in a two-pass shape.
-    let mut names: Vec<(String, usize)> = Vec::new();
-    let mut kind = "readwrite".to_string();
-    let mut getter_defined = false;
-    let mut setter_defined = false;
-
+    let mut current: Option<PropertyDef> = None;
+    let flush = |def: Option<PropertyDef>, class_def: &mut ClassDef| {
+        if let Some(def) = def {
+            class_def.properties.insert(def.name.clone(), def);
+        }
+    };
     let mut i = 0;
     while i < args.len() {
         let arg = &args[i];
-        if let Some(stripped) = arg.strip_prefix('-') {
-            // All property options take a value.
-            if i + 1 >= args.len() {
-                i += 1;
-                continue;
-            }
-            let value = &args[i + 1];
-            match stripped {
-                "kind" => kind.clone_from(value),
-                "get" => getter_defined = true,
-                "set" => setter_defined = true,
-                _ => {}
+        if arg.starts_with('-') {
+            // Every property option takes a value.
+            let value = args.get(i + 1);
+            if let (Some(def), Some(value)) = (current.as_mut(), value) {
+                match resolve_tcloo_property_option(arg.as_bytes()) {
+                    Ok(TclOoPropertyOption::Kind) => {
+                        def.kind = resolve_tcloo_property_kind(value.as_bytes())
+                            .map_or_else(|_| value.clone(), |kind| kind.name().to_owned());
+                    }
+                    Ok(TclOoPropertyOption::Get) => def.has_getter = true,
+                    Ok(TclOoPropertyOption::Set) => def.has_setter = true,
+                    Err(_) => {}
+                }
             }
             i += 2;
             continue;
         }
-        names.push((arg.clone(), i));
+        flush(current.take(), class_def);
+        current = Some(PropertyDef {
+            name: arg.clone(),
+            name_span: arg_tokens.get(i).map_or(zero, |t| t.span),
+            kind: TclOoPropertyKind::ReadWrite.name().to_owned(),
+            has_getter: false,
+            has_setter: false,
+        });
         i += 1;
     }
-
-    for (name, idx) in names {
-        let span = arg_tokens.get(idx).map_or(zero, |t| t.span);
-        class_def.properties.insert(
-            name.clone(),
-            PropertyDef {
-                name,
-                name_span: span,
-                kind: kind.clone(),
-                has_getter: getter_defined,
-                has_setter: setter_defined,
-            },
-        );
-    }
+    flush(current, class_def);
 }
 
 /// Collect the `-get` / `-set` accessor bodies of a `property` subcommand as
@@ -4567,7 +4767,10 @@ mod tests {
         ];
         apply_oo_subcommand(tcloo(), &texts, &argv, &mut cd);
         assert_eq!(cd.properties.len(), 2);
-        assert_eq!(cd.properties["x"].kind, "writable");
+        // An option applies to the name before it (#2608): tclsh 9.0.4 /
+        // 9.1 `info class properties R -writable` → `-x -y`, and without
+        // `-writable` → `-x`, so `x` stays readwrite.
+        assert_eq!(cd.properties["x"].kind, "readwrite");
         assert_eq!(cd.properties["y"].kind, "writable");
     }
 
@@ -4774,6 +4977,31 @@ mod tests {
         let r = a.analyse(src, "tcl9.0");
         let c = r.all_classes.get("::D").expect("::D recorded");
         assert!(c.class_methods.contains_key("mk"));
+    }
+
+    #[test]
+    fn inline_self_block_records_class_methods_2597() {
+        // TP (#2597). `oo::define C self { method make … }` — the block is the
+        // inline spelling of the wrapper's block form. Oracle (tclsh 9.0.4 /
+        // 8.6.18): `oo::class create C {}; oo::define C self { method make {}
+        // { return 1 } }; C make` -> 1.
+        let src = "oo::class create ::C {}\n\
+                   oo::define ::C self {\n\
+                   method make {} { return 1 }\n\
+                   method other {} { return 2 }\n\
+                   }\n\
+                   ::C make";
+        let mut a = Analyser::new();
+        let r = a.analyse(src, "tcl9.0");
+        let c = r.all_classes.get("::C").expect("::C recorded");
+        for name in ["make", "other"] {
+            let md = c
+                .class_methods
+                .get(name)
+                .unwrap_or_else(|| panic!("`{name}` must record as a class method"));
+            assert!(md.is_self_method);
+        }
+        assert!(c.methods.is_empty(), "instance side untouched");
     }
 
     #[test]
@@ -5460,6 +5688,25 @@ mod tests {
         assert_eq!(states.len(), 1, "one binding: {states:?}");
         assert!(states[0].exports.contains("m"), "{states:?}");
         assert!(!states[0].unexports.contains("m"), "{states:?}");
+    }
+
+    #[test]
+    fn every_objdefine_block_of_a_binding_records_its_receiver_offset() {
+        // PR #2683: a block that declares nothing (`deletemethod`, `filter`)
+        // still names the per-object method, so the binding keeps every
+        // block's receiver offset, in walk order, for the LSP to locate.
+        let src = "oo::object create solo\n\
+             oo::objdefine solo { method m {} { next } ; filter m }\n\
+             oo::objdefine solo deletemethod m\n";
+        let mut a = Analyser::new();
+        let r = a.analyse(src, "tcl9.0");
+        let states = r.object_member_state.get("solo").expect("state recorded");
+        assert_eq!(states.len(), 1, "{states:?}");
+        let expect: Vec<u32> = src
+            .match_indices("objdefine solo")
+            .map(|(at, _)| u32::try_from(at + "objdefine ".len()).expect("offset"))
+            .collect();
+        assert_eq!(states[0].block_offsets, expect, "{states:?}");
     }
 
     #[test]

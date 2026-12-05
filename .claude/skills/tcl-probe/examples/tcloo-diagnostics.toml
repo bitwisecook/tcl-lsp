@@ -1,0 +1,95 @@
+# TclOO method-dispatch diagnostics, each checked against real tclsh.
+# Positions in `codes` are 1-based LINE:COL, exactly as `tcl diag` prints them.
+# Run: python3 .claude/skills/tcl-probe/tcl_probe.py cases .claude/skills/tcl-probe/examples/tcloo-diagnostics.toml
+
+[[case]]
+name = "w308-unknown-method"
+description = "Calling a method the class does not define: W308 at the method word."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'unknown method "nosuch"'
+
+[case.files]
+"main.tcl" = '''
+oo::class create Counter {
+    method incr {} { return 1 }
+}
+set o [Counter new]
+$o nosuch
+'''
+
+[[case.diag]]
+codes = ["W308@5:4"]
+only = true
+
+[[case]]
+name = "e003-too-many-method-args"
+description = "A one-argument method called with two: E003 on the call."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'wrong # args: should be'
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    method m {a} { return $a }
+}
+set o [C new]
+$o m 1 2
+'''
+
+[[case.diag]]
+codes = ["E003@5:1"]
+absent = ["W308"]
+
+[[case]]
+name = "tcloo-before-8.6"
+description = "oo::class does not exist in 8.5: W002 there, and tclsh8.5 agrees."
+dialects = ["tcl8.5"]
+oracle = 'invalid command name "oo::class"'
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    method m {} { return 1 }
+}
+'''
+
+[[case.diag]]
+codes = ["W002@1:1"]
+
+[[case]]
+name = "noqa-explains-missing-w308"
+description = "A noqa hides W308; --show-suppressed (always on in cases) says why."
+dialects = ["tcl8.6"]
+oracle = "error"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    method m {} { return 1 }
+}
+set o [C new]
+# noqa: W308
+$o nosuch
+'''
+
+[[case.diag]]
+absent = ["W308"]
+suppressed = ["W308@6:4"]
+
+[[case]]
+name = "clean-tcloo"
+description = "Valid TclOO: no diagnostics and tclsh runs it."
+dialects = ["tcl8.6", "tcl9.0", "tcl9.1"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    method m {a} { return $a }
+}
+set o [C new]
+puts [$o m 1]
+'''
+
+[[case.diag]]
+none = true

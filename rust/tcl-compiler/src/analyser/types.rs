@@ -686,6 +686,16 @@ pub fn class_destructor_key(class_qualified: &str) -> String {
     format!("{class_qualified}::destructor")
 }
 
+/// Stable composite key naming a per-object method added by `oo::objdefine`:
+/// `{receiver}::objdefine-method::{name}` — the receiver key is the one
+/// [`AnalysisResult::object_methods`] files the declaration under.  Its own
+/// third shape, so it never collides with [`class_member_key`]'s output; the
+/// code lens round-trips it through `codeLens/resolve`.
+#[must_use]
+pub fn object_method_key(receiver: &str, name: &str) -> String {
+    format!("{receiver}::objdefine-method::{name}")
+}
+
 /// One per-object method added by an `oo::objdefine`: the method declaration
 /// plus the **objdefine site's**
 /// receiver offset, the anchor a consumer resolves to a variable
@@ -729,6 +739,13 @@ pub struct ObjectMemberState {
     /// the anchor a consumer resolves to a variable binding, exactly as
     /// [`ObjectMethodDef::objdefine_offset`] is resolved.
     pub anchor_offset: u32,
+    /// Byte offset of the receiver word of **every** `oo::objdefine` call
+    /// folded into this binding, in walk order — including blocks that
+    /// declare nothing (`oo::objdefine solo deletemethod m`,
+    /// `… filter m`).  Consumers locate each call from it to find the
+    /// definition words (`filter`, `deletemethod`, `renamemethod`,
+    /// `forward … my m`) that name a per-object method.
+    pub block_offsets: Vec<u32>,
     /// True when any contributing block ran under a conditional: the
     /// cross-block table is then not order-provable, and the per-object
     /// W315 abstains rather than judge retractions against it.
@@ -1122,6 +1139,23 @@ pub struct DeferredClassCreation {
 /// depends on it).
 pub type SubclassProvidedMethods = BTreeMap<String, std::collections::BTreeSet<String>>;
 
+/// The class records **other documents** of the workspace write, keyed by
+/// fully-qualified class name — what a host hands the analyser so
+/// method-existence (W308) and method-arity (E002 / E003) checks reach an
+/// instance of a class defined in another file (#2613).
+///
+/// Each entry holds every foreign record of that class: its `oo::class
+/// create` site and any `oo::define` extension stubs, each still carrying
+/// the spans of its own document. The analyser folds them into its view
+/// conservatively (see `Analyser::foreign_class_view`): a class created in
+/// more than one place, or never created in a document the host saw, stays
+/// unknown; an extension's members are added but never taken away, since
+/// the order the files load in is not known. `BTreeMap` so equal contents
+/// compare equal regardless of build order (the host's compare-then-set
+/// depends on it). Each record is shared (`Arc`), so a host handing the same
+/// record to many documents copies a pointer and compares by identity first.
+pub type WorkspaceClassDefs = BTreeMap<String, Vec<std::sync::Arc<ClassDef>>>;
+
 /// How a user-defined `TclOO` metaclass manufactures classes.
 ///
 /// Recorded on the metaclass's own [`ClassDef`] when it is written, so a
@@ -1493,6 +1527,13 @@ pub struct ClassDef {
     /// definition ::C $m] } }` yields `info class methods ::C3` → `options`,
     /// and `[C3 new] options` really runs.
     pub member_set_incomplete: bool,
+    /// The classes a class-side relation (`self mixin M`, in the class body
+    /// or an `oo::define`) mixed into the **class object** itself, as
+    /// written. They contribute methods to `Cls method` dispatch that no
+    /// recorded table holds, so the class-object W308 abstains while any is
+    /// present (#2603). tclsh 8.6.18 / 9.0.4: `oo::class create C { self
+    /// mixin M }` makes `C mm` run `M`'s `mm`.
+    pub class_object_relations: Vec<String>,
     /// Present when this class is itself a **class factory** — a user-defined
     /// `TclOO` metaclass whose superclass chain reaches `oo::class`.
     ///
@@ -1663,6 +1704,7 @@ impl ClassDef {
             inheritance_unknown: _,
             class_command_fallback: _,
             member_set_incomplete: _,
+            class_object_relations,
             factory: _,
         } = other;
 
@@ -1727,6 +1769,11 @@ impl ClassDef {
         }
         if self.doc.is_empty() {
             self.doc.clone_from(doc);
+        }
+        for name in class_object_relations {
+            if !self.class_object_relations.contains(name) {
+                self.class_object_relations.push(name.clone());
+            }
         }
     }
 
@@ -1857,6 +1904,7 @@ impl Default for ClassDef {
             inheritance_unknown: false,
             class_command_fallback: ClassCommandFallback::None,
             member_set_incomplete: false,
+            class_object_relations: Vec::new(),
             factory: None,
         }
     }
@@ -2104,6 +2152,19 @@ impl ScopedBodyRegion {
     }
 }
 
+/// A `load FILE ?PREFIX?` the analyser saw.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoadTarget {
+    /// The file word as reconstructed by the segmenter.
+    pub raw_path: String,
+    /// Source span of the file word.
+    pub range: Span,
+    /// `true` when the file word is a plain literal (no `$` or `[`).
+    pub is_literal: bool,
+    /// The initialisation prefix word, when one is written.
+    pub prefix: Option<String>,
+}
+
 /// Complete analysis result for a single document.
 ///
 /// Holds the full field set the analyser can produce. Fields that
@@ -2195,6 +2256,9 @@ pub struct AnalysisResult {
     pub has_dynamic_providers: bool,
     /// Source-target records.
     pub source_targets: Vec<SignatureSource>,
+    /// Every `load` of a binary extension, in document order. The analyser
+    /// reads none of them; the issue report lists them.
+    pub load_targets: Vec<LoadTarget>,
     /// Every path-constant fact the document's load-time surface records —
     /// top-level `set`s, and `variable`/`set` writes inside literal
     /// `namespace eval` bodies — in document order, values **unfolded**
@@ -2235,6 +2299,12 @@ pub struct AnalysisResult {
     /// `NEW` name) — the `rename` analogue of [`Self::alias_offsets`], for
     /// the same "declared inside a proc/class body" nested-link check.
     pub rename_offsets: HashMap<String, u32>,
+    /// Object copies made by `oo::copy SRC DST` (registry
+    /// `ObjectDispatchTransition::Copy`), keyed by the qualified `DST`
+    /// command: the written `SRC` and the offset of the copying command. A
+    /// copied class carries `SRC`'s methods as they stood at the copy, so an
+    /// instance made through `DST` dispatches to `SRC`'s declarations.
+    pub object_copies: HashMap<String, (String, u32)>,
     /// Static `namespace ensemble create -map {sub target …}` /
     /// `-subcommands {a b …}` records: outer key is the ensemble's own
     /// resolved, qualified invocable name (`::widget`) — the same identity

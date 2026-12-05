@@ -89,7 +89,7 @@
 
 use std::borrow::Cow;
 
-use crate::alias::{command_table_transitions, is_current_interpreter};
+use crate::alias::{command_table_transitions, is_current_interpreter, source_binding_context};
 use crate::segmenter::segment_commands_with_offset_and_config;
 use rustc_hash::FxHashMap;
 use tcl_registry::model::{BindingKnowledge, BindingTarget, ResolvedContext, SpecKey};
@@ -543,14 +543,23 @@ pub fn document_realm_bindings_with_config(
     // One top-level segmentation feeds both halves — the `namespace import`
     // scan and the command-table mutators.
     let segments = segment_commands_with_offset_and_config(source, 0, config);
+    document_realm_bindings_from_segments(source, &segments, config, registry)
+}
+
+pub(crate) fn document_realm_bindings_from_segments(
+    source: &str,
+    segments: &[crate::segmenter::SegmentedCommand],
+    config: tcl_lexer::LexerConfig,
+    registry: &CommandRegistry,
+) -> CommandBindingRealm {
     let mut map = CommandBindingRealm::default();
-    for (name, (key, offset)) in imported_command_aliases(&segments, registry) {
+    for (name, (key, offset)) in imported_command_aliases(segments, registry) {
         map.record(&name, FactBinding::Spec(key), offset);
     }
     record_segment_bindings(
         &mut map,
         source,
-        &segments,
+        segments,
         NamespaceWalk {
             enclosing: "",
             depth: 0,
@@ -822,6 +831,9 @@ fn valid_irules_procedure_declaration(
 /// unavailable Tcl command (notably iRules' disabled `interp`, `rename`, and
 /// `namespace`) must produce no fact.
 fn available_spec(registry: &CommandRegistry, name: &str) -> Option<&'static CommandSpec> {
+    if let Some(context) = source_binding_context(registry) {
+        return context.resolve_spec(registry, name);
+    }
     registry.own_surface_query().map_or_else(
         || registry.get(name),
         |query| registry.get_for_surface(name, Some(query)),

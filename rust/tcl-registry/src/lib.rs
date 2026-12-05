@@ -282,8 +282,8 @@ pub use completion::{
     CompletionPayloadObligations, CompletionValueSemantics,
 };
 pub use dialects::{
-    DETECT_SCAN_BYTES, detect_dialect, detect_dialect_directive, detect_dialect_from_source,
-    dialect_from_extension,
+    DETECT_SCAN_BYTES, DetectionTier, detect_dialect, detect_dialect_directive,
+    detect_dialect_from_source, detect_dialect_with_tier, dialect_from_extension,
 };
 pub use dispatch_stability::{
     DispatchDependencies, DispatchDependencyComposition, DispatchDependencyDescriptor,
@@ -337,10 +337,11 @@ pub use runtime_backing::{BodySource, RuntimeBacking};
 pub use semantic_operation::{InlineBodyErrorContext, SemanticOperationId};
 pub use side_effects::SideSwitchTarget;
 pub use spec::{
-    BytePayloadSpec, CaseForceListShape, CaseListSpec, CaseMatchMode, CommandSpec,
-    ConstraintReport, ConstraintSlot, ConstraintsHook, ContextGate, DefaultFormFirstWord,
-    InlineCaseClause, ObjectClassSpec, OoContextFact, OptionFacts, OptionPlacement, OptionRelation,
-    OptionScope, OptionTerm, ScriptTimingResolver, SubCommand, SubSubCommand, VersionedArgValue,
+    BytePayloadSpec, CaseForceListShape, CaseListSpec, CaseMatchMode, ClassObjectReceiver,
+    CommandSpec, ConstraintReport, ConstraintSlot, ConstraintsHook, ContextGate,
+    DefaultFormFirstWord, InlineCaseClause, ObjectClassSpec, OoContextFact, OptionFacts,
+    OptionPlacement, OptionRelation, OptionScope, OptionTerm, ScriptTimingResolver, SubCommand,
+    SubSubCommand, VersionedArgValue,
 };
 pub use special_vars::{
     SPECIAL_VARS, SpecialVarKey, SpecialVarKind, SpecialVarSpec, StartupBinding, VarAccess,

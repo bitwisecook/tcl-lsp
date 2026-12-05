@@ -172,7 +172,7 @@ pub const WORKSPACE_PACK_DIR: &str = ".tcl-lsp";
 pub const STUDIO_OVERRIDE_DIR: &str = ".spec-studio";
 
 /// The package manifest whose directory is scanned for sibling packs.
-pub const PACKAGE_MANIFEST: &str = "tclpkg.tcl";
+pub const PACKAGE_MANIFEST: &str = tcl_pkg_model::manifest::MANIFEST_FILENAME;
 
 /// The lockfile beside a project's root manifest: the resolved dependency
 /// graph a package's [`DependencyTier`] is read from.

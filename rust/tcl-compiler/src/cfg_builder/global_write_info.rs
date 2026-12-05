@@ -47,13 +47,39 @@
 //! remain governed by the shared variable-observability and caller-frame
 //! barriers rather than a second command-specific parser here.
 
-use std::collections::{BTreeSet, HashMap};
+use rustc_hash::{FxHashMap, FxHashSet};
+use std::collections::{BTreeSet, HashMap, VecDeque};
 
 use crate::command_binding::ModuleCommandBindings;
 use crate::ir::{Module, Script, Statement};
-use crate::ir_helpers::{ExecutionNamespace, nested_execution_bodies};
+use crate::ir_helpers::{
+    EvaluatedCommandSubstitutions, ExecutionNamespace, evaluated_command_substitutions,
+    nested_execution_bodies,
+};
 use crate::naming::normalise_var_name;
 use crate::var_observability::{State, stmt_gen};
+
+// One cache per immutable body. Statement addresses distinguish statements
+// that share a span. Namespace and alias resolution remain in each pass.
+struct BodySubstitutions<'a> {
+    registry: &'a tcl_registry::CommandRegistry,
+    entries: FxHashMap<*const Statement, EvaluatedCommandSubstitutions>,
+}
+
+impl<'a> BodySubstitutions<'a> {
+    fn new(registry: &'a tcl_registry::CommandRegistry) -> Self {
+        Self {
+            registry,
+            entries: FxHashMap::default(),
+        }
+    }
+
+    fn get(&mut self, stmt: &Statement) -> &EvaluatedCommandSubstitutions {
+        self.entries
+            .entry(std::ptr::from_ref(stmt))
+            .or_insert_with(|| evaluated_command_substitutions(stmt, self.registry))
+    }
+}
 
 /// Per-proc summary: the outer-scope (global/namespace) variable names a
 /// proc's body writes while aliased via `global` / `variable` / `upvar #0`,
@@ -104,7 +130,7 @@ impl GlobalWriteInfo {
 ///
 /// Then closes the per-proc summaries transitively over the direct-call
 /// graph (a proc that calls a global-writing proc also "writes" those
-/// names, recursively) via a bounded fixpoint — monotonic set-union, so
+/// names, recursively) via monotonic set-union, so
 /// recursive/mutually-recursive cycles terminate safely.
 #[must_use]
 pub fn detect_global_write_procs(module: &Module) -> HashMap<String, GlobalWriteInfo> {
@@ -155,8 +181,8 @@ pub(crate) fn detect_global_write_procs_with_bindings(
     for (qname, proc) in &entries {
         let (holder, _) = tcl_syntax::naming::key_holder_and_tail(qname);
         let namespace = if holder.is_empty() { "::" } else { holder };
-        let mut info = own_body_global_writes(&proc.body, registry, aliases, namespace);
-        let (calls, calls_opaque) = direct_call_targets(&proc.body, registry, aliases, namespace);
+        let (mut info, calls, calls_opaque) =
+            body_global_writes_and_calls(&proc.body, registry, aliases, namespace);
         info.opaque_global_frame |= calls_opaque;
         for key in registered_keys(qname) {
             own.entry(key.clone()).or_default().union_from(&info);
@@ -177,43 +203,7 @@ pub(crate) fn detect_global_write_procs_with_bindings(
         }
     }
 
-    // Transitive closure: monotonic union over direct-callee summaries.
-    // Bounded by the number of registered names, so an adversarial call
-    // graph still terminates.
-    //
-    // Walk the callers in sorted order too: the union itself is order-independent,
-    // but the `guard` bound can cut the fixpoint short on an adversarial graph, and
-    // a truncated result must at least be the *same* truncated result every run.
-    let mut callers: Vec<String> = direct_calls.keys().cloned().collect();
-    callers.sort();
-    let mut changed = true;
-    let mut guard = 0usize;
-    while changed && guard <= own.len() {
-        changed = false;
-        guard += 1;
-        let snapshot = own.clone();
-        for caller in &callers {
-            let Some(callee_names) = direct_calls.get(caller) else {
-                continue;
-            };
-            let Some(target_summary) = own.get_mut(caller) else {
-                continue;
-            };
-            for callee in callee_names {
-                let Some(source_summary) = snapshot.get(callee) else {
-                    // A terminal recovered procedure can be present in the
-                    // binding lattice without a retained Module::procedures
-                    // body. It is not an effect-free call.
-                    target_summary.opaque_global_frame = true;
-                    continue;
-                };
-                // An opaque global-frame script is transitive the same way
-                // the names are: a caller of `setter` clobbers whatever
-                // `setter`'s `uplevel #0 $body` clobbers.
-                changed |= target_summary.union_from(source_summary);
-            }
-        }
-    }
+    propagate_global_effects(&mut own, &direct_calls);
 
     // Publish every statically enumerable source spelling into the same
     // summary map the CFG builder consumes.  A procedure body can have been
@@ -244,6 +234,54 @@ pub(crate) fn detect_global_write_procs_with_bindings(
     own
 }
 
+fn propagate_global_effects(
+    summaries: &mut HashMap<String, GlobalWriteInfo>,
+    direct_calls: &HashMap<String, BTreeSet<String>>,
+) {
+    let mut callers_by_callee: FxHashMap<&str, Vec<&str>> = FxHashMap::default();
+    for (caller, callees) in direct_calls {
+        for callee in callees {
+            if callee == caller {
+                continue;
+            }
+            if summaries.contains_key(callee) {
+                callers_by_callee.entry(callee).or_default().push(caller);
+            } else {
+                // Recovered procedures without a retained body have unknown effects.
+                summaries
+                    .get_mut(caller)
+                    .expect("caller has a summary")
+                    .opaque_global_frame = true;
+            }
+        }
+    }
+
+    let mut work: VecDeque<&str> = callers_by_callee
+        .keys()
+        .copied()
+        .filter(|name| {
+            let summary = &summaries[*name];
+            !summary.is_empty() || !summary.observed.is_empty()
+        })
+        .collect();
+    let mut queued: FxHashSet<&str> = work.iter().copied().collect();
+    while let Some(callee) = work.pop_front() {
+        queued.remove(callee);
+        for &caller in &callers_by_callee[callee] {
+            let [Some(source), Some(target)] = summaries.get_disjoint_mut([callee, caller]) else {
+                unreachable!("worklist edges connect existing summaries");
+            };
+            // Each requeue adds a fact from a finite set, including for cycles.
+            if target.union_from(source)
+                && callers_by_callee.contains_key(caller)
+                && queued.insert(caller)
+            {
+                work.push_back(caller);
+            }
+        }
+    }
+}
+
 /// What `body`, run in a frame of its own whose commands resolve in
 /// `namespace` — a lambda's body, as `apply` runs it — writes in the global
 /// frame: what a procedure body's summary states of its own statements
@@ -258,8 +296,8 @@ pub(crate) fn own_frame_global_writes(
     namespace: &str,
     procedures: &HashMap<String, GlobalWriteInfo>,
 ) -> GlobalWriteInfo {
-    let mut info = own_body_global_writes(body, registry, aliases, namespace);
-    let (calls, calls_opaque) = direct_call_targets(body, registry, aliases, namespace);
+    let (mut info, calls, calls_opaque) =
+        body_global_writes_and_calls(body, registry, aliases, namespace);
     info.opaque_global_frame |= calls_opaque;
     for callee in calls {
         match procedures.get(&callee) {
@@ -280,6 +318,18 @@ fn registered_keys(qname: &str) -> Vec<String> {
     super::qualified_lookup_keys(qname)
 }
 
+fn body_global_writes_and_calls(
+    body: &Script,
+    registry: &tcl_registry::CommandRegistry,
+    aliases: &ModuleCommandBindings,
+    namespace: &str,
+) -> (GlobalWriteInfo, BTreeSet<String>, bool) {
+    let mut substitutions = BodySubstitutions::new(registry);
+    let info = own_body_global_writes(body, &mut substitutions, aliases, namespace);
+    let (calls, opaque) = direct_call_targets(body, &mut substitutions, aliases, namespace);
+    (info, calls, opaque)
+}
+
 /// Pass 1: union every `global` / `variable` declaration in `body` into one
 /// flag state (order-independent), *and* separately collect the
 /// (local-alias-name → real-outer-name) map for `upvar #0` / `upvar 0` /
@@ -292,10 +342,11 @@ fn registered_keys(qname: &str) -> Vec<String> {
 /// falling back to the flag-state identity check.
 fn own_body_global_writes(
     body: &Script,
-    registry: &tcl_registry::CommandRegistry,
+    substitutions: &mut BodySubstitutions<'_>,
     aliases: &ModuleCommandBindings,
     namespace: &str,
 ) -> GlobalWriteInfo {
+    let registry = substitutions.registry;
     let mut state = State::default();
     let mut renamed_aliases = OuterAliasProjection::default();
     let execution_namespace = ExecutionNamespace::exact(namespace);
@@ -303,7 +354,7 @@ fn own_body_global_writes(
         body,
         &mut state,
         &mut renamed_aliases,
-        registry,
+        substitutions,
         aliases,
         &execution_namespace,
     );
@@ -322,7 +373,7 @@ fn own_body_global_writes(
         body,
         &state,
         &renamed_aliases,
-        registry,
+        substitutions,
         aliases,
         &execution_namespace,
         &mut info,
@@ -336,16 +387,17 @@ fn own_body_global_writes(
     {
         insert_outer_name(&mut info.observed, outer);
     }
-    collect_qualified_reads(body, registry, &mut info.observed);
+    collect_qualified_reads(body, substitutions, &mut info.observed);
     collect_global_frame_effects(body, registry, aliases, namespace, &mut info);
     info
 }
 
 fn collect_qualified_reads(
     body: &Script,
-    registry: &tcl_registry::CommandRegistry,
+    substitutions: &mut BodySubstitutions<'_>,
     observed: &mut BTreeSet<String>,
 ) {
+    let registry = substitutions.registry;
     let mut scanner = crate::var_refs::VarReferenceScanner::for_registry(
         crate::var_refs::VarScanOptions {
             include_var_read_roles: true,
@@ -354,9 +406,9 @@ fn collect_qualified_reads(
         registry,
     );
     crate::ir::for_each_statement(body, &mut |stmt| {
-        let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+        let embedded = substitutions.get(stmt);
         let reads =
-            crate::ir_helpers::statement_substituted_reads(stmt, &embedded, &mut scanner, registry);
+            crate::ir_helpers::statement_substituted_reads(stmt, embedded, &mut scanner, registry);
         let by_name = crate::ir_helpers::variable_read_effects_from_commands(
             embedded.all_commands(),
             registry,
@@ -637,10 +689,11 @@ fn accumulate_state(
     script: &Script,
     state: &mut State,
     renamed_aliases: &mut OuterAliasProjection,
-    registry: &tcl_registry::CommandRegistry,
+    substitutions: &mut BodySubstitutions<'_>,
     aliases: &ModuleCommandBindings,
     namespace: &ExecutionNamespace,
 ) {
+    let registry = substitutions.registry;
     for stmt in &script.statements {
         if let Some(command_namespace) = statement_command_namespace(stmt, namespace) {
             stmt_gen(stmt, state, registry);
@@ -652,8 +705,8 @@ fn accumulate_state(
                 command_namespace,
             );
         }
-        let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
-        for words in embedded.commands {
+        let embedded = substitutions.get(stmt);
+        for words in &embedded.commands {
             let Some(head) = words
                 .first()
                 .and_then(crate::ir_helpers::CommandWord::literal)
@@ -663,7 +716,7 @@ fn accumulate_state(
             let Some(command_namespace) = namespace.for_head(head) else {
                 continue;
             };
-            for facts in aliases.resolve_command_words(&words, registry, command_namespace) {
+            for facts in aliases.resolve_command_words(words, registry, command_namespace) {
                 collect_renamed_outer_alias_facts(&facts, renamed_aliases, registry);
             }
         }
@@ -672,7 +725,7 @@ fn accumulate_state(
                 body,
                 state,
                 renamed_aliases,
-                registry,
+                substitutions,
                 aliases,
                 &body_namespace,
             );
@@ -826,14 +879,21 @@ fn collect_write_targets(
     script: &Script,
     state: &State,
     renamed_aliases: &OuterAliasProjection,
-    registry: &tcl_registry::CommandRegistry,
+    substitutions: &mut BodySubstitutions<'_>,
     aliases: &ModuleCommandBindings,
     namespace: &ExecutionNamespace,
     info: &mut GlobalWriteInfo,
 ) {
+    let registry = substitutions.registry;
     for stmt in &script.statements {
         if let Some(command_namespace) = statement_command_namespace(stmt, namespace) {
-            let (targets, opaque) = own_write_targets(stmt, registry, aliases, command_namespace);
+            let (targets, opaque) = own_write_targets(
+                stmt,
+                registry,
+                aliases,
+                command_namespace,
+                substitutions.get(stmt),
+            );
             info.opaque_global_frame |= opaque;
             for target in targets {
                 let target = normalise_var_name(&target);
@@ -870,7 +930,7 @@ fn collect_write_targets(
                 body,
                 state,
                 renamed_aliases,
-                registry,
+                substitutions,
                 aliases,
                 &body_namespace,
                 info,
@@ -913,6 +973,7 @@ fn own_write_targets(
     registry: &tcl_registry::CommandRegistry,
     aliases: &ModuleCommandBindings,
     namespace: &str,
+    embedded: &EvaluatedCommandSubstitutions,
 ) -> (Vec<String>, bool) {
     let mut out = Vec::new();
     match stmt {
@@ -960,7 +1021,6 @@ fn own_write_targets(
         }
         _ => {}
     }
-    let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
     let direct = aliases.variable_write_projection(stmt, registry, namespace);
     // Variable writes count from an in-frame expression word too: `set y
     // [expr {[incr ::hits]}]` writes the global exactly as `[incr ::hits]` in
@@ -1006,7 +1066,9 @@ pub(super) fn script_value_write_projection(
             return;
         }
         for stmt in &script.statements {
-            let (targets, stmt_opaque) = own_write_targets(stmt, registry, aliases, namespace);
+            let embedded = evaluated_command_substitutions(stmt, registry);
+            let (targets, stmt_opaque) =
+                own_write_targets(stmt, registry, aliases, namespace, &embedded);
             names.extend(targets);
             *opaque |= stmt_opaque;
             // A nested UpFrame explicitly selects a different variable
@@ -1115,7 +1177,7 @@ fn declaration_only_targets(
 /// at the lookup site in [`detect_global_write_procs`].
 fn direct_call_targets(
     body: &Script,
-    registry: &tcl_registry::CommandRegistry,
+    substitutions: &mut BodySubstitutions<'_>,
     aliases: &ModuleCommandBindings,
     namespace: &str,
 ) -> (BTreeSet<String>, bool) {
@@ -1123,7 +1185,7 @@ fn direct_call_targets(
     let mut opaque = false;
     collect_direct_calls(
         body,
-        registry,
+        substitutions,
         aliases,
         &crate::ir_helpers::ExecutionNamespace::exact(namespace),
         &mut calls,
@@ -1135,7 +1197,7 @@ fn direct_call_targets(
 
 fn collect_direct_calls(
     script: &Script,
-    registry: &tcl_registry::CommandRegistry,
+    substitutions: &mut BodySubstitutions<'_>,
     aliases: &ModuleCommandBindings,
     namespace: &crate::ir_helpers::ExecutionNamespace,
     calls: &mut BTreeSet<String>,
@@ -1206,9 +1268,9 @@ fn collect_direct_calls(
                 }
             }
         }
-        let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+        let embedded = substitutions.get(stmt);
         *opaque |= embedded.opaque;
-        for words in embedded.commands {
+        for words in &embedded.commands {
             let Some(head) = words.first() else {
                 continue;
             };
@@ -1225,7 +1287,7 @@ fn collect_direct_calls(
         for (body, body_namespace) in crate::ir_helpers::nested_execution_bodies(stmt, namespace) {
             collect_direct_calls(
                 body,
-                registry,
+                substitutions,
                 aliases,
                 &body_namespace,
                 calls,
@@ -1248,6 +1310,23 @@ mod tests {
 
     fn module_with_registry(src: &str, registry: &CommandRegistry) -> Module {
         lower_to_ir(src, registry)
+    }
+
+    #[test]
+    fn missing_callee_opacity_reaches_transitive_callers() {
+        let mut summaries: HashMap<_, _> = ["top", "middle", "leaf"]
+            .map(|name| (name.to_owned(), GlobalWriteInfo::default()))
+            .into();
+        let calls = HashMap::from([
+            ("top".to_owned(), BTreeSet::from(["middle".to_owned()])),
+            ("middle".to_owned(), BTreeSet::from(["leaf".to_owned()])),
+            ("leaf".to_owned(), BTreeSet::from(["recovered".to_owned()])),
+        ]);
+
+        propagate_global_effects(&mut summaries, &calls);
+
+        assert!(summaries.values().all(|info| info.opaque_global_frame));
+        assert_eq!(summaries.len(), 3);
     }
 
     #[test]

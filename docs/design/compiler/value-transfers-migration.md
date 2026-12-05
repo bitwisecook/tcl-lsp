@@ -336,7 +336,7 @@ the same lint finds them. They are grouped by the axis each belongs to.
 | Axis | Flagship sites |
 |---|---|
 | `options` (`OptionSpec::value_word_count`, `ResolvedTerminator`, `option_placement`) | private `--` / `-nocase` / `-encoding` / `-start` / `-nocomplain` scans in the pinned files; `analyser/handlers.rs`'s bare `o == "-command"` pre-scan a few lines above the same file's `OptionSpec::matches` loop |
-| `arg_roles` / `arg_role_resolver` / `assigns_variable_at` | `rust/tcl-cli/src/commands/minimize.rs`'s `var_target_positions`, a verbatim reimplementation of the role axis for eight commands and wrong for `dict update`, `binary scan`, `regexp -inline`, `scan`, and `foreach`; the W230–W232 index family in `analyser/bounds_checks.rs`; `place_bridge.rs` and `var_scoping.rs` asking for `global` / `variable` / `trace` positions by name |
+| `arg_roles` / `arg_role_resolver` / `assigns_variable_at` | the W230–W232 index family in `analyser/bounds_checks.rs`; `place_bridge.rs` and `var_scoping.rs` asking for `global` / `variable` / `trace` positions by name |
 | `definition_body` / `MemberKind` | the unwaived sites pinned in `analyser/oo.rs` and `analyser/class_lattice.rs`, beside the member walk's one `match` on the row's effect (`member_landing`); `property`'s `-get` / `-set` accessors, extracted by hand rather than read as `Callable` rows |
 | `traits` | `var_escape/info_subcommands.rs`'s hand-maintained `info` subcommand names, live through `var_escape/helpers.rs`, beside two consumers that ask `INTROSPECTS_BY_NAME` / `CURRENT_FRAME_INTROSPECTION`; `unset` recognised by name in two diagnostics beside `irules_event_checks.rs`'s `DESTROYS_VARIABLE` query; `lowering/mod.rs`'s `WORD_DISQUALIFIERS` body-cache gate; `tcl-syntax`'s default `head == "when"` predicate |
 | `substitutions_performed` / the template-word plan | the `inner_head_performs_substitution` gate in `analyser/diagnostics/security.rs`, which reads only `Traits::PERFORMS_SUBSTITUTION`; W102, the CFG builder and extract-proc ask `CommandRegistry::substitutions_performed`, and the two template folders and the dynamic-name barrier read `TemplateWordPlan` |
@@ -614,7 +614,6 @@ axes*), which waives the sites by axis.
 
 | File | Sites | Reviewed by |
 |---|---|---|
-| `rust/tcl-cli/src/commands/minimize.rs` | 1 | the `arg_roles` axis — `var_target_positions`, a reimplementation of the role axis for eight commands |
 | `rust/tcl-compiler/src/analyser/class_lattice.rs` | 3 | the `definition_body` axis — `oo::objdefine`, `oo::copy`, and `info` by name |
 | `rust/tcl-compiler/src/analyser/diagnostics/security.rs` | 2 | the `return_type` axis — a `pattern_type` conditional on `-regexp` absorbs the `switch`-specific ReDoS scan |
 | `rust/tcl-compiler/src/analyser/diagnostics/validity.rs` | 2 | the `traits` axis — `unset` beside the `DESTROYS_VARIABLE` query, `matchclass` by its lifecycle field |

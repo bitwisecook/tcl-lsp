@@ -753,6 +753,7 @@ const CORE_COMMANDS: &[&str] = &[
     "tcl-lsp.extractLinkedObjects",
     "tcl-lsp.bigipCleanup",
     "tcl-lsp.minimizeDiagnostic",
+    "tcl-lsp.generateIssueReport",
     "tcl-lsp.renamePartition",
 ];
 

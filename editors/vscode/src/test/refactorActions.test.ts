@@ -71,21 +71,20 @@ suite("Refactor Actions (applied)", () => {
     return found;
   }
 
-  test("extract variable wraps a bare operator expression in [expr {...}]", async () => {
+  test("extract variable moves the complete expression substitution", async () => {
     const editor = await loadScratch("set total [expr {$a + $b}]\n");
-    // Select the inner expression ``$a + $b``.
-    const range = new vscode.Range(new vscode.Position(0, 17), new vscode.Position(0, 24));
-    const action = await findAction(range, "Extract into variable");
+    const whole = new vscode.Range(0, 10, 0, 26);
+    const partial = new vscode.Range(0, 17, 0, 24);
+    const action = await findAction(whole, "Extract into variable");
+    assert.ok(
+      !(await actionTitles(partial)).some((title) => title.includes("Extract into variable")),
+      "extract variable must refuse a partial word",
+    );
     assert.ok(action.edit, "extract-variable action must carry an edit");
     await vscode.workspace.applyEdit(action.edit!);
-    const text = editor.document.getText();
-    assert.ok(
-      text.includes("set result [expr {$a + $b}]"),
-      `extracted assignment must wrap the expr; got:\n${text}`,
-    );
-    assert.ok(
-      text.includes("set total [expr {$result}]"),
-      `reference must be replaced with $result; got:\n${text}`,
+    assert.strictEqual(
+      editor.document.getText(),
+      "set result [expr {$a + $b}]\nset total $result\n",
     );
   });
 
@@ -109,11 +108,11 @@ suite("Refactor Actions (applied)", () => {
     assert.ok(!/expr 5 \* 2/.test(text), `unbraced expr must not appear; got:\n${text}`);
   });
 
-  test("if/elseif chain converts to a switch", async () => {
+  test("if/elseif string comparisons convert to a switch", async () => {
     const source =
-      "if {$x == 1} {\n" +
+      'if {$x eq "1"} {\n' +
       "    puts one\n" +
-      "} elseif {$x == 2} {\n" +
+      '} elseif {$x eq "2"} {\n' +
       "    puts two\n" +
       "} else {\n" +
       "    puts other\n" +
@@ -191,21 +190,13 @@ suite("Refactor Actions (applied)", () => {
     // A refused refactoring is delivered greyed out with its reason over LSP
     // (`disabled.reason`), pinned end-to-end by lsp_e2e's
     // `test_extract_proc_refuses_a_selection_containing_return`.  VS Code's
-    // `executeCodeActionProvider` surfaces only the *valid* (non-disabled)
-    // action set, so what this harness can observe is the refusal's flip
-    // side: the sibling extract-variable action is offered for the same
-    // selection while no applicable extract-proc action is.
+    // `executeCodeActionProvider` surfaces only applicable actions. Wait
+    // for extraction on the complete return argument before checking the
+    // refusal on the entire command.
     await loadScratch("proc f {} {\n    set x 1\n    return $x\n}\n");
+    const argument = new vscode.Range(2, 11, 2, 13);
+    await findAction(argument, "Extract into variable");
     const range = new vscode.Range(new vscode.Position(2, 0), new vscode.Position(3, 0));
-    await waitForProviderResult(
-      docUri,
-      () => actionTitles(range),
-      (ts) => ts.some((t) => t.includes("Extract into variable")),
-      {
-        timeout: 10_000,
-        label: `the "Extract into variable" anchor action, proving analysis settled`,
-      },
-    );
     const titles = await actionTitles(range);
     assert.ok(
       !titles.some((t) => t.includes("Extract selection into proc")),

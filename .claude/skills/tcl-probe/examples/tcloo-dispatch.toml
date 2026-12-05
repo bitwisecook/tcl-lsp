@@ -1,0 +1,213 @@
+# Indirect dispatch that reaches a TclOO member or a proc: `next` / `nextto`
+# chains (#2596), object-receiver callbacks (#2598), class-object receivers
+# (#2599), `namespace code` callbacks (#2610) and exported ensemble
+# subcommands (#2611).
+# Run: python3 .claude/skills/tcl-probe/tcl_probe.py cases .claude/skills/tcl-probe/examples/tcloo-dispatch.toml
+
+[[case]]
+name = "next-reaches-overridden-method"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create Base {
+    method greet {} { return b }
+}
+oo::class create Kid {
+    superclass Base
+    method greet {} { return [next] }
+}
+oo::class create Kid2 {
+    superclass Base
+    method greet {} { nextto Base }
+}
+puts [[Kid new] greet][[Kid2 new] greet]
+'''
+
+[[case.lsp]]
+op = "references"
+at = "method greet#1+7"
+expect = ["method greet#1+7", "next]#1", "nextto Base#1"]
+
+[[case.lsp]]
+op = "references"
+at = "method greet#2+7"
+expect = ["method greet#2+7"]
+
+[[case.lsp]]
+op = "code-lens"
+at = "method greet#1+7"
+expect_title = "2 references"
+expect_agree = true
+
+[[case.lsp]]
+op = "definition"
+at = "next]#1"
+expect = ["method greet#1+7"]
+
+[[case]]
+name = "cross-file-next"
+dialects = ["tcl8.6"]
+main = "a.tcl"
+oracle = "ok"
+
+[case.files]
+"a.tcl" = '''
+oo::class create Shape {
+    method area {} { return 0 }
+}
+'''
+"b.tcl" = '''
+oo::class create Sq {
+    superclass Shape
+    method area {} { return [next] }
+}
+'''
+
+[[case.lsp]]
+op = "references"
+at = "a.tcl:method area#1+7"
+expect = ["a.tcl:method area#1+7", "b.tcl:next]#1"]
+
+[[case.lsp]]
+op = "code-lens"
+at = "a.tcl:method area#1+7"
+expect_title = "1 reference"
+expect_agree = true
+
+[[case]]
+name = "object-receiver-callbacks"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create T {
+    method tick {args} { return 0 }
+    method Tick {args} { return 1 }
+}
+set o [T new]
+after 10 [list $o tick]
+T create tt
+after 10 tt tick
+lsort -command [list $o tick] {b a}
+set data [list $o Tick]
+'''
+
+[[case.lsp]]
+op = "references"
+at = "method tick#1+7"
+expect = ["method tick#1+7", "$o tick]#1+3", "tt tick#1+3", "$o tick]#2+3"]
+
+[[case.lsp]]
+op = "references"
+at = "method Tick#1+7"
+expect = ["method Tick#1+7"]
+
+[[case.lsp]]
+op = "definition"
+at = "$o tick]#1+3"
+expect = ["method tick#1+7"]
+
+[[case.lsp]]
+op = "code-lens"
+at = "method tick#1+7"
+expect_title = "3 references"
+expect_agree = true
+
+[[case]]
+name = "class-object-receivers"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    self method make {} { return 1 }
+    method go {} { [self class] make }
+}
+set o [C new]
+puts [[info object class $o] make]
+puts [$o go]
+'''
+
+[[case.lsp]]
+op = "references"
+at = "self method make#1+12"
+expect = ["self method make#1+12", "] make#1+2", "] make#2+2"]
+
+[[case.lsp]]
+op = "definition"
+at = "] make#2+2"
+expect = ["self method make#1+12"]
+
+[[case]]
+name = "namespace-code-script-slots"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+namespace eval ::demo {
+    proc Tracer {args} { lappend ::hits $args }
+    proc Setup {} {
+        after 0 [namespace code [list Tracer a]]
+        after 0 [namespace code Tracer]
+        after 0 [namespace code {Tracer b}]
+    }
+}
+::demo::Setup
+after 10 {set ::done 1}
+vwait ::done
+puts $::hits
+'''
+
+[[case.lsp]]
+op = "references"
+at = "proc Tracer#1+5"
+expect = ["proc Tracer#1+5", "list Tracer#1+5", "code Tracer#1+5", "{Tracer b#1+1"]
+
+[[case.lsp]]
+op = "code-lens"
+at = "proc Tracer#1+5"
+expect_title = "3 references"
+expect_agree = true
+
+[[case]]
+name = "export-derived-ensemble"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+namespace eval tool {
+    proc work {args} { return 1 }
+    proc hidden {args} { return 1 }
+    namespace export work
+    namespace ensemble create
+}
+puts [tool work][tool wo]
+puts [catch {tool hidden}]
+'''
+
+[[case.lsp]]
+op = "references"
+at = "proc work#1+5"
+expect = ["proc work#1+5", "export work#1+7", "tool work#1+5", "tool wo]#1+5"]
+
+[[case.lsp]]
+op = "references"
+at = "proc hidden#1+5"
+expect = ["proc hidden#1+5"]
+
+[[case.lsp]]
+op = "definition"
+at = "tool wo]#1+5"
+expect = ["proc work#1+5"]
+
+[[case.lsp]]
+op = "code-lens"
+at = "proc work#1+5"
+expect_title = "3 references"
+expect_agree = true

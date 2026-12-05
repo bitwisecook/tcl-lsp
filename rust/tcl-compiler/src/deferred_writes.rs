@@ -66,7 +66,7 @@ use tcl_registry::{
 use tcl_syntax::word_rules::WordValueRules;
 
 use crate::cfg_builder::global_write_info::{
-    GlobalWriteInfo, detect_global_write_procs_with_registry, own_frame_global_writes,
+    GlobalWriteInfo, detect_global_write_procs_with_bindings, own_frame_global_writes,
 };
 use crate::command_binding::ModuleCommandBindings;
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
@@ -299,6 +299,10 @@ impl Scan<'_> {
             &spellings,
             self.registry.own_surface_query(),
         );
+        if indices.is_empty() {
+            self.concatenated_callback(head, args, &spellings, depth);
+            return indices;
+        }
         let prefixes = self.registry.command_prefixes(head, &spellings);
         for &index in &indices {
             let rest = args.get(index + 1..).unwrap_or_default();
@@ -314,9 +318,6 @@ impl Scan<'_> {
                 Some(Arg::Dynamic) => self.out.any = true,
                 None => {}
             }
-        }
-        if indices.is_empty() {
-            self.concatenated_callback(head, args, &spellings, depth);
         }
         indices
     }
@@ -566,18 +567,18 @@ impl Scan<'_> {
             || "::".to_owned(),
             |namespace| tcl_syntax::naming::qualify("::", namespace),
         );
-        let lowered = crate::lowering::lower_to_ir_with_dialect(
+        let lowered = crate::lowering::lower_module_structure(
             body,
             self.registry,
             self.config,
             self.registry.profile(),
         );
-        let procedures = self
-            .procedure_writes
-            .get_or_init(|| detect_global_write_procs_with_registry(self.module, self.registry));
         let bindings = self
             .bindings
             .get_or_init(|| ModuleCommandBindings::analyse(self.module, self.registry));
+        let procedures = self.procedure_writes.get_or_init(|| {
+            detect_global_write_procs_with_bindings(self.module, self.registry, bindings)
+        });
         // The lambdas the body applies are body units of its own lowering,
         // each run in a frame of its own in the namespace its name holds.
         let frames = std::iter::once((&lowered.top_level, namespace)).chain(
@@ -650,9 +651,12 @@ impl Scan<'_> {
             self.out.any |= !self.is_unbound_registry_command(head);
             return;
         }
-        let writes = self
-            .procedure_writes
-            .get_or_init(|| detect_global_write_procs_with_registry(self.module, self.registry));
+        let writes = self.procedure_writes.get_or_init(|| {
+            let bindings = self
+                .bindings
+                .get_or_init(|| ModuleCommandBindings::analyse(self.module, self.registry));
+            detect_global_write_procs_with_bindings(self.module, self.registry, bindings)
+        });
         let Some(info) = writes.get(head) else {
             return;
         };

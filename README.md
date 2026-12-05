@@ -878,6 +878,7 @@ Every feature has a KCS note: what it does, how to use it, and its settings.
 | Unified Tcl Verb CLI | [`tcl-verb-cli`](docs/kcs/features/kcs-feature-tcl-verb-cli.md) |
 | Tk Preview | [`tk-preview`](docs/kcs/features/kcs-feature-tk-preview.md) |
 | Extension Settings and Server Control | [`extension-settings`](docs/kcs/features/kcs-feature-extension-settings.md) |
+| Issue Report | [`issue-report`](docs/kcs/features/kcs-feature-issue-report.md) |
 
 **AI tooling**
 
@@ -1354,7 +1355,8 @@ knows for a chosen dialect, edit any field of its `CommandSpec`, and render the
 result back out as a drop-in registry `.rs` module (copyright banner included)
 or a Tcl dialect stub.  Live at
 [bitwisecook.github.io/tcl-lsp/spec-studio](https://bitwisecook.github.io/tcl-lsp/spec-studio/),
-or build it locally with `make spec-studio-wasm`.
+or build it locally with `make spec-studio-wasm`. The dialect picker starts
+at Tcl 8.6 when there is no saved selection.
 
 The form is generated from a schema the registry itself reports, so it covers
 every field of `CommandSpec` and `SubCommand` — a field added to the registry
@@ -1598,7 +1600,8 @@ The server is the **native Rust `tcl-mcp`** binary — a single self-contained
 executable that calls the Rust analysis crates directly. It hosts the full
 tool surface — analysis, LSP features, refactors, diagnostics, docstrings,
 iRule/BIG-IP tools, XC translation, Tk layout, test generation, SpecTcl
-authoring — and `make rust-mcp` builds it.
+authoring — and `make rust-mcp` builds it. A fresh MCP session uses Tcl 8.6
+for source without a dialect signal when the tool call omits the dialect.
 
 **Install / register.** The installer fetches the prebuilt native binary for
 your platform from the GitHub release (`tcl-mcp-<triple>`), verifies its
@@ -1715,6 +1718,7 @@ A single verb-based CLI that aggregates common local workflows:
 - `explore` — run compiler-explorer views (`ir`, `cfg`, `ssa`, `opt`, `asm`, `wasm`, ...)
 - `minify` / `unminify-error` — minify source, and map a minified error back to original names
 - `minimize` — reduce a diagnostic to a minimal reproducer for a bug report
+- `report` — write an issue report: build, dialect and how it was picked, settings, load tree, files, and server outputs; `--replay` checks a report against this build
 - `registry-dump` — dump the command registry as JSON
 - `help` — search bundled KCS feature docs from the SQLite help index
 - `completion` — print a bash / fish / zsh completion script
@@ -1755,6 +1759,11 @@ tcl minify --compact script.tcl -o minified.tcl --symbol-map map.txt
 # compaction + alias preambles; NOT frame-transparent — it introduces
 # helper variables visible to `info vars` and traces)
 tcl minify --aggressive script.tcl -o minified.tcl --symbol-map map.txt
+
+# Write an issue report for a file with the cursor at line 12, column 5,
+# then check the report against this build
+tcl report src/main.tcl:12:5 -o report.md
+tcl report --replay report.md
 
 # Symbol/graph/find-legacy analysis verbs
 tcl symbols script.tcl --json
@@ -1817,6 +1826,13 @@ manual install, source builds, and shell completion (`bash`, `zsh`, `fish`)
 for every verb, dialect, optimiser profile, and source-path glob.
 
 ![Unified Tcl verb CLI](docs/screenshots/30-tcl-verb-cli.png)
+
+`tcl report` writes an issue report for one file — what the server did with
+it, ready to paste into a bug report — and `tcl report --replay` checks a
+report against this build. **Tcl: Generate Issue Report** in VS Code makes the
+same report. See [Issue Report](docs/kcs/features/kcs-feature-issue-report.md).
+
+![tcl report: the summary, how the dialect was picked, and the load tree](docs/screenshots/33-issue-report.png)
 
 ### Differential fuzzer (`tcl-fuzz`)
 

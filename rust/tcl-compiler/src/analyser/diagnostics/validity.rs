@@ -495,6 +495,50 @@ fn is_literal_list_word(word: &str, token: &tcl_lexer::Token) -> bool {
         || (token.kind != tcl_lexer::TokenType::Expand && !has_substitution(word, token))
 }
 
+/// Emit E002 / E003 / E005 for one definition-body member call whose word
+/// count the registry pins (#2606): `method m {}` in a class body,
+/// `oo::objdefine o class`, `superclass -clear B`.
+///
+/// The caller resolves the member, its wrapper and its dialect, and abstains
+/// on a `{*}` word; this routine only compares `counted` (from
+/// [`tcl_registry::definer::MemberSpec::counted_words_in`]) with the call.
+/// `arg_tokens` are the member's arguments after `keyword_tok`. E002 and
+/// E005 anchor on the keyword, as a command's anchor on its head; E003 on
+/// the surplus words, with the same review-only removal fix.
+pub(in crate::analyser) fn emit_definition_member_word_count(
+    analyser: &mut Analyser,
+    (keyword, keyword_tok): (&str, tcl_lexer::Token),
+    arg_tokens: &[tcl_lexer::Token],
+    counted: &tcl_registry::definer::CountedMemberWords,
+) {
+    let max = usize::from(counted.arity.max);
+    let excess = counted.indices.get(max).and_then(|&first| {
+        let source_map = analyser.cached_source_map();
+        let first = arg_tokens.get(first)?;
+        let last = arg_tokens.get(*counted.indices.last()?)?;
+        let kept = max
+            .checked_sub(1)
+            .and_then(|kept| arg_tokens.get(*counted.indices.get(kept)?))
+            .copied()
+            .unwrap_or(keyword_tok);
+        Some(ExcessArgs {
+            span: tcl_lexer::Span::new(first.span.start(), widen_token_end_in(&source_map, *last)),
+            delete_from: widen_token_end_in(&source_map, kept),
+        })
+    });
+    if let Some(diagnostic) = arity_verdict(
+        keyword,
+        counted.arity,
+        counted.indices.len(),
+        false,
+        keyword_tok.span,
+        excess,
+        None,
+    ) {
+        analyser.result.diagnostics.push(diagnostic);
+    }
+}
+
 /// Emit E006 for every registry-identified, statically-known formal-parameter
 /// list that Tcl would reject while creating its callable.  Callers supply the
 /// role-derived indices so this routine deliberately has no knowledge of the
@@ -678,6 +722,28 @@ fn option_keyword_table(
         }),
         prefix_matching,
     )
+}
+
+/// The arity of the invocation form whose literal argument prefix the
+/// call spells exactly (`socket -server cmd port`), the longest such prefix
+/// winning. An expanded word in the prefix selects nothing.
+fn literal_form_arity(
+    sig: &super::dispatch::CommandSig,
+    args: &[String],
+    arg_expand: &[bool],
+) -> Option<Arity> {
+    sig.command_forms
+        .iter()
+        .filter_map(|form| {
+            let words = form.literal_argument_prefix?.words;
+            let matches = words.len() <= args.len()
+                && words.iter().enumerate().all(|(i, word)| {
+                    !arg_expand.get(i).copied().unwrap_or(false) && args[i] == *word
+                });
+            matches.then_some((words.len(), form.arity))
+        })
+        .max_by_key(|(len, _)| *len)
+        .map(|(_, arity)| arity)
 }
 
 fn shape_exempt_from_w001(sig: &super::dispatch::SubcommandSig, first_arg: &str) -> bool {
@@ -2285,7 +2351,7 @@ impl Analyser {
 
         if let Some(diag) = arity_verdict(
             display_name,
-            sig.arity,
+            literal_form_arity(sig, args, arg_expand).unwrap_or(sig.arity),
             nargs_min,
             positional_any_expand,
             full_span,
@@ -2494,8 +2560,33 @@ impl Analyser {
             if facts.resolves_to_user(&cmd_name, &ns, path, enforce_order, call_off) {
                 continue;
             }
+            let mut diag = diag;
+            if let Some(unreached) = self.unreached_same_named_proc(&cmd_name) {
+                // A compatibility shim such as `proc ::oo::Helpers::callback`
+                // is on the command path only inside a TclOO method body
+                // (#2574); say why this call does not reach it.
+                use std::fmt::Write as _;
+                let _ = write!(
+                    diag.message,
+                    "; this document defines '{unreached}', which a call here does not reach"
+                );
+            }
             self.result.diagnostics.push(diag);
         }
+    }
+
+    /// The first (by name) document proc whose tail is the bare command
+    /// `name` — a definition the unresolved call shares a name with.
+    fn unreached_same_named_proc(&self, name: &str) -> Option<&str> {
+        if name.contains("::") {
+            return None;
+        }
+        self.result
+            .all_procs
+            .keys()
+            .filter(|qualified| crate::naming::key_tail(qualified) == name)
+            .min()
+            .map(String::as_str)
     }
 
     /// Whether `name` resolves to a registry command that only exists once a

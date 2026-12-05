@@ -814,34 +814,43 @@ pub fn optimise_raw_for_profile(
 /// half-open `[start, end)`, so the byte range is `span.start()..span.end()`.
 #[must_use]
 pub fn apply_optimisations(source: &str, optimisations: &[Optimisation]) -> String {
-    let mut edits: Vec<(usize, usize, &str)> = optimisations
+    apply_optimisations_reporting(source, optimisations).0
+}
+
+/// Apply edits and report only the candidates that actually changed the
+/// text (#2439): a hint, an out-of-range span, a replacement equal to the
+/// text it covers, or a duplicate of an applied span is not a rewrite.
+fn apply_optimisations_reporting(
+    source: &str,
+    optimisations: &[Optimisation],
+) -> (String, Vec<Optimisation>) {
+    let mut edits: Vec<(usize, &Optimisation)> = optimisations
         .iter()
-        .filter(|o| !o.hint_only)
-        .filter_map(|o| {
-            let start = o.span.start() as usize;
-            let end = o.span.end() as usize;
-            (start <= end && end <= source.len()).then_some((
-                start,
-                end - start,
-                o.replacement.as_str(),
-            ))
+        .enumerate()
+        .filter(|(_, o)| !o.hint_only)
+        .filter(|(_, o)| {
+            source
+                .get(o.span.start() as usize..o.span.end() as usize)
+                .is_some_and(|text| text != o.replacement)
         })
         .collect();
-    if edits.is_empty() {
-        return source.to_owned();
-    }
-    edits.sort_by_key(|e| std::cmp::Reverse(e.0));
-    let mut seen: std::collections::HashSet<(usize, usize)> = std::collections::HashSet::new();
+    edits.sort_by_key(|(_, o)| std::cmp::Reverse(o.span.start()));
+    let mut seen: std::collections::HashSet<(u32, u32)> = std::collections::HashSet::new();
     let mut result = source.to_owned();
-    for (offset, length, text) in edits {
-        if !seen.insert((offset, length)) {
+    let mut applied = Vec::with_capacity(edits.len());
+    for (index, o) in edits {
+        if !seen.insert((o.span.start(), o.span.end())) {
             continue;
         }
-        if offset + length <= result.len() {
-            result.replace_range(offset..offset + length, text);
+        let range = o.span.start() as usize..o.span.end() as usize;
+        if result.get(range.clone()).is_some() {
+            result.replace_range(range, &o.replacement);
+            applied.push((index, o.clone()));
         }
     }
-    result
+    // Report in the order the passes proposed them.
+    applied.sort_by_key(|(index, _)| *index);
+    (result, applied.into_iter().map(|(_, o)| o).collect())
 }
 
 /// Iteratively optimise `source` until a fixpoint or `max_iterations` is
@@ -902,8 +911,8 @@ where
         if kept.is_empty() {
             break;
         }
-        let next = apply_optimisations(&current, &kept);
-        all.extend(kept);
+        let (next, applied) = apply_optimisations_reporting(&current, &kept);
+        all.extend(applied);
         if next == current {
             break;
         }
@@ -931,8 +940,8 @@ pub fn optimise_source_multipass(
         if opts.is_empty() {
             break;
         }
-        let next = apply_optimisations(&current, &opts);
-        all.extend(opts);
+        let (next, applied) = apply_optimisations_reporting(&current, &opts);
+        all.extend(applied);
         if next == current {
             break;
         }
@@ -945,6 +954,24 @@ pub fn optimise_source_multipass(
 mod tests {
     use super::*;
     use tcl_lexer::Span;
+
+    /// #2439: only candidates that changed the text are reported.
+    #[test]
+    fn apply_reports_only_edits_that_change_source() {
+        let source = "set x 5";
+        let mut hint = Optimisation::new(DiagCode::O102, "hint", Span::new(0, 7), "set x 6");
+        hint.hint_only = true;
+        let unchanged = Optimisation::new(DiagCode::O100, "unchanged", Span::new(0, 7), source);
+        let invalid = Optimisation::new(DiagCode::O100, "invalid", Span::new(0, 99), "");
+        let changed = Optimisation::new(DiagCode::O100, "changed", Span::new(6, 7), "6");
+        let (text, applied) = apply_optimisations_reporting(
+            source,
+            &[hint, unchanged, invalid, changed.clone(), changed],
+        );
+        assert_eq!(text, "set x 6");
+        assert_eq!(applied.len(), 1);
+        assert_eq!(applied[0].message, "changed");
+    }
 
     fn registry() -> CommandRegistry {
         // `when` is registry-resolved (no
@@ -1031,6 +1058,119 @@ mod tests {
     fn optimised(src: &str) -> String {
         let opts = optimise(src, &registry());
         apply_optimisations(src, &opts)
+    }
+
+    /// The text `tcl opt` writes for `src` under `release`.
+    fn optimised_for(release: &str, src: &str) -> String {
+        let context = tcl_registry::model::ingress::static_context_for(release);
+        let profile = tcl_registry::model::ingress::resolve_environment(release).analyser_profile();
+        optimise_source_multipass(src, context.commands(), Some(profile), 8).0
+    }
+
+    /// Programs each release runs differently once rewritten; every case
+    /// pins a word of the output tclsh needs to keep the program's meaning.
+    #[test]
+    fn backported_rewrites_keep_the_program_meaning() {
+        let keeps = |release: &str, src: &str, kept: &str| {
+            let out = optimised_for(release, src);
+            assert!(out.contains(kept), "{src}\n=> {out}\nmissing {kept:?}");
+        };
+        let drops = |release: &str, src: &str, gone: &str| {
+            let out = optimised_for(release, src);
+            assert!(!out.contains(gone), "{src}\n=> {out}\nhas {gone:?}");
+        };
+        // #2340, #2391, #2442: only a plain `$name` return word folds.
+        keeps(
+            "tcl8.6",
+            "proc p {} {set r 1; return \"$r [string length abc]\"}\nputs [p]\n",
+            "[string length abc]",
+        );
+        keeps(
+            "tcl8.6",
+            "proc p {} {set x 5; return {$x}}\n",
+            "return {$x}",
+        );
+        drops(
+            "tcl8.6",
+            "proc p {} {set {a b} 3; return ${a b}}\nputs [p]\n",
+            "3}}",
+        );
+        // #2433: a braced word never substitutes.
+        keeps(
+            "tcl8.6",
+            "puts {[string length abc]}\n",
+            "{[string length abc]}",
+        );
+        // #2307, #2403: an emptied loop keeps all four words.
+        drops(
+            "tcl8.6",
+            "proc p {} {\n    set go 0\n    for {} {$go} {} { puts x }\n    incr go\n}\n",
+            "{0}  {",
+        );
+        drops(
+            "tcl8.6",
+            "proc p {} { for {return 1} {1} {} {}; return none }\nputs [p]\n",
+            "{1}  {}",
+        );
+        // #2386: a nested call's braced argument seeds its value.
+        drops(
+            "tcl8.6",
+            "proc p {l} { set t 0; foreach x $l { incr t $x }; return $t }\nputs [p {1 2 3}]\n",
+            "\"{1 2 3}\"",
+        );
+        // #2397: `array for` binds the array's keys and values.
+        keeps(
+            "tcl9.0",
+            "array set a {k v}\narray for {k v} a { puts \"$k=$v\" }\n",
+            "\"$k=$v\"",
+        );
+        // #2260: the empty name's store is read by name.
+        keeps(
+            "tcl8.6",
+            "proc p {} {set {} 5; puts [set {}]}; p\n",
+            "set {} 5",
+        );
+        // #2394: the procedure returns 7 from inside the substitution.
+        drops(
+            "tcl8.6",
+            "proc p {} {set x [expr {[return 7] + 1}]; return 2}\nputs [p]\n",
+            "puts 2",
+        );
+        // #2411: a path with no tail call leaves the procedure.
+        drops(
+            "tcl8.6",
+            "proc down {n} {if {$n > 0} {puts $n; down [expr {$n - 1}]}}\ndown 3\n",
+            "while {1}",
+        );
+        // #2522: a recursion that reaches its caller's frame stays one, and
+        // its own call seeds nothing.
+        let up = "proc up {name k} {upvar 1 $name v; incr v; if {$k > 1} {up v [expr {$k - 1}]}}\n";
+        keeps("tcl8.6", up, "upvar 1 $name v");
+        drops("tcl8.6", up, "tailcall");
+        // #2412: `variable ::cfg2` binds the local `cfg2`.
+        keeps(
+            "tcl8.6",
+            "proc init2 {} {variable ::cfg2; set cfg2 2}\ninit2\nputs $cfg2\n",
+            "set cfg2 2",
+        );
+        // #2217: `expr` inside `::n` is `::n::expr`.
+        keeps(
+            "tcl8.6",
+            "namespace eval ::n {}\nproc ::n::expr {s} { return \"SHADOW:$s\" }\nproc ::n::f {r} { return [expr {$r ** 2}] }\nputs [::n::f 3]\n",
+            "[::n::f 3]",
+        );
+        // #2233: `tcl::dict::set` is `dict set`, which reads `d`.
+        keeps(
+            "tcl8.6",
+            "set d {a 1}\ntcl::dict::set d k v\nputs $d\n",
+            "set d {a 1}",
+        );
+        // #2419: tcllib mutators write the variable they name.
+        keeps(
+            "tcl8.6",
+            "package require struct::set\nproc inc {} {set s {}; struct::set include s a; return $s}\nputs [inc]\n",
+            "return $s",
+        );
     }
 
     #[test]

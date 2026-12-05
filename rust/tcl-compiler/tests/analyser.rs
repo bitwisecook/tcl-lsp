@@ -772,6 +772,135 @@ mod namespace_analysis {
 mod diagnostics {
     use super::*;
 
+    #[test]
+    fn w100_quoted_condition_fix_round_trips() {
+        for source in [
+            "set x 1\nif \"$x == 1\" {puts yes}\n",
+            "set x 1; set tag 👩‍💻; if \"$x == 1\" {puts yes}\n",
+        ] {
+            let mut analyser = Analyser::new();
+            let result = analyser.analyse(source, D);
+            let diagnostic = result
+                .diagnostics
+                .iter()
+                .find(|diagnostic| diagnostic.code == tcl_core_types::DiagCode::W100)
+                .expect("W100 on the quoted condition");
+            let [fix] = diagnostic.fixes.as_slice() else {
+                panic!("expected one W100 fix, got {:?}", diagnostic.fixes);
+            };
+            let mut fixed = source.to_owned();
+            fixed.replace_range(fix.span.as_range(), &fix.new_text);
+            for version in tcl_dialect::TclVersion::ALL {
+                let Some(tclsh) = tcl_test_support::witness_tclsh(version) else {
+                    continue;
+                };
+                let run = |program: &str| {
+                    let script = format!(
+                        "set status [catch {{\n{program}}} result]\nputs stderr [list $status $result]\nexit $status\n"
+                    );
+                    tcl_test_support::run_script(&tclsh.path, script.as_bytes())
+                        .expect("run the reference Tcl interpreter")
+                };
+                assert_eq!(
+                    run(&fixed),
+                    run(source),
+                    "{}: {fixed:?}",
+                    version.version_string()
+                );
+            }
+            assert_eq!(fixed, source.replace("\"$x == 1\"", "{$x == 1}"));
+        }
+    }
+
+    #[test]
+    fn w126_accepts_a_standard_channel_name_held_in_a_variable() {
+        let source = "proc p {} {set h stdout; puts $h hello}\np\n";
+        assert!(!fires(source, D, "W126"), "{:?}", codes(source, D));
+
+        let invalid = "proc p {} {set h not_a_channel; puts $h hello}\np\n";
+        assert!(fires(invalid, D, "W126"), "{:?}", codes(invalid, D));
+    }
+
+    #[test]
+    fn w210_switch_captures_are_set_before_the_selected_arm_runs() {
+        let matched = "proc p {} {\n switch -regexp -matchvar m -- x {x {puts $m}}\n}\np\n";
+        let sources = [
+            (matched, false),
+            (
+                "proc p {} {switch -regexp -indexvar pos -- x {x {puts $pos}}}\np\n",
+                false,
+            ),
+            (
+                "proc p {} {switch -regexp -matchvar m -- y {x {} default {puts $m}}}\np\n",
+                false,
+            ),
+            (
+                "proc p {} {switch -regexp -matchvar m -- $m {x {puts $m}}}\np\n",
+                true,
+            ),
+            (
+                "proc p {} {switch -regexp -matchvar m -- y {x {}}; puts $m}\np\n",
+                true,
+            ),
+            (
+                "proc p {} {switch -regexp -matchvar first -matchvar second -- x {x {puts $first}}}\np\n",
+                true,
+            ),
+        ];
+        for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            for (source, warns) in sources {
+                assert_eq!(fires(source, dialect, "W210"), warns, "{dialect}: {source}");
+            }
+        }
+    }
+
+    #[test]
+    fn w210_respects_expression_evaluation_order() {
+        let sources = [
+            ("puts [expr {1 || $missing}]", false),
+            ("puts [expr {0 && $missing}]", false),
+            ("puts [expr {0 ? $missing : 7}]", false),
+            ("puts [expr {1 ? 7 : [set missing]}]", false),
+            ("expr {0 && $missing}", false),
+            ("set value [expr {0 && $missing}]; puts $value", false),
+            ("if {0 && $missing} {puts reached}", false),
+            ("expr {![info exists missing] || $missing > 0}", false),
+            ("expr {[info exists missing] ? $missing : 0}", false),
+            ("puts [expr {[info exists missing] && $missing > 0}]", false),
+            (
+                "return [expr {[info exists missing] ? $missing : 0}]",
+                false,
+            ),
+            ("puts [expr 0 && {$missing}]", false),
+            (
+                "if {[info exists missing] && $missing > 0} {puts $missing}",
+                false,
+            ),
+            ("puts [expr \"0 && $missing\"]", true),
+            ("if \"0 && $missing\" {puts reached}", true),
+            ("puts [expr {1 && $missing}]", true),
+            ("puts [expr {1 && [expr {$missing}]}]", true),
+            ("puts [expr {0 ? 7 : [set missing]}]", true),
+            ("puts [expr {0 && $missing}] $missing", true),
+            (
+                "list [expr {[info exists missing] && $missing}] $missing",
+                true,
+            ),
+            ("puts [expr {0 && [set missing 1]}]; puts $missing", true),
+            ("if {0 && [set missing 1]} {}; puts $missing", true),
+            (
+                "if {[info exists missing] || $missing > 0} {puts $missing}",
+                true,
+            ),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            for (body, warns) in sources {
+                let source = format!("proc p {{}} {{{body}}}\np\n");
+                assert_eq!(fires(&source, dialect, "W210"), warns, "{dialect}: {body}");
+            }
+        }
+    }
+
     // Builtin arity (E001/E002/E003), all tclsh-observable `wrong # args`.
 
     #[test]
@@ -1690,6 +1819,21 @@ mod unused_proc_parameters {
                 .iter()
                 .any(|(c, _, s)| c == "W214" && *s == Severity::Hint)
         );
+    }
+
+    #[test]
+    fn unterminated_proc_body_is_not_flagged_at_the_file_start() {
+        // Lowering recovers this procedure, but the analyser reads it as a
+        // partial command and records no `ProcDef`; W214 used to fall back to
+        // the whole command's span, a squiggle at 1:1.
+        let src = "proc p {a b} {\n    foreach v $a {\n        set x 1\n";
+        assert!(w214(src).is_empty(), "{:?}", analyser_diags(src, D));
+        assert!(fires(src, D, "E203"));
+    }
+
+    #[test]
+    fn apply_lambda_unused_param_still_flagged() {
+        assert_eq!(w214("apply {{a b} {return $a}} 1 2").len(), 1);
     }
 
     #[test]
@@ -9428,5 +9572,176 @@ mod pack_declared_transitions {
         );
         assert!(plain.special_var("sim_home").is_none());
         assert!(!plain.is_readable_at_startup("sim_home", query));
+    }
+}
+
+// W002 beside a same-named compatibility shim the call does not reach (#2574).
+mod disabled_command_beside_unreached_shim {
+    use super::*;
+
+    const SHIM: &str = "if {[package vcompare [package present Tcl] 8.7] < 0} {\n    proc ::oo::Helpers::callback {method args} {\n        list [uplevel 1 {namespace which my}] $method {*}$args\n    }\n}\n";
+
+    #[test]
+    fn method_body_reaches_the_shim() {
+        let src = format!(
+            "{SHIM}oo::class create C {{\n    method go {{}} {{ after 300 [callback Run 1] }}\n    method Run {{x}} {{}}\n}}\n"
+        );
+        assert!(!fires(&src, D, "W002"));
+    }
+
+    #[test]
+    fn plain_proc_names_the_unreached_shim() {
+        let src = format!("{SHIM}proc helper {{}} {{ after 300 [callback Run 1] }}\n");
+        let w002: Vec<_> = analyser_diags(&src, D)
+            .into_iter()
+            .filter(|(c, _, _)| c == "W002")
+            .collect();
+        assert_eq!(w002.len(), 1, "{w002:?}");
+        assert!(w002[0].1.contains("'::oo::Helpers::callback'"), "{w002:?}");
+    }
+}
+
+// A script slot filled by `[namespace code …]` runs the wrapped command in the
+// namespace the wrapper was built in (#2610).  tclsh 8.6.18 / 9.0.4 run
+// `work` for every shape below, and `::demo::Tracer` for the `::demo` one.
+mod namespace_code_script_slot {
+    use super::*;
+
+    /// `(start byte, resolved name)` of every invocation recorded for a
+    /// command whose head is `head`.
+    fn sites(src: &str, dialect: &str, head: &str) -> Vec<(u32, String)> {
+        let mut v: Vec<(u32, String)> = Analyser::new()
+            .analyse(src, dialect)
+            .command_invocations
+            .iter()
+            .filter(|i| i.name == head)
+            .map(|i| {
+                (
+                    i.range.start(),
+                    i.resolved_qualified_name.clone().unwrap_or_default(),
+                )
+            })
+            .collect();
+        v.sort();
+        v
+    }
+
+    const WORK: &str = "proc work {args} { return 1 }\n";
+
+    #[test]
+    fn wrapped_script_slots_record_the_wrapped_head() {
+        for dialect in ["tcl8.6", "tcl9.0"] {
+            for tail in [
+                "after 10 [namespace code [list work]]\n",
+                "after 10 [namespace code [list work a]]\n",
+                "after 10 [namespace code work]\n",
+                "fileevent stdin readable [namespace code [list work]]\n",
+                "chan event stdin readable [namespace code [list work]]\n",
+                "proc f {} { after 10 [namespace code [list work]] }\n",
+            ] {
+                let src = format!("{WORK}{tail}");
+                let at = u32::try_from(src.rfind("work").unwrap()).unwrap();
+                assert_eq!(
+                    sites(&src, dialect, "work"),
+                    vec![(at, "::work".to_owned())],
+                    "{dialect}: {tail}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn wrapped_head_resolves_in_the_building_namespace() {
+        let src = "namespace eval ::demo {\n    proc Tracer {args} { }\n    proc Setup {} {\n        after 10 [namespace code [list Tracer]]\n    }\n}\n";
+        let names: Vec<String> = sites(src, D, "Tracer").into_iter().map(|s| s.1).collect();
+        assert_eq!(names, vec!["::demo::Tracer".to_owned()]);
+    }
+
+    /// Guards: the braced form is walked as a body already and is recorded
+    /// once; a wrapper that is only data, or has a dynamic head, records
+    /// nothing.
+    #[test]
+    fn wrapped_script_slot_false_positive_guards() {
+        let braced = format!("{WORK}after 10 [namespace code {{work a}}]\n");
+        assert_eq!(sites(&braced, D, "work").len(), 1);
+        let data = format!("{WORK}set data [namespace code [list work]]\n");
+        assert!(sites(&data, D, "work").is_empty());
+        let dynamic = format!("{WORK}set cb work\nafter 10 [namespace code [list $cb]]\n");
+        assert!(sites(&dynamic, D, "work").is_empty());
+    }
+}
+
+// An ensemble created without `-map` / `-subcommands` dispatches to its
+// namespace's exported commands, resolved when it is called (#2611).
+// tclsh 8.6.18 / 9.0.4 agree on every table below.
+mod export_derived_ensemble {
+    use super::*;
+    use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
+
+    /// `(subcommand, target)` pairs of `ensemble`, sorted, with provenance.
+    fn table(src: &str, dialect: &str, ensemble: &str) -> Vec<(String, String)> {
+        let r = Analyser::new().analyse(src, dialect).clone();
+        let mut v: Vec<(String, String)> = r
+            .ensemble_subcommand_targets
+            .get(ensemble)
+            .map_or_default(|subs| {
+                subs.iter()
+                    .map(|(s, t)| {
+                        assert_eq!(t.provenance, EnsembleSubcommandProvenance::Exports);
+                        (s.clone(), t.target.clone())
+                    })
+                    .collect()
+            });
+        v.sort();
+        v
+    }
+
+    fn pair(sub: &str, target: &str) -> (String, String) {
+        (sub.to_owned(), target.to_owned())
+    }
+
+    #[test]
+    fn exported_procs_are_the_subcommands() {
+        for dialect in ["tcl8.6", "tcl9.0"] {
+            let src = "namespace eval tool {\n    proc work {args} {}\n    proc hidden {} {}\n    namespace export work\n    namespace ensemble create\n}\n";
+            assert_eq!(
+                table(src, dialect, "::tool"),
+                vec![pair("work", "::tool::work")],
+                "{dialect}"
+            );
+            let glob = "namespace eval tool {\n    proc work {} {}\n    proc _x {} {}\n    namespace export w*\n    namespace ensemble create -command ::t2\n}\n";
+            assert_eq!(
+                table(glob, dialect, "::t2"),
+                vec![pair("work", "::tool::work")],
+                "{dialect}"
+            );
+        }
+    }
+
+    /// The table is read at call time: a proc defined after `ensemble
+    /// create` is a subcommand, and a later `-clear` revokes earlier
+    /// patterns.
+    #[test]
+    fn the_table_follows_later_procs_and_export_clears() {
+        let src = "namespace eval tool {\n    namespace export *\n    namespace ensemble create\n}\nproc ::tool::work {} {}\n";
+        assert_eq!(table(src, D, "::tool"), vec![pair("work", "::tool::work")]);
+        let cleared = "namespace eval tool {\n    proc work {} {}\n    proc other {} {}\n    namespace export work\n    namespace ensemble create\n    namespace export -clear other\n}\n";
+        assert_eq!(
+            table(cleared, D, "::tool"),
+            vec![pair("other", "::tool::other")]
+        );
+    }
+
+    /// Guards: nothing exported means no subcommands, and an explicit
+    /// `-map` / `-subcommands` replaces the export-derived table.
+    #[test]
+    fn export_derived_table_false_positive_guards() {
+        let none = "namespace eval tool {\n    proc work {} {}\n    namespace ensemble create\n}\n";
+        assert!(table(none, D, "::tool").is_empty());
+        let mapped = "namespace eval tool {\n    proc work {} {}\n    proc go {} {}\n    namespace export *\n    namespace ensemble create -map {run ::tool::go}\n}\n";
+        let r = Analyser::new().analyse(mapped, D).clone();
+        let subs = &r.ensemble_subcommand_targets["::tool"];
+        assert_eq!(subs.len(), 1);
+        assert!(subs.contains_key("run"));
     }
 }

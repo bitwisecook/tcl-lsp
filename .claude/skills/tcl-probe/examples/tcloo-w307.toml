@@ -1,0 +1,120 @@
+# W307 on TclOO heads the analyser can type (#2609), each checked against
+# real tclsh. Positions in `codes` are 1-based LINE:COL, as `tcl diag` prints.
+# Run: python3 .claude/skills/tcl-probe/tcl_probe.py cases .claude/skills/tcl-probe/examples/tcloo-w307.toml
+
+[[case]]
+name = "w307-oo-copy"
+description = "#2609: oo::copy of a typed instance is typed like its source."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { method m {} { return m } }
+set o [C new]
+set o2 [oo::copy $o]
+puts [$o2 m]
+'''
+
+[[case.diag]]
+absent = ["W307", "W308"]
+
+[[case]]
+name = "w308-oo-copy-unknown-method"
+description = "#2609: the copied object's unknown method is W308 (it was silent)."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'unknown method "zz": must be destroy or m'
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { method m {} { return m } }
+set o [C new]
+set o2 [oo::copy $o]
+puts [$o2 m]
+$o2 zz
+'''
+
+[[case.diag]]
+codes = ["W308@5:5"]
+absent = ["W307"]
+
+[[case]]
+name = "w307-expanded-callback"
+description = "#2609: {*}[callback m] builds a resolvable command prefix."
+dialects = ["tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    method tick {args} { return t }
+    method go {} { return [{*}[callback tick] 1] }
+}
+puts [[C new] go]
+'''
+
+[[case.diag]]
+none = true
+
+[[case]]
+name = "w307-class-method-returns-instance"
+description = "#2609: a self method returning [my new] types its result."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'unknown method "bogus": must be destroy or hi'
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    self method create_default {} { return [my new] }
+    method hi {} { return hi }
+}
+puts [[C create_default] hi]
+[C create_default] bogus
+'''
+
+[[case.diag]]
+codes = ["W308@6:20"]
+only = true
+
+[[case]]
+name = "w307-method-returns-instance"
+description = "#2609: a method returning [Node new] types its result."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create Node {
+    method next_node {} { return [Node new] }
+    method val {} { return v }
+}
+set n [Node new]
+puts [[$n next_node] val]
+'''
+
+[[case.diag]]
+none = true
+
+[[case]]
+name = "oo-copy-of-objdefined-ok"
+description = "#2609: a copy keeps its source's per-object methods and mixins, so they are not W308."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { method mrun {} {} }
+set a [C new]
+oo::objdefine $a method extra {} { return x }
+set b [oo::copy $a]
+puts [$b extra]
+oo::class create M { method mixed {} { return y } }
+set c [C new]
+oo::objdefine $c mixin M
+set d [oo::copy $c]
+set e [oo::copy $d]
+puts [$e mixed]
+'''
+
+[[case.diag]]
+absent = ["W307", "W308"]

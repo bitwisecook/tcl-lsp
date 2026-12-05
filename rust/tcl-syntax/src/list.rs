@@ -233,7 +233,10 @@ pub fn is_list_space(c: u8) -> bool {
 /// Locate the next list element in `s` at/after `start`. Returns `Ok(None)` when
 /// only trailing whitespace remains. (`tclUtil.c:577`).
 pub fn find_element(s: &str, start: usize) -> Result<Option<Element>, ListError> {
-    let bytes = s.as_bytes();
+    find_element_bytes(s.as_bytes(), start)
+}
+
+fn find_element_bytes(bytes: &[u8], start: usize) -> Result<Option<Element>, ListError> {
     let len = bytes.len();
     let mut pos = start;
 
@@ -381,6 +384,22 @@ pub fn split_list_in(s: &str, escapes: EscapeSyntax) -> Result<Vec<Cow<'_, str>>
         pos = el.next;
     }
     Ok(out)
+}
+
+/// Parse a Tcl value list without projecting isolated surrogates to Rust text.
+pub fn split_value_list(bytes: &[u8], escapes: EscapeSyntax) -> Result<Vec<Vec<u8>>, ListError> {
+    let mut elements = Vec::new();
+    let mut pos = 0;
+    while let Some(element) = find_element_bytes(bytes, pos)? {
+        let raw = &bytes[element.value];
+        elements.push(if element.literal {
+            raw.to_vec()
+        } else {
+            crate::backslash::decode_value_bytes(raw, escapes)
+        });
+        pos = element.next;
+    }
+    Ok(elements)
 }
 
 /// Split `s` into its Tcl list elements **verbatim** — each element's raw

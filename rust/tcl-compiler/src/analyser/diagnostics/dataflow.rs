@@ -647,12 +647,15 @@ file; this call falls through to the 'unknown' handler."
                 continue;
             }
             // Aliases and cross-event names can be read outside this scope.
+            // Other observations, such as a scalar used by an element store,
+            // are also absent from the SSA def-use chains.
             let var_base = crate::naming::normalise_var_name(var);
             if [var.as_str(), var_base].into_iter().any(|name| {
                 scope_aliases.contains(name)
                     || fu.cfg.alias_observed_vars.contains(name)
                     || cross_event_vars.contains(name)
-            }) {
+            }) || crate::optimiser::elimination::store_observed_outside_ssa(fu, var)
+            {
                 continue;
             }
             // Suppress dead stores in SCCP-unreachable blocks —
@@ -899,29 +902,19 @@ file; this call falls through to the 'unknown' handler."
                 continue;
             }
             let (var, version) = &chain.key;
-            // A `::`-qualified write (`set ::ns::cfg 1`) is visible to every
-            // other scope/file — single-unit dataflow cannot see its readers.
-            if var.contains("::") {
-                continue;
-            }
-            if scope_aliases.contains(var) {
-                continue;
-            }
-            // A fully-qualified name (`::cfg`, `::ns::cfg`) explicitly targets
-            // the global / a named namespace scope, whose reader may live in
-            // another proc, another namespace, or another file that single-unit
-            // dataflow can't see. The W220 dead-store and W210 read-before-set
-            // passes already exempt `::`-qualified names as externally
-            // consumable; W211 does the same so `set ::ns::cfg 1` at the top
-            // level isn't flagged unused merely because this unit holds no
-            // reader.
-            if var.contains("::") {
-                continue;
-            }
-            if textually_referenced.contains(var) {
-                continue;
-            }
-            if observed_by_unseen_calls.contains(var.as_str()) {
+            // Namespace variables and aliases may have readers outside the
+            // variable's own SSA chains, as do reads found only in source.
+            if var.contains("::")
+                || scope_aliases.contains(var)
+                || fu.cfg.alias_observed_vars.contains(var)
+                || fu
+                    .cfg
+                    .alias_observed_vars
+                    .contains(crate::naming::normalise_var_name(var))
+                || textually_referenced.contains(var)
+                || observed_by_unseen_calls.contains(var.as_str())
+                || crate::optimiser::elimination::store_observed_outside_ssa(fu, var)
+            {
                 continue;
             }
             // A synthetic may-def (base refresh / element fan) is not a
@@ -1161,6 +1154,24 @@ file; this call falls through to the 'unknown' handler."
         param_name_spans(raw, u32::try_from(start).unwrap_or(u32::MAX))
     }
 
+    /// Whether `ir_proc` is a definition the analyser could not read: lowering
+    /// recovers a procedure from an unterminated command the analyser walks
+    /// past as partial, so it has no `ProcDef` and its span holds the
+    /// partial-command error. Its parameter list cannot be located, and an
+    /// unfinished body is no evidence that a parameter goes unused.
+    fn is_unread_partial_definition(&self, ir_proc: &crate::ir::Procedure) -> bool {
+        if self.result.all_procs.contains_key(&ir_proc.qualified_name) {
+            return false;
+        }
+        let range = ir_proc.span.as_range();
+        self.result.diagnostics.iter().any(|d| {
+            matches!(
+                d.code,
+                DiagCode::E103 | DiagCode::E200 | DiagCode::E201 | DiagCode::E202 | DiagCode::E203
+            ) && range.contains(&(d.span.start() as usize))
+        })
+    }
+
     /// W214 — unused-parameter hint.
     ///
     /// For every parameter
@@ -1180,6 +1191,9 @@ file; this call falls through to the 'unknown' handler."
         // lives elsewhere.  Every parameter is necessarily "unused"
         // since there is no body to use it, so flagging is pure noise.
         if ir_proc.body.statements.is_empty() {
+            return;
+        }
+        if self.is_unread_partial_definition(ir_proc) {
             return;
         }
         // Per-parameter name spans (index-aligned with `ir_proc.params`); an
@@ -1659,6 +1673,7 @@ file; this call falls through to the 'unknown' handler."
             // Skip the existence-query word itself and reads in the region
             // an enclosing `[info exists X]` guard proves `X` bound.
             if is_existence_query_word(stmt_opt, var, self.registry.as_deref(), self.lexer_config())
+                || self.expression_guards_use(stmt_opt, block.terminator.as_ref(), var, span)
                 || fu
                     .cfg
                     .block_id(&use_site.block)
@@ -1777,6 +1792,162 @@ file; this call falls through to the 'unknown' handler."
         }
     }
 
+    fn expression_guards_use(
+        &self,
+        stmt: Option<&crate::ir::Statement>,
+        terminator: Option<&crate::cfg::Terminator>,
+        name: &str,
+        span: tcl_lexer::Span,
+    ) -> bool {
+        use crate::cfg::Terminator;
+        use crate::ir::Statement;
+        use crate::tcl_expr_eval::{ConditionReading, FoldPolicy};
+        use crate::var_refs::{VarReferenceScanner, VarScanOptions};
+
+        let expr = match stmt {
+            Some(
+                Statement::ExprEval { expr, .. }
+                | Statement::AssignExpr { expr, .. }
+                | Statement::Return {
+                    expr: Some(expr), ..
+                },
+            ) => expr,
+            None => match terminator {
+                Some(Terminator::Branch { condition, .. }) => condition,
+                Some(Terminator::Return {
+                    expr: Some(expr), ..
+                }) => expr,
+                _ => return false,
+            },
+            Some(stmt) => return self.nested_expressions_guard_use(stmt, name, span),
+        };
+        let registry = self
+            .registry
+            .as_deref()
+            .unwrap_or_else(|| tcl_registry::default_registry());
+        let config = self.lexer_config();
+        let trusted =
+            |head: &str| self.head_identities.resolve(head, span.start()).spec_name() == head;
+        let reading = ConditionReading {
+            registry,
+            config,
+            policy: FoldPolicy::from_registry(registry),
+            trusted: &trusted,
+        };
+        let mut scanner = VarReferenceScanner::with_config(
+            VarScanOptions {
+                include_var_read_roles: true,
+                element_qualified: true,
+                ..Default::default()
+            },
+            config,
+        );
+        if let Some(Statement::AssignExpr {
+            name: target,
+            name_braced: false,
+            ..
+        }) = stmt
+            && scanner.scan_word(target, registry).contains(name)
+        {
+            return false;
+        }
+        scanner.expression_guards_read(expr, name, reading)
+    }
+
+    fn nested_expressions_guard_use(
+        &self,
+        stmt: &crate::ir::Statement,
+        name: &str,
+        span: tcl_lexer::Span,
+    ) -> bool {
+        use crate::ir::Statement;
+        use crate::tcl_expr_eval::{ConditionReading, FoldPolicy};
+        use crate::var_refs::{VarReferenceScanner, VarScanOptions};
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        let config = self.lexer_config();
+        let mut scanner = VarReferenceScanner::with_config(
+            VarScanOptions {
+                include_var_read_roles: true,
+                element_qualified: true,
+                ..Default::default()
+            },
+            config,
+        );
+        let tokens = match stmt {
+            Statement::Call {
+                command,
+                canonical_command,
+                args,
+                tokens,
+                defs,
+                ..
+            } => {
+                let lookup = canonical_command.as_deref().unwrap_or(command);
+                let args_ref: Vec<&str> = args.iter().map(String::as_str).collect();
+                let by_name = registry.arg_indices_for_role(
+                    lookup,
+                    &args_ref,
+                    tcl_registry::ArgRole::VarRead,
+                );
+                if defs.iter().any(|place| place == name)
+                    || by_name.into_iter().any(|idx| {
+                        args.get(idx).is_some_and(|argument| {
+                            scanner.canonical_name_braced(
+                                argument,
+                                tokens
+                                    .as_ref()
+                                    .is_some_and(|t| t.arg_is_braced_literal(idx)),
+                            ) == name
+                        })
+                    })
+                    || scanner.scan_word(command, registry).contains(name)
+                    || args
+                        .iter()
+                        .any(|word| scanner.scan_word(word, registry).contains(name))
+                {
+                    return false;
+                }
+                tokens.as_ref()
+            }
+            Statement::AssignValue {
+                name: target,
+                name_braced,
+                value,
+                tokens,
+                ..
+            } => {
+                if (!*name_braced && scanner.scan_word(target, registry).contains(name))
+                    || scanner.scan_word(value, registry).contains(name)
+                {
+                    return false;
+                }
+                tokens.as_ref()
+            }
+            _ => return false,
+        };
+        let trusted =
+            |head: &str| self.head_identities.resolve(head, span.start()).spec_name() == head;
+        let reading = ConditionReading {
+            registry,
+            config,
+            policy: FoldPolicy::from_registry(registry),
+            trusted: &trusted,
+        };
+        let mut guarded = false;
+        for (head, expr) in crate::ssa::nested_word_expressions(tokens, registry, config) {
+            if !scanner.scan_expression(&expr, registry).contains(name) {
+                continue;
+            }
+            if !trusted(&head) || !scanner.expression_guards_read(&expr, name, reading) {
+                return false;
+            }
+            guarded = true;
+        }
+        guarded
+    }
+
     /// W210 on `return $v` reads where `v`'s reaching version can be
     /// undefined on some executable path (phi-from-undef / `unset`-killed).
     /// Companion to [`Self::emit_read_before_set_diagnostics`]; see its
@@ -1866,11 +2037,13 @@ file; this call falls through to the 'unknown' handler."
                 reads.extend(scanner.scan_word(v, registry));
             }
             if let Some(e) = expr {
-                reads.extend(crate::var_refs::vars_in_expr(e, self.grammar()));
+                reads.extend(scanner.scan_expression(e, registry));
             }
 
             for name in reads {
-                if reported.contains(&name) {
+                if reported.contains(&name)
+                    || self.expression_guards_use(None, cfg_block.terminator.as_ref(), &name, span)
+                {
                     continue;
                 }
                 let ver = fu
@@ -1993,9 +2166,9 @@ file; this call falls through to the 'unknown' handler."
     /// path is feasible), emit an Info-level diagnostic so the
     /// LSP can highlight the dead arm.
     ///
-    /// Code selection:
-    /// - Block name starts with ``switch_`` → I231 (switch-arm).
-    /// - Block name starts with ``if_`` → I230 (constant if).
+    /// Code selection, by the branch's own target blocks:
+    /// - a target named ``switch_…`` → I231 (switch-arm).
+    /// - a target named ``if_…`` → I230 (constant if).
     /// - Otherwise → I230 with the generic
     ///   ``"Branch condition '...' is constant"`` message.
     ///
@@ -2050,13 +2223,17 @@ file; this call falls through to the 'unknown' handler."
             // is no loop test, whatever its block's name.
             let is_loop = fu.cfg.loop_nodes.contains_key(false_target);
 
-            let names = [
-                branch.block.as_str(),
+            // The lowering names a branch's own targets after the command
+            // that built it (`if_then` / `if_next`, `switch_arm_body` /
+            // `switch_next` / `switch_default`); the block the branch sits
+            // in names whatever encloses it, so an `if` inside a switch arm
+            // or at the switch's join is still an `if`.
+            let targets = [
                 branch.taken_target.as_str(),
                 branch.not_taken_target.as_str(),
             ];
-            let is_switch = names.iter().any(|n| n.starts_with("switch_"));
-            let is_if = names.iter().any(|n| n.starts_with("if_"));
+            let is_switch = targets.iter().any(|n| n.starts_with("switch_"));
+            let is_if = targets.iter().any(|n| n.starts_with("if_"));
             // Suppress the idiomatic infinite loop `while 1 { … }`:
             // a constant-TRUE loop condition is intentional, not a bug (a
             // constant-FALSE loop still flags its unreachable body).
@@ -2090,7 +2267,7 @@ file; this call falls through to the 'unknown' handler."
                 } else {
                     format!(
                         "Condition '{}' is always false; \
-                         the alternate branch is unreachable",
+                         the consequent branch is unreachable",
                         branch.condition,
                     )
                 };
@@ -2219,9 +2396,8 @@ file; this call falls through to the 'unknown' handler."
     /// argument, checks the SSA type lattice to determine whether
     /// the value is genuinely a channel.  Two failure modes:
     ///
-    /// - **`$var` reference** with `TypeKind::Known` and a non-
-    ///   `TclType::Channel` type — emits "passed as channel … has
-    ///   type X, not CHANNEL".
+    /// - **`$var` reference** with `TypeKind::Known` and a non-channel
+    ///   type, unless its value names a standard channel.
     /// - **String literal** that isn't `stdin` / `stdout` /
     ///   `stderr` and contains no substitutions — emits
     ///   "String literal 'X' used as channel argument".
@@ -2236,8 +2412,6 @@ file; this call falls through to the 'unknown' handler."
     ) {
         use crate::ir::Statement;
         use tcl_registry::ArgRole;
-
-        const STANDARD_CHANNELS: &[&str] = &["stdout", "stderr", "stdin"];
 
         for block in fu.ssa.blocks.values() {
             for ssa_stmt in &block.statements {
@@ -2288,10 +2462,7 @@ file; this call falls through to the 'unknown' handler."
                             continue;
                         };
                         let key: crate::ssa::ValueKey = (sym, version);
-                        let Some(var_type) = fu.types.get(&key) else {
-                            continue;
-                        };
-                        let Some(type_label) = non_channel_union_label(var_type) else {
+                        let Some(type_label) = non_channel_value_label(fu, key) else {
                             continue;
                         };
                         let message = format!(
@@ -2901,11 +3072,30 @@ fn barrier_body_locally_sets(
         return false;
     };
     let (command, args, ownership) = match stmt {
-        Statement::Barrier { command, args, .. } => (
-            command.as_str(),
+        Statement::Barrier {
+            command,
             args,
-            crate::script_binds::Ownership::BindingsOrNameReads,
-        ),
+            tokens,
+            ..
+        } => {
+            if tokens.as_ref().is_some_and(|tokens| {
+                case_action_binds_name(
+                    realm.resolve(command, offset).spec_name(),
+                    args,
+                    tokens,
+                    var,
+                    registry,
+                    config,
+                )
+            }) {
+                return true;
+            }
+            (
+                command.as_str(),
+                args,
+                crate::script_binds::Ownership::BindingsOrNameReads,
+            )
+        }
         Statement::Call { command, args, .. } => {
             let resolved = realm.resolve(command, offset).spec_name();
             if !registry
@@ -2929,6 +3119,49 @@ fn barrier_body_locally_sets(
         .any(|body_text| {
             crate::script_binds::script_binds_name(body_text, var, ownership, registry, config)
         })
+}
+
+/// A selected case action sees its captured values. Substitutions in the
+/// command's arguments still run before those variables are bound.
+fn case_action_binds_name(
+    command: &str,
+    args: &[String],
+    tokens: &crate::ir::CommandTokens,
+    var: &str,
+    registry: &tcl_registry::CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+) -> bool {
+    if tokens
+        .expand_word
+        .as_ref()
+        .is_some_and(|words| words.iter().any(|&expanded| expanded))
+    {
+        return false;
+    }
+    let words: Vec<_> = args.iter().map(String::as_str).collect();
+    let Some(bindings) = registry.case_action_bindings(command, &words) else {
+        return false;
+    };
+    if !bindings.into_iter().any(|index| {
+        words.get(index).is_some_and(|&target| {
+            target == var
+                && !crate::ssa::is_dynamic_write_target(target, tokens.arg_is_braced_literal(index))
+        })
+    }) {
+        return false;
+    }
+    let mut scanner = crate::var_refs::VarReferenceScanner::with_config(
+        crate::var_refs::VarScanOptions {
+            element_qualified: true,
+            ..crate::var_refs::VarScanOptions::default()
+        },
+        config,
+    );
+    !words.iter().enumerate().any(|(index, word)| {
+        // A command substitution can read a name indirectly.
+        !tokens.arg_is_braced_literal(index)
+            && (word.contains('[') || scanner.scan_word(word, registry).contains(var))
+    })
 }
 
 /// Variables this statement queries *only for
@@ -3188,13 +3421,24 @@ fn word_references_param(body: &str, param: &str) -> bool {
     false
 }
 
-/// Must-policy over a channel argument's type union: `Some(label)` when
-/// EVERY member is a non-channel — whatever path ran, the value cannot be a
-/// channel — with the members rendered `"INT | STRING"` for the message. A
-/// union with any Channel member, or an Unknown / Overdefined node, returns
-/// `None`: some path may be fine.
-fn non_channel_union_label(var_type: &crate::types::TypeLattice) -> Option<String> {
+const STANDARD_CHANNELS: &[&str] = &["stdout", "stderr", "stdin"];
+
+/// A constant standard channel name is valid even when its type is a string.
+/// Otherwise label a known type union when every member is a non-channel.
+fn non_channel_value_label(
+    fu: &crate::compilation_unit::FunctionUnit,
+    key: crate::ssa::ValueKey,
+) -> Option<String> {
+    use crate::analyses::{ConstValue, LatticeValue};
     use crate::types::{TypeKind, TypeShape};
+    if matches!(
+        fu.sccp.values.get(&key),
+        Some(LatticeValue::Const(ConstValue::String(value)))
+            if STANDARD_CHANNELS.contains(&value.as_str())
+    ) {
+        return None;
+    }
+    let var_type = fu.types.get(&key)?;
     if !matches!(var_type.kind(), TypeKind::Known | TypeKind::Shimmered) {
         return None;
     }

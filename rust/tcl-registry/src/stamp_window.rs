@@ -335,6 +335,7 @@ mod tests {
             Some(SurfaceQuery {
                 core: tcl_dialect::model::CorePoints::NONE,
                 packages: &[],
+                availability_windows: None,
             }),
         ] {
             assert_eq!(

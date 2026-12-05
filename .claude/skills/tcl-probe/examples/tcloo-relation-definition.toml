@@ -1,0 +1,57 @@
+# Go-to-definition on the class names of `mixin` / `superclass` (#2601): body,
+# spread `oo::define` and `oo::objdefine` spellings, and every name in a list.
+# Run: python3 .claude/skills/tcl-probe/tcl_probe.py cases .claude/skills/tcl-probe/examples/tcloo-relation-definition.toml
+
+[[case]]
+name = "mixin-and-superclass-definition"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create M {
+    method mm {} { return 1 }
+}
+oo::class create N {}
+oo::class create Base {}
+oo::class create C {
+    mixin M N
+    superclass Base
+    method go {} { my mm }
+}
+oo::class create D {}
+oo::define D mixin M
+oo::define D superclass Base
+set o [oo::object new]
+oo::objdefine $o mixin M
+'''
+
+[[case.lsp]]
+op = "definition"
+at = "mixin M N#1+6"
+expect = ["create M#1+7"]
+
+[[case.lsp]]
+op = "definition"
+at = "mixin M N#1+8"
+expect = ["create N#1+7"]
+
+[[case.lsp]]
+op = "definition"
+at = "superclass Base#1+12"
+expect = ["create Base#1+7"]
+
+[[case.lsp]]
+op = "definition"
+at = "mixin M#2+6"
+expect = ["create M#1+7"]
+
+[[case.lsp]]
+op = "definition"
+at = "superclass Base#2+12"
+expect = ["create Base#1+7"]
+
+[[case.lsp]]
+op = "definition"
+at = "$o mixin M#1+9"
+expect = ["create M#1+7"]

@@ -137,6 +137,7 @@ fn compiler_dict_create_fold(args: &[&str]) -> Option<String> {
         defining_class: None,
         trusts: &trusts,
         lookup_var: &lookup,
+        availability: None,
     }
     .fold_cmd_subst(&inner)
 }

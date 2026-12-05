@@ -132,9 +132,11 @@ use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_compiler::expr_ast::render_expr;
 use tcl_compiler::ir::Statement;
 use tcl_compiler::lambda_literal::split_lambda_literal_decoded;
+use tcl_compiler::signature_scan::arity::is_variadic_binding;
 use tcl_compiler::ssa::Version;
 use tcl_compiler::taint::{TaintColour, TaintLattice};
 use tcl_compiler::{BinOp, ExprNode, UnaryOp, parse_expr_for_profile};
+use tcl_dialect::model::{Family, SurfaceQuery, surface_nearness};
 use tcl_lexer::{Lexer, LexerConfig, SourceMap, Span, Token, TokenType, close_quote_offset};
 use tcl_registry::abbrev::{KeywordTable, PrefixMatching};
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
@@ -1207,10 +1209,12 @@ fn is_word_byte(b: Option<u8>) -> bool {
 /// Beyond the `[A-Za-z0-9_]` name characters this includes `(` (an array
 /// index — `${x}(k)` is scalar `$x` + literal `(k)`, but `$x(k)` is an array
 /// element) and `:` (a namespace separator — `$x` + `::y` vs the variable
-/// `x::y`). Keeping the braces when any of these follow is always safe;
-/// dropping them changes the reference.
-fn extends_dollar_ref(b: Option<u8>) -> bool {
-    is_word_byte(b) || matches!(b, Some(b'(' | b':'))
+/// `x::y`). A dialect whose bare names accept high bytes also needs braces
+/// before any non-ASCII character.
+fn extends_dollar_ref(b: Option<u8>, syntax: tcl_dialect::VarSyntax) -> bool {
+    is_word_byte(b)
+        || matches!(b, Some(b'(' | b':'))
+        || (syntax.name_allows_high_bytes() && b.is_some_and(|byte| !byte.is_ascii()))
 }
 
 /// Byte-span slice of `source`.
@@ -1273,6 +1277,11 @@ fn compact_names(
         isolated,
         barriers: &barriers,
         rmw_targets: &rmw_targets,
+        jim_formals: crate::document_context_for_profile(dialect)
+            .authoring_query()
+            .core
+            .nearest()
+            .is_some_and(|(family, _)| family == tcl_dialect::model::Family::Jim),
     };
     process_scope(
         scope_ctx,
@@ -1292,7 +1301,11 @@ fn compact_names(
     // reflection or computed command name is present.
     if isolated && !barriers.procs {
         let mut proc_gen = NameGenerator::new();
-        let mut used_proc_names: FxHashSet<String> = FxHashSet::default();
+        let mut used_proc_names: FxHashSet<String> = analysis
+            .all_procs
+            .keys()
+            .map(|name| tcl_syntax::naming::key_tail(name).to_owned())
+            .collect();
         let mut proc_keys: Vec<&String> = analysis.all_procs.keys().collect();
         proc_keys.sort();
         for qname in proc_keys {
@@ -1325,9 +1338,11 @@ fn compact_names(
             }
             for call in find_proc_call_sites(name, &proc_def.qualified_name, &analysis) {
                 let call_text = slice(source, call);
-                let key = (call.start() as usize, call_text.len());
-                if key != def_key && call_text == *name {
-                    edits.push((call.start() as usize, call_text.len(), short.clone()));
+                let tail = tcl_syntax::naming::written_command_tail(call_text.as_bytes());
+                let tail_start = call.start() as usize + call_text.len() - tail.len();
+                let key = (tail_start, tail.len());
+                if key != def_key && tail == name.as_bytes() {
+                    edits.push((tail_start, tail.len(), short.clone()));
                 }
             }
             symbol_map.procs.insert(name.clone(), short);
@@ -1348,6 +1363,7 @@ struct ScopeCtx<'a> {
     isolated: bool,
     barriers: &'a RenameBarriers,
     rmw_targets: &'a FxHashSet<String>,
+    jim_formals: bool,
 }
 
 /// Mutable outputs accumulated by [`process_scope`]: the symbol map and the
@@ -1355,6 +1371,21 @@ struct ScopeCtx<'a> {
 struct ScopeOut<'a> {
     symbol_map: &'a mut SymbolMap,
     edits: &'a mut Vec<Edit>,
+}
+
+/// Indexed reads are recorded as one reference to the array. Names used by
+/// substitutions within the index can be missing from the scope's read sites.
+fn scope_has_substituted_array_index(source: &str, scope: &Scope) -> bool {
+    scope.variables.values().any(|variable| {
+        variable.references.iter().any(|&span| {
+            let text = slice(source, span);
+            text.starts_with('$')
+                && !text.starts_with("${")
+                && tcl_syntax::naming::split_array_name(text)
+                    .1
+                    .is_some_and(tcl_syntax::naming::is_dynamic_word)
+        })
+    })
 }
 
 /// Recursively rename variables (and params) in a scope, mirroring
@@ -1366,10 +1397,12 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
         isolated,
         barriers,
         rmw_targets,
+        jim_formals,
     } = ctx;
     let rename_scope = (scope.kind == ScopeKind::Proc
         || (isolated && scope.kind == ScopeKind::Global))
-        && barriers.allows_scope(scope_label);
+        && barriers.allows_scope(scope_label)
+        && !scope_has_substituted_array_index(source, scope);
 
     if rename_scope {
         // Identify the proc this scope belongs to by its body span — unique per
@@ -1399,7 +1432,12 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
         var_names.sort();
         for var_name in var_names {
             let var_def = &scope.variables[var_name];
-            if var_name.len() <= 1 || var_name.contains("::") {
+            if var_name.len() <= 1
+                || var_name.contains("::")
+                || proc_def.is_some_and(|proc_def| {
+                    is_variadic_binding(&proc_def.params, var_name, jim_formals)
+                })
+            {
                 continue;
             }
             // A local that aliases a namespace / global cell (`global v`,
@@ -1409,6 +1447,19 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
             // barred; this guards the same variable observed from a scope
             // that is not.)
             if var_def.link_target.is_some() {
+                continue;
+            }
+            // Element sites carry the array suffix, which the scalar edit
+            // pass cannot rewrite. Keep the same array name at name-word sites.
+            if !var_def.array_indices.is_empty()
+                || std::iter::once(var_def.definition_span)
+                    .chain(var_def.references.iter().copied())
+                    .any(|span| {
+                        tcl_syntax::naming::split_array_name(slice(source, span))
+                            .1
+                            .is_some()
+                    })
+            {
                 continue;
             }
             // Skip variables that are the bare write-target of a mutating
@@ -1429,40 +1480,23 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
             if short.len() >= var_name.len() {
                 continue;
             }
-            let is_param = param_names.contains(var_name.as_str());
-
-            // Definition site (non-params only — param defs point at
-            // the proc-name token).
-            if !is_param {
-                let r = var_def.definition_span;
-                if slice(source, r) == *var_name {
-                    out.edits
-                        .push((r.start() as usize, var_name.len(), short.clone()));
-                }
-            }
-            // Reference sites.  A reference is either a `$var` read (skip
-            // the `$`) or a **bare name word** — a re-definition (`set x 2`
-            // twice), a registry `VarRead`/`VarWrite`-role argument
-            // (`unset x`, `lappend x …`, `catch {…} x`).  Bare sites must
-            // be rewritten in lock-step: renaming the declaration and the
-            // `$` reads while leaving `set x 2` / `unset x` spelled with
-            // the old name silently splits one variable into two:
-            // `set v 1;set v 2;return $v` then returns 1.
-            for &reference in &var_def.references {
-                let ref_text = slice(source, reference);
-                if let Some(rest) = ref_text.strip_prefix('$') {
-                    if rest == var_name {
-                        out.edits.push((
-                            reference.start() as usize + 1,
-                            var_name.len(),
-                            short.clone(),
-                        ));
-                    }
-                } else if ref_text == var_name {
-                    out.edits
-                        .push((reference.start() as usize, var_name.len(), short.clone()));
-                }
-            }
+            // Rename the declaration, substitutions and later name words
+            // together. A partially rewritten variable would split the cell.
+            let declaration =
+                (!param_names.contains(var_name.as_str())).then_some(var_def.definition_span);
+            let Some(offsets) = declaration
+                .into_iter()
+                .chain(var_def.references.iter().copied())
+                .map(|span| compacted_variable_name_offset(source, span, var_name))
+                .collect::<Option<Vec<_>>>()
+            else {
+                continue;
+            };
+            out.edits.extend(
+                offsets
+                    .into_iter()
+                    .map(|offset| (offset, var_name.len(), short.clone())),
+            );
             var_map.insert(var_name.clone(), short);
         }
 
@@ -1482,6 +1516,26 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
         let label = child_scope_label(scope_label, &child.name);
         process_scope(ctx, child, &label, out);
     }
+}
+
+/// Find the literal name within a scalar name word or substitution. Leave
+/// delimiters in place so adjacent literal text still parses the same way.
+fn compacted_variable_name_offset(source: &str, span: Span, name: &str) -> Option<usize> {
+    let written = slice(source, tcl_lexer::word_span_at(source, span));
+    let start = span.start() as usize;
+    if written == name {
+        return Some(start);
+    }
+    for (opening, closing) in [("${", "}"), ("$", ""), ("{", "}"), ("\"", "\"")] {
+        if written
+            .strip_prefix(opening)
+            .and_then(|inner| inner.strip_suffix(closing))
+            == Some(name)
+        {
+            return Some(start + opening.len());
+        }
+    }
+    None
 }
 
 /// Variable names that are the bare target of a read-modify-write
@@ -1599,6 +1653,20 @@ fn collect_live_names(
     out
 }
 
+/// Aliases are defined in the global frame. A nested namespace or call
+/// frame needs an explicitly qualified reference to that same variable.
+fn alias_namespace(scope: &Scope, offset: usize) -> &'static str {
+    if scope.children.iter().any(|nested| {
+        nested
+            .body_span
+            .is_some_and(|body| (body.start() as usize..body.end() as usize).contains(&offset))
+    }) {
+        "::"
+    } else {
+        ""
+    }
+}
+
 /// Shared cost-benefit + apply for command / argument aliasing:
 /// each name used ≥ 2 times becomes `$alias` with a `set alias name`
 /// preamble when that saves bytes.  `used` accumulates claimed alias
@@ -1608,6 +1676,7 @@ fn alias_by_uses(
     order: &[String],
     uses: &HashMap<String, Vec<usize>>,
     claimed: &mut HashSet<String>,
+    scope: &Scope,
 ) -> (String, BTreeMap<String, String>) {
     if order.is_empty() {
         return (source.to_owned(), BTreeMap::new());
@@ -1635,7 +1704,11 @@ fn alias_by_uses(
         }
         let original_cost = count * name.len();
         let preamble_cost = 4 + alias.len() + 1 + name.len() + 1;
-        let aliased_cost = preamble_cost + count * (alias.len() + 1);
+        let aliased_cost = preamble_cost
+            + uses[name]
+                .iter()
+                .map(|&off| alias_namespace(scope, off).len() + alias.len() + 1)
+                .sum::<usize>();
         if aliased_cost >= original_cost {
             continue;
         }
@@ -1651,7 +1724,8 @@ fn alias_by_uses(
     for (name, alias) in &aliases {
         let _ = writeln!(preamble, "set {alias} {name}");
         for &off in &uses[name] {
-            edits.push((off, name.len(), format!("${alias}")));
+            let namespace = alias_namespace(scope, off);
+            edits.push((off, name.len(), format!("${namespace}{alias}")));
         }
         map.insert(name.clone(), alias.clone());
     }
@@ -1682,7 +1756,7 @@ fn alias_repeated_commands(
             })
             .push(inv.range.start() as usize);
     }
-    alias_by_uses(source, &order, &uses, claimed)
+    alias_by_uses(source, &order, &uses, claimed, &analysis.global_scope)
 }
 
 /// Emit unique-prefix keyword abbreviations, after the aliasing passes.
@@ -1719,6 +1793,7 @@ fn abbreviate_keywords(
     let mut edits: Vec<Edit> = Vec::new();
     let mut stack: Vec<(String, u32)> = vec![(source.to_owned(), 0)];
     let later = later_core_registries(dialect);
+    let surface = crate::document_context_for_profile(dialect).authoring_query();
     while let Some((text, base)) = stack.pop() {
         let sm = SourceMap::new(&text);
         let Ok(tokens) =
@@ -1744,6 +1819,7 @@ fn abbreviate_keywords(
                 AbbrevSite {
                     base,
                     identities: &identities,
+                    surface,
                 },
                 &mut edits,
             );
@@ -1769,6 +1845,7 @@ struct AbbrevSite<'a> {
     base: u32,
     /// The document's proven command-identity facts.
     identities: &'a tcl_compiler::realm::CommandBindingRealm,
+    surface: SurfaceQuery<'a>,
 }
 
 /// One word of a command, with the token it came from.
@@ -1842,7 +1919,11 @@ fn abbreviate_command(
     site: AbbrevSite<'_>,
     edits: &mut Vec<Edit>,
 ) {
-    let AbbrevSite { base, identities } = site;
+    let AbbrevSite {
+        base,
+        identities,
+        surface,
+    } = site;
     let Some(head) = words.first() else { return };
     if head.dynamic || head.kind != TokenType::Esc {
         return;
@@ -1858,6 +1939,18 @@ fn abbreviate_command(
     let Some(spec) = registry.get(head_name) else {
         return;
     };
+    // Jim inherits Tcl's command shape. Generating a prefix for Jim needs
+    // a table authored for its own dispatch, which varies across releases.
+    if surface
+        .core
+        .nearest()
+        .is_some_and(|(family, _)| family == Family::Jim)
+        && spec
+            .surface
+            .is_some_and(|rows| surface_nearness(rows, &surface) != Some(0))
+    {
+        return;
+    }
     let args = &words[1..];
     let mut subcommand: Option<&'static str> = None;
     let mut start = 0usize;
@@ -2057,7 +2150,8 @@ fn alias_repeated_arguments(
                 .push(abs_off);
         }
     }
-    alias_by_uses(source, &order, &uses, claimed)
+    let analysis = Analyser::new().analyse(source, dialect.name).clone();
+    alias_by_uses(source, &order, &uses, claimed, &analysis.global_scope)
 }
 
 /// Build a suffix array for `text` (naive sort of byte suffixes).
@@ -2176,6 +2270,8 @@ fn alias_string_literals(
     if occ.is_empty() {
         return (source.to_owned(), BTreeMap::new());
     }
+    let analysis = Analyser::new().analyse(source, dialect.name).clone();
+    let scope = &analysis.global_scope;
 
     // Step 6: score, then greedily select non-overlapping aliases.
     let mut scored: Vec<(usize, Vec<u8>, Vec<usize>)> = Vec::new();
@@ -2217,7 +2313,8 @@ fn alias_string_literals(
         let mut aliased_cost = preamble_cost;
         for &off in &free {
             let end = off + sub.len();
-            if extends_dollar_ref(src_bytes.get(end).copied()) {
+            aliased_cost += alias_namespace(scope, off).len();
+            if extends_dollar_ref(src_bytes.get(end).copied(), dialect.grammar.var_syntax) {
                 aliased_cost += alias.len() + 3;
             } else {
                 aliased_cost += alias.len() + 1;
@@ -2247,11 +2344,13 @@ fn alias_string_literals(
         let _ = writeln!(preamble, "set {alias} {{{sub_str}}}");
         for &off in offsets {
             let end = off + sub.len();
-            let replacement = if extends_dollar_ref(src_bytes.get(end).copied()) {
-                format!("${{{alias}}}")
-            } else {
-                format!("${alias}")
-            };
+            let namespace = alias_namespace(scope, off);
+            let replacement =
+                if extends_dollar_ref(src_bytes.get(end).copied(), dialect.grammar.var_syntax) {
+                    format!("${{{namespace}{alias}}}")
+                } else {
+                    format!("${namespace}{alias}")
+                };
             edits.push((off, sub.len(), replacement));
         }
         map.insert(sub_str, alias.clone());
@@ -2940,14 +3039,17 @@ fn reconstruct_raw(
     depth: u32,
 ) -> String {
     match tok.kind {
-        // Inside a double-quoted word the caller re-wraps the arg in `"…"`, so a
-        // `Str` token (e.g. a lone `$` classified as literal) is string data —
-        // emit it verbatim, not brace-wrapped as `{$}`.
-        TokenType::Str if in_quotes => sm.text(tok.span).to_owned(),
+        // A literal `$` has no brace opener, including inside a bare word.
+        TokenType::Str if in_quotes || tok.content_offset == 0 => sm.text(tok.span).to_owned(),
         TokenType::Str => format!("{{{}}}", sm.token_text(tok)),
         TokenType::Cmd => format!("[{}]", minify_body(sm.token_text(tok), env, depth + 1)),
         TokenType::Var => {
             let name = sm.token_text(tok);
+            // A bare array reference substitutes its index. Bracing the
+            // name instead would make the index literal.
+            if tok.content_offset == 1 && tcl_syntax::naming::split_array_name(name).1.is_some() {
+                return format!("${name}");
+            }
             // A name that is not a bare `$name` word can only ever be written
             // braced: `${a{b}c}` names the variable `a{b}c`, but `$a{b}c` is
             // the variable `a` followed by the literal `{b}c`. The predicate
@@ -2963,7 +3065,9 @@ fn reconstruct_raw(
             // literal vs `$x(k)` array element).
             if let Some(next) = next_tok
                 && let Some(c) = first_rendered_char(sm, next)
-                && (c.is_alphanumeric() || c == '_' || c == '(' || c == ':')
+                && (c.is_alphanumeric()
+                    || matches!(c, '_' | '(' | ':')
+                    || (!c.is_ascii() && env.dialect.grammar.var_syntax.name_allows_high_bytes()))
             {
                 return format!("${{{name}}}");
             }
@@ -3052,11 +3156,36 @@ fn reconstruct_arg(sm: &SourceMap, arg: &Arg, env: MinifyEnv<'_>, depth: u32) ->
         let next = arg.tokens.get(idx + 1).copied();
         raw.push_str(&reconstruct_raw(sm, tok, next, env, arg.is_quoted, depth));
     }
-    if arg.is_quoted && !can_strip_quotes(&raw, env.dialect.grammar.braced_var) {
+    if arg.is_quoted
+        && (!can_strip_quotes(&raw, env.dialect.grammar.braced_var)
+            || has_literal_close_bracket(sm, arg, env.dialect.grammar.escapes))
+    {
         format!("\"{raw}\"")
     } else {
         raw
     }
+}
+
+/// A literal `]` in a quoted fragment could close the surrounding command
+/// substitution when the quotes are removed. A command token has its own
+/// matching opener, and a backslash escape already protects its bracket.
+fn has_literal_close_bracket(
+    sm: &SourceMap,
+    arg: &Arg,
+    escapes: tcl_dialect::EscapeSyntax,
+) -> bool {
+    arg.tokens
+        .iter()
+        .filter(|tok| tok.kind == TokenType::Esc)
+        .any(|&tok| {
+            let text = sm.token_text(tok);
+            text.contains(']')
+                && tcl_lexer::split_backslash_escapes_in(text, escapes)
+                    .iter()
+                    .any(|segment| {
+                        !segment.is_escape && text[segment.start..segment.end].contains(']')
+                    })
+        })
 }
 
 // case-list (clause list) handling
@@ -3462,12 +3591,27 @@ fn shrink_not(node: &ExprNode, operand: &ExprNode) -> ExprNode {
 /// dropped.
 fn tokenise_expr(text: &str, env: MinifyEnv<'_>, nest_depth: u32) -> Vec<ExprTok> {
     let bytes = text.as_bytes();
+    let mut braced_operands: HashMap<usize, String> =
+        tcl_lexer::tokenise_expr_for_profile(text, env.dialect)
+            .into_iter()
+            .filter(|token| {
+                (token.kind == tcl_lexer::ExprTokenType::String && token.text.starts_with('{'))
+                    || (token.kind == tcl_lexer::ExprTokenType::Variable
+                        && token.text.starts_with("${"))
+            })
+            .map(|token| (token.start as usize, token.text))
+            .collect();
     let n = bytes.len();
     let mut out = Vec::new();
     let mut i = 0;
     while i < n {
         let c = bytes[i];
-        if c.is_ascii_whitespace() {
+        if matches!(c, b'{' | b'$')
+            && let Some(literal) = braced_operands.remove(&i)
+        {
+            i += literal.len();
+            out.push(ExprTok::Other(literal));
+        } else if c.is_ascii_whitespace() {
             let start = i;
             while i < n && bytes[i].is_ascii_whitespace() {
                 i += 1;
@@ -4174,15 +4318,14 @@ mod tests {
 
     #[test]
     fn aggressive_aliases_avoid_compacted_local_collisions() {
-        // `request`->`a` (proc-local); the command alias must skip `a`
-        // and use `b`, else `$a` in command position would resolve to
-        // the local param.  (`handler` itself stays — proc names are
-        // public identities in the non-isolated tier.)
+        // #2627: C Tcl 8.6.18 and 9.0.4 report `can't read "b": no such
+        // variable` for a bare alias in this proc. `$::b` reads the preamble
+        // value and dispatches all four calls with the compacted argument.
         assert_eq!(
             agg(
-                "proc handler {request} {\n    mylongcmd $request\n    mylongcmd $request\n    mylongcmd $request\n}\n"
+                "proc handler {request} {\n    mylongcmd $request\n    mylongcmd $request\n    mylongcmd $request\n    mylongcmd $request\n}\n"
             ),
-            "set b mylongcmd;proc handler {a} {$b $a;$b $a;$b $a}",
+            "set b mylongcmd;proc handler {a} {$::b $a;$::b $a;$::b $a;$::b $a}",
         );
     }
 

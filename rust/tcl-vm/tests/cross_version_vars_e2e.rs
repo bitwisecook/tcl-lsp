@@ -105,6 +105,62 @@ fn tclsh_output(bin_env: &str, names: &[&str], src: &str) -> Option<String> {
     None
 }
 
+fn assert_vm_and_tclsh(script: &str, version: TclVersion, expected: &str) {
+    let release = version.version_string();
+    let bin_env = format!("TCL_LSP_TCLSH{}", release.replace('.', ""));
+    let tclsh = format!("tclsh{release}");
+    if let Some(output) = tclsh_output(&bin_env, &[&tclsh], script) {
+        assert_eq!(output, expected, "{tclsh}: {script}");
+    }
+    assert_eq!(
+        vm_output(script, version),
+        expected,
+        "{version:?}: {script}"
+    );
+}
+
+#[test]
+fn empty_foreach_and_lmap_varlists_raise_before_running_the_body() {
+    let foreach = "puts [catch {foreach {} {x} {puts unexpected}} m]\nputs $m\n";
+    let lmap = "puts [catch {lmap {} {a} {puts unexpected}} m]\nputs $m\n";
+    let controls = "puts [catch {foreach {} {} {puts unexpected}} m]\nputs $m\n\
+                    puts [catch {foreach x {} {puts unexpected}} m]\nputs $m\n\
+                    puts [catch {foreach x {1} {} {2} {puts unexpected}} m]\nputs $m\n\
+                    foreach {{}} {value} {puts [set {}]}\n";
+    for version in TclVersion::ALL {
+        assert_vm_and_tclsh(foreach, version, "1\nforeach varlist is empty");
+        let lmap_result = if version < TclVersion::V8_6 {
+            "1\ninvalid command name \"lmap\""
+        } else {
+            "1\nlmap varlist is empty"
+        };
+        assert_vm_and_tclsh(lmap, version, lmap_result);
+        assert_vm_and_tclsh(
+            controls,
+            version,
+            "1\nforeach varlist is empty\n0\n\n1\nforeach varlist is empty\nvalue",
+        );
+    }
+}
+
+#[test]
+fn computed_each_varlists_bind_the_substituted_names() {
+    let foreach = "set vars {x y}\nforeach $vars {1 2} {puts [list $x $y]}\n";
+    let lmap = "set vars {x y}\nputs [lmap $vars {1 2} {list $x $y}]\n";
+    let controls = "proc loop {vars} {\n\
+                        foreach [set vars] {1 2} {puts [list $x $y]}\n\
+                        foreach \"$vars\" {3 4} {puts [list $x $y]}\n\
+                        foreach {{a b}} {5} {puts [set {a b}]}\n\
+                    }\nloop {x y}\n";
+    for version in TclVersion::ALL {
+        assert_vm_and_tclsh(foreach, version, "1 2");
+        assert_vm_and_tclsh(controls, version, "1 2\n3 4\n5");
+        if version >= TclVersion::V8_6 {
+            assert_vm_and_tclsh(lmap, version, "{1 2}");
+        }
+    }
+}
+
 /// One behaviour vector: the script prints its observations; `want_8x` and
 /// `want_90` are the full expected stdout under each semantic.
 struct Vector {
@@ -376,6 +432,20 @@ fn vectors_match_real_tclsh() {
 /// path` subcommand outright, so the script catches that release-gated error
 /// before probing resolution. The analyser applies the same gate at its
 /// recording site (`bare_call_honours_namespace_path_only_from_8_5`).
+#[test]
+fn namespace_eval_forwards_return_to_the_enclosing_proc() {
+    let script = "proc p {} {namespace eval n {return inner}; return outer}; puts [p]\n";
+    let controls = "proc p {} {\n\
+                        set normal [namespace eval n {set x normal}]\n\
+                        set caught [catch {namespace eval n {return inner}} result]\n\
+                        list $normal $caught $result\n\
+                    }\nputs [p]\n";
+    for version in TclVersion::ALL {
+        assert_vm_and_tclsh(script, version, "inner");
+        assert_vm_and_tclsh(controls, version, "normal 2 inner");
+    }
+}
+
 #[test]
 fn namespace_path_resolution_tier_is_8_5_plus_m10() {
     let script = "proc ::helper {} { return GLOBAL }\n\
@@ -819,6 +889,68 @@ const COMPILED_SWITCH_SUBJECT_SCRIPT: &str = concat!(
 );
 
 #[test]
+fn switch_integer_nocase_distinguishes_compiled_and_runtime_calls() {
+    let literal = "proc literal {} {switch -integer -nocase -- 01 {1 {return numeric} default {return string}}}\n\
+                   puts [list [catch literal msg] $msg]\n";
+    let computed = "proc computed {} {set cmd switch; $cmd -integer -nocase -- 01 {1 {return numeric} default {return string}}}\n\
+                    puts [list [catch computed msg] $msg]\n";
+    let top_level = "switch -integer -nocase -- 01 {1 {puts numeric} default {puts string}}\n";
+    for version in TclVersion::ALL.into_iter().rev() {
+        let error = match version {
+            TclVersion::V8_4 => "bad option \"-integer\": must be -exact, -glob, -regexp, or --",
+            TclVersion::V9_1 => "-nocase option cannot be used with -integer option",
+            _ => {
+                "bad option \"-integer\": must be -exact, -glob, -indexvar, -matchvar, -nocase, -regexp, or --"
+            }
+        };
+        let caught = format!("1 {{{error}}}");
+        let expected = if version == TclVersion::V9_1 {
+            "0 numeric"
+        } else {
+            &caught
+        };
+        assert_vm_and_tclsh(literal, version, expected);
+        assert_vm_and_tclsh(
+            &literal.replacen("{switch", "{::switch", 1),
+            version,
+            expected,
+        );
+        assert_vm_and_tclsh(computed, version, &caught);
+        assert_direct_script_error(top_level, version, error);
+    }
+}
+
+fn assert_direct_script_error(script: &str, version: TclVersion, error: &str) {
+    let profile = tcl_registry::model::ingress::resolve_environment(version.dialect_name())
+        .analyser_profile();
+    let mut vm = Vm::new();
+    vm.set_compiler(Box::new(BytecodeCompileService::for_profile(profile)));
+    vm.set_runtime_version(version);
+    let completion = vm.eval_source_directly(script).expect("script compiles");
+    assert_eq!(completion.code, tcl_runtime_api::Code::Error, "{version:?}");
+    assert_eq!(&*completion.result.to_str(), error, "{version:?}");
+}
+
+#[test]
+fn switch_integer_nocase_requires_compilable_arms() {
+    let script = "proc badPattern {} {switch -integer -nocase -- 1 {bad {return invalid} default {return fallback}}}\n\
+                  proc computedBody {arms} {switch -integer -nocase -- 1 $arms}\n\
+                  proc badSubject {} {switch -integer -nocase -- bad {1 {return numeric} default {return fallback}}}\n\
+                  proc fallthrough {subject} {switch -int -n -- $subject {0x1 - 2 {return numeric} default {return fallback}}}\n\
+                  puts [list [catch badPattern msg] $msg]\n\
+                  puts [list [catch {computedBody {1 {return numeric}}} msg] $msg]\n\
+                  puts [list [catch badSubject msg] $msg]\n\
+                  puts [list [catch {fallthrough 01} msg] $msg]\n";
+    assert_vm_and_tclsh(
+        script,
+        TclVersion::V9_1,
+        "1 {-nocase option cannot be used with -integer option}\n\
+         1 {-nocase option cannot be used with -integer option}\n\
+         1 {expected integer but got \"bad\"}\n0 numeric",
+    );
+}
+
+#[test]
 fn compiled_interpolated_and_switch_paths_follow_the_emulated_release() {
     for (label, script, ok) in [
         (
@@ -1113,6 +1245,57 @@ const SWITCH_SUBJECT_EIGHT_ONLY_SCRIPT: &str = concat!(
     "set $n K\n",
     "switch -- ${a\\} { K {puts hit} default {puts miss} }\n",
 );
+
+#[test]
+fn index_and_split_use_the_legacy_supplementary_byte_units() {
+    let script = "puts [list [string length {😀}] [scan [string index {😀} 0] %c] [llength [split {😀} {}]]]\n";
+    let controls = "puts [list [string length {é😀Z}] [scan [string index {é😀Z} end] %c] [llength [split {é😀Z} {}]]]\n\
+                    puts [list [scan [string index {é€} 1] %c] [split {é:a} :]]\n";
+    for version in [TclVersion::V8_4, TclVersion::V8_5] {
+        assert_vm_and_tclsh(script, version, "4 240 4");
+        assert_vm_and_tclsh(controls, version, "6 90 6\n8364 {é a}");
+    }
+    for version in [TclVersion::V9_0, TclVersion::V9_1] {
+        assert_vm_and_tclsh(script, version, "1 128512 1");
+        assert_vm_and_tclsh(controls, version, "3 90 3\n8364 {é a}");
+    }
+}
+
+#[test]
+fn tcl86_indexed_surrogates_survive_string_and_list_round_trips() {
+    let script = r#"
+        set emoji 😀
+        proc halves {s} {list [string index $s 0] [string index $s end]}
+        lassign [halves $emoji] hi lo
+        set op index
+        set generic [string $op $emoji 0]
+        puts [list [scan $hi %c] [scan $lo %c] [scan $generic %c] [string length $hi]]
+        puts [list [string equal $hi $lo] [string equal "$hi$lo" $emoji] \
+                   [string equal [join [list $hi $lo] {}] $emoji]]
+        set serialized [format %s [list "$hi x" $lo]]
+        puts [list [scan [lindex $serialized 0] %c] [scan [lindex $serialized 1] %c]]
+        puts [list [llength [split $emoji {}]] [llength [split $hi {}]] \
+                   [scan [lindex [split $hi {}] 0] %c]]
+        puts [list [binary encode hex [encoding convertto utf-8 $hi]] \
+                   [binary encode hex [encoding convertto utf-8 $lo]]]
+        set a $hi
+        append a $lo
+        puts [list [expr {$hi eq $lo}] [expr {$a eq $emoji}] \
+                   [string equal [subst {$hi$lo}] $emoji] [string bytelength $a]]
+        puts [list [scan [string range $emoji 0 0] %c] [scan [string range $emoji 1 end] %c] \
+                   [scan [format %.1s $emoji] %c] [scan [format %.0c 55357] %c]]
+        puts [list [scan $hi %c%n] [dict get [dict create $hi first $lo second] $lo] \
+                   [scan [encoding convertfrom utf-8 [encoding convertto utf-8 $hi]] %c]]
+    "#;
+    assert_vm_and_tclsh(
+        script,
+        TclVersion::V8_6,
+        concat!(
+            "55357 56832 55357 1\n0 1 1\n55357 56832\n1 1 55357\neda0bd edb880\n",
+            "0 1 1 6\n55357 56832 55357 55357\n{55357 3} second 55357",
+        ),
+    );
+}
 
 #[test]
 fn switch_subject_whole_under_the_8x_rule_only_follows_the_emulated_release() {
