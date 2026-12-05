@@ -46,13 +46,13 @@ Commits `5706d21654` (the move), `955ba901d2` (consumers and the `elimination.rs
 
 ## Departures from the design
 
-1. **`tcl-compiler` stands in for `tcl-unit`.** The design puts the crate above `tcl-unit`, which item 258 builds; item 661 swaps the edge.
+1. **`tcl-compiler` stands in for `tcl-unit`.** The design puts the crate above `tcl-unit`, which item 258 builds; item 662 swaps the edge.
 2. **The elimination scans stay in the unit crate** as `tcl_compiler::source_reads`, rather than splitting between the unit and `tcl-analysis`: every scan reads a `FunctionUnit` or the unit's module, which are `tcl-unit`'s.
 3. **`increment_rewrite` and `read_schedule` moved with the optimiser**, their only user, as `module-layers` already ranked them.
 4. **`original_body_optimiser_report` takes the registry and dialect** as arguments, as the capsule method did, rather than `optimiser_report(&capsule)` alone.
 
 ## Leftovers
 
-- **Item 661:** swap `tcl-optimiser`'s `tcl-compiler` edge for `tcl-unit` when item 258 builds it, drop `tcl-compiler` from `OPTIMISER_FOUNDATION_OWNERS`, and re-measure an edit inside the unit crate.
+- **Item 662:** swap `tcl-optimiser`'s `tcl-compiler` edge for `tcl-unit` when item 258 builds it, drop `tcl-compiler` from `OPTIMISER_FOUNDATION_OWNERS`, and re-measure an edit inside the unit crate.
 - Not run here (parked): the `tcl-codegen-it`, `tcl-vm-it`, `tcl-lsp-it` and `tcl-lsp-server-it` comparisons, `tcl dis` on the 39-file corpus and the LSP and CLI optimise-output comparison. Run them before relying on this split for a release.
 - Item 257's session: its handover README (the `kcs-index-links` failure) and the clippy findings above, if its own close-out has not fixed them.
