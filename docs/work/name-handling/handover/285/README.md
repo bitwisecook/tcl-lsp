@@ -31,7 +31,12 @@ rules. The integration suite is still named `tcl-compiler-it`. The later merge o
 The source-boundary check passed. The three iRules rule modules are in
 `tcl-irules`, and `tcl-diagnostics` names no iRules-only module. CLI, LSP, MCP,
 and the other hosts register the set, including package and declaration
-discovery. Full gates and integration failset comparisons are pending.
+discovery. `make xtask-gates` passed all 50 gates. The remaining pre-push
+and integration failset checks are pending.
+
+The starting `tcl-compiler-it` run produced 1,577 distinct failing test names,
+matching the item 283 count. The sorted failure list SHA-256 is
+`6f3c7e04b94959b5e0422fd55c5fc2eb475cd8fe15d94b27474193ceca12b1ed`.
 
 The starting and candidate CLIs both reproduced all 15 iRules outputs in the
 repository’s item 283 archive byte for byte. The public analyser produced byte-identical
