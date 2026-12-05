@@ -3459,8 +3459,12 @@ fn auto_load_and_auto_import_arity_bounds() {
 // against tclsh 8.6.14's "wrong # args" behaviour.
 
 fn arity_shape_codes(src: &str) -> Vec<String> {
+    arity_shape_codes_in(src, "tcl8.6")
+}
+
+fn arity_shape_codes_in(src: &str, dialect: &str) -> Vec<String> {
     let mut a = Analyser::new();
-    a.analyse(src, "tcl8.6")
+    a.analyse(src, dialect)
         .diagnostics
         .iter()
         .filter(|d| matches!(d.code, DiagCode::E002 | DiagCode::E003 | DiagCode::E005))
@@ -3586,6 +3590,160 @@ fn switch_unpaired_pattern_fires_e005() {
 }
 
 #[test]
+fn switch_two_word_dash_subjects_respect_the_release() {
+    let calls = [
+        "switch -exact {-exact {puts yes} default {puts no}}\n",
+        "switch -- {-- {puts yes} default {puts no}}\n",
+        "switch -indexvar {-indexvar {puts yes} default {puts no}}\n",
+    ];
+    let dynamic = concat!(
+        "proc p cases {switch -exact $cases}\n",
+        "p {-exact {puts yes} default {puts no}}\n",
+    );
+    let explicit = "switch -- -exact {-exact {puts yes} default {puts no}}\n";
+    for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        for source in calls.into_iter().chain([dynamic]) {
+            assert!(
+                arity_shape_codes_in(source, dialect).is_empty(),
+                "{dialect}: {source}"
+            );
+        }
+        assert_eq!(
+            arity_shape_codes_in("switch -exact --\n", dialect),
+            ["E002"]
+        );
+    }
+    for dialect in ["tcl8.4", "jim"] {
+        for source in calls[..2].iter().copied().chain([dynamic]) {
+            assert_eq!(
+                arity_shape_codes_in(source, dialect),
+                ["E002"],
+                "{dialect}: {source}"
+            );
+        }
+        assert!(
+            arity_shape_codes_in(explicit, dialect).is_empty(),
+            "{dialect}: {explicit}"
+        );
+    }
+}
+
+#[test]
+fn puts_arity_respects_argument_roles_and_legacy_tail() {
+    let good = [
+        "puts -nonewline\n",
+        "puts --\n",
+        "::puts \"\\x2dnonewline\" stdout ok\n",
+        "proc p {flag} {puts $flag stdout test}\np -nonewline\n",
+        "set mode -nonewline\nputs $mode stdout ok\n",
+    ];
+    let invalid = [
+        ("puts\n", "E002"),
+        ("puts stdout value extra invalid\n", "E003"),
+    ];
+    let legacy = [
+        "puts stdout legacy nonewline\n",
+        "proc p flag {puts stdout legacy $flag}\np nonewline\n",
+    ];
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+        for source in good {
+            assert!(
+                arity_shape_codes_in(source, dialect).is_empty(),
+                "{dialect}: {source}"
+            );
+        }
+        for (source, code) in invalid {
+            assert_eq!(
+                arity_shape_codes_in(source, dialect),
+                [code],
+                "{dialect}: {source}"
+            );
+        }
+        for source in ["puts -nonew stdout ok\n", "puts stdout ignored first\n"] {
+            let expected: &[&str] = if dialect == "jim" { &[] } else { &["E003"] };
+            assert_eq!(
+                arity_shape_codes_in(source, dialect),
+                expected,
+                "{dialect}: {source}"
+            );
+        }
+        for source in legacy {
+            let expected: &[&str] = if matches!(dialect, "tcl9.0" | "tcl9.1") {
+                &["E003"]
+            } else {
+                &[]
+            };
+            assert_eq!(
+                arity_shape_codes_in(source, dialect),
+                expected,
+                "{dialect}: {source}"
+            );
+        }
+    }
+}
+
+#[test]
+fn arity_only_consumes_terminators_in_option_positions() {
+    let good = [
+        "puts [llength --]\n",
+        "puts [lrange -- 0 0]\n",
+        "puts [string length --]\n",
+        "puts [subst --]\n",
+        "puts [subst -nobackslashes]\n",
+        "puts [catch {error --} msg]\nputs $msg\n",
+        "puts [subst -nocommands {[bad]}]\n",
+        "switch -exact -- a {a {puts ok}}\n",
+        "puts [lsearch -all foo]\n",
+        "puts [lsort -decreasing]\n",
+    ];
+    let bad = [
+        ("llength\n", "E002"),
+        ("subst\n", "E002"),
+        ("llength -- x\n", "E003"),
+    ];
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+        for source in good {
+            assert!(
+                arity_shape_codes_in(source, dialect).is_empty(),
+                "{dialect}: {source}"
+            );
+        }
+        for (source, code) in bad {
+            assert_eq!(
+                arity_shape_codes_in(source, dialect),
+                [code],
+                "{dialect}: {source}"
+            );
+        }
+    }
+}
+
+#[test]
+fn switch_option_abbreviation_keeps_positional_arity() {
+    let calls = [
+        ("switch -ex -- a {a {puts ok}}\n", None),
+        ("switch -ex -- a\n", Some(DiagCode::E002)),
+        ("switch -ex -- a a {puts ok} b\n", Some(DiagCode::E005)),
+    ];
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+        for (source, expected) in calls {
+            let findings: Vec<_> = Analyser::new()
+                .analyse(source, dialect)
+                .diagnostics
+                .iter()
+                .filter(|d| matches!(d.code, DiagCode::E002 | DiagCode::E003 | DiagCode::E005))
+                .map(|d| d.code)
+                .collect();
+            assert_eq!(
+                findings,
+                expected.into_iter().collect::<Vec<_>>(),
+                "{dialect}: {source}"
+            );
+        }
+    }
+}
+
+#[test]
 fn switch_flat_pairs_are_silent() {
     assert_eq!(
         arity_shape_codes("switch $s a b c d\n"),
@@ -3669,6 +3827,100 @@ fn irules_arity_accepts_documented_pool_log_and_class_iteration_forms() {
             arity_codes(src, "f5-irules"),
             vec!["E003".to_owned()],
             "{src:?}"
+        );
+    }
+}
+
+#[test]
+fn procedure_arity_counts_literal_expansion_elements() {
+    let proc = "proc p {a b} {puts \"$a $b\"}\n";
+    let calls = [
+        ("p {*}{a}", Some("E002")),
+        ("p {*}{a b c}", Some("E003")),
+        ("p {*}{a b}", None),
+        ("p {*}{a} b", None),
+        ("p {*}{}", Some("E002")),
+        ("p {*}{} a b", None),
+        ("p a {*}{b c}", Some("E003")),
+        ("p a", Some("E002")),
+        ("p a b c", Some("E003")),
+        ("p {*}$dynamic", None),
+    ];
+    for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+        for (command, code) in calls {
+            let source = format!("{proc}{command}\n");
+            let found = Analyser::new().analyse(&source, dialect).diagnostics;
+            let relevant = found
+                .iter()
+                .filter(|d| matches!(d.code, DiagCode::E002 | DiagCode::E003));
+            assert_eq!(
+                relevant
+                    .clone()
+                    .map(|d| d.code.as_str())
+                    .collect::<Vec<_>>(),
+                code.into_iter().collect::<Vec<_>>(),
+                "{dialect}: {command}"
+            );
+            if command.contains("{*}") {
+                assert!(
+                    relevant.into_iter().all(|d| d.fixes.is_empty()),
+                    "{dialect}: {command}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn arity_follows_in_effect_namespace_imports() {
+    let exported = "namespace eval N {namespace export f; proc f {x} {puts $x}}\n";
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+        let jim = dialect == "jim";
+        for (tail, expected) in [
+            ("namespace import N::f\nf\n", true),
+            ("namespace import N::*\nf\n", true),
+            ("namespace eval D {namespace import ::N::f}\n::D::f\n", true),
+            ("namespace import N::f\nN::f\n", true),
+            ("namespace import N::f\nf yes\n", false),
+            ("f\nnamespace import N::f\n", false),
+            ("f\n", false),
+            ("if {0} {namespace import N::f}\nf\n", false),
+            ("proc install {} {namespace import N::f}\nf\n", false),
+            ("proc p {} {f}\nnamespace import N::f\np\n", true),
+            (
+                "namespace import N::f\nnamespace eval D {proc f {} {}; f}\n",
+                false,
+            ),
+            (
+                "namespace import N::f\ncatch {namespace forget f}\nf\n",
+                jim,
+            ),
+            ("namespace import N::f\nrename N::f N::g\nf\n", !jim),
+            ("namespace import N::f\nrename N::f {}\nf\n", false),
+            ("namespace import N::f\nproc N::f {x y} {}; f yes\n", true),
+            ("proc f {} {}; namespace import -force N::f; f\n", true),
+            ("proc f {} {}; catch {namespace import N::f}; f\n", jim),
+            (
+                "namespace import N::f; namespace eval N {namespace export -clear}; f\n",
+                true,
+            ),
+            (
+                "catch {namespace eval N {namespace export -clear}}; namespace import N::f; f\n",
+                jim,
+            ),
+        ] {
+            let source = format!("{exported}{tail}");
+            let codes = arity_shape_codes_in(&source, dialect);
+            assert_eq!(
+                codes,
+                if expected { vec!["E002"] } else { Vec::new() },
+                "{dialect}: {tail}"
+            );
+        }
+        let late_export = "namespace eval N {proc f {x} {}}\nnamespace import N::f\nnamespace eval N {namespace export f}\nf\n";
+        assert_eq!(
+            arity_shape_codes_in(late_export, dialect),
+            if jim { vec!["E002"] } else { Vec::new() }
         );
     }
 }

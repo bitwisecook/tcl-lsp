@@ -171,6 +171,45 @@ impl ExcessInputs {
     }
 }
 
+fn execution_surface(
+    mut dialect: tcl_dialect::model::SurfaceQuery<'_>,
+) -> tcl_dialect::model::SurfaceQuery<'_> {
+    dialect.core = tcl_dialect::model::CorePoints::from_ordered(dialect.core.nearest());
+    dialect
+}
+
+fn leading_arity_option_words(
+    sig: &super::dispatch::CommandSig,
+    args: &[String],
+    expanded: impl Fn(usize) -> bool,
+    prefix: tcl_registry::abbrev::PrefixMatching,
+    reserved_trailing_words: usize,
+) -> usize {
+    let mut index = 0;
+    let scan_end = args.len().saturating_sub(reserved_trailing_words);
+    let option_words = &args[..scan_end];
+    while let Some(arg) = option_words.get(index) {
+        if expanded(index) {
+            break;
+        }
+        if arg == "--" {
+            return index + usize::from(sig.leading_options.contains(arg));
+        }
+        if let Some(option) = tcl_registry::patterns::resolve_available_option_prefix_with(
+            &sig.leading_option_specs,
+            arg,
+            prefix,
+        ) {
+            index += 1 + option.value_word_count(option_words, index);
+        } else if sig.leading_options.contains(arg) {
+            index += 1;
+        } else {
+            break;
+        }
+    }
+    index.min(args.len())
+}
+
 fn count_positionals(args: &[String], arg_expand: &[bool], start: usize) -> (usize, bool) {
     let expanded = |i: usize| arg_expand.get(i).copied().unwrap_or(false);
     let start = start.min(args.len());
@@ -2157,6 +2196,77 @@ impl Analyser {
         }
     }
 
+    fn case_list_starts_with_subject(&self, resolution_name: &str, words: &ArityWords<'_>) -> bool {
+        let [subject, list] = words.args else {
+            return false;
+        };
+        if !subject.starts_with('-') || words.arg_expand.iter().any(|expanded| *expanded) {
+            return false;
+        }
+        let context = self.analysis_context();
+        let registry = context.commands();
+        // This rule belongs to the executing core. Jim's inherited command
+        // catalogue alone does not grant Tcl's argument grammar.
+        let dialect = Some(execution_surface(context.context().authoring_query()));
+        let args = [subject.as_str(), list.as_str()];
+        let Some(case) = registry
+            .get(resolution_name)
+            .and_then(|spec| spec.case_list)
+        else {
+            return false;
+        };
+        case.subject_args == 1
+            && case.two_arg_body_roles_allowed(&args, dialect)
+            && (words.arg_tokens.get(1).is_some_and(|token| {
+                token.kind != tcl_lexer::TokenType::Str && has_substitution(list, token)
+            }) || registry
+                .case_invocation(resolution_name, &args, dialect)
+                .is_some_and(|(_, invocation)| invocation.subject_index == Some(0)))
+    }
+
+    fn raw_command_arity(&self, resolution_name: &str, words: &ArityWords<'_>) -> Option<Arity> {
+        use tcl_registry::{InvocationArguments, InvocationWord};
+        let context = self.analysis_context();
+        let resolve_arity = context
+            .resolve_command(resolution_name)?
+            .raw_arity_resolver()?;
+        let config = self.lexer_config();
+        let cooked: Vec<_> = words
+            .args
+            .iter()
+            .zip(words.arg_tokens)
+            .map(|(text, token)| {
+                matches!(
+                    token.kind,
+                    tcl_lexer::TokenType::Esc | tcl_lexer::TokenType::Str
+                )
+                .then(|| {
+                    crate::value_transfer::recorded_word_value(
+                        text,
+                        token.kind == tcl_lexer::TokenType::Str,
+                        &config,
+                    )
+                })
+                .flatten()
+            })
+            .collect();
+        let args: Vec<_> = (0..words.args.len())
+            .map(|index| {
+                if words.arg_expand.get(index) == Some(&true) {
+                    return InvocationWord::Expanded;
+                }
+                cooked
+                    .get(index)
+                    .and_then(Option::as_deref)
+                    .map_or(InvocationWord::Dynamic, InvocationWord::Literal)
+            })
+            .collect();
+        Some(resolve_arity(
+            InvocationArguments::structured(&args),
+            execution_surface(context.context().authoring_query()),
+        ))
+    }
+
     /// Compare a positional-argument count against a single
     /// [`CommandSig`]'s arity bounds and queue an E002 / E003
     /// candidate.  Shared by the simple-command and per-subcommand
@@ -2214,30 +2324,26 @@ impl Analyser {
         // dst src`) from having its value counted as a positional argument
         // — the same `value_word_count` skip the W004 dialect-option loop
         // uses.
-        let mut i = 0usize;
-        while i < args.len() {
-            if expanded(i) {
-                break;
-            }
-            let arg = &args[i];
-            if arg == "--" {
-                i += 1;
-                break;
-            }
-            if let Some(opt) = sig.leading_option_specs.iter().find(|o| o.matches(arg)) {
-                // Skip the flag itself plus however many value words it
-                // consumes at this position (0 for a bare flag).
-                i += 1 + opt.value_word_count(args, i);
-            } else if sig.leading_options.contains(arg) {
-                // Recognised as an option name but no spec carries its value
-                // arity (e.g. a form-only or generated option) — skip just
-                // the flag word, matching the prior name-only behaviour.
-                i += 1;
-            } else {
-                break;
-            }
-        }
-        let positional_start = i.min(args.len());
+        let spec = self.analysis_context().resolve_command(resolution_name);
+        let case_prefix = spec
+            .filter(|spec| spec.case_list.is_some())
+            .map_or(tcl_registry::abbrev::PrefixMatching::Strict, |spec| {
+                spec.prefix_matching
+            });
+        let reserved_trailing_words = spec
+            .filter(|spec| spec.case_list.is_none() && spec.subcommands.is_empty())
+            .map_or(0, |spec| spec.reserved_trailing_words);
+        let raw_arity = self.raw_command_arity(resolution_name, words);
+        let arity = raw_arity
+            .or_else(|| literal_form_arity(sig, args, arg_expand))
+            .unwrap_or(sig.arity);
+        let positional_start = if raw_arity.is_some()
+            || self.case_list_starts_with_subject(resolution_name, words)
+        {
+            0
+        } else {
+            leading_arity_option_words(sig, args, expanded, case_prefix, reserved_trailing_words)
+        };
         let (nargs_min, positional_any_expand) =
             count_positionals(args, arg_expand, positional_start);
 
@@ -2303,7 +2409,7 @@ impl Analyser {
                 arg_tokens,
                 arg_expand,
                 positional_start,
-                usize::from(sig.arity.max),
+                usize::from(raw_arity.map_or(sig.arity.max, |arity| arity.max)),
                 &source_map,
                 widen_token_end_in(&source_map, cmd_tok),
             )
@@ -2351,7 +2457,7 @@ impl Analyser {
 
         if let Some(diag) = arity_verdict(
             display_name,
-            literal_form_arity(sig, args, arg_expand).unwrap_or(sig.arity),
+            arity,
             nargs_min,
             positional_any_expand,
             full_span,
@@ -3015,6 +3121,33 @@ impl Analyser {
         }
     }
 
+    fn expanded_user_call_arity(
+        &self,
+        words: &ArityWords<'_>,
+        source_map: &tcl_lexer::SourceMap<'_>,
+    ) -> Option<(usize, tcl_lexer::Span)> {
+        let last = *words.arg_tokens.last()?;
+        let start = words.cmd_tok.span.start();
+        let end = widen_token_end_in(source_map, last);
+        let command = self.source.get(start as usize..end as usize)?;
+        let config = self.lexer_config();
+        let commands =
+            crate::segmenter::segment_commands_with_offset_and_config(command, start, config);
+        let [command] = commands.as_slice() else {
+            return None;
+        };
+        if command.is_partial || command.execution_span(&self.source).end() != end {
+            return None;
+        }
+        let markers = command.expand_word.as_deref()?.get(1..)?;
+        if command.args() != words.args || markers != words.arg_expand {
+            return None;
+        }
+        let tokens = crate::ir::CommandTokens::from_segmented(source_map, config, command);
+        let args = crate::registry_invocation::expanded_command_arguments(&tokens, &config)?;
+        Some((args.len(), tcl_lexer::Span::new(start, end)))
+    }
+
     /// Queue a same-file user-call arity candidate for every command
     /// invocation, independent of whether it also resolves to a
     /// registry signature — [`Self::flush_arity_diagnostics`] resolves
@@ -3060,6 +3193,9 @@ impl Analyser {
         );
         // Argument-word spans for the flush-time E003 surplus anchor —
         // omitted under `{*}` expansion, where the surplus run is ambiguous.
+        let expanded = positional_any_expand
+            .then(|| self.expanded_user_call_arity(words, &source_map))
+            .flatten();
         let arg_spans: Vec<tcl_lexer::Span> = if positional_any_expand {
             Vec::new()
         } else {
@@ -3073,9 +3209,9 @@ impl Analyser {
             ns: self.command_resolution_namespace(scope_path),
             enforce_order: !self.scope_path_in_proc_body(scope_path),
             call_off: cmd_tok.span.start(),
-            full_span,
-            nargs_min,
-            positional_any_expand,
+            full_span: expanded.map_or(full_span, |(_, span)| span),
+            nargs_min: expanded.map_or(nargs_min, |(count, _)| count),
+            positional_any_expand: positional_any_expand && expanded.is_none(),
             arg_spans,
             head_end: widen_token_end_in(&source_map, cmd_tok),
         });
@@ -3296,6 +3432,157 @@ impl Analyser {
             .rfind(|def| Self::fact_in_effect(cand, def.name_span.start()))
     }
 
+    fn import_source_is_exported(&self, namespace: &str, name: &str, at: u32) -> bool {
+        let exports = self.result.namespace_exports.iter().rev().filter(|export| {
+            export.ns == namespace && self.import_fact_precedes(export.range.start(), at)
+        });
+        exports
+            .take_while(|export| !export.clears)
+            .any(|export| tcl_syntax::glob::string_match(&export.pattern, name))
+    }
+
+    fn import_fact_precedes(&self, established: u32, at: u32) -> bool {
+        let body = self.result.innermost_definition_body_span(established);
+        let enclosing_body = self.result.innermost_definition_body_span(at);
+        (body.is_none() || body == enclosing_body)
+            && super::super::indirection::in_effect_within(established, at, enclosing_body)
+    }
+
+    fn import_source_arity(
+        &self,
+        target: &str,
+        at: u32,
+        cand: &PendingUserCallArity,
+        by_name: bool,
+    ) -> Option<Arity> {
+        let source_definition = |at| {
+            self.result
+                .proc_def_in_effect_at(target, at)
+                .filter(|def| self.import_fact_precedes(def.name_span.start(), at))
+        };
+        let original = source_definition(at)?;
+        let moved = self
+            .deleted_commands
+            .get(target)
+            .copied()
+            .filter(|&off| self.import_fact_precedes(off, cand.call_off));
+        if by_name {
+            let current = source_definition(cand.call_off)?;
+            return moved
+                .is_none_or(|off| self.import_fact_precedes(off, current.name_span.start()))
+                .then(|| current.arity());
+        }
+        if moved.is_some_and(|off| {
+            self.import_fact_precedes(original.name_span.start(), off)
+                && self.import_fact_precedes(off, at)
+        }) || self
+            .result
+            .destroyed_commands
+            .get(target)
+            .is_some_and(|&off| {
+                self.import_fact_precedes(at, off) && self.import_fact_precedes(off, cand.call_off)
+            })
+        {
+            return None;
+        }
+        // C Tcl imports follow redefinition under the same name and retain
+        // the command object if it moves to a different name.
+        let as_of = moved
+            .filter(|&off| self.import_fact_precedes(at, off))
+            .unwrap_or(cand.call_off);
+        source_definition(as_of).map(super::super::types::ProcDef::arity)
+    }
+
+    fn imported_procedure_arity(
+        &self,
+        qualified: &str,
+        direct_offset: Option<u32>,
+        cand: &PendingUserCallArity,
+    ) -> Option<Arity> {
+        if self.result.namespace_imports.is_empty() {
+            return None;
+        }
+        let (namespace, name) = qualified.rsplit_once("::")?;
+        let namespace = if namespace.is_empty() {
+            "::"
+        } else {
+            namespace
+        };
+        let context = self.analysis_context();
+        // Jim installs an alias by name and does not consult the export list.
+        let by_name = context
+            .context()
+            .authoring_query()
+            .core
+            .nearest()
+            .is_some_and(|(family, _)| family == tcl_dialect::model::Family::Jim);
+        self.result
+            .namespace_imports
+            .iter()
+            .rev()
+            .find_map(|import| {
+                let at = import.range.start();
+                if import.conjectured
+                    || import.conditional
+                    || import.ns != namespace
+                    || !self.import_fact_precedes(at, cand.call_off)
+                    || direct_offset.is_some_and(|off| {
+                        (!import.forced && !by_name) || !self.import_fact_precedes(off, at)
+                    })
+                    || self.fact_superseded_by_deletion(qualified, at, cand)
+                {
+                    return None;
+                }
+                let target =
+                    tcl_cmd_core::namespace::imported_command_candidate(&import.pattern, name)?;
+                let (origin, _) = target.rsplit_once("::")?;
+                let origin = if origin.is_empty() { "::" } else { origin };
+                if origin == namespace
+                    || !by_name
+                        && (!self.import_source_is_exported(origin, name, at)
+                            || self.result.namespace_forgets.iter().any(|forget| {
+                                forget.ns == namespace
+                                    && forget.source_ns.as_deref().is_none_or(|ns| ns == origin)
+                                    && tcl_syntax::glob::string_match(&forget.pattern, name)
+                                    && self.import_fact_precedes(at, forget.range.start())
+                                    && self
+                                        .import_fact_precedes(forget.range.start(), cand.call_off)
+                            }))
+                {
+                    return None;
+                }
+                self.import_source_arity(&target, at, cand, by_name)
+            })
+    }
+
+    fn local_procedure_arity(
+        &self,
+        name: &str,
+        cand: &PendingUserCallArity,
+        via_rename_hop: bool,
+    ) -> Option<Arity> {
+        let direct = self.proc_definition_reached_by(name, cand).filter(|def| {
+            // A rename keeps referring to the original object after the old
+            // name is vacated. A direct or ordinary alias call needs a live name.
+            via_rename_hop || !self.fact_superseded_by_deletion(name, def.name_span.start(), cand)
+        });
+        if !via_rename_hop
+            && self
+                .rename_offsets
+                .get(name)
+                .is_none_or(|&at| !Self::fact_in_effect(cand, at))
+            && self
+                .alias_offsets
+                .get(name)
+                .is_none_or(|&at| !Self::fact_in_effect(cand, at))
+            && let Some(arity) =
+                self.imported_procedure_arity(name, direct.map(|def| def.name_span.start()), cand)
+        {
+            return Some(arity);
+        }
+        direct.map(super::super::types::ProcDef::arity)
+    }
+
     fn resolve_indirect_call_target(&self, cand: &PendingUserCallArity) -> Option<Arity> {
         const MAX_HOPS: u8 = 8;
         let mut cur = cand.cmd_name.clone();
@@ -3318,22 +3605,9 @@ impl Analyser {
         for _ in 0..MAX_HOPS {
             let candidates = qualify_candidates(&cand.ns, &cur);
             for c in &candidates {
-                let Some(def) = self.proc_definition_reached_by(c, cand) else {
-                    continue;
-                };
-                let proc_off = def.name_span.start();
-                // A deletion recorded for `c` only shadows *this* proc
-                // definition when it postdates `proc_off` — a re-`proc`
-                // after a `rename c {}` supersedes the deletion (see
-                // `fact_superseded_by_deletion`). Skipped entirely while
-                // chasing a rename hop backward: `OLD` being deleted is
-                // precisely what freed it up to serve as this rename's
-                // source, never a reason to reject it.
-                if !via_rename_hop && self.fact_superseded_by_deletion(c, proc_off, cand) {
-                    continue;
+                if let Some(arity) = self.local_procedure_arity(c, cand, via_rename_hop) {
+                    return Some(shift_arity(arity, prepended_total));
                 }
-                let arity = def.arity();
-                return Some(shift_arity(arity, prepended_total));
             }
             if let Some(old) = candidates.iter().find_map(|c| {
                 let old = self.renamed_commands.get(c)?;

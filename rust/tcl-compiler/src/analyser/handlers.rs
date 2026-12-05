@@ -9950,6 +9950,7 @@ impl Analyser {
                     pattern: pat,
                     range: arg_tokens[idx].span,
                     conjectured: false,
+                    conditional: self.control_flow_body_depth > 0,
                     forced,
                 },
             );
@@ -10275,6 +10276,7 @@ impl Analyser {
                 pattern: format!("{source_ns}::*"),
                 range: cmd_tok.span,
                 conjectured: true,
+                conditional: true,
                 // The wrapper's own body is not read, so whether the
                 // `namespace import` it `uplevel`s carries `-force` is
                 // unknown. `false` is the conservative reading for the one

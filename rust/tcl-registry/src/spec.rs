@@ -932,7 +932,7 @@ impl CaseListSpec {
     /// release; the gate only applies when Tcl 8.4 would scan an option-like
     /// first word and consume it.
     #[must_use]
-    pub(crate) fn two_arg_body_roles_allowed(
+    pub fn two_arg_body_roles_allowed(
         self,
         args: &[&str],
         dialect: Option<SurfaceQuery<'_>>,
@@ -3171,6 +3171,18 @@ impl CommandSpec {
             ReturnElements::ListOfArgs { .. }
             | ReturnElements::DictOfPairs { .. }
             | ReturnElements::ElementOf { .. } => None,
+        }
+    }
+
+    /// Resolver for an operation whose arity counts raw argv. Pass the
+    /// executing core, without inherited catalogue surfaces, to the resolver.
+    #[must_use]
+    pub fn raw_arity_resolver(&self) -> Option<crate::arity::RawArityResolver> {
+        match self.semantic_operation {
+            Some(crate::SemanticOperationId::Intrinsic(crate::IntrinsicId::ChannelWrite)) => {
+                Some(crate::arity::channel_write_arity)
+            }
+            _ => None,
         }
     }
 

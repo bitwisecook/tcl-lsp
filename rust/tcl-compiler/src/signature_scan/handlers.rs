@@ -380,6 +380,7 @@ pub(super) fn handle_namespace_import(
     texts: &[String],
     argv: &[Token],
     ns_prefix: &str,
+    conditional: bool,
     sub_spec: Option<&tcl_registry::SubCommand>,
     result: &mut SignatureScanResult,
 ) {
@@ -414,6 +415,7 @@ pub(super) fn handle_namespace_import(
             pattern,
             range: argv[i].span,
             conjectured: false,
+            conditional,
             forced,
         });
         i += 1;
@@ -673,6 +675,7 @@ pub(super) fn maybe_handle_import_wrapper(
         pattern: format!("{source_ns}::*"),
         range: argv[0].span,
         conjectured: true,
+        conditional: true,
         // The wrapper body is not read, so `-force` is unknown; `false` is
         // the conservative reading (see the analyser twin).
         forced: false,
@@ -926,7 +929,7 @@ mod tests {
         ];
         let argv = vec![token(0, 9), token(10, 16), token(17, 25)];
         let mut result = SignatureScanResult::default();
-        handle_namespace_import(&texts, &argv, "", None, &mut result);
+        handle_namespace_import(&texts, &argv, "", false, None, &mut result);
         assert_eq!(result.namespace_imports.len(), 1);
         let imp = &result.namespace_imports[0];
         assert_eq!(imp.ns, "::");
@@ -944,7 +947,7 @@ mod tests {
         ];
         let argv = vec![token(0, 9), token(10, 16), token(17, 23), token(24, 32)];
         let mut result = SignatureScanResult::default();
-        handle_namespace_import(&texts, &argv, "", None, &mut result);
+        handle_namespace_import(&texts, &argv, "", false, None, &mut result);
         assert_eq!(result.namespace_imports.len(), 1);
         assert_eq!(result.namespace_imports[0].pattern, "::foo::*");
     }
@@ -966,6 +969,7 @@ mod tests {
             &texts,
             &argv,
             "",
+            false,
             Some(subcommand_spec("namespace", "import")),
             &mut result,
         );
@@ -983,6 +987,7 @@ mod tests {
             &texts,
             &argv,
             "",
+            false,
             Some(subcommand_spec("namespace", "import")),
             &mut result,
         );
@@ -1064,7 +1069,7 @@ mod tests {
         ];
         let argv = vec![token(0, 9), token(10, 16), token(17, 23)];
         let mut result = SignatureScanResult::default();
-        handle_namespace_import(&texts, &argv, "foo", None, &mut result);
+        handle_namespace_import(&texts, &argv, "foo", false, None, &mut result);
         assert_eq!(result.namespace_imports.len(), 1);
         let imp = &result.namespace_imports[0];
         assert_eq!(imp.ns, "::foo");
@@ -1080,7 +1085,7 @@ mod tests {
         ];
         let argv = vec![token(0, 9), token(10, 16), token(17, 25)];
         let mut result = SignatureScanResult::default();
-        handle_namespace_import(&texts, &argv, "", None, &mut result);
+        handle_namespace_import(&texts, &argv, "", false, None, &mut result);
         assert!(result.namespace_imports.is_empty());
     }
 
