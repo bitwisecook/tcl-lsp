@@ -165,12 +165,16 @@ fn every_emitted_diagnostic_carries_its_code_family_payload() {
             found.iter().map(|d| d.code).collect::<Vec<_>>()
         );
         for diagnostic in &found {
+            let payload = &diagnostic.evidence.payload;
+            let matches_family = match payload {
+                CheckPayload::Library(payload) => IrulesCheckPayload::try_from(payload)
+                    .is_ok_and(|typed| typed.code() == diagnostic.code),
+                _ => CheckPayload::CODES.contains(&diagnostic.code),
+            };
             assert!(
-                CheckPayload::CODES.contains(&diagnostic.code)
-                    && diagnostic.evidence.payload.accepts(diagnostic.code),
-                "{} carries {:?}",
-                diagnostic.code,
-                diagnostic.evidence.payload
+                matches_family && payload.accepts(diagnostic.code),
+                "{} carries {payload:?}",
+                diagnostic.code
             );
         }
     }

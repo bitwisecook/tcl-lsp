@@ -21,6 +21,7 @@
 
 use tcl_core_types::DiagCode;
 use tcl_diagnostics::compiler_checks::*;
+use tcl_irules::run_all_checks;
 use tcl_model::diagnostic::{Category, FixSafety, Producer};
 use tcl_registry::CommandRegistry;
 use tcl_unit::compilation_unit::CompilationUnit;
