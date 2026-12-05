@@ -61,6 +61,7 @@ rust/tcl-binding/src/command_binding/retained_source.rs	analysis-memo	ModuleProj
 rust/tcl-binding/src/command_binding/root_owner_work.rs	analysis-memo	NAMES:thread_local	-	1
 rust/tcl-binding/src/command_binding/shared_inventory.rs	analysis-memo	DerivedIndexes:OnceLock	-	1
 rust/tcl-binding/src/command_binding/shared_inventory.rs	analysis-memo	InventoryIndexCache:Mutex	-	1
+rust/tcl-binding/src/command_binding/shared_inventory.rs	analysis-memo	InventoryPairMemo:Mutex	-	1
 rust/tcl-binding/src/command_binding/source_analysis_cache.rs	analysis-memo	ENABLED:OnceLock	-	1
 rust/tcl-binding/src/command_binding/source_analysis_cache.rs	analysis-memo	lookup:thread_local	-	1
 rust/tcl-binding/src/command_binding/source_analysis_driver.rs	analysis-memo	MEMOS:OnceLock	-	1
@@ -74,6 +75,7 @@ rust/tcl-binding/src/command_binding/source_transition_advice/catalogue_seed.rs	
 rust/tcl-binding/src/command_binding/source_transition_advice/source_parameter_template.rs	analysis-memo	ParameterSourcePrefixCache:OnceLock	-	1
 rust/tcl-binding/src/command_binding/source_transition_advice/source_point.rs	analysis-memo	SourcePointQuery:thread_local	-	1
 rust/tcl-binding/src/command_binding/source_walk/target_walk.rs	analysis-memo	PreparedSourceNativeInvocation:OnceLock	-	1
+rust/tcl-binding/src/command_binding/variable_access.rs	analysis-memo	LazyContextFingerprint:OnceLock	-	1
 rust/tcl-analysis/src/trace_facts.rs	analysis-memo	EMPTY:OnceLock	-	1
 rust/tcl-unit/src/compilation_unit.rs	analysis-memo	SourceFunctionPhaseTotals:thread_local	-	1
 rust/tcl-lowering/src/deferred_writes.rs	analysis-memo	Scan:OnceCell	-	2
@@ -159,6 +161,7 @@ rust/tcl-lsp-server/src/workspace/project_inputs.rs	analysis-memo	refresh_cross_
 rust/tcl-mcp/src/diag_meta.rs	analysis-memo	META:OnceLock	-	1
 rust/tcl-mcp/src/tools.rs	analysis-memo	SESSION:OnceLock	-	1
 rust/tcl-names/src/origin.rs	analysis-memo	INTERNER:OnceLock	-	1
+rust/tcl-names/src/variable.rs	analysis-memo	SPLIT_AT:thread_local	-	1
 rust/tcl-native-model/src/intrinsic.rs	analysis-memo	HASH:OnceLock	-	1
 rust/tcl-native-model/src/invocation_dialect.rs	analysis-memo	of_static_profile:thread_local	-	1
 rust/tcl-native-model/src/native_jim_lookup/namespace_subcommands.rs	analysis-memo	OWNER:OnceLock	-	1

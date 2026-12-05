@@ -58,7 +58,7 @@ rust/tcl-diagnostics/src/analyser/bounds_checks.rs	scripts	strip_braces:trim	-	2
 rust/tcl-diagnostics/src/analyser/bounds_checks/source_index.rs	scripts	list_indices:trim	-	1
 rust/tcl-diagnostics/src/analyser/bounds_checks/source_index.rs	scripts	string_pair:trim	-	2
 rust/tcl-diagnostics/src/analyser/bounds_checks/source_index.rs	scripts	string_single:trim	-	1
-rust/tcl-diagnostics/src/analyser/commands/body_arguments.rs	scripts	widen_irules_dynamic_eval_bindings:trim	-	1
+rust/tcl-diagnostics/src/analyser/commands/body_arguments.rs	scripts	widen_dynamic_body_bindings:trim	-	1
 rust/tcl-diagnostics/src/analyser/commands/instance_classes.rs	scripts	settle_pending_instance_class_sites:trim	-	1
 rust/tcl-diagnostics/src/analyser/commands/nested_invocations.rs	scripts	expr_function_calls:trim	-	1
 rust/tcl-diagnostics/src/analyser/commands/nested_invocations.rs	scripts	expr_function_calls:trim_start	-	1
@@ -326,7 +326,7 @@ rust/tcl-ide-edit/src/refactor/extract_variable.rs	scripts	extract_variable:trim
 rust/tcl-ide-edit/src/refactor/extract_variable.rs	scripts	into_source_action:trim	-	1
 rust/tcl-ide-edit/src/refactor/inline_proc.rs	scripts	single_command_body:trim	-	1
 rust/tcl-ide-edit/src/refactor/inline_proc.rs	scripts	single_command_body:trim_start	-	1
-rust/tcl-ide-edit/src/refactor/inline_variable.rs	scripts	inline_variable:trim	-	1
+rust/tcl-ide-edit/src/refactor/inline_variable.rs	scripts	inline_variable_in_program:trim	-	1
 rust/tcl-ide-edit/src/refactor/mod.rs	scripts	line_indent:trim_start	-	1
 rust/tcl-lsp-commands/src/catalogue_queries.rs	scripts	describe_irule_event:trim	-	1
 rust/tcl-lsp-commands/src/catalogue_queries.rs	scripts	list_subcommands:trim	-	1
