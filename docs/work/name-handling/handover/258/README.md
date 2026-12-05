@@ -48,16 +48,18 @@ limit the number of test binaries held in the shared target at once.
 | Suite | Item 283 named failures | Current named failures |
 |---|---:|---:|
 | `tcl-compiler-it` | 1,577 | 1,576 |
-| `tcl-codegen-it` | 111 | 114, retry pending |
-| `tcl-vm-it` | 42 | 44, retry pending |
+| `tcl-codegen-it` | 111 | 111 |
+| `tcl-vm-it` | 42 | 43 |
 | `tcl-lsp-it` | 1,380 | Pending |
 | `tcl-lsp-server-it` | 37 | Pending |
 
 The compiler run completed all 14 test binaries and codegen completed all
 seven. Item 283's named failure lists were held in its session scratchpad.
 The differences are confirmed by count. Both inliner containment tests pass.
-The initial codegen run included Wasmtime cache failures under the read-only
-home directory. The retry uses the same Wasmtime binary with a writable cache.
+The initial codegen run reported 114 failures. With a writable Wasmtime
+cache, three checks passed that previously failed while creating the cache.
+The other failure names were identical across the two runs.
 The initial VM run hit the old generated coroutine fixture's stale Cargo
 dependencies. After switching that fixture to the VM's public compile and
 evaluation path with the Tcl core surface, its isolated WASM test passed.
+The full VM rerun changed only that test's outcome, from failure to pass.
