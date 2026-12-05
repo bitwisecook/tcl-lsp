@@ -7,6 +7,12 @@ keeps executable IR in `tcl-analysis`. [Step 12](12-diagnostics-optimiser.md)
 builds on it, and item 292 (`tcl-codegen` names only the crates it uses)
 follows from it.
 
+**State, 4 December 2026: item 256 built, item 283 not started.**
+`rust/tcl-native-plan` holds the native-plan modules and `mixed_region_plan`;
+`target_contract` is `tcl_model::target_contract`. Until `tcl-unit` exists
+(item 258) the crate depends on `tcl-compiler` in its place. See *As built*
+below.
+
 ## Problem
 
 ### The native-plan modules
@@ -290,3 +296,39 @@ flowchart TB
 ## Review fixes (26 November 2026, deep review)
 
 - W1: the fixture bullet no longer prescribes `test-support`; fixtures follow AGENTS.md "What tests test" (public API or oracle rows; internals stay `#[cfg(test)]`).
+
+## As built
+
+### 256 (4 December 2026)
+
+Handover: [`handover/256`](../../../work/name-handling/handover/256/README.md).
+
+- **The crate.** `rust/tcl-native-plan` (29 files, about 15.1k lines) holds
+  `native_lowering`, `common_aot_plan`, `native_integer_proof`,
+  `backend_registry`, `representation_plan`, `codegen_helpers`,
+  `compile_84` and `mixed_region_plan` with its `MixedPlans` extension trait
+  (item 632). `var_escape::original_slots`, which only the AOT plan reads,
+  moved with it as `original_slots`. `target_contract` moved to `tcl-model`.
+- **Above the compiler, not beside the unit.** `common_aot_plan`,
+  `native_integer_proof` and `native_lowering::elide` read
+  `compilation_unit` and `var_escape`, which are still in `tcl-compiler`, and
+  nothing left in `tcl-compiler` names a native-plan module. So the crate
+  depends on `tcl-compiler` as a stand-in for `tcl-unit`, at layer 4a rank 9,
+  and swaps that edge for `tcl-unit` when item 258 builds it. The work list's
+  step 1 was already done by items 255 and 280 (`split_list_values`, `cells`,
+  `semantic_optimisation`); the `RegionPolicy` trait is not needed because
+  `mixed_region_plan` moved into this crate rather than into `tcl-analysis`.
+- **Dependencies:** `tcl-compiler`, `tcl-analysis`, `tcl-lowering`,
+  `tcl-binding`, `tcl-model`, `tcl-values`, `tcl-source`, `tcl-names`,
+  `tcl-dialect`, `tcl-lexer`, `tcl-syntax`, `tcl-registry`,
+  `tcl-native-model`, `tcl-core-types`, `tcl-runtime-api` and
+  `tcl-bytecode-tables`; no features, no dev-dependencies, no
+  `tcl-catalogue`.
+- **Consumers** name `tcl_native_plan::<module>`: `tcl-codegen`,
+  `tcl-compile`, `tcl-explorer`, `tcl-codegen-it` and `tcl-compiler-it`.
+  `bpf-tcl-ir` names `tcl_model::target_contract` and gains no native-plan
+  edge. `retired-api-gate` rejects the old `tcl_compiler::` paths.
+- **Visibility.** One field widened (`UnitCallerScope::proc_binding_trust`,
+  read by the AOT plan). The hidden items moved as they were; item 283 names
+  them.
+

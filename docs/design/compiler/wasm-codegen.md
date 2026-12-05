@@ -543,9 +543,9 @@ representation, materialisation, reload, or deoptimisation path exists yet.
 
 Relevant modules:
 
-- `tcl-compiler/src/mixed_region_plan.rs` — target-neutral NodeId-keyed
+- `tcl-native-plan/src/mixed_region_plan.rs` — target-neutral NodeId-keyed
   generic/guarded/lowered/opaque region evidence and exact slow paths;
-- `tcl-compiler/src/common_aot_plan.rs` and `native_integer_proof.rs` — common
+- `tcl-native-plan/src/common_aot_plan.rs` and `native_integer_proof.rs` — common
   direct-call, slot, frame, boundary, closed-coverage, and numeric proofs;
 - `tcl-codegen/src/codegen/wasm/pipeline.rs` — sole entry and plan evidence;
 - `tcl-codegen/src/codegen/wasm/semantic_plan.rs` — non-emitting executable-IR
