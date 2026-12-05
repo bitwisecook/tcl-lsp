@@ -94,3 +94,9 @@ preview-ticket case still failed alone, as it had before the fix.
 All 50 `make xtask-gates` checks passed after the per-release library merge
 and the open-document source-view fix. The exact workspace Clippy command
 also passed on that revision.
+
+The subsequent clock merge added a lint in the VM trampoline and four
+drift failures. The trampoline now binds the procedure-entry result before
+matching it. The clock tests use the shared Tcl list parser, and the scan
+format oracles sit in a smaller test module. Both generated ledgers were
+refreshed. All four focused drift checks and all 43 clock tests passed.

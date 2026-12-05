@@ -62,7 +62,14 @@ impl ValueOps for StrOps {
         }
     }
     fn list_elements(&mut self, v: &String) -> Result<Vec<String>, ValueError> {
-        Ok(v.split_whitespace().map(str::to_owned).collect())
+        tcl_syntax::list::split_list(v)
+            .map(|elements| {
+                elements
+                    .into_iter()
+                    .map(std::borrow::Cow::into_owned)
+                    .collect()
+            })
+            .map_err(|error| ValueError::BadList(error.message().to_owned()))
     }
 }
 

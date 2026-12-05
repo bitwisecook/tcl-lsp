@@ -22,7 +22,7 @@
 use tcl_dialect::ClockFreeScan;
 use tcl_syntax::value::{ValueError, ValueOps};
 
-use super::oldscan;
+use crate::clock::library_workers::oldscan;
 
 struct TextOps;
 
@@ -59,7 +59,14 @@ impl ValueOps for TextOps {
         Err(ValueError::NotBoolean(v.clone()))
     }
     fn list_elements(&mut self, v: &String) -> Result<Vec<String>, ValueError> {
-        Ok(v.split_whitespace().map(str::to_owned).collect())
+        tcl_syntax::list::split_list(v)
+            .map(|elements| {
+                elements
+                    .into_iter()
+                    .map(std::borrow::Cow::into_owned)
+                    .collect()
+            })
+            .map_err(|error| ValueError::BadList(error.message().to_owned()))
     }
 }
 
