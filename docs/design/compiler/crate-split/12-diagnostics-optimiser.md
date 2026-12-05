@@ -9,6 +9,13 @@ Part of [splitting tcl-compiler](../crate-split-design.md). Plan items 257
 `irules_event_checks` move to `tcl-irules`. They plug in through two rule
 interfaces that `tcl-diagnostics` defines, and the entry points register them.
 
+**State, 5 December 2026: item 257 built.** `rust/tcl-diagnostics` holds
+the analyser, `compiler_checks`, `auto_path_eval` and the analyser's helper
+modules, and defines the rule interfaces (`tcl_diagnostics::rules`). Until
+`tcl-unit` exists (item 258) the crate depends on `tcl-compiler` in its place.
+`irules_event_checks` moved with the analyser until item 285. See *As built*
+below.
+
 **State, 5 December 2026: item 284 built.** `rust/tcl-optimiser` holds the
 optimiser, `increment_rewrite` and `read_schedule`, and depends on
 `tcl-compiler` in place of `tcl-unit` until item 258. `method_barrier` and
@@ -353,6 +360,40 @@ per-entry-point test would catch this gap.
 - **O9:** BPF rules come from `bpf-tcl-rules`, as iRules' do from `tcl-irules`.
 
 ## As built
+
+### 257 (5 December 2026)
+
+Handover: [`handover/257`](../../../work/name-handling/handover/257/README.md).
+
+- **The crate.** `rust/tcl-diagnostics` (264 files, about 111k lines) holds
+  `analyser` (with `AnalysisResult`, its report capture and its `BodyReport`
+  implementation), `compiler_checks`, `auto_path_eval`, `dead_stores`,
+  `issued`, `regex_source`, `script_arg`, `source_command_observation` and
+  `table_value_provenance`. `irules_event_checks` moved with the analyser
+  until item 285; `irules_checks` stays in `tcl-compiler` for it.
+- **Moved down first.** The stub grammar and the declared-surface scan are
+  `tcl_binding::stubs`; `source_graph` and `object_types` read the report
+  through `BodyReport`, so `source_graph` stays whole in `tcl-compiler`; the
+  analyser's unit queries are `FunctionUnit` methods; the report-body
+  correspondence is `tcl_compiler::report_correspondence`;
+  `HostEventContext` is `tcl_model::host_event`.
+- **Above the compiler.** The analyser builds and reads compilation units, so
+  the crate depends on `tcl-compiler` as a stand-in for `tcl-unit`, at layer
+  4a rank 9, and swaps that edge when item 258 builds it. It has no edge to
+  `tcl-optimiser` (item 284 moved the shared source scans to
+  `tcl_compiler::source_reads` and `tcl_analysis::literal_numbers`), to
+  `tcl-catalogue`, or to a `test-support` feature.
+- **Rules.** `UnitRule`, `SiteRule`, `SiteContext`, `RuleSet` and
+  `RuleSetId`; rules report `tcl_model::diagnostic::Diagnostic` and take a
+  `FactView` and the walk's `ResolvedAnalysisInput`. An entry point registers
+  a set with `Analyser::with_rules`. Nothing registers one yet; item 285 moves
+  the iRules checks onto it.
+- **Visibility.** 60 items in `tcl-compiler` (and 5 re-exports) became
+  public for the analyser and the compiler checks; none for a test. No
+  `#[doc(hidden)]` item.
+- **Consumers** (41 crates) name `tcl_diagnostics::<module>`;
+  `retired-api-gate` rejects the old `tcl_compiler::` paths.
+- **Measured** (item 90): see the handover.
 
 ### 284 (5 December 2026)
 
