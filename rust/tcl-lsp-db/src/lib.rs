@@ -647,6 +647,18 @@ pub struct SourceFile {
     /// provides changes no declaration structure.
     #[returns(ref)]
     pub workspace_subclass_methods: Option<Arc<tcl_compiler::analyser::SubclassProvidedMethods>>,
+    /// Class records **other** documents write that this one's
+    /// object-dispatch checks (W308, method arity, properties) can meet,
+    /// keyed by qualified name (#2613): `lib.tcl` creates `Store`,
+    /// `app.tcl` calls `[Store new] nosuch`.
+    ///
+    /// `None` means "no workspace view": a class this file does not see is
+    /// unknown and its instances go unchecked, as every standalone consumer
+    /// keeps. Set by the server from the workspace index (compare-then-set),
+    /// the same discipline as its siblings above; feeds only the analysis
+    /// queries.
+    #[returns(ref)]
+    pub workspace_class_defs: Option<Arc<tcl_compiler::analyser::WorkspaceClassDefs>>,
     /// Monotonic revision of workspace sidecar stubs. The server advances this
     /// input for every `<dialect>.tcl.stubs` create/change/delete, so Salsa
     /// invalidates analyses that read an external declaration bundle.
@@ -665,7 +677,7 @@ impl SourceFile {
         dialect: String,
         path: Option<String>,
     ) -> Self {
-        Self::with_call_site_evidence(db, text, dialect, path, None, None, None, 0)
+        Self::with_call_site_evidence(db, text, dialect, path, None, None, None, None, 0)
     }
 }
 
@@ -774,7 +786,8 @@ pub fn file_analysis(
         .with_package_provides(config.package_provides(db).clone())
         .with_file_path(file.path(db).clone())
         .with_workspace_class_factories(file.workspace_class_factories(db).clone())
-        .with_workspace_subclass_methods(file.workspace_subclass_methods(db).clone());
+        .with_workspace_subclass_methods(file.workspace_subclass_methods(db).clone())
+        .with_workspace_class_defs(file.workspace_class_defs(db).clone());
     Arc::new(analyser.analyse(file.text(db), file.dialect(db)))
 }
 
@@ -3788,7 +3801,8 @@ pub fn file_analysis_incremental(
         .with_package_provides(config.package_provides(db).clone())
         .with_file_path(file.path(db).clone())
         .with_workspace_class_factories(workspace_class_factories.clone())
-        .with_workspace_subclass_methods(file.workspace_subclass_methods(db).clone());
+        .with_workspace_subclass_methods(file.workspace_subclass_methods(db).clone())
+        .with_workspace_class_defs(file.workspace_class_defs(db).clone());
 
     // Build the CFG/SSA tail's compilation unit with per-procedure lattices
     // memoised by `function_lattice`, and feed it through the analyser's

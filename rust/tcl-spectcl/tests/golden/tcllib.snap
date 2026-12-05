@@ -18,5 +18,5 @@ notice command fileutil::traverse / object_class ::fileutil::traverse / method f
 notice command fileutil::traverse / object_class ::fileutil::traverse / method foreach 323 presentation unknown flag `Plain` on `arg` dropped
 commands 3
 command struct::tree line 36 overrides false degraded false spec 4e64c8d6edff7ec6 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
-command struct::graph line 194 overrides false degraded false spec c87c08cc0c1fcc51 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
+command struct::graph line 194 overrides false degraded false spec 926ad659be345248 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
 command fileutil::traverse line 248 overrides false degraded false spec 1c2fb73b2f876e8d hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9

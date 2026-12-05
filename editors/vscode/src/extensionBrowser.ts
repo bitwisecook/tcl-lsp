@@ -70,6 +70,7 @@ import { LANGUAGE_ID_DIALECTS, isTclLanguage } from "./languageIds";
 import { PackFileExtension, syncPackFileAssociations } from "./packAssociations";
 import { escapeTclText, transformSelection, unescapeTclText } from "./selectionTransforms";
 import { convertShowReferencesArgs, JsonLocation, JsonPosition } from "./showReferences";
+import { generateIssueReport } from "./issueReport";
 import { ensureStickyScrollDefaultModel } from "./stickyScrollHealth";
 import {
   parseTemplateSnippetCatalog,
@@ -458,6 +459,9 @@ function registerCommands(context: ExtensionContext): void {
     commands.registerCommand("tclLsp.formatDocument", formatDocument),
     commands.registerCommand("tclLsp.minifyDocument", minifyDocument),
     commands.registerCommand("tclLsp.minimizeDiagnostic", minimizeDiagnostic),
+    commands.registerCommand("tclLsp.generateIssueReport", () =>
+      generateIssueReport(executeServerCommand, isTclLanguage),
+    ),
     commands.registerCommand("tclLsp.translateXc", translateXc),
     commands.registerCommand("tclLsp.translateXcConsole", translateXcConsole),
     // The BIG-IP workflow. Every one of these is a server command plus editor

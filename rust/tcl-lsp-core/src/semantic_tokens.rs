@@ -8923,17 +8923,20 @@ mod tests {
             1,
             Resolve,
         ),
+        // `oo::copy` makes an instance of the source's class (tclsh 8.6.18
+        // / 9.0.4: `$b mrun` runs), so the copy is typed like its source
+        // (#2609).
+        (
+            "oo_copy",
+            "oo::class create C { method mrun {} {} }\nset a [C new]\nset b [oo::copy $a]\n$b mrun\n",
+            "mrun",
+            3,
+            Resolve,
+        ),
         // ---- genuinely dynamic → must abstain (soundness) ----
         (
             "introspection_class",
             "oo::class create C { method mrun {} {} }\nset o [C new]\nset cls [info object class $o]\n[$cls new] mrun\n",
-            "mrun",
-            3,
-            Abstain,
-        ),
-        (
-            "oo_copy",
-            "oo::class create C { method mrun {} {} }\nset a [C new]\nset b [oo::copy $a]\n$b mrun\n",
             "mrun",
             3,
             Abstain,

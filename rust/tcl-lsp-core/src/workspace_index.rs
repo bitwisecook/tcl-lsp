@@ -81,7 +81,9 @@ use crate::workspace_symbols::{
     IndexedWorkspaceSymbol, WorkspaceSymbolKind, matches_query, namespace_of,
 };
 use tcl_compiler::analyser::class_hierarchy::{build_tail_index, resolve_class_name};
-use tcl_compiler::analyser::{AnalysisResult, MemberRetractionRecord, MemberSide};
+use tcl_compiler::analyser::{
+    AnalysisResult, ClassDef, MemberRetractionRecord, MemberSide, WorkspaceClassDefs,
+};
 use tcl_compiler::ir::MethodKind;
 use tcl_lexer::Span;
 use tcl_registry::definer::DeclaredMemberVisibility;
@@ -222,6 +224,10 @@ pub struct WorkspaceClass {
     /// carried only so `workspace/symbol` can offer them from an unopened file
     /// the way the per-document outline does.
     pub constructor_spans: Vec<Span>,
+    /// The analyser's whole record, so another document's object-dispatch
+    /// checks (W308, method arity, properties) can read the class as its
+    /// own file wrote it — see [`WorkspaceIndex::foreign_class_defs`].
+    pub record: Arc<ClassDef>,
 }
 
 impl WorkspaceClass {
@@ -1552,6 +1558,7 @@ impl DocumentRecords {
                     .class_command_fallback
                     .constructs_named_instance(),
                 constructor_spans: class_def.constructors.iter().map(|c| c.name_span).collect(),
+                record: Arc::new(class_def.clone()),
             });
         }
     }
@@ -3198,6 +3205,34 @@ impl WorkspaceIndex {
                 )
             })
             .collect()
+    }
+
+    /// The live class records **other** documents write that `uri`'s
+    /// object-dispatch checks can meet — see [`ForeignClassLookup::defs_for`].
+    /// A host asking for many documents builds the lookup once with
+    /// [`Self::foreign_class_lookup`].
+    #[must_use]
+    pub fn foreign_class_defs(&self, uri: &str) -> Option<WorkspaceClassDefs> {
+        self.foreign_class_lookup().defs_for(uri)
+    }
+
+    /// The class tables [`ForeignClassLookup::defs_for`] reads, built once.
+    #[must_use]
+    pub fn foreign_class_lookup(&self) -> ForeignClassLookup<'_> {
+        let mut by_name: HashMap<&str, Vec<&WorkspaceClass>> = HashMap::new();
+        for c in self.live_classes() {
+            by_name
+                .entry(c.qualified_name.as_str())
+                .or_default()
+                .push(c);
+        }
+        let (known, tail_index) = self.class_name_universe();
+        ForeignClassLookup {
+            index: self,
+            by_name,
+            known,
+            tail_index,
+        }
     }
 
     /// Every indexed `namespace import` / `interp alias` / `rename` link.
@@ -5892,6 +5927,69 @@ impl<'a> CallSite<'a> {
     }
 }
 
+/// Live class records by qualified name, for handing each document the
+/// classes other documents write (#2613). Built by
+/// [`WorkspaceIndex::foreign_class_lookup`].
+pub struct ForeignClassLookup<'a> {
+    index: &'a WorkspaceIndex,
+    by_name: HashMap<&'a str, Vec<&'a WorkspaceClass>>,
+    known: HashSet<&'a str>,
+    tail_index: HashMap<String, Vec<String>>,
+}
+
+impl ForeignClassLookup<'_> {
+    /// The live class records **other** documents write that `uri`'s
+    /// object-dispatch checks can meet, keyed by qualified name.
+    ///
+    /// A class is relevant when one of `uri`'s calls could name its command
+    /// (any resolution candidate, so `[Store new]` reaches `::Store`), when
+    /// `uri` itself holds a record of it, or when it is a superclass or mixin
+    /// of a relevant class (resolved owner-aware). Every record of a relevant
+    /// class from another document is returned, `oo::define` stubs included,
+    /// so the analyser can join them; `None` when there is none.
+    #[must_use]
+    pub fn defs_for(&self, uri: &str) -> Option<WorkspaceClassDefs> {
+        let doc = &self.index.docs[*self.index.slots.get(uri)?];
+        let mut wanted: BTreeSet<String> = doc
+            .invocations
+            .iter()
+            .flat_map(|inv| inv.resolution_candidates.iter())
+            .filter(|cand| self.by_name.contains_key(cand.as_str()))
+            .cloned()
+            .chain(doc.classes.iter().map(|c| c.qualified_name.clone()))
+            .collect();
+        let mut queue: Vec<String> = wanted.iter().cloned().collect();
+        while let Some(qname) = queue.pop() {
+            for c in self.by_name.get(qname.as_str()).into_iter().flatten() {
+                for written in c.superclasses.iter().chain(&c.mixins) {
+                    let resolved = resolve_class_name(
+                        written,
+                        &c.qualified_name,
+                        |cand| self.known.contains(cand),
+                        &self.tail_index,
+                    );
+                    if let Some(q) = resolved
+                        && wanted.insert(q.clone())
+                    {
+                        queue.push(q);
+                    }
+                }
+            }
+        }
+        let mut out = WorkspaceClassDefs::new();
+        for qname in &wanted {
+            for c in self.by_name.get(qname.as_str()).into_iter().flatten() {
+                if c.uri != uri {
+                    out.entry(qname.clone())
+                        .or_default()
+                        .push(Arc::clone(&c.record));
+                }
+            }
+        }
+        (!out.is_empty()).then_some(out)
+    }
+}
+
 #[cfg(test)]
 mod tests {
 
@@ -5908,6 +6006,29 @@ mod tests {
     fn analyse_as(source: &str, dialect: &'static tcl_dialect::DialectProfile) -> AnalysisResult {
         let mut a = Analyser::new();
         a.analyse(source, dialect.name).clone()
+    }
+
+    /// #2613: a document that calls `[Store new]` is handed the record the
+    /// defining document wrote, with its foreign superclass, and nothing it
+    /// never names.
+    #[test]
+    fn foreign_class_defs_follow_calls_and_ancestry() {
+        let lib = analyse(
+            "oo::class create Base { method get {} {} }\n\
+             oo::class create Store { superclass Base; method put {k} {} }\n\
+             oo::class create Unrelated {}\n",
+        );
+        let app = analyse("source lib.tcl\nset s [Store new]\n$s put a\n");
+        let index =
+            WorkspaceIndex::from_documents([("file:///lib.tcl", &lib), ("file:///app.tcl", &app)]);
+        let defs = index
+            .foreign_class_defs("file:///app.tcl")
+            .expect("app names Store");
+        assert_eq!(
+            defs.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["::Base", "::Store"]
+        );
+        assert!(index.foreign_class_defs("file:///lib.tcl").is_none());
     }
 
     #[test]

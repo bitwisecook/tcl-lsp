@@ -240,3 +240,33 @@ fn a_dynamic_map_keeps_its_dispatch_word_unattributed_end_to_end() {
         "a dynamic map leaves the dispatch word unattributed: {out}",
     );
 }
+
+/// An ensemble created without `-map` / `-subcommands` dispatches to its
+/// namespace's exports (#2611), and the subcommand word is the proc's tail
+/// as for `-subcommands`.  Applied, the program still prints `1` under
+/// tclsh 8.6.18 / 9.0.4: the dispatch word and the literal export move
+/// with the declaration.
+const EXPORTS_SRC: &str = concat!(
+    "namespace eval tool {\n",
+    "    proc work {args} { return 1 }\n",
+    "    namespace export work\n",
+    "    namespace ensemble create\n",
+    "}\n",
+    "puts [tool work]\n",
+);
+
+#[test]
+fn exported_ensemble_subcommand_navigates_and_renames_end_to_end_2611() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, EXPORTS_SRC);
+    let refs = start_lines(&lsp.references(&uri, 1, 10, true));
+    assert_eq!(refs.into_iter().collect::<Vec<_>>(), vec![1, 2, 5]);
+    let def = start_lines(&lsp.definition(&uri, 5, 12));
+    assert_eq!(def.into_iter().collect::<Vec<_>>(), vec![1]);
+    let lens = crate::tcloo_class_references::resolve_lens_on_line(&mut lsp, &uri, 1);
+    let (title, _) = crate::tcloo_class_references::lens_title_and_sites(&lens);
+    assert_eq!(title, "2 references");
+    let out = renamed_source(&mut lsp, &uri, EXPORTS_SRC, (1, 10), "job");
+    assert_eq!(out, EXPORTS_SRC.replace("work", "job"));
+}

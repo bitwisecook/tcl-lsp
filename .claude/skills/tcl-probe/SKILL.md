@@ -3,7 +3,7 @@ name: tcl-probe
 description: >
   Use whenever you check what the analyser or the LSP server does: reading
   `tcl diag` output, asking "does it flag this?", confirming a diagnostic,
-  reference, rename, code lens, hover or definition, writing a repro, or
+  reference, rename, code lens, code action, hover or definition, writing a repro, or
   verifying (or filing) a bug report. Reads `tcl diag --json` and raw LSP
   JSON only, labels every position 0- or 1-based, names the binary and its
   mtime, proves empty results are real, and puts tclsh's verdict beside the
@@ -71,7 +71,8 @@ that died or never published diagnostics. Exit 2 is never "no results".
    it — for example a second dispatch on the same object in the same file
    can go unflagged after the first. That is a finding, not a filter.
 7. **Confirm behaviour claims with tclsh.** `--oracle` runs each file under
-   `/root/.local/bin/tclsh8.4 … tclsh9.1` matching the dialect (`auto` →
+   `tclsh8.4 … tclsh9.1` from `TCL_PROBE_TCLSH_DIR`,
+   `TCL_LSP_TCL_BIN_DIR`, or `~/.local/bin`, matching the dialect (`auto` →
    8.6; no oracle for non-core dialects) and sets `ok` / the first error
    line beside the diagnostics. The oracle stops at the first error, and
    `ERR_LINE1` is the line of the *top-level* command that raised.
@@ -93,6 +94,8 @@ python3 $P lsp rename repro.tcl --at 'method m' --offset 7 --new-name mm
 python3 $P lsp code-lens repro.tcl           # resolved titles + references cross-check
 python3 $P lsp symbols repro.tcl
 python3 $P lsp diagnostics repro.tcl         # LSP view, with line1/col1 too, for comparison with diag
+python3 $P lsp code-action repro.tcl --at '[incr i]' --select \
+    --apply 'Extract into variable' --language-id tcl9.0 --json --require-fresh
 python3 $P cases .claude/skills/tcl-probe/examples/tcloo-references.toml
 ```
 
@@ -116,9 +119,20 @@ dir), line0, col0, end_line0, end_col0, text}` with the source text under the
 range, sorted. References add `status` (`OK`, `NOT_ON_SYMBOL?`,
 `DECLARATION_MISSING`), the definition, and `declaration_included`.
 
+For `code-action`, select the whole `--at` needle with `--select`, or supply
+`--end LINE0 COL0` for an explicit selection. Without either, the request uses
+an empty selection at the cursor. `--language-id` sets the document dialect
+when opening it. `--apply TITLE_PREFIX` selects one action, resolves its edit
+if needed, and returns `APPLIED`, `DISABLED`, or `NOT_OFFERED`. JSON output
+includes the exact 0-based request range, the server's actions, and
+`transformed_source` for an applied edit. The preview applies edits in memory
+and leaves the input file intact. To check a refactoring, run the original
+and the preview source under the same interpreter and compare their output
+and result.
+
 The module API is importable (`import tcl_probe`): `run_tcl_diag`,
 `normalise_diag`, `filter_rows`, `run_oracle`, `locate`, `LspSession`,
-`op_references`, `op_code_lens`, `load_cases`, `run_case`.
+`op_references`, `op_code_lens`, `op_code_action`, `load_cases`, `run_case`.
 
 ## Case files
 

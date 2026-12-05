@@ -292,6 +292,11 @@ pub fn prepare_rename_in_program(
     {
         return Some(preparation);
     }
+    if let Some(preparation) =
+        prepare_object_method_rename(analysis, source, (line, character), (word_start, word_end))
+    {
+        return Some(preparation);
+    }
     // Method / classmethod / property inside a class body?
     let cursor_offset = crate::definition::byte_offset_at(&line_index, source, line, character);
     if let Some(class_def) = crate::definition::enclosing_class_at(analysis, cursor_offset)
@@ -512,6 +517,11 @@ pub fn rename_in_program(
     ) {
         return Ok(edits);
     }
+    if let Some(edits) =
+        rename_object_method(source, dialect, (line, character), new_name, analysis)?
+    {
+        return Ok(edits);
+    }
     if let Some(edits) = rename_itcl_class_proc(
         source,
         dialect,
@@ -576,7 +586,7 @@ fn prepare_list_built_self_method_rename(
     word: &str,
     cursor_offset: u32,
 ) -> Option<PrepareRename> {
-    crate::references::list_built_self_method_target_at_cursor(
+    crate::references::callback_method_target_at_cursor(
         source,
         crate::profile_for_dialect(&analysis.dialect),
         analysis,
@@ -603,7 +613,7 @@ fn rename_list_built_self_method(
     cursor_offset: u32,
 ) -> Option<Vec<TextEdit>> {
     let (word, new_name) = names;
-    let (provider, is_classmethod) = crate::references::list_built_self_method_target_at_cursor(
+    let (provider, is_classmethod) = crate::references::callback_method_target_at_cursor(
         source,
         dialect,
         analysis,
@@ -1124,15 +1134,13 @@ pub fn method_target_with_access_in_workspace(
     {
         return Some(target);
     }
-    if let Some((provider, is_classmethod)) =
-        crate::references::list_built_self_method_target_at_cursor(
-            source,
-            crate::profile_for_dialect(&analysis.dialect),
-            analysis,
-            &word,
-            cursor,
-        )
-    {
+    if let Some((provider, is_classmethod)) = crate::references::callback_method_target_at_cursor(
+        source,
+        crate::profile_for_dialect(&analysis.dialect),
+        analysis,
+        &word,
+        cursor,
+    ) {
         return Some((provider, word, is_classmethod, MethodAccess::External));
     }
     // A bare receiver word resolves like any other command word — against the
@@ -1187,6 +1195,19 @@ pub fn method_target_with_access_in_workspace(
         // object handle still takes the instance branch, and a bare class name
         // whose class-object side has no such member falls through to it
         // unchanged.
+        // `[self class] m` / `[info object class $o] m` — a class-side call
+        // on the class the substitution names (#2599).
+        if let Some(receiver_class) =
+            crate::definition::class_object_receiver_class(analysis, &inst, cursor)
+            && let Some(class_q) = crate::definition::classmethod_dispatch_class_in_workspace(
+                analysis,
+                &receiver_class,
+                &method,
+                workspace,
+            )
+        {
+            return Some((class_q, method, true, MethodAccess::External));
+        }
         if !is_dollar
             && crate::definition::receiver_method_bucket(analysis, &inst, is_dollar)
                 == crate::definition::MethodBucket::Class
@@ -1280,7 +1301,11 @@ pub fn method_spans_in_document(
             spans.extend(calls);
             spans
         }
-        None => Vec::new(),
+        // A document that only extends the class (`oo::define Cls export m`
+        // apart from `m`'s declaration) still names the member (#2595).
+        None => crate::references::member_reference_spans_for_class(
+            source, dialect, analysis, class_q, method,
+        ),
     }
 }
 
@@ -1775,6 +1800,107 @@ fn rename_method(
     }
     dedup_edits(&mut edits);
     Some(edits)
+}
+
+/// [`PrepareRename`] for a per-object method (#2597): its `oo::objdefine`
+/// declaration, an `OBJ m` call, or a `my m` inside one of the object's own
+/// methods — the word under the cursor is the range, the method name the
+/// placeholder.
+fn prepare_object_method_rename(
+    analysis: &AnalysisResult,
+    source: &str,
+    (line, character): (u32, u32),
+    (word_start, word_end): (u32, u32),
+) -> Option<PrepareRename> {
+    let target =
+        crate::references::object_method_target_at_cursor(analysis, source, line, character)?;
+    Some(PrepareRename {
+        range: LspRange {
+            start_line: line,
+            start_character: word_start,
+            end_line: line,
+            end_character: word_end,
+        },
+        placeholder: target.method().to_owned(),
+    })
+}
+
+/// Rename the per-object method (`oo::objdefine … method m`) the cursor
+/// names (#2597).
+///
+/// `Ok(None)` means the cursor names no per-object method.  A rename is
+/// refused — rather than emitted partially — when the new name is already a
+/// method of the same object (it would replace that member), when the
+/// object's own definition blocks `export` / `unexport` the old name, or when
+/// one of the object's `oo::objdefine` calls lies where the definition-word
+/// scan cannot reach it.  The object's other definition words that name the
+/// method — `filter m`, `deletemethod m`, `renamemethod m …`,
+/// `forward f my m` — are rewritten with it (#2683): left behind, the filter
+/// is silently disabled and `deletemethod` errors `method m does not exist`.
+fn rename_object_method(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    (line, character): (u32, u32),
+    new_name: &str,
+    analysis: &AnalysisResult,
+) -> Result<Option<Vec<TextEdit>>, crate::rename_safety::RenameRefusal> {
+    let line_index = &LineIndex::new(source);
+    let Some(target) =
+        crate::references::object_method_target_at_cursor(analysis, source, line, character)
+    else {
+        return Ok(None);
+    };
+    let crate::references::ObjectMethodSpans {
+        decls,
+        calls,
+        unlocated_block,
+    } = crate::references::object_method_spans_checked(source, dialect, analysis, &target);
+    let refuse = |reason: String| {
+        crate::rename_safety::RenameRefusal::at(reason, source, line_index, decls.first().copied())
+    };
+    let key = target.key();
+    let method = target.method();
+    if analysis
+        .object_methods
+        .get(key)
+        .into_iter()
+        .flatten()
+        .any(|other| other.def.name == new_name)
+    {
+        return Err(refuse(format!(
+            "`{new_name}` is already a method of the object `{key}`; renaming `{method}` to it \
+             would replace that method"
+        )));
+    }
+    if analysis
+        .object_member_state
+        .get(key)
+        .into_iter()
+        .flatten()
+        .any(|state| state.exports.contains(method) || state.unexports.contains(method))
+    {
+        return Err(refuse(format!(
+            "the object `{key}` exports or unexports `{method}` in an `oo::objdefine` block; \
+             that word names the method and would be left behind"
+        )));
+    }
+    if unlocated_block {
+        return Err(refuse(format!(
+            "the object `{key}` has an `oo::objdefine` call this rename cannot locate; a \
+             `filter`, `deletemethod`, `renamemethod` or `forward` word there may name \
+             `{method}` and would be left behind"
+        )));
+    }
+    let mut edits: Vec<TextEdit> = decls
+        .into_iter()
+        .chain(calls)
+        .map(|span| TextEdit {
+            range: span_to_range(source, line_index, span),
+            new_text: new_name.to_owned(),
+        })
+        .collect();
+    dedup_edits(&mut edits);
+    Ok(Some(edits))
 }
 
 /// Compute the qualified rewrite (`prefix::new`) and the

@@ -133,12 +133,30 @@ pub(crate) fn requires_runtime_command_namespace(
     script: &Script,
     registry: &CommandRegistry,
 ) -> bool {
+    any_runtime_selected_command_head(script, registry, |_| true)
+}
+
+/// Whether any relative literal command head that
+/// [`requires_runtime_command_namespace`] would count satisfies `pred`.
+///
+/// The same inventory, with the caller deciding which heads matter: a
+/// consumer that can prove a head resolves identically in every namespace a
+/// receiver could select (#2607) asks for the heads it cannot prove.
+#[must_use]
+pub(crate) fn any_runtime_selected_command_head(
+    script: &Script,
+    registry: &CommandRegistry,
+    mut pred: impl FnMut(&str) -> bool,
+) -> bool {
+    let mut runtime_head = |namespace: &ExecutionNamespace, head: &str| {
+        namespace.for_head(head).is_none() && pred(head)
+    };
     let mut pending = vec![(script, ExecutionNamespace::RuntimeSelected)];
     while let Some((script, execution_namespace)) = pending.pop() {
         if script
             .command_binding_sites
             .iter()
-            .any(|site| execution_namespace.for_head(&site.binding.name).is_none())
+            .any(|site| runtime_head(&execution_namespace, &site.binding.name))
         {
             return true;
         }
@@ -156,7 +174,7 @@ pub(crate) fn requires_runtime_command_namespace(
                 _ => None,
             };
             if specialised_binding
-                .is_some_and(|binding| execution_namespace.for_head(&binding.name).is_none())
+                .is_some_and(|binding| runtime_head(&execution_namespace, &binding.name))
             {
                 // A nested command consumed by typed lowering does not appear
                 // in the expression/text surfaces below. Its binding metadata is
@@ -179,8 +197,8 @@ pub(crate) fn requires_runtime_command_namespace(
                         .and_then(|head| {
                             crate::registry_invocation::invocation_word(head).literal()
                         })
-                        .is_some_and(|head| execution_namespace.for_head(head).is_none()),
-                    None => execution_namespace.for_head(command).is_none(),
+                        .is_some_and(|head| runtime_head(&execution_namespace, head)),
+                    None => runtime_head(&execution_namespace, command),
                 };
                 if needs_runtime_namespace {
                     return true;
@@ -191,7 +209,7 @@ pub(crate) fn requires_runtime_command_namespace(
                 command
                     .first()
                     .and_then(CommandWord::literal)
-                    .is_some_and(|head| execution_namespace.for_head(head).is_none())
+                    .is_some_and(|head| runtime_head(&execution_namespace, head))
             }) {
                 return true;
             }

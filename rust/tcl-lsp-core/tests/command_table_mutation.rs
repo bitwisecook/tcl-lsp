@@ -786,6 +786,38 @@ fn tp_lens_counts_each_namespace_code_callback_shape_once() {
     }
 }
 
+/// `after` / `fileevent` / `chan event` take a *script*, not a command
+/// prefix, so a `[namespace code …]` wrapper there was never unwrapped
+/// (#2610).  tclsh 8.6.18 / 9.0.4 run `::demo::Tracer` for every shape; each
+/// is exactly one reference, the braced one included.
+#[test]
+fn tp_namespace_code_in_a_script_slot_is_one_reference_2610() {
+    for slot in [
+        "after 10",
+        "fileevent stdin readable",
+        "chan event stdin readable",
+    ] {
+        for wrapped in [
+            "[namespace code [list Tracer]]",
+            "[namespace code [list Tracer a]]",
+            "[namespace code Tracer]",
+            "[namespace code {Tracer a}]",
+        ] {
+            let src = format!(
+                "namespace eval ::demo {{\n    proc Tracer {{args}} {{ }}\n    proc Setup {{}} {{\n        {slot} {wrapped}\n    }}\n}}\n"
+            );
+            assert_eq!(refs(&src)(1, 10), vec![1, 3], "{slot} {wrapped}");
+            assert_eq!(lens_count(&src, "::demo::Tracer"), 1, "{slot} {wrapped}");
+        }
+    }
+}
+
+#[test]
+fn tn_namespace_code_as_data_is_not_a_reference_2610() {
+    let src = "proc work {args} { }\nset data [namespace code [list work]]\n";
+    assert_eq!(refs(src)(0, 6), vec![0]);
+}
+
 #[test]
 fn tn_namespace_code_with_a_dynamic_head_stays_unrecorded() {
     // TN: `[namespace code [list $cb]]` names no statically-known command;

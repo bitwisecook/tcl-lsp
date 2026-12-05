@@ -17,7 +17,7 @@ command bc line 105 overrides false degraded false spec d7f3d14a28c5205c hooks 8
 command bd line 120 overrides false degraded false spec aba36e5a180dced9 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
 command be line 134 overrides false degraded false spec 47135b0af558de7c hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
 command bl line 149 overrides false degraded false spec afe169df2a36755c hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
-command bookmark line 164 overrides false degraded false spec ec97057753ae574c hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
+command bookmark line 164 overrides false degraded false spec a8256acfb24bf45f hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
 command bp line 186 overrides false degraded false spec 852e102f61123b6e hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
 command calibre line 200 overrides false degraded false spec ec03c940ea3891c7 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
 command calibre_drc line 213 overrides false degraded false spec a75a16a6e6dcaabd hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
@@ -77,6 +77,6 @@ command vlog line 1162 overrides false degraded false spec 13a57717c896b986 hook
 command vmap line 1175 overrides false degraded false spec e80552e719633c05 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
 command vopt line 1189 overrides false degraded false spec 68cccd4a22021c30 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
 command vsim line 1203 overrides false degraded false spec aa96d66c4b3dadd1 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
-command wave line 1217 overrides false degraded false spec 5a9a85dd989f9070 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
+command wave line 1217 overrides false degraded false spec 6f52cc5c0f4cbed4 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
 command when line 1245 overrides false degraded false spec b75dd938ae5764f0 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
-command write line 1259 overrides false degraded false spec a700ef4bf542921a hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9
+command write line 1259 overrides false degraded false spec b160b5c89c642cc9 hooks 831154110e30ac6a grammar 715ea0deb6f6f5f9

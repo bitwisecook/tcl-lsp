@@ -37,3 +37,96 @@ op = "references"
 at = "lib.tcl:method put#1+7"
 expect = ["lib.tcl:method put#1+7", "app.tcl:$s put#1+3"]
 expect_declaration = true
+
+# #2613: `tcl diag` checks only. The LSP side is pinned by
+# rust/tcl-lsp-server/tests/e2e/issue2613_foreign_classes.rs, which waits for
+# the deep publish; `lsp diagnostics` here returns the first (fast-tier)
+# publish, which carries no cross-file verdicts yet.
+
+# #2613 (a): a proc another file defines is known, and a call to it is
+# checked against its signature. tclsh: `wrong # args: should be "helper x"`.
+[[case]]
+name = "cross-file-proc-arity"
+dialects = ["tcl8.6", "tcl9.0"]
+main = "papp.tcl"
+oracle = 'wrong # args: should be "helper x"'
+
+[case.files]
+"plib.tcl" = '''
+proc helper {x} { return $x }
+'''
+"papp.tcl" = '''
+source plib.tcl
+helper 1
+helper 1 2
+'''
+
+[[case.diag]]
+file = "papp.tcl"
+codes = ["E003@3:1"]
+only = true
+
+
+# #2613 (b): an instance of a class another file creates is checked against
+# that class. tclsh: `unknown method "nosuch": must be destroy or put`.
+[[case]]
+name = "cross-file-instance-checks"
+dialects = ["tcl8.6", "tcl9.0"]
+main = "app.tcl"
+oracle = 'unknown method "nosuch"'
+
+[case.files]
+"lib.tcl" = '''
+oo::class create Store {
+    method put {k} { return $k }
+}
+'''
+"app.tcl" = '''
+source lib.tcl
+set s [Store new]
+$s put a
+$s nosuch
+$s put
+'''
+
+[[case.diag]]
+file = "app.tcl"
+codes = ["W308@4:4", "E002@5:1"]
+only = true
+
+
+# #2613 (b) guard: an `oo::define` in a third file exports a member and adds
+# one, so both dispatch; only the short call is wrong. tclsh:
+# `wrong # args: should be "::oo::Obj12 extra a b"`.
+[[case]]
+name = "cross-file-define-extends-class"
+dialects = ["tcl8.6", "tcl9.0"]
+main = "use.tcl"
+oracle = 'wrong # args'
+
+[case.files]
+"lib.tcl" = '''
+oo::class create Store {
+    method put {k} {}
+    method Hidden {} {}
+}
+'''
+"ext.tcl" = '''
+oo::define Store {
+    export Hidden
+    method extra {a b} {}
+}
+'''
+"use.tcl" = '''
+source lib.tcl
+source ext.tcl
+set s [Store new]
+$s Hidden
+$s extra 1 2
+$s extra 1
+'''
+
+[[case.diag]]
+file = "use.tcl"
+codes = ["E002@6:1"]
+only = true

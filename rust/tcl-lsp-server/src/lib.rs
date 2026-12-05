@@ -32,12 +32,14 @@
 /// The INI parse and the three-layer merge, shared with every surface
 /// through `tcl-lsp-core`.
 pub use tcl_lsp_core::config_ini;
+mod dialect_choice;
 mod environment_notice;
 /// The exit watchdog that backstops `Server::serve` returning promptly once
 /// the session is over. Native only: it wraps `tokio::io::Stdin` and hard
 /// exits the process, neither of which apply to a browser worker.
 #[cfg(not(target_family = "wasm"))]
 pub mod exit_watchdog;
+pub mod issue_report;
 pub mod path_glob;
 pub mod rt;
 pub mod service;
@@ -75,6 +77,10 @@ use tcl_lsp_core::code_lens as core_code_lens;
 use tcl_lsp_core::completion::{
     self as core_completion, CompletionItem as CoreCompletionItem,
     CompletionKind as CoreCompletionKind,
+};
+use tcl_lsp_core::cross_file_calls::{
+    CrossFileCalls, cross_file_arity_diagnostics, refine_workspace_index_w123,
+    settle_call_against_workspace, settle_cross_file_calls, w123_command_name,
 };
 use tcl_lsp_core::declaration as core_declaration;
 use tcl_lsp_core::definition::{self as core_definition, LspRange as CoreLspRange};
@@ -161,6 +167,8 @@ use tower_lsp_server::ls_types::{
     },
 };
 use tower_lsp_server::{Client, LanguageServer};
+
+use crate::dialect_choice::{DialectChoice, DialectTier};
 
 fn sha256_hex(bytes: &[u8]) -> String {
     use std::fmt::Write as _;
@@ -4881,13 +4889,19 @@ async fn refresh_cross_file_evidence(
     // view marks this document's own slot dirty directly — the
     // `refresh_can_change_result` gate above is a call-site-evidence
     // criterion and says nothing about W308 abstentions.
-    let subclass_moved = sync_workspace_subclass_methods(handles).await;
-    if subclass_moved.iter().any(|u| u == uri)
+    let mut views_moved = sync_workspace_subclass_methods(handles).await;
+    // Foreign class records (#2613) ride the same single-round refresh.
+    for moved in sync_workspace_class_defs(handles).await {
+        if !views_moved.contains(&moved) {
+            views_moved.push(moved);
+        }
+    }
+    if views_moved.iter().any(|u| u == uri)
         && let Some(slot) = slots.lock().await.get_mut(uri)
     {
         slot.mark_dirty();
     }
-    for moved in subclass_moved {
+    for moved in views_moved {
         if !changed.contains(&moved) {
             changed.push(moved);
         }
@@ -5618,6 +5632,46 @@ async fn sync_workspace_subclass_methods(handles: &EvidenceHandles) -> Vec<Uri> 
             continue;
         }
         file.set_workspace_subclass_methods(&mut *db).to(want);
+        changed.push(uri.clone());
+    }
+    changed
+}
+
+/// Publish, per document, the class records **other** documents write that
+/// its object-dispatch checks can meet (#2613), compare-then-set like
+/// [`sync_workspace_subclass_methods`]. Returns the documents whose view
+/// moved.
+async fn sync_workspace_class_defs(handles: &EvidenceHandles) -> Vec<Uri> {
+    use salsa::Setter as _;
+    // The open documents first, then the index, so no lock is held while
+    // waiting for the other.
+    let uris: Vec<Uri> = handles.db_files.lock().await.keys().cloned().collect();
+    let wanted: HashMap<String, Arc<tcl_compiler::analyser::WorkspaceClassDefs>> = {
+        let index = handles.workspace_index.read().await;
+        let lookup = index.foreign_class_lookup();
+        uris.iter()
+            .filter_map(|uri| {
+                lookup
+                    .defs_for(uri.as_str())
+                    .map(|defs| (uri.as_str().to_owned(), Arc::new(defs)))
+            })
+            .collect()
+    };
+    let mut db = handles.db.lock().await;
+    let db_files = handles.db_files.lock().await;
+    let mut changed = Vec::new();
+    for (uri, &file) in db_files.iter() {
+        let want = wanted.get(uri.as_str()).cloned();
+        let have = file.workspace_class_defs(&*db);
+        let matches = match (have.as_ref(), want.as_ref()) {
+            (Some(have), Some(want)) => Arc::ptr_eq(have, want) || **have == **want,
+            (None, None) => true,
+            _ => false,
+        };
+        if matches {
+            continue;
+        }
+        file.set_workspace_class_defs(&mut *db).to(want);
         changed.push(uri.clone());
     }
     changed
@@ -7486,6 +7540,11 @@ pub struct Backend {
     /// `tcl-lsp.getEffectiveConfig` so a caller tracing a surprising dialect can
     /// tell "nobody configured one" from "someone configured exactly this".
     default_dialect_explicit: Mutex<bool>,
+    /// Whether [`Backend::default_dialect`] came from a configured
+    /// `tclLsp.dialect` rather than `tcl-lsp.setDialect`, so a pull in which
+    /// no layer names a dialect any more returns the session to the built-in
+    /// default instead of keeping a setting the user removed.
+    default_dialect_configured: Mutex<bool>,
     /// The configured `tclLsp.dialect` last warned about as naming no
     /// environment, so a value that persists across configuration pulls is
     /// reported once rather than on every pull.
@@ -8991,12 +9050,28 @@ struct FamilySpanScan<'a> {
 /// Which span set a **definer** in this document contributes — the one place
 /// the two cross-file legs differ.
 #[derive(Clone, Copy)]
-enum DefinerSpans {
+enum DefinerSpans<'a> {
     /// Everything renaming the member must rewrite, declaration included.
     Rename,
-    /// Everything Find All References reports, with the declaration included
-    /// only when the client asked for it.
-    References { include_declaration: bool },
+    /// Everything Find All References reports.  Only the requested class's
+    /// own declaration is one — an override's declaration is not a reference
+    /// to it — and only when the client asked for it.  A definer's own
+    /// `next` / `nextto` sites count only where they reach the requested
+    /// class (#2596).
+    References {
+        include_declaration: bool,
+        seed_class: &'a str,
+        /// See [`MethodFamily::next_reaches_seed`].
+        next_reaches_seed: &'a std::collections::HashSet<String>,
+    },
+}
+
+/// Whether a `nextto` target, as the definer's document canonicalised it,
+/// names `seed_class`.  The document may not know the class (it lives
+/// elsewhere), so an unresolved relative spelling is compared by its
+/// global-namespace form.
+fn nextto_names_class(target: &str, seed_class: &str) -> bool {
+    target.trim_start_matches("::") == seed_class.trim_start_matches("::")
 }
 
 /// Every span one document contributes to a method family: its **definers'**
@@ -9010,7 +9085,7 @@ fn family_spans_in_document(
     scan: FamilySpanScan<'_>,
     definers: &[String],
     inheritors: &[String],
-    definer_spans: DefinerSpans,
+    definer_spans: DefinerSpans<'_>,
 ) -> Vec<tcl_lexer::Span> {
     let mut all: Vec<tcl_lexer::Span> = Vec::new();
     for cq in definers {
@@ -9025,15 +9100,53 @@ fn family_spans_in_document(
             )),
             DefinerSpans::References {
                 include_declaration,
-            } => all.extend(core_references::method_reference_spans_in_document(
-                scan.source,
-                scan.profile,
-                scan.analysis,
-                cq,
-                scan.method,
-                include_declaration,
-                scan.is_classmethod,
-            )),
+                seed_class,
+                next_reaches_seed,
+            } => {
+                let is_seed = cq == seed_class;
+                let mut spans = core_references::method_reference_spans_in_document(
+                    scan.source,
+                    scan.profile,
+                    scan.analysis,
+                    cq,
+                    scan.method,
+                    include_declaration && is_seed,
+                    scan.is_classmethod,
+                );
+                if !is_seed {
+                    // A `next` reaching another family member is a reference
+                    // to *that* member, not to the seed: only the sites
+                    // whose chain lands on the seed are kept, below.
+                    let to_other = core_references::method_next_dispatch_spans(
+                        scan.analysis,
+                        scan.source,
+                        scan.profile,
+                        cq,
+                        scan.method,
+                        scan.is_classmethod,
+                    );
+                    spans.retain(|s| !to_other.contains(s));
+                }
+                all.extend(spans);
+                if !is_seed {
+                    all.extend(
+                        core_references::own_next_dispatch_sites(
+                            scan.analysis,
+                            scan.source,
+                            scan.profile,
+                            cq,
+                            scan.method,
+                            scan.is_classmethod,
+                        )
+                        .into_iter()
+                        .filter(|(_, target)| match target {
+                            None => next_reaches_seed.contains(cq),
+                            Some(t) => nextto_names_class(t, seed_class),
+                        })
+                        .map(|(span, _)| span),
+                    );
+                }
+            }
         }
     }
     for cq in inheritors {
@@ -9083,6 +9196,10 @@ struct MethodFamily {
     /// internal dispatch, which ignores the export flag entirely (tclsh
     /// 8.6.16 / 9.0.4).
     external_callback_receivers: std::collections::HashSet<String>,
+    /// The definers whose plain `next` (from inside their own copy of the
+    /// method) reaches the seed class's implementation, per the workspace
+    /// dispatch chain — the provider after the definer on its own chain.
+    next_reaches_seed: std::collections::HashSet<String>,
 }
 
 /// One memoised workspace-class-oracle analysis — see
@@ -9234,6 +9351,7 @@ impl Backend {
             diag_slots: Arc::new(Mutex::new(HashMap::new())),
             default_dialect: Mutex::new(DEFAULT_SESSION_DIALECT.to_owned()),
             default_dialect_explicit: Mutex::new(false),
+            default_dialect_configured: Mutex::new(false),
             warned_session_dialect: Mutex::new(None),
             session_dialect_override: Mutex::new(None),
             document_dialect_overrides: Mutex::new(HashMap::new()),
@@ -11729,11 +11847,40 @@ impl Backend {
         folder_dialects: &[(Uri, String)],
         default_dialect: &str,
     ) -> String {
+        Self::dialect_choice_for_open_sync(
+            uri,
+            language_id,
+            text,
+            document_override,
+            folder_dialects,
+            default_dialect,
+        )
+        .dialect
+    }
+
+    /// [`Self::dialect_for_open_sync`] with the record of how it decided: the
+    /// tier that chose the dialect, its evidence, and every tier it checked
+    /// first. The resolution itself lives here, so the record cannot drift
+    /// from the answer.
+    fn dialect_choice_for_open_sync(
+        uri: &Uri,
+        language_id: &str,
+        text: &str,
+        document_override: Option<&str>,
+        folder_dialects: &[(Uri, String)],
+        default_dialect: &str,
+    ) -> DialectChoice {
+        let mut choice = DialectChoice::default();
         // A host that named this URI outright has already decided; nothing
         // inferred from the id, the basename or the text may overrule it.
         if let Some(dialect) = document_override {
-            return dialect.to_owned();
+            return choice.chose(
+                dialect,
+                DialectTier::Document,
+                "tcl-lsp.setDocumentDialectOverride",
+            );
         }
+        choice.passed(DialectTier::Document);
         // An explicit BIG-IP language id (`tcl-bigip`, advertised by the VS
         // Code extension, or the canonical `f5-bigip`) selects the BIG-IP
         // config dialect even when the basename is not a canonical
@@ -11741,7 +11888,11 @@ impl Backend {
         // language mode on a differently-named config file. Mirrors the
         // BIG-IP routing the `is_bigip_conf_name` basename branch below feeds.
         if matches!(language_id, "tcl-bigip" | "f5-bigip") {
-            return "f5-bigip".to_owned();
+            return choice.chose(
+                "f5-bigip",
+                DialectTier::LanguageId,
+                &format!("languageId `{language_id}`"),
+            );
         }
         let lang_dialect = Self::dialect_from_language_id(language_id);
         // A canonical BIG-IP basename (``bigip.conf``, ``bigip_base.conf``,
@@ -11754,7 +11905,11 @@ impl Backend {
         // suppression).
         let explicit_non_tcl = lang_dialect.is_some_and(LanguageDialect::is_explicit_non_tcl);
         if !explicit_non_tcl && core_bigip::is_bigip_conf_name(uri.as_str()) {
-            return "f5-bigip".to_owned();
+            return choice.chose(
+                "f5-bigip",
+                DialectTier::Filename,
+                "a BIG-IP configuration file name",
+            );
         }
         // In-source dialect hints — a `# tcl-dialect:` directive, a
         // `#!…tclshX.Y` shebang, or a `package require Tcl X.Y` line — are
@@ -11774,18 +11929,20 @@ impl Backend {
         // `.tcl` (or opened by an editor with no iRules language mode) from
         // its `when EVENT {` handlers; the extension tier never fires for a
         // plain `.tcl` name, so the folder override and session default below
-        // still decide an ordinary Tcl buffer. An empty `default`
-        // is the "nothing detected" sentinel: it keeps that deferral intact.
+        // still decide an ordinary Tcl buffer.
         if language_id == "tcl" {
             // The directive / shebang / version-guard tiers are line-oriented,
             // so an old-Mac buffer must be normalised first or the whole file
-            // reads as line 0 and a `# tcl-lsp: dialect=…` header on line 2
+            // reads as line 0 and a `# tcl-dialect: …` header on line 2
             // never registers.  A no-op for LF / CRLF text.
             let text = tcl_lexer::normalise_lone_cr(text);
-            let detected = tcl_registry::dialects::detect_dialect(&text, Some(uri.as_str()), "");
-            if !detected.is_empty() {
-                return detected.to_owned();
+            if let Some((detected, tier)) =
+                tcl_registry::dialects::detect_dialect_with_tier(&text, Some(uri.as_str()))
+            {
+                choice.passed_detection_before(tier);
+                return choice.chose(detected, DialectTier::Detected(tier), tier.describe());
             }
+            choice.passed_detection();
         }
         // A *versioned* or non-Tcl language id (`tcl84`/`tcl8.4`,
         // `tcl90`/`tcl9.0`,
@@ -11802,12 +11959,18 @@ impl Backend {
         if language_id != "tcl"
             && let Some(d) = lang_dialect
         {
-            return d.name().to_owned();
+            return choice.chose(
+                d.name(),
+                DialectTier::LanguageId,
+                &format!("languageId `{language_id}`"),
+            );
         }
+        choice.passed(DialectTier::LanguageId);
         if let Some(d) = folder_dialect_for(uri, folder_dialects) {
-            return d;
+            return choice.chose(&d, DialectTier::Folder, "the workspace folder's dialect");
         }
-        default_dialect.to_owned()
+        choice.passed(DialectTier::Folder);
+        choice.chose(default_dialect, DialectTier::Session, "the session dialect")
     }
 
     /// Whether `dialect` denotes an F5 BIG-IP config document — the
@@ -13116,6 +13279,7 @@ impl Backend {
             diagnostic_publisher: _,
             default_dialect: _,
             default_dialect_explicit: _,
+            default_dialect_configured: _,
             warned_session_dialect: _,
             session_dialect_override: _,
             config_reload: _,
@@ -15624,11 +15788,36 @@ impl Backend {
             method,
             is_classmethod,
         );
+        let next_reaches_seed = definer_names
+            .iter()
+            .filter(|cq| {
+                let chain = if is_classmethod {
+                    index.class_method_dispatch_chain(
+                        cq,
+                        method,
+                        core_workspace_index::MethodAccess::Internal,
+                    )
+                } else {
+                    index.method_dispatch_chain(
+                        cq,
+                        method,
+                        core_workspace_index::MethodAccess::Internal,
+                    )
+                };
+                chain
+                    .iter()
+                    .position(|wc| wc.qualified_name == **cq)
+                    .and_then(|at| chain.get(at + 1))
+                    .is_some_and(|next| next.qualified_name == seed_class)
+            })
+            .map(|cq| (*cq).to_owned())
+            .collect();
         drop(index);
         MethodFamily {
             by_uri: by_uri.into_iter().collect(),
             classmethod_cmd_names,
             external_callback_receivers,
+            next_reaches_seed,
         }
     }
     /// The cross-file **override-family** method rename, or `None` when the
@@ -16316,6 +16505,7 @@ impl Backend {
             .await;
         let external_callback_receivers = family.external_callback_receivers;
         let classmethod_cmd_names = family.classmethod_cmd_names;
+        let next_reaches_seed = family.next_reaches_seed;
         let mut out = Vec::new();
         for (
             u,
@@ -16342,6 +16532,8 @@ impl Backend {
             let method_owned = method.to_owned();
             let classmethod_cmd_names_cl = classmethod_cmd_names.clone();
             let external_receivers_cl = external_callback_receivers.clone();
+            let next_reaches_seed_cl = next_reaches_seed.clone();
+            let seed_class_cl = seed_class.to_owned();
             let spans: Vec<tcl_lexer::Span> = crate::rt::spawn_blocking(move || {
                 family_spans_in_document(
                     FamilySpanScan {
@@ -16360,6 +16552,8 @@ impl Backend {
                     &inheritors,
                     DefinerSpans::References {
                         include_declaration,
+                        seed_class: &seed_class_cl,
+                        next_reaches_seed: &next_reaches_seed_cl,
                     },
                 )
             })
@@ -17944,70 +18138,17 @@ impl Backend {
         Ok(value)
     }
 
-    /// Does `source` still report `code`?
-    ///
-    /// The oracle the reducer tests each candidate against. It runs the plain
-    /// analyser rather than the server's configured pipeline: a reproducer is
-    /// for a bug report, so it has to stand on its own in a fresh checkout,
-    /// not depend on the reporter's disabled-code set or spec packs.
-    fn reproduces_diagnostic(source: &str, dialect: &str, code: &str) -> bool {
-        tcl_compiler::analyser::Analyser::new()
-            .analyse(source, dialect)
-            .diagnostics
-            .iter()
-            .any(|d| d.code.to_string() == code)
-    }
-
-    /// Shrink `source` to the fewest lines that still report `code`.
-    ///
-    /// Delta debugging over lines, halving the granularity each pass: try
-    /// removing each chunk, keep every removal the oracle still accepts, and
-    /// when a pass at one granularity stops helping, halve the chunk and go
-    /// again. That reaches a one-minimal result in far fewer analyser runs
-    /// than removing one line at a time, which matters because each run is a
-    /// full analysis.
-    fn reduce_to_minimal(source: &str, dialect: &str, code: &str) -> Vec<String> {
-        let mut lines: Vec<String> = source.lines().map(str::to_owned).collect();
-        let mut chunk = lines.len().max(1);
-        // A budget, so a pathological document cannot hold the blocking pool.
-        let mut budget = 400_usize;
-
-        while chunk >= 1 {
-            let mut index = 0;
-            while index < lines.len() {
-                if budget == 0 {
-                    return lines;
-                }
-                let end = (index + chunk).min(lines.len());
-                let mut candidate = lines.clone();
-                candidate.drain(index..end);
-                budget -= 1;
-                if !candidate.is_empty()
-                    && Self::reproduces_diagnostic(&candidate.join("\n"), dialect, code)
-                {
-                    lines = candidate;
-                } else {
-                    index = end;
-                }
-            }
-            if chunk == 1 {
-                break;
-            }
-            chunk /= 2;
-        }
-        lines
-    }
-
     /// Handle `tcl-lsp.minimizeDiagnostic`: the smallest document that still
-    /// reports a diagnostic.
+    /// reports a diagnostic, by [`tcl_compiler::minimize`], the reducer
+    /// `tcl minimize` runs too.
     ///
     /// Arguments are `[uri, code]`. Null when the document does not report
     /// that code at all, which is what the clients render as "could not build
-    /// a minimal repro".
+    /// a minimal repro". The oracle is the document's dialect and the spec
+    /// packs loaded, so a pack's diagnostic reduces like any other.
     ///
-    /// `renamed` is always false. Shrinking is line-based; renaming
-    /// identifiers would make a smaller reproducer but a less recognisable
-    /// one, and the field exists so a future pass can say it did that.
+    /// No renaming, so the reproducer keeps the reporter's own identifiers
+    /// and reads as the code they were looking at; `renamed` is always false.
     async fn minimize_diagnostic_command(
         &self,
         args: &[serde_json::Value],
@@ -18028,22 +18169,22 @@ impl Backend {
         let text = doc.text.to_string();
         let dialect = doc.dialect.clone();
         let code = code.to_owned();
+        let pack_overlay = self.spec_packs().await.key;
         let value = crate::rt::spawn_blocking(move || {
-            // Nothing to minimise if the document does not report it. Saying
-            // so beats returning the whole document as its own "reproducer".
-            if !Self::reproduces_diagnostic(&text, &dialect, &code) {
-                return None;
-            }
-            let original_lines = text.lines().count();
-            let reduced = Self::reduce_to_minimal(&text, &dialect, &code);
-            let source = format!("{}\n", reduced.join("\n"));
+            let request = tcl_compiler::minimize::Request {
+                code: &code,
+                dialect: &dialect,
+                pack_overlay,
+                rename: false,
+            };
+            let reduced = tcl_compiler::minimize::minimize(&text, &request)?;
             Some(serde_json::json!({
                 "code": code,
-                "source": source,
-                "originalLines": original_lines,
-                "reducedLines": reduced.len(),
-                "renamed": false,
-                "reproduces": Self::reproduces_diagnostic(&source, &dialect, &code),
+                "source": reduced.source,
+                "originalLines": reduced.original_lines,
+                "reducedLines": reduced.reduced_lines,
+                "renamed": reduced.renamed,
+                "reproduces": reduced.reproduces,
             }))
         })
         .await
@@ -18603,6 +18744,7 @@ impl Backend {
         }
         *self.default_dialect.lock().await = dialect.to_owned();
         *self.default_dialect_explicit.lock().await = true;
+        *self.default_dialect_configured.lock().await = false;
         self.reresolve_open_document_dialects().await;
         Ok(Some(
             serde_json::json!({ "success": true, "dialect": dialect }),
@@ -19423,9 +19565,11 @@ impl Backend {
         {
             *self.style_line_length.lock().await = u32::try_from(len).unwrap_or(120);
         }
-        match cfg.get("dialect").and_then(serde_json::Value::as_str) {
-            Some(dialect) => self.apply_configured_session_dialect(dialect).await,
-            None => None,
+        if let Some(dialect) = cfg.get("dialect").and_then(serde_json::Value::as_str) {
+            self.apply_configured_session_dialect(dialect).await
+        } else {
+            self.forget_configured_session_dialect().await;
+            None
         }
     }
 
@@ -19443,11 +19587,13 @@ impl Backend {
         if is_known_dialect_name(dialect) {
             *self.default_dialect.lock().await = dialect.to_owned();
             *self.default_dialect_explicit.lock().await = true;
+            *self.default_dialect_configured.lock().await = true;
             *warned = None;
             return None;
         }
         DEFAULT_SESSION_DIALECT.clone_into(&mut *self.default_dialect.lock().await);
         *self.default_dialect_explicit.lock().await = false;
+        *self.default_dialect_configured.lock().await = false;
         if dialect.trim().is_empty() {
             *warned = None;
             return None;
@@ -19461,6 +19607,20 @@ impl Backend {
              {DEFAULT_SESSION_DIALECT}. Valid dialects: {}",
             selectable_dialect_names()
         ))
+    }
+
+    /// A full configuration in which no layer names a dialect: a session
+    /// dialect that came from configuration was removed, so the built-in
+    /// default returns. One set by `tcl-lsp.setDialect` stays.
+    async fn forget_configured_session_dialect(&self) {
+        let mut configured = self.default_dialect_configured.lock().await;
+        if !*configured {
+            return;
+        }
+        *configured = false;
+        DEFAULT_SESSION_DIALECT.clone_into(&mut *self.default_dialect.lock().await);
+        *self.default_dialect_explicit.lock().await = false;
+        *self.warned_session_dialect.lock().await = None;
     }
 
     /// Send the warning [`Self::apply_configured_session_dialect`] returned, if
@@ -20864,9 +21024,21 @@ impl Backend {
                 )
                 .await;
         }
-        let analysis = self
-            .analysis_for(uri, analysis_text.clone(), dialect.clone())
-            .await;
+        // The URI's cached analysis is its open buffer's: a text the buffer
+        // does not hold (an issue report's minimised reproducer) is analysed
+        // afresh.
+        let buffer_differs = {
+            let docs = self.documents.lock("full_diagnostics_for").await;
+            docs.get(uri)
+                .is_some_and(|doc| doc.text.as_ref() != analysis_text.as_ref())
+        };
+        let analysis = if buffer_differs {
+            self.fresh_analysis_for(uri, analysis_text.clone(), dialect.clone())
+                .await
+        } else {
+            self.analysis_for(uri, analysis_text.clone(), dialect.clone())
+                .await
+        };
         let registry = self.registry_for_dialect(&dialect).await;
 
         let compiler_diags = self
@@ -22763,6 +22935,7 @@ impl Backend {
         // with the workspace's subclass evidence already in place.  No peers
         // to wake: nothing has published diagnostics yet.
         sync_workspace_subclass_methods(&scan_handles).await;
+        sync_workspace_class_defs(&scan_handles).await;
         // In-process readiness signal, released before the log line so a
         // handler waiting on it is not held up by a client round-trip.
         self.workspace_scan_ready.mark_complete();
@@ -26381,6 +26554,7 @@ impl LanguageServer for Backend {
             "tcl-lsp.minimizeDiagnostic" => {
                 self.minimize_diagnostic_command(&params.arguments).await
             }
+            issue_report::COMMAND => self.generate_issue_report_command(&params.arguments).await,
             "tcl-lsp.renamePartition" => self.rename_partition_command(&params.arguments).await,
             "tcl-lsp.getEffectiveConfig" => {
                 self.get_effective_config_command(&params.arguments).await
@@ -29091,17 +29265,6 @@ async fn refine_workspace_w120(
     out
 }
 
-/// Extract the unknown-command name from a W123 message
-/// (`"Unknown command 'NAME'"`, optionally `+ "; did you mean 'X'?"`) — the
-/// first single-quoted token, the bare name the analyser failed to resolve.
-/// Mirrors `tcl_lsp_db`'s private `w123_command`.
-fn w123_command_name(message: &str) -> Option<&str> {
-    let start = message.find('\'')? + 1;
-    let rest = &message[start..];
-    let end = rest.find('\'')?;
-    Some(&rest[..end])
-}
-
 /// The bare (unqualified) names of every command a source file defines — procs
 /// and classes — discovered through the analyser's registry-driven
 /// symbol-definer walk. The set of *defining* commands (`proc`, `oo::class`,
@@ -29191,416 +29354,6 @@ fn refine_w123_diagnostics(
             // A bare W123 head is a global-namespace call (the analyser skips
             // `::`-qualified heads), so resolve auto-load against `::`.
             !(resolver.auto_loads_command(name, "::") || package_commands.contains(name))
-        })
-        .collect()
-}
-
-/// Settle one call site against the whole workspace: the first of its
-/// `resolution_candidates` that names a command the workspace actually has,
-/// or `None` when none of them do.
-///
-/// **This is the cross-document command lookup — there is one, and both
-/// navigation and diagnostics call it.**  Two lookups cost precision directly:
-/// `textDocument/definition` settling `libtest` against the workspace index
-/// while `publishDiagnostics` consults a different, bare-tail name set makes
-/// the same server both resolve the command and call it unknown. With one, a
-/// refinement to how a call is settled — a new indirection kind, a new
-/// visibility rule — lands in one place and both consumers move together.
-///
-/// The rules it applies, in order:
-///
-/// * A live `namespace import -force` has *replaced* the importing namespace's
-///   own command of this name, so **no** candidate may settle the call — it
-///   reaches the import's source instead, which the caller's wildcard tier
-///   handles.
-/// * A candidate naming a real registry builtin counts a proc definition only
-///   when that definition is not itself nested inside another proc's or
-///   class's body: the "rename the builtin away, install a same-named shadow,
-///   restore it" idiom must not make the shadow permanently outrank the
-///   builtin.
-/// * A name this document gains only from a `rename` / `interp alias` written
-///   *after* the call is not a command there yet (tclsh: `invalid command
-///   name`), so a workspace link cannot settle it.
-/// * Otherwise the candidate settles if this document defines it, or the
-///   workspace does ([`workspace_command_exists_for_call`](core_workspace_index::WorkspaceIndex::workspace_command_exists_for_call)).
-///
-/// Candidates are tried in `Tcl_FindCommand` priority order — the order
-/// `finalise_invocation_resolutions` recorded them in — so the answer is the
-/// command the call would actually reach, not merely one that shares its tail.
-fn settle_call_against_workspace<'a>(
-    index: &core_workspace_index::WorkspaceIndex,
-    analysis: &AnalysisResult,
-    registry: &CommandRegistry,
-    uri: &str,
-    inv: &'a tcl_compiler::signature_scan::types::SignatureCommandInvocation,
-    exports: &dyn tcl_lsp_core::namespace_import::NamespaceExportOracle,
-    call_off: u32,
-) -> Option<&'a str> {
-    if core_definition::forced_import_shadows_call(
-        analysis,
-        core_definition::CallResolution::document_only().in_program(
-            core_definition::ProgramExports {
-                uri,
-                oracle: exports,
-            },
-        ),
-        &inv.name,
-        &inv.resolution_candidates,
-        call_off,
-    ) {
-        return None;
-    }
-    inv.resolution_candidates
-        .iter()
-        .map(String::as_str)
-        .find(|cand| {
-            let has_builtin = registry.get(cand.trim_start_matches("::")).is_some();
-            if core_definition::indirection_pending_at(analysis, cand, call_off) {
-                return false;
-            }
-            // The index is the single command-existence oracle.  In
-            // particular, its live-definition view knows when this document
-            // later renamed or destroyed a definition; consulting
-            // `all_procs` / `all_classes` here would resurrect that vacated
-            // name only for its own document.
-            index.workspace_command_exists_for_call(cand, has_builtin)
-        })
-}
-
-/// One document's unresolved call sites, settled against the workspace by
-/// [`settle_call_against_workspace`].
-type ProcArityRange = (u32, Option<u32>);
-type ProcArityUnion = Vec<ProcArityRange>;
-
-#[derive(Debug, Default)]
-struct CrossFileCalls {
-    /// Spans of call sites the workspace *does* resolve. Keyed exactly as a
-    /// diagnostic's own span is — the analyser raises W123 at the invocation's
-    /// range — so a W123 is matched by span, never by re-parsing its message.
-    resolved: HashSet<(u32, u32)>,
-    /// For a site that settles on workspace **procs**, the individual
-    /// `(min, max)` ranges of every proc sharing the settled qualified name.
-    /// Keeping the ranges separate matters when their union is disjoint:
-    /// exact-one plus exact-three does not admit two arguments. Absent
-    /// when the site settles on something with no fixed signature (a class,
-    /// an `interp alias`, an ensemble, a `namespace import` link) or on
-    /// nothing at all — those resolve the command but must never draw an
-    /// arity error.
-    arity: HashMap<(u32, u32), ProcArityUnion>,
-}
-
-/// Settle every unresolved call site in `analysis` against the workspace
-/// index, recording which ones resolve and — where the resolution is a proc —
-/// what arity it accepts.
-///
-/// Driven off [`AnalysisResult::unresolved_command_sites`], which the analyser
-/// records only when it has actually attempted resolution. That single choice
-/// inherits every abstention the analyser already makes, at no cost and with
-/// no duplicated rules: the sites list is left **empty** when the document has
-/// any `package require`, when `has_dynamic_providers` is set (a `load`, an
-/// `auto_path` mutation, a `namespace unknown` handler, a dynamic `namespace
-/// import` pattern, a dynamic `rename`), or when a user `proc unknown` has a
-/// dynamic dispatch shape. In all of those the command set is unknowable, so
-/// this returns nothing and both the W123 suppression and the arity check
-/// abstain together — which is the correct answer, not a missing feature.
-fn settle_cross_file_calls(
-    index: &core_workspace_index::WorkspaceIndex,
-    analysis: &AnalysisResult,
-    registry: &CommandRegistry,
-    uri: &str,
-) -> CrossFileCalls {
-    let mut out = CrossFileCalls::default();
-    if analysis.unresolved_command_sites.is_empty() {
-        return out;
-    }
-    let unresolved: HashSet<(u32, u32)> = analysis
-        .unresolved_command_sites
-        .iter()
-        .map(|(span, _)| (span.start(), span.end()))
-        .collect();
-    let exports = index.export_snapshot();
-    for inv in &analysis.command_invocations {
-        let key = (inv.range.start(), inv.range.end());
-        if !unresolved.contains(&key) || inv.resolution_candidates.is_empty() {
-            continue;
-        }
-        let Some(settled) = settle_call_against_workspace(
-            index,
-            analysis,
-            registry,
-            uri,
-            inv,
-            exports.as_ref(),
-            inv.range.start(),
-        ) else {
-            continue;
-        };
-        out.resolved.insert(key);
-        if let Some(ranges) = workspace_proc_arities(index, settled) {
-            out.arity.insert(key, ranges);
-        }
-    }
-    out
-}
-
-/// The argument-range union of the workspace procs named exactly
-/// `qualified_name`, or `None` when that name is **not** answerable as a proc
-/// signature.
-///
-/// `None` — abstain — in three distinct situations, all of which resolve the
-/// command but none of which pin a signature:
-///
-/// * no proc carries the name (it settled on a class, an ensemble, or an
-///   `interp alias` / `rename` / `namespace import` link);
-/// * a class *also* carries it, so the call may dispatch to the arity-less
-///   class command;
-/// * a link introduces it, so the call may be re-pointed at a different
-///   command with a different signature — and an `interp alias` may bind
-///   leading arguments, which shifts the count the callee sees.
-///
-/// Where several procs share the name (the same file re-analysed under two
-/// `source`-site namespace seeds, or a genuine redefinition), an argument
-/// count that fits *any* range is not an error. The ranges are not collapsed
-/// to their outer envelope: doing so would fill gaps the definitions do not
-/// accept.
-fn workspace_proc_arities(
-    index: &core_workspace_index::WorkspaceIndex,
-    qualified_name: &str,
-) -> Option<ProcArityUnion> {
-    let target = qualified_name.trim_start_matches("::");
-    let same = |q: &str| q.trim_start_matches("::") == target;
-    if index.live_classes().any(|c| same(&c.qualified_name)) {
-        return None;
-    }
-    // A name an `interp alias` / `rename` / `namespace import` introduces
-    // chases to a *different* command, so the procs carrying this name (if
-    // any) are not what the call reaches — and an alias may bind leading
-    // arguments, shifting the count the callee sees. `resolve_command_target`
-    // returns the name unchanged when it is not linked, which is the test.
-    if index
-        .resolve_command_target(target)
-        .trim_start_matches("::")
-        != target
-    {
-        return None;
-    }
-    let mut ranges: Vec<(u32, Option<u32>)> = index
-        .live_procs()
-        .filter(|p| same(&p.qualified_name))
-        .map(|p| p.arity)
-        .map(|arity| {
-            (
-                u32::from(arity.min),
-                (!arity.is_unlimited()).then(|| u32::from(arity.max)),
-            )
-        })
-        .collect();
-    ranges.sort_unstable();
-    ranges.dedup();
-    (!ranges.is_empty()).then_some(ranges)
-}
-
-/// Render a compact argument-count union for the E005 gap verdict.
-fn display_arity_ranges(ranges: &[ProcArityRange]) -> String {
-    ranges
-        .iter()
-        .map(|&(min, max)| match max {
-            Some(max) if min == max => min.to_string(),
-            Some(max) => format!("{min}..={max}"),
-            None => format!("at least {min}"),
-        })
-        .collect::<Vec<_>>()
-        .join(" or ")
-}
-
-/// The cross-file wrong-argument-count diagnostics for `calls` — `E002` (too
-/// few) / `E003` (too many), the analyser's **own** arity codes, message shape
-/// and `Severity::Error`, so a cross-file arity problem is classified, linked,
-/// and disabled exactly like a same-file one.
-///
-/// Emitted only for a call whose argument count is *known*: `argc` is `None`
-/// for a `{*}`-expanded call (the true count is a runtime fact) and for a
-/// command-prefix callback head, and both are skipped. A count inside the
-/// resolved proc's envelope is silence, which is what makes an `args`-tailed
-/// or defaulted signature abstain — one of its ranges accepts the count. A
-/// count in a gap between disjoint ranges reports E005 (wrong count shape),
-/// rather than being mislabelled as globally too few or too many.
-fn cross_file_arity_diagnostics(
-    analysis: &AnalysisResult,
-    calls: &CrossFileCalls,
-    is_disabled: impl Fn(&str) -> bool,
-) -> Vec<tcl_compiler::analyser::Diagnostic> {
-    use tcl_compiler::analyser::types::Severity;
-    let mut out = Vec::new();
-    for inv in &analysis.command_invocations {
-        let key = (inv.range.start(), inv.range.end());
-        let (Some(ranges), Some(argc)) = (calls.arity.get(&key), inv.argc) else {
-            continue;
-        };
-        let argc = u32::try_from(argc).unwrap_or(u32::MAX);
-        if ranges
-            .iter()
-            .any(|&(min, max)| argc >= min && max.is_none_or(|max| argc <= max))
-        {
-            continue;
-        }
-        let min = ranges.iter().map(|&(min, _)| min).min().unwrap_or(0);
-        let max = ranges
-            .iter()
-            .filter_map(|&(_, max)| max)
-            .max()
-            .filter(|_| ranges.iter().all(|&(_, max)| max.is_some()));
-        let (code, message) = if argc < min {
-            (
-                DiagCode::E002,
-                format!(
-                    "Too few arguments for '{}': expected at least {min}, got {argc}",
-                    inv.name
-                ),
-            )
-        } else if max.is_some_and(|max| argc > max) {
-            (
-                DiagCode::E003,
-                format!(
-                    "Too many arguments for '{}': expected at most {}, got {argc}",
-                    inv.name,
-                    max.unwrap_or(argc)
-                ),
-            )
-        } else {
-            (
-                DiagCode::E005,
-                format!(
-                    "Wrong argument-count shape for '{}': expected {}, got {argc}",
-                    inv.name,
-                    display_arity_ranges(ranges),
-                ),
-            )
-        };
-        if is_disabled(code.as_str()) {
-            continue;
-        }
-        out.push(tcl_compiler::analyser::Diagnostic {
-            code,
-            span: inv.range,
-            message,
-            severity: Severity::Error,
-            fixes: Vec::new(),
-        });
-    }
-    out
-}
-
-/// Drop every W123 whose command the **workspace index** defines — a proc or
-/// class in a sibling document — in two tiers with very different confidence.
-///
-/// The analyser's own known-name set (`build_w123_known_names`) is
-/// single-document by construction, so a command whose `proc` lives in another
-/// file is "unknown" to it however plainly the workspace defines it.  That put
-/// two subsystems of the same server in flat contradiction: go-to-definition
-/// and find-references resolved `Pi()` to `::tcl::mathfunc::Pi` in the sibling
-/// file while the diagnostic called it unknown *and* offered a quick-fix that
-/// would have rewritten it to the unrelated `ni` operator, breaking working
-/// code.
-///
-/// # Tier 1 — the interpreter-global tier, always on
-///
-/// An `expr` math-function application (`Pi()`) does not dispatch through the
-/// caller's own namespace the way an ordinary bareword does: it dispatches
-/// through `::tcl::mathfunc::<name>`, a single slot the *language* owns, one
-/// per interpreter.  A workspace that injects `::tcl::mathfunc::Pi` anywhere
-/// therefore defines the one and only `Pi` every `expr` in that workspace can
-/// call — there is no project-scoped second meaning of expr function `Pi` the
-/// way every project has its own `helper`.  Suppressing the W123 for such a
-/// call is a statement about the language, not a cross-file guess, so it needs
-/// no opt-in.
-///
-/// The match runs the call's **own** `resolution_candidates` — the
-/// `Tcl_FindCommand` priority order `finalise_invocation_resolutions` already
-/// settled for that exact site, recorded precisely so "a cross-document
-/// consumer can re-settle this call against a workspace-wide existence check"
-/// — against the index's names.  Every candidate is fully qualified by
-/// `command_resolution_candidates`' own contract, so this can only ever match
-/// the index's *qualified* entries; the bare tails
-/// [`insert_qualified_and_tail`](tcl_compiler::analyser::utils::insert_qualified_and_tail)
-/// also puts in `names` are unreachable from here.
-///
-/// # Tier 2 — the settled cross-file tier, always on
-///
-/// A W123 whose call site [`settle_call_against_workspace`] resolves — the
-/// *same* lookup `textDocument/definition` uses, run over the same candidates
-/// in the same `Tcl_FindCommand` priority order.  Without it a `proc libtest`
-/// in `deflib.tcl` and a bare `libtest 1 2` in `plaincaller.tcl` yield a
-/// resolving definition and an "Unknown command" hint from the same server,
-/// because navigation consults the index and diagnostics do not.
-///
-/// It is always on for the reason tier 1 is: it makes no cross-file *guess*.
-/// A bare `current_class` called from `::foo` has candidates `::foo::current_class`
-/// and `::current_class`; a `proc ::clay::define::current_class` defined
-/// elsewhere matches neither, so this tier leaves that W123 standing — the
-/// unjustified suppression that keeps tier 3 opt-in.
-/// Whatever this tier suppresses, go-to-definition would have navigated.
-///
-/// # Tier 3 — the project tier, opt-in via `crossFileResolution`
-///
-/// Any W123 whose bare name the workspace index carries in *any* of its three
-/// name forms.  This is the genuine cross-file inference — it treats the whole
-/// workspace as one program — and it is deliberately lossy: matching a bare
-/// tail resolves nothing, so a `proc ::clay::define::current_class` in one file
-/// silences a bare `current_class` call that Tcl would never route there.
-/// Measured over tcllib 2.0 (790 files, 450 W123s) that tail match silences 396
-/// of them, 197 of which no `Tcl_FindCommand` candidate of the call site
-/// justifies — which is why it stays behind the toggle while tier 1 does not.
-///
-/// Cost is one hash lookup per surviving W123 plus, only when the document has
-/// math-function call sites at all, one pass over them: `names` is the
-/// generation-keyed memo, so nothing is walked or rebuilt here.  Callers decide
-/// whether to demand that memo at all — see [`needs_workspace_command_names`].
-fn refine_workspace_index_w123(
-    diags: Vec<tcl_compiler::analyser::Diagnostic>,
-    analysis: &AnalysisResult,
-    names: Option<&HashSet<String>>,
-    settled: &CrossFileCalls,
-    project_tier: bool,
-) -> Vec<tcl_compiler::analyser::Diagnostic> {
-    if !diags.iter().any(|d| d.code == DiagCode::W123) {
-        return diags;
-    }
-    // Tier 1: the spans of every math-function call site the workspace does
-    // define, keyed the way a diagnostic's own span is (the analyser raises the
-    // W123 at exactly the invocation's range). Needs the name memo; tier 2 does
-    // not, so an absent memo must not skip the whole refinement.
-    let mathfunc_spans: HashSet<(u32, u32)> =
-        names.filter(|n| !n.is_empty()).map_or_default(|names| {
-            analysis
-                .command_invocations
-                .iter()
-                .filter(|inv| {
-                    inv.is_mathfunc_call
-                        && inv
-                            .resolution_candidates
-                            .iter()
-                            .any(|candidate| names.contains(candidate.as_str()))
-                })
-                .map(|inv| (inv.range.start(), inv.range.end()))
-                .collect()
-        });
-    diags
-        .into_iter()
-        .filter(|d| {
-            if d.code != DiagCode::W123 {
-                return true;
-            }
-            let span = (d.span.start(), d.span.end());
-            // Tiers 1 and 2 — both always on, both span-keyed.
-            if mathfunc_spans.contains(&span) || settled.resolved.contains(&span) {
-                return false;
-            }
-            // Tier 3 — the opt-in bare-tail match over the whole workspace.
-            !(project_tier
-                && names.is_some_and(|names| {
-                    w123_command_name(&d.message).is_some_and(|name| names.contains(name))
-                }))
         })
         .collect()
 }
@@ -30563,6 +30316,43 @@ impl tower_lsp_server::ls_types::request::Request for FoldingRangeRefreshRequest
     const METHOD: &'static str = "workspace/foldingRange/refresh";
 }
 
+/// Every workspace command an editor may invoke. A command absent here is
+/// not offered by conforming clients, so this list and the `execute_command`
+/// dispatch move together.
+const EXECUTE_COMMANDS: &[&str] = &[
+    "tcl-lsp.minifyDocument",
+    "tcl-lsp.optimiseDocument",
+    "tcl-lsp.unminifyError",
+    "tcl-lsp.describeIruleEvent",
+    "tcl-lsp.describeIruleCommand",
+    "tcl-lsp.listIruleEvents",
+    "tcl-lsp.diagramData",
+    "tcl-lsp.xcTranslate",
+    "tcl-lsp.listRules",
+    "tcl-lsp.extractRule",
+    "tcl-lsp.writeRuleBack",
+    "tcl-lsp.extractLinkedObjects",
+    "tcl-lsp.bigipCleanup",
+    "tcl-lsp.minimizeDiagnostic",
+    issue_report::COMMAND,
+    "tcl-lsp.renamePartition",
+    "tcl-lsp.getEffectiveConfig",
+    "tcl-lsp.fixAllSafeIssues",
+    "tcl-lsp.listSubcommands",
+    "tcl-lsp.listKnownPackages",
+    "tcl-lsp.suggestPackagesForSymbol",
+    "tcl-lsp.exportConfig",
+    "tcl-lsp.listTclInstallations",
+    "tcl-lsp.listDialects",
+    "tcl-lsp.setDialect",
+    "tcl-lsp.setSessionDialectOverride",
+    "tcl-lsp.setDocumentDialectOverride",
+    "tcl-lsp.compilerExplorer",
+    "tcl-lsp.compilerExplorerView",
+    "tcl-lsp.tkPreview",
+    "tcl-lsp.ilxReferences",
+];
+
 /// Build the `ServerCapabilities` advertised in the response
 /// to `initialize`.  Kept as a free function so the
 /// `LanguageServer::initialize` handler stays focused on
@@ -30648,42 +30438,8 @@ fn build_server_capabilities(
         // channel. Switching models is an initialize-time client/server
         // contract, not a live feature toggle.
         diagnostic_provider: None,
-        // Every workspace command an editor may invoke. A command absent
-        // here is not offered by conforming clients, so this list and the
-        // `execute_command` dispatch move together.
         execute_command_provider: Some(ExecuteCommandOptions {
-            commands: vec![
-                "tcl-lsp.minifyDocument".to_owned(),
-                "tcl-lsp.optimiseDocument".to_owned(),
-                "tcl-lsp.unminifyError".to_owned(),
-                "tcl-lsp.describeIruleEvent".to_owned(),
-                "tcl-lsp.describeIruleCommand".to_owned(),
-                "tcl-lsp.listIruleEvents".to_owned(),
-                "tcl-lsp.diagramData".to_owned(),
-                "tcl-lsp.xcTranslate".to_owned(),
-                "tcl-lsp.listRules".to_owned(),
-                "tcl-lsp.extractRule".to_owned(),
-                "tcl-lsp.writeRuleBack".to_owned(),
-                "tcl-lsp.extractLinkedObjects".to_owned(),
-                "tcl-lsp.bigipCleanup".to_owned(),
-                "tcl-lsp.minimizeDiagnostic".to_owned(),
-                "tcl-lsp.renamePartition".to_owned(),
-                "tcl-lsp.getEffectiveConfig".to_owned(),
-                "tcl-lsp.fixAllSafeIssues".to_owned(),
-                "tcl-lsp.listSubcommands".to_owned(),
-                "tcl-lsp.listKnownPackages".to_owned(),
-                "tcl-lsp.suggestPackagesForSymbol".to_owned(),
-                "tcl-lsp.exportConfig".to_owned(),
-                "tcl-lsp.listTclInstallations".to_owned(),
-                "tcl-lsp.listDialects".to_owned(),
-                "tcl-lsp.setDialect".to_owned(),
-                "tcl-lsp.setSessionDialectOverride".to_owned(),
-                "tcl-lsp.setDocumentDialectOverride".to_owned(),
-                "tcl-lsp.compilerExplorer".to_owned(),
-                "tcl-lsp.compilerExplorerView".to_owned(),
-                "tcl-lsp.tkPreview".to_owned(),
-                "tcl-lsp.ilxReferences".to_owned(),
-            ],
+            commands: EXECUTE_COMMANDS.iter().map(|&c| c.to_owned()).collect(),
             work_done_progress_options: WorkDoneProgressOptions::default(),
         }),
         // Advertise willRename /
@@ -30859,6 +30615,7 @@ fn lift_symbol_kind(k: CoreSymbolKind) -> SymbolKind {
         CoreSymbolKind::Constant => SymbolKind::CONSTANT,
         CoreSymbolKind::Operator => SymbolKind::OPERATOR,
         CoreSymbolKind::Module => SymbolKind::MODULE,
+        CoreSymbolKind::Object => SymbolKind::OBJECT,
         CoreSymbolKind::Event => SymbolKind::EVENT,
     }
 }
@@ -36350,6 +36107,29 @@ mod tests {
         );
     }
 
+    /// A configuration in which no layer names a dialect any more returns the
+    /// session to the built-in default; a dialect `tcl-lsp.setDialect` chose
+    /// is not configuration and stays.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_removed_dialect_setting_returns_the_session_to_the_default() {
+        let backend = test_backend();
+        backend
+            .apply_global_config(&serde_json::json!({ "dialect": "tcl9.0" }))
+            .await;
+        assert_eq!(backend.session_dialect().await, "tcl9.0");
+        backend.apply_global_config(&serde_json::json!({})).await;
+        assert_eq!(backend.session_dialect().await, DEFAULT_SESSION_DIALECT);
+        assert!(!*backend.default_dialect_explicit.lock().await);
+
+        backend
+            .set_dialect_command(&[serde_json::json!("tcl8.5")])
+            .await
+            .expect("setDialect answers");
+        backend.apply_global_config(&serde_json::json!({})).await;
+        assert_eq!(backend.session_dialect().await, "tcl8.5");
+        assert!(*backend.default_dialect_explicit.lock().await);
+    }
+
     /// `getEffectiveConfig` labels come from the resolved environment, so `tk`,
     /// `jim` and the lenient `tcl` carry them too; only a name that names no
     /// environment reports `null`.
@@ -36589,6 +36369,7 @@ mod tests {
             diag_slots: Arc::new(Mutex::new(HashMap::new())),
             default_dialect: Mutex::new("tcl8.6".to_owned()),
             default_dialect_explicit: Mutex::new(false),
+            default_dialect_configured: Mutex::new(false),
             warned_session_dialect: Mutex::new(None),
             session_dialect_override: Mutex::new(None),
             document_dialect_overrides: Mutex::new(HashMap::new()),
@@ -51866,8 +51647,10 @@ proc p {} {
 
     #[tokio::test]
     async fn cross_file_method_references_span_override_family() {
-        // References on `Animal::speak` reach the override declaration and the
-        // `$d speak` call site in the sibling dog.tcl.
+        // References on `Animal::speak` reach the `$d speak` call site in the
+        // sibling dog.tcl, but not the override's declaration: a declaration
+        // is never a reference to another class's method (#2596 — this test
+        // used to require it).
         let (backend, animal, dog) = register_method_family_workspace().await;
         let refs = backend
             .cross_file_method_references(
@@ -51885,8 +51668,8 @@ proc p {} {
             .map(|l| l.range.start.line)
             .collect();
         assert!(
-            dog_lines.contains(&2),
-            "override decl (l2) missing: {refs:?}"
+            !dog_lines.contains(&2),
+            "override decl (l2) is not a reference: {refs:?}"
         );
         assert!(dog_lines.contains(&5), "`$d speak` (l5) missing: {refs:?}");
         // The current document is excluded — the single-document provider

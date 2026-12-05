@@ -1648,6 +1648,7 @@ fn evaluate_proc_with_constants(
     let result = crate::sccp::sccp_in_module(&crate::sccp::SolveInputs {
         cfg: &callee.cfg,
         ssa: &callee.ssa,
+        config: tcl_lexer::LexerConfig::for_profile(ctx.dialect),
         param_constants: Some(&seed),
         policy,
         extra_escaping: &no_escaping,
@@ -2568,7 +2569,11 @@ fn visit_call_tokens(
         // `"..."` interpolation substitution — works on both
         // single-token (quoted strings) and composite (mixed
         // text + var) words.
-        visit_string_interpolation(ctx, *span, text, constants);
+        let word_span = tokens
+            .word_exprs
+            .get(i)
+            .map_or(*span, |word| word.source().span);
+        visit_string_interpolation(ctx, word_span, text, constants);
         // Fold a pure-builtin `[cmd …]` substitution
         // embedded *inside* an interpolation string.
         visit_string_interpolation_cmd_subs(ctx, *span, text, constants);
@@ -2780,7 +2785,7 @@ fn visit_simple_var_word(
     ctx.report(Optimisation::new(
         DiagCode::O100,
         "Propagate constant into command argument",
-        span,
+        tcl_lexer::word_span_at(ctx.source, span),
         word,
     ));
 }
@@ -2838,7 +2843,15 @@ fn visit_string_interpolation(
     // the opening-quote token (e.g. `"$` at 5..7). Extend to the
     // matching close quote so the rewrite target covers the full
     // string — otherwise we leave trailing `$b $c"` garbage.
-    let rewrite_span = full_quoted_string_span(ctx.source, span);
+    let rewrite_span = if ctx.source.as_bytes().get(span.start() as usize) == Some(&b'"') {
+        full_quoted_string_span(ctx.source, span)
+    } else {
+        let written = tcl_lexer::word_span_at(ctx.source, span);
+        if ctx.source.get(written.as_range()) != Some(text) {
+            return;
+        }
+        written
+    };
     ctx.report(Optimisation::new(
         DiagCode::O100,
         "Inline constant into string interpolation",

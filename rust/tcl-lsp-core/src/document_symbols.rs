@@ -57,6 +57,9 @@ pub enum SymbolKind {
     Method,
     /// `oo::class create` / `oo::define` definition.
     Class,
+    /// An object whose members `oo::objdefine` declares — the receiver the
+    /// per-object methods hang under.
+    Object,
     /// `property` declaration in an OO class.
     Property,
     /// `constructor` inside a class.
@@ -97,6 +100,7 @@ impl SymbolKind {
             Self::Function | Self::Test => "Function",
             Self::Method => "Method",
             Self::Class => "Class",
+            Self::Object => "Object",
             Self::Property => "Property",
             Self::Constructor => "Constructor",
             Self::Namespace => "Namespace",
@@ -225,7 +229,99 @@ pub fn document_symbols_from_analysis(
             symbols.push(unplaced);
         }
     }
+    for object in object_symbols(source, analysis, &line_index) {
+        place_by_range(&mut symbols, object);
+    }
     symbols
+}
+
+/// One [`SymbolKind::Object`] per receiver `oo::objdefine` gives members to
+/// (#2597), its per-object methods as children.
+///
+/// The analyser files each declaration under the receiver as written; two
+/// variables of the same name in different frames are different objects, so
+/// the group key also carries the receiver's frame.  The parent spans from the
+/// receiver word through its last member, which keeps every child inside it.
+fn object_symbols(
+    source: &str,
+    analysis: &AnalysisResult,
+    line_index: &LineIndex,
+) -> Vec<DocumentSymbol> {
+    use std::collections::BTreeMap;
+    type Frame = Option<(u32, u32)>;
+    let mut groups: BTreeMap<(String, Frame), Vec<&tcl_compiler::analyser::ObjectMethodDef>> =
+        BTreeMap::new();
+    for (key, records) in &analysis.object_methods {
+        for record in records {
+            if record.def.name_span.is_empty() {
+                continue;
+            }
+            let frame =
+                crate::definition::variable_scope_extent(analysis, key, record.objdefine_offset);
+            groups.entry((key.clone(), frame)).or_default().push(record);
+        }
+    }
+    let mut out: Vec<DocumentSymbol> = Vec::new();
+    let mut seen: std::collections::HashSet<(u32, u32)> = std::collections::HashSet::new();
+    for ((key, _frame), mut records) in groups {
+        records.sort_by_key(|record| record.def.name_span.start());
+        let first = records[0];
+        let children: Vec<DocumentSymbol> = records
+            .iter()
+            .filter(|record| {
+                seen.insert((record.def.name_span.start(), record.def.name_span.end()))
+            })
+            .map(|record| method_symbol(source, &record.def, line_index, false))
+            .collect();
+        if children.is_empty() {
+            continue;
+        }
+        // The receiver word runs from the objdefine anchor to the next
+        // whitespace.
+        let word_start = first.objdefine_offset as usize;
+        let word_len = source.get(word_start..).map_or(0, |rest| {
+            rest.find(char::is_whitespace).unwrap_or(rest.len())
+        });
+        let selection = span_to_range(
+            source,
+            line_index,
+            Span::new(
+                first.objdefine_offset,
+                first.objdefine_offset + u32::try_from(word_len).unwrap_or(u32::MAX),
+            ),
+        );
+        let range = children
+            .iter()
+            .fold(selection, |acc, child| merge_ranges(acc, child.range));
+        out.push(DocumentSymbol {
+            name: key,
+            detail: Some("object".to_owned()),
+            kind: SymbolKind::Object,
+            range,
+            selection_range: selection,
+            children,
+        });
+    }
+    out.sort_by_key(|symbol| (symbol.range.start_line, symbol.range.start_character));
+    out
+}
+
+/// Insert `symbol` as a child of the innermost existing symbol whose range
+/// contains it, else at the top level — so an object defined inside a proc or
+/// a namespace body nests there and no symbol escapes its parent's range.
+fn place_by_range(symbols: &mut Vec<DocumentSymbol>, symbol: DocumentSymbol) {
+    let contains = |outer: &LineRange, inner: &LineRange| {
+        (outer.start_line, outer.start_character) <= (inner.start_line, inner.start_character)
+            && (inner.end_line, inner.end_character) <= (outer.end_line, outer.end_character)
+    };
+    if let Some(parent) = symbols
+        .iter_mut()
+        .find(|candidate| contains(&candidate.range, &symbol.range))
+    {
+        place_by_range(&mut parent.children, symbol);
+        return;
+    }
+    symbols.push(symbol);
 }
 
 /// The outline of a **declaration document** — a `.sslictcl` file, whose

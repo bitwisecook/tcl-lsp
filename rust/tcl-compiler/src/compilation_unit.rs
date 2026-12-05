@@ -48,7 +48,6 @@ use crate::sccp::SccpResult;
 use crate::semantic_analysis::SemanticAnalysisBundle;
 use crate::ssa::{SsaFunction, ValueKey};
 use crate::taint::{TaintGraph, TaintLattice, instance_classes_for_function, propagate_taints};
-use crate::type_infer::propagate_types;
 use crate::types::TypeLattice;
 use crate::unit_scope::{
     build_extra_call_site_scan_contexts, collect_call_site_constants,
@@ -938,6 +937,7 @@ impl FunctionUnit {
         let sccp = crate::sccp::sccp_in_module(&crate::sccp::SolveInputs {
             cfg: &cfg,
             ssa: &ssa,
+            config,
             param_constants,
             policy: crate::tcl_expr_eval::FoldPolicy::from_registry(registry),
             extra_escaping: extra_global_escaping,
@@ -967,15 +967,18 @@ impl FunctionUnit {
             }),
             module: crate::sccp::ModuleRun::reading(procedures),
         });
-        let types = propagate_types(
-            &cfg,
-            &ssa,
-            &sccp,
+        let (types, types_read_module) = crate::type_infer::propagate_types_in_module(
+            (&cfg, &ssa, &sccp),
             registry,
             known_classes,
             extra_global_escaping,
             trace_facts,
+            procedures,
         );
+        // A type run that asked for the module's procedures rests on more
+        // than this procedure's body, exactly as an SCCP run that did.
+        let mut sccp = sccp;
+        sccp.reads_module |= types_read_module;
         let return_type = crate::type_infer::infer_function_return_type(
             &cfg,
             &sccp,
@@ -1445,12 +1448,24 @@ fn resolve_unit_scope(
     cfg_module: &CfgModule,
     cfg_context: Option<&PreparedCfgContext>,
     options: UnitBuildOptions<'_>,
+    (command_mutations, known_class_set): (
+        &crate::command_binding::ModuleCommandMutations,
+        &HashSet<String>,
+    ),
 ) -> (
     crate::unit_scope::CallSiteEvidence,
     tcl_registry::Traits,
     Vec<crate::unit_scope::ExtraCallSiteScanContext>,
 ) {
     let registry = options.registry;
+    // #2607: which receiver-selected method bodies provably resolve every
+    // relative command head as `::` does, so they get the deep pipeline.
+    let receiver_frames = crate::receiver_frame::ReceiverFrameProof::new(
+        ir_module,
+        registry,
+        command_mutations,
+        known_class_set,
+    );
     // Bare CFGs for every TclOO method and synthetic body unit (`apply`
     // lambda, `namespace eval` body) — the call-site scan must walk these as
     // *callers* too, even though neither is itself seeded with
@@ -1458,8 +1473,13 @@ fn resolve_unit_scope(
     // `None`): a call from inside one of these bodies to an ordinary user proc
     // is a real call site whose argument can vary between call sites, exactly
     // like a bare top-level/proc-body call.
-    let extra_callers =
-        build_extra_call_site_scan_contexts(ir_module, cfg_context, registry, options.config);
+    let extra_callers = build_extra_call_site_scan_contexts(
+        ir_module,
+        cfg_context,
+        registry,
+        options.config,
+        Some(&receiver_frames),
+    );
     // Collect call-site literal arg values per user proc so each callee's SCCP
     // can fold a param every caller passes the same literal for
     // (interprocedural constant propagation).
@@ -2003,15 +2023,16 @@ impl CompilationUnit {
         let cfg_context = (cache.is_some()
             || crate::unit_scope::needs_extra_call_site_scan_contexts(&ir_module))
         .then_some(&prepared_cfg_context);
-        let (call_site_constants, linkage, extra_callers) =
-            resolve_unit_scope(&ir_module, &cfg_module, cfg_context, options);
-        let has_cross_file_evidence = options.external_call_sites.is_some();
         let ModuleWideFacts {
             known_class_set,
             known_classes,
             top_level_extra_escaping,
             traced_variable_names,
         } = ModuleWideFacts::collect(source, &ir_module, registry);
+        let trust = (&command_mutations, &known_class_set);
+        let (call_site_constants, linkage, extra_callers) =
+            resolve_unit_scope(&ir_module, &cfg_module, cfg_context, options, trust);
+        let has_cross_file_evidence = options.external_call_sites.is_some();
         // Whole-module variable-trace fact — computed once by lowering
         // and stored on `ir_module`, so every per-function build below is a
         // cheap reference pass-through, not a recomputation.
@@ -2137,25 +2158,24 @@ impl CompilationUnit {
             .methods
             .iter()
             .map(|(mqname, method)| {
-                let cfg = extra_callers
+                // The call-site scan decided, once, whether this body's
+                // relative heads still depend on the receiver namespace
+                // (#2607, [`crate::receiver_frame`]); its CFG was built to
+                // match, so the guard reads the same answer.
+                let (cfg, command_resolution_guarded) = extra_callers
                     .iter()
-                    .find_map(|caller| caller.analysis_cfg(mqname))
-                    .expect("call-site scan prepares every method CFG")
-                    .clone();
-                let command_resolution_guarded = matches!(
-                    method.execution_namespace,
-                    crate::ir::ExecutionNamespace::RuntimeSelected
-                )
-                    && crate::ir_helpers::requires_runtime_command_namespace(
-                        &method.body,
-                        registry,
-                    );
+                    .find_map(|caller| caller.method_cfg(mqname))
+                    .expect("call-site scan prepares every method CFG");
+                let cfg = cfg.clone();
                 // Body-byte half of the complexity guard (the block-count
                 // half is applied inside `build`). A TclOO receiver-selected
                 // method with relative command dependencies is guarded too:
                 // its lexical fallback IR is useful for indexing, but cannot
                 // soundly drive CFG topology, SCCP, diagnostics, or rewrites
-                // when an object-local command may shadow that dependency.
+                // when an object-local command may shadow that dependency —
+                // unless the module proves no object-local command can exist
+                // for any head the body names (#2607,
+                // [`crate::receiver_frame`]).
                 let body_bytes = method
                     .span
                     .map_or(0usize, |s| s.end().saturating_sub(s.start()) as usize);

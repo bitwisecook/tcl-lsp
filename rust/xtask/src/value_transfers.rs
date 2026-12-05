@@ -121,7 +121,6 @@ const CLEAN_FILES: &[&str] = &[
 /// [`LEDGER_PATH`] — and is never raised or added: a site that moves to a
 /// new file is reviewed there.
 const RATCHET: &[(&str, usize)] = &[
-    ("rust/tcl-cli/src/commands/minimize.rs", 1),
     ("rust/tcl-compiler/src/analyser/class_lattice.rs", 3),
     ("rust/tcl-compiler/src/analyser/diagnostics/security.rs", 2),
     ("rust/tcl-compiler/src/analyser/diagnostics/validity.rs", 2),

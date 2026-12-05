@@ -1002,6 +1002,7 @@ impl Analyser {
             .package_prefer_latest
             .extend(r.package_prefer_latest);
         self.result.source_targets.extend(r.source_targets);
+        self.result.load_targets.extend(r.load_targets);
         self.result.namespace_imports.extend(r.namespace_imports);
         self.result.namespace_exports.extend(r.namespace_exports);
         self.result
@@ -1057,6 +1058,7 @@ impl Analyser {
         self.pending_next_arity.extend(frag.pending_next_arity);
         self.var_command_sites.extend(frag.var_sites);
         self.cmd_command_sites.extend(frag.cmd_sites);
+        self.class_command_sites.extend(frag.class_sites);
         // Held for finalisation after `replay_deferred_instances` — the shell
         // is always in the deferred pass here (a graft
         // only runs from within it), so `pending_bareword_dispatch_sites` is
@@ -1246,6 +1248,7 @@ pub struct BodyFragment {
     pending_next_arity: Vec<super::types::PendingNextArity>,
     var_sites: Vec<super::state::VarCommandSite>,
     cmd_sites: Vec<super::state::CmdCommandSite>,
+    class_sites: Vec<super::state::VarCommandSite>,
     /// Qualified (`::`/`static::`) reads that missed the isolated body's empty
     /// enclosing global scope; replayed on the shell's real globals at graft.
     global_reads: Vec<(String, tcl_lexer::Span)>,
@@ -1520,6 +1523,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         pending_next_arity: a.pending_next_arity,
         var_sites: a.var_command_sites,
         cmd_sites: a.cmd_command_sites,
+        class_sites: a.class_command_sites,
         global_reads: a.capture_global_reads.unwrap_or_default(),
         global_defs: a.capture_global_defs.unwrap_or_default(),
         disabled_commands: a.pending_disabled_commands,
@@ -1679,6 +1683,17 @@ fn rebase_scope(s: &mut super::types::Scope, d: u32) {
     }
 }
 
+fn rebase_object_member_state(st: &mut super::types::ObjectMemberState, d: u32) {
+    st.anchor_offset += d;
+    for off in &mut st.block_offsets {
+        *off += d;
+    }
+    for m in st.methods.values_mut() {
+        m.name_span = shift(m.name_span, d);
+        m.body_span = shift(m.body_span, d);
+    }
+}
+
 /// Shift every span in an offset-0 body fragment to the body's real position
 /// (`d` bytes; suppressed-line keys by `line_delta` lines).  E2 (offset-shift
 /// invariance) guarantees this reproduces an in-place walk exactly.
@@ -1706,27 +1721,7 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
     for inv in &mut r.command_invocations {
         inv.range = shift(inv.range, d);
     }
-    for x in &mut r.package_requires {
-        x.range = shift(x.range, d);
-    }
-    for x in &mut r.package_provides {
-        x.range = shift(x.range, d);
-    }
-    for x in &mut r.package_ifneededs {
-        x.range = shift(x.range, d);
-    }
-    for x in &mut r.package_prefer_latest {
-        x.range = shift(x.range, d);
-    }
-    for x in &mut r.source_targets {
-        x.range = shift(x.range, d);
-    }
-    for x in &mut r.namespace_imports {
-        x.range = shift(x.range, d);
-    }
-    for x in &mut r.namespace_exports {
-        x.range = shift(x.range, d);
-    }
+    rebase_load_sites(r, d);
     for (_, span) in &mut r.proc_declaration_sites {
         *span = shift(*span, d);
     }
@@ -1747,14 +1742,8 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
             om.def.body_span = shift(om.def.body_span, d);
         }
     }
-    for states in r.object_member_state.values_mut() {
-        for st in states {
-            st.anchor_offset += d;
-            for m in st.methods.values_mut() {
-                m.name_span = shift(m.name_span, d);
-                m.body_span = shift(m.body_span, d);
-            }
-        }
+    for st in r.object_member_state.values_mut().flatten() {
+        rebase_object_member_state(st, d);
     }
     for x in &mut r.auto_path_entries {
         x.range = shift(x.range, d);
@@ -1782,6 +1771,35 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
         }
     }
     rebase_fragment_pending(frag, d);
+}
+
+/// Shift the sites that pull code in: `package`, `source`, `load`, and
+/// `namespace import`/`export`.
+fn rebase_load_sites(r: &mut AnalysisResult, d: u32) {
+    for x in &mut r.package_requires {
+        x.range = shift(x.range, d);
+    }
+    for x in &mut r.package_provides {
+        x.range = shift(x.range, d);
+    }
+    for x in &mut r.package_ifneededs {
+        x.range = shift(x.range, d);
+    }
+    for x in &mut r.package_prefer_latest {
+        x.range = shift(x.range, d);
+    }
+    for x in &mut r.source_targets {
+        x.range = shift(x.range, d);
+    }
+    for x in &mut r.load_targets {
+        x.range = shift(x.range, d);
+    }
+    for x in &mut r.namespace_imports {
+        x.range = shift(x.range, d);
+    }
+    for x in &mut r.namespace_exports {
+        x.range = shift(x.range, d);
+    }
 }
 
 /// The string half of the fragment rebase: shift the `<offset>` of every
@@ -2079,6 +2097,9 @@ fn rebase_fragment_pending(frag: &mut BodyFragment, d: u32) {
         s.rebase(d);
     }
     for s in &mut frag.cmd_sites {
+        s.rebase(d);
+    }
+    for s in &mut frag.class_sites {
         s.rebase(d);
     }
     for s in &mut frag.widget_sites {

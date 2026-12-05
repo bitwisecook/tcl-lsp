@@ -748,6 +748,7 @@ pub fn witness_sub_sub_command(sub: &SubSubCommand) {
         surface: _,
         lifecycle: _,
         options: _,
+        returns_object_class: _,
     } = sub;
 }
 
@@ -759,6 +760,7 @@ pub const SUB_SUB_COMMAND: &[Field] = &[
     f("surface", Surface::Key("surface")),
     f("lifecycle", Surface::Keys(LIFECYCLE_KEYS)),
     f("options", Surface::Key("options")),
+    f("returns_object_class", Surface::Key("returns_object_class")),
 ];
 
 /// Compile-time witness for [`OPTION_SPEC`].
@@ -1213,6 +1215,7 @@ pub fn witness_member_spec(member: &MemberSpec) {
         visibility_effect: _,
         effect: _,
         wrapper_shift: _,
+        word_count: _,
     } = member;
 }
 
@@ -1233,6 +1236,7 @@ pub const MEMBER_SPEC: &[Field] = &[
     f("visibility_effect", Surface::Key("visibility_effect")),
     f("effect", Surface::Key("effect")),
     f("wrapper_shift", Surface::Key("wrapper_shift")),
+    f("word_count", Surface::Key("word_count")),
 ];
 
 /// Compile-time witness for [`OPTIONAL_MEMBER_ARGUMENT`].

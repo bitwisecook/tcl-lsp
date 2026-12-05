@@ -225,6 +225,13 @@ pub enum DispatchReceiver {
     /// — and, uniquely among the three, the dispatch bypasses export
     /// filtering, so it can reach unexported members.
     SelfDispatch,
+    /// `Cls method` — a bareword head that may name a **class object**.
+    /// Recorded for every literal bareword head with a first word, because
+    /// the class may be defined after the call; the diagnosis pass keeps
+    /// only a head the command table resolves to a user class at that
+    /// call's own position (`SignatureCommandInvocation::resolved_user_definition`).
+    /// Kept in [`Analyser::class_command_sites`], never `var_command_sites`.
+    ClassCommand,
 }
 
 impl DispatchReceiver {
@@ -237,11 +244,38 @@ impl DispatchReceiver {
     pub(crate) fn method_reach(self) -> tcl_registry::definer::MethodReach {
         match self {
             Self::SelfDispatch => tcl_registry::definer::MethodReach::SelfDispatch,
-            Self::Variable | Self::InstanceCommand => {
+            Self::Variable | Self::InstanceCommand | Self::ClassCommand => {
                 tcl_registry::definer::MethodReach::ObjectCommand
             }
         }
     }
+
+    /// What the receiver this head names is known to be.  A `my` head may
+    /// sit in a class-side method, whose receiver is the class object.
+    pub(crate) fn receiver_kind(self) -> ReceiverKind {
+        match self {
+            Self::Variable | Self::InstanceCommand => ReceiverKind::Instance,
+            Self::ClassCommand => ReceiverKind::ClassObject,
+            Self::SelfDispatch => ReceiverKind::Either,
+        }
+    }
+}
+
+/// What a W308 receiver is known to be, which decides whether the class
+/// system's class-object built-ins (`TclOO`'s `new` / `create`) are on it.
+///
+/// tclsh 8.6.18 / 9.0.4: `info object methods $o -all` on an instance is
+/// `destroy`; on a class object it is `create destroy new`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ReceiverKind {
+    /// An instance of the receiver class (`set o [C new]; $o m`,
+    /// `C create o; o m`, `[C new] m`).
+    Instance,
+    /// The class object itself (`C m`).
+    ClassObject,
+    /// Either, as far as this site can tell (`my m` / `[self] m` inside a
+    /// method body, which may be a class-side method).
+    Either,
 }
 
 /// One entry in [`Analyser::var_command_sites`] —
@@ -280,6 +314,9 @@ pub struct VarCommandSite {
     /// shared resolver can never disagree about which sites a given
     /// receiver lookup applies to.
     pub receiver: DispatchReceiver,
+    /// The words after the method word, as written, with their content
+    /// spans — the option words of `$o configure -name value` (#2608).
+    pub arg_words: Vec<(String, Span)>,
 }
 
 impl VarCommandSite {
@@ -296,6 +333,9 @@ impl VarCommandSite {
     pub(crate) fn rebase(&mut self, delta: u32) {
         self.cmd_span = shift_span(self.cmd_span, delta);
         self.method_span = self.method_span.map(|sp| shift_span(sp, delta));
+        for (_, span) in &mut self.arg_words {
+            *span = shift_span(*span, delta);
+        }
     }
 }
 
@@ -327,6 +367,17 @@ pub struct CmdCommandSite {
     pub cmd_span: Span,
     /// True when inside a class method body.
     pub in_method: bool,
+    /// Number of words after the head, the method word included — the same
+    /// count as [`VarCommandSite::argc`], for the `[self] m …` arity check.
+    pub argc: usize,
+    /// True when any word after the head is `{*}`-expanded, so the count is
+    /// not the run-time count.
+    pub has_expand: bool,
+    /// True when the head itself is `{*}`-expanded (`{*}[callback m] …`):
+    /// the substitution's list is spliced into the command words, so a
+    /// built command prefix is a resolvable call rather than a computed
+    /// command name.
+    pub head_expanded: bool,
 }
 
 impl CmdCommandSite {
@@ -785,6 +836,13 @@ pub struct Analyser {
     /// as [`Self::var_command_sites`] but for ``[cmd] args``
     /// shapes.
     pub cmd_command_sites: Vec<CmdCommandSite>,
+    /// `Cls method` candidate sites — every literal bareword head with a
+    /// first word ([`DispatchReceiver::ClassCommand`]).  Settled post-walk
+    /// against the resolved command table: only a head that resolves to a
+    /// user class at its own call position draws a class-object W308.
+    /// Kept apart from [`Self::var_command_sites`], whose consumers count
+    /// dispatches on *values*.
+    pub class_command_sites: Vec<VarCommandSite>,
     /// Namespaces where ``namespace ensemble create`` was seen —
     /// their tail names become valid commands.
     pub ensemble_namespaces: HashSet<String>,
@@ -797,6 +855,17 @@ pub struct Analyser {
     /// visibility the whole-file DFS gives a body walked at its definition
     /// point.  Never merged into the result.
     pub(super) ensemble_record_offsets: HashMap<String, u32>,
+    /// `(namespace, ensemble key)` for every ensemble created **without**
+    /// `-map` / `-subcommands`, whose subcommands are therefore the
+    /// namespace's exported commands (#2611).  Re-derived into
+    /// [`super::types::AnalysisResult::ensemble_subcommand_targets`] whenever
+    /// the namespace gains a proc or an export pattern — see
+    /// `ensemble_exports.rs`.  Never merged into the result.
+    pub(super) export_ensembles: Vec<(String, String)>,
+    /// Start offsets of the literal `namespace export` words already recorded
+    /// as references by `ensemble_exports.rs`, so a later refresh of the same
+    /// namespace does not record one twice.
+    pub(super) export_word_references: HashSet<u32>,
     /// `<ensemble> <subcommand> …` call sites the **shell pass** met before
     /// the ensemble that maps them was known, replayed against the finished
     /// map by [`Self::flush_pending_ensemble_subcommand_invocations`].
@@ -1088,6 +1157,11 @@ pub struct Analyser {
     /// single-file analysis — changes nothing: the warning keeps firing
     /// exactly as the per-file evidence dictates.
     pub workspace_subclass_methods: Option<std::sync::Arc<super::types::SubclassProvidedMethods>>,
+    /// The class records other documents of the workspace write, so an
+    /// instance of a class defined elsewhere is checked by W308 and the
+    /// method-arity check (#2613).  `None` — the default, and every
+    /// single-file analysis — leaves such an instance unchecked.
+    pub workspace_class_defs: Option<std::sync::Arc<super::types::WorkspaceClassDefs>>,
     /// When `true` (the per-item shell walk), `handle_proc_command` / OO method
     /// walks record their body for separate analysis (`deferred_bodies`) instead
     /// of recursing into it immediately.  Set only for the shell pass; the
@@ -1634,9 +1708,12 @@ impl Analyser {
             seed_scope_path: Vec::new(),
             widget_dispatch_sites: Vec::new(),
             cmd_command_sites: Vec::new(),
+            class_command_sites: Vec::new(),
             ensemble_namespaces: HashSet::new(),
             ensemble_command_maps: HashMap::new(),
             ensemble_record_offsets: HashMap::new(),
+            export_ensembles: Vec::new(),
+            export_word_references: HashSet::new(),
             pending_ensemble_subcommands: Vec::new(),
             objdefined_vars: HashSet::new(),
             objdefine_bindings: HashMap::new(),
@@ -1669,6 +1746,7 @@ impl Analyser {
             workspace_bare_word_classes: std::collections::HashSet::new(),
             workspace_class_factories: None,
             workspace_subclass_methods: None,
+            workspace_class_defs: None,
             defer_proc_bodies: false,
             pack_definer_seen: false,
             structural_rebind: false,
@@ -1978,6 +2056,18 @@ impl Analyser {
         methods: Option<std::sync::Arc<super::types::SubclassProvidedMethods>>,
     ) -> Self {
         self.workspace_subclass_methods = methods;
+        self
+    }
+
+    /// Supply the class records other documents of the workspace write — see
+    /// [`Self::workspace_class_defs`]. The normal single-file analysis leaves
+    /// this `None`.
+    #[must_use]
+    pub fn with_workspace_class_defs(
+        mut self,
+        classes: Option<std::sync::Arc<super::types::WorkspaceClassDefs>>,
+    ) -> Self {
+        self.workspace_class_defs = classes;
         self
     }
 
@@ -2761,7 +2851,13 @@ impl Analyser {
             .with_non_ascii_mode(self.non_ascii_mode)
             .with_pack_overlay(self.pack_overlay)
             .with_shared_extra_commands(Arc::clone(&self.extra_commands))
-            .with_package_provides(self.package_provides.clone());
+            .with_package_provides(self.package_provides.clone())
+            // The host's workspace views must survive the hand-off, or a
+            // document whose per-item walk met an error code (#2613's `$s
+            // put` E002) loses every cross-file class it was given.
+            .with_workspace_class_factories(self.workspace_class_factories.clone())
+            .with_workspace_subclass_methods(self.workspace_subclass_methods.clone())
+            .with_workspace_class_defs(self.workspace_class_defs.clone());
         fresh.analyse(new_text, dialect)
     }
 
@@ -3160,6 +3256,9 @@ impl Analyser {
             .sort_by_key(|r| (r.range.start(), r.range.end()));
         self.result
             .source_targets
+            .sort_by_key(|r| (r.range.start(), r.range.end()));
+        self.result
+            .load_targets
             .sort_by_key(|r| (r.range.start(), r.range.end()));
         self.result
             .namespace_imports

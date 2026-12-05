@@ -317,6 +317,7 @@ fn analyse_under(source: &str, dialect: &str, inputs: &PolicyInputs) -> Analysed
             registry: &registry,
             pack_overlay: tcl_spectcl::bundled::packs().key,
             external_call_sites: None,
+            workspace: None,
         },
         &skip,
     );
@@ -1340,7 +1341,7 @@ fn extract_variable(args: &Value) -> Value {
         start_off,
         end_off,
         var_name,
-        &line_index,
+        &registry(&dialect),
         config,
     ) {
         Some(r) => refactoring_json(source, &r),
@@ -1416,12 +1417,7 @@ fn refactor(args: &Value) -> Value {
         push(
             "extract_variable",
             tcl_lsp_core::refactor::extract_variable(
-                source,
-                start_off,
-                end_off,
-                "result",
-                &line_index,
-                config,
+                source, start_off, end_off, "result", &reg, config,
             ),
         );
     }
