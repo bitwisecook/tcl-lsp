@@ -293,6 +293,43 @@ puts "[$a m] [$e m] [[G new] m]"
 absent = ["W210"]
 
 [[case]]
+name = "w210-declared-variable-object-dispatch-in-substitution"
+description = "#2607 variant 2: a method call through an object inside a command substitution keeps the proof (tclsh errors on the read)."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "can't read \"v\": no such variable"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    variable v
+    method get {} { return $v }
+}
+set o [C new]; puts [$o get]
+'''
+
+[[case.diag]]
+codes = ["W210@3:28"]
+only = true
+
+[[case]]
+name = "w210-declared-variable-computed-head-writes"
+description = "#2607 variant 2 guards: `$c $n 1` (c=set) and `$c with d list` (c=dict) write v by run-time data (prints 1 2)."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create A { variable v; method s {c n} { $c $n 1 }; method get {} { return $v } }
+set a [A new]; set n [format %c 118]; $a s set $n
+oo::class create B { variable v; method s {c d} { $c with d list }; method get {} { return $v } }
+set b [B new]; set d [dict create [format %c 118] 2]; $b s dict $d
+puts "[$a get] [$b get]"
+'''
+
+[[case.diag]]
+absent = ["W210"]
+
+[[case]]
 name = "w210-single-member-objdefine"
 description = "#2607: `oo::objdefine o method m args body` is analysed like the block form."
 dialects = ["tcl8.6", "tcl9.0"]

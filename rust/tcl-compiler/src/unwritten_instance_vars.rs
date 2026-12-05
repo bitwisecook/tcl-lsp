@@ -43,11 +43,17 @@
 //!    by another document of the workspace.
 //! 2. **No name is computed.** Every function's [`DynamicNameBarrier`] is
 //!    clear: no `set $n`, `upvar 1 $n`, or other write whose target is
-//!    run-time data; and no call binds a dictionary's keys as variables
+//!    run-time data; no call binds a dictionary's keys as variables
 //!    (`dict with d {}`, the registry's dictionary-body plan), whose names
-//!    are data the barrier does not track. A script computed at run time
-//!    already keeps every method out of the deep pipeline
-//!    ([`crate::receiver_frame`]).
+//!    are data the barrier does not track; and every call whose head is
+//!    computed (`$o m`, `[$o m]`, `[C new] m`) has only plain literal
+//!    arguments that bind no dictionary keys, since its head may be `set`,
+//!    `eval` or `dict` as readily as an object
+//!    ([`computed_head_call_is_inert`]). The module-wide summaries in clause
+//!    1 and this clause are read without the widening a computed head inside
+//!    a substitution adds to them, which this rule replaces. A script
+//!    computed at run time already keeps every method out of the deep
+//!    pipeline ([`crate::receiver_frame`]).
 //! 3. **Every occurrence of the name is a read or a declaration.** Each
 //!    identifier occurrence of `v` in the source — as a whole word or as a
 //!    `::`-separated tail — is a `$v` / `${v}` substitution or a word of a
@@ -58,11 +64,12 @@
 //! [`DynamicNameBarrier`]: crate::dynamic_names::DynamicNameBarrier
 //! [`Module::instance_var_declarations`]: crate::ir::Module::instance_var_declarations
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use tcl_registry::CommandRegistry;
 
 use crate::compilation_unit::CompilationUnit;
+use crate::ir_helpers::CommandWord;
 use crate::naming::normalise_qualified_name as nqn;
 
 /// The declared instance-variable names of `cu`'s methods that nothing in
@@ -108,7 +115,7 @@ fn module_is_closed(cu: &CompilationUnit, registry: &CommandRegistry) -> bool {
     let module = &cu.ir_module;
     let evidence = module.oo_evidence;
     let trust = &cu.command_mutations;
-    if trust.has_dynamic_mutation()
+    if trust.has_dynamic_mutation_except_computed_heads()
         || trust.changes_command_resolution()
         || evidence.dynamic_target
         || evidence.dynamic_class_relations
@@ -118,12 +125,22 @@ fn module_is_closed(cu: &CompilationUnit, registry: &CommandRegistry) -> bool {
     {
         return false;
     }
+    let config = crate::dynamic_names::lexer_config_for(registry);
     let names_are_static = cu
         .functions()
         .chain(cu.methods.values())
         .chain(cu.body_units.values())
-        .all(|unit| unit.dynamic_names.is_clear());
-    if !names_are_static || binds_dictionary_keys(module, registry) {
+        .all(|unit| {
+            unit.dynamic_names.is_clear()
+                || crate::dynamic_names::dynamic_name_barrier_from(
+                    &unit.cfg,
+                    unit.cfg.caller_frame_barrier_except_computed_heads,
+                    registry,
+                    config,
+                )
+                .is_clear()
+        });
+    if !names_are_static || some_call_may_write_a_computed_name(cu, registry, config) {
         return false;
     }
     if module.class_relations.is_empty() {
@@ -139,24 +156,55 @@ fn module_is_closed(cu: &CompilationUnit, registry: &CommandRegistry) -> bool {
     })
 }
 
-/// Whether any call in the module, command substitutions included, binds a
-/// dictionary's keys as variables ([`crate::value_transfer::dict_body_operand`]).
-fn binds_dictionary_keys(module: &crate::ir::Module, registry: &CommandRegistry) -> bool {
+/// The second half of clause 2, over every call in the module, command
+/// substitutions included: whether one may write a variable whose name is
+/// run-time data that the dynamic-name barrier does not track.
+///
+/// That is a call that binds a dictionary's keys as variables
+/// ([`crate::value_transfer::dict_body_operand`]: `dict with d {}`), or a
+/// call whose head is computed (`$o m`, `[$o m]`, `[C new] m`) unless it is
+/// [`computed_head_call_is_inert`]. The command-binding and caller-frame
+/// summaries widen on a computed head inside a substitution but not on one
+/// heading a statement; this rule answers both forms alike, and leaves the
+/// summaries' other causes to clause 1.
+fn some_call_may_write_a_computed_name(
+    cu: &CompilationUnit,
+    registry: &CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+) -> bool {
     let binds = |head: &str, args: &[String]| {
         crate::value_transfer::dict_body_operand(registry, head, args).is_some()
     };
+    let mut inert = HashMap::new();
+    let mut computed_head_is_inert =
+        |words: &[CommandWord]| computed_head_call_is_inert(words, registry, &mut inert);
     let mut found = false;
-    for (script, _) in module.executable_script_roots() {
+    for (script, _) in cu.ir_module.executable_script_roots() {
         crate::ir::for_each_statement(script, &mut |stmt| {
             if found {
                 return;
             }
             if let crate::ir::Statement::Call { command, args, .. }
             | crate::ir::Statement::Barrier { command, args, .. } = stmt
-                && binds(command, args)
             {
-                found = true;
-                return;
+                if binds(command, args) {
+                    found = true;
+                    return;
+                }
+                if statement_head_is_computed(stmt) {
+                    let span = stmt.span();
+                    let words = cu
+                        .source
+                        .get(span.start() as usize..span.end() as usize)
+                        .map(|text| crate::ir_helpers::tokenise_command_words(text, config));
+                    found = !matches!(
+                        words.as_deref(),
+                        Some([words]) if computed_head_is_inert(words)
+                    );
+                    if found {
+                        return;
+                    }
+                }
             }
             let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
             found = embedded.opaque
@@ -164,8 +212,14 @@ fn binds_dictionary_keys(module: &crate::ir::Module, registry: &CommandRegistry)
                     let Some((head, rest)) = words.split_first() else {
                         return false;
                     };
-                    let rest: Vec<String> = rest.iter().map(|word| word.text.clone()).collect();
-                    head.literal().is_some_and(|head| binds(head, &rest))
+                    match head.literal() {
+                        Some(head) => {
+                            let rest: Vec<String> =
+                                rest.iter().map(|word| word.text.clone()).collect();
+                            binds(head, &rest)
+                        }
+                        None => !computed_head_is_inert(words),
+                    }
                 });
         });
         if found {
@@ -173,6 +227,64 @@ fn binds_dictionary_keys(module: &crate::ir::Module, registry: &CommandRegistry)
         }
     }
     false
+}
+
+/// Whether a lowered call's head word is a substitution (`$o`, `[C new]`).
+fn statement_head_is_computed(stmt: &crate::ir::Statement) -> bool {
+    let (crate::ir::Statement::Call { tokens, .. } | crate::ir::Statement::Barrier { tokens, .. }) =
+        stmt
+    else {
+        return false;
+    };
+    tokens
+        .as_ref()
+        .and_then(|tokens| tokens.argv_kinds.first())
+        .is_none_or(|kind| matches!(kind, tcl_lexer::TokenType::Var | tcl_lexer::TokenType::Cmd))
+}
+
+/// Whether a call whose head is computed can write no variable it does not
+/// name in its own words — so clause 3 sees any write of the instance
+/// variable it makes.
+///
+/// The head may be any command, `set`, `eval` and `dict` included (tclsh
+/// 8.6.18 / 9.0.4: a method running `$c $n 1` with `c = set`, `n = v`, or
+/// `$c with d list` with `c = dict`, writes the instance variable `v`). So:
+/// the head is not `{*}`-expanded (which can carry leading words); every
+/// argument is a plain literal — no substitution, expansion, whitespace,
+/// brace, quote, bracket, `$`, `;` or backslash, so no word is a name or a
+/// script computed at run time; and no registry command binds a
+/// dictionary's keys from any suffix of those words (`with d list`).
+/// `cache` memoises the last check per argument list.
+fn computed_head_call_is_inert(
+    words: &[CommandWord],
+    registry: &CommandRegistry,
+    cache: &mut HashMap<Vec<String>, bool>,
+) -> bool {
+    let Some((head, args)) = words.split_first() else {
+        return true;
+    };
+    if head.expanded {
+        return false;
+    }
+    let plain = |word: &CommandWord| {
+        !word.substituted
+            && !word.expanded
+            && !word.raw.is_empty()
+            && !word.raw.chars().any(|c| {
+                c.is_whitespace() || matches!(c, '$' | '[' | ']' | '{' | '}' | '"' | ';' | '\\')
+            })
+    };
+    if !args.iter().all(plain) {
+        return false;
+    }
+    let texts: Vec<String> = args.iter().map(|word| word.raw.clone()).collect();
+    *cache.entry(texts).or_insert_with_key(|texts| {
+        !registry.command_names().any(|name| {
+            (0..texts.len()).any(|start| {
+                crate::value_transfer::dict_body_operand(registry, name, &texts[start..]).is_some()
+            })
+        })
+    })
 }
 
 /// Clause 3 for one name.

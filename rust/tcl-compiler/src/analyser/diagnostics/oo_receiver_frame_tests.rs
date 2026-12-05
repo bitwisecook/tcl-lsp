@@ -423,3 +423,56 @@ fn single_member_define_method_bodies_flag() {
         &[(3, 39)],
     );
 }
+
+// ---- #2607 variant 2: object dispatch inside a command substitution ---------
+
+/// A method call through an object is a call with a computed head; inside a
+/// command substitution it must not switch the proof off any more than as a
+/// statement. tclsh 8.6.18 / 9.0.4 raise `can't read "v"` for every form.
+#[test]
+fn issue_2607_variant_2_flags_through_object_dispatch_in_any_position() {
+    let base = "oo::class create C {\n    variable v\n    method get {} { return $v }\n}\n";
+    for tail in [
+        "[C new] get\n",
+        "set o [C new]; $o get\n",
+        "set o [C new]; set r [$o get]\n",
+        "set o [C new]; puts [$o get]\n",
+        "puts [[C new] get]\n",
+        "set o [C new]; puts [string length x]; $o get\n",
+    ] {
+        assert_on(&BOTH, &format!("{base}{tail}"), &[(3, 28)]);
+    }
+}
+
+/// A call with a computed head may be any command, so one that could write
+/// the declared variable through run-time data keeps the read silent, as a
+/// statement or in a substitution. Each runs cleanly in tclsh 8.6.18 and
+/// 9.0.4 (prints the written value).
+#[test]
+fn computed_head_calls_that_may_write_by_data_abstain() {
+    let methods = "    variable v\n    method get {} { return $v }\n";
+    for (setter, call) in [
+        // `$c $n 1` with c = set, n = v.
+        (
+            "    method s {c n} { $c $n 1 }\n",
+            "set a [format %c 118]\n$o s set $a\n",
+        ),
+        (
+            "    method s {c n} { $c $n 1 }\n",
+            "puts [$o s set [format %c 118]]\n",
+        ),
+        // `$c with d list` with c = dict binds the dictionary's keys.
+        (
+            "    method s {c d} { $c with d list }\n",
+            "set d [dict create [format %c 118] 2]\n$o s dict $d\n",
+        ),
+        (
+            "    method s {c d} { set r [$c with d list] }\n",
+            "set d [dict create [format %c 118] 2]\n$o s dict $d\n",
+        ),
+    ] {
+        let src =
+            format!("oo::class create C {{\n{methods}{setter}}}\nset o [C new]\n{call}$o get\n");
+        assert_on(&BOTH, &src, &[]);
+    }
+}

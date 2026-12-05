@@ -397,6 +397,13 @@ pub struct Function {
     /// everything downstream of it) run per function with only the CFG in
     /// hand.  Cleared for any CFG built without an upvar context.
     pub caller_frame_barrier: crate::dynamic_names::DynamicNameBarrier,
+    /// [`Self::caller_frame_barrier`] without the dynamic writes raised only
+    /// because an embedded command's head is computed (`set r [$o m]`).
+    /// Such a call may be any command, so the full barrier keeps the write;
+    /// the #2607 instance-variable proof ([`crate::unwritten_instance_vars`])
+    /// reads this one and decides computed-head calls by its own rule, the
+    /// same for `$o m` as a statement as for `[$o m]` in a word.
+    pub caller_frame_barrier_except_computed_heads: crate::dynamic_names::DynamicNameBarrier,
     /// The commands the document declares as plain calls, with the frame
     /// effect each declaration states ([`crate::ir::DeclaredFrameEffects`]),
     /// as the module's command table holds them: the per-function
@@ -445,6 +452,8 @@ impl Function {
             branch_command_joins: HashMap::new(),
             body_scripts: Vec::new(),
             caller_frame_barrier: crate::dynamic_names::DynamicNameBarrier::default(),
+            caller_frame_barrier_except_computed_heads:
+                crate::dynamic_names::DynamicNameBarrier::default(),
             declared_frame_effects: std::sync::Arc::default(),
             alias_observed_vars: std::collections::BTreeSet::new(),
             block_names: Vec::new(),

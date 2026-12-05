@@ -243,6 +243,10 @@ struct MutableBlock {
 struct ResolvedUpvarEffects {
     defs: Vec<String>,
     opaque_arguments: bool,
+    /// [`Self::opaque_arguments`] from every cause but an embedded command
+    /// whose head is computed (`[$o m]`), which the #2607 proof
+    /// ([`crate::unwritten_instance_vars`]) decides by its own rule.
+    opaque_except_computed_heads: bool,
     has_unresolvable_target: bool,
     frame_barrier: crate::dynamic_names::DynamicNameBarrier,
 }
@@ -468,6 +472,10 @@ pub(crate) struct CfgBuilder<'a> {
     /// [`crate::dynamic_names::dynamic_name_barrier`] folds into the
     /// function's blindness lattice.
     caller_frame_barrier: crate::dynamic_names::DynamicNameBarrier,
+    /// [`Self::caller_frame_barrier`] without the writes an embedded
+    /// computed-head command (`[$o m]`) alone raises — see
+    /// [`crate::cfg::Function::caller_frame_barrier_except_computed_heads`].
+    caller_frame_barrier_except_computed_heads: crate::dynamic_names::DynamicNameBarrier,
     /// Caller-frame names a callee may touch through an `upvar` alias or
     /// `uplevel` write — see [`CfgBuilder::record_alias_observed`].  Drained
     /// into [`crate::cfg::Function::alias_observed_vars`].
@@ -608,6 +616,8 @@ impl<'a> CfgBuilder<'a> {
             branch_command_joins: HashMap::new(),
             body_scripts: Vec::new(),
             caller_frame_barrier: crate::dynamic_names::DynamicNameBarrier::default(),
+            caller_frame_barrier_except_computed_heads:
+                crate::dynamic_names::DynamicNameBarrier::default(),
             alias_observed_vars: std::collections::BTreeSet::new(),
             depth: 0,
             // dialect-drift-ok: the builder's own default; the pipeline
@@ -688,6 +698,7 @@ impl<'a> CfgBuilder<'a> {
             }
             combined.has_unresolvable_target = true;
             combined.opaque_arguments = true;
+            combined.opaque_except_computed_heads = true;
             combined.frame_barrier = crate::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT;
             return combined;
         };
@@ -812,6 +823,7 @@ impl<'a> CfgBuilder<'a> {
             // an effect-free retained procedure.
             combined.has_unresolvable_target = true;
             combined.opaque_arguments = true;
+            combined.opaque_except_computed_heads = true;
             combined.frame_barrier = combined
                 .frame_barrier
                 .union(crate::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
@@ -823,6 +835,7 @@ impl<'a> CfgBuilder<'a> {
         let params: &[String] = self.proc_params.get(command).map_or(&[][..], Vec::as_slice);
         let effects = info.caller_side_effects(arguments, params);
         combined.opaque_arguments |= effects.opaque;
+        combined.opaque_except_computed_heads |= effects.opaque;
         combined.has_unresolvable_target |= info.has_unresolvable_caller_target;
         combined.frame_barrier = combined.frame_barrier.union(info.caller_frame_barrier());
         for name in effects.defs {
@@ -1230,7 +1243,8 @@ impl<'a> CfgBuilder<'a> {
     /// ([`crate::dynamic_names`]).
     fn record_caller_frame_barrier(&mut self, stmt: &Statement) {
         let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, self.registry);
-        if embedded.opaque {
+        let embedded_opaque = embedded.opaque;
+        if embedded_opaque {
             self.caller_frame_barrier = self
                 .caller_frame_barrier
                 .union(crate::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
@@ -1241,14 +1255,26 @@ impl<'a> CfgBuilder<'a> {
             .caller_frame_barrier
             .union(direct.frame_barrier)
             .union(embedded.frame_barrier);
+        let opaque_write = crate::dynamic_names::DynamicNameBarrier {
+            writes: true,
+            destroys: false,
+            reads: false,
+        };
+        let frame = direct.frame_barrier.union(embedded.frame_barrier);
+        self.caller_frame_barrier_except_computed_heads =
+            self.caller_frame_barrier_except_computed_heads.union(frame);
+        if embedded_opaque {
+            self.caller_frame_barrier_except_computed_heads = self
+                .caller_frame_barrier_except_computed_heads
+                .union(crate::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
+        }
         if direct.opaque_arguments || embedded.opaque_arguments {
-            self.caller_frame_barrier =
-                self.caller_frame_barrier
-                    .union(crate::dynamic_names::DynamicNameBarrier {
-                        writes: true,
-                        destroys: false,
-                        reads: false,
-                    });
+            self.caller_frame_barrier = self.caller_frame_barrier.union(opaque_write);
+        }
+        if direct.opaque_except_computed_heads || embedded.opaque_except_computed_heads {
+            self.caller_frame_barrier_except_computed_heads = self
+                .caller_frame_barrier_except_computed_heads
+                .union(opaque_write);
         }
     }
 
@@ -1652,6 +1678,7 @@ impl<'a> CfgBuilder<'a> {
             let head_name = head.literal().expect("literal head checked above");
             let Some(namespace) = self.invocation_namespace.for_head(head_name) else {
                 combined.opaque_arguments = true;
+                combined.opaque_except_computed_heads = true;
                 combined.frame_barrier = combined
                     .frame_barrier
                     .union(crate::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
@@ -2173,6 +2200,8 @@ impl<'a> CfgBuilder<'a> {
             .collect();
         func.body_scripts = std::mem::take(&mut self.body_scripts);
         func.caller_frame_barrier = self.caller_frame_barrier;
+        func.caller_frame_barrier_except_computed_heads =
+            self.caller_frame_barrier_except_computed_heads;
         func.declared_frame_effects = self.command_bindings.declared_frame_effects();
         func.alias_observed_vars = std::mem::take(&mut self.alias_observed_vars);
         func

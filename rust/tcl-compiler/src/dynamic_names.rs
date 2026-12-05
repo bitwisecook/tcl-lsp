@@ -463,9 +463,22 @@ pub fn dynamic_name_barrier(
     registry: &CommandRegistry,
     config: LexerConfig,
 ) -> DynamicNameBarrier {
+    dynamic_name_barrier_from(cfg, cfg.caller_frame_barrier, registry, config)
+}
+
+/// [`dynamic_name_barrier`] joined onto `caller_frame` instead of the CFG's
+/// full [`CfgFunction::caller_frame_barrier`] — for a consumer that reads
+/// [`CfgFunction::caller_frame_barrier_except_computed_heads`].
+#[must_use]
+pub fn dynamic_name_barrier_from(
+    cfg: &CfgFunction,
+    caller_frame: DynamicNameBarrier,
+    registry: &CommandRegistry,
+    config: LexerConfig,
+) -> DynamicNameBarrier {
     // Caller-frame injection the CFG builder already resolved against the
     // module-wide proc summaries — the same three bits, joined in.
-    let mut barrier = cfg.caller_frame_barrier;
+    let mut barrier = caller_frame;
     let declared = &cfg.declared_frame_effects;
     for block in cfg.blocks.values() {
         for stmt in &block.statements {
