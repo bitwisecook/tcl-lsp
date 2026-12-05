@@ -53,3 +53,11 @@ Commits: `5835a7c071` (the move), `dfaf372db0` (consumers, ledgers, gates), `72a
 - **Item 659:** the rest of "done when": `tcl-codegen`'s direct `tcl-compiler` reads (`compilation_unit`, `expr_ast`, `expr_parser`, `var_escape`), its path to the unit crate through `tcl-native-plan`, and step 3's binding reads (item 50), after items 257 and 258.
 - Item 296: `tcl-codegen-it` and `tcl-compiler-it` still enable `tcl-compiler/test-support`.
 - Stale commands outside this item: `samples/wasm/README.md`, `budgets.tsv` and `scripts/dev/run-resolution-oracles.sh` run `-p tcl-codegen` for tests that live in `tcl-codegen-it`.
+
+## After the unit split
+
+The dependency check after items 258 and 659 still finds `tcl-unit` directly
+in the WASM emitter and through `tcl-native-plan`. The driver now includes
+only the shared `wasm_link.rs` fixture in its integration test.
+`tcl-diagnostics` is absent from both crates' selected test dependency trees.
+See the [item 659 follow-up](../659/README.md) for the rebuild check.

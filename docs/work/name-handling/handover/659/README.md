@@ -23,3 +23,9 @@ tree and both crates to avoid rebuilding after the edit. Both of those
 stronger conditions remain open. The [codegen design's verification
 section](../../../../design/build-time/292-codegen.md#verification) already
 allows the driver test rebuild.
+
+The follow-up narrows the driver integration test's shared fixture to
+`wasm_link.rs`. The fixture's other analyser helpers had kept the dev edge
+alive. `cargo tree --locked -p tcl-compile -e normal,dev` now excludes
+`tcl-diagnostics`, and the normal codegen tree still shows both paths to
+`tcl-unit`. A fresh warm rebuild is required to close item 292's third line.
