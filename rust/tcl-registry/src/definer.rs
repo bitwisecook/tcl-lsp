@@ -3302,6 +3302,7 @@ const SPECTCL_CASE_LIST_MEMBERS: &[MemberSpec] = &[
     setting_word("two_arg_optionless_surface"),
     setting_word("fallthrough_body"),
     setting_word("value_options_require_regex"),
+    setting_word("action_binding_options"),
     setting_word("clause_flags"),
     setting_word("clause_regex_flag"),
     setting_word("clause_value_flags"),

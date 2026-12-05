@@ -107,6 +107,17 @@ fn compact(src: &str, isolated: bool) -> (String, SymbolMap) {
     )
 }
 
+#[test]
+fn issue_2622_preserve_the_variadic_parameter_during_compaction() {
+    let source = "proc p {head args} {puts $args}; p first second third";
+    let (rewritten, _) = compact(source, false);
+    // Tcl 8.6.18 and 9.0.4 print `second third` with the variadic formal.
+    assert!(rewritten.contains(" args} {puts $args}"), "{rewritten}");
+
+    let (rewritten, _) = compact("proc p {args tail} {puts $args}; p first second", false);
+    assert!(!rewritten.contains("{args "), "{rewritten}");
+}
+
 fn agg(src: &str, isolated: bool) -> MinifyResult {
     minify_tcl_aggressive(
         src,
@@ -364,6 +375,19 @@ fn aggressive_constant_interpolation_in_bare_arg_folds_to_literal() {
 }
 
 #[test]
+fn aggressive_folds_braced_return_reference_without_leaving_its_closer() {
+    let output = agg(
+        "proc p {longname} {return ${longname}}\nputs [p value]",
+        false,
+    );
+    assert!(
+        output.source.contains("return value};puts value"),
+        "{}",
+        output.source
+    );
+}
+
+#[test]
 fn aggressive_does_not_fold_command_substitution() {
     // `"[clock seconds]"` is a `[…]` command substitution — `fold_string_via_sccp`
     // bails (`b'[' => return None`), so nothing folds and the source keeps the
@@ -406,6 +430,126 @@ fn aggressive_does_not_fold_undefined_or_namespaced_var() {
 
 // Aggressive aliasing — repeated arguments inside nested braces / quotes, and
 // the control-flow-keyword skip.
+
+#[test]
+fn aggressive_alias_in_a_proc_uses_the_global_value() {
+    let source =
+        "proc p {} {set longname 4; q longname}; proc q {var} {upvar 1 $var a; puts $a}; p";
+    let result = agg(source, false);
+    if let Some(alias) = result.symbol_map.argument_aliases.get("longname") {
+        assert!(
+            result.source.contains(&format!("$::{alias}")),
+            "{}",
+            result.source
+        );
+        assert!(
+            !result.source.contains(&format!("${alias}")),
+            "{}",
+            result.source
+        );
+    }
+}
+
+#[test]
+fn minification_preserves_variadic_formals() {
+    let default = "proc count {args} {llength $args}\nputs [count 1 2]";
+    let shadowed =
+        "namespace eval N {proc if {args} {puts [lindex $args 1]}; if 1 {\n put  x   y\n}}";
+    let switch = "namespace eval N {proc switch {args} {puts [lindex $args end]}; switch a {a {\n put  x  y\n}}}";
+    let rebound =
+        "rename if original_if; proc if {args} {puts [lindex $args 1]}; if 1 {\n  foo  bar\n}";
+    for (source, literal) in [
+        (default, "llength $args"),
+        (shadowed, "{\n put  x   y\n}"),
+        (switch, "{\n put  x  y\n}"),
+        (rebound, "{\n  foo  bar\n}"),
+    ] {
+        let output = compact(source, false).0;
+        assert!(output.contains("{args}"), "{output}");
+        assert!(output.contains(literal), "{output}");
+    }
+    assert!(agg(default, false).source.contains("{args}"));
+}
+
+#[test]
+fn compact_still_renames_non_variadic_formals() {
+    let source = "proc ordinary {args tail} {list $args $tail}\nputs [ordinary x y]";
+    assert_eq!(
+        compact(source, false).0,
+        "proc ordinary {a b} {list $a $b};puts [ordinary x y]",
+    );
+}
+
+#[test]
+fn compaction_rewrites_braced_formal_references() {
+    for name in [
+        "変数名",
+        "へんすう",
+        "משתנה",
+        "متغير",
+        "😀",
+        "🇯🇵",
+        "e\u{301}",
+        "longname",
+    ] {
+        let source = format!("proc p {{{{{name}}}}} {{\n return ${{{name}}}\n}}\nputs [p value]");
+        for isolated in [false, true] {
+            let (output, _) = compact(&source, isolated);
+            assert_eq!(output, "proc p {{a}} {return $a};puts [p value]", "{name}");
+        }
+    }
+}
+
+#[test]
+fn compaction_still_rewrites_unbraced_formal_references() {
+    let source = "proc p {longname} {return $longname}\nputs [p value]";
+    assert_eq!(
+        compact(source, false).0,
+        "proc p {a} {return $a};puts [p value]"
+    );
+}
+
+#[test]
+fn aggressive_compacts_braced_reads_after_folding_writes() {
+    for (name, first, second) in [("משתנה", "A", "B"), ("v_🏳0🌈️_end", "first", "second")]
+    {
+        let source = format!(
+            "proc p {{}} {{\n set {{{name}}} {first}\n append {{{name}}} {second}\n puts ${{{name}}}\n}}\np\n"
+        );
+        let result = agg(&source, false);
+        let written_name = result
+            .symbol_map
+            .variables
+            .values()
+            .find_map(|scope| scope.get(name))
+            .map_or(name, String::as_str);
+        assert!(
+            result.source.contains(&format!("puts ${written_name}"))
+                || result.source.contains(&format!("puts ${{{written_name}}}")),
+            "{}",
+            result.source,
+        );
+    }
+}
+
+#[test]
+fn compact_updates_both_braced_declarations_and_redefinitions() {
+    let source = "proc p {} {set {longname} first; set {longname} last; puts ${longname}}; p";
+    let output = compact(source, false).0;
+    assert_eq!(output, "proc p {} {set {a} first;set {a} last;puts $a};p");
+}
+
+#[test]
+fn jim_minification_preserves_a_variadic_formal_before_the_end() {
+    let source = "proc leading {args tail} {list $args $tail}\nputs [leading x y z]";
+    let (output, _) = minify_tcl_compact(
+        source,
+        tcl_registry::model::ingress::resolve_environment("jim").analyser_profile(),
+        false,
+        static_context_for("jim").commands(),
+    );
+    assert!(output.contains("{args "), "{output}");
+}
 
 #[test]
 fn aggressive_aliases_argument_inside_braced_body() {
@@ -643,7 +787,60 @@ fn expr_unbalanced_bracket_with_multibyte_does_not_panic() {
     assert!(out.starts_with("if {1}"), "outer structure intact: {out:?}");
 }
 
+#[test]
+fn expr_minification_preserves_spaces_in_braced_string_operands() {
+    let source = r#"puts [expr {"a  b" eq {a  b}}]"#;
+    assert_eq!(min(source), source);
+    assert_eq!(compact(source, false).0, source);
+    let nested = r#"puts [expr {"a {b}  c" eq {a {b}  c}}]"#;
+    assert_eq!(min(nested), nested);
+}
+
+#[test]
+fn expr_minification_still_compacts_operator_whitespace() {
+    assert_eq!(min("puts [expr {1 + 2}]"), "puts [expr {1+2}]");
+}
+
+#[test]
+fn expr_minification_preserves_braced_unicode_variables() {
+    let source = "set {متغير} yes\nputs [expr {${متغير} eq \"yes\"}]";
+    let expected = "set {متغير} yes;puts [expr {${متغير} eq \"yes\"}]";
+    assert_eq!(min(source), expected);
+    assert_eq!(compact(source, false).0, expected);
+    // #2669 makes both sites eligible for isolated compaction. Tcl 8.6,
+    // Tcl 9.0 and Jim print 1 for both the original and the renamed script.
+    assert_eq!(
+        compact(source, true).0,
+        "set {a} yes;puts [expr {${a} eq \"yes\"}]"
+    );
+}
+
+#[test]
+fn expr_minification_of_a_bare_variable_keeps_operator_boundaries() {
+    let source = "set plain yes\nputs [expr {  $plain  eq  \"yes\"  }]";
+    assert_eq!(min(source), "set plain yes;puts [expr {$plain eq \"yes\"}]");
+}
+
 // Ensemble-subcommand abbreviation.
+
+#[test]
+fn jim_aggressive_preserves_full_dictionary_keywords() {
+    let update = "proc p {} {set longdict {x 1 y 2}; dict update longdict x longval {incr longval}; puts $longdict}; p";
+    let with = "proc p {} {set longdict {a 1 b 2}; dict with longdict {incr a}; puts $longdict}; p";
+    let jim = tcl_registry::model::ingress::resolve_environment("jim").analyser_profile();
+    for (source, keyword) in [(update, "dict update "), (with, "dict with ")] {
+        // Jim inherits the C Tcl registry entries for these commands.
+        let output = minify_tcl_aggressive(source, jim, false, reg());
+        assert!(output.source.contains(keyword), "{}", output.source);
+    }
+}
+
+#[test]
+fn tcl_aggressive_still_shortens_dictionary_keywords() {
+    let source = "proc p {} {set longdict {x 1 y 2}; dict update longdict x longval {incr longval}; puts $longdict}; p";
+    let output = agg(source, false);
+    assert!(output.source.contains("dict up "), "{}", output.source);
+}
 
 #[test]
 fn clock_subcommand_abbreviated_in_irules_dialect() {
@@ -681,6 +878,67 @@ fn expand_operator_is_preserved() {
 }
 
 #[test]
+fn quoted_closing_bracket_does_not_close_command_substitution() {
+    let source = r#"puts [list {]} {a b} "]"]"#;
+    assert_eq!(min(source), source);
+    assert_eq!(compact(source, false).0, source);
+    assert_eq!(min_dialect(source, "jim"), source);
+}
+
+#[test]
+fn command_substitution_strips_quotes_when_brackets_are_already_protected() {
+    assert_eq!(
+        min(r#"puts [list "abc" "[list]" "\]"]"#),
+        r"puts [list abc [list] \]]",
+    );
+}
+
+#[test]
+fn minification_preserves_array_index_substitutions() {
+    let substitutions = "set i x\nset a(x) 1\nputs $a([set i])\nputs $a(${i})";
+    let empty = "set a() 1\nputs $a([])";
+    for (source, reads) in [
+        (substitutions, &["$a([set i])", "$a(${i})"][..]),
+        (empty, &["$a([])"][..]),
+    ] {
+        for output in [
+            min(source),
+            compact(source, false).0,
+            agg(source, false).source,
+        ] {
+            for read in reads {
+                assert!(output.contains(read), "missing {read} in {output}");
+            }
+        }
+    }
+}
+
+#[test]
+fn compaction_preserves_names_used_by_array_indexes() {
+    let source = "proc p {} {set items(blue) 1; set key blue; puts $items($key); puts [array names items]}; p";
+    for (output, map) in [compact(source, false), {
+        let result = agg(source, false);
+        (result.source, result.symbol_map)
+    }] {
+        assert!(output.contains("$items($key)"), "{output}");
+        assert!(map.variables.is_empty(), "{map:?}");
+    }
+}
+
+#[test]
+fn literal_array_index_and_unrelated_scalar_still_minify() {
+    let literal = "set {a([set index])} 2\nputs ${a([set index])}";
+    assert_eq!(
+        min(literal),
+        "set {a([set index])} 2;puts ${a([set index])}"
+    );
+    let scalar =
+        "proc p {} {set items(blue) 1; set longscalar done; puts $items(blue); puts $longscalar}";
+    let (output, _) = compact(scalar, false);
+    assert!(!output.contains("longscalar"), "{output}");
+}
+
+#[test]
 fn braced_var_ref_kept_when_next_token_extends_name_in_quotes() {
     // Inside `"x${ab}cd"`, the `${ab}` must keep its braces: a following
     // alphanumeric token (`cd`) would otherwise extend the variable name to
@@ -690,6 +948,53 @@ fn braced_var_ref_kept_when_next_token_extends_name_in_quotes() {
     //   form keeps `${ab}` -> still `x7cd` (8.6 + 9.0).
     let out = min("set ab 7\nputs \"x${ab}cd\"\n");
     assert_eq!(out, "set ab 7;puts x${ab}cd");
+}
+
+#[test]
+fn jim_keeps_variable_boundaries_before_non_ascii_text() {
+    for suffix in ["😀", "\u{301}", "\u{fe0f}", "🏽", "\u{200d}💻"] {
+        let source = format!(
+            "set a A\nset {{a{suffix}}} WRONG\nputs \"${{a}}{suffix}\"\nputs ${{a}}{suffix}"
+        );
+        let output = min_dialect(&source, "jim");
+        assert_eq!(
+            output.matches(&format!("${{a}}{suffix}")).count(),
+            2,
+            "{output}"
+        );
+    }
+}
+
+#[test]
+fn jim_can_unbrace_a_variable_before_ascii_punctuation() {
+    assert_eq!(
+        min_dialect("set a A\nputs \"${a}!\"", "jim"),
+        "set a A;puts $a!"
+    );
+}
+
+#[test]
+fn jim_string_alias_stops_before_a_non_ascii_suffix() {
+    let source = "set literal {0️⃣ 1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ 6️⃣ 7️⃣ 8️⃣ 9️⃣ 🔟}\nset quoted \"0️⃣ 1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ 6️⃣ 7️⃣ 8️⃣ 9️⃣ 🔟\"\nputs [list $literal $quoted [string length $literal]]";
+    let jim = tcl_registry::model::ingress::resolve_environment("jim").analyser_profile();
+    let result = minify_tcl_aggressive(source, jim, false, static_context_for("jim").commands());
+    let alias = &result.symbol_map.string_aliases["️⃣ "];
+    assert!(
+        result.source.contains(&format!("${{{alias}}}🔟")),
+        "{}",
+        result.source
+    );
+}
+
+#[test]
+fn minify_keeps_a_literal_dollar_in_a_bare_word() {
+    let source = "proc p {} {\n set 変数 local\n puts $変数\n}\np\n";
+    assert_eq!(min(source), "proc p {} {set 変数 local;puts $変数};p");
+    assert_eq!(min("puts $-\n"), "puts $-");
+    assert_eq!(
+        min_dialect(source, "jim"),
+        "proc p {} {set 変数 local;puts ${変数}};p"
+    );
 }
 
 #[test]
@@ -718,5 +1023,39 @@ fn isolated_compact_renames_global_and_round_trips_value() {
             .values()
             .any(|m| m.get("greeting").map(String::as_str) == Some("a")),
         "{map:?}",
+    );
+}
+
+#[test]
+fn isolated_compact_keeps_qualified_proc_calls_in_sync() {
+    for (namespace, procedure) in [
+        ("日本語", "取得"),
+        ("العربية", "احصل"),
+        ("😀", "👋"),
+        ("Example", "getValue"),
+    ] {
+        let source = format!(
+            "namespace eval {namespace} {{variable データ yes; proc {procedure} {{}} {{variable データ; return ${{データ}}}}}}\nputs [{namespace}::{procedure}]"
+        );
+        let (output, map) = compact(&source, true);
+        let short = &map.procs[procedure];
+        assert!(output.contains(&format!("proc {short} {{}}")), "{output}");
+        assert!(
+            output.contains(&format!("[{namespace}::{short}]")),
+            "{output}"
+        );
+    }
+}
+
+#[test]
+fn isolated_compact_preserves_root_qualification_and_avoids_existing_proc_names() {
+    let source = "namespace eval Example {proc a {} {return one}; proc getValue {} {return two}};puts [::Example::a];puts [::Example::getValue]";
+    let (output, map) = compact(source, true);
+    let short = &map.procs["getValue"];
+    assert_ne!(short, "a");
+    assert!(output.contains("[::Example::a]"), "{output}");
+    assert!(
+        output.contains(&format!("[::Example::{short}]")),
+        "{output}"
     );
 }

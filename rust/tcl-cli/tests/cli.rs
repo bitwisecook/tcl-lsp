@@ -440,6 +440,35 @@ fn minify_symbol_map_written_for_plain_minify() {
     );
 }
 
+#[test]
+fn aggressive_minify_preserves_braced_unicode_expression_variable() {
+    use tcl_dialect::TclVersion;
+    use tcl_test_support::{run_script, witness_tclsh};
+
+    let source = "set {متغير} yes\nputs [expr {${متغير} eq \"yes\"}]\n";
+    for version in [TclVersion::V8_4, TclVersion::V8_6, TclVersion::V9_0] {
+        let dialect = format!("tcl{}", version.version_string());
+        let minified = run_tcl(&[
+            "minify",
+            "--aggressive",
+            "--dialect",
+            &dialect,
+            "--source",
+            source,
+        ]);
+        if let Some(tclsh) = witness_tclsh(version) {
+            let original = run_script(&tclsh.path, source.as_bytes()).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "{original:?}"
+            );
+            assert_eq!(original.stdout, b"1\n", "{dialect}");
+            let rewritten = run_script(&tclsh.path, &minified).expect("run minified");
+            assert_eq!(rewritten, original, "{dialect}");
+        }
+    }
+}
+
 /// `tcl diag` over several inputs is a multi-file compilation, so a call in
 /// one file must be visible to another file's interprocedural constant seed.
 /// On its own, the library's two agreeing callers make `$mode eq "prod"`
@@ -1231,7 +1260,7 @@ fn minimize_reduces_a_cr_terminated_document_the_way_the_editor_does() {
         "the `\\n` form is the reference reading: {lf_json}"
     );
     assert_eq!(
-        lf_json[0]["source"], "set a 2",
+        lf_json[0]["source"], "set a 2\n",
         "W211 minimises to the unused-set alone: {lf_json}"
     );
     assert_eq!(

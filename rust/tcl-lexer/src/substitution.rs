@@ -99,30 +99,51 @@ pub fn backslash_subst_in(text: &str, escapes: EscapeSyntax) -> Cow<'_, str> {
 /// release and decoded it under another would slice mid-escape. Both
 /// [`backslash_subst_in`] and [`backslash_escape_end_in`] are this function.
 fn decode_escape(text: &str, i: usize, escapes: EscapeSyntax) -> (usize, char) {
-    let b = text.as_bytes();
+    let (end, value) = decode_escape_bytes(text.as_bytes(), i, escapes, |_| {
+        let ch = text[i + 1..]
+            .chars()
+            .next()
+            .unwrap_or(char::REPLACEMENT_CHARACTER);
+        (u32::from(ch), ch.len_utf8())
+    });
+    (
+        end,
+        char::from_u32(value).unwrap_or(char::REPLACEMENT_CHARACTER),
+    )
+}
+
+/// Decode one escape in Tcl value text. The caller supplies decoding for an
+/// escaped literal code point. This retains isolated surrogates for value
+/// consumers while the source-text adapter projects to Unicode scalars.
+pub fn decode_escape_bytes(
+    b: &[u8],
+    i: usize,
+    escapes: EscapeSyntax,
+    decode_literal: impl FnOnce(&[u8]) -> (u32, usize),
+) -> (usize, u32) {
     debug_assert_eq!(b.get(i), Some(&b'\\'), "caller must point at a backslash");
     let Some(&next) = b.get(i + 1) else {
         // A trailing lone backslash is itself.
-        return (i + 1, '\\');
+        return (i + 1, u32::from('\\'));
     };
     match next {
         // Absolute values, as C uses, so no compiler's idea of `\n` can differ.
-        b'a' => (i + 2, '\u{07}'),
-        b'b' => (i + 2, '\u{08}'),
-        b'f' => (i + 2, '\u{0C}'),
-        b'n' => (i + 2, '\u{0A}'),
-        b'r' => (i + 2, '\u{0D}'),
-        b't' => (i + 2, '\u{09}'),
-        b'v' => (i + 2, '\u{0B}'),
+        b'a' => (i + 2, u32::from('\u{07}')),
+        b'b' => (i + 2, u32::from('\u{08}')),
+        b'f' => (i + 2, u32::from('\u{0C}')),
+        b'n' => (i + 2, u32::from('\u{0A}')),
+        b'r' => (i + 2, u32::from('\u{0D}')),
+        b't' => (i + 2, u32::from('\u{09}')),
+        b'v' => (i + 2, u32::from('\u{0B}')),
         b'\n' => (
             backslash_continuation_end(b, i).expect("caller matched a continuation"),
-            ' ',
+            u32::from(' '),
         ),
         b'x' => {
             let (end, value) = hex_run(b, i + 2, escapes.hex_escape_digits(), false);
             // No hex digit at all means the escape is a literal `x`.
             if end == i + 2 {
-                (i + 2, 'x')
+                (i + 2, u32::from('x'))
             } else {
                 // Only the low byte survives, in every release.
                 (end, scalar(value & 0xFF, escapes))
@@ -138,13 +159,13 @@ fn decode_escape(text: &str, i: usize, escapes: EscapeSyntax) -> (usize, char) {
             if end > i + 3 && b.get(end) == Some(&b'}') {
                 (end + 1, scalar(value, escapes))
             } else {
-                (i + 2, 'u')
+                (i + 2, u32::from('u'))
             }
         }
         b'u' => {
             let (end, value) = hex_run(b, i + 2, Some(4), true);
             if end == i + 2 {
-                (i + 2, 'u')
+                (i + 2, u32::from('u'))
             } else {
                 (end, scalar(value, escapes))
             }
@@ -152,7 +173,7 @@ fn decode_escape(text: &str, i: usize, escapes: EscapeSyntax) -> (usize, char) {
         b'U' if escapes.has_wide_unicode() => {
             let (end, value) = hex_run(b, i + 2, Some(8), true);
             if end == i + 2 {
-                (i + 2, 'U')
+                (i + 2, u32::from('U'))
             } else {
                 (end, scalar(value, escapes))
             }
@@ -165,20 +186,18 @@ fn decode_escape(text: &str, i: usize, escapes: EscapeSyntax) -> (usize, char) {
         // letter — is the character itself. It may be multi-byte (`\é`, `\你`),
         // so advance by its real UTF-8 width rather than a fixed two bytes.
         _ => {
-            let ch = text[i + 1..].chars().next().unwrap_or('\u{FFFD}');
-            (i + 1 + ch.len_utf8(), ch)
+            let (point, width) = decode_literal(&b[i + 1..]);
+            (i + 1 + width, point)
         }
     }
 }
 
-/// The decoded scalar for `value`, degraded to U+FFFD when the release cannot
-/// hold it: a surrogate (which no Rust `String` can store) in any release, and
-/// anything past the basic multilingual plane in a UTF-16-internal one.
-fn scalar(value: u32, escapes: EscapeSyntax) -> char {
-    if escapes.is_bmp_only() && value > 0xFFFF {
-        return '\u{FFFD}';
+/// Clamp a numeric escape to the release's supported character range.
+fn scalar(value: u32, escapes: EscapeSyntax) -> u32 {
+    if (escapes.is_bmp_only() && value > 0xFFFF) || value > 0x10_FFFF {
+        return u32::from(char::REPLACEMENT_CHARACTER);
     }
-    char::from_u32(value).unwrap_or('\u{FFFD}')
+    value
 }
 
 /// True when the escape starting at `text[i] == '\'` is a `\<newline>` line

@@ -19,139 +19,60 @@
 //! Extract variable — replace a selected expression with a named
 //! variable.
 
-use tcl_compiler::segmenter::has_exactly_one_command_with_config;
-use tcl_lexer::{LexerConfig, LineIndex};
+use tcl_lexer::{LexerConfig, TokenType, word_span_at};
+use tcl_registry::CommandRegistry;
 
-use super::{RefactorEdit, Refactoring};
+use super::{RefactorEdit, Refactoring, find_command_at};
 use crate::code_actions::ActionKind;
 
-/// Whitespace-delimited binary operators that mark an arithmetic /
-/// logical expression which must be wrapped in `[expr { … }]` so the
-/// resulting `set` stays a valid two-argument call.
-///
-/// Derived from `tcl_syntax::expr::operators::ALL_BIN_OPS`, every entry of
-/// which is by construction a genuine infix binary operator, so the set
-/// covers the bitwise / shift symbols (`<<`/`>>`/`&`/`|`/`^`), the TIP 461
-/// string-ordering words (`lt`/`le`/`gt`/`ge`), and the iRules word
-/// operators (`contains`/`starts_with`/…). Missing one is not a missed
-/// suggestion: extracting `$a << 2` unwrapped writes `set myvar $a << 2`,
-/// a four-argument `set`, which is a Tcl runtime error.
-fn expr_op_spellings() -> &'static [&'static str] {
-    static OPS: std::sync::OnceLock<Vec<&'static str>> = std::sync::OnceLock::new();
-    OPS.get_or_init(|| {
-        tcl_syntax::expr::operators::ALL_BIN_OPS
-            .iter()
-            .map(|op| op.spec().spelling)
-            .collect()
-    })
-}
-
-/// `true` when `text` contains a whitespace-delimited binary operator
-/// outside of a quoted string or a nested `(…)`/`{…}`/`[…]` substitution.
-///
-/// A whitespace-delimited operator has a single whitespace byte on each
-/// side (`\s OP \s`); this scans for ` OP ` with single ASCII spaces,
-/// skipping any byte range inside a `"…"` word or inside nested
-/// brackets/braces/parens. The quote check is what keeps an ordinary
-/// string selection like `"salt and pepper"` from matching the iRules
-/// `and` word operator and being wrapped in `[expr {…}]`, which fails at
-/// runtime because `"salt"` is not a valid `expr` bareword.
-fn looks_like_expr(text: &str) -> bool {
-    let bytes = text.as_bytes();
-    let mut depth = 0i32;
-    let mut in_quotes = false;
-    let mut i = 0;
-    while i < bytes.len() {
-        match bytes[i] {
-            b'\\' if i + 1 < bytes.len() => {
-                i += 2;
-                continue;
-            }
-            b'"' => in_quotes = !in_quotes,
-            b'(' | b'{' | b'[' if !in_quotes => depth += 1,
-            b')' | b'}' | b']' if !in_quotes => depth -= 1,
-            b' ' if !in_quotes && depth == 0 => {
-                let rest = &text[i + 1..];
-                let hit = expr_op_spellings().iter().any(|op| {
-                    rest.strip_prefix(op)
-                        .is_some_and(|after| after.starts_with(' '))
-                });
-                if hit {
-                    return true;
-                }
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-    false
-}
-
-/// `true` when `selected` holds more than one command.
-///
-/// A `set` takes a single value word, so extracting two commands would
-/// build `set result set x 1` and drop the rest of the selection into the
-/// assignment. Command boundaries come from the segmenter, which owns
-/// where a Tcl command ends.
-fn spans_multiple_commands(selected: &str, config: LexerConfig) -> bool {
-    !has_exactly_one_command_with_config(selected, config)
-}
-
-/// Extract the selection `[start_off, end_off)` into a `set` assignment.
-///
-/// Returns `None` when the selection is empty, only whitespace, or spans
-/// more than one command.  `start_line` / `start_off` / `end_off` are byte
-/// offsets into `source`; `line_index` resolves them to lines for the
-/// indentation lookup.
+/// Extract one complete argument word into an assignment in its own script.
+/// The argument must be evaluated before any other substituted word.
 #[must_use]
 pub fn extract_variable(
     source: &str,
     start_off: u32,
     end_off: u32,
     var_name: &str,
-    line_index: &LineIndex,
+    registry: &CommandRegistry,
     config: LexerConfig,
 ) -> Option<Refactoring> {
     if end_off <= start_off {
         return None;
     }
-    let selected = source.get(start_off as usize..end_off as usize)?;
-    if selected.trim().is_empty() || spans_multiple_commands(selected, config) {
+    let value = source.get(start_off as usize..end_off as usize)?;
+    let command = find_command_at(source, start_off, None, registry, config)?;
+    let argument = command.argv.iter().position(|token| {
+        let span = word_span_at(source, token.span);
+        span.start() == start_off && span.end() == end_off
+    })?;
+    if argument == 0
+        || command.is_partial
+        || command.expand_word.is_some()
+        || command.word_fragments[..argument]
+            .iter()
+            .flatten()
+            .any(|fragment| !matches!(fragment.token.kind, TokenType::Str | TokenType::Esc))
+    {
         return None;
     }
 
-    let start_line = line_index.line_at(start_off);
-    let lines: Vec<&str> = source.split('\n').collect();
-    let line_text = lines.get(start_line as usize)?;
-    let indent = super::line_indent(line_text);
-
-    // A bare operator expression (`$a * $b`) is not a valid value word
-    // for `set` — wrap it in `[expr { … }]`.  A selection that is already
-    // a command substitution (`[cmd …]`) or a single word is kept
-    // verbatim.
-    let stripped = selected.trim();
-    let value = if !stripped.starts_with('[') && looks_like_expr(stripped) {
-        format!("[expr {{{stripped}}}]")
+    let command_start = command.span.start();
+    let before = source.get(..command_start as usize)?;
+    let line_start = before.rfind('\n').map_or(0, |nl| nl + 1);
+    let prefix = &before[line_start..];
+    // Put the assignment in the same script and execution path as the use.
+    let (insertion, assignment) = if prefix.trim().is_empty() {
+        (
+            u32::try_from(line_start).ok()?,
+            format!("{prefix}set {var_name} {value}\n"),
+        )
     } else {
-        selected.to_owned()
+        (command_start, format!("set {var_name} {value}; "))
     };
-    let assignment = format!("{indent}set {var_name} {value}\n");
-
-    // The `set` insertion goes at column 0 of the start line; the
-    // replacement reference uses the original selection coordinates.
-    // `apply` runs bottom-to-top (descending start offset) so the
-    // replacement edit (later offset) runs before the line-start
-    // insertion.
-    let line_start = u32::try_from(
-        source[..start_off as usize]
-            .rfind('\n')
-            .map_or(0, |nl| nl + 1),
-    )
-    .unwrap_or(0);
     let edits = vec![
         RefactorEdit {
-            start: line_start,
-            end: line_start,
+            start: insertion,
+            end: insertion,
             new_text: assignment,
         },
         RefactorEdit {
@@ -172,11 +93,12 @@ pub fn extract_variable(
 
 #[cfg(test)]
 mod tests {
+    use super::super::test_registry;
     use super::*;
 
     fn run(source: &str, start: u32, end: u32, name: &str) -> Option<String> {
-        let li = LineIndex::new(source);
-        extract_variable(source, start, end, name, &li, LexerConfig::default())
+        let registry = test_registry();
+        extract_variable(source, start, end, name, &registry, LexerConfig::default())
             .map(|r| r.apply(source))
     }
 
@@ -195,9 +117,9 @@ mod tests {
     #[test]
     fn title_carries_custom_name() {
         let source = "puts [expr {$a + $b}]";
-        let li = LineIndex::new(source);
-        let r =
-            extract_variable(source, 5, 20, "total", &li, LexerConfig::default()).expect("result");
+        let registry = test_registry();
+        let r = extract_variable(source, 5, 21, "total", &registry, LexerConfig::default())
+            .expect("result");
         assert!(r.title.contains("total"));
     }
 
@@ -209,8 +131,9 @@ mod tests {
         assert!(run("set a 1; set b 2", 0, 16, "result").is_none());
         // FP-guard: a newline inside a braced word is still one command.
         assert!(run("puts [expr {1 +\n2}]", 5, 19, "total").is_some());
-        // FP-guard: one command plus its trailing newline is one command.
-        assert!(run("proc f {} {\n    return $x\n}\n", 12, 26, "result").is_some());
+        // #2635: the old whole-command extraction emits a malformed `set`.
+        // Tcl 8.6 and 9.0 require `set varName ?newValue?`.
+        assert!(run("proc f {} {\n    return $x\n}\n", 12, 26, "result").is_none());
     }
 
     #[test]
@@ -225,68 +148,27 @@ mod tests {
     }
 
     #[test]
-    fn bare_expression_is_wrapped_in_expr() {
-        let source = "puts $a + $b";
-        let li = LineIndex::new(source);
-        let r =
-            extract_variable(source, 5, 12, "sum", &li, LexerConfig::default()).expect("result");
-        let applied = r.apply(source);
-        assert!(applied.contains("set sum [expr {$a + $b}]"), "{applied:?}");
+    fn operator_spelling_does_not_make_multiple_words_an_expression() {
+        // #2635: Tcl 8.6 and 9.0 return `1 + 2` for `list 1 + 2`.
+        // Evaluating `[expr {1 + 2}]` first changes the result to `3`.
+        for source in ["list 1 + 2", "list 1 << 2", "list 1 lt 2"] {
+            assert!(run(source, 5, u32::try_from(source.len()).unwrap(), "result").is_none());
+        }
     }
 
-    /// Issue #983/#986: `EXPR_OPS` used to be a hand-typed 17-entry list
-    /// missing every bitwise/shift symbol and every TIP 461 string-ordering
-    /// word — a genuinely broken (not just suboptimal) output, since the
-    /// unwrapped `set myvar $a << $b` is a 4-argument `set` call (a Tcl
-    /// runtime error, `set` takes 1 or 2 args).
-    #[test]
-    fn bitwise_and_tip461_expressions_are_wrapped_in_expr() {
-        let li = LineIndex::new("puts $a << $b");
-        let r = extract_variable(
-            "puts $a << $b",
-            5,
-            13,
-            "shifted",
-            &li,
-            LexerConfig::default(),
-        )
-        .expect("result");
-        assert!(
-            r.apply("puts $a << $b")
-                .contains("set shifted [expr {$a << $b}]"),
-            "{:?}",
-            r.apply("puts $a << $b")
-        );
-
-        let li2 = LineIndex::new("puts $a lt $b");
-        let r2 = extract_variable(
-            "puts $a lt $b",
-            5,
-            13,
-            "ordered",
-            &li2,
-            LexerConfig::default(),
-        )
-        .expect("result");
-        assert!(
-            r2.apply("puts $a lt $b")
-                .contains("set ordered [expr {$a lt $b}]"),
-            "{:?}",
-            r2.apply("puts $a lt $b")
-        );
-    }
-
-    /// `expr_op_spellings()` includes the
-    /// iRules word operators (`and`/`or`/`contains`/…), and an ordinary
-    /// quoted string containing one of those words as English prose must
-    /// NOT be mistaken for a real operator token — `set myvar "salt and
-    /// pepper"` is already valid, wrapping it in `expr {…}` breaks it.
     #[test]
     fn quoted_string_containing_operator_words_is_not_wrapped_in_expr() {
         let source = r#"puts "salt and pepper""#;
-        let li = LineIndex::new(source);
-        let r = extract_variable(source, 5, 22, "seasoning", &li, LexerConfig::default())
-            .expect("result");
+        let registry = test_registry();
+        let r = extract_variable(
+            source,
+            5,
+            22,
+            "seasoning",
+            &registry,
+            LexerConfig::default(),
+        )
+        .expect("result");
         let applied = r.apply(source);
         assert!(
             applied.contains(r#"set seasoning "salt and pepper""#),
@@ -295,22 +177,17 @@ mod tests {
         assert!(!applied.contains("[expr"), "{applied:?}");
     }
 
-    /// A word-operator spelling nested inside a brace-quoted argument
-    /// (depth > 0) is not a real top-level operator token — a plain
-    /// command call like `helper {a and b} $x` must not be wrapped in
-    /// `expr {…}` just because "and" appears somewhere inside its braces.
     #[test]
-    fn braced_word_operator_at_nonzero_depth_does_not_trigger_expr_wrap() {
-        let source = "puts helper {a and b} $x";
-        let li = LineIndex::new(source);
-        // selection of `helper {a and b} $x` (cols 5..24).
-        let r =
-            extract_variable(source, 5, 24, "result", &li, LexerConfig::default()).expect("result");
-        let applied = r.apply(source);
-        assert!(
-            applied.contains("set result helper {a and b} $x"),
-            "{applied:?}"
-        );
-        assert!(!applied.contains("[expr"), "{applied:?}");
+    fn multiword_selection_with_a_braced_argument_is_rejected() {
+        // #2635: Tcl 8.6 and 9.0 reject `set result helper {a and b} $x`
+        // with `wrong # args: should be "set varName ?newValue?"`.
+        let source = "list helper {a and b} $x";
+        assert!(run(source, 5, 24, "result").is_none());
+    }
+
+    #[test]
+    fn does_not_move_a_word_past_an_earlier_substitution() {
+        let source = "list [incr i] [incr i]";
+        assert!(run(source, 14, 22, "result").is_none());
     }
 }

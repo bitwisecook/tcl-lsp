@@ -181,6 +181,17 @@ impl Family {
         }
     }
 
+    /// The package the interpreter itself provides, which `package require`
+    /// answers without a search: `Tcl` for Tcl. `None` for a family whose
+    /// interpreter provides no such package.
+    #[must_use]
+    pub const fn core_package(self) -> Option<&'static str> {
+        match self {
+            Self::Tcl => Some("Tcl"),
+            Self::F5Tcl | Self::F5Irules | Self::Jim => None,
+        }
+    }
+
     /// The family's release ladder, oldest first.
     #[must_use]
     pub const fn releases(self) -> &'static [Release] {

@@ -23,7 +23,7 @@
 //! matching engine in `tcl_cmd_core::scan` (a pure code-point parser). This
 //! module is the VM's thin adapter onto each.
 
-use tcl_cmd_core::scan::{Scanned, scan_match};
+use tcl_cmd_core::scan::{Scanned, scan_text};
 use tcl_runtime_api::Completion;
 
 use crate::interp::{Vm, err, ok};
@@ -41,16 +41,15 @@ pub(crate) fn register(vm: &mut Vm) {
 /// so the VM and `runtime/rust` accept the same conversions.
 fn cmd_scan(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let (input, fmt, vars) = match args {
-        [s, f, vars @ ..] => (s.to_str(), f.to_str(), vars),
+        [s, f, vars @ ..] => (s.to_text(), f.to_str(), vars),
         _ => return err("wrong # args: should be \"scan string format ?varName ...?\""),
     };
-    let inp: Vec<char> = input.chars().collect();
     let fch: Vec<char> = fmt.chars().collect();
     // Reject malformed format strings up front, as C's `ValidateFormat` does.
     if let Err(msg) = tcl_cmd_core::scan::validate_format(&fch, vars.len()) {
         return err(msg);
     }
-    let outcome = scan_match(&inp, &fch);
+    let outcome = scan_text(&input, &fch, vm.runtime_version().string_character_model());
     if vars.is_empty() {
         // Inline form: the conversions as a list (a failed field is an empty
         // string); an outright EOF-before-anything is the empty string (the
@@ -87,7 +86,7 @@ fn scanned_value(v: &Scanned) -> Value {
     match v {
         Scanned::Int(n) => Value::int(*n),
         Scanned::Double(d) => Value::double(*d),
-        Scanned::Str(s) => Value::string(s.as_str()),
+        Scanned::Str(s) => Value::text(s.clone()),
     }
 }
 

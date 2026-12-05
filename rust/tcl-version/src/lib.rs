@@ -42,6 +42,10 @@ pub const VERSION: &str = env!("TCL_LSP_RESOLVED_VERSION");
 /// show it in its own field rather than parse it back out.
 pub const COMMIT: &str = env!("TCL_LSP_RESOLVED_COMMIT");
 
+/// The Cargo profile the binary was built under (`debug`, `release`, `ci`, …),
+/// so a report can tell a shipping build from a development or CI one.
+pub const PROFILE: &str = env!("TCL_LSP_RESOLVED_PROFILE");
+
 // Compile the build-script support into this crate only for its regression
 // tests. `build.rs` includes the same source directly, keeping the resolver's
 // tested implementation and the one Cargo executes identical.

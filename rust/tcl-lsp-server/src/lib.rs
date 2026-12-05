@@ -32,12 +32,14 @@
 /// The INI parse and the three-layer merge, shared with every surface
 /// through `tcl-lsp-core`.
 pub use tcl_lsp_core::config_ini;
+mod dialect_choice;
 mod environment_notice;
 /// The exit watchdog that backstops `Server::serve` returning promptly once
 /// the session is over. Native only: it wraps `tokio::io::Stdin` and hard
 /// exits the process, neither of which apply to a browser worker.
 #[cfg(not(target_family = "wasm"))]
 pub mod exit_watchdog;
+pub mod issue_report;
 pub mod path_glob;
 pub mod rt;
 pub mod service;
@@ -52,6 +54,10 @@ pub mod vfs;
 /// The truth table's LSP and code-action passes.
 #[cfg(test)]
 mod policy_truth_table;
+
+/// VS Code's `package.json` defaults against the server's own.
+#[cfg(test)]
+mod editor_default_parity;
 
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::future::Future;
@@ -165,6 +171,8 @@ use tower_lsp_server::ls_types::{
     },
 };
 use tower_lsp_server::{Client, LanguageServer};
+
+use crate::dialect_choice::{DialectChoice, DialectTier};
 
 fn sha256_hex(bytes: &[u8]) -> String {
     use std::fmt::Write as _;
@@ -7536,6 +7544,11 @@ pub struct Backend {
     /// `tcl-lsp.getEffectiveConfig` so a caller tracing a surprising dialect can
     /// tell "nobody configured one" from "someone configured exactly this".
     default_dialect_explicit: Mutex<bool>,
+    /// Whether [`Backend::default_dialect`] came from a configured
+    /// `tclLsp.dialect` rather than `tcl-lsp.setDialect`, so a pull in which
+    /// no layer names a dialect any more returns the session to the built-in
+    /// default instead of keeping a setting the user removed.
+    default_dialect_configured: Mutex<bool>,
     /// The configured `tclLsp.dialect` last warned about as naming no
     /// environment, so a value that persists across configuration pulls is
     /// reported once rather than on every pull.
@@ -7893,8 +7906,10 @@ pub struct Backend {
     /// [`tcl_compiler::optimiser::profiles::DEFAULT_EDITOR_PROFILE`]
     /// (`readability`).
     optimiser_profile: Mutex<tcl_compiler::optimiser::profiles::OptimisationProfile>,
-    /// Resolved formatter line length (`tclLsp.formatting.lineLength`).
-    /// Surfaced by `getEffectiveConfig`; default 80.
+    /// Resolved formatter line length (`tclLsp.formatting.maxLineLength`, or
+    /// the legacy `lineLength`). Surfaced by `getEffectiveConfig`; defaults to
+    /// [`default_formatter_width`], the width Format Document uses when no
+    /// layer sets one.
     line_length: Mutex<u32>,
     /// Resolved source-style line length (`tclLsp.style.lineLength`) — the W111
     /// "line too long" threshold, distinct from the formatter width above.
@@ -8581,67 +8596,16 @@ struct FeatureToggles {
 
 impl FeatureToggles {
     /// camelCase feature keys reported by `getEffectiveConfig`.
-    const KEYS: &'static [&'static str] = &[
-        "hover",
-        "completion",
-        "diagnostics",
-        "semanticTokens",
-        "codeActions",
-        "definition",
-        "references",
-        "documentSymbols",
-        "folding",
-        "rename",
-        "signatureHelp",
-        "workspaceSymbols",
-        // Inlay hints split into two independently-toggled families:
-        // inferred-type hints and parameter-name hints.  Both
-        // default **off** (see `DEFAULT_OFF`).  The legacy `inlayHints`
-        // key is accepted on input as an alias for `inlayTypeHints`
-        // (see `apply`).
-        "inlayTypeHints",
-        "inlayParameterHints",
-        "callHierarchy",
-        "documentLinks",
-        "selectionRange",
-        "documentHighlight",
-        "codeLens",
-        "workspaceFileOps",
-        "implementation",
-        "typeDefinition",
-        "declaration",
-        "linkedEditingRange",
-        // Opt-in XC100-301 translatability diagnostics for
-        // `f5-irules` documents (default **off**).
-        "xcDiagnostics",
-        // Opt-in cross-file resolution: cross-file W120/W123 suppression
-        // and cross-file E002/E003 arity, for *every* dialect (default
-        // **off** — see `Backend::cross_file_resolution_enabled`).
-        // Deliberately separate from `xcDiagnostics`, which gates only the
-        // f5-irules-specific XC100-301 translatability lints, so a plain
-        // Tcl project can opt into cross-file analysis without also opting
-        // into an unrelated F5 migration feature.
-        "crossFileResolution",
-    ];
+    const KEYS: &'static [&'static str] = tcl_lsp_core::feature_toggles::KEYS;
 
-    /// camelCase feature keys that default **off** (opt-in) rather than
-    /// on.  `getEffectiveConfig` (`resolved_map`) and `is_enabled` must
-    /// report these as disabled until an editor sets them, so the
-    /// reported state matches the inlay handler's default-off gate
-    /// (otherwise an exported `config.ini` would claim the hints are on
-    /// and re-importing it would enable them).
-    const DEFAULT_OFF: &'static [&'static str] = &[
-        "inlayTypeHints",
-        "inlayParameterHints",
-        "xcDiagnostics",
-        "crossFileResolution",
-    ];
-
-    /// The default fallback for `feature` when no editor has set it:
-    /// `false` for the opt-in [`Self::DEFAULT_OFF`] keys, `true`
-    /// otherwise.
+    /// The default fallback for `feature` when no editor has set it: `false`
+    /// for the opt-in `tcl_lsp_core::feature_toggles::DEFAULT_OFF` keys,
+    /// `true` otherwise.  `getEffectiveConfig` (`resolved_map`) and
+    /// `is_enabled` both read it, so the reported state matches the inlay
+    /// handler's default-off gate (otherwise an exported `config.ini` would
+    /// claim the hints are on and re-importing it would enable them).
     fn default_enabled(feature: &str) -> bool {
-        !Self::DEFAULT_OFF.contains(&feature)
+        tcl_lsp_core::feature_toggles::default_enabled(feature)
     }
 
     /// Whether `feature` is enabled — explicitly-set value, else the
@@ -9342,6 +9306,7 @@ impl Backend {
             diag_slots: Arc::new(Mutex::new(HashMap::new())),
             default_dialect: Mutex::new(DEFAULT_SESSION_DIALECT.to_owned()),
             default_dialect_explicit: Mutex::new(false),
+            default_dialect_configured: Mutex::new(false),
             warned_session_dialect: Mutex::new(None),
             session_dialect_override: Mutex::new(None),
             document_dialect_overrides: Mutex::new(HashMap::new()),
@@ -9388,8 +9353,8 @@ impl Backend {
             analyser_inputs_gate: tokio::sync::RwLock::new(()),
             edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),
             optimiser_profile: Mutex::new(default_optimiser_profile()),
-            line_length: Mutex::new(80),
-            style_line_length: Mutex::new(120),
+            line_length: Mutex::new(default_formatter_width()),
+            style_line_length: Mutex::new(default_style_line_length()),
             db: Arc::new(TrackedMutex::new("db", db)),
             db_files: Arc::new(TrackedMutex::new("db_files", HashMap::new())),
             db_tombstones: Arc::new(Mutex::new(HashMap::new())),
@@ -11837,11 +11802,40 @@ impl Backend {
         folder_dialects: &[(Uri, String)],
         default_dialect: &str,
     ) -> String {
+        Self::dialect_choice_for_open_sync(
+            uri,
+            language_id,
+            text,
+            document_override,
+            folder_dialects,
+            default_dialect,
+        )
+        .dialect
+    }
+
+    /// [`Self::dialect_for_open_sync`] with the record of how it decided: the
+    /// tier that chose the dialect, its evidence, and every tier it checked
+    /// first. The resolution itself lives here, so the record cannot drift
+    /// from the answer.
+    fn dialect_choice_for_open_sync(
+        uri: &Uri,
+        language_id: &str,
+        text: &str,
+        document_override: Option<&str>,
+        folder_dialects: &[(Uri, String)],
+        default_dialect: &str,
+    ) -> DialectChoice {
+        let mut choice = DialectChoice::default();
         // A host that named this URI outright has already decided; nothing
         // inferred from the id, the basename or the text may overrule it.
         if let Some(dialect) = document_override {
-            return dialect.to_owned();
+            return choice.chose(
+                dialect,
+                DialectTier::Document,
+                "tcl-lsp.setDocumentDialectOverride",
+            );
         }
+        choice.passed(DialectTier::Document);
         // An explicit BIG-IP language id (`tcl-bigip`, advertised by the VS
         // Code extension, or the canonical `f5-bigip`) selects the BIG-IP
         // config dialect even when the basename is not a canonical
@@ -11849,7 +11843,11 @@ impl Backend {
         // language mode on a differently-named config file. Mirrors the
         // BIG-IP routing the `is_bigip_conf_name` basename branch below feeds.
         if matches!(language_id, "tcl-bigip" | "f5-bigip") {
-            return "f5-bigip".to_owned();
+            return choice.chose(
+                "f5-bigip",
+                DialectTier::LanguageId,
+                &format!("languageId `{language_id}`"),
+            );
         }
         let lang_dialect = Self::dialect_from_language_id(language_id);
         // A canonical BIG-IP basename (``bigip.conf``, ``bigip_base.conf``,
@@ -11862,7 +11860,11 @@ impl Backend {
         // suppression).
         let explicit_non_tcl = lang_dialect.is_some_and(LanguageDialect::is_explicit_non_tcl);
         if !explicit_non_tcl && core_bigip::is_bigip_conf_name(uri.as_str()) {
-            return "f5-bigip".to_owned();
+            return choice.chose(
+                "f5-bigip",
+                DialectTier::Filename,
+                "a BIG-IP configuration file name",
+            );
         }
         // In-source dialect hints — a `# tcl-dialect:` directive, a
         // `#!…tclshX.Y` shebang, or a `package require Tcl X.Y` line — are
@@ -11882,18 +11884,20 @@ impl Backend {
         // `.tcl` (or opened by an editor with no iRules language mode) from
         // its `when EVENT {` handlers; the extension tier never fires for a
         // plain `.tcl` name, so the folder override and session default below
-        // still decide an ordinary Tcl buffer. An empty `default`
-        // is the "nothing detected" sentinel: it keeps that deferral intact.
+        // still decide an ordinary Tcl buffer.
         if language_id == "tcl" {
             // The directive / shebang / version-guard tiers are line-oriented,
             // so an old-Mac buffer must be normalised first or the whole file
-            // reads as line 0 and a `# tcl-lsp: dialect=…` header on line 2
+            // reads as line 0 and a `# tcl-dialect: …` header on line 2
             // never registers.  A no-op for LF / CRLF text.
             let text = tcl_lexer::normalise_lone_cr(text);
-            let detected = tcl_registry::dialects::detect_dialect(&text, Some(uri.as_str()), "");
-            if !detected.is_empty() {
-                return detected.to_owned();
+            if let Some((detected, tier)) =
+                tcl_registry::dialects::detect_dialect_with_tier(&text, Some(uri.as_str()))
+            {
+                choice.passed_detection_before(tier);
+                return choice.chose(detected, DialectTier::Detected(tier), tier.describe());
             }
+            choice.passed_detection();
         }
         // A *versioned* or non-Tcl language id (`tcl84`/`tcl8.4`,
         // `tcl90`/`tcl9.0`,
@@ -11910,12 +11914,18 @@ impl Backend {
         if language_id != "tcl"
             && let Some(d) = lang_dialect
         {
-            return d.name().to_owned();
+            return choice.chose(
+                d.name(),
+                DialectTier::LanguageId,
+                &format!("languageId `{language_id}`"),
+            );
         }
+        choice.passed(DialectTier::LanguageId);
         if let Some(d) = folder_dialect_for(uri, folder_dialects) {
-            return d;
+            return choice.chose(&d, DialectTier::Folder, "the workspace folder's dialect");
         }
-        default_dialect.to_owned()
+        choice.passed(DialectTier::Folder);
+        choice.chose(default_dialect, DialectTier::Session, "the session dialect")
     }
 
     /// Whether `dialect` denotes an F5 BIG-IP config document — the
@@ -13224,6 +13234,7 @@ impl Backend {
             diagnostic_publisher: _,
             default_dialect: _,
             default_dialect_explicit: _,
+            default_dialect_configured: _,
             warned_session_dialect: _,
             session_dialect_override: _,
             config_reload: _,
@@ -18082,70 +18093,17 @@ impl Backend {
         Ok(value)
     }
 
-    /// Does `source` still report `code`?
-    ///
-    /// The oracle the reducer tests each candidate against. It runs the plain
-    /// analyser rather than the server's configured pipeline: a reproducer is
-    /// for a bug report, so it has to stand on its own in a fresh checkout,
-    /// not depend on the reporter's disabled-code set or spec packs.
-    fn reproduces_diagnostic(source: &str, dialect: &str, code: &str) -> bool {
-        tcl_compiler::analyser::Analyser::new()
-            .analyse(source, dialect)
-            .diagnostics
-            .iter()
-            .any(|d| d.code.to_string() == code)
-    }
-
-    /// Shrink `source` to the fewest lines that still report `code`.
-    ///
-    /// Delta debugging over lines, halving the granularity each pass: try
-    /// removing each chunk, keep every removal the oracle still accepts, and
-    /// when a pass at one granularity stops helping, halve the chunk and go
-    /// again. That reaches a one-minimal result in far fewer analyser runs
-    /// than removing one line at a time, which matters because each run is a
-    /// full analysis.
-    fn reduce_to_minimal(source: &str, dialect: &str, code: &str) -> Vec<String> {
-        let mut lines: Vec<String> = source.lines().map(str::to_owned).collect();
-        let mut chunk = lines.len().max(1);
-        // A budget, so a pathological document cannot hold the blocking pool.
-        let mut budget = 400_usize;
-
-        while chunk >= 1 {
-            let mut index = 0;
-            while index < lines.len() {
-                if budget == 0 {
-                    return lines;
-                }
-                let end = (index + chunk).min(lines.len());
-                let mut candidate = lines.clone();
-                candidate.drain(index..end);
-                budget -= 1;
-                if !candidate.is_empty()
-                    && Self::reproduces_diagnostic(&candidate.join("\n"), dialect, code)
-                {
-                    lines = candidate;
-                } else {
-                    index = end;
-                }
-            }
-            if chunk == 1 {
-                break;
-            }
-            chunk /= 2;
-        }
-        lines
-    }
-
     /// Handle `tcl-lsp.minimizeDiagnostic`: the smallest document that still
-    /// reports a diagnostic.
+    /// reports a diagnostic, by [`tcl_compiler::minimize`], the reducer
+    /// `tcl minimize` runs too.
     ///
     /// Arguments are `[uri, code]`. Null when the document does not report
     /// that code at all, which is what the clients render as "could not build
-    /// a minimal repro".
+    /// a minimal repro". The oracle is the document's dialect and the spec
+    /// packs loaded, so a pack's diagnostic reduces like any other.
     ///
-    /// `renamed` is always false. Shrinking is line-based; renaming
-    /// identifiers would make a smaller reproducer but a less recognisable
-    /// one, and the field exists so a future pass can say it did that.
+    /// No renaming, so the reproducer keeps the reporter's own identifiers
+    /// and reads as the code they were looking at; `renamed` is always false.
     async fn minimize_diagnostic_command(
         &self,
         args: &[serde_json::Value],
@@ -18166,22 +18124,22 @@ impl Backend {
         let text = doc.text.to_string();
         let dialect = doc.dialect.clone();
         let code = code.to_owned();
+        let pack_overlay = self.spec_packs().await.key;
         let value = crate::rt::spawn_blocking(move || {
-            // Nothing to minimise if the document does not report it. Saying
-            // so beats returning the whole document as its own "reproducer".
-            if !Self::reproduces_diagnostic(&text, &dialect, &code) {
-                return None;
-            }
-            let original_lines = text.lines().count();
-            let reduced = Self::reduce_to_minimal(&text, &dialect, &code);
-            let source = format!("{}\n", reduced.join("\n"));
+            let request = tcl_compiler::minimize::Request {
+                code: &code,
+                dialect: &dialect,
+                pack_overlay,
+                rename: false,
+            };
+            let reduced = tcl_compiler::minimize::minimize(&text, &request)?;
             Some(serde_json::json!({
                 "code": code,
-                "source": source,
-                "originalLines": original_lines,
-                "reducedLines": reduced.len(),
-                "renamed": false,
-                "reproduces": Self::reproduces_diagnostic(&source, &dialect, &code),
+                "source": reduced.source,
+                "originalLines": reduced.original_lines,
+                "reducedLines": reduced.reduced_lines,
+                "renamed": reduced.renamed,
+                "reproduces": reduced.reproduces,
             }))
         })
         .await
@@ -18644,7 +18602,12 @@ impl Backend {
         // pushed cap to have landed before asserting on the rescan.
         let workspace_scan_max_files = *self.workspace_scan_max_files.lock().await;
         let (spec_packs, spec_packs_loaded, pack_file_extensions) = self.spec_pack_report().await;
-        let line_length = *self.line_length.lock().await;
+        // The width `willSaveWaitUntil` formats `uri` at: a folder override,
+        // else the session value.
+        let line_length = match &parsed_uri {
+            Some(uri) => self.resolved_line_length(uri).await,
+            None => *self.line_length.lock().await,
+        };
         let docstring_style_str = self.reported_docstring_style(parsed_uri.as_ref()).await;
         // Report the *per-folder* analyser settings (the same resolvers the
         // feature/diagnostics paths use), not the process-global ones: in a
@@ -18741,6 +18704,7 @@ impl Backend {
         }
         *self.default_dialect.lock().await = dialect.to_owned();
         *self.default_dialect_explicit.lock().await = true;
+        *self.default_dialect_configured.lock().await = false;
         self.reresolve_open_document_dialects().await;
         Ok(Some(
             serde_json::json!({ "success": true, "dialect": dialect }),
@@ -19544,7 +19508,8 @@ impl Backend {
             .or_else(|| cfg.get("lineLength"))
             .and_then(serde_json::Value::as_u64)
         {
-            *self.line_length.lock().await = u32::try_from(len).unwrap_or(80);
+            *self.line_length.lock().await =
+                u32::try_from(len).unwrap_or_else(|_| default_formatter_width());
         }
         // The whole `tclLsp.formatting` section drives the formatter config
         // (indent size/style, brace/line-length, blank-line policy, …).
@@ -19552,18 +19517,21 @@ impl Backend {
             *self.formatting_settings.lock().await = formatting.clone();
         }
         // `tclLsp.style.lineLength` — the W111 threshold (distinct from the
-        // formatter width above). A positive value replaces the default 120.
+        // formatter width above). A positive value replaces the default.
         if let Some(len) = cfg
             .get("style")
             .and_then(|s| s.get("lineLength"))
             .and_then(serde_json::Value::as_u64)
             .filter(|&len| len > 0)
         {
-            *self.style_line_length.lock().await = u32::try_from(len).unwrap_or(120);
+            *self.style_line_length.lock().await =
+                u32::try_from(len).unwrap_or_else(|_| default_style_line_length());
         }
-        match cfg.get("dialect").and_then(serde_json::Value::as_str) {
-            Some(dialect) => self.apply_configured_session_dialect(dialect).await,
-            None => None,
+        if let Some(dialect) = cfg.get("dialect").and_then(serde_json::Value::as_str) {
+            self.apply_configured_session_dialect(dialect).await
+        } else {
+            self.forget_configured_session_dialect().await;
+            None
         }
     }
 
@@ -19581,11 +19549,13 @@ impl Backend {
         if is_known_dialect_name(dialect) {
             *self.default_dialect.lock().await = dialect.to_owned();
             *self.default_dialect_explicit.lock().await = true;
+            *self.default_dialect_configured.lock().await = true;
             *warned = None;
             return None;
         }
         DEFAULT_SESSION_DIALECT.clone_into(&mut *self.default_dialect.lock().await);
         *self.default_dialect_explicit.lock().await = false;
+        *self.default_dialect_configured.lock().await = false;
         if dialect.trim().is_empty() {
             *warned = None;
             return None;
@@ -19599,6 +19569,20 @@ impl Backend {
              {DEFAULT_SESSION_DIALECT}. Valid dialects: {}",
             selectable_dialect_names()
         ))
+    }
+
+    /// A full configuration in which no layer names a dialect: a session
+    /// dialect that came from configuration was removed, so the built-in
+    /// default returns. One set by `tcl-lsp.setDialect` stays.
+    async fn forget_configured_session_dialect(&self) {
+        let mut configured = self.default_dialect_configured.lock().await;
+        if !*configured {
+            return;
+        }
+        *configured = false;
+        DEFAULT_SESSION_DIALECT.clone_into(&mut *self.default_dialect.lock().await);
+        *self.default_dialect_explicit.lock().await = false;
+        *self.warned_session_dialect.lock().await = None;
     }
 
     /// Send the warning [`Self::apply_configured_session_dialect`] returned, if
@@ -20033,8 +20017,8 @@ impl Backend {
 
     /// Handle `tcl-lsp.exportConfig`: write the resolved settings to the
     /// user config file (`$XDG_CONFIG_HOME/tcl-lsp/config.ini`, else
-    /// `~/.config/tcl-lsp/config.ini`) and return its path.  Only the resolved
-    /// feature / optimiser / style / disabled-diagnostic state is written.
+    /// `~/.config/tcl-lsp/config.ini`) and return its path.  What is written
+    /// is [`Self::render_config_ini`].
     async fn export_config_command(&self) -> serde_json::Value {
         let path = config_ini_path();
         let contents = self.render_config_ini().await;
@@ -20059,14 +20043,19 @@ impl Backend {
         }
     }
 
-    /// Render the resolved config as an INI document (the format the server
-    /// reads from `config.ini`): `[features]`, `[optimiser]`, `[style]`, and
-    /// the disabled `[diagnostics]` codes.
+    /// Render the resolved config as an INI document, in the keys
+    /// `config_ini::settings_from_ini` reads back: `[features]`,
+    /// `[optimiser]` enabled and profile, `[formatting] max_line_length`,
+    /// `[style]` W111 `line_length` and W108 `nonAscii`, and the disabled
+    /// `[diagnostics]` codes and exclude globs.
     async fn render_config_ini(&self) -> String {
         use std::fmt::Write as _;
         let features = self.feature_toggles.lock().await.resolved_map();
         let optimiser_enabled = *self.optimiser_enabled.lock().await;
+        let optimiser_profile = self.optimiser_profile.lock().await.name();
         let line_length = *self.line_length.lock().await;
+        let style_line_length = *self.style_line_length.lock().await;
+        let non_ascii = self.non_ascii_mode.lock().await.setting_name();
         let disabled = self.policy_layers.lock().await.disabled_codes();
         let exclude = self.diagnostics_exclude.lock().await.clone();
 
@@ -20077,8 +20066,15 @@ impl Backend {
             let enabled = features.get(key).and_then(serde_json::Value::as_bool) == Some(true);
             let _ = writeln!(out, "{key} = {enabled}");
         }
-        let _ = write!(out, "\n[optimiser]\nenabled = {optimiser_enabled}\n");
-        let _ = write!(out, "\n[style]\nlineLength = {line_length}\n");
+        let _ = write!(
+            out,
+            "\n[optimiser]\nenabled = {optimiser_enabled}\nprofile = {optimiser_profile}\n"
+        );
+        let _ = write!(out, "\n[formatting]\nmax_line_length = {line_length}\n");
+        let _ = write!(
+            out,
+            "\n[style]\nline_length = {style_line_length}\nnonAscii = {non_ascii}\n"
+        );
         if !disabled.is_empty() || !exclude.is_empty() {
             out.push_str("\n[diagnostics]\n");
             for code in disabled {
@@ -21002,9 +20998,21 @@ impl Backend {
                 )
                 .await;
         }
-        let analysis = self
-            .analysis_for(uri, analysis_text.clone(), dialect.clone())
-            .await;
+        // The URI's cached analysis is its open buffer's: a text the buffer
+        // does not hold (an issue report's minimised reproducer) is analysed
+        // afresh.
+        let buffer_differs = {
+            let docs = self.documents.lock("full_diagnostics_for").await;
+            docs.get(uri)
+                .is_some_and(|doc| doc.text.as_ref() != analysis_text.as_ref())
+        };
+        let analysis = if buffer_differs {
+            self.fresh_analysis_for(uri, analysis_text.clone(), dialect.clone())
+                .await
+        } else {
+            self.analysis_for(uri, analysis_text.clone(), dialect.clone())
+                .await
+        };
         let registry = self.registry_for_dialect(&dialect).await;
 
         let compiler_diags = self
@@ -26520,6 +26528,7 @@ impl LanguageServer for Backend {
             "tcl-lsp.minimizeDiagnostic" => {
                 self.minimize_diagnostic_command(&params.arguments).await
             }
+            issue_report::COMMAND => self.generate_issue_report_command(&params.arguments).await,
             "tcl-lsp.renamePartition" => self.rename_partition_command(&params.arguments).await,
             "tcl-lsp.getEffectiveConfig" => {
                 self.get_effective_config_command(&params.arguments).await
@@ -27568,6 +27577,18 @@ fn default_optimiser_profile() -> tcl_compiler::optimiser::profiles::Optimisatio
     )
 }
 
+/// The formatter width before any layer configures one: the formatter's own
+/// default, so `willSaveWaitUntil` and `getEffectiveConfig` agree with Format
+/// Document, whose width comes straight from `FormatterConfig`.
+fn default_formatter_width() -> u32 {
+    u32::try_from(core_formatting::DEFAULT_MAX_LINE_LENGTH).unwrap_or(u32::MAX)
+}
+
+/// The W111 threshold before any layer configures one.
+fn default_style_line_length() -> u32 {
+    u32::try_from(tcl_lsp_core::source_style::DEFAULT_LINE_LENGTH).unwrap_or(u32::MAX)
+}
+
 /// Env var holding the **startup** pack reload's already-taken filesystem
 /// snapshot for this many milliseconds before it is published.
 ///
@@ -27603,19 +27624,6 @@ fn startup_reload_hold() -> std::time::Duration {
             .and_then(|raw| raw.trim().parse::<u64>().ok())
             .map_or(std::time::Duration::ZERO, std::time::Duration::from_millis)
     })
-}
-
-/// Map a `tclLsp.style.nonAscii` setting string to a [`NonAsciiMode`].
-/// An unknown / absent value resolves to [`NonAsciiMode::Default`] (the
-/// per-dialect auto behaviour).
-fn parse_non_ascii_mode(s: &str) -> NonAsciiMode {
-    match s {
-        "off" => NonAsciiMode::Off,
-        "strict" => NonAsciiMode::Strict,
-        "confusables" => NonAsciiMode::Confusables,
-        "common" => NonAsciiMode::Common,
-        _ => NonAsciiMode::Default,
-    }
 }
 
 /// Build a [`core_formatting::FormatterConfig`] from the resolved
@@ -28092,19 +28100,14 @@ fn config_ini_path() -> std::path::PathBuf {
     base.join("tcl-lsp").join("config.ini")
 }
 
-/// Render a [`NonAsciiMode`] for `getEffectiveConfig`.  The unset
-/// [`NonAsciiMode::Default`] reports as JSON `null` (the per-dialect
-/// auto behaviour); every explicit
-/// mode reports its setting string.
+/// Render a [`NonAsciiMode`] for `getEffectiveConfig`.  [`NonAsciiMode::Default`]
+/// — unset, or set to `default` — reports as JSON `null` (the per-dialect
+/// behaviour); every other mode reports its setting string.
 fn non_ascii_mode_str(mode: NonAsciiMode) -> serde_json::Value {
-    let label = match mode {
-        NonAsciiMode::Default => return serde_json::Value::Null,
-        NonAsciiMode::Off => "off",
-        NonAsciiMode::Strict => "strict",
-        NonAsciiMode::Confusables => "confusables",
-        NonAsciiMode::Common => "common",
-    };
-    serde_json::Value::String(label.to_owned())
+    match mode {
+        NonAsciiMode::Default => serde_json::Value::Null,
+        mode => serde_json::Value::String(mode.setting_name().to_owned()),
+    }
 }
 
 /// The session dialect before any `tclLsp.dialect` is configured, and the one a
@@ -28147,7 +28150,7 @@ fn settings_non_ascii_mode(settings: &serde_json::Value) -> Option<NonAsciiMode>
     nested
         .or_else(|| settings.get("tclLsp.style.nonAscii"))
         .and_then(serde_json::Value::as_str)
-        .map(parse_non_ascii_mode)
+        .map(NonAsciiMode::parse)
 }
 
 /// Extract `tclLsp.notifications.environmentKind` from a settings payload,
@@ -28235,7 +28238,7 @@ fn parse_folder_formatting(
         .or_else(|| obj.get("lineLength"))
         .and_then(serde_json::Value::as_u64)
     {
-        fc.line_length = Some(u32::try_from(len).unwrap_or(80));
+        fc.line_length = Some(u32::try_from(len).unwrap_or_else(|_| default_formatter_width()));
     }
     if let Some(formatting) = obj.get("formatting") {
         fc.formatting = Some(formatting.clone());
@@ -28246,7 +28249,8 @@ fn parse_folder_formatting(
         .and_then(serde_json::Value::as_u64)
         .filter(|&len| len > 0)
     {
-        fc.style_line_length = Some(u32::try_from(len).unwrap_or(120));
+        fc.style_line_length =
+            Some(u32::try_from(len).unwrap_or_else(|_| default_style_line_length()));
     }
 }
 
@@ -30281,6 +30285,43 @@ impl tower_lsp_server::ls_types::request::Request for FoldingRangeRefreshRequest
     const METHOD: &'static str = "workspace/foldingRange/refresh";
 }
 
+/// Every workspace command an editor may invoke. A command absent here is
+/// not offered by conforming clients, so this list and the `execute_command`
+/// dispatch move together.
+const EXECUTE_COMMANDS: &[&str] = &[
+    "tcl-lsp.minifyDocument",
+    "tcl-lsp.optimiseDocument",
+    "tcl-lsp.unminifyError",
+    "tcl-lsp.describeIruleEvent",
+    "tcl-lsp.describeIruleCommand",
+    "tcl-lsp.listIruleEvents",
+    "tcl-lsp.diagramData",
+    "tcl-lsp.xcTranslate",
+    "tcl-lsp.listRules",
+    "tcl-lsp.extractRule",
+    "tcl-lsp.writeRuleBack",
+    "tcl-lsp.extractLinkedObjects",
+    "tcl-lsp.bigipCleanup",
+    "tcl-lsp.minimizeDiagnostic",
+    issue_report::COMMAND,
+    "tcl-lsp.renamePartition",
+    "tcl-lsp.getEffectiveConfig",
+    "tcl-lsp.fixAllSafeIssues",
+    "tcl-lsp.listSubcommands",
+    "tcl-lsp.listKnownPackages",
+    "tcl-lsp.suggestPackagesForSymbol",
+    "tcl-lsp.exportConfig",
+    "tcl-lsp.listTclInstallations",
+    "tcl-lsp.listDialects",
+    "tcl-lsp.setDialect",
+    "tcl-lsp.setSessionDialectOverride",
+    "tcl-lsp.setDocumentDialectOverride",
+    "tcl-lsp.compilerExplorer",
+    "tcl-lsp.compilerExplorerView",
+    "tcl-lsp.tkPreview",
+    "tcl-lsp.ilxReferences",
+];
+
 /// Build the `ServerCapabilities` advertised in the response
 /// to `initialize`.  Kept as a free function so the
 /// `LanguageServer::initialize` handler stays focused on
@@ -30366,42 +30407,8 @@ fn build_server_capabilities(
         // channel. Switching models is an initialize-time client/server
         // contract, not a live feature toggle.
         diagnostic_provider: None,
-        // Every workspace command an editor may invoke. A command absent
-        // here is not offered by conforming clients, so this list and the
-        // `execute_command` dispatch move together.
         execute_command_provider: Some(ExecuteCommandOptions {
-            commands: vec![
-                "tcl-lsp.minifyDocument".to_owned(),
-                "tcl-lsp.optimiseDocument".to_owned(),
-                "tcl-lsp.unminifyError".to_owned(),
-                "tcl-lsp.describeIruleEvent".to_owned(),
-                "tcl-lsp.describeIruleCommand".to_owned(),
-                "tcl-lsp.listIruleEvents".to_owned(),
-                "tcl-lsp.diagramData".to_owned(),
-                "tcl-lsp.xcTranslate".to_owned(),
-                "tcl-lsp.listRules".to_owned(),
-                "tcl-lsp.extractRule".to_owned(),
-                "tcl-lsp.writeRuleBack".to_owned(),
-                "tcl-lsp.extractLinkedObjects".to_owned(),
-                "tcl-lsp.bigipCleanup".to_owned(),
-                "tcl-lsp.minimizeDiagnostic".to_owned(),
-                "tcl-lsp.renamePartition".to_owned(),
-                "tcl-lsp.getEffectiveConfig".to_owned(),
-                "tcl-lsp.fixAllSafeIssues".to_owned(),
-                "tcl-lsp.listSubcommands".to_owned(),
-                "tcl-lsp.listKnownPackages".to_owned(),
-                "tcl-lsp.suggestPackagesForSymbol".to_owned(),
-                "tcl-lsp.exportConfig".to_owned(),
-                "tcl-lsp.listTclInstallations".to_owned(),
-                "tcl-lsp.listDialects".to_owned(),
-                "tcl-lsp.setDialect".to_owned(),
-                "tcl-lsp.setSessionDialectOverride".to_owned(),
-                "tcl-lsp.setDocumentDialectOverride".to_owned(),
-                "tcl-lsp.compilerExplorer".to_owned(),
-                "tcl-lsp.compilerExplorerView".to_owned(),
-                "tcl-lsp.tkPreview".to_owned(),
-                "tcl-lsp.ilxReferences".to_owned(),
-            ],
+            commands: EXECUTE_COMMANDS.iter().map(|&c| c.to_owned()).collect(),
             work_done_progress_options: WorkDoneProgressOptions::default(),
         }),
         // Advertise willRename /
@@ -32211,14 +32218,18 @@ mod tests {
 
     #[test]
     fn parse_non_ascii_mode_maps_settings() {
-        assert_eq!(parse_non_ascii_mode("off"), NonAsciiMode::Off);
-        assert_eq!(parse_non_ascii_mode("strict"), NonAsciiMode::Strict);
+        assert_eq!(NonAsciiMode::parse("off"), NonAsciiMode::Off);
+        assert_eq!(NonAsciiMode::parse("strict"), NonAsciiMode::Strict);
         assert_eq!(
-            parse_non_ascii_mode("confusables"),
+            NonAsciiMode::parse("confusables"),
             NonAsciiMode::Confusables
         );
-        assert_eq!(parse_non_ascii_mode("common"), NonAsciiMode::Common);
-        assert_eq!(parse_non_ascii_mode("bogus"), NonAsciiMode::Default);
+        assert_eq!(NonAsciiMode::parse("common"), NonAsciiMode::Common);
+        assert_eq!(NonAsciiMode::parse("default"), NonAsciiMode::Default);
+        assert_eq!(NonAsciiMode::parse("bogus"), NonAsciiMode::Default);
+        for mode in NonAsciiMode::ALL {
+            assert_eq!(NonAsciiMode::parse(mode.setting_name()), mode);
+        }
     }
 
     #[test]
@@ -32670,9 +32681,67 @@ mod tests {
     async fn render_config_ini_emits_known_sections() {
         let backend = test_backend();
         let ini = backend.render_config_ini().await;
-        for section in ["[features]", "[optimiser]", "[style]"] {
+        for section in ["[features]", "[optimiser]", "[formatting]", "[style]"] {
             assert!(ini.contains(section), "missing {section} in:\n{ini}");
         }
+    }
+
+    /// An exported `config.ini`, read back as the global layer, restores what
+    /// was exported: every key is one the INI parser reads, and the formatter
+    /// width and the W111 threshold land in their own settings.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn exported_config_ini_reads_back_unchanged() {
+        let exporter = test_backend();
+        exporter
+            .apply_global_config(&serde_json::json!({
+                "features": { "hover": false, "inlayTypeHints": true },
+                "optimiser": { "enabled": false, "profile": "aggressive" },
+                "formatting": { "maxLineLength": 99 },
+                "style": { "lineLength": 133, "nonAscii": "common" },
+                "diagnostics": { "W210": false, "exclude": ["build/**", "*.{a,b}.tcl"] },
+            }))
+            .await;
+        let ini = exporter.render_config_ini().await;
+        let importer = test_backend();
+        importer
+            .apply_global_config(&config_ini::settings_from_ini(
+                &ini,
+                config_ini::Layer::Global,
+            ))
+            .await;
+
+        let uri = serde_json::json!("file:///export.tcl");
+        let written = exporter
+            .get_effective_config_command(std::slice::from_ref(&uri))
+            .await
+            .expect("effective config")
+            .expect("config payload");
+        let read_back = importer
+            .get_effective_config_command(std::slice::from_ref(&uri))
+            .await
+            .expect("effective config")
+            .expect("config payload");
+        assert_eq!(written["line_length"], 99, "{ini}");
+        assert_eq!(written["non_ascii_mode"], "common", "{ini}");
+        for key in [
+            "features",
+            "optimiser_enabled",
+            "optimiser_profile",
+            "line_length",
+            "non_ascii_mode",
+            "disabled_diagnostics",
+        ] {
+            assert_eq!(
+                written[key], read_back[key],
+                "{key} after reading back:\n{ini}"
+            );
+        }
+        assert_eq!(*importer.style_line_length.lock().await, 133, "{ini}");
+        assert_eq!(
+            *importer.diagnostics_exclude.lock().await,
+            *exporter.diagnostics_exclude.lock().await,
+            "{ini}"
+        );
     }
 
     #[tokio::test]
@@ -33180,7 +33249,8 @@ mod tests {
         // report `true` (except the one we disabled); the opt-in
         // `DEFAULT_OFF` inlay keys report `false`.
         for key in FeatureToggles::KEYS {
-            let expected = *key != "hover" && !FeatureToggles::DEFAULT_OFF.contains(key);
+            let expected =
+                *key != "hover" && !tcl_lsp_core::feature_toggles::DEFAULT_OFF.contains(key);
             assert_eq!(
                 map.get(*key).and_then(serde_json::Value::as_bool),
                 Some(expected),
@@ -36069,6 +36139,29 @@ mod tests {
         );
     }
 
+    /// A configuration in which no layer names a dialect any more returns the
+    /// session to the built-in default; a dialect `tcl-lsp.setDialect` chose
+    /// is not configuration and stays.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_removed_dialect_setting_returns_the_session_to_the_default() {
+        let backend = test_backend();
+        backend
+            .apply_global_config(&serde_json::json!({ "dialect": "tcl9.0" }))
+            .await;
+        assert_eq!(backend.session_dialect().await, "tcl9.0");
+        backend.apply_global_config(&serde_json::json!({})).await;
+        assert_eq!(backend.session_dialect().await, DEFAULT_SESSION_DIALECT);
+        assert!(!*backend.default_dialect_explicit.lock().await);
+
+        backend
+            .set_dialect_command(&[serde_json::json!("tcl8.5")])
+            .await
+            .expect("setDialect answers");
+        backend.apply_global_config(&serde_json::json!({})).await;
+        assert_eq!(backend.session_dialect().await, "tcl8.5");
+        assert!(*backend.default_dialect_explicit.lock().await);
+    }
+
     /// `getEffectiveConfig` labels come from the resolved environment, so `tk`,
     /// `jim` and the lenient `tcl` carry them too; only a name that names no
     /// environment reports `null`.
@@ -36308,6 +36401,7 @@ mod tests {
             diag_slots: Arc::new(Mutex::new(HashMap::new())),
             default_dialect: Mutex::new("tcl8.6".to_owned()),
             default_dialect_explicit: Mutex::new(false),
+            default_dialect_configured: Mutex::new(false),
             warned_session_dialect: Mutex::new(None),
             session_dialect_override: Mutex::new(None),
             document_dialect_overrides: Mutex::new(HashMap::new()),
@@ -36354,8 +36448,8 @@ mod tests {
             analyser_inputs_gate: tokio::sync::RwLock::new(()),
             edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),
             optimiser_profile: Mutex::new(default_optimiser_profile()),
-            line_length: Mutex::new(80),
-            style_line_length: Mutex::new(120),
+            line_length: Mutex::new(default_formatter_width()),
+            style_line_length: Mutex::new(default_style_line_length()),
             db: Arc::new(TrackedMutex::new("db", db)),
             db_files: Arc::new(TrackedMutex::new("db_files", HashMap::new())),
             db_tombstones: Arc::new(Mutex::new(HashMap::new())),

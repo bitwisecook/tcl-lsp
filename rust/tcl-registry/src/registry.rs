@@ -4187,17 +4187,32 @@ impl CommandRegistry {
     ) -> Option<(crate::spec::CaseListSpec, crate::spec::CaseInvocation)> {
         let resolved = self.resolve_call(name, args, dialect)?;
         let case = resolved.spec.case_list?;
-        let options = self.profile().map_or_else(
-            || resolved.spec.option_specs(dialect),
-            |profile| {
-                crate::profile_queries::ProfileQueries::available_option_specs(
-                    profile,
-                    resolved.spec,
-                )
-            },
-        );
+        let options = self.case_options(resolved.spec, dialect);
         let effective_dialect = self.own_surface_query().or(dialect);
         Some((*case, case.invocation(args, &options, effective_dialect)?))
+    }
+
+    /// Argument positions written before a case list's selected action runs.
+    #[must_use]
+    pub fn case_action_bindings(&self, name: &str, args: &[&str]) -> Option<Vec<usize>> {
+        let dialect = self.own_surface_query();
+        let resolved = self.resolve_call(name, args, dialect)?;
+        let case = resolved.spec.case_list?;
+        if case.action_binding_options.is_empty() {
+            return None;
+        }
+        case.action_bindings(args, &self.case_options(resolved.spec, dialect), dialect)
+    }
+
+    fn case_options(
+        &self,
+        spec: &crate::spec::CommandSpec,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> Vec<&'static crate::hover::OptionSpec> {
+        self.profile().map_or_else(
+            || spec.option_specs(dialect),
+            |profile| crate::profile_queries::ProfileQueries::available_option_specs(profile, spec),
+        )
     }
 
     /// Classify whether a concrete invocation falls through, returns a normal
@@ -14151,6 +14166,7 @@ mod tests {
             two_arg_optionless_surface: None,
             fallthrough_body: None,
             value_options_require_regex: &[],
+            action_binding_options: &[],
             special_match_options: &[],
             clause_flags: &["-clause", "--"],
             clause_regex_flag: None,

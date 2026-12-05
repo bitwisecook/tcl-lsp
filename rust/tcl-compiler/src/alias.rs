@@ -41,6 +41,7 @@
 
 use std::collections::HashMap;
 
+use tcl_registry::model::{ResolvedContext, resolve_invocation_words_in_context};
 use tcl_registry::{
     CommandRegistry, InvocationWord, InvocationWords, StateTransitions, TransitionSubject,
 };
@@ -80,10 +81,28 @@ pub fn command_table_transitions(
     args: &[String],
 ) -> StateTransitions {
     let words: Vec<InvocationWord<'_>> = args.iter().map(|arg| source_word(arg)).collect();
-    registry.command_binding_transitions(InvocationWords::structured(
-        InvocationWord::Literal(head),
-        &words,
-    ))
+    let invocation = InvocationWords::structured(InvocationWord::Literal(head), &words);
+    if let Some(context) = source_binding_context(registry) {
+        resolve_invocation_words_in_context(registry, Some(context), invocation)
+            .map_or_else(StateTransitions::default, |resolved| {
+                resolved.state_transitions()
+            })
+    } else {
+        registry.command_binding_transitions(invocation)
+    }
+}
+
+/// A grammar-only profile such as Jim's can lack a surface point even when
+/// its document environment supplies the native and inherited core points.
+pub(crate) fn source_binding_context(
+    registry: &CommandRegistry,
+) -> Option<&'static ResolvedContext> {
+    let profile = registry.profile()?;
+    if !profile.surface_query().core.is_empty() {
+        return None;
+    }
+    let context = tcl_registry::model::static_document_context_for_profile(profile);
+    (!context.authoring_query().core.is_empty()).then_some(context)
 }
 
 /// Whether a transition's interpreter-path subject names the **current**

@@ -206,6 +206,38 @@ mod tests {
         );
     }
 
+    #[test]
+    fn jim_proc_records_its_command_binding() {
+        let proc = builtin_commands()
+            .into_iter()
+            .find(|spec| spec.name == "proc")
+            .expect("Jim's proc row");
+        let transitions = proc
+            .state_transitions
+            .expect("command-table effect derives a transition")
+            .resolve(tcl_registry::InvocationArguments::literals(&[
+                "if",
+                "args",
+                "puts $args",
+            ]));
+        assert!(matches!(
+            transitions.command_bindings().next(),
+            Some(tcl_registry::CommandBindingTransition::Define { name, .. })
+                if name.literal() == Some("if")
+        ));
+    }
+
+    #[test]
+    fn jim_namespace_proc_shadows_a_builtin_in_the_binding_realm() {
+        let registry =
+            crate::install::registry_for_dialect_with_packs("jim", crate::bundled::packs());
+        let dialect = tcl_registry::model::ingress::resolve_environment("jim").analyser_profile();
+        let source =
+            "namespace eval N {proc if {args} {puts [lindex $args 1]}; if 1 {\n put  x   y\n}}";
+        let realm = tcl_compiler::realm::document_realm_bindings(source, dialect, &registry);
+        assert!(realm.resolve_unpositioned("if").is_rebound());
+    }
+
     /// The two halves the roster exists to separate, at the pack level:
     /// what `jimsh` has, and what only the inherited edge offered.
     #[test]

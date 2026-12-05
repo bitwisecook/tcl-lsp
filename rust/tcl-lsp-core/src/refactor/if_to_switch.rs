@@ -32,7 +32,7 @@ struct EqTest {
 }
 
 /// Parse an equality condition `$var eq "value"` / `"value" eq $var`
-/// (and the `==` / `ne` / `!=` operators).
+/// (including negated string comparisons).
 fn parse_eq_test(condition: &str) -> Option<EqTest> {
     let mut cond = condition.trim();
 
@@ -56,10 +56,10 @@ fn parse_eq_test(condition: &str) -> Option<EqTest> {
 
     if let Some((var, op, value)) = split_var_op_value(cond) {
         // registry-axis-ok: irreducible — `op` is the parsed expr comparison
-        // operator's own text (`eq`/`ne`/`==`/`!=`), never a command name; it
+        // operator's own text (`eq`/`ne`), never a command name; it
         // coincides with the bare `::tcl::mathop::ne` registration only by
         // spelling; until never
-        let is_ne = op == "ne" || op == "!=";
+        let is_ne = op == "ne";
         return Some(EqTest {
             var,
             value: value.trim().to_owned(),
@@ -69,7 +69,7 @@ fn parse_eq_test(condition: &str) -> Option<EqTest> {
     if let Some((value, op, var)) = split_value_op_var(cond) {
         // registry-axis-ok: irreducible — same expr-operator text, not a
         // command name; until never
-        let is_ne = op == "ne" || op == "!=";
+        let is_ne = op == "ne";
         return Some(EqTest {
             var,
             value: value.trim().to_owned(),
@@ -79,13 +79,12 @@ fn parse_eq_test(condition: &str) -> Option<EqTest> {
     None
 }
 
-/// Recognised equality operators, longest-first so `==` wins over a bare
-/// fragment.
+/// String equality operators. Numeric equality can match different spellings.
 // registry-axis-ok: irreducible — `eq` / `ne` are expr comparison-operator
 // spellings (`tcl_syntax::expr::operators`'s own vocabulary), read here as
 // parsed condition text; they coincide with `::tcl::mathop::eq` / `ne`'s
 // bare registration only by spelling; until never
-const OPS: &[&str] = &["==", "!=", "eq", "ne"];
+const OPS: &[&str] = &["eq", "ne"];
 
 /// Split `$var OP value` / `"$var" OP value` → `(var, op, value)`.
 fn split_var_op_value(cond: &str) -> Option<(String, String, String)> {
@@ -173,8 +172,7 @@ pub fn if_to_switch(
     config: LexerConfig,
 ) -> Option<Refactoring> {
     let cmd = find_command_at(source, cursor, Some("if"), registry, config)?;
-    let texts = &cmd.texts;
-    if texts.len() < 3 {
+    if cmd.is_partial || cmd.expand_word.is_some() {
         return None;
     }
 
@@ -183,8 +181,8 @@ pub fn if_to_switch(
     // optional-keyword bare final body) — rather than comparing keyword
     // spellings by hand; a structural defect (a stray word, a chain the
     // grammar cannot parse) declines the conversion.
-    let args: Vec<&str> = texts[1..].iter().map(String::as_str).collect();
-    let resolved = registry.resolve_call("if", &args, None)?;
+    let args: Vec<&str> = cmd.args().iter().map(String::as_str).collect();
+    let resolved = registry.resolve_call(cmd.name(), &args, registry.own_surface_query())?;
     let plan = resolved.clause_plan(&args, None)?;
     if plan.defect.is_some() {
         return None;
@@ -209,7 +207,7 @@ pub fn if_to_switch(
             Some(v) if *v != parsed.var => return None,
             _ => {}
         }
-        // Negated (ne / !=) conditions make switch conversion awkward.
+        // An exact switch cannot represent an inequality test.
         if parsed.negated {
             return None;
         }

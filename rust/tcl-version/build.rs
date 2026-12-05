@@ -113,6 +113,29 @@ fn main() {
         "cargo:rustc-env=TCL_LSP_RESOLVED_COMMIT={}",
         hash.unwrap_or_default()
     );
+    println!(
+        "cargo:rustc-env=TCL_LSP_RESOLVED_PROFILE={}",
+        build_profile()
+    );
+}
+
+/// The Cargo profile this build runs under: `debug`, `release`, `ci`, ….
+///
+/// Cargo's `PROFILE` only says `debug` or `release`, which hides the `ci`
+/// profile a bug report most needs to tell apart. The profile's own name is
+/// the directory holding the `build` directory `OUT_DIR` sits under
+/// (`target/<profile>/build/<pkg>[/<hash>]/out`).
+fn build_profile() -> String {
+    let from_out_dir = std::env::var_os("OUT_DIR").and_then(|out| {
+        let out = PathBuf::from(out);
+        let build = out
+            .ancestors()
+            .find(|dir| dir.file_name().is_some_and(|name| name == "build"))?;
+        build.parent()?.file_name()?.to_str().map(str::to_owned)
+    });
+    from_out_dir
+        .or_else(|| std::env::var("PROFILE").ok())
+        .unwrap_or_default()
 }
 
 /// `GIT_HASH`, for builds outside a git checkout (an sdist / vendored build),

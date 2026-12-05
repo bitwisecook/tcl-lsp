@@ -153,11 +153,31 @@ see it silently ignored because it happens to equal the schema
 default. The least-surprising rule is the declarative one: **higher
 layer wins, full stop.**
 
+The cost lands on the editor schemas instead: since an echoed default is
+applied like any other value, every default an editor ships must equal what
+the server does when nothing is sent. Where the server's behaviour depends on
+the document (W108's per-dialect mode), the schema offers that dependence as a
+choice of its own (`tclLsp.style.nonAscii: default`) rather than pinning one
+concrete value. [vscode-extension.md](vscode-extension.md) rule 5 states it for
+VS Code and names the test that holds it.
+
 The one place we deviate is `dialect` itself — see
 [dialect-detection.md](dialect-detection.md). VS Code's per-file
 workspace-folder echo of the schema-default `tcl8.6` would otherwise block the
 iRules / iApps file-extension auto-switch. The deviation is scoped to one key
 and one direction, and is deliberately not generalised.
+
+The VS Code client also keeps that echo off the wire for `dialect`: its
+`workspace/configuration` middleware asks VS Code's own `inspect` whether any
+settings layer sets the key, and leaves it out when none does
+(`dialectConfigured` in `editors/vscode/src/clientCore.ts`). The client can
+tell, where the server cannot. Without it the schema default sits in the
+editor layer, above the user's `config.ini`, and shadows a `[global] dialect`
+there; and an issue report credits the editor with a choice nobody made.
+Because an absent key no longer means "unchanged", a full pull in which no
+layer names a dialect returns a session dialect that came from configuration
+to the built-in default (`forget_configured_session_dialect`); one set by
+`tcl-lsp.setDialect` stays.
 
 ## Silence, and its one scoped exception
 

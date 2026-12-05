@@ -1157,8 +1157,20 @@ dependencies = [
  "tcl-dialect",
  "tcl-irules",
  "tcl-lexer",
+ "tcl-pkg-model",
  "tcl-registry",
  "tcl-sslictcl",
+ "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-pkg-model"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "serde_json",
+ "tcl-dialect",
+ "tcl-lexer",
  "tcl-syntax",
 ]
 

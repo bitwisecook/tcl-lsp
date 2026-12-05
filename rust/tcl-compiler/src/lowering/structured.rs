@@ -683,6 +683,9 @@ impl Lowerer<'_> {
         let cmd_tokens = self.cmd_tokens(seg);
         let mut iterators = Vec::new();
         for i in (0..body_idx).step_by(2) {
+            if self.target.is_bytecode() && !super::seg_word_is_simple(seg, i + 1) {
+                return self.barrier(seg, "foreach with computed variable list");
+            }
             // A varList that is not a well-formed Tcl list binds nothing we can
             // name; the runtime `foreach` raises Tcl's own error.
             let Some(var_names) =
@@ -690,6 +693,9 @@ impl Lowerer<'_> {
             else {
                 return self.barrier(seg, "foreach with malformed variable list");
             };
+            if self.target.is_bytecode() && var_names.is_empty() {
+                return self.barrier(seg, "foreach with empty variable list");
+            }
             iterators.push(ForeachIterator {
                 vars: var_names,
                 list_arg: args[i + 1].clone(),

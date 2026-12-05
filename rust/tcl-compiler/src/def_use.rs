@@ -198,13 +198,13 @@ impl DefUseResult {
 ///
 /// Pass 1 collects definitions (from phi nodes and statements).
 /// Pass 2 collects uses (from statement operands, phi incoming
-/// edges, and, when `cfg` is provided, branch-condition reads).
+/// edges, and, when the CFG and its registry are provided, terminator reads).
 /// Raw expression fallbacks and return words are re-read under `config`, the
 /// exact lexer configuration that produced the CFG.
 #[must_use]
 pub fn build_def_use_chains(
     ssa: &SsaFunction,
-    cfg: Option<&CfgFunction>,
+    cfg: Option<(&CfgFunction, &tcl_registry::CommandRegistry)>,
     config: tcl_lexer::LexerConfig,
 ) -> DefUseResult {
     let mut chains: HashMap<SsaValueKey, DefUseChain> = HashMap::new();
@@ -243,6 +243,7 @@ pub fn build_def_use_chains(
 
     // Pass 2: uses
     let entry_name = ssa.block_name(ssa.entry);
+    let mut scanner = terminator_scanner(config);
     for (bn, block) in &ssa.blocks {
         // Phi incoming edges are uses of the incoming versions.
         for phi in &block.phis {
@@ -298,14 +299,32 @@ pub fn build_def_use_chains(
         }
 
         // Terminator uses: branch conditions and `return` value reads.
-        if let Some(cfg) = cfg
+        if let Some((cfg, registry)) = cfg
             && let Some(cfg_block) = cfg.blocks.get(bn)
         {
-            add_terminator_uses(&mut chains, entry_name, ssa, block, cfg_block, config);
+            add_terminator_uses(
+                &mut chains,
+                entry_name,
+                ssa,
+                block,
+                cfg_block,
+                (&mut scanner, registry),
+            );
         }
     }
 
     DefUseResult { chains }
+}
+
+fn terminator_scanner(config: tcl_lexer::LexerConfig) -> crate::var_refs::VarReferenceScanner {
+    crate::var_refs::VarReferenceScanner::with_config(
+        crate::var_refs::VarScanOptions {
+            include_var_read_roles: true,
+            element_qualified: true,
+            ..Default::default()
+        },
+        config,
+    )
 }
 
 /// Variable names a terminator reads, with each name's [`UseClass`]: a
@@ -320,11 +339,12 @@ pub fn build_def_use_chains(
 /// `$y` with `y` undefined.
 fn terminator_read_vars(
     terminator: Option<&Terminator>,
-    config: tcl_lexer::LexerConfig,
+    scanner: &mut crate::var_refs::VarReferenceScanner,
+    registry: &tcl_registry::CommandRegistry,
 ) -> Vec<(String, UseClass)> {
     match terminator {
-        Some(Terminator::Branch { condition, .. }) => condition
-            .vars_element_qualified_with_config(config)
+        Some(Terminator::Branch { condition, .. }) => scanner
+            .scan_expression(condition, registry)
             .into_iter()
             .map(|n| (n, UseClass::Substituted))
             .collect(),
@@ -343,22 +363,26 @@ fn terminator_read_vars(
             };
             if let Some(v) = value {
                 set.extend(
-                    crate::var_refs::scan_var_ref_forms_braced_with_config(v, config)
-                        .into_iter()
-                        // A `${…}` read's content is a literal name — `${$n}`
-                        // reads the variable called `$n` — so its `$` must
-                        // survive canonicalisation.
-                        .map(|(n, braced)| {
-                            (
-                                crate::naming::element_var_name_braced(&n, braced).to_string(),
-                                value_class,
-                            )
-                        }),
+                    crate::var_refs::scan_var_ref_forms_braced_with_config(
+                        v,
+                        scanner.lexer_config(),
+                    )
+                    .into_iter()
+                    // A `${…}` read's content is a literal name — `${$n}`
+                    // reads the variable called `$n` — so its `$` must
+                    // survive canonicalisation.
+                    .map(|(n, braced)| {
+                        (
+                            crate::naming::element_var_name_braced(&n, braced).to_string(),
+                            value_class,
+                        )
+                    }),
                 );
             }
             if let Some(e) = expr {
                 set.extend(
-                    e.vars_element_qualified_with_config(config)
+                    scanner
+                        .scan_expression(e, registry)
                         .into_iter()
                         .map(|n| (n, UseClass::Substituted)),
                 );
@@ -411,9 +435,13 @@ fn add_terminator_uses(
     ssa: &SsaFunction,
     block: &crate::ssa::SsaBlock,
     cfg_block: &crate::cfg::Block,
-    config: tcl_lexer::LexerConfig,
+    (scanner, registry): (
+        &mut crate::var_refs::VarReferenceScanner,
+        &tcl_registry::CommandRegistry,
+    ),
 ) {
-    for (var_name, class) in terminator_read_vars(cfg_block.terminator.as_ref(), config) {
+    for (var_name, class) in terminator_read_vars(cfg_block.terminator.as_ref(), scanner, registry)
+    {
         let fanned: Vec<String> = ssa
             .var_names()
             .iter()
@@ -687,11 +715,13 @@ mod tests {
         };
         let jim = terminator_read_vars(
             Some(&terminator),
-            tcl_lexer::LexerConfig::for_dialect("jim"),
+            &mut terminator_scanner(tcl_lexer::LexerConfig::for_dialect("jim")),
+            tcl_registry::default_registry(),
         );
         let tcl = terminator_read_vars(
             Some(&terminator),
-            tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
+            &mut terminator_scanner(tcl_lexer::LexerConfig::for_dialect("tcl9.0")),
+            tcl_registry::default_registry(),
         );
 
         assert!(

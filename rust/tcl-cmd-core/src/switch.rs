@@ -98,6 +98,7 @@ pub struct Options<V> {
 // The option tables mirror C's `options[]`, whose order is the "bad option"
 // enumeration. Tcl 9.1 inserts `-integer` (TIP 730), which also makes `-i`/`-in`
 // ambiguous where 9.0 resolved them to `-indexvar`.
+const OPT_NAMES_8_4: [&str; 4] = ["-exact", "-glob", "-regexp", "--"];
 const OPT_NAMES: [&str; 7] = [
     "-exact",
     "-glob",
@@ -119,15 +120,16 @@ const OPT_NAMES_9_1: [&str; 8] = [
 ];
 // C resolves switch options with abbreviations allowed (flags 0), so `-gl`,
 // `-noc`, … work like tclsh.
+const OPTIONS_8_4: OptionTable<'static> = OptionTable::abbreviating("option", &OPT_NAMES_8_4);
 const OPTIONS: OptionTable<'static> = OptionTable::abbreviating("option", &OPT_NAMES);
 const OPTIONS_9_1: OptionTable<'static> = OptionTable::abbreviating("option", &OPT_NAMES_9_1);
 
 /// The `switch` option table for `version`.
 fn options(version: TclVersion) -> &'static OptionTable<'static> {
-    if version >= TclVersion::V9_1 {
-        &OPTIONS_9_1
-    } else {
-        &OPTIONS
+    match version {
+        TclVersion::V8_4 => &OPTIONS_8_4,
+        TclVersion::V9_1 => &OPTIONS_9_1,
+        _ => &OPTIONS,
     }
 }
 
@@ -151,6 +153,25 @@ where
     O: ValueOps<Value = V>,
     V: Clone,
 {
+    parse_options_for_call(ops, args, version, false)
+}
+
+/// Parse options for an invocation which the release compiler may have
+/// accepted. Tcl 9.1's numeric jump table ignores `-nocase`, which the
+/// runtime command would reject in integer mode.
+///
+/// # Errors
+/// The option errors listed in [`parse_options`].
+pub fn parse_options_for_call<O, V>(
+    ops: &mut O,
+    args: &[V],
+    version: TclVersion,
+    compiled: bool,
+) -> Result<Options<V>, CmdError>
+where
+    O: ValueOps<Value = V>,
+    V: Clone,
+{
     let table = options(version);
     let objc = args.len();
     let mut mode = Mode::Exact;
@@ -168,7 +189,7 @@ where
         if !arg.starts_with('-') {
             break;
         }
-        let name = table.names()[table.index_of_str(&arg)?];
+        let name = table.names()[table.index_of_in(arg.as_bytes(), version)?];
         let picked = match name {
             "--" => {
                 i += 1;
@@ -219,7 +240,7 @@ where
     if match_var.is_some() && mode != Mode::Regexp {
         return Err(mode_restriction("-matchvar option requires -regexp option"));
     }
-    if nocase && mode == Mode::Integer {
+    if nocase && mode == Mode::Integer && !compiled {
         return Err(mode_restriction(
             "-nocase option cannot be used with -integer option",
         ));
@@ -569,7 +590,10 @@ fn mode_restriction(message: &str) -> CmdError {
 /// `Tcl_GetWideIntFromObj` for the `-integer` mode: the release's integer
 /// grammar, with an out-of-range integer reported as an overflow rather than a
 /// non-integer (C refuses bignums here; it never compares them).
-fn wide_int(text: &str, version: TclVersion) -> Result<i64, CmdError> {
+///
+/// # Errors
+/// The release's number error when the word is not a wide integer.
+pub fn wide_int(text: &str, version: TclVersion) -> Result<i64, CmdError> {
     let flags = ParseFlags {
         integer_only: true,
         ..ParseFlags::for_syntax(version.number_syntax())
@@ -871,15 +895,22 @@ mod tests {
 
     #[test]
     fn integer_option_exists_only_from_tcl91() {
+        // In #2616, tclsh 8.4.20 lists its four options and sets errorCode
+        // to NONE. It rejects the -i prefix too.
+        let Err(err) = parse_at(TclVersion::V8_4, &["-integer", "1", "{1 {}}"]) else {
+            panic!("-integer must be refused on Tcl 8.4");
+        };
+        assert_eq!(
+            err.message(),
+            "bad option \"-integer\": must be -exact, -glob, -regexp, or --"
+        );
+        assert_eq!(err.error_code(), None);
+        assert!(parse_at(TclVersion::V8_4, &["-regexp", "-i", "x", "1", "{1 {}}"]).is_err());
+
         // tclsh 9.0.4:
         //   % switch -integer 1 {1 {}}
         //   bad option "-integer": must be -exact, -glob, -indexvar, -matchvar, -nocase, -regexp, or --
-        for v in [
-            TclVersion::V8_4,
-            TclVersion::V8_5,
-            TclVersion::V8_6,
-            TclVersion::V9_0,
-        ] {
+        for v in [TclVersion::V8_5, TclVersion::V8_6, TclVersion::V9_0] {
             let Err(e) = parse_at(v, &["-integer", "1", "{1 {}}"]) else {
                 panic!("-integer must be refused on {v:?}");
             };
@@ -888,7 +919,7 @@ mod tests {
                 "bad option \"-integer\": must be -exact, -glob, -indexvar, \
                  -matchvar, -nocase, -regexp, or --"
             );
-            // Before 9.1 `-i` is a unique prefix of `-indexvar`.
+            // From 8.5 through 9.0, `-i` is a unique prefix of `-indexvar`.
             assert_eq!(
                 e.error_code(),
                 Some("TCL LOOKUP INDEX option -integer"),

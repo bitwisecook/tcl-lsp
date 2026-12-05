@@ -68,16 +68,16 @@ pub fn bareword_occurrences(text: &str, var: &str) -> usize {
     // The empty name is only ever spelled as a word (`set {} 5`, `[set ""]`),
     // never bare. Counting none makes the caller's exactly-one guard keep the
     // store; its by-name reads belong to the SSA's name roles (#2260).
-    if var.is_empty() {
+    let Some(first_char) = var.chars().next() else {
         return 0;
-    }
+    };
     let bytes = text.as_bytes();
     let is_word = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
     let mut n = 0;
     let mut from = 0;
     while let Some(rel) = text[from..].find(var) {
         let pos = from + rel;
-        from = pos + 1;
+        from = pos + first_char.len_utf8();
         // Word boundary after.
         let after = pos + var.len();
         if bytes.get(after).is_some_and(|b| is_word(*b)) {
@@ -153,6 +153,14 @@ mod tests {
         assert_eq!(bareword_occurrences("info exists ax", "x"), 0);
         assert_eq!(bareword_occurrences("puts $x", "x"), 0);
         assert_eq!(bareword_occurrences("puts ${x}", "x"), 0);
+    }
+
+    #[test]
+    fn bareword_occurrences_scans_multibyte_names() {
+        for name in ["متغير", "変数", "😀"] {
+            let text = format!("set {name} 1; puts [set {name}]; puts ${{{name}}}");
+            assert_eq!(bareword_occurrences(&text, name), 2, "{name}");
+        }
     }
 
     #[test]

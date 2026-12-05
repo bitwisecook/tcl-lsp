@@ -30,12 +30,12 @@
 //!
 //! Two deliberate contract decisions:
 //!
-//! 1. **Char-correct strings.** [`ValueOps::as_str`] yields a UTF-8 `Rc<str>`.
-//!    Tcl 8 character operations use UTF-16-style code units while Tcl 9 uses
-//!    Unicode scalars; [`string_char_len`] centralises that release split. A
-//!    byte-oriented runtime conforms inside its own impl; the seam never exposes
-//!    byte offsets. Byte-exact commands (`append`, `binary`) use the parallel
-//!    [`ValueOps::as_bytes`]/[`ValueOps::new_bytes`] rung instead.
+//! 1. **Tcl text.** The lossless methods return [`TclText`], so values can
+//!    carry an isolated surrogate through Tcl 8.6 indexing, serialization,
+//!    and concatenation. [`ValueOps::as_str`] remains the Unicode-scalar
+//!    projection for Rust-oriented consumers. Byte-exact operations use
+//!    [`ValueOps::as_bytes`] and [`ValueOps::new_bytes`].
+//!
 //! 2. **Copy-on-write is explicit, not implied.** The asymmetry between a runtime
 //!    that can grow a buffer in place (when unshared) and one that always copies
 //!    is encoded as the [`ValueOps::try_append_bytes_in_place`] /
@@ -49,26 +49,16 @@
 
 use std::rc::Rc;
 
-use tcl_dialect::TclVersion;
+use tcl_dialect::{StringCharacterModel, TclVersion};
 
 use crate::number::Radix;
+use crate::text::TclText;
 
 /// Count the release-defined Tcl characters in a UTF-8 string value.
 ///
-/// Rust strings cannot contain unpaired UTF-16 surrogates, but every Unicode
-/// scalar has the same width C Tcl assigns it: one Tcl 9 character, and one or
-/// two Tcl 8 `Tcl_UniChar` units depending on whether it is supplementary.
-///
-/// **Counting is the only versioned string operation** — it and `regsub -all
-/// {}`'s walk of the same units, which publishes no index (#2170).
-/// Character *indexing* (`string index`, `range`, `first`, `last`, …)
-/// addresses Unicode scalars in both runtimes whatever the dialect, so on
-/// Tcl 8 a string holding a supplementary character has a length that
-/// disagrees with those indices.
-/// That case is unsupported, deliberately rather than accidentally: reproducing
-/// it needs a value layer that can hold an unpaired surrogate, and anything
-/// less approximates. See the Tcl 8 supplementary-character boundary in
-/// `docs/design/compiler/semantic-aot-optimisation.md`.
+/// Supplementary scalars span four units on Tcl 8.4 and 8.5, two UTF-16
+/// units on Tcl 8.6, and one unit on Tcl 9. Runtime values can also use
+/// [`TclText::char_len`] to count strings containing isolated surrogates.
 #[must_use]
 pub fn string_char_len(value: &str, version: TclVersion) -> usize {
     version.string_character_model().count(value)
@@ -277,6 +267,26 @@ pub trait ValueOps {
 
     /// A value from a borrowed string (copies).
     fn new_str(&mut self, s: &str) -> Self::Value;
+    /// A Tcl string, including isolated surrogates.
+    fn new_text(&mut self, text: TclText) -> Self::Value {
+        self.new_str(&text.to_unicode())
+    }
+
+    /// Lossless string view for consumers processing Tcl value text.
+    fn as_text(&mut self, value: &Self::Value) -> TclText {
+        TclText::utf8(self.as_str(value))
+    }
+
+    /// Release-specific rules for character indexing.
+    fn string_character_model(&self) -> StringCharacterModel {
+        StringCharacterModel::UnicodeScalars
+    }
+
+    /// Lossless string view with the character access shimmering rules.
+    fn as_character_text(&mut self, value: &Self::Value) -> TclText {
+        TclText::utf8(self.as_chars(value))
+    }
+
     /// A value from an owned string (may avoid a copy).
     fn new_string(&mut self, s: String) -> Self::Value {
         self.new_str(&s)

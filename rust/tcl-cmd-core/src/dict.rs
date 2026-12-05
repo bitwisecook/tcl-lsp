@@ -29,6 +29,7 @@
 //! [`ValueOps`]: tcl_syntax::value::ValueOps
 
 use tcl_syntax::glob::string_match;
+use tcl_syntax::text::TclText;
 use tcl_syntax::value::ValueOps;
 
 use crate::error::CmdError;
@@ -63,12 +64,17 @@ pub fn lookup<O: ValueOps>(
     pairs: &[(O::Value, O::Value)],
     key: &str,
 ) -> Option<O::Value> {
-    for (k, v) in pairs {
-        if *ops.as_str(k) == *key {
-            return Some(v.clone());
-        }
-    }
-    None
+    lookup_text(ops, pairs, &TclText::from(key))
+}
+
+fn lookup_text<O: ValueOps>(
+    ops: &mut O,
+    pairs: &[(O::Value, O::Value)],
+    key: &TclText,
+) -> Option<O::Value> {
+    pairs
+        .iter()
+        .find_map(|(k, v)| (ops.as_text(k) == *key).then(|| v.clone()))
 }
 
 /// Insert or update `key` in `pairs` (last value wins, position preserved).
@@ -78,10 +84,10 @@ pub fn upsert<O: ValueOps>(
     key: &O::Value,
     value: O::Value,
 ) {
-    let ks = ops.as_str(key).to_string();
+    let ks = ops.as_text(key);
     let mut found = None;
     for (i, (k, _)) in pairs.iter().enumerate() {
-        if *ops.as_str(k) == *ks {
+        if ops.as_text(k) == ks {
             found = Some(i);
             break;
         }
@@ -97,10 +103,10 @@ pub fn upsert<O: ValueOps>(
 fn index_of_pairs<O: ValueOps>(
     ops: &mut O,
     pairs: &[(O::Value, O::Value)],
-) -> std::collections::HashMap<String, usize> {
+) -> std::collections::HashMap<TclText, usize> {
     let mut index = std::collections::HashMap::with_capacity(pairs.len());
     for (i, (k, _)) in pairs.iter().enumerate() {
-        index.insert(ops.as_str(k).to_string(), i);
+        index.insert(ops.as_text(k), i);
     }
     index
 }
@@ -124,11 +130,11 @@ fn copied_hash_bucket_count<O: ValueOps>(ops: &mut O, pairs: &[(O::Value, O::Val
 fn upsert_indexed<O: ValueOps>(
     ops: &mut O,
     pairs: &mut Vec<(O::Value, O::Value)>,
-    index: &mut std::collections::HashMap<String, usize>,
+    index: &mut std::collections::HashMap<TclText, usize>,
     key: &O::Value,
     value: O::Value,
 ) {
-    let ks = ops.as_str(key).to_string();
+    let ks = ops.as_text(key);
     if let Some(&i) = index.get(&ks) {
         pairs[i].1 = value;
     } else {
@@ -168,11 +174,11 @@ pub fn get<O: ValueOps>(
 ) -> Result<O::Value, CmdError> {
     let mut cur = dict.clone();
     for k in keys {
-        let ks = ops.as_str(k).to_string();
+        let ks = ops.as_text(k);
         let pairs = ops.dict_pairs(&cur)?;
-        match lookup(ops, &pairs, &ks) {
+        match lookup_text(ops, &pairs, &ks) {
             Some(v) => cur = v,
-            None => return Err(key_not_known(&ks)),
+            None => return Err(key_not_known(&ks.to_unicode())),
         }
     }
     // `dict get` parses its dictionary argument even with no keys, so a
@@ -190,11 +196,11 @@ pub fn get<O: ValueOps>(
 pub fn exists<O: ValueOps>(ops: &mut O, dict: &O::Value, keys: &[O::Value]) -> O::Value {
     let mut cur = dict.clone();
     for k in keys {
-        let ks = ops.as_str(k).to_string();
+        let ks = ops.as_text(k);
         let Ok(pairs) = ops.dict_pairs(&cur) else {
             return ops.new_bool(false);
         };
-        match lookup(ops, &pairs, &ks) {
+        match lookup_text(ops, &pairs, &ks) {
             Some(v) => cur = v,
             None => return ops.new_bool(false),
         }
@@ -331,10 +337,10 @@ pub fn remove<O: ValueOps>(
 ) -> Result<O::Value, CmdError> {
     let pairs = ops.dict_pairs(dict)?;
     let bucket_count = copied_hash_bucket_count(ops, &pairs);
-    let drop: Vec<String> = keys.iter().map(|k| ops.as_str(k).to_string()).collect();
+    let drop: Vec<TclText> = keys.iter().map(|k| ops.as_text(k)).collect();
     let mut kept: Vec<(O::Value, O::Value)> = Vec::with_capacity(pairs.len());
     for (k, v) in pairs {
-        if !drop.contains(&ops.as_str(&k).to_string()) {
+        if !drop.contains(&ops.as_text(&k)) {
             kept.push((k, v));
         }
     }
@@ -352,9 +358,9 @@ pub fn getdef<O: ValueOps>(
 ) -> Result<O::Value, CmdError> {
     let mut cur = dict.clone();
     for k in keys {
-        let ks = ops.as_str(k).to_string();
+        let ks = ops.as_text(k);
         let pairs = ops.dict_pairs(&cur)?;
-        match lookup(ops, &pairs, &ks) {
+        match lookup_text(ops, &pairs, &ks) {
             Some(v) => cur = v,
             None => return Ok(default.clone()),
         }
