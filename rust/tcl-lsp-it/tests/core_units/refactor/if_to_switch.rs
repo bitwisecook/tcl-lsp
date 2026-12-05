@@ -231,3 +231,29 @@ fn recheck_preserves_words_and_the_last_literal_default_pattern() {
     let invalid = source.trim_end_matches('}');
     assert!(run(invalid, 0).is_none());
 }
+
+/// `==` compares `01` and `1` as numbers, `switch -exact` as strings: tclsh
+/// 8.4–9.1 print `one` for the chain and `other` for the exact switch, so
+/// the conversion offers no edit. The chain is still recognised (#2637).
+#[test]
+fn numeric_equality_chain_gets_no_switch_edit_2637() {
+    crate::install_surfaces();
+    for source in [
+        "set x 01\nif {$x == 1} {puts one} elseif {$x == 2} {puts two} else {puts other}\n",
+        "set x 01\nif {$x != 1} {puts other} elseif {$x != 2} {puts two} else {puts one}\n",
+    ] {
+        let cursor = u32::try_from(source.find("if {").unwrap()).unwrap();
+        for dialect in ["tcl", "tcl8.6"] {
+            let analysis = Analyser::new().analyse(source, dialect);
+            let action = if_to_switch(source, cursor, &analysis, &LineIndex::new(source));
+            assert!(
+                action.as_ref().is_none_or(|action| action.edits.is_empty()),
+                "{dialect}: {action:?}"
+            );
+        }
+    }
+    let source = "set x a\nif {$x eq \"a\"} {puts one} elseif {$x eq \"b\"} {puts two}\n";
+    let cursor = u32::try_from(source.find("if {").unwrap()).unwrap();
+    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    assert!(if_to_switch(source, cursor, &analysis, &LineIndex::new(source)).is_some());
+}

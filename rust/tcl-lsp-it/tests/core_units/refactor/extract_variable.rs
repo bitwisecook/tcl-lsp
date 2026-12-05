@@ -197,3 +197,81 @@ fn extraction_rechecks_that_the_inserted_store_and_read_share_a_name() {
     let rebound = "proc set args {}\nputs 123";
     assert!(run_logical(rebound, 22, 25, "value").is_none());
 }
+
+fn edits_offered(action: Option<&Refactoring>) -> bool {
+    action.is_some_and(|action| !action.edits.is_empty())
+}
+
+fn selection(source: &str, selected: &str) -> (u32, u32) {
+    let start = u32::try_from(source.find(selected).unwrap()).unwrap();
+    (start, start + u32::try_from(selected.len()).unwrap())
+}
+
+/// The new `set` goes inside the `foreach` body, in front of the command it
+/// feeds: tclsh 8.4–9.1 print `1 2 2` before and after (#2630).
+#[test]
+fn extraction_stays_inside_the_loop_body_2630() {
+    crate::install_surfaces();
+    let source = "set i 0\nforeach n {a b} { puts [incr i] }\nputs $i\n";
+    let (start, end) = selection(source, "[incr i]");
+    for dialect in ["tcl", "tcl8.4", "tcl8.6", "tcl9.0", "jim"] {
+        let action = run_with_dialect(source, start, end, "result", dialect);
+        if edits_offered(action.as_ref()) {
+            assert_eq!(
+                action.unwrap().try_apply(source).unwrap(),
+                "set i 0\nforeach n {a b} { set result [incr i]; puts $result }\nputs $i\n",
+                "{dialect}"
+            );
+        }
+    }
+    assert!(edits_offered(
+        run_logical(source, start, end, "result").as_ref()
+    ));
+}
+
+/// Braces keep `$result` literal, so only the whole word `{hello}` may be
+/// extracted: tclsh 8.4–9.1 print `hello` for the original and the control
+/// (#2631).
+#[test]
+fn extraction_refuses_the_inside_of_a_braced_word_2631() {
+    crate::install_surfaces();
+    let source = "puts {hello}\n";
+    let (start, end) = selection(source, "hello");
+    for dialect in ["tcl", "tcl8.4", "tcl8.6", "tcl9.0", "jim"] {
+        assert!(
+            !edits_offered(run_with_dialect(source, start, end, "result", dialect).as_ref()),
+            "{dialect}"
+        );
+    }
+    let (start, end) = selection(source, "{hello}");
+    assert_eq!(
+        run_logical(source, start, end, "result")
+            .unwrap()
+            .try_apply(source)
+            .unwrap(),
+        "set result {hello}\nputs $result\n"
+    );
+}
+
+/// Two argument words are not one value: `set result a b` raises `wrong #
+/// args` on tclsh 8.4–9.1. One word still extracts (#2635).
+#[test]
+fn extraction_refuses_two_argument_words_2635() {
+    crate::install_surfaces();
+    let source = "list a b\n";
+    let (start, end) = selection(source, "a b");
+    for dialect in ["tcl", "tcl8.4", "tcl8.6", "tcl9.0", "jim"] {
+        assert!(
+            !edits_offered(run_with_dialect(source, start, end, "result", dialect).as_ref()),
+            "{dialect}"
+        );
+    }
+    let (start, end) = selection(source, "b");
+    assert_eq!(
+        run_logical(source, start, end, "result")
+            .unwrap()
+            .try_apply(source)
+            .unwrap(),
+        "set result b\nlist a $result\n"
+    );
+}

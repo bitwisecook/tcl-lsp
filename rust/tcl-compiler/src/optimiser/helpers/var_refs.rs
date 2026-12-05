@@ -72,12 +72,14 @@ pub fn bareword_occurrences(text: &str, var: &str) -> usize {
         return 0;
     }
     let bytes = text.as_bytes();
-    let is_word = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
+    // No byte of a multi-byte character separates words.
+    let is_word = |b: u8| b.is_ascii_alphanumeric() || b == b'_' || b >= 0x80;
+    let step = var.chars().next().map_or(1, char::len_utf8);
     let mut n = 0;
     let mut from = 0;
     while let Some(rel) = text[from..].find(var) {
         let pos = from + rel;
-        from = pos + 1;
+        from = pos + step;
         // Word boundary after.
         let after = pos + var.len();
         if bytes.get(after).is_some_and(|b| is_word(*b)) {

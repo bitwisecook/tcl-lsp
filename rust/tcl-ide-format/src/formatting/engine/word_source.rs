@@ -64,7 +64,10 @@ fn reconstruct_raw(
     lexical_config: tcl_lexer::LexerConfig,
 ) -> Option<String> {
     Some(match tok.kind {
-        TokenType::Str if in_quotes => sm.text(tok.span).to_owned(),
+        // A nameless `$` is a `Str` token too, and has no braces to re-add.
+        TokenType::Str if in_quotes || sm.bytes(tok.span).first() != Some(&b'{') => {
+            sm.text(tok.span).to_owned()
+        }
         TokenType::Str => format!("{{{}}}", sm.token_text(tok)),
         TokenType::Cmd => format!(
             "[{}]",

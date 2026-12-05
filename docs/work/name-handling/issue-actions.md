@@ -63,15 +63,23 @@ backporting to `rust`. The method-reference reports are plan item 599.
 
 Reports #2644–#2676 (4 December 2026) were triaged the same way.
 
-- **Fix now:** #2646 (W100 fix with a backslash), #2649 (W126 judges the
-  value), #2653 (8.x literal character counts), #2654 (guards through `&&`
-  and `||`), #2655 (`lreplace` raising before 8.6), #2659 (duplicate W210 on
-  the base name), #2667 (formatter brace around a nameless `$`), #2674
-  (`{*}` literal into a procedure), plus found in triage: W231 gated on the
-  name `lset`, the C substitution scanner using Jim's name rule, and a
-  character-boundary slice in `optimiser/helpers/var_refs.rs`.
-- **Already right on `work`, regression tests due:** #2644, #2647, #2648,
-  #2650, #2651, #2652, #2658, #2660–#2664, #2666, #2671, #2676 (Tcl profiles).
+- **Fixed on `work`:** #2646 (the W100 fix refuses a backslash or unbalanced
+  brace), #2649 (W126 reads the SCCP constant), #2653 (a non-ASCII literal
+  declines without a release), #2654 (guards through `&&`, `||` and `!`;
+  operand reach stays item 635), #2655 (`lreplace_first_past_end_raises`),
+  #2659 (one W210 per element read), #2667 (a nameless `$` keeps its
+  spelling in the formatter and minifier), #2674 (a literal `{*}` counts
+  towards procedure arity), W231 gated on the resolved `lset`, the C
+  substitution scanner reading names by the dialect rule (Jim's index rule
+  inside `[...]` stays item 633), and `var_refs.rs` advancing by whole
+  characters.
+- **Found while fixing:** `switch -glob -- x {x {puts $y}}` gives no W210
+  while `-exact` does; a procedure that leaves a loop with
+  `return -code break` still draws W241 (item 172).
+- **Already right on `work`, regression tests added:** #2644, #2647, #2648,
+  #2650, #2651, #2652, #2658, #2660–#2664, #2666, #2671, #2676 (Tcl profiles;
+  Jim still loses E002, item 35). T101 on procedure parameters under the
+  versioned profiles is a regression against v2.2.6 (item 610).
   #2656 and #2657 are silent only because the call is treated as unseen
   code (item 637).
 - **Hidden:** #2665, #2668–#2670 (minifier renaming tiers refused; item 625).
@@ -84,12 +92,20 @@ with tclsh 8.4–9.1. No jimsh was available, so Jim rows rest on the Jim
 source. Triage reports and repros are kept outside the repository; the plan
 items carry the witnesses.
 
-- **Fixed now on `work`:** #2624 (minifier quote around `]`). Fix-now work
-  continues for #2601, #2602, #2603 (unqualified ancestors), #2605 (`my m`
-  arity), #2620 (may-raise element store), #2639 (part), #2640 and #2642.
-- **Already right on `work`, regression tests due:** #2597 (most forms),
+- **Fixed on `work`:** #2624 (minifier quote around `]`), #2601, #2602,
+  #2603 (unqualified ancestors), #2605 (`my m` arity), #2620 (a store that
+  may raise is kept; O109, O126 and O108 share one proof, item 626), O126
+  deleting a procedure's result (`proc p {} {set x 1}`, also on v2.2.6),
+  #2639 (exits inside substitutions and computed heads), #2642 (`switch`
+  options from the registry). #2640 is items 44 and 45: removing the text
+  walk needs one bounds checker.
+- **Regression tests added:** #2618, #2619, #2622 and #2623 through
+  `release_optimiser_safety.rs` under each tclsh from 8.4.
+- **Already right on `work`, regression tests added:** #2597 (most forms),
   #2598 (`after`, `trace`, in-procedure `[list $o m]`), #2614–#2616, #2618,
-  #2619, #2622, #2625, #2626, #2628, #2630–#2635, #2637. #2621 and #2623 are
+  #2619, #2622, #2625, #2626, #2628, #2630, #2631, #2633–#2635. #2632 and
+  #2637 are pinned but masked: keyword shortening is refused and Convert to
+  Switch is disabled for every input. #2621 and #2623 are
   right at the root but the pass no longer reaches the witness.
 - **Hidden, not fixed:** #2627, #2629 and #2632 (the minifier tiers are
   refused) and #2636, #2638 and #2641 (Convert to Dict Lookup refuses every

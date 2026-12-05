@@ -963,3 +963,48 @@ fn scratch_dup_e003_per_item() {
         eprintln!("  span={:?} msg={}", d.span, d.message);
     }
 }
+
+/// With only two words left, Tcl 8.5–9.1 read them as the subject and the
+/// case list however they are spelled: each witness prints `yes`. Tcl 8.4
+/// raises `bad option` or `wrong # args` (#2644).
+#[test]
+fn switch_two_operand_option_shaped_subject_is_not_an_option_2644() {
+    crate::install_surfaces();
+    let witnesses = [
+        "switch -exact {-exact {puts yes} default {puts no}}\n",
+        "switch -- {-- {puts yes} default {puts no}}\n",
+        "switch -indexvar {-indexvar {puts yes} default {puts no}}\n",
+    ];
+    for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        for src in witnesses {
+            assert!(!has_code(src, dialect, "E002"), "{dialect}: {src}");
+            assert!(!has_code(src, dialect, "E003"), "{dialect}: {src}");
+        }
+        assert!(has_code("switch -exact\n", dialect, "E002"), "{dialect}");
+    }
+    assert!(has_code(witnesses[1], "tcl8.4", "E002"));
+}
+
+/// `--` ends options only for a command that declares it; elsewhere it is an
+/// ordinary word. tclsh 8.4–9.1 run every witness and raise `wrong # args`
+/// for `llength -- x` (#2647).
+#[test]
+fn literal_double_dash_is_data_for_commands_without_a_terminator_2647() {
+    crate::install_surfaces();
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.1", "jim"] {
+        for src in [
+            "puts [llength --]\n",
+            "puts [lrange -- 0 0]\n",
+            "puts [string length --]\n",
+            "puts [subst --]\n",
+            "puts [catch {error --} msg]\nputs $msg\n",
+        ] {
+            assert!(!has_code(src, dialect, "E002"), "{dialect}: {src}");
+            assert!(!has_code(src, dialect, "E003"), "{dialect}: {src}");
+        }
+        assert!(
+            has_code("puts [llength -- x]\n", dialect, "E003"),
+            "{dialect}"
+        );
+    }
+}

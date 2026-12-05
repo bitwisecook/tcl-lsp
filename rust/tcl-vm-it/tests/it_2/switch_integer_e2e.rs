@@ -140,3 +140,44 @@ fn integer_option_is_refused_before_tcl91() {
         );
     }
 }
+
+/// Tcl 9.1 compiles a literal `switch -integer -nocase --` without checking
+/// the option conflict and matches numerically; the forms its compiler
+/// declines raise the conflict at run time. tclsh 9.1.0 gives each row
+/// (#2616).
+#[test]
+fn compiled_integer_nocase_follows_the_tcl91_compiler_2616() {
+    crate::install_surfaces();
+    let conflict = "1 {-nocase option cannot be used with -integer option}";
+    for (src, want) in [
+        (
+            "proc l {} {switch -integer -nocase -- 01 {1 {return numeric} default {return string}}}",
+            "0 numeric",
+        ),
+        (
+            "proc l {} {switch -nocase -integer -- 01 {1 {return numeric} default {return string}}}",
+            "0 numeric",
+        ),
+        (
+            "proc l {} {switch -int -noc -- 01 {1 {return numeric} default {return string}}}",
+            "0 numeric",
+        ),
+        (
+            "proc l {} {set cmd switch; $cmd -integer -nocase -- 01 {1 {return numeric} default {return string}}}",
+            conflict,
+        ),
+        (
+            "proc l {} {switch -integer -nocase 01 {1 {return numeric} default {return string}}}",
+            conflict,
+        ),
+        (
+            "proc l {} {switch -integer -nocase 01 1 {return numeric} default {return string}}",
+            conflict,
+        ),
+    ] {
+        let script = format!("{src}; list [catch l m] $m");
+        let (ok, got) = run_for_version(&script, TclVersion::V9_1);
+        assert!(ok, "{src}: {got}");
+        assert_eq!(got, want, "{src}");
+    }
+}
