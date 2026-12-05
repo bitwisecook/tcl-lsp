@@ -42,11 +42,106 @@ use super::const_ops::{ConstOps, ConstValue, Needs, TargetSemantics};
 use super::context::Budget;
 use super::decline::{Axis, DeclineReason, NoRouteReason};
 use super::inputs::{AnalysisInputs, FactDomain, InvocationLayout, OperandId, TargetId, WordPart};
-use super::publication::stopped;
+use super::publication::{Publication, open_words, ordered_writes_transfer, stopped};
 use super::route::{EvalRoute, LanguageProfileId, NativeEvalId};
 
 /// The revision of the registry-owned `string range` evaluator.
 const STRING_RANGE_REVISION: u64 = 1;
+
+/// A class test writes its failure index only on failure.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct StringIsSemantics;
+
+/// `string is class ?-strict? -failindex var string`.
+pub static STRING_IS: StringIsSemantics = StringIsSemantics;
+
+impl StringIsSemantics {
+    const NEEDS: Needs = Needs::STRING_CLASSES.union(Needs::SOURCE_ENCODING);
+
+    fn membership<'b>(
+        input: &dyn AnalysisInputs,
+        budget: &'b mut Budget,
+    ) -> Result<(ConstOps<'b>, Option<OperandId>, bool), EvalAnswer> {
+        use crate::commands::tcl::{fold_is, fold_is_member, string_is_options};
+        use tcl_cmd_core::string_is::resolve_class;
+
+        let decline = || EvalAnswer::Declined(DeclineReason::Unsupported);
+        let (mut ops, words, targets) = open_words(input, budget, Self::NEEDS)?;
+        let offset = input.invocation().argument_offset;
+        let args: Vec<_> = words
+            .get(offset..)
+            .ok_or_else(decline)?
+            .iter()
+            .map(String::as_str)
+            .collect();
+        let (strict, target) = string_is_options(&args).ok_or_else(decline)?;
+        let value = args.last().ok_or_else(decline)?;
+        ops.charge(u64::try_from(value.len()).unwrap_or(u64::MAX))
+            .map_err(EvalAnswer::Declined)?;
+        let profile = input.context().profile;
+        let release = profile.and_then(tcl_dialect::DialectProfile::evaluation_point);
+        let Some(target) = target else {
+            if !targets.is_empty() {
+                return Err(decline());
+            }
+            let result = fold_is(&args, release).ok_or_else(decline)?;
+            return Ok((ops, None, result == "1"));
+        };
+        let target = OperandId(offset + target);
+        if targets.as_slice() != [target]
+            || !profile.is_some_and(tcl_dialect::DialectProfile::is_tcl_release)
+        {
+            return Err(decline());
+        }
+        let release = release.ok_or_else(decline)?;
+        let class = resolve_class(args[0], release).map_err(|_| decline())?;
+        let result = fold_is_member(class, value, strict, Some(release)).ok_or_else(decline)?;
+        Ok((ops, Some(target), result == "1"))
+    }
+}
+
+impl CommandSemantics for StringIsSemantics {
+    fn identity(&self) -> &'static str {
+        NativeEvalId::StringIsMembership.as_str()
+    }
+
+    fn route(&self) -> EvalRoute {
+        EvalRoute::Direct {
+            id: NativeEvalId::StringIsMembership,
+        }
+    }
+
+    fn evaluate(&self, input: &dyn AnalysisInputs, budget: &mut Budget) -> EvalAnswer {
+        let (ops, target, member) = match Self::membership(input, budget) {
+            // The failure path proves the target is bound, but its exact
+            // index depends on the class's parser.
+            Ok((_, Some(_), false)) => return EvalAnswer::Declined(DeclineReason::Unsupported),
+            Ok(answer) => answer,
+            Err(answer) => return answer,
+        };
+        Publication::preserving(
+            ConstValue::int(i64::from(member)),
+            TclType::Boolean,
+            target.as_slice(),
+        )
+        .publish(ops, None, NativeEvalId::StringIsMembership, 1)
+    }
+
+    fn transfer(
+        &self,
+        domain: FactDomain,
+        input: &dyn AnalysisInputs,
+        budget: &mut Budget,
+    ) -> TransferAnswer {
+        if domain == FactDomain::Existence
+            && matches!(Self::membership(input, budget), Ok((_, Some(_), false)))
+        {
+            ordered_writes_transfer(input)
+        } else {
+            TransferAnswer::Generic
+        }
+    }
+}
 
 /// The revision of the registry-owned list and length evaluators: 1 is the
 /// shared cores over `ConstOps`.

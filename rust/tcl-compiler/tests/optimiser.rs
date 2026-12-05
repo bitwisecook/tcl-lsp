@@ -3749,6 +3749,88 @@ fn assert_c_tcl_round_trip(source: &str, rewritten: &str) {
 }
 
 #[test]
+fn issue_2663_preserve_namespace_body_returns() {
+    for source in [
+        "proc p {} {namespace eval n {return inner}; puts $x}; puts [p]",
+        "proc p {} {catch {namespace eval n {return inner}}; puts $x}; puts [p]",
+        "proc p {} {try {namespace eval n {return inner}} on return {} {}; puts $x}; puts [p]",
+        "namespace eval n {proc return args {}}; proc p {} {namespace eval n {return inner}; puts $x}; puts [p]",
+        "proc p {} {namespace eval n {return inner}; puts $x}; rename namespace original_namespace; proc namespace args {}; puts [p]",
+    ] {
+        assert_c_tcl_round_trip(source, &optimised(source, TCL));
+    }
+}
+
+#[test]
+fn issue_2662_preserve_protected_store_outcomes() {
+    for body in [
+        "catch {set x 1} rc; puts $x",
+        "catch {set x 1; error fail} rc; puts $x",
+        "catch {error fail; set x never} rc; puts $x",
+        "try {set x yes} finally {puts $x}",
+        "try {error stop; set x never} finally {puts $x}",
+        "try {set x yes} finally {unset x}; puts $x",
+        "set x(k) y; catch {set x 1}; puts $x",
+    ] {
+        let source = format!("proc p {{}} {{{body}}}\np\n");
+        assert_c_tcl_round_trip(&source, &optimised(&source, TCL));
+    }
+}
+
+#[test]
+fn issue_2661_preserve_caught_same_frame_assignments() {
+    for body in [
+        "uplevel 0 {set x 1}; puts $x",
+        "catch {uplevel 0 {set x 1}} rc; puts $x",
+        "catch {uplevel 1 {set x 1}} rc; puts $x",
+        "catch {uplevel 0 {error fail; set x never}} rc; puts $x",
+    ] {
+        let source = format!("proc p {{}} {{{body}}}\np\n");
+        assert_c_tcl_round_trip(&source, &optimised(&source, TCL));
+    }
+}
+
+#[test]
+fn issue_2660_preserve_arguments_to_rebound_control_commands() {
+    for source in [
+        "rename if builtin_if\nproc if {args} {puts ordinary}\nif 1 {puts $unknown}\n",
+        "rename if builtin_if\nproc if {args} {puts ordinary}\nif 1 $unknown\n",
+    ] {
+        assert_c_tcl_round_trip(source, &optimised(source, TCL));
+    }
+}
+
+#[test]
+fn issue_2656_preserve_expanded_call_and_its_arguments() {
+    for source in [
+        "proc p {} {set {*}{x 1}; puts $x}\np\n",
+        "proc p {} {lassign {1 2} {*}{x y}; puts [list $x $y]}\np\n",
+        "proc p {} {set {*}{x {$literal}}; return $x}\nputs [p]\n",
+        "proc p {} {set x old; set {*}{} x [list $x new]; return $x}\nputs [p]\n",
+    ] {
+        assert_c_tcl_round_trip(source, &optimised(source, TCL));
+    }
+}
+
+#[test]
+fn issue_2659_preserve_reads_after_array_deletions() {
+    for deletion in ["unset a(x)", "array unset a x*", "array unset a y*"] {
+        let source = format!("proc p {{}} {{set a(x) 1; {deletion}; puts $a(x)}}\np\n");
+        assert_c_tcl_round_trip(&source, &optimised(&source, TCL));
+    }
+}
+
+#[test]
+fn issue_2673_preserve_string_is_failure_index_behaviour() {
+    for (setup, value) in [("", "123"), ("", "bad"), ("set at previous; ", "123")] {
+        let source = format!(
+            "proc p {{}} {{{setup}string is integer -failindex at {value}; puts $at}}\np\n"
+        );
+        assert_c_tcl_round_trip(&source, &optimised(&source, TCL));
+    }
+}
+
+#[test]
 fn issue_2618_inline_literal_quoted_if_body() {
     for source in [
         r#"if {1} then "puts YES" else "puts NO""#,

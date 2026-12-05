@@ -1,0 +1,313 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+use std::collections::{HashMap, HashSet};
+
+use tcl_registry::frame_effect::FrameLevel;
+use tcl_registry::value_transfer::{AnalysisTier, BindingKind, DomainFact, Existence, FactView};
+use tcl_registry::{
+    CallerFrameSelection, CommandRegistry, StateTransition, Traits, VariableAliasTarget,
+};
+
+use crate::compilation_unit::{ExistencePoint, FunctionUnit};
+use crate::ir::Statement;
+use crate::naming::split_element_ref;
+
+#[derive(Default)]
+pub(super) struct ReadFacts {
+    names: HashSet<String>,
+    block: String,
+    reads: HashMap<i32, HashMap<String, Existence>>,
+}
+
+impl ReadFacts {
+    pub(super) fn build(
+        unit: &FunctionUnit,
+        registry: Option<&CommandRegistry>,
+        params: &HashSet<&str>,
+        opaque: &HashSet<String>,
+        realm: &crate::realm::CommandBindingRealm,
+    ) -> Self {
+        let Some(registry) = registry else {
+            return Self::default();
+        };
+        if unit.tier != AnalysisTier::Deep
+            || unit.dynamic_names.destroys
+            || unit.cfg.alias_observed_vars.is_empty()
+        {
+            return Self::default();
+        }
+        let Some(block) = unit.ssa.blocks.get(&unit.cfg.entry) else {
+            return Self::default();
+        };
+        // A straight-line prefix has one sequence of links and stores.
+        // Facts after an opaque operation or where control merges are left
+        // to the ordinary reaching-definition and existence checks.
+        let mut cell_state = Cells::new(params, registry, opaque);
+        let mut reads = HashMap::new();
+        for (index, statement) in block.statements.iter().enumerate() {
+            let Ok(index) = i32::try_from(index) else {
+                break;
+            };
+            if matches!(
+                &statement.statement,
+                Statement::Call { canonical_command: None, command, span, .. }
+                    if realm.binding_at(command, unit.abs_span(*span).start())
+                        == crate::realm::RealmBindingFact::Rebound
+            ) {
+                break;
+            }
+            let state = &cell_state;
+            for &symbol in statement.uses.keys() {
+                let name = unit.ssa.var_name(symbol);
+                if state.observed.contains(name) {
+                    let fact = state.existence(name);
+                    if split_element_ref(name).is_some() && fact == Existence::Unbound {
+                        continue;
+                    }
+                    reads
+                        .entry(index)
+                        .or_insert_with(HashMap::new)
+                        .insert(name.to_owned(), fact);
+                }
+            }
+            if !cell_state.advance(statement, unit, registry) {
+                break;
+            }
+        }
+        Self {
+            names: cell_state.observed,
+            block: block.name.clone(),
+            reads,
+        }
+    }
+
+    pub(super) fn tracks(&self, name: &str) -> bool {
+        self.names.contains(name)
+    }
+
+    pub(super) fn at(&self, block: &str, at: i32, name: &str) -> Option<Existence> {
+        if block == self.block {
+            self.reads.get(&at)?.get(name).copied()
+        } else {
+            None
+        }
+    }
+}
+
+struct Cells<'a> {
+    aliases: HashMap<String, String>,
+    existence: HashMap<String, Existence>,
+    observed: HashSet<String>,
+    jim: bool,
+    opaque: &'a HashSet<String>,
+}
+
+impl<'a> Cells<'a> {
+    fn new(
+        params: &HashSet<&str>,
+        registry: &CommandRegistry,
+        opaque: &'a HashSet<String>,
+    ) -> Self {
+        use tcl_dialect::model::Family;
+
+        Self {
+            aliases: HashMap::new(),
+            existence: params
+                .iter()
+                .map(|&name| (name.to_owned(), Existence::Bound(BindingKind::Scalar)))
+                .collect(),
+            observed: HashSet::new(),
+            opaque,
+            jim: registry
+                .own_surface_query()
+                .is_some_and(|query| query.core.iter().any(|(family, _)| family == Family::Jim)),
+        }
+    }
+
+    fn target<'name>(&'name self, mut name: &'name str) -> Option<&'name str> {
+        for _ in 0..=self.aliases.len() {
+            let Some(target) = self.aliases.get(name) else {
+                return Some(name);
+            };
+            name = target;
+        }
+        None
+    }
+
+    fn existence(&self, name: &str) -> Existence {
+        self.target(name).map_or(Existence::MayBound, |name| {
+            self.existence
+                .get(name)
+                .copied()
+                .unwrap_or(Existence::Unbound)
+        })
+    }
+
+    fn bind(&mut self, local: &str, name: &str) -> Option<()> {
+        let base = split_element_ref(name).map_or(name, |(base, _)| base);
+        if self.opaque.contains(local) || self.opaque.contains(name) || self.opaque.contains(base) {
+            return None;
+        }
+        if self.existence(local) != Existence::Unbound && !self.aliases.contains_key(local) {
+            return None;
+        }
+        let target = if self.jim { name } else { self.target(name)? };
+        if target == local {
+            return None;
+        }
+        let target = target.to_owned();
+        self.observed
+            .extend([local.to_owned(), name.to_owned(), target.clone()]);
+        self.aliases.insert(local.to_owned(), target);
+        self.target(local).map(|_| ())
+    }
+
+    fn write(&mut self, name: &str, fact: Existence) -> Option<()> {
+        let target = self.target(name)?.to_owned();
+        if let Some((base, _)) = split_element_ref(&target) {
+            if fact == Existence::Bound(BindingKind::Scalar) {
+                if matches!(self.existence(base), Existence::Bound(BindingKind::Scalar)) {
+                    return None;
+                }
+                self.existence
+                    .insert(base.to_owned(), Existence::Bound(BindingKind::Array));
+            }
+        } else if fact == Existence::Unbound {
+            self.existence
+                .retain(|name, _| split_element_ref(name).is_none_or(|(base, _)| base != target));
+            if self
+                .aliases
+                .values()
+                .any(|name| split_element_ref(name).is_some_and(|(base, _)| base == target))
+            {
+                return None;
+            }
+        }
+        if fact == Existence::Bound(BindingKind::Scalar)
+            && self.existence.get(&target) == Some(&Existence::Bound(BindingKind::Array))
+        {
+            return None;
+        }
+        self.existence.insert(target, fact);
+        Some(())
+    }
+
+    fn advance(
+        &mut self,
+        statement: &crate::ssa::SsaStatement,
+        unit: &FunctionUnit,
+        registry: &CommandRegistry,
+    ) -> bool {
+        let direct = &statement.statement;
+        let nested = crate::ir_helpers::evaluated_command_substitutions(direct, registry);
+        if nested.opaque || nested.all_commands().next().is_some() {
+            return false;
+        }
+        match direct {
+            Statement::AssignConst {
+                name, name_braced, ..
+            }
+            | Statement::AssignValue {
+                name, name_braced, ..
+            }
+            | Statement::AssignExpr {
+                name, name_braced, ..
+            } => self
+                .write(
+                    crate::naming::element_var_name_braced(name, *name_braced),
+                    Existence::Bound(BindingKind::Scalar),
+                )
+                .is_some(),
+            Statement::Call { args, .. } => {
+                self.call(direct, args, statement, unit, registry).is_some()
+            }
+            _ => false,
+        }
+    }
+
+    fn call(
+        &mut self,
+        statement: &Statement,
+        args: &[String],
+        ssa: &crate::ssa::SsaStatement,
+        unit: &FunctionUnit,
+        registry: &CommandRegistry,
+    ) -> Option<()> {
+        let head = statement.canonical_command_or_source();
+        let args: Vec<_> = args.iter().map(String::as_str).collect();
+        registry.resolve_call(head, &args, registry.own_surface_query())?;
+        let traits = registry.invocation_traits(head, &args, registry.own_surface_query());
+        if traits.intersects(Traits::CREATES_SCOPE_ALIAS | Traits::ESTABLISHES_VARIABLE_TRACE) {
+            let facts = crate::var_escape::helpers::invocation_facts(statement, registry)?;
+            let transitions = facts.state_transitions.declared()?;
+            if transitions.facts().is_empty() {
+                return None;
+            }
+            for fact in transitions.facts() {
+                let StateTransition::VariableCellAlias(alias) = &fact.transition else {
+                    return None;
+                };
+                let (local, target) = exact_link(alias, registry)?;
+                self.bind(local, target)?;
+            }
+        } else if traits.contains(Traits::DESTROYS_VARIABLE) {
+            for index in registry.arg_indices_for_role(head, &args, tcl_registry::ArgRole::VarWrite)
+            {
+                self.write(args[index], Existence::Unbound)?;
+            }
+        } else {
+            if !registry
+                .arg_indices_for_role(head, &args, tcl_registry::ArgRole::Body)
+                .is_empty()
+            {
+                return None;
+            }
+            for (&symbol, &version) in &ssa.defs {
+                let name = unit.ssa.var_name(symbol);
+                let fact = match unit.existence(symbol, ExistencePoint::Version(version)) {
+                    FactView::Domain(DomainFact::Existence(fact)) => fact,
+                    _ => Existence::MayBound,
+                };
+                self.write(name, fact)?;
+            }
+        }
+        Some(())
+    }
+}
+
+fn exact_link<'a>(
+    alias: &'a tcl_registry::VariableCellAliasTransition,
+    registry: &CommandRegistry,
+) -> Option<(&'a str, &'a str)> {
+    let VariableAliasTarget::CallerSelectedFrame {
+        frame: CallerFrameSelection::Explicit(level),
+        variable,
+    } = &alias.target
+    else {
+        return None;
+    };
+    let level = FrameLevel::parse_in(level.literal()?, registry)?;
+    let (local, target) = (alias.local.literal()?, variable.literal()?);
+    let base = split_element_ref(target).map_or(target, |(base, _)| base);
+    (level.is_current_frame() && local_name(local) && local_name(base)).then_some((local, target))
+}
+
+fn local_name(name: &str) -> bool {
+    crate::naming::is_bare_var_name(name) && !name.contains("::")
+}

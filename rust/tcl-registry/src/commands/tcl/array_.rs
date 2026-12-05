@@ -123,6 +123,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "default",
+        traits: Traits::CONFIGURES_ARRAY_DEFAULT,
         // `default exists|get|unset arrayName` is 2 words after `default`;
         // only `default set arrayName value` reaches 3 (TIP 508: `set`
         // takes a `value`, the other three verbs take only `arrayName`).
@@ -206,6 +207,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "get",
+        traits: Traits::TOLERATES_ABSENT_VAR_READ,
         arity: Arity::new(1, 2),
         detail: "Returns a list containing pairs of elements.",
         synopsis: "array get arrayName ?pattern?",
@@ -220,6 +222,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "names",
+        traits: Traits::TOLERATES_ABSENT_VAR_READ,
         semantic_operation: Some(SemanticOperationId::Intrinsic(IntrinsicId::ArrayNames)),
         arity: Arity::new(1, 3),
         detail: "Returns a list containing the names of all of the elements in the array that match pattern.",
@@ -275,6 +278,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "size",
+        traits: Traits::TOLERATES_ABSENT_VAR_READ,
         semantic_operation: Some(SemanticOperationId::Intrinsic(IntrinsicId::ArraySize)),
         arity: Arity::exact(1),
         detail: "Returns a decimal string giving the number of elements in the array.",

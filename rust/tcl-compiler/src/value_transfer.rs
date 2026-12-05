@@ -1823,6 +1823,11 @@ impl<'a> LatticeDriver<'a> {
         self.typed_assignment
     }
 
+    pub(crate) fn typed_assignment_may_be_traced(&self) -> bool {
+        self.folds
+            .is_some_and(|folds| folds.mutations.assignment_may_be_traced())
+    }
+
     /// A single-token literal word's value under the document's grammar —
     /// [`literal_token_value`] for the typed statements, which carry their
     /// word's text rather than its value.
@@ -2134,7 +2139,7 @@ impl<'a> LatticeDriver<'a> {
     /// Whether the place `name` is one the rung holds externally mutable: a
     /// call to a procedure the module cannot see may bind or unset it, so
     /// no fact about it is proven at a point.
-    fn existence_is_external(&self, ssa: &SsaFunction, name: &str) -> bool {
+    pub(crate) fn existence_is_external(&self, ssa: &SsaFunction, name: &str) -> bool {
         ssa.var_symbol(name)
             .or_else(|| self.existence_places.borrow().get(name).copied())
             .is_some_and(|symbol| {
@@ -2936,7 +2941,12 @@ impl<'a> LatticeDriver<'a> {
             })
             .collect();
         for (answer, (name, _)) in answers.iter_mut().zip(defs) {
-            if let Some(step) = existence_from(&steps, name) {
+            let element = crate::naming::split_element_ref(name)
+                .and_then(|(array, key)| semantics.array_element_existence(inputs, array, key));
+            if let Some(step) = element
+                .map(ExistenceStep::of)
+                .or_else(|| existence_from(&steps, name))
+            {
                 answer.existence = step;
             }
         }
@@ -3439,7 +3449,7 @@ impl<'a> LatticeDriver<'a> {
             return DefValues::PerDef(widened(&defs));
         }
         let Some(groups) = foreach_groups else {
-            let cooked = call_arguments(args, tokens.as_ref(), &self.lexer_config);
+            let cooked = evaluation_arguments(args, tokens.as_ref(), &self.lexer_config);
             return self.evaluate_source_call(head, &cooked, &defs, (uses, values, ssa), true);
         };
         // Extra definitions mirror qualified binders in the namespace frame.
@@ -3506,7 +3516,7 @@ impl<'a> LatticeDriver<'a> {
         if !self.trusted(head) {
             return None;
         }
-        let cooked = call_arguments(args, tokens.as_ref(), &self.lexer_config);
+        let cooked = evaluation_arguments(args, tokens.as_ref(), &self.lexer_config);
         let texts: Vec<&str> = cooked.iter().map(|arg| arg.text.as_ref()).collect();
         let surface = self.registry.own_surface_query();
         let traits = self.registry.invocation_traits(head, &texts, surface);
@@ -5842,6 +5852,50 @@ fn call_arguments<'t>(
         .collect()
 }
 
+/// Read effective argv for interpretation. Source-position queries still
+/// use one argument per source word through `call_arguments`.
+fn evaluation_arguments<'t>(
+    args: &'t [String],
+    tokens: Option<&CommandTokens>,
+    config: &LexerConfig,
+) -> Vec<ArgWord<'t>> {
+    use crate::ir::WordExpr;
+
+    let cooked = call_arguments(args, tokens, config);
+    let Some(tokens) = tokens.filter(|tokens| {
+        tokens.argv_texts.get(1..) == Some(args) && tokens.words().len() == args.len() + 1
+    }) else {
+        return cooked;
+    };
+    if !cooked
+        .iter()
+        .any(|arg| arg.kind == InvocationWordKind::Expanded)
+    {
+        return cooked;
+    }
+    let mut expanded = Vec::new();
+    for (arg, word) in cooked.iter().zip(&tokens.words()[1..]) {
+        if let WordExpr::Expand { word, .. } = word {
+            let Some(elements) = crate::registry_invocation::expanded_literal_word(word, config)
+            else {
+                return cooked;
+            };
+            expanded.extend(elements.into_iter().map(|value| ArgWord {
+                text: Cow::Owned(value),
+                kind: InvocationWordKind::Literal,
+                source: OperandSource::BracedLiteral,
+            }));
+        } else {
+            expanded.push(ArgWord {
+                text: arg.text.clone(),
+                kind: arg.kind,
+                source: arg.source,
+            });
+        }
+    }
+    expanded
+}
+
 /// A case-list statement's words as its lowering recorded them
 /// (`Statement::Switch`'s `raw_args` with the per-word braced and quoted
 /// flags, which the caller has checked cover every word), each read by
@@ -7104,6 +7158,32 @@ impl LatticeDriver<'_> {
     /// ([`Self::math_function`]).
     fn enumeration_trusts(&self, head: &str) -> bool {
         self.folds.is_none() || self.trusted(head)
+    }
+
+    /// An inlined literal script may be enumerated where the interpreter
+    /// evaluates it in this frame after substituting its command words.
+    pub(crate) fn enumeration_runs_literal_block(&self, tokens: &crate::ir::CommandTokens) -> bool {
+        use crate::ir::WordExpr;
+
+        let Some((head, args)) = tokens.argv_texts.split_first() else {
+            return false;
+        };
+        if !self.enumeration_trusts(head) || tokens.has_argument_expansion() {
+            return false;
+        }
+        self.registry
+            .frame_effect(head)
+            .and_then(|effect| effect.current_frame_script_start(args, self.registry))
+            .is_some_and(|start| {
+                start + 1 == args.len()
+                    && tokens.arg_is_braced_literal(start)
+                    && tokens.words().iter().all(|word| {
+                        matches!(
+                            word,
+                            WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. }
+                        )
+                    })
+            })
     }
 
     /// The commands the typed statement of `hook` stands for, when a loop

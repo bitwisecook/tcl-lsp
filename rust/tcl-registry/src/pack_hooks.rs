@@ -284,7 +284,10 @@ impl HookFamily {
 /// list of the same name, so a table that gains a shipped entry and a
 /// catalogue that does not name it fail the same assertion, from either
 /// side.
-pub const ARG_ROLE_RESOLVER_NATIVE: &[(&str, ArgRoleResolver)] = &[];
+pub const ARG_ROLE_RESOLVER_NATIVE: &[(&str, ArgRoleResolver)] = &[(
+    "string::is::arg_role_resolver",
+    crate::commands::tcl::string_is_arg_roles,
+)];
 
 /// See [`ARG_ROLE_RESOLVER_NATIVE`].
 pub const COMMAND_PREFIX_RESOLVER_NATIVE: &[(&str, CommandPrefixResolver)] = &[];

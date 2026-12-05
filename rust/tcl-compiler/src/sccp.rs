@@ -3674,6 +3674,9 @@ fn sccp_process_statements(
         if let Some(at) = existence.as_deref_mut() {
             at.record_reads(index, stmt_ssa, driver);
         }
+        if index == 0 {
+            exit.entry_throws = !literal_local_store_completes(stmt_ssa, ssa, driver);
+        }
         let scripts_start = before_marker.take();
         if crate::ssa::is_arm_writes_marker(&stmt_ssa.statement) {
             before_marker = driver.existence_state();
@@ -3748,6 +3751,46 @@ fn sccp_process_statements(
         }
     }
     StatementsRun { changed, exit }
+}
+
+/// A literal scalar store into an ordinary local can fail only when it
+/// addresses an array or when a write trace intervenes. The existence rung
+/// keeps externally mutable and linked places opaque to this proof.
+fn literal_local_store_completes(
+    statement: &SsaStatement,
+    ssa: &SsaFunction,
+    driver: &LatticeDriver<'_>,
+) -> bool {
+    use crate::ir::WordExpr;
+
+    let name = match &statement.statement {
+        Statement::AssignConst { name, .. } => name,
+        Statement::AssignValue {
+            name,
+            tokens: Some(tokens),
+            ..
+        } if matches!(
+            tokens.words().get(2),
+            Some(WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. })
+        ) =>
+        {
+            name
+        }
+        _ => return false,
+    };
+    if !driver.typed_assignment_trusted()
+        || driver.typed_assignment_may_be_traced()
+        || !simple_local_name(name)
+    {
+        return false;
+    }
+    !driver.existence_is_external(ssa, name)
+        && ssa.var_symbol(name).is_some_and(|symbol| {
+            matches!(
+                driver.existence_now(symbol),
+                Some(Existence::Unbound | Existence::Bound(BindingKind::Scalar))
+            )
+        })
 }
 
 /// What the names an opaque `catch` body writes hold after it, when the

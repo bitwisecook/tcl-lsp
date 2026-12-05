@@ -137,6 +137,7 @@ struct BindingBaseline {
     /// registry's names: the document states that they exist and what they
     /// do to the frame that calls them.
     declared: Arc<crate::ir::DeclaredFrameEffects>,
+    execution_trace: AssignmentTrace,
 }
 
 impl PartialEq for BindingBaseline {
@@ -145,6 +146,7 @@ impl PartialEq for BindingBaseline {
             && self.semantics.unresolved_command_handlers()
                 == other.semantics.unresolved_command_handlers()
             && self.declared == other.declared
+            && self.execution_trace == other.execution_trace
     }
 }
 
@@ -155,6 +157,7 @@ impl BindingBaseline {
         Self {
             semantics: registry.effective_semantics(),
             declared: Arc::new(module.declared_frame_effects.clone()),
+            execution_trace: AssignmentTrace::scan(module),
         }
     }
 
@@ -170,6 +173,7 @@ impl Hash for BindingBaseline {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         self.semantics.binding_fingerprint().hash(state);
         self.declared.hash(state);
+        self.execution_trace.hash(state);
     }
 }
 
@@ -1127,6 +1131,10 @@ impl ModuleCommandBindings {
         self.opaque_domain
     }
 
+    pub(crate) fn has_execution_trace(&self) -> bool {
+        self.baseline.execution_trace == AssignmentTrace::Possible
+    }
+
     /// The commands the analysed document declares as plain calls, which
     /// this state's command table binds beside the registry's names, with the
     /// frame effect each declaration states ([`Module::declared_frame_effects`]).
@@ -1227,6 +1235,7 @@ impl ModuleCommandBindings {
                 .collect(),
             // A variable fact, which the source scan owns.
             precision_written: PrecisionWrites::Unwritten,
+            assignment_trace: AssignmentTrace::Absent,
         }
     }
 
@@ -3249,7 +3258,7 @@ fn readable_script_argument(
         })
 }
 
-fn qualify_execution_name(
+pub(crate) fn qualify_execution_name(
     namespace: &crate::ir_helpers::ExecutionNamespace,
     name: &str,
 ) -> Option<String> {
@@ -4267,6 +4276,26 @@ pub struct ModuleCommandMutations {
     /// double folded to text under the default spelling would print
     /// differently from the one the program computes.
     precision_written: PrecisionWrites,
+    /// The module registers an execution trace that can intercept a store.
+    assignment_trace: AssignmentTrace,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+enum AssignmentTrace {
+    #[default]
+    Absent,
+    Possible,
+}
+
+impl AssignmentTrace {
+    fn scan(module: &Module) -> Self {
+        // A step trace on an enclosing command can intercept a store too.
+        if module.has_dynamic_trace || !module.traced_commands.is_empty() {
+            Self::Possible
+        } else {
+            Self::Absent
+        }
+    }
 }
 
 /// Prepared, narrow procedure-binding trust projection for call-site
@@ -4338,6 +4367,10 @@ impl ModuleCommandMutations {
     #[must_use]
     pub const fn may_set_precision(&self) -> bool {
         matches!(self.precision_written, PrecisionWrites::MayBeWritten)
+    }
+
+    pub(crate) const fn assignment_may_be_traced(&self) -> bool {
+        matches!(self.assignment_trace, AssignmentTrace::Possible)
     }
 
     /// Whether any command-table mutation has a dynamic source or target.
@@ -4468,6 +4501,7 @@ impl ModuleCommandMutations {
             resolution_changed: true,
             opaque_namespaces: std::collections::HashSet::new(),
             precision_written: PrecisionWrites::MayBeWritten,
+            assignment_trace: AssignmentTrace::Possible,
         }
     }
 
@@ -4493,6 +4527,7 @@ impl ModuleCommandMutations {
                 v
             },
             precision_written: self.precision_written,
+            assignment_trace: self.assignment_trace,
         }
     }
 
@@ -4572,6 +4607,8 @@ pub struct CommandTrustSnapshot {
     /// Part of the key: a double folded while the default spelling held
     /// must not be replayed once a `set tcl_precision` appears.
     precision_written: PrecisionWrites,
+    /// A trace can change whether a typed assignment reaches its store.
+    assignment_trace: AssignmentTrace,
 }
 
 impl CommandTrustSnapshot {
@@ -4601,6 +4638,7 @@ impl CommandTrustSnapshot {
             resolution_changed: self.resolution_changed,
             opaque_namespaces: self.opaque_namespaces.iter().cloned().collect(),
             precision_written: self.precision_written,
+            assignment_trace: self.assignment_trace,
         }
     }
 }
@@ -5112,6 +5150,7 @@ pub(crate) fn scan_module_command_mutations_with_bindings(
         resolution_changed,
         opaque_namespaces,
         precision_written: module_may_set_precision(ir_module, registry),
+        assignment_trace: AssignmentTrace::scan(ir_module),
     }
 }
 
@@ -5318,10 +5357,11 @@ mod tests {
             resolution_changed: true,
             opaque_namespaces: std::iter::once("::ns".to_owned()).collect(),
             precision_written: PrecisionWrites::MayBeWritten,
+            assignment_trace: AssignmentTrace::Possible,
         };
         assert_eq!(every.snapshot().to_mutations(), every);
         let base = ModuleCommandMutations::default();
-        let one_field: [ModuleCommandMutations; 8] = [
+        let one_field: [ModuleCommandMutations; 9] = [
             ModuleCommandMutations {
                 names: every.names.clone(),
                 ..base.clone()
@@ -5352,6 +5392,10 @@ mod tests {
             },
             ModuleCommandMutations {
                 precision_written: PrecisionWrites::MayBeWritten,
+                ..base.clone()
+            },
+            ModuleCommandMutations {
+                assignment_trace: AssignmentTrace::Possible,
                 ..base.clone()
             },
         ];

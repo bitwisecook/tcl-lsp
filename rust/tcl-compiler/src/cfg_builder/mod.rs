@@ -2336,11 +2336,9 @@ impl<'a> CfgBuilder<'a> {
         }
     }
 
-    /// `return -options …` / `return {*}…args`: push the original barrier
-    /// (codegen keeps its raw args) but, in `faithful_exceptions` analysis
-    /// builds, also terminate `current` with a `Return` so the fall-through
-    /// edge to the rest of the block / `try` join is cut.
-    fn lower_return_options_barrier(&mut self, stmt: &Statement, span: Span, current: &str) {
+    /// Keep a barrier's runtime dispatch and end its analysis block when
+    /// it cannot complete normally.
+    fn lower_nonfallthrough_barrier(&mut self, stmt: &Statement, span: Span, current: &str) {
         self.push_plain_statement(current, stmt);
         self.block_mut(current).terminator = Some(Terminator::Return {
             value: None,
@@ -2349,6 +2347,102 @@ impl<'a> CfgBuilder<'a> {
             expr: None,
             braced: false,
         });
+    }
+
+    /// A literal namespace body consisting solely of a trusted ordinary
+    /// return cannot complete normally in the caller's frame. Keep the
+    /// dispatch and the separately analysed namespace body intact. A
+    /// protected region must still be able to handle any exceptional code
+    /// from dispatch, so this only claims absence of normal fall-through.
+    fn namespace_body_must_return(&self, stmt: &Statement) -> bool {
+        use crate::ir::{ExecutionNamespace, WordExpr};
+        use tcl_registry::registry::ExactInvocationCompletion;
+
+        if self.plain_command_dispatch || self.command_bindings.has_execution_trace() {
+            return false;
+        }
+        let Statement::Barrier {
+            span,
+            tokens: Some(tokens),
+            ..
+        } = stmt
+        else {
+            return false;
+        };
+        let [
+            WordExpr::Literal { text: head, .. },
+            WordExpr::Literal {
+                text: subcommand, ..
+            },
+            WordExpr::Literal {
+                text: namespace, ..
+            },
+            WordExpr::BracedLiteral { text: body, .. },
+        ] = tokens.words()
+        else {
+            return false;
+        };
+        let bindings = self.bindings_before_call(*span);
+        if bindings.has_opaque_domain() {
+            return false;
+        }
+        let Some(target) = bindings.resolved_embedded_head(head, &self.invocation_namespace) else {
+            return false;
+        };
+        let args = [subcommand.as_str(), namespace.as_str(), body.as_str()];
+        if !target.prepended.is_empty()
+            || !self
+                .registry
+                .resolve_call(&target.command, &args, self.registry.own_surface_query())
+                .is_some_and(|call| {
+                    call.lowering_hook == Some(LoweringHookId::NamespaceEval)
+                        && call
+                            .sub
+                            .is_some_and(|sub| sub.traits.contains(Traits::DECLARES_NAMESPACE))
+                })
+        {
+            return false;
+        }
+        let Some(namespace) =
+            crate::command_binding::qualify_execution_name(&self.invocation_namespace, namespace)
+                .map(ExecutionNamespace::exact)
+        else {
+            return false;
+        };
+        let source = tcl_syntax::word_rules::WordValueRules::from_config(&self.config)
+            .collapse_braced_word(body);
+        let script = crate::lowering::command_at_time_script_with_config(&source, self.config);
+        let ([command], None) = (script.commands.as_slice(), script.fatal_tail) else {
+            return false;
+        };
+        if command.is_partial || !(1..=2).contains(&command.argv.len()) {
+            return false;
+        }
+        let parts = CommandTokens::from_segmented(
+            &tcl_lexer::SourceMap::new(&source),
+            self.config,
+            command,
+        );
+        let [WordExpr::Literal { text: head, .. }, rest @ ..] = parts.words() else {
+            return false;
+        };
+        let args = match rest {
+            [] => &[][..],
+            [WordExpr::Literal { text, .. } | WordExpr::BracedLiteral { text, .. }] => {
+                &[text.as_str()][..]
+            }
+            _ => return false,
+        };
+        bindings
+            .resolved_embedded_head(head, &namespace)
+            .is_some_and(|target| {
+                target.prepended.is_empty()
+                    && self.registry.exact_invocation_completion(
+                        &target.command,
+                        args,
+                        self.registry.own_surface_query(),
+                    ) == Some(ExactInvocationCompletion::Tcl(tcl_core_types::Code::Return))
+            })
     }
 
     fn lower_return_statement(&mut self, stmt: &Statement, current: &str) {
@@ -2505,9 +2599,10 @@ impl<'a> CfgBuilder<'a> {
             // Statement::Barrier, but still unconditionally exit the proc
             // in analysis builds.
             Statement::Barrier { span, .. }
-                if self.faithful_exceptions && stmt.is_return_barrier() =>
+                if self.faithful_exceptions
+                    && (stmt.is_return_barrier() || self.namespace_body_must_return(stmt)) =>
             {
-                self.lower_return_options_barrier(stmt, *span, current);
+                self.lower_nonfallthrough_barrier(stmt, *span, current);
                 Some(current.to_owned())
             }
             other => {

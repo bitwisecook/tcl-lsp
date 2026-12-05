@@ -220,6 +220,38 @@ impl CommandSemantics for ArrayUnsetSemantics {
         }
     }
 
+    fn array_element_existence(
+        &self,
+        input: &dyn AnalysisInputs,
+        array: &str,
+        key: &str,
+    ) -> Option<ExistenceOutcome> {
+        let view = input.invocation();
+        let target = view.operands_with_role(ArgRole::VarWrite).next()?;
+        let place = input.place(target).ok()?;
+        if place.is_element() || place.name != array {
+            return None;
+        }
+        let pattern = view.operands.get(target.0 + 1)?;
+        if pattern.kind != crate::InvocationWordKind::Literal {
+            return None;
+        }
+        // Literal equality holds under every character model. For glob
+        // metacharacters, limit the proof to characters Tcl counts alike.
+        let matched = if tcl_syntax::glob::is_literal(pattern.text) {
+            pattern.text == key
+        } else if pattern.text.is_ascii() && key.is_ascii() {
+            tcl_syntax::glob::string_match(pattern.text, key)
+        } else {
+            return None;
+        };
+        Some(if matched {
+            ExistenceOutcome::Unbind
+        } else {
+            ExistenceOutcome::Preserve
+        })
+    }
+
     fn transfer(
         &self,
         domain: FactDomain,

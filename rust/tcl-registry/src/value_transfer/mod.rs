@@ -185,6 +185,18 @@ pub trait CommandSemantics: Sync + Send {
         TransferAnswer::Generic
     }
 
+    /// The existence effect on an individual tracked element when the
+    /// invocation names its array rather than the element itself.
+    fn array_element_existence(
+        &self,
+        input: &dyn AnalysisInputs,
+        array: &str,
+        key: &str,
+    ) -> Option<ExistenceOutcome> {
+        let _ = (input, array, key);
+        None
+    }
+
     /// The exact evaluation over the declared route, under a budget. The
     /// default declines with the route's own reason: a specialisation with
     /// a direct route overrides this; an expression route is run by the

@@ -145,8 +145,8 @@ use tcl_registry::side_effects::{
     ConnectionSide, SideEffect, SideEffectTarget, SideSwitchTarget, StorageType,
 };
 use tcl_registry::spec::{
-    BytePayloadSpec, CaseListSpec, CommandSpec, DefaultFormFirstWord, OptionPlacement, SubCommand,
-    SubSubCommand,
+    ArgRoleResolver, BytePayloadSpec, CaseListSpec, CommandSpec, DefaultFormFirstWord,
+    OptionPlacement, SubCommand, SubSubCommand,
 };
 use tcl_registry::stamp_window::StampWindow;
 use tcl_registry::state_transition::{
@@ -6349,15 +6349,12 @@ fn hook_source(stmt: &Stmt) -> Option<HookSource> {
     }
 }
 
-/// A `const_fold -native ID` or `const_fold_versioned -native ID` resolved
-/// against the shipped folders' table (`tcl_registry::pack_hooks`'s
-/// `CONST_FOLD_NATIVE` / `CONST_FOLD_VERSIONED_NATIVE`), keyed by
-/// `SCOPE::FIELD` (`string::range::const_fold`): the named folder, or `None`
+/// A native hook resolved against its shipped table, keyed by
+/// `SCOPE::FIELD` (`string::range::const_fold`): the named hook, or `None`
 /// with a load notice for an id that is not this scope's full id or that
 /// names nothing this build ships, and the abstaining placeholder stays. The
-/// other hook families' tables hold nothing a build ships yet, so their
-/// `-native` statements install nothing and are not looked up.
-fn native_fold<T: Copy>(
+/// remaining hook families have no shipped entries.
+fn native_hook<T: Copy>(
     scope: &str,
     field: &str,
     id: &str,
@@ -6390,6 +6387,18 @@ fn native_fold<T: Copy>(
         );
     }
     found
+}
+
+fn native_arg_roles(scope: &str, source: &HookSource) -> Option<ArgRoleResolver> {
+    let HookSource::Native { id } = source else {
+        return None;
+    };
+    // Rendered drafts retain the identity of native resolvers that a pack
+    // cannot bind. Only install a shipped resolver for its own declaration.
+    tcl_registry::pack_hooks::ARG_ROLE_RESOLVER_NATIVE
+        .iter()
+        .find(|(key, _)| *key == id && key.strip_suffix("::arg_role_resolver") == Some(scope))
+        .map(|(_, resolver)| *resolver)
 }
 
 #[allow(clippy::too_many_lines)]
@@ -6954,7 +6963,8 @@ fn apply_command_stmt(
             };
             let (field, family) = match key.as_str() {
                 "arg_role_resolver" => {
-                    spec.arg_role_resolver = Some(abstain_arg_roles);
+                    spec.arg_role_resolver =
+                        Some(native_arg_roles(&log.command, &source).unwrap_or(abstain_arg_roles));
                     ("arg_role_resolver", HookFamily::ArgRoleResolver)
                 }
                 "command_prefix_resolver" => {
@@ -6967,7 +6977,7 @@ fn apply_command_stmt(
                 }
                 "const_fold" => {
                     spec.const_fold = Some(match &source {
-                        HookSource::Native { id } => native_fold(
+                        HookSource::Native { id } => native_hook(
                             &log.command.clone(),
                             "const_fold",
                             id,
@@ -6982,7 +6992,7 @@ fn apply_command_stmt(
                 }
                 "const_fold_versioned" => {
                     spec.const_fold_versioned = Some(match &source {
-                        HookSource::Native { id } => native_fold(
+                        HookSource::Native { id } => native_hook(
                             &log.command.clone(),
                             "const_fold_versioned",
                             id,
@@ -7629,7 +7639,7 @@ fn transition_resolver_row(
             (None, None)
         }
         HookSource::Native { id } => (
-            native_fold(
+            native_hook(
                 scope,
                 HookFamily::StateTransitionResolver.field(),
                 id,
@@ -8535,7 +8545,9 @@ fn apply_subcommand_stmt(
             };
             let (field, family) = match key.as_str() {
                 "arg_role_resolver" => {
-                    sub.arg_role_resolver = Some(abstain_arg_roles);
+                    let scope = format!("{}::{owner}", log.command);
+                    sub.arg_role_resolver =
+                        Some(native_arg_roles(&scope, &source).unwrap_or(abstain_arg_roles));
                     ("arg_role_resolver", HookFamily::ArgRoleResolver)
                 }
                 "command_prefix_resolver" => {
@@ -8549,7 +8561,7 @@ fn apply_subcommand_stmt(
                 "const_fold" => {
                     let scope = format!("{}::{owner}", log.command);
                     sub.const_fold = Some(match &source {
-                        HookSource::Native { id } => native_fold(
+                        HookSource::Native { id } => native_hook(
                             &scope,
                             "const_fold",
                             id,
@@ -8565,7 +8577,7 @@ fn apply_subcommand_stmt(
                 "const_fold_versioned" => {
                     let scope = format!("{}::{owner}", log.command);
                     sub.const_fold_versioned = Some(match &source {
-                        HookSource::Native { id } => native_fold(
+                        HookSource::Native { id } => native_hook(
                             &scope,
                             "const_fold_versioned",
                             id,

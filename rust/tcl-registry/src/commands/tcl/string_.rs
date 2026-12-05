@@ -42,6 +42,52 @@ const MATCH_OPTIONS: &[OptionSpec] = &[OptionSpec {
     min_abbrev: None,
     effect: None,
 }];
+
+const STRING_IS_OPTIONS: &[OptionSpec] = &[
+    OptionSpec {
+        name: "-strict",
+        value: OptionValue::flag(),
+        detail: "Treat the empty string as not matching the class (by default the empty string matches every class).",
+        ..OptionSpec::DEFAULT
+    },
+    OptionSpec {
+        name: "-failindex",
+        value: OptionValue::Takes(OptionArg {
+            role: ArgRole::VarWrite,
+            hint: "varname",
+            ..OptionArg::DEFAULT
+        }),
+        detail: "Variable to receive the index where the class test failed. Left unset when string matches the class; on failure its exact contents are class-specific (e.g. -1 for a numeric overflow, the parse-failure index for list/dict, always 0 for boolean/true/false).",
+        ..OptionSpec::DEFAULT
+    },
+];
+
+/// The class is first and the subject is last, even if it matches an option.
+pub(crate) fn string_is_options(args: &[&str]) -> Option<(bool, Option<usize>)> {
+    if tcl_cmd_core::string_is::arity_error(args.len()).is_some() {
+        return None;
+    }
+    let mut strict = false;
+    let mut target = None;
+    let mut options = 1..args.len() - 1;
+    while let Some(index) = options.next() {
+        let option = crate::spec::resolve_option_prefix(STRING_IS_OPTIONS, args[index])?;
+        if option.takes_value() {
+            target = Some(options.next()?);
+        } else {
+            strict = true;
+        }
+    }
+    Some((strict, target))
+}
+
+pub(crate) fn string_is_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
+    string_is_options(args)
+        .and_then(|(_, target)| u8::try_from(target?).ok())
+        .map(|target| (target, ArgRole::VarWrite))
+        .into_iter()
+        .collect()
+}
 use tcl_syntax::number::{self, Number, NumberSyntax, Numbers};
 
 const FORMS: &[FormSpec] = &[FormSpec {
@@ -493,17 +539,32 @@ pub(crate) fn fold_is(args: &[&str], version: Option<TclVersion>) -> Option<Stri
             _ => return None,
         }
     }
+    fold_is_member(class, s, strict, version)
+}
 
+pub(crate) fn fold_is_member(
+    class: &str,
+    s: &str,
+    strict: bool,
+    version: Option<TclVersion>,
+) -> Option<String> {
     // A class that *raises* in this dialect can't fold to any value — not even
     // the empty-string shortcut below (`string is dict ""` raises before 9.0).
     if !class_available(class, version) {
         return None;
     }
 
-    // The empty string is a member of every available class in non-strict mode
-    // and a member of none in strict mode.
+    // Tcl 8.5+ accepts the empty list and Tcl 9.0+ accepts the empty dict
+    // even under -strict. The other classes accept it only without -strict.
     if s.is_empty() {
-        return Some(if strict { "0" } else { "1" }.to_owned());
+        return Some(
+            if strict && !matches!(class, "list" | "dict") {
+                "0"
+            } else {
+                "1"
+            }
+            .to_owned(),
+        );
     }
 
     let member = match class {
@@ -1253,34 +1314,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
             writes: true,
             ..SideEffect::DEFAULT
         }],
-        options: const {
-            &[
-                OptionSpec {
-                    name: "-strict",
-                    value: OptionValue::flag(),
-                    detail: "Treat the empty string as not matching the class (by default the empty string matches every class).",
-                    surface: None,
-                    aliases: &[],
-                    lifecycle: Lifecycle::UNSPECIFIED,
-                    min_abbrev: None,
-                    effect: None,
-                },
-                OptionSpec {
-                    name: "-failindex",
-                    value: OptionValue::Takes(OptionArg {
-                        role: ArgRole::VarWrite,
-                        hint: "varname",
-                        ..OptionArg::DEFAULT
-                    }),
-                    detail: "Variable to receive the index where the class test failed. Left unset when string matches the class; on failure its exact contents are class-specific (e.g. -1 for a numeric overflow, the parse-failure index for list/dict, always 0 for boolean/true/false).",
-                    surface: None,
-                    aliases: &[],
-                    lifecycle: Lifecycle::UNSPECIFIED,
-                    min_abbrev: None,
-                    effect: None,
-                },
-            ]
-        },
+        options: STRING_IS_OPTIONS,
+        arg_role_resolver: Some(string_is_arg_roles),
+        arg_role_resolver_roles: &[ArgRole::VarWrite],
         // First sub-arg (index 0 after `is`) is the character
         // class — complete it from the fixed class set, which is
         // exhaustive (a non-member is a runtime `bad class` error → W127).
@@ -1288,9 +1324,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         arg_values: &[(0, IS_CLASSES)],
         closed_value_args: &[0],
         arg_values_accept_prefix: true,
-        semantics: SemanticsDeclaration::Declared(
-            &crate::value_transfer::builtins::ROUTE_UNAUTHORED,
-        ),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STRING_IS),
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -1889,6 +1923,8 @@ pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "string",
         runtime_backing: RuntimeBacking::shipped("string"),
+        // A variable write needs `is`, a class, the option, a name and a subject.
+        variable_write_min_args: Some(5),
         // Present and unrestricted: its surface carries an iRules row
         // explicitly (`ALL_TCL.union(IRULES)`), so it resolves under the
         // iRules point — a pure value-transform ensemble with no

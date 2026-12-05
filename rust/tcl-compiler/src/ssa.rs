@@ -1968,7 +1968,17 @@ fn uses_in_call(
         found,
     );
     let vars_found = &mut found.substituted;
-    if let Some(value) =
+    if tokens
+        .as_ref()
+        .is_some_and(CommandTokens::has_argument_expansion)
+    {
+        // Every word substitution runs before the expanded invocation writes.
+        reads_own_def.extend(
+            defs.iter()
+                .filter(|name| vars_found.contains(*name))
+                .cloned(),
+        );
+    } else if let Some(value) =
         canonical_set_value(command, canonical_command.as_deref(), args, defs, registry)
     {
         for v in set_value_reads(value, scanner, registry) {
@@ -2220,7 +2230,7 @@ fn scan_command_words(
             let class = braced_word_class(&BracedWordSite {
                 braced,
                 evaluated_in_frame: in_frame_braced.contains(&idx),
-                described,
+                described: described || canonical_command == Some(""),
                 word: arg,
                 name: &name,
                 registry,

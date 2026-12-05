@@ -855,6 +855,327 @@ mod diagnostics {
     }
 
     #[test]
+    fn w210_uses_runtime_argument_positions_after_literal_expansion() {
+        let cases = [
+            ("set {*}{x 1}; puts $x", false),
+            ("lassign {1 2} {*}{x y}; puts [list $x $y]", false),
+            ("set {*}{} x 1; puts $x", false),
+            ("set {*}{x {$literal}}; puts $x", false),
+            ("set {*}{x 1 2}; puts $x", true),
+            ("set {*}{x 1}; puts $unrelated", true),
+            ("set {*}{x}", true),
+        ];
+        for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for (body, warns) in cases {
+                let source = format!("proc p {{}} {{{body}}}\np\n");
+                assert_eq!(fires(&source, dialect, "W210"), warns, "{dialect}: {body}");
+            }
+        }
+    }
+
+    #[test]
+    fn array_queries_that_accept_an_absent_array_do_not_emit_w210() {
+        let cases = [
+            ("puts [array size a]", false),
+            ("puts [array get a]", false),
+            ("puts [array names a]", false),
+            ("array size a; return ok", false),
+            ("puts [::array si a]", false),
+            ("array startsearch a", true),
+            ("puts [list [array get a] $a]", true),
+            ("puts [list [array get a] [set a]]", true),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            for (body, warns) in cases {
+                let source = format!("proc p {{}} {{{body}}}\np\n");
+                assert_eq!(fires(&source, dialect, "W210"), warns, "{dialect}: {body}");
+            }
+        }
+        for (body, warns) in cases {
+            // Jim has no array startsearch subcommand.
+            if body.contains("startsearch") {
+                continue;
+            }
+            let source = format!("proc p {{}} {{{body}}}\np\n");
+            assert_eq!(fires(&source, "jim", "W210"), warns, "jim: {body}");
+        }
+    }
+
+    #[test]
+    fn w210_tracks_deleted_array_elements() {
+        let cases = [
+            ("set a(x) 1; unset a(x)", true),
+            ("set a(x) 1; array unset a x", true),
+            ("set a(x) 1; array unset a x*", true),
+            ("set a(x) 1; unset a", true),
+            ("set a(x) 1; array unset a", true),
+            ("set a(x) 1; set a(y) 2; unset a(y)", false),
+            ("set a(x) 1; array unset a y*", false),
+            ("set a(x) 1; unset a(x); set a(x) 3", false),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for (body, warns) in cases {
+                let source = format!("proc p {{}} {{{body}; puts $a(x)}}\np\n");
+                assert_eq!(fires(&source, dialect, "W210"), warns, "{dialect}: {body}");
+                assert!(!fires(&source, dialect, "W213"), "{dialect}: {body}");
+            }
+        }
+        for dialect in ["tcl9.0", "tcl9.1"] {
+            for configure in [
+                "array default set a fallback",
+                "puts [array default set a fallback]",
+            ] {
+                let source =
+                    format!("proc p {{}} {{set a(x) 1; {configure}; unset a(x); puts $a(x)}}\np\n");
+                assert!(!fires(&source, dialect, "W210"), "{dialect}: {source}");
+            }
+        }
+        let source = "proc p {} {set a(x) 1; unset a(x); puts [array size a]; unset a}\np\n";
+        let diagnostics = Analyser::new().analyse(source, "tcl8.6").diagnostics;
+        assert!(
+            !diagnostics
+                .iter()
+                .any(|d| matches!(d.code.as_str(), "W210" | "W213")),
+            "{diagnostics:?}"
+        );
+    }
+
+    #[test]
+    fn w210_tracks_string_class_failure_index_writes() {
+        let cases = [
+            ("string is integer -failindex at 123", true),
+            ("string is integer -failindex at bad", false),
+            ("string is int -fail at 123", true),
+            ("string is integer -failindex at {}", true),
+            ("string is integer -strict -failindex at {}", false),
+            ("set at 17; string is integer -failindex at 123", false),
+            (
+                "set at 17; unset at; string is integer -failindex at 123",
+                true,
+            ),
+            (
+                "set at 17; unset at; string is integer -failindex at bad",
+                false,
+            ),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            for (body, warns) in cases {
+                let source = format!("proc p {{}} {{{body}; puts $at}}\np\n");
+                assert_eq!(fires(&source, dialect, "W210"), warns, "{dialect}: {body}");
+            }
+        }
+        for (dialect, class) in [
+            ("tcl8.5", "list"),
+            ("tcl8.6", "list"),
+            ("tcl9.0", "list"),
+            ("tcl9.1", "list"),
+            ("tcl9.0", "dict"),
+            ("tcl9.1", "dict"),
+        ] {
+            let source = format!(
+                "proc p {{}} {{string is {class} -strict -failindex at {{}}; puts $at}}\np\n"
+            );
+            assert!(fires(&source, dialect, "W210"), "{dialect}: {class}");
+        }
+    }
+
+    #[test]
+    fn w210_and_w213_follow_same_frame_variable_links() {
+        let cases = [
+            ("upvar 0 x y; set y 1; puts $x", false),
+            ("upvar 0 x y; set y 1; unset x; set y 2; puts $x", false),
+            ("set x 1; upvar 0 x y; unset y; puts $x", true),
+            ("upvar 0 a(k) y; set y 1; puts $a(k)", false),
+            ("upvar 0 x y; set y 1; unset x; puts $y", true),
+            ("set y 1; puts $x; upvar 0 x y", true),
+            (
+                "upvar 0 first y; set y 1; upvar 0 second y; set y 2; puts [list $first $second]",
+                false,
+            ),
+            ("upvar 0 x y; upvar 0 y z; set z 1; puts $x", false),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for (body, warns) in cases {
+                let source = format!("proc p {{}} {{{body}}}\np\n");
+                assert_eq!(fires(&source, dialect, "W210"), warns, "{dialect}: {body}");
+                assert!(!fires(&source, dialect, "W213"), "{dialect}: {body}");
+            }
+        }
+    }
+
+    #[test]
+    fn rebound_control_command_does_not_evaluate_literal_body() {
+        let renamed = "rename if builtin_if\n";
+        let rebound = format!("{renamed}proc if {{args}} {{puts ordinary}}\n");
+        let cases = [
+            (format!("{rebound}if 1 {{puts $unknown}}\n"), false, false),
+            (format!("{rebound}if 1 $unknown\n"), true, false),
+            ("if 1 {puts $unknown}\n".to_owned(), true, true),
+            (
+                format!("{renamed}builtin_if 1 {{puts $unknown}}\n"),
+                true,
+                false,
+            ),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            for (source, undefined, constant_condition) in &cases {
+                let findings = codes(source, dialect);
+                assert_eq!(
+                    findings.iter().any(|code| code == "W210"),
+                    *undefined,
+                    "{dialect}: {source}"
+                );
+                assert_eq!(
+                    findings.iter().any(|code| code == "I230"),
+                    *constant_condition,
+                    "{dialect}: {source}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn catch_reports_reads_from_the_actual_uplevel_frame() {
+        let witnesses = [
+            ("uplevel 0 {set x 1}; puts $x", false),
+            ("catch {uplevel 0 {set x 1}} rc; puts $x", false),
+            ("catch {uplevel #0 {set x 1}} rc; puts $x", true),
+            ("catch {uplevel 1 {set x 1}} rc; puts $x", true),
+            ("catch {uplevel 0 {error fail; set x 1}} rc; puts $x", true),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for (body, warns) in witnesses {
+                let source = format!("proc p {{}} {{{body}}}\np\n");
+                assert_eq!(fires(&source, dialect, "W210"), warns, "{dialect}: {body}");
+            }
+        }
+    }
+
+    #[test]
+    fn protected_literal_store_only_has_an_error_edge_when_it_can_fail() {
+        let catch_witnesses = [
+            ("catch {set x 1} rc; puts $x", false),
+            ("catch {set x 1; error fail} rc; puts $x", false),
+            ("catch {error fail; set x never} rc; puts $x", true),
+        ];
+        let finally_witnesses = [
+            ("try {set x yes} finally {puts $x}", false),
+            ("try {error stop; set x never} finally {puts $x}", true),
+            ("try {set x yes} finally {unset x}; puts $x", true),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            let supports_try = !matches!(dialect, "tcl8.4" | "tcl8.5");
+            for (body, warns) in catch_witnesses
+                .into_iter()
+                .chain(finally_witnesses.into_iter().filter(|_| supports_try))
+            {
+                let source = format!("proc p {{}} {{{body}}}\np\n");
+                let findings = codes(&source, dialect);
+                assert_eq!(
+                    findings.iter().any(|code| code == "W210"),
+                    warns,
+                    "{dialect}: {body}"
+                );
+                assert!(
+                    !findings.iter().any(|code| code == "W213"),
+                    "{dialect}: {body}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn step_execution_trace_can_stop_a_protected_store() {
+        let source = concat!(
+            "proc fail {command operation} {\n",
+            "    if {[lindex $command 0] eq {set}} {error {blocked by step trace}}\n",
+            "}\n",
+            "proc p {} {\n",
+            "    catch {set x 1}\n",
+            "    puts $x\n",
+            "}\n",
+            "trace add execution p enterstep fail\n",
+            "p\n",
+        );
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            assert!(fires(source, dialect, "W210"), "{dialect}");
+        }
+    }
+
+    #[test]
+    fn execution_trace_can_stop_a_protected_store() {
+        let source = concat!(
+            "proc fail args {error trace}\n",
+            "proc p {} {\n",
+            "    trace add execution set enter fail\n",
+            "    catch {set x 1}\n",
+            "    trace remove execution set enter fail\n",
+            "    puts $x\n",
+            "}\n",
+            "p\n",
+        );
+        for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            assert!(fires(source, dialect, "W210"), "{dialect}");
+        }
+    }
+
+    #[test]
+    fn namespace_eval_return_stops_the_caller_unless_intercepted() {
+        let witnesses = [
+            ("namespace eval n {return inner}\n puts $x", false),
+            ("catch {namespace eval n {return inner}}; puts $x", true),
+            ("namespace eval n {set v inner}; puts $x", true),
+            (
+                "namespace eval n {if {0} {return inner}; set v inner}; puts $x",
+                true,
+            ),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for (body, warns) in witnesses {
+                let source = format!("proc p {{}} {{\n {body}\n}}\nputs [p]\n");
+                assert_eq!(fires(&source, dialect, "W210"), warns, "{dialect}: {body}");
+            }
+        }
+    }
+
+    #[test]
+    fn namespace_body_return_respects_namespace_command_bindings() {
+        let in_target_namespace = concat!(
+            "namespace eval n {proc return args {}}\n",
+            "proc p {} {namespace eval n {return inner}; puts $x}\n",
+            "p\n",
+        );
+        let at_the_call_site = concat!(
+            "proc p {} {namespace eval n {return inner}; puts $x}\n",
+            "rename namespace real_namespace\n",
+            "proc namespace args {}\n",
+            "p\n",
+        );
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for source in [in_target_namespace, at_the_call_site] {
+                assert!(fires(source, dialect, "W210"), "{dialect}: {source}");
+            }
+        }
+    }
+
+    #[test]
+    fn namespace_body_return_can_be_intercepted_by_try_or_a_trace() {
+        let caught =
+            "proc p {} {try {namespace eval n {return inner}} on return {} {}; puts $x}\np\n";
+        let traced = concat!(
+            "proc convert {command operation} {rename return original_return; proc return args {}}\n",
+            "trace add execution return enter convert\n",
+            "proc p {} {namespace eval n {return inner}; puts $x}\n",
+            "p\n",
+        );
+        for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
+            for source in [caught, traced] {
+                assert!(fires(source, dialect, "W210"), "{dialect}: {source}");
+            }
+        }
+    }
+
+    #[test]
     fn w210_respects_expression_evaluation_order() {
         let sources = [
             ("puts [expr {1 || $missing}]", false),

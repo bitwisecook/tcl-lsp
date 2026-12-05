@@ -940,6 +940,8 @@ pub struct Lowerer<'r> {
     pub module: Module,
     /// Command alias table built during lowering.
     aliases: CommandAliasMap,
+    /// Binding facts for the root script's ordered command dispatch.
+    root_bindings: crate::realm::CommandBindingRealm,
     /// `class qualified name -> every instance variable declared for it`,
     /// accumulated across **all** of that class's definition blocks.
     ///
@@ -1200,6 +1202,7 @@ impl<'r> Lowerer<'r> {
             nest_depth: 0,
             source: String::new(),
             word_space: WordSpace::new("", 0),
+            root_bindings: crate::realm::CommandBindingRealm::default(),
         }
     }
 
@@ -1411,6 +1414,14 @@ impl<'r> Lowerer<'r> {
 
     fn lower_script_inner(&mut self, source: &str, namespace: &str) -> Script {
         let commands = segment_commands_with_offset_and_config(source, 0, self.config);
+        if self.is_root_analysis_script(namespace) {
+            self.root_bindings = crate::realm::document_realm_bindings_from_segments(
+                source,
+                &commands,
+                self.config,
+                self.registry,
+            );
+        }
         self.const_map_stack.push(HashMap::new());
         self.command_binding_site_stack.push(Vec::new());
         let stmts =
@@ -2252,6 +2263,10 @@ impl<'r> Lowerer<'r> {
         let cmd_name = seg.name();
         let args = seg.args();
 
+        if self.is_rebound_root_command(seg, namespace) {
+            return Some(self.lower_rebound_call(seg));
+        }
+
         if self.irules_execution_context == IrulesExecutionContext::TopLevel {
             let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
             if let Some(resolved) = self.registry.resolve_invocation(
@@ -2359,7 +2374,7 @@ impl<'r> Lowerer<'r> {
             dialect: self.dialect,
             lexer_config: self.config,
         };
-        if let Some(lowered) = try_lower_hook_with_binding(
+        if let Some(mut lowered) = try_lower_hook_with_binding(
             &hook_cmd,
             &self.aliases,
             self.registry,
@@ -2368,6 +2383,7 @@ impl<'r> Lowerer<'r> {
                 .map(tcl_registry::model::ContextRegistry::context),
             self.safe_on_uninit(cmd_name, args),
         ) {
+            self.attach_expanded_call_roles(&mut lowered.statement, namespace);
             return Some(self.finish_resolved_lowering(seg, lowered));
         }
 
@@ -2385,6 +2401,113 @@ impl<'r> Lowerer<'r> {
         }
 
         Some(self.lower_default(seg, namespace))
+    }
+
+    fn is_rebound_root_command(&self, seg: &SegmentedCommand, namespace: &str) -> bool {
+        self.is_root_analysis_script(namespace)
+            && !self.root_bindings.is_empty()
+            // The current command's own transition has yet to execute.
+            && seg.argv[0].span.start().checked_sub(1).is_some_and(|before| {
+                self.root_bindings.resolve(seg.name(), before).is_rebound()
+            })
+            && self.structured_dispatch(seg.name(), seg.args()).is_some_and(|(hook, _, _)| {
+                matches!(hook, LoweringHookId::If | LoweringHookId::Switch)
+            })
+    }
+
+    fn is_root_analysis_script(&self, namespace: &str) -> bool {
+        self.target == CompileTarget::Analysis
+            && self.nest_depth == 1
+            && self.proc_depth == 0
+            && namespace == "::"
+    }
+
+    fn lower_rebound_call(&self, seg: &SegmentedCommand) -> Statement {
+        Statement::Call {
+            span: seg.span,
+            command: seg.name().into(),
+            canonical_command: Some(String::new()),
+            args: seg.args().to_vec(),
+            defs: Vec::new(),
+            reads: Vec::new(),
+            reads_own_defs: false,
+            safe_on_uninit: false,
+            tokens: Some(self.cmd_tokens(seg)),
+            foreach_groups: None,
+        }
+    }
+
+    /// Analyse names at their expanded argv positions while retaining the
+    /// source words on the runtime invocation.
+    fn attach_expanded_call_roles(&self, statement: &mut Statement, namespace: &str) {
+        use tcl_registry::{InvocationWord, InvocationWords, SubcommandResolution};
+
+        let Statement::Call {
+            command,
+            canonical_command,
+            defs,
+            reads,
+            reads_own_defs,
+            tokens: Some(tokens),
+            ..
+        } = statement
+        else {
+            return;
+        };
+        let Some(arguments) =
+            crate::registry_invocation::expanded_command_arguments(tokens, &self.config)
+        else {
+            return;
+        };
+        let head = canonical_command.as_deref().unwrap_or(command);
+        if self.command_is_unavailable_here(head)
+            || resolve_alias(command, &self.aliases, namespace)
+                .is_some_and(|(_, prepended)| !prepended.is_empty())
+        {
+            return;
+        }
+        let argv: Vec<_> = arguments
+            .iter()
+            .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
+            .collect();
+        let words = InvocationWords::structured(InvocationWord::Literal(head), &argv);
+        let dialect = self.registry.own_surface_query();
+        let Some(resolved) = self
+            .registry
+            .resolve_structured_invocation(words, dialect)
+            .resolved()
+        else {
+            return;
+        };
+        if resolved.semantics.lowering_hook != Some(LoweringHookId::Set)
+            && !resolved
+                .semantics
+                .traits
+                .contains(tcl_registry::Traits::UNCONDITIONAL_VARIABLE_WRITE)
+        {
+            return;
+        }
+        defs.clear();
+        reads.clear();
+        *reads_own_defs = false;
+        let Some(count) = argv
+            .len()
+            .checked_sub(resolved.semantics.argument_offset)
+            .and_then(|n| u16::try_from(n).ok())
+        else {
+            return;
+        };
+        if (!matches!(resolved.subcommand, SubcommandResolution::NotApplicable)
+            && !resolved.subcommand.is_resolved())
+            || !resolved.semantics.arity.accepts(count)
+        {
+            return;
+        }
+        let writes = self.registry.variable_write_projection(words);
+        let var_reads = self.registry.variable_read_projection(words);
+        *reads_own_defs = !writes.read_before_write_names.is_empty();
+        defs.extend(writes.literal_names);
+        reads.extend(var_reads.literal_names);
     }
 
     /// Lower `proc name params body`.
@@ -3562,7 +3685,7 @@ impl<'r> Lowerer<'r> {
                 || var_reads
                     .iter()
                     .any(|read| var_defs.iter().any(|definition| definition == read));
-            return Statement::Call {
+            let mut statement = Statement::Call {
                 span: seg.span,
                 command: cmd_name.into(),
                 canonical_command: canonical.clone(),
@@ -3574,9 +3697,11 @@ impl<'r> Lowerer<'r> {
                 tokens: Some(self.cmd_tokens(seg)),
                 foreach_groups: None,
             };
+            self.attach_expanded_call_roles(&mut statement, namespace);
+            return statement;
         }
 
-        Statement::Call {
+        let mut statement = Statement::Call {
             span: seg.span,
             command: cmd_name.into(),
             canonical_command: canonical,
@@ -3587,7 +3712,9 @@ impl<'r> Lowerer<'r> {
             safe_on_uninit: false,
             tokens: Some(self.cmd_tokens(seg)),
             foreach_groups: None,
-        }
+        };
+        self.attach_expanded_call_roles(&mut statement, namespace);
+        statement
     }
 
     // TclOO method-body lowering (method purity for O126)
@@ -4880,18 +5007,16 @@ pub fn lower_to_ir_with_dialect(
     )
 }
 
-/// Scan source command mutations without collecting the trace and callback
-/// facts used by later compiler passes.
+/// Scan source command mutations and the execution traces that affect trust.
 pub(crate) fn scan_source_command_mutations(
     source: &str,
     registry: &CommandRegistry,
     config: tcl_lexer::LexerConfig,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> crate::command_binding::ModuleCommandMutations {
-    crate::command_binding::scan_module_command_mutations(
-        &lower_module_structure(source, registry, config, dialect),
-        registry,
-    )
+    let mut module = lower_module_structure(source, registry, config, dialect);
+    populate_trace_facts(&mut module, registry);
+    crate::command_binding::scan_module_command_mutations(&module, registry)
 }
 
 /// Lower a module for consumers that walk the IR themselves.

@@ -48,6 +48,8 @@ use crate::compilation_unit::ExistencePoint;
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::expr_ast::ExprNode;
 
+mod same_frame_links;
+
 /// The solver's decision at the loop header whose condition word spans
 /// `span` in `fu`, from its `Applied` branch fact: `None` where the unit did
 /// not decide it (the header is not reached, or its condition varies).
@@ -350,6 +352,18 @@ fn reportable(fact: &FactView) -> Option<Existence> {
     }
 }
 
+fn reportable_link_or_place(
+    fu: &crate::compilation_unit::FunctionUnit,
+    site: &crate::def_use::UseSite,
+    name: &str,
+    link: Option<Existence>,
+) -> Option<Existence> {
+    link.map_or_else(
+        || reportable(&place_fact(fu, &site.block, site.statement_index, name)),
+        |fact| reportable(&FactView::Domain(DomainFact::Existence(fact))),
+    )
+}
+
 /// Whether the command the source spells `command` destroys a variable
 /// (`Traits::DESTROYS_VARIABLE`), looked up under that exact spelling: a
 /// rooted `::unset` or an alias is not canonicalised onto it here.
@@ -367,6 +381,9 @@ fn destroys_variable(registry: Option<&tcl_registry::CommandRegistry>, command: 
 struct W210ChainCtx<'a> {
     supp: &'a UndefSuppression,
     startup: StartupReadFacts,
+    killed_element: bool,
+    links: &'a same_frame_links::ReadFacts,
+    link_only: bool,
 }
 
 impl Analyser {
@@ -1404,6 +1421,8 @@ file; this call falls through to the 'unknown' handler."
         // stays inline).
         let mut w210_min: std::collections::HashMap<String, tcl_lexer::Span> =
             std::collections::HashMap::new();
+        let array_defaults = std::cell::OnceCell::new();
+        let links = self.same_frame_link_reads(fu, ir_proc, params, ctx);
 
         for chain in fu.def_use.chains.values() {
             // Version-0 synthetic defs are the undef origin; an
@@ -1411,14 +1430,23 @@ file; this call falls through to the 'unknown' handler."
             // an undef origin (one-branch `set` / try-handler merge), are
             // undef at their reads too — all flow through the same
             // suppression + emission logic below.
-            if chain.definition.kind != DefKind::Parameter
-                && !ctx.supp.killed.contains(&chain.key)
-                && !ctx.supp.can_undef.contains(&chain.key)
-            {
+            let (var, version) = &chain.key;
+            let element_unbound = unbound_element_base(fu, var, *version).is_some_and(|base| {
+                array_defaults
+                    .get_or_init(|| arrays_with_possible_defaults(fu, self.registry.as_deref()))
+                    .as_ref()
+                    .is_some_and(|names| !names.contains(base))
+            });
+            let explicit_kill = ctx.supp.killed.contains(&chain.key);
+            let link_read = links.tracks(var);
+            let killed = explicit_kill || element_unbound;
+            let link_only = chain.definition.kind != DefKind::Parameter
+                && !killed
+                && !ctx.supp.can_undef.contains(&chain.key);
+            if link_only && !link_read {
                 continue;
             }
-            let (var, version) = &chain.key;
-            if params.contains(var.as_str()) {
+            if params.contains(var.as_str()) && !link_read {
                 continue;
             }
             // Tcl 8.x's registry-declared `tcl_precision` read trace
@@ -1444,27 +1472,14 @@ file; this call falls through to the 'unknown' handler."
             // An element read (`$arr(a)`) of an array whose *base* is
             // defined, aliased, or a parameter anywhere in the function
             // stays silent: which elements a dynamic write / whole-array
-            // command created is not statically knowable, so only a read
-            // of a wholly-unwritten, unaliased array reports. Policy sets
-            // are base-keyed, so the base is checked for those too.
-            if let Some(open) = var.find('(') {
-                let base = &var[..open];
-                let base_defined = fu.ssa.var_symbol(base).is_some_and(|sym| {
-                    fu.def_use.chains.keys().any(|(n, v)| n == base && *v > 0)
-                        || fu
-                            .ssa
-                            .blocks
-                            .values()
-                            .any(|b| b.statements.iter().any(|st| st.defs.contains_key(&sym)))
-                });
-                if base_defined
-                    || params.contains(base)
-                    || (ctx.scope_aliases.contains(base) && !ctx.supp.killed.contains(&chain.key))
-                    || ctx.extra_known_defined.contains(base)
-                    || ctx.supp.suppresses(base)
-                {
-                    continue;
-                }
+            // command created is not statically knowable. An element
+            // proven absent at its new version overrides this exemption.
+            // Policy sets are base-keyed.
+            if !link_read
+                && !element_unbound
+                && array_base_may_be_defined(fu, var, params, ctx, explicit_kill)
+            {
+                continue;
             }
             // A fully-qualified read (`$::myVar`, `$ns::var`) explicitly
             // targets the global / a named namespace scope, whose definition
@@ -1473,7 +1488,7 @@ file; this call falls through to the 'unknown' handler."
             // dataflow cannot see those writers, so an otherwise-unresolved
             // qualified read is conservatively exempt. A same-unit `unset`
             // records a killed chain, however, so it must still be reported.
-            if var.contains("::") && !ctx.supp.killed.contains(&chain.key) {
+            if var.contains("::") && !killed {
                 continue;
             }
             // A scope-aliased local (`global` / `variable` / `upvar` /
@@ -1487,7 +1502,7 @@ file; this call falls through to the 'unknown' handler."
             // the loop / cross-event passes already take). A known `unset` of
             // the alias wins over that conservative assumption; a genuinely
             // unrelated local is absent from `scope_aliases` and still fires.
-            if ctx.scope_aliases.contains(var) && !ctx.supp.killed.contains(&chain.key) {
+            if ctx.scope_aliases.contains(var) && !killed && !link_read {
                 continue;
             }
             if ctx.extra_known_defined.contains(var) {
@@ -1509,6 +1524,9 @@ file; this call falls through to the 'unknown' handler."
                 &W210ChainCtx {
                     supp: ctx.supp,
                     startup,
+                    killed_element: element_unbound,
+                    links: &links,
+                    link_only: link_only || (!killed && ctx.scope_aliases.contains(var)),
                 },
                 &mut w210_min,
             );
@@ -1532,6 +1550,25 @@ file; this call falls through to the 'unknown' handler."
                 ));
         }
         reported
+    }
+
+    fn same_frame_link_reads(
+        &self,
+        fu: &crate::compilation_unit::FunctionUnit,
+        ir_proc: Option<&crate::ir::Procedure>,
+        params: &HashSet<&str>,
+        ctx: &ReadBeforeSetCtx<'_>,
+    ) -> same_frame_links::ReadFacts {
+        if ir_proc.is_none() || ctx.initial_global {
+            return same_frame_links::ReadFacts::default();
+        }
+        same_frame_links::ReadFacts::build(
+            fu,
+            self.registry.as_deref(),
+            params,
+            ctx.extra_known_defined,
+            &self.head_identities,
+        )
     }
 
     /// Record the earliest read-before-set span for one undef def-use chain
@@ -1590,7 +1627,8 @@ file; this call falls through to the 'unknown' handler."
                     &fu.ssa,
                     block,
                     use_site.statement_index,
-                ) || (!ctx.supp.killed.contains(&chain.key)
+                ) || (!ctx.killed_element
+                    && !ctx.supp.killed.contains(&chain.key)
                     && ctx.supp.written_by_dictionary_before(
                         var,
                         &fu.ssa,
@@ -1636,6 +1674,20 @@ file; this call falls through to the 'unknown' handler."
             if span.is_empty() {
                 continue;
             }
+            let linked = ctx.links.at(&use_site.block, use_site.statement_index, var);
+            if ctx.link_only && linked != Some(Existence::Unbound) {
+                continue;
+            }
+            if ctx.killed_element
+                && reads_only_array_base(
+                    stmt_opt,
+                    var,
+                    self.registry.as_deref(),
+                    self.lexer_config(),
+                )
+            {
+                continue;
+            }
             // A `$var` read inside an opaque body-role script that also
             // defines `var` earlier in the same script reads that script's
             // *own* local, not the outer variable — so it is not a read of an
@@ -1673,6 +1725,7 @@ file; this call falls through to the 'unknown' handler."
             // Skip the existence-query word itself and reads in the region
             // an enclosing `[info exists X]` guard proves `X` bound.
             if is_existence_query_word(stmt_opt, var, self.registry.as_deref(), self.lexer_config())
+                || self.tolerates_absent_read(stmt_opt, var, span)
                 || self.expression_guards_use(stmt_opt, block.terminator.as_ref(), var, span)
                 || fu
                     .cfg
@@ -1699,12 +1752,7 @@ file; this call falls through to the 'unknown' handler."
                 if args.iter().any(|a| a == "-nocomplain") {
                     continue;
                 }
-                let Some(fact) = reportable(&place_fact(
-                    fu,
-                    &use_site.block,
-                    use_site.statement_index,
-                    var,
-                )) else {
+                let Some(fact) = reportable_link_or_place(fu, use_site, var, linked) else {
                     continue;
                 };
                 // Eager startup bindings (`argv`, `tcl_version`, …) already
@@ -1768,14 +1816,7 @@ file; this call falls through to the 'unknown' handler."
             // The existence rung has the last word: a read at a place
             // bound there, or where the run computed no fact, is no
             // read-before-set.
-            if reportable(&place_fact(
-                fu,
-                &use_site.block,
-                use_site.statement_index,
-                var,
-            ))
-            .is_none()
-            {
+            if reportable_link_or_place(fu, use_site, var, linked).is_none() {
                 continue;
             }
             // Anchor at the `$var` read token; fall back to the command
@@ -1790,6 +1831,54 @@ file; this call falls through to the 'unknown' handler."
                 })
                 .or_insert(read_span);
         }
+    }
+
+    /// An absent-tolerant name argument still counts as a read for liveness.
+    /// Exempt its W210 only if every read of the same name here is tolerant.
+    fn tolerates_absent_read(
+        &self,
+        stmt: Option<&crate::ir::Statement>,
+        name: &str,
+        span: tcl_lexer::Span,
+    ) -> bool {
+        let (Some(stmt), Some(registry)) = (stmt, self.registry.as_deref()) else {
+            return false;
+        };
+        let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+        let nested = embedded.all_commands().filter_map(|words| {
+            let (command, args) = words.split_first()?;
+            let command = self
+                .head_identities
+                .resolve(command.literal()?, span.start());
+            Some((
+                command.spec_name(),
+                args.iter()
+                    .map(crate::ir_helpers::CommandWord::invocation_word)
+                    .collect::<Vec<_>>(),
+            ))
+        });
+        let config = self.lexer_config();
+        let direct = statement_invocation_words(stmt, config);
+        let direct_head = self
+            .head_identities
+            .resolve(stmt.canonical_command_or_source(), span.start());
+        let reads = nested.chain(direct.as_ref().map(|args| {
+            (
+                direct_head.spec_name(),
+                args.iter()
+                    .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
+                    .collect(),
+            )
+        }));
+        let mut tolerant = false;
+        for (command, args) in reads {
+            match absent_read_policy(command, &args, name, registry) {
+                Some(false) => return false,
+                Some(true) => tolerant = true,
+                None => {}
+            }
+        }
+        tolerant && !statement_substitutes_name(stmt, name, registry, config)
     }
 
     fn expression_guards_use(
@@ -3231,6 +3320,190 @@ fn is_existence_query_word(
             .iter()
             .any(|q| q == var)
     })
+}
+
+fn unbound_element_base<'a>(
+    fu: &crate::compilation_unit::FunctionUnit,
+    name: &'a str,
+    version: crate::ssa::Version,
+) -> Option<&'a str> {
+    if version == 0 {
+        return None;
+    }
+    let (base, _) = crate::naming::split_element_ref(name)?;
+    let symbol = fu.ssa.var_symbol(name)?;
+    (fu.existence(symbol, ExistencePoint::Version(version))
+        == FactView::Domain(DomainFact::Existence(Existence::Unbound)))
+    .then_some(base)
+}
+
+fn array_base_may_be_defined(
+    fu: &crate::compilation_unit::FunctionUnit,
+    name: &str,
+    params: &HashSet<&str>,
+    ctx: &ReadBeforeSetCtx<'_>,
+    killed: bool,
+) -> bool {
+    let Some((base, _)) = name.split_once('(') else {
+        return false;
+    };
+    params.contains(base)
+        || (!killed && ctx.scope_aliases.contains(base))
+        || ctx.extra_known_defined.contains(base)
+        || ctx.supp.suppresses(base)
+        || fu.ssa.var_symbol(base).is_some_and(|symbol| {
+            fu.def_use
+                .chains
+                .keys()
+                .any(|(name, version)| name == base && *version > 0)
+                || fu.ssa.blocks.values().any(|block| {
+                    block
+                        .statements
+                        .iter()
+                        .any(|statement| statement.defs.contains_key(&symbol))
+                })
+        })
+}
+
+/// Arrays whose absent elements may have a fallback. An unnameable target
+/// widens the answer to every array in the frame.
+fn arrays_with_possible_defaults(
+    fu: &crate::compilation_unit::FunctionUnit,
+    registry: Option<&tcl_registry::CommandRegistry>,
+) -> Option<HashSet<String>> {
+    use tcl_registry::{InvocationWord, InvocationWords, Traits};
+
+    let registry = registry.unwrap_or_else(|| tcl_registry::default_registry());
+    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
+    let mut defaults = HashSet::new();
+    let mut record = |words: InvocationWords<'_>| {
+        if registry
+            .resolve_structured_invocation(words, registry.own_surface_query())
+            .resolved()
+            .is_some_and(|invocation| {
+                invocation
+                    .semantics
+                    .traits
+                    .contains(Traits::CONFIGURES_ARRAY_DEFAULT)
+            })
+        {
+            let writes = registry.variable_write_projection(words);
+            if writes.opaque_variable_frame {
+                return None;
+            }
+            defaults.extend(writes.literal_names);
+        }
+        Some(())
+    };
+    for stmt in fu.cfg.blocks.values().flat_map(|block| &block.statements) {
+        if let Some(args) = statement_invocation_words(stmt, config) {
+            let args: Vec<_> = args
+                .iter()
+                .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
+                .collect();
+            let head = InvocationWord::Literal(stmt.canonical_command_or_source());
+            record(InvocationWords::structured(head, &args))?;
+        }
+        let nested = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+        for command in nested.all_commands() {
+            if let Some((head, args)) = command.split_first() {
+                let args: Vec<_> = args
+                    .iter()
+                    .map(crate::ir_helpers::CommandWord::invocation_word)
+                    .collect();
+                record(InvocationWords::structured(head.invocation_word(), &args))?;
+            }
+        }
+    }
+    Some(defaults)
+}
+
+/// A whole-array read fans out to known elements for liveness. An explicit
+/// element reference in the same statement is still a read of that element.
+fn reads_only_array_base(
+    stmt: Option<&crate::ir::Statement>,
+    element: &str,
+    registry: Option<&tcl_registry::CommandRegistry>,
+    config: tcl_lexer::LexerConfig,
+) -> bool {
+    let (Some(stmt), Some((base, _))) = (stmt, crate::naming::split_element_ref(element)) else {
+        return false;
+    };
+    let registry = registry.unwrap_or_else(|| tcl_registry::default_registry());
+    let mut scanner = crate::var_refs::VarReferenceScanner::with_config(
+        crate::var_refs::VarScanOptions {
+            include_var_read_roles: true,
+            element_qualified: true,
+            ..Default::default()
+        },
+        config,
+    );
+    let reads = crate::ssa::uses_of_classified(stmt, &mut scanner, registry);
+    reads.iter().any(|(name, _)| name == base) && !reads.iter().any(|(name, _)| name == element)
+}
+
+fn statement_invocation_words(
+    stmt: &crate::ir::Statement,
+    config: tcl_lexer::LexerConfig,
+) -> Option<Vec<crate::registry_invocation::EffectiveInvocationWord>> {
+    let crate::ir::Statement::Call {
+        tokens: Some(tokens),
+        ..
+    } = stmt
+    else {
+        return None;
+    };
+    Some(crate::registry_invocation::effective_command_arguments(
+        tokens,
+        config.escapes,
+        tcl_syntax::word_rules::WordValueRules::from_config(&config),
+    ))
+}
+
+fn absent_read_policy(
+    command: &str,
+    args: &[tcl_registry::InvocationWord<'_>],
+    name: &str,
+    registry: &tcl_registry::CommandRegistry,
+) -> Option<bool> {
+    use tcl_registry::{ArgRole, InvocationWord, InvocationWords, Traits};
+
+    let words = InvocationWords::structured(InvocationWord::Literal(command), args);
+    let indices =
+        registry.arg_indices_for_role_words(command, words.arguments(), ArgRole::VarRead)?;
+    if !indices
+        .into_iter()
+        .any(|index| words.arguments().literal_at(index) == Some(name))
+    {
+        return None;
+    }
+    let invocation = registry
+        .resolve_structured_invocation(words, registry.own_surface_query())
+        .resolved()?;
+    Some(
+        invocation
+            .semantics
+            .traits
+            .contains(Traits::TOLERATES_ABSENT_VAR_READ),
+    )
+}
+
+fn statement_substitutes_name(
+    stmt: &crate::ir::Statement,
+    name: &str,
+    registry: &tcl_registry::CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+) -> bool {
+    let mut scanner = crate::var_refs::VarReferenceScanner::with_config(
+        crate::var_refs::VarScanOptions {
+            element_qualified: true,
+            ..Default::default()
+        },
+        config,
+    );
+    crate::ssa::uses_of_classified(stmt, &mut scanner, registry)
+        .into_iter()
+        .any(|(var, class)| var == name && class == crate::ssa::UseClass::Substituted)
 }
 
 /// True when a read of `var` at this use-site statement is in fact a safe
