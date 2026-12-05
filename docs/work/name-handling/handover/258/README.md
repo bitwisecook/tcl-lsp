@@ -37,6 +37,8 @@ the 156 disassemblies. The difference was the Tcl 8.4 output for Tcl 9.0.4's
 `e93d2e60f`, which removes the Tcl 8.4 and 8.5 prefix ensemble registration.
 `info commands ::tcl::prefix` returned no command in the reference Tcl 8.4
 and 8.5 shells and one command in the 8.6, 9.0 and 9.1 shells.
+The subsequent VM conformance merge at `18139a32f` reproduced the same
+156 outputs, including that one difference from item 283.
 
 The [rebuild measurements](../../../build-test-cost/current-state.md#unit-extraction-items-258-660662)
 cover the diagnostics, native-plan and optimiser edges. The module check
@@ -101,3 +103,5 @@ matching it. The clock tests use the shared Tcl list parser, and the scan
 format oracles sit in a smaller test module. Both generated ledgers were
 refreshed. All four focused drift checks and all 43 clock tests passed.
 The full reruns passed all 50 drift gates and strict workspace Clippy.
+All 50 drift gates also passed after `18139a32f` merged the VM's channel,
+clock and procedure-entry changes.
