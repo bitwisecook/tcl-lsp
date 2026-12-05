@@ -26,8 +26,7 @@ The reference shells are Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0, plus
 Jim `0.84-15-g2f8e155`. The pre-change CLI was built at `4aaab76de`.
 It reproduced all 156 archived item 283 disassemblies on Tcl 8.4, 8.6, 9.0
 and 9.1. The extracted CLI at `8518786d4` reproduced all 156 as well, using
-the recovered 39-file corpus. The five integration-suite comparisons remain
-open. `cargo clippy --workspace --all-targets -- -D warnings` passed on
+the recovered 39-file corpus. `cargo clippy --workspace --all-targets -- -D warnings` passed on
 the merged source with the lowering lint fixes (664) and retired qualifier
 deduplication (665). The exact seeded test and all 22 retired-API tests
 passed.
@@ -45,3 +44,20 @@ additional database test observation. The later `make xtask-gates` passed
 all 50 gates. `make prep-pr` is pending after the workspace reached its disk
 limit during the reruns. The integration suites are split into batches to
 limit the number of test binaries held in the shared target at once.
+
+| Suite | Item 283 named failures | Current named failures |
+|---|---:|---:|
+| `tcl-compiler-it` | 1,577 | 1,576 |
+| `tcl-codegen-it` | 111 | 114, retry pending |
+| `tcl-vm-it` | 42 | 44, retry pending |
+| `tcl-lsp-it` | 1,380 | Pending |
+| `tcl-lsp-server-it` | 37 | Pending |
+
+The compiler run completed all 14 test binaries and codegen completed all
+seven. Item 283's named failure lists were held in its session scratchpad.
+The differences are confirmed by count. Both inliner containment tests pass.
+The initial codegen run included Wasmtime cache failures under the read-only
+home directory. The retry uses the same Wasmtime binary with a writable cache.
+The initial VM run hit the old generated coroutine fixture's stale Cargo
+dependencies. After switching that fixture to the VM's public compile and
+evaluation path with the Tcl core surface, its isolated WASM test passed.

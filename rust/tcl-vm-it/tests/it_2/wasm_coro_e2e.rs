@@ -23,8 +23,8 @@
 //! the path to wasm coroutines is *the VM running on wasm32*, not asyncify.
 //! This test proves it end to end.
 //!
-//! It generates a tiny `cdylib` that links this workspace's `tcl-vm` +
-//! `tcl-unit`, compiles a few coroutine scripts and returns their integer
+//! It generates a tiny `cdylib` that links the VM and its bytecode compile
+//! service, evaluates a few coroutine scripts and returns their integer
 //! results, builds it to `wasm32-unknown-unknown`, and executes it under
 //! **Node**'s `WebAssembly` API (no imports, no WASI). The expectations are the
 //! same tclsh 9.0.4 oracle values the native coroutine suite pins.
@@ -44,7 +44,7 @@ fn crate_dir() -> PathBuf {
 /// A short, filesystem-safe key derived from `path`'s absolute form —
 /// stable across repeated runs against the same checkout, but distinct per
 /// checkout, so two concurrently-building checkouts of this repository
-/// (e.g. isolated agent worktrees, each with their own `rust/tcl-unit`,
+/// (e.g. isolated agent worktrees, each with their own `rust/tcl-compile`,
 /// `rust/tcl-registry`, … under a *different* absolute path) never share
 /// the same scratch project / target directory. Sharing one would corrupt
 /// artefacts exactly the way AGENTS.md's "parallel worktrees" section
@@ -112,21 +112,24 @@ fn have_wasm_target() -> bool {
 /// The generated crate's `src/lib.rs`: run coroutine scripts through the VM and
 /// return their integer results as raw wasm exports.
 const LIB_RS: &str = r#"
-use tcl_lowering::cfg_builder::build_cfg_codegen;
-use tcl_codegen::codegen::codegen_module;
 use tcl_compile::compile_service::BytecodeCompileService;
-use tcl_lowering::lowering::lower_to_ir;
-use tcl_registry::CommandRegistry;
 use tcl_vm::Vm;
 
+static SURFACES: &[&tcl_registry::Surface] = &[&tcl_dialect_tcl::SURFACE];
+
 fn eval_int(script: &str) -> i32 {
-    let reg = CommandRegistry::build_default();
-    let ir = lower_to_ir(script, &reg);
-    let cfg = build_cfg_codegen(&ir, false);
-    let asm = codegen_module(&cfg, &ir, &reg);
-    let mut vm = tcl_vm::test_support::native_vm_with_output(Box::new(std::io::sink()));
+    tcl_registry::install(SURFACES).expect("install the Tcl surface");
+    let profile = tcl_registry::model::resolve_environment("tcl9.0").unit_profile();
+    let mut vm = Vm::with_native_core(
+        Box::new(std::io::sink()),
+        tcl_vm::standard_host(),
+        profile,
+        tcl_registry::special_vars::NativeBootstrapInputs::default(),
+    ).expect("build the Tcl 9.0 interpreter");
+    vm.set_dialect_profile(tcl_dialect::DialectProfile::plain_tcl());
     vm.set_compiler(Box::new(BytecodeCompileService::default()));
-    let comp = vm.run_module(&asm);
+    let comp = vm.try_eval_source(script).expect("evaluate the coroutine script");
+    assert!(comp.code.is_ok(), "{}", comp.result.to_str());
     comp.result.to_str().trim().parse::<i32>().unwrap_or(-1)
 }
 
@@ -173,6 +176,14 @@ fn cargo_toml() -> String {
         let path = base.join("..").join(name);
         format!("{name} = {{ path = \"{}\" }}", path.display())
     };
+    let deps = [
+        "tcl-compile",
+        "tcl-dialect",
+        "tcl-dialect-tcl",
+        "tcl-registry",
+    ]
+    .map(dep)
+    .join("\n");
     format!(
         // `default-features = false` drops `js-clock`, whose `Date.now()` is a
         // wasm-bindgen import: `HARNESS_MJS` instantiates this module with an
@@ -181,12 +192,9 @@ fn cargo_toml() -> String {
         // `tcl-vm-wasm` as much as for the scratch crate here.
         "[package]\nname = \"tcl-vm-wasm-coro\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\
          publish = false\n\n[lib]\ncrate-type = [\"cdylib\"]\n\n[dependencies]\n\
-         tcl-vm = {{ path = \"{}\", default-features = false }}\n{}\n{}\n{}\n\n[workspace]\n\n\
+         tcl-vm = {{ path = \"{}\", default-features = false }}\n{deps}\n\n[workspace]\n\n\
          [profile.release]\npanic = \"abort\"\nopt-level = \"s\"\n",
         base.display(),
-        dep("tcl-unit"),
-        dep("tcl-registry"),
-        dep("tcl-bytecode"),
     )
 }
 
