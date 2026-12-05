@@ -162,7 +162,13 @@ impl<'a> TaintGraph<'a> {
 /// Run intra-procedural taint propagation over one SSA function.
 ///
 /// Returns a map from `(variable_name, ssa_version)` to its taint
-/// lattice value. Entries absent from the map are implicitly clean.
+/// lattice value. Propagation owns every value it decides: each definition
+/// it reaches and each formal's starting value (seeded by
+/// [`seed_entry_taints`]) has an explicit entry, so a reader that finds no
+/// entry for a version it holds is looking at a value propagation never
+/// described (an incoming non-local cell, an unreached definition) and
+/// treats it as unknown. During the fixpoint an absent version is the
+/// bottom of the lattice, clean, so a loop's back edge starts optimistic.
 ///
 /// Sources are identified by [`is_taint_source`]. Propagation follows
 /// SSA phi-join semantics with SCCP edge-level reachability: a phi
@@ -181,8 +187,8 @@ impl<'a> TaintGraph<'a> {
 ///   namespace-prefixed commands (`HTTP::`, `URI::`, …) are treated
 ///   as taint sources.
 /// * `param_taints` — entry taints seeded by the interprocedural
-///   solve: each tainted entry seeds the version-0 slot of the named
-///   parameter.
+///   solve: the join of what each seen call site passes the named
+///   parameter. A parameter it does not name starts clean.
 /// * `taint_summaries` — colour-aware return summaries from the
 ///   interprocedural solve; when present, internal calls apply the
 ///   full return-summary transfer (`apply_proc_return_summary`)
@@ -362,8 +368,6 @@ fn widen_opaque_native_taints(taints: &mut HashMap<ValueKey, TaintLattice>, ssa:
     }
 }
 
-/// Seed the initial taint map: tainted interprocedural parameters, plus
-/// version-0 global reads when a reachable callee writes globals.
 pub(super) fn is_actual_formal_entry(
     ssa: &SsaFunction,
     symbol: Symbol,
@@ -394,6 +398,9 @@ pub(super) fn is_actual_formal_entry(
         .is_some_and(|procedure| procedure.params.iter().any(|formal| formal == name))
 }
 
+/// Seed the initial taint map: every formal's starting value, version-0
+/// global reads when a reachable callee writes globals, and registry-declared
+/// external inputs.
 pub(super) fn seed_entry_taints(
     taints: &mut HashMap<ValueKey, TaintLattice>,
     ssa: &SsaFunction,
@@ -403,21 +410,26 @@ pub(super) fn seed_entry_taints(
     registry: FactView<'_>,
     source: TaintSourceContext<'_>,
 ) {
-    // Seed entry taints for tainted parameters (interprocedural solve).
-    // Only tainted params seed a slot; clean params leave the version-0
-    // slot absent (implicitly clean).
-    if let Some(pt) = param_taints {
-        for (name, t) in pt {
-            // A tainted param only matters if the body reads it, and any read
-            // interns the name; a never-read param's seed slot would never be
-            // consulted, so skipping an un-interned name is behaviour-neutral.
-            if t.is_tainted()
-                && let Some(sym) = ssa.var_symbol(name)
-                && is_actual_formal_entry(ssa, sym, name, source)
-            {
-                taints.insert((sym, 0), *t);
-            }
+    // Every formal's starting value has an explicit entry: the join of what
+    // the call sites the solve has seen pass (`param_taints`), and clean when
+    // no seen caller passes a tainted value. A default is a literal word, so
+    // it is static. Readers then never meet a formal's entry slot unset.
+    for (sym, cell) in ssa.cell_symbols() {
+        if !matches!(
+            cell.root(),
+            tcl_names::variable::VariableCellKey::Activation { .. }
+        ) {
+            continue;
         }
+        let name = ssa.var_name(sym);
+        if !is_actual_formal_entry(ssa, sym, name, source) {
+            continue;
+        }
+        let entry = param_taints
+            .and_then(|pt| pt.get(name))
+            .copied()
+            .unwrap_or_else(TaintLattice::clean);
+        taints.insert((sym, 0), entry);
     }
 
     // Seed: when a callee reachable from the current function writes

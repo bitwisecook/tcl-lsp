@@ -193,9 +193,32 @@ fn cross_proc_entry_taint_into_sink_warns() {
 #[test]
 fn clean_argument_into_proc_does_not_warn() {
     crate::install_surfaces();
-    // A clean (literal) argument flowing into the same proc must NOT warn.
+    // A clean (literal) argument flowing into the same proc must NOT warn,
+    // with or without a release profile; a tainted one must.
     let src = "proc s {v} { eval $v }\ns hello\n";
     assert_eq!(warnings(src), [] as [tcl_compiler::taint::TaintWarning; 0]);
+    let tainted = "proc s {v} { eval $v }\ns [gets stdin]\n";
+    for release in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        assert_eq!(
+            versioned_warnings(src, release),
+            [] as [tcl_compiler::taint::TaintWarning; 0],
+            "{release}"
+        );
+        assert!(
+            versioned_warnings(tainted, release)
+                .iter()
+                .any(|finding| finding.code == DiagCode::T100 && finding.variable == "v"),
+            "{release}"
+        );
+    }
+}
+
+fn versioned_warnings(src: &str, release: &str) -> Vec<tcl_compiler::taint::TaintWarning> {
+    let registry = tcl_registry::model::ingress::static_context_for(release).commands();
+    let profile = tcl_registry::model::ingress::resolve_environment(release).analyser_profile();
+    let cu = CompilationUnit::build_for_dialect(src, registry.facts(), false, release)
+        .with_interprocedural(registry.facts(), Some(profile));
+    tcl_compiler::taint::find_taint_warnings_for_cu(&cu, registry.facts(), Some(profile))
 }
 
 #[test]

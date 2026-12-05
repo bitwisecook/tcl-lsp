@@ -259,8 +259,8 @@ fn taint_warnings_emitted_in_deterministic_proc_order() {
 
     // Later declaration aaa sorts first. Each eval has one warning. On the
     // older C releases and Jim, exec also has two independent policies at $p.
-    let source = "proc bbb {p} { set v [exec $p]\n eval $v }\n\
-                  proc aaa {p} { set v [exec $p]\n eval $v }\n";
+    let source = "proc bbb {} { set p [gets stdin]; set v [exec $p]\n eval $v }\n\
+                  proc aaa {} { set p [gets stdin]; set v [exec $p]\n eval $v }\n";
     for release in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let environment = resolve_environment(release);
         let context = environment.default_context_registry();
@@ -279,8 +279,8 @@ fn taint_warnings_emitted_in_deterministic_proc_order() {
         assert_eq!(
             eval,
             [
-                ("v", (DiagCode::T100, 79, 81)),
-                ("v", (DiagCode::T100, 37, 39))
+                ("v", (DiagCode::T100, 117, 119)),
+                ("v", (DiagCode::T100, 56, 58))
             ],
             "{release}"
         );
@@ -298,12 +298,12 @@ fn taint_warnings_emitted_in_deterministic_proc_order() {
             assert_eq!(
                 all,
                 [
-                    ("exec", "p", (DiagCode::T100, 69, 71)),
-                    ("exec", "p", (DiagCode::T102, 69, 71)),
-                    ("eval", "v", (DiagCode::T100, 79, 81)),
-                    ("exec", "p", (DiagCode::T100, 27, 29)),
-                    ("exec", "p", (DiagCode::T102, 27, 29)),
-                    ("eval", "v", (DiagCode::T100, 37, 39)),
+                    ("exec", "p", (DiagCode::T100, 107, 109)),
+                    ("exec", "p", (DiagCode::T102, 107, 109)),
+                    ("eval", "v", (DiagCode::T100, 117, 119)),
+                    ("exec", "p", (DiagCode::T100, 46, 48)),
+                    ("exec", "p", (DiagCode::T102, 46, 48)),
+                    ("eval", "v", (DiagCode::T100, 56, 58)),
                 ],
                 "{release}"
             );

@@ -176,6 +176,34 @@ procedure boundaries using `ProcTaintSummary` values:
 3. Propagate callee return taint back to the caller's result variable.
 4. Iterate until fixpoint.
 
+#### Parameter starting taint
+
+A value is clean when it is static. A parameter's starting taint is the join
+of what every call site the solve sees passes it: clean when each passes a
+literal or a value already proven clean, tainted (with the join's
+mitigations) when one passes a tainted or unknown value. A parameter with no
+seen caller starts clean, so a library procedure called only from another
+file does not warn on its own. A call the solve cannot resolve is not a
+seen call site: after `eval` of tainted text, which may redefine any
+procedure, a later `aaa [gets stdin]` does not seed `aaa`. A default is clean: `proc` stores it as a
+literal word and Tcl never substitutes it (`proc f {{x {[clock seconds]}}}
+{return $x}` returns the text `[clock seconds]` on tclsh 8.4–9.1).
+
+`seed_entry_taints` is the one owner of these starting values: it writes an
+explicit version-0 entry for every formal, clean or not. Propagation reads an
+absent version as clean (the fixpoint's bottom); the positioned sink readers
+read an absent version as unknown. With every formal seeded, the two agree on
+parameters. An absent version-0 entry is then an incoming non-local value
+(a global or namespace variable, a linked caller variable) that no seed
+describes.
+
+A literal store is static too: after `catch {set x 1}`, `$x` is clean. Two
+literal stores are not yet seen as static, because the read after them has no
+represented version and stays unknown: a store inside a substituted `catch`
+(`set code [catch {set x 1} rc]`), which leaves `x` only maybe defined and its
+contents written by nested evaluation, and `uplevel 0 {set x 1}`, which widens
+the variable context.
+
 Source-backed interprocedural option-write summaries use the selected original
 call owner. The compiler first reborrows a registered-instance write schema,
 then the ordinary selected command write schema, and carries each selected
