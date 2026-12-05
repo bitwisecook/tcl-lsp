@@ -525,6 +525,9 @@ pub struct CommandRegistry {
     /// registry is frozen, command-binding and CFG consumers share the same
     /// `Arc` instead of independently walking the full command universe.
     effective_semantics: OnceLock<Arc<EffectiveRegistrySemantics>>,
+    /// Last-registered specs that can classify constructor invocations.
+    construction_specs: OnceLock<Vec<&'static CommandSpec>>,
+    availability_windows: tcl_dialect::model::AvailabilityWindows,
     /// The workspace pack overlay this registry was built with
     /// ([`crate::registry_for_profile_with_overlay`]), when it was one.
     overlay: Option<u64>,
@@ -1504,6 +1507,8 @@ impl CommandRegistry {
             special_vars: Vec::new(),
             document_grammar: None,
             effective_semantics: OnceLock::new(),
+            construction_specs: OnceLock::new(),
+            availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: None,
             pack_origins: FxHashMap::default(),
             reference_texts: FxHashMap::default(),
@@ -1779,8 +1784,12 @@ impl CommandRegistry {
     /// availability gate as a generic dispatch instead of being inlined.
     #[must_use]
     pub fn own_surface_query(&self) -> Option<SurfaceQuery<'_>> {
-        self.profile
-            .map(|profile| profile.surface_query().with_packages(&self.own_packages))
+        self.profile.map(|profile| {
+            profile
+                .surface_query()
+                .with_packages(&self.own_packages)
+                .with_availability_windows(&self.availability_windows)
+        })
     }
 
     /// Whether a loaded core layer is a Tcl 9.x release — the derivation a
@@ -1840,6 +1849,8 @@ impl CommandRegistry {
             special_vars: overlaid.special_vars.clone(),
             document_grammar: overlaid.document_grammar,
             effective_semantics: OnceLock::new(),
+            construction_specs: OnceLock::new(),
+            availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: overlaid.overlay,
             pack_origins: overlaid.pack_origins.clone(),
             reference_texts: overlaid.reference_texts.clone(),
@@ -2264,6 +2275,13 @@ impl CommandRegistry {
         name: &str,
         dialect: Option<SurfaceQuery<'_>>,
     ) -> Option<&'static CommandSpec> {
+        let dialect = dialect.map(|query| {
+            query.with_availability_windows(
+                query
+                    .availability_windows
+                    .unwrap_or(&self.availability_windows),
+            )
+        });
         if let Some(specs) = self.by_name.get(name) {
             return self.best_visible(specs, dialect);
         }
@@ -2524,8 +2542,7 @@ impl CommandRegistry {
         &'a self,
         word: &'a str,
     ) -> impl Iterator<Item = &'static crate::definer::ManufacturerMethod> + 'a {
-        self.by_name.values().filter_map(move |specs| {
-            let spec = specs.last()?;
+        self.construction_specs().iter().filter_map(move |spec| {
             spec.manufacturer_methods
                 .iter()
                 .find(|method| method.keyword == word)
@@ -2617,13 +2634,23 @@ impl CommandRegistry {
     #[must_use]
     pub fn is_possible_class_construction_word(&self, word: &str) -> bool {
         self.is_manufacturer_method(word)
-            || self.by_name.values().any(|specs| {
-                specs.last().is_some_and(|spec| {
-                    spec.definition_body
-                        .and_then(|grammar| grammar.bare_word_construction_hint)
-                        .is_some_and(|recognises| recognises(word))
-                })
+            || self.construction_specs().iter().any(|spec| {
+                spec.definition_body
+                    .and_then(|grammar| grammar.bare_word_construction_hint)
+                    .is_some_and(|recognises| recognises(word))
             })
+    }
+
+    fn construction_specs(&self) -> &[&'static CommandSpec] {
+        self.construction_specs.get_or_init(|| {
+            self.by_name
+                .values()
+                .filter_map(|specs| specs.last().copied())
+                .filter(|spec| {
+                    !spec.manufacturer_methods.is_empty() || spec.definition_body.is_some()
+                })
+                .collect()
+        })
     }
 
     /// Whether `head` binds bareword aliases for methods of the current
@@ -2834,6 +2861,7 @@ impl CommandRegistry {
     /// surface, and draw the registry's next generation.
     fn invalidate_effective_semantics(&mut self) {
         self.effective_semantics = OnceLock::new();
+        self.construction_specs = OnceLock::new();
         self.generation = next_registry_generation();
     }
 
@@ -6636,6 +6664,11 @@ impl std::fmt::Debug for CommandRegistry {
                 "effective_semantics_cached",
                 &self.effective_semantics.get().is_some(),
             )
+            .field(
+                "construction_specs_cached",
+                &self.construction_specs.get().is_some(),
+            )
+            .field("availability_windows", &self.availability_windows)
             .field("overlay", &self.overlay)
             .field("pack_origins", &self.pack_origins.len())
             .field("reference_texts", &self.reference_texts.len())
@@ -7500,6 +7533,7 @@ mod tests {
         let own_first = SurfaceQuery {
             core: CorePoints::two((Family::Jim, None), (Family::Tcl, Some("8.6"))),
             packages: &[],
+            availability_windows: None,
         };
 
         // The own-family row wins over an inherited row registered after
@@ -10735,6 +10769,39 @@ mod tests {
                 .is_some_and(|facts| facts.has_traits(Traits::CATCHABLE_THROW))
         );
         assert_effective_semantics_match_uncached_queries(&registry);
+    }
+
+    #[test]
+    fn constructor_surface_cache_tracks_shadowing_and_arity() {
+        use crate::definer::{ManufacturerMethod, MemberVisibility};
+
+        const METHODS: &[ManufacturerMethod] = &[ManufacturerMethod {
+            keyword: "test-constructor",
+            visibility: MemberVisibility::Exported,
+            names_instance_at: Some(1),
+            definition_body_at: None,
+            constructor_args_from: 2,
+        }];
+        let mut registry = CommandRegistry::build_default();
+        assert!(!registry.is_possible_class_construction_word("test-constructor"));
+
+        let mut overlay = registry.get("puts").expect("puts spec").clone();
+        overlay.manufacturer_methods = METHODS;
+        registry.insert(overlay);
+        assert!(registry.is_manufacturer_method("test-constructor"));
+        assert_eq!(
+            registry.uniform_manufacturer_constructor_args_from("test-constructor"),
+            Some(2)
+        );
+
+        let mut shadow = registry.get("puts").expect("overlaid puts spec").clone();
+        shadow.manufacturer_methods = &[];
+        registry.insert(shadow);
+        assert!(!registry.is_possible_class_construction_word("test-constructor"));
+        assert_eq!(
+            registry.uniform_manufacturer_constructor_args_from("test-constructor"),
+            None
+        );
     }
 
     #[test]

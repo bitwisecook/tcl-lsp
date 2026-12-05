@@ -1021,17 +1021,8 @@ pub struct Analyser {
     /// outside an active analysis run, and for the overwhelmingly common
     /// document that binds nothing.
     pub head_identities: crate::realm::CommandBindingRealm,
-    /// Sorted byte offsets of every ``\n`` in [`Self::source`],
-    /// precomputed at the top of [`Self::analyse`] /
-    /// [`Self::analyse_chunked`] / [`Self::analyse_commands`] so
-    /// per-command line-number lookups (notably
-    /// [`super::utils::apply_preceding_noqa`] which runs once
-    /// per command) cost ``O(log N)`` instead of ``O(N)`` per
-    /// call.  ``None`` outside an active analysis run.
-    pub line_offsets: Option<Vec<usize>>,
-    /// Cached [`tcl_lexer::LineIndex`] over [`Self::source`], precomputed
-    /// once at the top of [`Self::analyse`] / [`Self::analyse_chunked`] /
-    /// [`Self::analyse_commands`] (alongside [`Self::line_offsets`]).
+    /// Cached [`tcl_lexer::LineIndex`] over [`Self::source`], shared by
+    /// command-level suppression lookups and recursive body source maps.
     ///
     /// Every recursive-body handler needs a [`tcl_lexer::SourceMap`] to
     /// resolve token text / positions; before this cache existed, each of
@@ -1044,8 +1035,7 @@ pub struct Analyser {
     /// take many seconds even where the recursion depth itself stayed
     /// safely under the analyser's caps. Use
     /// [`Self::source_map`] instead of `SourceMap::new(&self.source)` —
-    /// cloning a [`tcl_lexer::LineIndex`] is one allocation plus a copy of
-    /// its line-start offsets (`O(line count)`), not a document rescan.
+    /// cloning a [`tcl_lexer::LineIndex`] shares its line-start offsets.
     ///
     /// [`Self::source`] is a `pub` field that plenty of unit tests (and, in
     /// principle, any other consumer) assign directly rather than through
@@ -1491,6 +1481,11 @@ impl Analyser {
         tcl_lexer::LexerConfig::for_file_grammar(self.grammar())
     }
 
+    pub(super) fn refresh_line_index(&mut self, source: &str) {
+        self.cached_line_index = tcl_lexer::LineIndex::new(source);
+        self.cached_line_index_source_len = source.len();
+    }
+
     /// A [`tcl_lexer::SourceMap`] over [`Self::source`], built from the
     /// cached [`Self::cached_line_index`] rather than rescanning the
     /// document. Use this instead of `SourceMap::new(&self.source)` in any
@@ -1733,7 +1728,6 @@ impl Analyser {
             deep_param_traits: false,
             declared_commands: None,
             head_identities: crate::realm::CommandBindingRealm::default(),
-            line_offsets: None,
             cached_line_index: tcl_lexer::LineIndex::new(""),
             cached_line_index_source_len: 0,
             pending_arity: Vec::new(),
@@ -2138,6 +2132,21 @@ impl Analyser {
     /// the analyser's per-walk state via [`Self::current_event`]
     /// elsewhere; this entry just records it for future use).
     pub fn analyse(&mut self, source: &str, dialect: &str) -> AnalysisResult {
+        self.analyse_document(source, dialect, false)
+    }
+
+    /// Build the facts needed for an unopened file's workspace index and
+    /// package discovery. Use [`Self::analyse`] for diagnostics and object facts.
+    pub fn analyse_for_workspace_index(&mut self, source: &str, dialect: &str) -> AnalysisResult {
+        self.analyse_document(source, dialect, true)
+    }
+
+    fn analyse_document(
+        &mut self,
+        source: &str,
+        dialect: &str,
+        workspace_index: bool,
+    ) -> AnalysisResult {
         use std::collections::HashSet;
 
         // Stash the source so handlers (recovery, diagnostic
@@ -2220,21 +2229,10 @@ impl Analyser {
         // ``self`` so per-command handlers (registry-driven body
         // iteration in ``process_command``) reuse it.
         self.registry = Some(self.profile_registry());
-        self.head_identities = crate::realm::document_realm_bindings_with_config(
-            source,
-            self.lexer_config(),
-            self.registry.as_deref().expect("registry just stashed"),
-        );
+        let commands = self.prepare_document_commands(source);
         // Precompute the iRules file-profile stack (no-op off f5-irules) so
         // the per-command IRULE1001 hint can consult it without recomputing.
         self.compute_irules_file_profiles();
-        // Precompute newline offsets once for ``O(log N)``
-        // byte-offset → line-number lookup in
-        // ``apply_preceding_noqa`` (which runs per command and
-        // would otherwise be ``O(N)`` per call).
-        self.line_offsets = Some(compute_line_offsets(source));
-        self.cached_line_index = tcl_lexer::LineIndex::new(source);
-        self.cached_line_index_source_len = source.len();
         // The recovery known-command universe (registry + this document's
         // own procs/classes/aliases) — see `recovery_known_commands`. Stored
         // on `self` so the per-command E100/E201/E202/E203 detectors below
@@ -2246,8 +2244,9 @@ impl Analyser {
             &self.extra_commands,
         );
         let known_commands: HashSet<&str> = self.recovery_known_commands.iter().collect();
-        let mut commands = crate::segmenter::segment_commands_with_recovery_and_config(
+        let mut commands = crate::segmenter::recover_segmented_commands(
             source,
+            commands,
             &known_commands,
             self.file_lexer_config(),
         );
@@ -2307,13 +2306,52 @@ impl Analyser {
         // the path the workspace class-factory index is computed from, and a
         // metaclass missing there is invisible to every other document.
         self.record_literal_parameter_definitions();
-        if !self.structure_only {
-            self.run_diagnostic_emitters(source);
+        if workspace_index {
+            self.expand_implied_package_requires();
+            self.finalise_index_records();
+            self.emit_workspace_flow_references(source);
+            self.canonicalize_result_order();
+            self.result.diagnostics.clear();
+        } else if !self.structure_only {
+            self.run_diagnostic_emitters(source, true);
         }
 
         let result = std::mem::take(&mut self.result);
         self.clear_run_state();
         result
+    }
+
+    fn prepare_document_commands(
+        &mut self,
+        source: &str,
+    ) -> Vec<crate::segmenter::SegmentedCommand> {
+        self.refresh_line_index(source);
+        let file_config = self.file_lexer_config();
+        let body_config = self.lexer_config();
+        let source_map =
+            tcl_lexer::SourceMap::with_line_index(source, self.cached_line_index.clone());
+        let segments = crate::segmenter::segment_with_source_map(&source_map, file_config);
+        let registry = self.registry.as_deref().expect("registry just stashed");
+        // The realm walk uses body lexing, including a literal leading BOM.
+        // Share the raw file segmentation only when both configs read it alike.
+        let same_words = body_config == file_config
+            || (!source.starts_with('\u{feff}')
+                && body_config
+                    == (tcl_lexer::LexerConfig {
+                        leading_bom: body_config.leading_bom,
+                        ..file_config
+                    }));
+        self.head_identities = if same_words {
+            crate::realm::document_realm_bindings_from_segments(
+                source,
+                &segments,
+                body_config,
+                registry,
+            )
+        } else {
+            crate::realm::document_realm_bindings_with_config(source, body_config, registry)
+        };
+        segments
     }
 
     /// Walk a top-level command stream through the dispatcher (the body of
@@ -2370,10 +2408,10 @@ impl Analyser {
             // ``# noqa[: CODE,...]`` directives in
             // ``cmd.preceding_comment`` suppress diagnostics on
             // the *following* command's line range.
-            if let Some(line_offsets) = self.line_offsets.as_deref() {
+            if self.cached_line_index_source_len == self.source.len() {
                 super::utils::apply_preceding_noqa(
                     &cmd,
-                    line_offsets,
+                    &self.cached_line_index,
                     &mut self.result.suppressed_lines,
                 );
             }
@@ -2619,9 +2657,7 @@ impl Analyser {
         // ``process_command`` 's body-iteration loop has access
         // to it on every chunked / incremental call (the entry
         // point used by the LSP's incremental update path).
-        // Without this, body recursion silently no-ops.  Same
-        // for the ``line_offsets`` index used by
-        // ``apply_preceding_noqa``.
+        // Without this, body recursion silently no-ops.
         self.registry = Some(self.profile_registry());
         self.head_identities = crate::realm::document_realm_bindings_with_config(
             source,
@@ -2633,9 +2669,7 @@ impl Analyser {
             self.registry.as_deref().expect("registry just stashed"),
             &self.extra_commands,
         );
-        self.line_offsets = Some(compute_line_offsets(source));
-        self.cached_line_index = tcl_lexer::LineIndex::new(source);
-        self.cached_line_index_source_len = source.len();
+        self.refresh_line_index(source);
 
         // Whole-file scoped environment (tclpkg manifests) — same seeding as
         // `analyse`, spanning every chunk's walk.
@@ -2652,7 +2686,7 @@ impl Analyser {
 
         // Same structural + diagnostic-emission tail as ``analyse``.
         self.record_literal_parameter_definitions();
-        self.run_diagnostic_emitters(source);
+        self.run_diagnostic_emitters(source, false);
 
         let result = std::mem::take(&mut self.result);
         self.clear_run_state();
@@ -2726,9 +2760,7 @@ impl Analyser {
             self.registry.as_deref().expect("registry just stashed"),
             &self.extra_commands,
         );
-        self.line_offsets = Some(compute_line_offsets(source));
-        self.cached_line_index = tcl_lexer::LineIndex::new(source);
-        self.cached_line_index_source_len = source.len();
+        self.refresh_line_index(source);
 
         // Stub-directive pre-scan + overlay, matching ``analyse`` so command
         // resolution (W123 / W307 / param-trait inference) sees the same stub
@@ -2747,7 +2779,7 @@ impl Analyser {
 
         if finalise {
             self.record_literal_parameter_definitions();
-            self.run_diagnostic_emitters(source);
+            self.run_diagnostic_emitters(source, false);
         }
 
         let result = std::mem::take(&mut self.result);
@@ -2922,10 +2954,10 @@ impl Analyser {
             let mut cmd = cmd_ref.clone();
             self.recover_stray_close_bracket(&mut cmd);
             let consumed = self.recover_missing_open_brace(&mut cmd, commands, cmd_idx);
-            if let Some(line_offsets) = self.line_offsets.as_deref() {
+            if self.cached_line_index_source_len == self.source.len() {
                 super::utils::apply_preceding_noqa(
                     &cmd,
-                    line_offsets,
+                    &self.cached_line_index,
                     &mut self.result.suppressed_lines,
                 );
             }
@@ -3154,7 +3186,7 @@ impl Analyser {
         out
     }
 
-    pub(super) fn run_diagnostic_emitters(&mut self, source: &str) {
+    pub(super) fn run_diagnostic_emitters(&mut self, source: &str, reuse_bindings: bool) {
         // Declared package availability first: every emitter below that asks
         // "is this package available here?" — W120, H301, the W123 widening,
         // the Tk activation gate — reads `package_requires`, so the declared
@@ -3169,23 +3201,7 @@ impl Analyser {
         self.result
             .diagnostics
             .extend(super::source_integrity::bidi_control_diagnostics(source));
-        // Replay the `<ensemble> <subcommand>` call sites the shell pass met
-        // before the deferred body that declares the ensemble was walked
-        // — before `finalise_invocation_resolutions`, so
-        // the replayed invocations go through exactly the same settlement
-        // the walk-time ones do. A no-op on every other entry point.
-        self.flush_pending_ensemble_subcommand_invocations();
-        // Settle every invocation's `resolved_qualified_name` with Tcl's
-        // existence-checked two-step rule now that the walk has recorded
-        // every definition in the file (a local candidate defined later in
-        // the file still wins; an absent one falls back to global).
-        self.finalise_invocation_resolutions();
-        self.publish_load_level_destructions();
-        // Attach every namespace-qualified occurrence to the cell it names,
-        // now that the whole file's `namespace eval` bodies have been walked
-        // — a qualified read can precede its declaring `namespace eval`
-        // textually and still resolve at run time.
-        self.attach_qualified_var_references();
+        self.finalise_index_records();
         let diag_registry = self.profile_registry();
         self.emit_unresolved_command_diagnostics(&diag_registry);
         self.flush_disabled_command_diagnostics();
@@ -3210,7 +3226,7 @@ impl Analyser {
         // fires when the requirement is absent, this when it is merely late.
         self.emit_package_require_ordering_hints(&diag_registry);
         self.emit_variable_usage_diagnostics();
-        self.emit_cfg_ssa_diagnostics(source);
+        self.emit_cfg_ssa_diagnostics_inner(source, reuse_bindings);
         self.flush_loop_terminations();
         self.flush_objdefine_abort_diagnostics();
         self.emit_lexer_warning_diagnostics();
@@ -3222,6 +3238,26 @@ impl Analyser {
         self.apply_disabled_diagnostics();
         self.dedupe_diagnostics();
         self.canonicalize_result_order();
+    }
+
+    fn finalise_index_records(&mut self) {
+        // Replay the `<ensemble> <subcommand>` call sites the shell pass met
+        // before the deferred body that declares the ensemble was walked
+        // — before `finalise_invocation_resolutions`, so
+        // the replayed invocations go through exactly the same settlement
+        // the walk-time ones do. A no-op on every other entry point.
+        self.flush_pending_ensemble_subcommand_invocations();
+        // Settle every invocation's `resolved_qualified_name` with Tcl's
+        // existence-checked two-step rule now that the walk has recorded
+        // every definition in the file (a local candidate defined later in
+        // the file still wins; an absent one falls back to global).
+        self.finalise_invocation_resolutions();
+        self.publish_load_level_destructions();
+        // Attach every namespace-qualified occurrence to the cell it names,
+        // now that the whole file's `namespace eval` bodies have been walked
+        // — a qualified read can precede its declaring `namespace eval`
+        // textually and still resolve at run time.
+        self.attach_qualified_var_references();
     }
 
     /// Canonicalise the order of the walk-populated, order-sensitive result
@@ -3390,7 +3426,6 @@ impl Analyser {
         self.loop_candidates.clear();
         self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::default();
         self.pending_bareword_dispatch_sites = None;
-        self.line_offsets = None;
         self.cached_line_index = tcl_lexer::LineIndex::new("");
         self.cached_line_index_source_len = 0;
         self.e207_emitted = false;
@@ -3427,13 +3462,6 @@ impl Analyser {
     }
 }
 
-/// Precompute newline byte offsets for ``source``.  The returned
-/// vector is sorted ascending — the byte offset of each ``\n``
-/// in source order.  Callers (notably
-/// ``apply_preceding_noqa``) use ``slice::partition_point`` /
-/// ``binary_search`` on this vector to convert a byte offset to
-/// a 0-based line number in ``O(log N)`` instead of a per-call
-/// linear scan.
 /// Recursively sort every `VarDef.references` list in a scope subtree by span,
 /// for [`Analyser::canonicalize_result_order`].
 fn sort_scope_refs(scope: &mut super::types::Scope) {
@@ -3443,32 +3471,6 @@ fn sort_scope_refs(scope: &mut super::types::Scope) {
     for child in &mut scope.children {
         sort_scope_refs(child);
     }
-}
-
-pub(super) fn compute_line_offsets(source: &str) -> Vec<usize> {
-    source
-        .as_bytes()
-        .iter()
-        .enumerate()
-        .filter_map(|(i, &b)| (b == b'\n').then_some(i))
-        .collect()
-}
-
-/// Convert a byte offset to a 0-based line number using a
-/// precomputed sorted ``line_offsets`` vector (see
-/// [`compute_line_offsets`]).
-pub(super) fn line_at_offset(line_offsets: &[usize], offset: usize) -> i32 {
-    // Each offset in ``line_offsets`` is the byte position of a
-    // ``\n``.  The line number containing byte `offset` is the
-    // count of newlines strictly before ``offset``.  The map
-    // value type is ``i32`` because the ``-1`` sentinel encodes
-    // file-wide ``# tcl-lsp: disable=`` directives — see the
-    // dispatch in ``Analyser::analyse``.  Realistic source files
-    // have far fewer than ``i32::MAX`` lines, so saturate
-    // gracefully rather than panic on the unrealistic overflow
-    // case (a 2-billion-line file would have already exceeded
-    // every other in-memory limit).
-    i32::try_from(line_offsets.partition_point(|&p| p < offset)).unwrap_or(i32::MAX)
 }
 
 /// Merge a set of ``# noqa``-derived line suppressions into the

@@ -1815,18 +1815,22 @@ pub fn scan_source_call_sites<S: std::hash::BuildHasher>(
     // its sourcer reaches the library's.  Only the host knows that graph, so
     // it supplies the set (`tcl_lsp_db::file_dispatch_reach`); with none
     // given, the file's own declarations are the honest bound.
-    let reach: Vec<String> = if dispatch_reach.is_empty() {
-        let mut own: Vec<String> = ir_module.procedures.keys().cloned().collect();
-        own.sort();
-        own
+    let own;
+    let reach = if dispatch_reach.is_empty() {
+        own = {
+            let mut names: Vec<_> = ir_module.procedures.keys().cloned().collect();
+            names.sort();
+            names
+        };
+        own.as_slice()
     } else {
-        dispatch_reach.to_vec()
+        dispatch_reach
     };
     // `known` here is the *project*-wide procedure set, so a handler defined
     // in any scanned file is visible — matching Tcl, where `::unknown` is one
     // command shared by the whole interpreter, not a per-file one.
     let unresolved_handler = unresolved_command_handler(registry, known);
-    out = run_to_fixpoint(&reach, |previous| {
+    out = run_to_fixpoint(reach, |previous| {
         let ctx = CallSiteScanCtx {
             known,
             registry,
@@ -1836,7 +1840,7 @@ pub fn scan_source_call_sites<S: std::hash::BuildHasher>(
             var_facts: &var_facts,
             previous,
             procedures: &ir_module.procedures,
-            unenumerable_reach: &reach,
+            unenumerable_reach: reach,
             unresolved_handler,
         };
         let funcs = std::iter::once(("::top", &cfg_module.top_level))

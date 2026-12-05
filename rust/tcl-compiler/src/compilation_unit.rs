@@ -2312,13 +2312,10 @@ impl CompilationUnit {
     /// handling take effect.
     #[must_use]
     pub fn with_interprocedural(
-        mut self,
+        self,
         registry: &CommandRegistry,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
     ) -> Self {
-        // Object-handle → class map (SSA/VTA-derived) so a `$g walk … -command
-        // cb` instance-method callback becomes a call-graph / reachability edge.
-        let object_types = crate::object_types::object_handle_classes(&self, registry);
         // The unit's own proven command-identity facts, so the call-graph scan
         // classifies a rebound head as the command it is.
         let identities = crate::realm::document_realm_bindings_with_config(
@@ -2326,12 +2323,24 @@ impl CompilationUnit {
             tcl_lexer::LexerConfig::for_profile(dialect),
             registry,
         );
+        self.with_interprocedural_bindings(registry, dialect, &identities)
+    }
+
+    pub(crate) fn with_interprocedural_bindings(
+        mut self,
+        registry: &CommandRegistry,
+        dialect: Option<&'static tcl_dialect::DialectProfile>,
+        identities: &crate::realm::CommandBindingRealm,
+    ) -> Self {
+        // Object-handle → class map (SSA/VTA-derived) so a `$g walk … -command
+        // cb` instance-method callback becomes a call-graph / reachability edge.
+        let object_types = crate::object_types::object_handle_classes(&self, registry);
         let interproc = crate::interprocedural::build_interprocedural_analysis_for_unit(
             &self,
             registry,
             dialect,
             crate::interprocedural::ObjectTypeMap(&object_types),
-            &identities,
+            identities,
         );
 
         // Re-run taint with the new summary + dialect. We borrow

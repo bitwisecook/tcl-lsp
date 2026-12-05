@@ -4952,25 +4952,11 @@ async fn reindex_unopened_factory_consumers(
     if affected_factory_names.is_empty() {
         return;
     }
-    let (oracle, texts) = {
-        let db = handles.db.lock().await;
-        let files = handles.db_files.lock().await;
-        let oracle = Backend::published_class_factories(&db, &files);
-        let texts: HashMap<Uri, (String, String)> = files
-            .iter()
-            .map(|(uri, &file)| {
-                (
-                    uri.clone(),
-                    (file.text(&*db).clone(), file.dialect(&*db).clone()),
-                )
-            })
-            .collect();
-        (oracle, texts)
-    };
     let keys: HashSet<&str> = affected_factory_names
         .iter()
         .map(|k| k.trim_start_matches("::"))
         .collect::<HashSet<&str>>();
+    let _rehoming_guard = handles.rehoming_gate.lock().await;
     let candidates = handles
         .workspace_index
         .read()
@@ -4979,37 +4965,41 @@ async fn reindex_unopened_factory_consumers(
     if candidates.is_empty() {
         return;
     }
-    let _rehoming_guard = handles.rehoming_gate.lock().await;
-    let open: HashSet<String> = handles
-        .documents
-        .lock("warm_open_documents")
-        .await
-        .keys()
-        .map(|u| u.as_str().to_owned())
-        .collect();
-    let mut work: Vec<(Uri, String, String)> = Vec::new();
-    for uri_str in candidates {
-        if open.contains(&uri_str) {
-            continue;
-        }
-        let Ok(uri) = Uri::from_str(&uri_str) else {
-            continue;
-        };
-        if let Some((text, dialect)) = texts.get(&uri) {
-            work.push((uri, text.clone(), dialect.clone()));
-        }
-    }
-    if work.is_empty() {
+    let unopened: Vec<Uri> = {
+        let open = handles
+            .documents
+            .lock("reindex_unopened_factory_consumers")
+            .await;
+        candidates
+            .into_iter()
+            .filter_map(|uri| Uri::from_str(&uri).ok())
+            .filter(|uri| !open.contains_key(uri))
+            .collect()
+    };
+    if unopened.is_empty() {
         return;
     }
-    let oracle_for_task = oracle.clone();
+    let (oracle, work) = {
+        let db = handles.db.lock().await;
+        let files = handles.db_files.lock().await;
+        let work: Vec<_> = unopened
+            .into_iter()
+            .filter_map(|uri| {
+                let file = files.get(&uri)?;
+                Some((uri, file.text(&*db).clone(), file.dialect(&*db).clone()))
+            })
+            .collect();
+        if work.is_empty() {
+            return;
+        }
+        (Backend::published_class_factories(&db, &files), work)
+    };
     let analysed = crate::rt::spawn_blocking(move || {
         work.into_iter()
             .map(|(uri, text, dialect)| {
                 let analysis = Analyser::new()
-                    .with_workspace_class_factories(oracle_for_task.clone())
-                    .analyse(&text, &dialect)
-                    .clone();
+                    .with_workspace_class_factories(oracle.clone())
+                    .analyse(&text, &dialect);
                 (uri, analysis)
             })
             .collect::<Vec<_>>()
@@ -5495,8 +5485,7 @@ enum ClassFactoryRound {
 /// class-factory index off a fresh snapshot and compare-then-set it on every
 /// file.
 async fn sync_workspace_class_factories_round(handles: &EvidenceHandles) -> ClassFactoryRound {
-    use salsa::Setter as _;
-    let (snapshot, files, project) = {
+    let (snapshot, files, project, revision) = {
         let db = handles.db.lock().await;
         let db_files = handles.db_files.lock().await;
         let db_project = handles.db_project.lock().await;
@@ -5513,7 +5502,7 @@ async fn sync_workspace_class_factories_round(handles: &EvidenceHandles) -> Clas
         else {
             return ClassFactoryRound::Cancelled;
         };
-        (snapshot, files, project)
+        (snapshot, files, project, tcl_lsp_db::database_revision(&db))
     };
     // `AssertUnwindSafe`: the closure only *reads* the database, and a
     // cancellation unwind discards the whole `pending` list without applying
@@ -5536,12 +5525,26 @@ async fn sync_workspace_class_factories_round(handles: &EvidenceHandles) -> Clas
     let Ok(Some((want, pending))) = computed else {
         return ClassFactoryRound::Cancelled;
     };
+    apply_class_factory_round_if_current(handles, revision, want, pending).await
+}
+
+async fn apply_class_factory_round_if_current(
+    handles: &EvidenceHandles,
+    revision: salsa::Revision,
+    want: Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
+    pending: Vec<(Uri, tcl_lsp_db::SourceFile)>,
+) -> ClassFactoryRound {
+    use salsa::Setter as _;
+
     // Take the oracle-generation writer before the database. Standalone
     // analysis captures in that same order and holds a generation reader
     // through index publication, so its oracle cannot change underneath the
     // final replace.
     let mut class_factory_generation = handles.class_factory_generation.write().await;
     let mut db = handles.db.lock().await;
+    if tcl_lsp_db::database_revision(&db) != revision {
+        return ClassFactoryRound::Cancelled;
+    }
     let mut changed = Vec::with_capacity(pending.len());
     for (uri, file) in pending {
         if file.workspace_class_factories(&*db).as_deref() == want.as_deref() {
@@ -8926,9 +8929,8 @@ fn longest_folder_match<'a, T>(entries: &'a [(Uri, T)], uri: &Uri) -> Option<&'a
 /// which analyses its whole (bounded, per-event) file set in one
 /// pass; [`Backend::scan_workspace_folders`] needs to merge completed
 /// analyses into the index in batches rather than all at once (a large tree's
-/// `AnalysisResult`s must not all be live in memory together), so it runs the
-/// same acquire-before-spawn dispatch inline instead of reusing this return-a-
-/// `Vec` shape. Mirrors [`Backend::spawn_workspace_warm`]'s permit pattern: a
+/// `AnalysisResult`s must not all be live in memory together), so it drains
+/// its bounded task set as the scan runs. Mirrors [`Backend::spawn_workspace_warm`]'s permit pattern: a
 /// permit is held for the caller's whole future, so `concurrency` bounds files
 /// genuinely in flight, not merely tasks parked waiting for one.
 async fn run_bounded<R, F>(futures: Vec<F>, concurrency: usize) -> Vec<R>
@@ -23004,16 +23006,22 @@ impl Backend {
             let discovered = discovered_cell.get_or_init(|| {
                 core_tcl_install::discover(&core_tcl_install::default_search_bases())
             });
+            let mut listings = ScanDirectoryListings {
+                store: scan_store.as_ref(),
+                entries: std::sync::Mutex::default(),
+                record_limit: WORKSPACE_SCAN_DIR_CAP.saturating_mul(roots.len()),
+            };
             let resolver = build_package_resolver(
-                scan_store.as_ref(),
+                &listings,
                 &roots,
                 &editor_library_paths,
                 discovered,
                 WORKSPACE_SCAN_DIR_CAP,
             );
+            listings.record_limit = 0;
             let mut files: Vec<PathBuf> = Vec::new();
             for root in &roots {
-                collect_tcl_files(scan_store.as_ref(), root, max_files, &mut files);
+                collect_tcl_files(&listings, root, max_files, &mut files);
             }
             (resolver, files)
         })
@@ -23049,19 +23057,13 @@ impl Backend {
         let resource = Arc::new(self.resource_analyser_inputs(None).await);
         let concurrency =
             crate::rt::available_parallelism().min(WORKSPACE_ANALYSIS_MAX_CONCURRENCY);
-        let permits = Arc::new(Semaphore::new(concurrency));
-        let mut tasks = crate::rt::JoinSet::new();
-        for path in files {
-            let Ok(permit) = Arc::clone(&permits).acquire_owned().await else {
-                break;
-            };
+        let analyse = |path: PathBuf| {
             let open = Arc::clone(&open);
             let folder_dialects = Arc::clone(&folder_dialects);
             let default_dialect = default_dialect.clone();
             let resource = Arc::clone(&resource);
             let store = Arc::clone(&self.store);
-            tasks.spawn(async move {
-                let _permit = permit;
+            async move {
                 crate::rt::spawn_blocking(move || {
                     let uri = canonical_file_uri(&path)?;
                     if open.contains(&uri) {
@@ -23080,17 +23082,30 @@ impl Backend {
                     // harvested from it, so a `source` descendant inherits
                     // whatever the edges imply here.
                     let mut analyser = resource.as_ref().clone().apply(Analyser::new());
-                    let analysis = analyser.analyse(&text, &dialect);
+                    let analysis = analyser.analyse_for_workspace_index(&text, &dialect);
                     Some((uri, text, dialect, analysis))
                 })
                 .await
                 .ok()
                 .flatten()
-            });
-        }
+            }
+        };
+        let mut paths = files.into_iter();
+        let mut tasks = crate::rt::JoinSet::new();
         let mut files_count = 0usize;
         let mut batch: Vec<(Uri, String, String, AnalysisResult)> = Vec::new();
-        while let Some(result) = tasks.join_next().await {
+        loop {
+            // Completed output still occupies a JoinSet slot until it is
+            // drained. Keep both running work and queued results bounded.
+            while tasks.len() < concurrency {
+                let Some(path) = paths.next() else {
+                    break;
+                };
+                tasks.spawn(analyse(path));
+            }
+            let Some(result) = tasks.join_next().await else {
+                break;
+            };
             let Ok(Some(item)) = result else {
                 continue;
             };
@@ -29837,6 +29852,48 @@ const WORKSPACE_SCAN_FILE_CAP: usize = 2000;
 /// Upper bound on the number of directories the package-database tree scan
 /// visits per workspace root, so a huge tree can't stall the package scan.
 const WORKSPACE_SCAN_DIR_CAP: usize = 4000;
+
+/// Reuse package discovery's directory listings during the same workspace scan.
+#[derive(Debug)]
+struct ScanDirectoryListings<'a> {
+    store: &'a dyn vfs::SourceStore,
+    entries: std::sync::Mutex<HashMap<PathBuf, Vec<vfs::DirEntry>>>,
+    record_limit: usize,
+}
+
+impl vfs::SourceStore for ScanDirectoryListings<'_> {
+    fn read(&self, path: &Path) -> std::io::Result<Vec<u8>> {
+        self.store.read(path)
+    }
+
+    fn read_to_string(&self, path: &Path) -> std::io::Result<String> {
+        self.store.read_to_string(path)
+    }
+
+    fn read_dir(&self, path: &Path) -> std::io::Result<Vec<vfs::DirEntry>> {
+        let mut cache = self.entries.lock().expect("workspace directory listings");
+        if let Some(entries) = cache.get(path) {
+            return Ok(entries.clone());
+        }
+        let entries = self.store.read_dir(path)?;
+        if cache.len() < self.record_limit {
+            cache.insert(path.to_path_buf(), entries.clone());
+        }
+        Ok(entries)
+    }
+
+    fn metadata(&self, path: &Path) -> std::io::Result<vfs::Metadata> {
+        self.store.metadata(path)
+    }
+
+    fn write(&self, path: &Path, contents: &[u8]) -> std::io::Result<()> {
+        self.store.write(path, contents)
+    }
+
+    fn create_dir_all(&self, path: &Path) -> std::io::Result<()> {
+        self.store.create_dir_all(path)
+    }
+}
 
 /// Build the package database (`pkgIndex.tcl` / `tclIndex`) the W120 refinement
 /// consults: the workspace trees (recursive — an IDE nests packages
@@ -41136,6 +41193,51 @@ proc p {} {
     }
 
     #[tokio::test]
+    async fn class_factory_round_rejects_an_edited_source_revision() {
+        let backend = test_backend();
+        let uri = Uri::from_str("file:///w/stale-factory.tcl").unwrap();
+        backend
+            .db_set_source(
+                &uri,
+                "oo::class create Meta { superclass oo::class; self method create {name body} { next $name $body } }",
+                "tcl8.6".to_owned(),
+            )
+            .await;
+        let handles = EvidenceHandles {
+            db: Arc::clone(&backend.db),
+            db_files: Arc::clone(&backend.db_files),
+            db_project_members: Arc::clone(&backend.db_project_members),
+            db_project: Arc::clone(&backend.db_project),
+            workspace_index: Arc::clone(&backend.workspace_index),
+            documents: Arc::clone(&backend.documents),
+            rehoming_gate: Arc::clone(&backend.rehoming_gate),
+            live_publication_gate: Arc::clone(&backend.live_publication_gate),
+            class_factory_generation: Arc::clone(&backend.class_factory_generation),
+        };
+        let (revision, file, factories) = {
+            let db = backend.db.lock().await;
+            let file = backend.db_files.lock().await[&uri];
+            let factories = tcl_lsp_db::file_class_factories(&*db, file);
+            (tcl_lsp_db::database_revision(&db), file, factories)
+        };
+        assert!(factories.contains_key("::Meta"));
+
+        backend
+            .db_set_source(&uri, "# removed", "tcl8.6".to_owned())
+            .await;
+        let outcome = apply_class_factory_round_if_current(
+            &handles,
+            revision,
+            Some(factories),
+            vec![(uri, file)],
+        )
+        .await;
+        assert!(matches!(outcome, ClassFactoryRound::Cancelled));
+        let db = backend.db.lock().await;
+        assert!(file.workspace_class_factories(&*db).is_none());
+    }
+
+    #[tokio::test]
     async fn removing_the_last_factory_reindexes_unopened_consumers_with_an_empty_oracle() {
         let root = unique_scratch_dir("metaclass-remove-last");
         write_metaclass_workspace(&root);
@@ -43390,6 +43492,33 @@ proc p {} {
         names.sort();
         // `tmp/` is a skipped scan directory, exactly as on disk.
         assert_eq!(names, vec!["/ws/lib/helpers.tcl", "/ws/main.tcl"]);
+    }
+
+    #[test]
+    fn collect_tcl_files_reuses_package_listings_and_walks_past_their_cap() {
+        let store = vfs::MemoryStore::new();
+        store.upsert("/ws/top.tcl", Vec::new());
+        store.upsert("/ws/lib/old.tcl", Vec::new());
+        store.upsert("/ws/tmp/skipped.tcl", Vec::new());
+        let mut listings = ScanDirectoryListings {
+            store: &store,
+            entries: std::sync::Mutex::default(),
+            record_limit: 1,
+        };
+        let root = Path::new("/ws");
+        PackageResolver::new().scan_tree_in(&listings, root, 1);
+
+        assert!(store.remove(Path::new("/ws/top.tcl")));
+        store.upsert("/ws/lib/new.tcl", Vec::new());
+        listings.record_limit = 0;
+
+        let mut files = Vec::new();
+        collect_tcl_files(&listings, root, 100, &mut files);
+        files.sort();
+        assert_eq!(
+            files,
+            ["/ws/lib/new.tcl", "/ws/lib/old.tcl", "/ws/top.tcl"].map(PathBuf::from)
+        );
     }
 
     #[test]

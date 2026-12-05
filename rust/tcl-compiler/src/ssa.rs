@@ -1230,34 +1230,22 @@ pub(crate) fn compute_phi_vars(
     registry: &CommandRegistry,
     elems: &ArrayElems,
 ) -> HashMap<BlockId, HashSet<String>> {
-    compute_phi_vars_with_config(
+    let (names, sites) = nonlocal_names_and_defsites(
         func,
-        df,
+        &func.reachable_blocks(),
         registry,
         elems,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        &HashMap::new(),
-    )
+    );
+    place_phi_vars(func, df, &names, &sites)
 }
 
-/// [`compute_phi_vars`] under the exact lexical policy that produced `func`.
-fn compute_phi_vars_with_config(
+fn place_phi_vars(
     func: &cfg::Function,
     df: &HashMap<BlockId, HashSet<BlockId>>,
-    registry: &CommandRegistry,
-    elems: &ArrayElems,
-    config: tcl_lexer::LexerConfig,
-    clobbers: &UnseenCallClobberNames,
+    nonlocal_names: &FxHashSet<String>,
+    all_defsites: &FxHashMap<String, FxHashSet<BlockId>>,
 ) -> HashMap<BlockId, HashSet<String>> {
-    let reachable = func.reachable_blocks();
-    let (nonlocal_names, mut all_defsites) =
-        nonlocal_names_and_defsites(func, &reachable, registry, elems, config);
-    for (block, markers) in clobbers {
-        for name in markers.values().flatten() {
-            all_defsites.entry(name.clone()).or_default().insert(*block);
-        }
-    }
-
     // Semi-pruned SSA (Briggs et al. 1998): place phis only for *non-local*
     // (upward-exposed-use) names. A phi for a purely-local name has no reader,
     // so dropping it removes only dead phis (~40% of minimal-SSA phis) without
@@ -1267,7 +1255,7 @@ fn compute_phi_vars_with_config(
         phi.insert(*id, HashSet::new());
     }
 
-    for (var, sites) in &all_defsites {
+    for (var, sites) in all_defsites {
         if !nonlocal_names.contains(var) {
             continue;
         }
@@ -3364,10 +3352,80 @@ pub(crate) fn build_ssa_for_entry(
     config: tcl_lexer::LexerConfig,
     entry_bindings: Option<&[String]>,
 ) -> SsaFunction {
-    let initial = build_ssa_inner(func, registry, config, &HashMap::new());
-    let live = crate::slot_allocation::unseen_call_live_names(func, &initial, registry);
-    let clobbers: UnseenCallClobberNames = live
+    // Complexity guard: skip the O(blocks·vars) phi placement + rename walk
+    // for a pathologically large (usually generated) body. Returns a trivial
+    // SSA; the compilation-unit builder likewise produces a trivial analysis
+    // and flags the function so per-proc diagnostic passes skip it.
+    if is_complexity_guarded(func) {
+        return SsaFunction::trivial(func.name.clone(), func.entry, func.block_names().to_vec());
+    }
+
+    let config = config.nested().normalized();
+    let mut enriched = enrich_instance_option_defs(func, registry);
+    if func.name == "::top" {
+        let target = enriched.get_or_insert_with(|| func.clone());
+        let _ = mirror_top_level_global_option_defs(target, registry);
+    }
+    let effective = enriched.as_ref().unwrap_or(func);
+
+    // 1. Compute dominance information.  Use the Cooper-Harvey-
+    //    Kennedy immediate-dominator algorithm directly — it is
+    //    O(N) memory, where the set-based `compute_dominators` is
+    //    O(N²) and exhausts memory on a single huge generated proc
+    //    (tens of thousands of CFG blocks).
+    let idom = compute_idom_fast(effective);
+    let df = compute_dominance_frontier(effective, &idom);
+    let tree = build_dom_tree(&idom);
+    let elems = collect_array_elems(effective, registry, config);
+    let (nonlocal_names, mut defsites) = nonlocal_names_and_defsites(
+        effective,
+        &effective.reachable_blocks(),
+        registry,
+        &elems,
+        config,
+    );
+    let phi_vars = place_phi_vars(effective, &df, &nonlocal_names, &defsites);
+    let inputs = RenameInputs {
+        func: effective,
+        registry,
+        config,
+        tree: &tree,
+        elems: &elems,
+    };
+    let initial = build_ssa_inner(&inputs, &phi_vars, &HashMap::new());
+    let clobbers = unseen_call_clobbers(func, &initial, registry, entry_bindings);
+    let mut result = if clobbers.is_empty() {
+        initial
+    } else {
+        for (&block, markers) in &clobbers {
+            for name in markers.values().flatten() {
+                defsites.entry(name.clone()).or_default().insert(block);
+            }
+        }
+        let phi_vars = place_phi_vars(effective, &df, &nonlocal_names, &defsites);
+        build_ssa_inner(&inputs, &phi_vars, &clobbers)
+    };
+    result.idom = idom;
+    result.dominance_frontier = df
         .into_iter()
+        .map(|(block, frontier)| {
+            let mut sorted: Vec<BlockId> = frontier.into_iter().collect();
+            sorted.sort_unstable();
+            (block, sorted)
+        })
+        .collect();
+    result.dominator_tree = tree;
+    result
+}
+
+fn unseen_call_clobbers(
+    func: &cfg::Function,
+    initial: &SsaFunction,
+    registry: &CommandRegistry,
+    entry_bindings: Option<&[String]>,
+) -> UnseenCallClobberNames {
+    let live = crate::slot_allocation::unseen_call_live_names(func, initial, registry);
+    live.into_iter()
         .filter_map(|(block, markers)| {
             if markers.is_empty() {
                 return None;
@@ -3422,46 +3480,29 @@ pub(crate) fn build_ssa_for_entry(
                 .collect();
             (!markers.is_empty()).then_some((block, markers))
         })
-        .collect();
-    if clobbers.is_empty() {
-        initial
-    } else {
-        build_ssa_inner(func, registry, config, &clobbers)
-    }
+        .collect()
+}
+
+struct RenameInputs<'a> {
+    func: &'a cfg::Function,
+    registry: &'a CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+    tree: &'a HashMap<BlockId, Vec<BlockId>>,
+    elems: &'a ArrayElems,
 }
 
 fn build_ssa_inner(
-    func: &cfg::Function,
-    registry: &CommandRegistry,
-    config: tcl_lexer::LexerConfig,
+    inputs: &RenameInputs<'_>,
+    phi_vars: &HashMap<BlockId, HashSet<String>>,
     clobbers: &UnseenCallClobberNames,
 ) -> SsaFunction {
-    // Complexity guard: skip the O(blocks·vars) phi placement + rename walk
-    // for a pathologically large (usually generated) body. Returns a trivial
-    // SSA; the compilation-unit builder likewise produces a trivial analysis
-    // and flags the function so per-proc diagnostic passes skip it.
-    if is_complexity_guarded(func) {
-        return SsaFunction::trivial(func.name.clone(), func.entry, func.block_names().to_vec());
-    }
-
-    let config = config.nested().normalized();
-    let mut enriched = enrich_instance_option_defs(func, registry);
-    if func.name == "::top" {
-        let target = enriched.get_or_insert_with(|| func.clone());
-        let _ = mirror_top_level_global_option_defs(target, registry);
-    }
-    let func = enriched.as_ref().unwrap_or(func);
-
-    // 1. Compute dominance information.  Use the Cooper-Harvey-
-    //    Kennedy immediate-dominator algorithm directly — it is
-    //    O(N) memory, where the set-based `compute_dominators` is
-    //    O(N²) and exhausts memory on a single huge generated proc
-    //    (tens of thousands of CFG blocks).
-    let idom = compute_idom_fast(func);
-    let df = compute_dominance_frontier(func, &idom);
-    let tree = build_dom_tree(&idom);
-    let elems = collect_array_elems(func, registry, config);
-    let phi_vars = compute_phi_vars_with_config(func, &df, registry, &elems, config, clobbers);
+    let RenameInputs {
+        func,
+        registry,
+        config,
+        tree,
+        elems,
+    } = *inputs;
 
     // 2. Set up rename state: the transient version stacks / counters, the
     // use-scanner, name interner, and per-block outputs (keyed by variable
@@ -3484,18 +3525,16 @@ fn build_ssa_inner(
     while let Some(frame) = stack.last_mut() {
         match frame.phase {
             RenamePhase::Enter => {
-                walk.enter_block(frame, func, &phi_vars, registry, &elems, clobbers);
+                walk.enter_block(frame, func, phi_vars, registry, elems, clobbers);
                 frame.phase = RenamePhase::ProcessChildren;
             }
 
             RenamePhase::ProcessChildren => {
-                let bn = frame.block;
-                let children = tree.get(&bn).cloned().unwrap_or_default();
-                let idx = frame.child_index;
-
-                if idx < children.len() {
+                if let Some(&child) = tree
+                    .get(&frame.block)
+                    .and_then(|children| children.get(frame.child_index))
+                {
                     frame.child_index += 1;
-                    let child = children[idx];
                     stack.push(RenameFrame {
                         block: child,
                         child_index: 0,
@@ -3504,8 +3543,7 @@ fn build_ssa_inner(
                     });
                 } else {
                     // Pop versions pushed in this block.
-                    let pushed = frame.pushed_vars.clone();
-                    for var in pushed.iter().rev() {
+                    for var in frame.pushed_vars.iter().rev() {
                         if let Some(s) = walk.stacks.get_mut(var) {
                             s.pop();
                             if s.is_empty() {
@@ -3520,7 +3558,7 @@ fn build_ssa_inner(
     }
 
     // 4. Assemble SSA blocks.
-    let ssa_blocks = assemble_ssa_blocks(func, &phi_vars, &mut walk.interner, &mut walk.out);
+    let ssa_blocks = assemble_ssa_blocks(func, phi_vars, &mut walk.interner, &mut walk.out);
 
     intern_terminator_reads(func, &mut walk.interner, &mut walk.scanner, registry);
 
@@ -3534,16 +3572,9 @@ fn build_ssa_inner(
         blocks: ssa_blocks,
         value_clobbers: walk.value_clobbers,
         clobber_bindings: walk.clobber_bindings,
-        idom,
-        dominance_frontier: df
-            .into_iter()
-            .map(|(k, v)| {
-                let mut sorted: Vec<BlockId> = v.into_iter().collect();
-                sorted.sort_unstable();
-                (k, sorted)
-            })
-            .collect(),
-        dominator_tree: tree,
+        idom: HashMap::new(),
+        dominance_frontier: HashMap::new(),
+        dominator_tree: HashMap::new(),
         block_names: func.block_names().to_vec(),
         var_names: walk.interner.names,
         var_to_symbol: walk.interner.to_symbol,

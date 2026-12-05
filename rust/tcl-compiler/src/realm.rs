@@ -543,14 +543,23 @@ pub fn document_realm_bindings_with_config(
     // One top-level segmentation feeds both halves — the `namespace import`
     // scan and the command-table mutators.
     let segments = segment_commands_with_offset_and_config(source, 0, config);
+    document_realm_bindings_from_segments(source, &segments, config, registry)
+}
+
+pub(crate) fn document_realm_bindings_from_segments(
+    source: &str,
+    segments: &[crate::segmenter::SegmentedCommand],
+    config: tcl_lexer::LexerConfig,
+    registry: &CommandRegistry,
+) -> CommandBindingRealm {
     let mut map = CommandBindingRealm::default();
-    for (name, (key, offset)) in imported_command_aliases(&segments, registry) {
+    for (name, (key, offset)) in imported_command_aliases(segments, registry) {
         map.record(&name, FactBinding::Spec(key), offset);
     }
     record_segment_bindings(
         &mut map,
         source,
-        &segments,
+        segments,
         NamespaceWalk {
             enclosing: "",
             depth: 0,

@@ -309,6 +309,56 @@ impl<'a> CorePoints<'a> {
     }
 }
 
+/// Memoised checks of authored availability windows against concrete releases.
+#[derive(Default)]
+pub struct AvailabilityWindows(std::sync::RwLock<WindowResults>);
+
+#[derive(Default)]
+struct WindowResults {
+    points:
+        std::collections::HashMap<&'static [SpecWindow], std::collections::HashMap<String, bool>>,
+    len: usize,
+}
+
+impl std::fmt::Debug for AvailabilityWindows {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AvailabilityWindows")
+            .finish_non_exhaustive()
+    }
+}
+
+impl AvailabilityWindows {
+    fn covers(&self, point: &str, windows: &'static [SpecWindow]) -> bool {
+        const MAX_RESULTS: usize = 4096;
+        {
+            let cache = self
+                .0
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if let Some(&answer) = cache
+                .points
+                .get(windows)
+                .and_then(|points| points.get(point))
+            {
+                return answer;
+            }
+        }
+        let answer = crate::version::version_in_any_window(point, windows);
+        let mut cache = self
+            .0
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if cache.len < MAX_RESULTS {
+            let points = cache.points.entry(windows).or_default();
+            if !points.contains_key(point) {
+                points.insert(point.to_owned(), answer);
+                cache.len += 1;
+            }
+        }
+        answer
+    }
+}
+
 /// The point a surface question is asked at — the replacement for the retired
 /// availability point (Q13).
 ///
@@ -316,7 +366,7 @@ impl<'a> CorePoints<'a> {
 /// context is, and which vendor surface it carries. A point states both
 /// separately, so a question can be asked about a release the bitmask had
 /// no bit for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy)]
 pub struct SurfaceQuery<'a> {
     /// The core points the context resolves to, nearest first, each a
     /// family and the release on its ladder. Empty is a context with no
@@ -328,7 +378,17 @@ pub struct SurfaceQuery<'a> {
     /// The packages active in the context, each with the floor the context
     /// guarantees of it.
     pub packages: &'a [PackageFloor<'a>],
+    /// Optional memo for the same availability calculation.
+    pub availability_windows: Option<&'a AvailabilityWindows>,
 }
+
+impl PartialEq for SurfaceQuery<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.core == other.core && self.packages == other.packages
+    }
+}
+
+impl Eq for SurfaceQuery<'_> {}
 
 impl<'a> SurfaceQuery<'a> {
     /// A query at `family`'s `release`, with no packages.
@@ -337,6 +397,7 @@ impl<'a> SurfaceQuery<'a> {
         Self {
             core: CorePoints::one(family, Some(release)),
             packages: &[],
+            availability_windows: None,
         }
     }
 
@@ -346,6 +407,7 @@ impl<'a> SurfaceQuery<'a> {
         Self {
             core: CorePoints::one(family, None),
             packages: &[],
+            availability_windows: None,
         }
     }
 
@@ -353,6 +415,15 @@ impl<'a> SurfaceQuery<'a> {
     #[must_use]
     pub const fn with_packages(self, packages: &'a [PackageFloor<'a>]) -> Self {
         Self { packages, ..self }
+    }
+
+    /// Attach shared window results to this query.
+    #[must_use]
+    pub const fn with_availability_windows(self, cache: &'a AvailabilityWindows) -> Self {
+        Self {
+            availability_windows: Some(cache),
+            ..self
+        }
     }
 
     /// The floor this query carries for `name`, if the package is active.
@@ -398,16 +469,15 @@ impl SpecSurface {
     /// context itself. `None` when the row admits nothing.
     fn nearness(&self, query: &SurfaceQuery<'_>) -> Option<usize> {
         match self.provider {
-            SpecProvider::Core(family) => query
-                .core
-                .iter()
-                .position(|(asked, release)| asked == family && self.covers(release)),
+            SpecProvider::Core(family) => query.core.iter().position(|(asked, release)| {
+                asked == family && self.covers(release, query.availability_windows)
+            }),
             // A package row's window is on the package's own axis, and the
             // query's point on it is the floor the context guarantees of the
             // package: a row introduced after the floor is not there yet.
             SpecProvider::Package(package) => query
                 .package(package)
-                .is_some_and(|carried| self.covers(carried.version))
+                .is_some_and(|carried| self.covers(carried.version, query.availability_windows))
                 .then_some(0),
         }
     }
@@ -421,14 +491,17 @@ impl SpecSurface {
     /// bounds to [`crate::version::version_in_any_window`] rather than
     /// `format!`-ing a `"from-until"` requirement per window and re-parsing
     /// `point` behind each one (issue #2021).
-    fn covers(&self, point: Option<&str>) -> bool {
+    fn covers(&self, point: Option<&str>, cache: Option<&AvailabilityWindows>) -> bool {
         if self.windows.is_empty() {
             return true;
         }
         let Some(point) = point else {
             return true;
         };
-        crate::version::version_in_any_window(point, self.windows)
+        cache.map_or_else(
+            || crate::version::version_in_any_window(point, self.windows),
+            |cache| cache.covers(point, self.windows),
+        )
     }
 
     /// Whether some release of the provider falls in a window of both this
@@ -545,7 +618,7 @@ pub fn surface_breadth(rows: &[SpecSurface]) -> u32 {
         .map(|row| match row.provider {
             SpecProvider::Core(Family::Tcl) => crate::version::TclVersion::ALL
                 .iter()
-                .filter(|release| row.covers(Some(release.version_string())))
+                .filter(|release| row.covers(Some(release.version_string()), None))
                 .count()
                 .try_into()
                 .unwrap_or(u32::MAX),
@@ -568,7 +641,7 @@ pub fn surfaces_overlap(left: &[SpecSurface], right: &[SpecSurface]) -> bool {
                 && match a.provider {
                     SpecProvider::Core(family) => family.releases().iter().any(|release| {
                         let release = Some(release.as_str());
-                        a.covers(release) && b.covers(release)
+                        a.covers(release, None) && b.covers(release, None)
                     }),
                     // A package has no ladder to walk, so the windows
                     // themselves are compared: two rows for one package
@@ -608,6 +681,37 @@ mod tests {
 
     fn admitted_at(row: SpecSurface, floor: &[PackageFloor<'_>]) -> bool {
         row.admits(&SurfaceQuery::any_release(Family::Tcl).with_packages(floor))
+    }
+
+    #[test]
+    fn availability_memo_matches_exact_open_and_prerelease_windows() {
+        const WINDOWS: &[&[SpecWindow]] = &[
+            &[("8.5", Some("9.0"))],
+            &[("9.0", None)],
+            &[("9.0", Some("9.0"))],
+            &[("not-a-version", None)],
+        ];
+        let cache = AvailabilityWindows::default();
+        for &windows in WINDOWS {
+            let row = SpecSurface::core_in(Family::Tcl, windows);
+            for release in [
+                "8.4",
+                "8.5a1",
+                "8.5",
+                "8.6.18",
+                "9.0b1",
+                "9.0",
+                "9.0+build",
+                "bad",
+            ] {
+                let plain = SurfaceQuery::core(Family::Tcl, release);
+                let memoised = plain.with_availability_windows(&cache);
+                assert_eq!(row.admits(&memoised), row.admits(&plain), "{release}");
+                assert_eq!(row.admits(&memoised), row.admits(&plain), "{release}");
+            }
+        }
+        let cached = cache.0.read().unwrap();
+        assert_eq!(cached.len, 32);
     }
 
     #[test]
@@ -730,6 +834,7 @@ mod tests {
         SurfaceQuery {
             core: CorePoints::two((Family::Jim, None), (Family::Tcl, Some("8.6"))),
             packages: &[],
+            availability_windows: None,
         }
     }
 
@@ -758,6 +863,7 @@ mod tests {
         let pinned = |release| SurfaceQuery {
             core: CorePoints::two((Family::Jim, Some(release)), (Family::Tcl, Some("8.6"))),
             packages: &[],
+            availability_windows: None,
         };
         assert!(surface_admits(JIM_FROM_080, Some(&pinned("0.82"))));
         assert!(!surface_admits(JIM_FROM_080, Some(&pinned("0.76"))));

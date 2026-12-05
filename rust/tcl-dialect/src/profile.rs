@@ -1533,6 +1533,7 @@ impl DialectProfile {
                 None => CorePoints::NONE,
             },
             packages: self.surface_packages,
+            availability_windows: None,
         }
     }
 
@@ -2024,6 +2025,7 @@ mod tests {
             SurfaceQuery {
                 core: DialectProfile::plain_tcl().surface_query().core,
                 packages: &[PackageFloor::named("Tk")],
+                availability_windows: None,
             }
         );
         // A canonical profile and a legacy alias keep their profile-owned
@@ -2185,6 +2187,7 @@ mod tests {
             SurfaceQuery {
                 core: CorePoints::NONE,
                 packages: &[PackageFloor::named("bigip")],
+                availability_windows: None,
             }
         );
         // bpf embeds a genuine Tcl 9.0.

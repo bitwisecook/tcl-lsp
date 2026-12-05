@@ -36,7 +36,10 @@ use super::*;
 static COUNTER: AtomicUsize = AtomicUsize::new(0);
 
 #[derive(Debug, Default)]
-struct DirectoryReads(AtomicUsize);
+struct DirectoryReads {
+    listings: AtomicUsize,
+    unrelated_file_stats: AtomicUsize,
+}
 
 impl SourceStore for DirectoryReads {
     fn read(&self, path: &Path) -> std::io::Result<Vec<u8>> {
@@ -48,11 +51,14 @@ impl SourceStore for DirectoryReads {
     }
 
     fn read_dir(&self, path: &Path) -> std::io::Result<Vec<crate::vfs::DirEntry>> {
-        self.0.fetch_add(1, Ordering::Relaxed);
+        self.listings.fetch_add(1, Ordering::Relaxed);
         NativeStore.read_dir(path)
     }
 
     fn metadata(&self, path: &Path) -> std::io::Result<crate::vfs::Metadata> {
+        if path.ends_with("unrelated.tcl") {
+            self.unrelated_file_stats.fetch_add(1, Ordering::Relaxed);
+        }
         NativeStore.metadata(path)
     }
 
@@ -70,9 +76,11 @@ fn package_discovery_reuses_directory_listings() {
     let temp = TempDir::new("directory-reads");
     let root = temp.path();
     let script = root.join("child/helper.tcl");
+    let index = root.join("child/tclIndex");
     write(&script, "proc helper {} {}\n");
+    write(&root.join("unrelated.tcl"), "# Unrelated source file\n");
     write(
-        &root.join("child/tclIndex"),
+        &index,
         "set auto_index(helper) [list source [file join $dir helper.tcl]]\n",
     );
 
@@ -84,11 +92,13 @@ fn package_discovery_reuses_directory_listings() {
         } else {
             resolver.scan_path_in(&store, root);
         }
-        assert_eq!(store.0.load(Ordering::Relaxed), 2);
+        assert_eq!(store.listings.load(Ordering::Relaxed), 2);
+        assert_eq!(store.unrelated_file_stats.load(Ordering::Relaxed), 0);
         assert_eq!(
             resolver.resolve_auto_command("helper", "::").as_slice(),
             std::slice::from_ref(&script)
         );
+        assert_eq!(resolver.tcl_index_for(&script), Some(index.as_path()));
     }
 }
 
@@ -432,6 +442,29 @@ fn resolver_scans_immediate_subdirs_like_tcl_pkg_unknown() {
     );
     assert!(resolver.resolve("mylib", Some("9.9")).is_empty());
     assert!(resolver.resolve("nonexistent", None).is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn package_discovery_follows_directory_symlinks() {
+    let search = TempDir::new("scan-symlink");
+    let package = TempDir::new("linked-package");
+    write(&package.path().join("helper.tcl"), "proc helper {} {}\n");
+    write(
+        &package.path().join("pkgIndex.tcl"),
+        "package ifneeded linked 1.0 [list source [file join $dir helper.tcl]]\n",
+    );
+    std::os::unix::fs::symlink(package.path(), search.path().join("linked")).unwrap();
+
+    for recursive in [false, true] {
+        let mut resolver = PackageResolver::new();
+        if recursive {
+            resolver.scan_tree(search.path(), 10);
+        } else {
+            resolver.scan_path(search.path());
+        }
+        assert!(resolver.provides("linked"));
+    }
 }
 
 /// A version constraint selects the release Tcl would load, with `package

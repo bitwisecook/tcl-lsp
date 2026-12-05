@@ -983,7 +983,11 @@ impl PackageResolver {
             visited += 1;
             // Reverse-sorted push so the LIFO pop visits children in name
             // order, keeping discovery order machine-independent.
-            stack.extend(self.scan_directory(store, &dir, root, true).into_iter().rev());
+            stack.extend(
+                self.scan_directory(store, &dir, root, true)
+                    .into_iter()
+                    .rev(),
+            );
         }
     }
 
@@ -1049,8 +1053,10 @@ impl PackageResolver {
                         }
                     }
                 }
-                // Follow directory symlinks, as C Tcl's auto_path walk does.
-                if collect_subdirs && store.is_dir(&entry.path) {
+                // Regular entries already carry their type. Ask the store
+                // about symlinks to match C Tcl's auto_path walk.
+                if collect_subdirs && (entry.is_dir || !entry.is_file && store.is_dir(&entry.path))
+                {
                     subdirs.push(entry.path);
                 }
             }

@@ -14029,6 +14029,86 @@ fn dispatch_table_value_abstains_when_the_table_is_not_consumed_m7() {
     );
 }
 
+#[test]
+fn workspace_index_analysis_matches_full_index_facts() {
+    let factory = Analyser::new().analyse(
+        "oo::class create Meta { superclass oo::class; self method create {name body} { next $name $body } }",
+        "tcl9.0",
+    );
+    let factories = std::sync::Arc::new(factory.class_factories());
+    for (source, dialect, dispatch) in [
+        (
+            "namespace eval demo { variable value 1; proc ready {} { variable value; return $value } }\npackage require Tcl 8.6\nsource helper.tcl\nlappend auto_path [file dirname [info script]]\n",
+            "tcl8.6",
+            false,
+        ),
+        (
+            "proc run {} { return ok }\nset cmd run\n$cmd\narray set handlers {a run}\nset key a\n$handlers($key)\n",
+            "tcl8.6",
+            true,
+        ),
+        (
+            "\u{feff}Meta create Widget { method show {} { return visible } }\n",
+            "tcl9.0",
+            false,
+        ),
+        (
+            "proc first {} {}\nset bad [oops\nproc later {} {}\n",
+            "tcl9.0",
+            false,
+        ),
+        (
+            "when RULE_INIT { set static::name test }\nwhen HTTP_REQUEST { HTTP::header insert X-Name $static::name }\n",
+            "f5-irules",
+            false,
+        ),
+    ] {
+        let make_analyser = || {
+            Analyser::new().with_workspace_class_factories(Some(std::sync::Arc::clone(&factories)))
+        };
+        let full = make_analyser().analyse(source, dialect);
+        let index = make_analyser().analyse_for_workspace_index(source, dialect);
+        macro_rules! same {
+            ($($field:ident),+ $(,)?) => {
+                $(assert_eq!(index.$field, full.$field, "{} for {source:?}", stringify!($field));)+
+            };
+        }
+        same!(
+            global_scope,
+            all_procs,
+            all_classes,
+            all_defined_symbols,
+            command_invocations,
+            package_requires,
+            package_provides,
+            package_ifneededs,
+            package_prefer_latest,
+            source_targets,
+            path_constant_assignments,
+            auto_path_entries,
+            namespace_exports,
+            namespace_imports,
+            namespace_forgets,
+            qualified_var_refs,
+            namespace_refs,
+            command_aliases,
+            alias_offsets,
+            renamed_commands,
+            rename_offsets,
+            destroyed_commands,
+        );
+        assert_eq!(index.class_factories(), full.class_factories());
+        if dispatch {
+            assert!(index.command_invocations.iter().any(|inv| {
+                inv.indirect && inv.resolved_qualified_name.as_deref() == Some("::run")
+            }));
+        }
+        if source.contains("Meta create") {
+            assert!(index.all_classes.contains_key("::Widget"));
+        }
+    }
+}
+
 // `emit_dispatch_table_command_references`'s `known` closure must not
 // synthesise a "live reference" for a dispatch-table literal naming a
 // proc/class that is renamed or deleted away with no later
