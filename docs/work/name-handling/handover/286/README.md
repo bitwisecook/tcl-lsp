@@ -13,5 +13,8 @@ installed SpecTcl pack key. The full project batch constructor and callers
 with their own analysis options still follow the shared-input work in step
 14. The integration crate is now `tcl-db-it`.
 
-The package and direct consumer edges resolve in Cargo metadata.
-Compilation and the full gates are pending.
+`cargo tree --locked -p tcl-db -e normal` excludes `tcl-lsp-core`. The
+server, CLI and MCP each list `tcl-db` as a direct normal dependency.
+`rust/tcl-lsp-db` is absent. The module ledger reports zero back-edges.
+The root and host lockfiles, CI path classifiers and smoke manifest
+resolve the renamed packages.
