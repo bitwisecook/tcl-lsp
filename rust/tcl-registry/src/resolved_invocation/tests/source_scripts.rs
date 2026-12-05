@@ -223,3 +223,30 @@ fn authored_proc_hook_declaration_requires_exact_source_roles_and_transition() {
         Some(crate::ScriptTiming::SameInvocation)
     );
 }
+
+#[test]
+fn a_named_procedure_body_is_not_a_retained_callback() {
+    let mut registry = crate::CommandRegistry::from_surfaces(&[]);
+    // Jim's `proc` row: a definer without `BODY_RUNS_IN_OWN_FRAME`, because
+    // `&name` statics link the defining scope's variables.
+    registry.insert(crate::CommandSpec {
+        name: "definer",
+        traits: Traits::DEFINES_PROCEDURE | Traits::DEFERS_BODY,
+        arg_roles: &[(0, crate::ArgRole::Name), (2, crate::ArgRole::Body)],
+        ..crate::CommandSpec::DEFAULT
+    });
+    registry.insert(crate::CommandSpec {
+        name: "stores",
+        traits: Traits::DEFERS_BODY,
+        arg_roles: &[(0, crate::ArgRole::Body)],
+        ..crate::CommandSpec::DEFAULT
+    });
+    let definer = registry
+        .resolve_invocation("definer", &["p", "{}", "{}"], None)
+        .unwrap();
+    assert_eq!(definer.authored_source_retains_callback(), Some(false));
+    let stores = registry
+        .resolve_invocation("stores", &["{}"], None)
+        .unwrap();
+    assert_eq!(stores.authored_source_retains_callback(), Some(true));
+}

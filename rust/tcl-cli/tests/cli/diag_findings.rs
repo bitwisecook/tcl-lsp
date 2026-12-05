@@ -270,3 +270,56 @@ fn diag_carries_a_procedure_sanitiser_through_its_summary_on_every_release() {
         }
     }
 }
+
+/// `jimsh`'s one-argument `puts` runs `stdout puts …` (then `unknown`), so the
+/// stock stdout proof holds on Jim until a step may rebind either name or run
+/// unseen code; until then a later sanitiser keeps its colour.
+#[test]
+fn diag_keeps_the_stock_stdout_proof_on_jim_until_stdout_may_change() {
+    let diag = |dialect: &str, source: &str| {
+        String::from_utf8(run_tcl_allow_failure(&[
+            "diag",
+            "--dialect",
+            dialect,
+            "--source",
+            source,
+        ]))
+        .expect("utf-8 output")
+    };
+    let tail = "puts hi\nset y [string map {\"\\r\" \"\" \"\\n\" \"\"} [gets stdin]]\nputs $y";
+    let oneline = "proc oneline {s} {\n    return [string map {\"\\r\" \"\" \"\\n\" \"\"} $s]\n}\n";
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.1", "jim"] {
+        let statics = if dialect == "jim" {
+            "proc other {} {} {&y}\n"
+        } else {
+            ""
+        };
+        for prelude in ["", "proc other {} {}\n", statics] {
+            let output = diag(dialect, &format!("{prelude}{tail}"));
+            assert!(!output.contains("T101"), "{dialect}: {prelude}: {output}");
+        }
+        let output = diag(
+            dialect,
+            &format!("{oneline}puts hi\nset y [oneline [gets stdin]]\nputs $y"),
+        );
+        assert!(!output.contains("T101"), "{dialect}: {output}");
+    }
+    for prelude in [
+        "proc stdout {args} {}",
+        "proc ::stdout {args} {}",
+        "set n stdout\nproc $n {args} {}",
+        "proc foo {args} {}\nrename foo stdout",
+        "rename stdout {}",
+        "alias stdout list",
+        "local proc stdout {args} {}",
+        "upcall proc stdout {args} {}",
+        "ensemble stdout",
+        "eval {proc stdout {args} {}}",
+        "proc unknown {args} {}",
+        "xtrace {apply {args {}}}",
+        "ref x t {apply {args {}}}\ncollect",
+    ] {
+        let output = diag("jim", &format!("{prelude}\n{tail}"));
+        assert!(output.contains("T101"), "{prelude}: {output}");
+    }
+}

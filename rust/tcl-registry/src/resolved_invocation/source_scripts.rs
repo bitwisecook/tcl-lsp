@@ -427,7 +427,9 @@ impl ResolvedInvocation<'_, '_> {
     /// Whether this selected call may keep a script or command prefix for
     /// later evaluation: a wrapped prefix, a stored script that does not
     /// become a definition body of its own
-    /// ([`Traits::BODY_RUNS_IN_OWN_FRAME`]), or a command-prefix operand.
+    /// ([`Traits::BODY_RUNS_IN_OWN_FRAME`]) or a named procedure's body
+    /// ([`Traits::DEFINES_PROCEDURE`], which runs only when that name is
+    /// called), or a command-prefix operand.
     /// A descriptor without any prefix-bearing position answers without a
     /// layout proof; otherwise the selected layout must place no prefix
     /// operand. Unresolved selectors and unproven layouts answer `None`.
@@ -441,7 +443,8 @@ impl ResolvedInvocation<'_, '_> {
         let traits = self.semantics.traits;
         if traits.contains(Traits::WRAPS_COMMAND_PREFIX)
             || (traits.contains(Traits::DEFERS_BODY)
-                && !traits.contains(Traits::BODY_RUNS_IN_OWN_FRAME))
+                && !traits
+                    .intersects(Traits::BODY_RUNS_IN_OWN_FRAME.union(Traits::DEFINES_PROCEDURE)))
         {
             return Some(true);
         }

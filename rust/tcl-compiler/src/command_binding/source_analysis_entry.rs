@@ -618,16 +618,20 @@ impl SourceAnalysisEntry {
                 let dialect = crate::environment_ingress::authoring_invocation_dialect(
                     registry, profile, config,
                 );
-                let stock_tclsh_stdout = dialect
-                    .tcl_version
-                    .filter(|release| {
-                        let name = release.dialect_profile_name();
-                        input.entry_procedure_frame().is_none()
-                            && input.analyser_profile().name == name
-                            && input.unit_profile().name == name
-                            && input.availability_context().environment.id.as_str() == name
-                    })
-                    .map(|_| StockTclshStdout(Arc::new(input.clone())));
+                // A fresh `tclsh` or `jimsh` running this document.
+                let name = input.unit_profile().name;
+                let stock_shell = match dialect.tcl_version {
+                    Some(release) => release.dialect_profile_name() == name,
+                    None => {
+                        dialect.standard_channel_dispatch()
+                            == Some(tcl_dialect::StandardChannelDispatch::ChannelCommand)
+                    }
+                };
+                let stock_tclsh_stdout = (stock_shell
+                    && input.entry_procedure_frame().is_none()
+                    && input.analyser_profile().name == name
+                    && input.availability_context().environment.id.as_str() == name)
+                    .then(|| StockTclshStdout(Arc::new(input.clone())));
                 Self {
                     metadata_context,
                     invocation_dialect: Some(dialect),

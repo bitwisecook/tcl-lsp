@@ -945,6 +945,17 @@ impl InvocationDialect {
             .or(self.native_family)
     }
 
+    /// How a default-channel write reaches stdout, by runtime family.
+    #[must_use]
+    pub fn standard_channel_dispatch(self) -> Option<tcl_dialect::StandardChannelDispatch> {
+        use tcl_dialect::{StandardChannelDispatch as Dispatch, model::Family};
+        match self.family()? {
+            Family::Jim => Some(Dispatch::ChannelCommand),
+            Family::Tcl => Some(Dispatch::ChannelTable),
+            _ => None,
+        }
+    }
+
     /// Exact execution point for an actual interpreter invocation. Static C
     /// profiles retain a typed release rather than an explicit point. Only
     /// the C family can turn that release into its own canonical point;

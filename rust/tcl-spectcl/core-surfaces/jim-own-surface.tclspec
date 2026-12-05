@@ -287,6 +287,9 @@ speclib jim-own-surface 2.0 {
     command local {
         available {jim 0.76-}
         arity 1..
+        # Runs cmd ?args? now, so the command it runs can define, rename or
+        # delete commands, and its result names a command restored on exit.
+        side_effect InterpState -writes
         form Default {local cmd ?args ...?}
         hover {
             summary {Run a command and delete the command it names when the calling proc exits.}
@@ -298,6 +301,8 @@ speclib jim-own-surface 2.0 {
     command upcall {
         available {jim 0.76-}
         arity 1..
+        # Runs the definition cmd replaced with `local`, so any command.
+        side_effect InterpState -writes
         form Default {upcall cmd ?args ...?}
         hover {
             summary {Call the definition a command had before local hid it.}
@@ -369,6 +374,8 @@ speclib jim-own-surface 2.0 {
     command ensemble {
         available {jim 0.82-}
         arity 1..3
+        # Defines a command named by its first argument.
+        side_effect InterpState -writes
         defines_command_at 0
         arg 0 -role Name
         refine plain {
@@ -393,6 +400,8 @@ speclib jim-own-surface 2.0 {
     command ref {
         available {jim 0.76-}
         arity 2..3
+        # A finalizer is a command prefix the collector runs later.
+        side_effect InterpState -writes
         form Default {ref string tag ?finalizer?}
         hover {
             summary {Create a reference to a string; the finalizer runs when the reference is collected.}
@@ -426,6 +435,8 @@ speclib jim-own-surface 2.0 {
     command collect {
         available {jim 0.76-}
         arity 0
+        # Runs the finalizers of unreferenced references.
+        side_effect InterpState -writes
         form Default {collect}
         hover {
             summary {Collect unreferenced references now; returns how many were collected.}
@@ -437,6 +448,8 @@ speclib jim-own-surface 2.0 {
     command finalize {
         available {jim 0.76-}
         arity 1..2
+        # Sets the command prefix the collector runs for the reference.
+        side_effect InterpState -writes
         form Default {finalize reference ?finalizerProc?}
         hover {
             summary {Read or replace the finalizer of a reference; an empty finalizer removes it.}
@@ -464,6 +477,8 @@ speclib jim-own-surface 2.0 {
     command xtrace {
         available {jim 0.81-}
         arity 1
+        # Installs an execution trace: the callback runs before every command.
+        side_effect InterpState -writes
         arg 0 -role CommandNameProbe
         form Default {xtrace callback}
         hover {

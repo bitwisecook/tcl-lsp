@@ -418,3 +418,26 @@ fn logical_parser_recipe_does_not_select_a_native_vendor_engine() {
             .is_none()
     );
 }
+
+#[test]
+fn standard_channel_dispatch_names_jims_channel_commands() {
+    use tcl_dialect::StandardChannelDispatch as Dispatch;
+    use tcl_dialect::model::{DialectPoint, Release};
+    let jim = InvocationDialect::of_point(DialectPoint::canonical(Release::JIM_0_84));
+    assert_eq!(
+        jim.standard_channel_dispatch(),
+        Some(Dispatch::ChannelCommand)
+    );
+    assert_eq!(
+        Dispatch::ChannelCommand.default_write_commands(),
+        &["stdout", "unknown"]
+    );
+    for version in [tcl_dialect::TclVersion::V8_4, tcl_dialect::TclVersion::V9_1] {
+        let tcl = InvocationDialect::for_version(version);
+        assert_eq!(
+            tcl.standard_channel_dispatch(),
+            Some(Dispatch::ChannelTable)
+        );
+    }
+    assert!(Dispatch::ChannelTable.default_write_commands().is_empty());
+}

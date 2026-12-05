@@ -439,6 +439,7 @@ fn may_change_stock_stdout(
     use tcl_registry::world_effect::WorldStateDomain;
     (requires_reentry_guard(facts)
         && native_result::stock_scoped_prefix_operand(native, facts).is_none())
+        || may_rebind_default_write_command(facts, state)
         || facts.effects.accesses().iter().any(|access| {
             access.domain == WorldStateDomain::LegacyExternal(SideEffectTarget::InterpState)
         })
@@ -451,6 +452,50 @@ fn may_change_stock_stdout(
                     | WorldStateDomain::HostCapabilities
             ) && access.mode != tcl_registry::world_effect::EffectAccessMode::Read
         }) && !delegates_stock_script_effects(native, facts, state, context))
+}
+
+/// Whether a step may rebind a command a default-channel write looks up
+/// (Jim's `stdout`, then `unknown`). C Tcl's write looks up no command.
+fn may_rebind_default_write_command(
+    facts: &InvocationFacts,
+    state: &ModuleCommandBindings,
+) -> bool {
+    use tcl_registry::{CommandBindingTransition as Binding, StateTransition, TransitionSubject};
+    let looked_up = state
+        .baseline
+        .dialect
+        .and_then(tcl_native_model::InvocationDialect::standard_channel_dispatch)
+        .map_or(
+            &[][..],
+            tcl_dialect::StandardChannelDispatch::default_write_commands,
+        );
+    if looked_up.is_empty() {
+        return false;
+    }
+    let may_name = |subject: &TransitionSubject| match subject {
+        TransitionSubject::Literal(value) | TransitionSubject::LocatedLiteral { value, .. } => {
+            looked_up.contains(&value.rsplit("::").next().unwrap_or(value))
+        }
+        _ => true,
+    };
+    match facts.state_transitions.declared() {
+        Some(transitions) => transitions
+            .facts()
+            .iter()
+            .any(|fact| match &fact.transition {
+                StateTransition::CommandBinding(binding) => match binding {
+                    Binding::Define { name, .. } | Binding::Delete { name, .. } => may_name(name),
+                    Binding::Move { from, to } => may_name(from) || may_name(to),
+                    Binding::Alias { alias, .. } => may_name(alias),
+                    Binding::Unknown { .. } => true,
+                },
+                _ => false,
+            }),
+        None => facts.effects.accesses().iter().any(|access| {
+            access.domain == tcl_registry::world_effect::WorldStateDomain::CommandBindings
+                && access.mode != tcl_registry::world_effect::EffectAccessMode::Read
+        }),
+    }
 }
 
 impl SourceCommandBindings {

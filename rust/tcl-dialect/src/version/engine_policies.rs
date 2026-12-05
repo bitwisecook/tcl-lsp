@@ -370,6 +370,28 @@ impl InterpreterProtocol {
     pub const JIM_HANDLE_SUBCOMMANDS: &'static [&'static str] = &["eval", "delete", "alias"];
 }
 
+/// How a default-channel write (`puts string`) reaches the process stdout.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum StandardChannelDispatch {
+    /// C Tcl: the channel table holds `stdout`; no command is looked up.
+    ChannelTable,
+    /// Jim: every channel is a command. `jimsh`'s `puts` is `tclcompat.tcl`'s
+    /// proc, which runs `tailcall stdout puts …`; once `stdout` is gone the
+    /// lookup falls to `unknown`.
+    ChannelCommand,
+}
+
+impl StandardChannelDispatch {
+    /// Command names a default-channel write looks up, global first.
+    #[must_use]
+    pub const fn default_write_commands(self) -> &'static [&'static str] {
+        match self {
+            Self::ChannelTable => &[],
+            Self::ChannelCommand => &["stdout", "unknown"],
+        }
+    }
+}
+
 /// How a frame-crossing command locates an optional level operand.
 /// Value parsing remains the dialect's independent numeral grammar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
