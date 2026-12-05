@@ -13174,7 +13174,12 @@ impl Vm {
         text: &str,
         newline: bool,
     ) -> Result<(), tcl_cmd_core::CmdError> {
-        crate::cmd_chan::chan_puts(self, "stdout", text, newline)
+        crate::cmd_chan::chan_puts(
+            self,
+            "stdout",
+            &tcl_syntax::text::TclText::from(text),
+            newline,
+        )
     }
 
     /// Write Tcl-originated diagnostics through the mutable `stderr` channel.
@@ -13186,7 +13191,12 @@ impl Vm {
         text: &str,
         newline: bool,
     ) -> Result<(), tcl_cmd_core::CmdError> {
-        crate::cmd_chan::chan_puts(self, "stderr", text, newline)
+        crate::cmd_chan::chan_puts(
+            self,
+            "stderr",
+            &tcl_syntax::text::TclText::from(text),
+            newline,
+        )
     }
 
     /// Report a diagnostic through `stderr`, including Tcl's fallback marker

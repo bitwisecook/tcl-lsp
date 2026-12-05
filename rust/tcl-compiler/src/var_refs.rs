@@ -34,7 +34,13 @@ use std::collections::{BTreeSet, HashMap, VecDeque};
 use tcl_lexer::{Lexer, LexerConfig, SourceMap, Span, Token, TokenType};
 use tcl_registry::{ArgRole, CommandRegistry};
 
+use crate::expr_ast::ExprNode;
 use crate::segmenter::SegmentedCommand;
+use crate::tcl_expr_eval::{
+    ConditionReading, FoldPolicy, changes_no_place, condition_edge_facts, constant_condition,
+    short_circuit_rhs, trusted_existence_query,
+};
+use tcl_registry::value_transfer::{DomainFact, Existence, FactView};
 
 /// One argument word whose registry role **is** a variable name
 /// ([`ArgRole::names_variable`]) — the cell it denotes, where it is written,
@@ -288,6 +294,111 @@ impl VarReferenceScanner {
         self.scan_cached(source, registry, false)
     }
 
+    /// Reads of a parsed expression in Tcl evaluation order.
+    pub(crate) fn scan_expression(
+        &mut self,
+        expr: &ExprNode,
+        registry: &CommandRegistry,
+    ) -> BTreeSet<String> {
+        self.scan_expression_at(expr, registry, 0)
+    }
+
+    fn scan_expression_at(
+        &mut self,
+        expr: &ExprNode,
+        registry: &CommandRegistry,
+        depth: u32,
+    ) -> BTreeSet<String> {
+        let mut names = BTreeSet::new();
+        visit_expression_operands(
+            expr,
+            FoldPolicy::from_registry(registry),
+            &mut |operand, _| {
+                names.extend(self.scan_operand(operand, registry, depth));
+            },
+        );
+        names
+    }
+
+    /// Whether every reachable read of this place is protected by an
+    /// existence test. Keep those reads in SSA for liveness.
+    pub(crate) fn expression_guards_read(
+        &mut self,
+        expr: &ExprNode,
+        name: &str,
+        reading: ConditionReading<'_>,
+    ) -> bool {
+        let walk = ExpressionWalk {
+            policy: reading.policy,
+            place: Some((name, reading)),
+        };
+        let mut guarded = false;
+        let mut unguarded = false;
+        walk.visit(expr, false, false, 0, &mut |operand, bound, _| {
+            if self
+                .scan_operand(operand, reading.registry, 0)
+                .contains(name)
+            {
+                let safe = bound || query_observes_name(operand, name, reading);
+                guarded |= safe;
+                unguarded |= !safe;
+            }
+        });
+        guarded && !unguarded
+    }
+
+    fn scan_operand(
+        &mut self,
+        node: &ExprNode,
+        registry: &CommandRegistry,
+        depth: u32,
+    ) -> BTreeSet<String> {
+        match node {
+            ExprNode::Var { text, .. }
+            | ExprNode::Raw { text }
+            | ExprNode::CompiledWord {
+                text,
+                braced: false,
+            } => self.scan_expression_word(text, registry, depth),
+            ExprNode::Command { text, .. } => {
+                if let Some(word) = node.substituted_word_source() {
+                    self.scan_expression_word(&word, registry, depth)
+                } else {
+                    self.scan_expression_word(text, registry, depth)
+                }
+            }
+            ExprNode::String { text, .. } => tcl_syntax::expr::quoted_string_body(text)
+                .map_or_else(BTreeSet::new, |body| {
+                    self.scan_expression_word(body, registry, depth)
+                }),
+            // At the depth limit retain the conservative syntactic read set.
+            node if self.element_qualified() => node
+                .vars_element_qualified_with_config(self.config)
+                .into_iter()
+                .collect(),
+            node => node.vars_with_config(self.config).into_iter().collect(),
+        }
+    }
+
+    fn scan_expression_word(
+        &mut self,
+        text: &str,
+        registry: &CommandRegistry,
+        depth: u32,
+    ) -> BTreeSet<String> {
+        let mut names = self.scan_word(text, registry);
+        if self.options.recurse_cmd_substitutions
+            && text.contains('[')
+            && !crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth)
+        {
+            let lifted = crate::word_subst::lifted_calls_in_value(text, self.config);
+            for (_, expr) in crate::ssa::word_expressions(lifted, registry) {
+                names.extend(self.scan_expression_at(&expr, registry, depth + 1));
+            }
+        }
+        names
+    }
+
     /// Shared cache lookup/insert for both scan modes.
     fn scan_cached(
         &mut self,
@@ -331,6 +442,122 @@ impl VarReferenceScanner {
     pub fn clear_cache(&mut self) {
         self.cache.clear();
         self.order.clear();
+    }
+}
+
+fn query_observes_name(operand: &ExprNode, name: &str, reading: ConditionReading<'_>) -> bool {
+    let ExprNode::Command { text, .. } = operand else {
+        return false;
+    };
+    trusted_existence_query(text, reading)
+        .is_some_and(|(query, _)| query == name && !query.contains(['$', '[']))
+}
+
+/// Visit reachable operands in evaluation order. The callback's second
+/// argument marks operands reached only on some outcomes of a condition.
+/// A branch node visited as a leaf indicates a recursion-limit hit.
+pub(crate) fn visit_expression_operands<'a>(
+    expr: &'a ExprNode,
+    policy: FoldPolicy,
+    visit: &mut impl FnMut(&'a ExprNode, bool),
+) {
+    ExpressionWalk {
+        policy,
+        place: None,
+    }
+    .visit(expr, false, false, 0, &mut |operand, _, conditional| {
+        visit(operand, conditional);
+    });
+}
+
+struct ExpressionWalk<'a> {
+    policy: FoldPolicy,
+    place: Option<(&'a str, ConditionReading<'a>)>,
+}
+
+impl ExpressionWalk<'_> {
+    fn visit<'a>(
+        &self,
+        node: &'a ExprNode,
+        bound: bool,
+        conditional: bool,
+        depth: u32,
+        visit: &mut impl FnMut(&'a ExprNode, bool, bool),
+    ) {
+        if crate::depth_guard::MAX_EXPR_NODE_DEPTH.exceeded(depth) {
+            visit(node, false, true);
+            return;
+        }
+        let mut descend = |operand, bound, conditional| {
+            self.visit(operand, bound, conditional, depth + 1, visit);
+        };
+        match node {
+            ExprNode::Binary { op, left, right } => {
+                descend(left, bound, conditional);
+                let required = short_circuit_rhs(*op);
+                let decision = required.and_then(|_| constant_condition(left, self.policy));
+                if decision.is_some() && decision != required {
+                    return;
+                }
+                descend(
+                    right,
+                    self.bound_after(left, bound, required),
+                    conditional || (required.is_some() && decision.is_none()),
+                );
+            }
+            ExprNode::Ternary {
+                condition,
+                true_branch,
+                false_branch,
+            } => {
+                descend(condition, bound, conditional);
+                let decision = constant_condition(condition, self.policy);
+                for (outcome, arm) in [(true, true_branch), (false, false_branch)] {
+                    if decision != Some(!outcome) {
+                        descend(
+                            arm,
+                            self.bound_after(condition, bound, Some(outcome)),
+                            conditional || decision.is_none(),
+                        );
+                    }
+                }
+            }
+            ExprNode::Unary { operand, .. } => descend(operand, bound, conditional),
+            ExprNode::Call { args, .. } => {
+                let mut bound = bound;
+                for arg in args {
+                    descend(arg, bound, conditional);
+                    bound = self.bound_after(arg, bound, None);
+                }
+            }
+            // A compound operand can change the binding during its own
+            // substitution. Preserve the proof only for stable operands.
+            _ => visit(node, self.bound_after(node, bound, None), conditional),
+        }
+    }
+
+    fn bound_after(&self, node: &ExprNode, bound: bool, outcome: Option<bool>) -> bool {
+        let Some((name, reading)) = self.place else {
+            return false;
+        };
+        if bound && changes_no_place(node, reading) {
+            return true;
+        }
+        outcome.is_some_and(|outcome| {
+            let facts = condition_edge_facts(node, reading);
+            let edge = if outcome {
+                facts.on_true
+            } else {
+                facts.on_false
+            };
+            edge.into_iter().any(|fact| {
+                fact.place == name
+                    && matches!(
+                        fact.fact,
+                        FactView::Domain(DomainFact::Existence(Existence::Bound(_)))
+                    )
+            })
+        })
     }
 }
 

@@ -459,7 +459,15 @@ pub(crate) fn condition_command_out_vars(
     registry: &CommandRegistry,
 ) -> Vec<String> {
     let mut cmds = Vec::new();
-    collect_expr_commands(condition, &mut cmds);
+    crate::var_refs::visit_expression_operands(
+        condition,
+        crate::tcl_expr_eval::FoldPolicy::from_registry(registry),
+        &mut |operand, _| {
+            if let ExprNode::Command { text, .. } = operand {
+                cmds.push(text.as_str());
+            }
+        },
+    );
     let mut out = Vec::new();
     for cmd_text in &cmds {
         let trimmed = cmd_text.trim();
@@ -704,97 +712,45 @@ fn push_command_substitution_text<'a>(text: &'a str, out: &mut Vec<&'a str>) {
     }
 }
 
+fn expression_substitution_text(operand: &ExprNode) -> Option<&str> {
+    match operand {
+        ExprNode::Command { text, .. }
+        | ExprNode::Raw { text }
+        | ExprNode::CompiledWord {
+            text,
+            braced: false,
+        } => text.contains('[').then_some(text),
+        ExprNode::String { text, .. } => crate::word_subst::quoted_operand_body(text),
+        _ => None,
+    }
+}
+
 fn collect_expr_command_surface_refs<'a>(
     expr: &'a ExprNode,
     out: &mut Vec<&'a str>,
     opaque: &mut bool,
     conditional: &mut bool,
-    depth: u32,
+    policy: crate::tcl_expr_eval::FoldPolicy,
 ) {
-    if MAX_EXPR_NODE_DEPTH.exceeded(depth) {
-        *opaque = true;
-        return;
-    }
-    let push_text = |text: &'a str, out: &mut Vec<&'a str>| {
-        if text.contains('[') {
+    crate::var_refs::visit_expression_operands(expr, policy, &mut |operand, optional| {
+        if let Some(text) = expression_substitution_text(operand) {
             out.push(text);
+            *conditional |= optional || matches!(operand, ExprNode::Raw { .. });
+        } else if matches!(
+            operand,
+            ExprNode::Binary { .. }
+                | ExprNode::Unary { .. }
+                | ExprNode::Ternary { .. }
+                | ExprNode::Call { .. }
+        ) {
+            *opaque = true;
         }
-    };
-    match expr {
-        ExprNode::Command { text, .. } => push_text(text, out),
-        ExprNode::Raw { text } => {
-            let before = out.len();
-            push_text(text, out);
-            if out.len() != before {
-                // A raw expression has no retained evaluation tree, so the
-                // collector cannot prove its substitutions unconditional.
-                *conditional = true;
-            }
-        }
-        ExprNode::Binary { op, left, right } => {
-            collect_expr_command_surface_refs(left, out, opaque, conditional, depth + 1);
-            let before_right = out.len();
-            collect_expr_command_surface_refs(right, out, opaque, conditional, depth + 1);
-            if matches!(
-                op,
-                crate::expr_ast::BinOp::And
-                    | crate::expr_ast::BinOp::Or
-                    | crate::expr_ast::BinOp::WordAnd
-                    | crate::expr_ast::BinOp::WordOr
-            ) && out.len() != before_right
-            {
-                *conditional = true;
-            }
-        }
-        ExprNode::Unary { operand, .. } => {
-            collect_expr_command_surface_refs(operand, out, opaque, conditional, depth + 1);
-        }
-        ExprNode::Ternary {
-            condition,
-            true_branch,
-            false_branch,
-        } => {
-            collect_expr_command_surface_refs(condition, out, opaque, conditional, depth + 1);
-            let before_arms = out.len();
-            collect_expr_command_surface_refs(true_branch, out, opaque, conditional, depth + 1);
-            collect_expr_command_surface_refs(false_branch, out, opaque, conditional, depth + 1);
-            if out.len() != before_arms {
-                *conditional = true;
-            }
-        }
-        ExprNode::Call { args, .. } => {
-            for arg in args {
-                collect_expr_command_surface_refs(arg, out, opaque, conditional, depth + 1);
-            }
-        }
-        // A word already reduced to its value. Braced, its brackets are data
-        // and provably never run, so it is inert — the one case this may skip
-        // without guessing. Unbraced, whatever substitution the word still owes
-        // *is* executed at run time, and omitting an executed substitution is
-        // the failure this inventory exists to avoid, so its text is collected
-        // like any other surface.
-        ExprNode::CompiledWord { text, braced } => {
-            if !*braced {
-                push_text(text, out);
-            }
-        }
-        // `"…"` substitutes inside an expression and `{…}` does not, and the
-        // variant carries its delimiters, so the delimiter decides. Reading
-        // every string as inert hid the write in
-        // `set y [expr {"[incr x]" + 0}]`: tclsh 8.6.18 prints `2` then `2`,
-        // and O102 forwarded the stale `1` across it exactly as it did for a
-        // braced operand before #2141 (#2118, found in review).
-        ExprNode::String { text, .. } => {
-            if let Some(inner) = crate::word_subst::quoted_operand_body(text) {
-                out.push(inner);
-            }
-        }
-        ExprNode::Literal { .. } | ExprNode::Var { .. } => {}
-    }
+    });
 }
 
 fn collect_control_command_substitution_surfaces<'a>(
     stmt: &'a Statement,
+    policy: crate::tcl_expr_eval::FoldPolicy,
     texts: &mut Vec<&'a str>,
     opaque: &mut bool,
     conditional: &mut bool,
@@ -803,14 +759,20 @@ fn collect_control_command_substitution_surfaces<'a>(
         Statement::If { clauses, .. } => {
             for (index, clause) in clauses.iter().enumerate() {
                 let before = texts.len();
-                collect_expr_command_surface_refs(&clause.condition, texts, opaque, conditional, 0);
+                collect_expr_command_surface_refs(
+                    &clause.condition,
+                    texts,
+                    opaque,
+                    conditional,
+                    policy,
+                );
                 if index != 0 && texts.len() != before {
                     *conditional = true;
                 }
             }
         }
         Statement::For { condition, .. } | Statement::While { condition, .. } => {
-            collect_expr_command_surface_refs(condition, texts, opaque, conditional, 0);
+            collect_expr_command_surface_refs(condition, texts, opaque, conditional, policy);
         }
         Statement::Foreach { iterators, .. } => {
             for iterator in iterators.iter().filter(|iterator| !iterator.list_braced) {
@@ -860,12 +822,19 @@ pub(crate) fn evaluated_command_substitution_surfaces<'a>(
     stmt: &'a Statement,
     registry: &CommandRegistry,
 ) -> EvaluatedCommandSubstitutionSurfaces<'a> {
+    let policy = crate::tcl_expr_eval::FoldPolicy::from_registry(registry);
     let mut texts = Vec::new();
     let mut opaque = false;
     let mut conditional = false;
     match stmt {
         Statement::AssignExpr { expr, .. } | Statement::ExprEval { expr, .. } => {
-            collect_expr_command_surface_refs(expr, &mut texts, &mut opaque, &mut conditional, 0);
+            collect_expr_command_surface_refs(
+                expr,
+                &mut texts,
+                &mut opaque,
+                &mut conditional,
+                policy,
+            );
         }
         Statement::AssignValue { value, .. } => push_command_substitution_text(value, &mut texts),
         Statement::Incr { amount, .. } => {
@@ -911,12 +880,13 @@ pub(crate) fn evaluated_command_substitution_surfaces<'a>(
                     &mut texts,
                     &mut opaque,
                     &mut conditional,
-                    0,
+                    policy,
                 );
             }
         }
         _ => collect_control_command_substitution_surfaces(
             stmt,
+            policy,
             &mut texts,
             &mut opaque,
             &mut conditional,
@@ -1526,54 +1496,80 @@ fn walk_in_frame_words(
         spec.traits
             .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
     });
-    let expression_texts = if concatenated {
-        vec![args.join(" ")]
+    let joined = concatenated.then(|| args.join(" "));
+    let dynamic_join = concatenated && words.iter().skip(1).any(|word| word.literal().is_none());
+    let reach = if in_protected {
+        Reach::Protected
     } else {
-        indices
-            .iter()
-            .filter_map(|&index| args.get(index).map(|arg| (*arg).to_owned()))
-            .collect()
+        Reach::InFrame
     };
-    let mut conditional = context.conditional
-        || (concatenated && words.iter().skip(1).any(|word| word.literal().is_none()));
-    let mut opaque = false;
-    for text in &expression_texts {
-        let expr = crate::expr_parser::parse_expr(
-            text,
-            context.registry.profile().map(|profile| profile.name),
-        );
-        collect_expr_command_surface_refs(&expr, &mut Vec::new(), &mut opaque, &mut conditional, 0);
-    }
-    out.opaque |= opaque;
-    let expression_context = SubstitutionWalkContext {
-        conditional,
-        ..*context
+    let analysis = FrameExpressionWalk {
+        context,
+        depth,
+        reach,
     };
-    for index in indices {
-        // A prepended word is a value the alias already holds, not source
-        // this call substitutes.
-        let Some(source_index) = index.checked_sub(shift) else {
-            continue;
-        };
-        // An unbraced expression word already substituted at the command
-        // level, so the enclosing walk has seen its `[…]` and descending
-        // again would double-count the effect.
-        let Some(word) = words
-            .get(source_index + 1)
-            .filter(|word| word.braced_literal)
-        else {
-            continue;
-        };
-        out.in_frame_texts.push(word.text.clone());
-        let reach = if in_protected {
-            Reach::Protected
-        } else {
-            Reach::InFrame
-        };
-        walk_text(&word.text, &expression_context, depth + 1, reach, out);
+    if let Some(text) =
+        joined.filter(|_| !dynamic_join && words.iter().skip(1).any(|word| word.braced_literal))
+    {
+        if !indices.is_empty() {
+            analysis.walk(&text, out);
+            out.in_frame_texts.push(text);
+        }
+    } else {
+        for index in indices {
+            // A prepended word is a value the alias already holds. Unbraced
+            // words already substituted before the call.
+            let Some(word) = index
+                .checked_sub(shift)
+                .and_then(|index| words.get(index + 1))
+                .filter(|word| word.braced_literal)
+            else {
+                continue;
+            };
+            if dynamic_join {
+                let conditional = SubstitutionWalkContext {
+                    conditional: true,
+                    ..*context
+                };
+                walk_text(&word.text, &conditional, depth + 1, reach, out);
+            } else {
+                analysis.walk(&word.text, out);
+            }
+            out.in_frame_texts.push(word.text.clone());
+        }
     }
 
     walk_protected_scripts(words, (lookup, &args, shift), context, depth, out);
+}
+
+struct FrameExpressionWalk<'a> {
+    context: &'a SubstitutionWalkContext<'a>,
+    depth: u32,
+    reach: Reach,
+}
+
+impl FrameExpressionWalk<'_> {
+    fn walk(&self, text: &str, out: &mut EvaluatedCommandSubstitutions) {
+        let context = self.context;
+        let policy = crate::tcl_expr_eval::FoldPolicy::from_registry(context.registry);
+        let expr = crate::parse_expr_for_profile(text, context.registry.profile());
+        let mut texts = Vec::new();
+        let mut conditional = context.conditional;
+        collect_expr_command_surface_refs(
+            &expr,
+            &mut texts,
+            &mut out.opaque,
+            &mut conditional,
+            policy,
+        );
+        let context = SubstitutionWalkContext {
+            conditional,
+            ..*context
+        };
+        for text in texts {
+            walk_text(text, &context, self.depth + 1, self.reach, out);
+        }
+    }
 }
 
 /// Descend the scripts the call `words` runs as protected — the ones its
@@ -1746,7 +1742,8 @@ pub(crate) fn expression_command_substitutions_with_replay(
     let mut texts = Vec::new();
     let mut opaque = false;
     let mut conditional = false;
-    collect_expr_command_surface_refs(expr, &mut texts, &mut opaque, &mut conditional, 0);
+    let policy = crate::tcl_expr_eval::FoldPolicy::from_registry(registry);
+    collect_expr_command_surface_refs(expr, &mut texts, &mut opaque, &mut conditional, policy);
     command_substitutions_in_surfaces_with_replay(
         &texts,
         opaque,
@@ -1806,7 +1803,8 @@ pub(crate) fn condition_substituted_reads(
         .collect();
     let mut texts: Vec<&str> = Vec::new();
     let (mut opaque, mut conditional) = (false, false);
-    collect_expr_command_surface_refs(condition, &mut texts, &mut opaque, &mut conditional, 0);
+    let policy = crate::tcl_expr_eval::FoldPolicy::from_registry(registry);
+    collect_expr_command_surface_refs(condition, &mut texts, &mut opaque, &mut conditional, policy);
     for text in texts
         .into_iter()
         .chain(embedded.in_frame_texts.iter().map(String::as_str))

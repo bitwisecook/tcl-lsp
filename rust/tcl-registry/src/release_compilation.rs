@@ -486,8 +486,8 @@ pub fn compiled_switch_arms<'w>(
         return None;
     }
     let mut rest = words;
+    let mut mode = None;
     if words.len() != 2 {
-        let mut mode = None;
         let mut nocase = false;
         loop {
             if rest.len() < 3 {
@@ -553,10 +553,24 @@ pub fn compiled_switch_arms<'w>(
         }
         arms.iter().map(|arm| arm.text).collect()
     };
+    if mode == Some("-integer") && !compiled_integer_patterns(version, &arm_words) {
+        return None;
+    }
     arm_words
         .last()
         .is_some_and(|body| *body != "-")
         .then_some(arm_words)
+}
+
+/// Tcl 9.1 must be able to populate the numeric jump table before compiling
+/// any of the arms. An invalid pattern (including a non-final default) sends
+/// the whole call through its runtime option parser.
+fn compiled_integer_patterns(version: TclVersion, arms: &[&str]) -> bool {
+    let (pairs, _) = arms.as_chunks::<2>();
+    pairs.iter().enumerate().all(|(index, arm)| {
+        (index + 1 == pairs.len() && arm[0] == "default")
+            || tcl_cmd_core::switch::wide_int(arm[0], version).is_ok()
+    })
 }
 
 /// The commands 8.6's compiler has a compile procedure for, and for an

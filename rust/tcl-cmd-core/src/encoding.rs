@@ -28,11 +28,11 @@
 //! profiles: `strict` (the default) fails at the first bad sequence, `tcl8`
 //! maps a stray byte through cp1252, and `replace` substitutes U+FFFD.
 //!
-//! A Tcl 8 string or a Tcl 9 `tcl8` result can hold an unpaired surrogate; a
-//! Rust string cannot, so one becomes U+FFFD here.
+//! Runtime conversions preserve isolated Tcl 8.6 surrogates as Tcl value text.
 
 use tcl_dialect::{ByteStringEncoding, TclVersion};
 use tcl_platform::SystemEncoding;
+use tcl_syntax::text::TclText;
 
 use crate::CmdError;
 use crate::channel::{EncodingProfile, resolve_profile};
@@ -240,19 +240,11 @@ impl ConversionFailure {
     /// The message counts characters; the error code and `-failindex`
     /// count the bytes before `ch` in Tcl's internal UTF-8, where NUL takes
     /// two (`C0 80`).
-    fn character(text: &str, char_index: usize, ch: char) -> Self {
-        let index = text
-            .chars()
-            .take(char_index)
-            .map(|ch| if ch == '\0' { 2 } else { ch.len_utf8() })
-            .sum();
+    fn character(index: usize, char_index: usize, point: u32) -> Self {
         Self {
             index,
             error: CmdError::with_error_code(
-                format!(
-                    "unexpected character at index {char_index}: 'U+{:06X}'",
-                    u32::from(ch)
-                ),
+                format!("unexpected character at index {char_index}: 'U+{point:06X}'"),
                 format!("TCL ENCODING ILLEGALSEQUENCE {index}"),
             ),
         }
@@ -289,11 +281,26 @@ pub fn convert_from(
     version: TclVersion,
     profile: EncodingProfile,
 ) -> Converted<String> {
+    let Converted { value, failure } = convert_text_from(bytes, encoding, version, profile);
+    Converted {
+        value: value.to_unicode().to_string(),
+        failure,
+    }
+}
+
+/// Decode external bytes into lossless Tcl value text.
+#[must_use]
+pub fn convert_text_from(
+    bytes: &[u8],
+    encoding: SystemEncoding,
+    version: TclVersion,
+    profile: EncodingProfile,
+) -> Converted<TclText> {
     match encoding {
         SystemEncoding::Utf8 => utf8_decode(bytes, version, profile),
         SystemEncoding::Unicode => utf16_decode(bytes, version, profile),
         SystemEncoding::Iso88591 => Converted {
-            value: bytes.iter().copied().map(char::from).collect(),
+            value: TclText::from_codepoints(bytes.iter().copied().map(u32::from)),
             failure: None,
         },
         SystemEncoding::Ascii => {
@@ -305,13 +312,13 @@ pub fn convert_from(
                     value.push(ch);
                 } else {
                     return Converted {
-                        value,
+                        value: TclText::utf8(value),
                         failure: Some(ConversionFailure::byte(bytes, at)),
                     };
                 }
             }
             Converted {
-                value,
+                value: TclText::utf8(value),
                 failure: None,
             }
         }
@@ -370,28 +377,20 @@ const fn is_surrogate(ch: u32) -> bool {
     matches!(ch, 0xD800..=0xDFFF)
 }
 
-fn utf8_decode(bytes: &[u8], version: TclVersion, profile: EncodingProfile) -> Converted<String> {
-    let mut value = String::with_capacity(bytes.len());
+fn utf8_decode(bytes: &[u8], version: TclVersion, profile: EncodingProfile) -> Converted<TclText> {
+    let mut value = Vec::with_capacity(bytes.len());
     let mut at = 0;
     while at < bytes.len() {
         let rest = &bytes[at..];
         let (ch, len) = match utf8_step(version, rest) {
             Utf8Step::Char(ch, len) if !is_surrogate(ch) => (ch, len),
-            // Tcl 8.6 strings are UTF-16, so a high and a low surrogate read
-            // back to back (CESU-8) are one character.
-            Utf8Step::Char(high @ 0xD800..=0xDBFF, 3) if version == TclVersion::V8_6 => {
-                let tail = &rest[3..];
-                match (!tail.is_empty()).then(|| utf8_step(version, tail)) {
-                    Some(Utf8Step::Char(low @ 0xDC00..=0xDFFF, 3)) => {
-                        (0x1_0000 + ((high - 0xD800) << 10) + (low - 0xDC00), 6)
-                    }
-                    _ => (u32::from(char::REPLACEMENT_CHARACTER), 3),
-                }
-            }
+            // The shared value constructor combines adjacent surrogate
+            // halves and preserves an isolated one.
+            Utf8Step::Char(ch, len) if version == TclVersion::V8_6 => (ch, len),
             Utf8Step::Char(_, len) => {
                 if profile == EncodingProfile::Strict {
                     return Converted {
-                        value,
+                        value: TclText::from_codepoints(value),
                         failure: Some(ConversionFailure::byte(bytes, at)),
                     };
                 }
@@ -401,7 +400,7 @@ fn utf8_decode(bytes: &[u8], version: TclVersion, profile: EncodingProfile) -> C
                 Some(ch) => (u32::from(ch), 1),
                 None => {
                     return Converted {
-                        value,
+                        value: TclText::from_codepoints(value),
                         failure: Some(ConversionFailure::byte(bytes, at)),
                     };
                 }
@@ -412,32 +411,32 @@ fn utf8_decode(bytes: &[u8], version: TclVersion, profile: EncodingProfile) -> C
             match profile {
                 EncodingProfile::Tcl8 => {}
                 EncodingProfile::Replace => {
-                    value.push(char::REPLACEMENT_CHARACTER);
+                    value.push(u32::from(char::REPLACEMENT_CHARACTER));
                     at += len;
                     continue;
                 }
                 EncodingProfile::Strict => {
                     return Converted {
-                        value,
+                        value: TclText::from_codepoints(value),
                         failure: Some(ConversionFailure::byte(bytes, at)),
                     };
                 }
             }
         }
-        value.push(char::from_u32(ch).unwrap_or(char::REPLACEMENT_CHARACTER));
+        value.push(ch);
         at += len;
     }
     Converted {
-        value,
+        value: TclText::from_codepoints(value),
         failure: None,
     }
 }
 
 /// Native-endian UTF-16, the `unicode` encoding.
-fn utf16_decode(bytes: &[u8], version: TclVersion, profile: EncodingProfile) -> Converted<String> {
+fn utf16_decode(bytes: &[u8], version: TclVersion, profile: EncodingProfile) -> Converted<TclText> {
     let (units, odd) = bytes.as_chunks::<2>();
     let units: Vec<u16> = units.iter().copied().map(u16::from_ne_bytes).collect();
-    let mut value = String::with_capacity(units.len());
+    let mut value = Vec::with_capacity(units.len());
     // 8.4/8.5 never pair surrogates.
     let pairs = version >= TclVersion::V8_6;
     let mut at = 0;
@@ -447,19 +446,23 @@ fn utf16_decode(bytes: &[u8], version: TclVersion, profile: EncodingProfile) -> 
         match (unit, next) {
             (0xD800..=0xDBFF, Some(low @ 0xDC00..=0xDFFF)) if pairs => {
                 let ch = 0x1_0000 + ((u32::from(unit) - 0xD800) << 10) + (u32::from(low) - 0xDC00);
-                value.push(char::from_u32(ch).unwrap_or(char::REPLACEMENT_CHARACTER));
+                value.push(ch);
                 at += 2;
                 continue;
             }
             (0xD800..=0xDFFF, _) if profile == EncodingProfile::Strict => {
                 return Converted {
-                    value,
+                    value: TclText::from_codepoints(value),
                     failure: Some(ConversionFailure::byte(bytes, at * 2)),
                 };
             }
             _ => {}
         }
-        value.push(char::from_u32(u32::from(unit)).unwrap_or(char::REPLACEMENT_CHARACTER));
+        value.push(if version == TclVersion::V8_6 {
+            u32::from(unit)
+        } else {
+            u32::from(char::from_u32(u32::from(unit)).unwrap_or(char::REPLACEMENT_CHARACTER))
+        });
         at += 1;
     }
     // A trailing odd byte: 8.4/8.5 drop it, later releases read U+FFFD.
@@ -469,16 +472,16 @@ fn utf16_decode(bytes: &[u8], version: TclVersion, profile: EncodingProfile) -> 
         let after_high = matches!(units.last(), Some(0xD800..=0xDBFF));
         if profile == EncodingProfile::Strict || (after_high && version >= TclVersion::V9_0) {
             return Converted {
-                value,
+                value: TclText::from_codepoints(value),
                 failure: Some(ConversionFailure::byte(bytes, bytes.len() - 1)),
             };
         }
         if version >= TclVersion::V8_6 {
-            value.push(char::REPLACEMENT_CHARACTER);
+            value.push(u32::from(char::REPLACEMENT_CHARACTER));
         }
     }
     Converted {
-        value,
+        value: TclText::from_codepoints(value),
         failure: None,
     }
 }
@@ -493,41 +496,86 @@ pub fn convert_to(
     version: TclVersion,
     profile: EncodingProfile,
 ) -> Converted<Vec<u8>> {
-    let limit = match encoding {
-        SystemEncoding::Utf8 => {
+    convert_text_to(&TclText::from(text), encoding, version, profile)
+}
+
+/// Encode a Tcl value without first projecting it to a Rust string.
+#[must_use]
+pub fn convert_text_to(
+    text: &TclText,
+    encoding: SystemEncoding,
+    version: TclVersion,
+    profile: EncodingProfile,
+) -> Converted<Vec<u8>> {
+    if encoding == SystemEncoding::Utf8
+        && (text.as_utf8().is_some() || profile == EncodingProfile::Tcl8)
+    {
+        return Converted {
+            value: text.as_bytes().to_vec(),
+            failure: None,
+        };
+    }
+    let mut value = Vec::with_capacity(text.as_bytes().len());
+    let mut offset = 0;
+    for (index, point) in text.codepoints().enumerate() {
+        if !encode_point(&mut value, point, encoding, version, profile) {
             return Converted {
-                value: text.as_bytes().to_vec(),
-                failure: None,
+                value,
+                failure: Some(ConversionFailure::character(offset, index, point)),
             };
         }
-        SystemEncoding::Unicode => {
-            return Converted {
-                value: text.encode_utf16().flat_map(u16::to_ne_bytes).collect(),
-                failure: None,
-            };
-        }
-        SystemEncoding::Iso88591 => 0xFF,
-        // Tcl 8's `ascii` table has no DEL.
-        SystemEncoding::Ascii if version < TclVersion::V9_0 => 0x7E,
-        SystemEncoding::Ascii => 0x7F,
-    };
-    let mut value = Vec::with_capacity(text.len());
-    for (index, ch) in text.chars().enumerate() {
-        match u8::try_from(u32::from(ch)) {
-            Ok(byte) if byte <= limit => value.push(byte),
-            _ if profile == EncodingProfile::Strict => {
-                return Converted {
-                    value,
-                    failure: Some(ConversionFailure::character(text, index, ch)),
-                };
-            }
-            _ => value.push(b'?'),
-        }
+        offset += TclText::tcl_byte_width(point, version.string_character_model());
     }
     Converted {
         value,
         failure: None,
     }
+}
+
+fn encode_point(
+    out: &mut Vec<u8>,
+    point: u32,
+    encoding: SystemEncoding,
+    version: TclVersion,
+    profile: EncodingProfile,
+) -> bool {
+    match encoding {
+        SystemEncoding::Utf8 | SystemEncoding::Unicode => {
+            if is_surrogate(point) && profile == EncodingProfile::Strict {
+                return false;
+            }
+            if encoding == SystemEncoding::Unicode
+                && let Ok(unit) = u16::try_from(point)
+                && (!is_surrogate(point) || profile == EncodingProfile::Tcl8)
+            {
+                out.extend_from_slice(&unit.to_ne_bytes());
+                return true;
+            }
+            let ch = char::from_u32(point).unwrap_or(char::REPLACEMENT_CHARACTER);
+            if encoding == SystemEncoding::Unicode {
+                out.extend(
+                    ch.encode_utf16(&mut [0; 2])
+                        .iter()
+                        .flat_map(|unit| unit.to_ne_bytes()),
+                );
+            } else {
+                out.extend_from_slice(ch.encode_utf8(&mut [0; 4]).as_bytes());
+            }
+        }
+        SystemEncoding::Iso88591 | SystemEncoding::Ascii => {
+            let limit = match encoding {
+                SystemEncoding::Iso88591 => 0xff,
+                SystemEncoding::Ascii if version < TclVersion::V9_0 => 0x7e,
+                _ => 0x7f,
+            };
+            match u8::try_from(point) {
+                Ok(byte) if byte <= limit => out.push(byte),
+                _ if profile == EncodingProfile::Strict => return false,
+                _ => out.push(b'?'),
+            }
+        }
+    }
+    true
 }
 
 #[cfg(test)]

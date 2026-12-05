@@ -344,7 +344,7 @@ mod tests {
             &fu.types,
             &fu.sccp,
             &crate::shimmer::graph::loop_body_blocks(&fu.cfg),
-            &observed_phis(&fu.cfg, &fu.ssa, tcl_lexer::LexerConfig::default()),
+            &observed_phis(&fu.cfg, &fu.ssa, tcl_registry::default_registry()),
         );
         // Both 1 and 2 are Int — no Shimmered phi expected.
         for w in &warnings {
@@ -374,7 +374,7 @@ mod tests {
             &fu.types,
             &fu.sccp,
             &crate::shimmer::graph::loop_body_blocks(&fu.cfg),
-            &observed_phis(&fu.cfg, &fu.ssa, tcl_lexer::LexerConfig::default()),
+            &observed_phis(&fu.cfg, &fu.ssa, tcl_registry::default_registry()),
         );
         assert!(
             !warnings.iter().any(|w| w.variable == "r"),
@@ -393,7 +393,7 @@ mod tests {
             &fu.types,
             &fu.sccp,
             &crate::shimmer::graph::loop_body_blocks(&fu.cfg),
-            &observed_phis(&fu.cfg, &fu.ssa, tcl_lexer::LexerConfig::default()),
+            &observed_phis(&fu.cfg, &fu.ssa, tcl_registry::default_registry()),
         );
     }
 
@@ -416,7 +416,7 @@ mod tests {
             &fu.types,
             &fu.sccp,
             &crate::shimmer::graph::loop_body_blocks(&fu.cfg),
-            &observed_phis(&fu.cfg, &fu.ssa, tcl_lexer::LexerConfig::default()),
+            &observed_phis(&fu.cfg, &fu.ssa, tcl_registry::default_registry()),
         );
         assert!(
             !warnings.iter().any(|w| w.variable == "arr"),
@@ -440,7 +440,7 @@ mod tests {
             &fu.types,
             &fu.sccp,
             &crate::shimmer::graph::loop_body_blocks(&fu.cfg),
-            &observed_phis(&fu.cfg, &fu.ssa, tcl_lexer::LexerConfig::default()),
+            &observed_phis(&fu.cfg, &fu.ssa, tcl_registry::default_registry()),
         );
         assert!(
             warnings.iter().any(|w| w.variable == "y"),
@@ -464,7 +464,7 @@ mod tests {
             &fu.types,
             &fu.sccp,
             &crate::shimmer::graph::loop_body_blocks(&fu.cfg),
-            &observed_phis(&fu.cfg, &fu.ssa, tcl_lexer::LexerConfig::default()),
+            &observed_phis(&fu.cfg, &fu.ssa, tcl_registry::default_registry()),
         );
         let w = warnings
             .iter()
@@ -501,7 +501,7 @@ mod tests {
             &fu.types,
             &fu.sccp,
             &crate::shimmer::graph::loop_body_blocks(&fu.cfg),
-            &observed_phis(&fu.cfg, &fu.ssa, tcl_lexer::LexerConfig::default()),
+            &observed_phis(&fu.cfg, &fu.ssa, tcl_registry::default_registry()),
         );
         let w = warnings
             .iter()
@@ -536,7 +536,7 @@ mod tests {
             &fu.types,
             &fu.sccp,
             &crate::shimmer::graph::loop_body_blocks(&fu.cfg),
-            &observed_phis(&fu.cfg, &fu.ssa, tcl_lexer::LexerConfig::default()),
+            &observed_phis(&fu.cfg, &fu.ssa, tcl_registry::default_registry()),
         );
         let merge = warnings.iter().find(|w| w.variable == "x");
         assert!(

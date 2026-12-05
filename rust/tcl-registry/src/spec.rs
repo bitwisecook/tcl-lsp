@@ -377,6 +377,8 @@ pub struct CaseListSpec {
     pub fallthrough_body: Option<&'static str>,
     /// Value-taking options legal only in regular-expression mode.
     pub value_options_require_regex: &'static [&'static str],
+    /// Options that name variables written before an action body runs.
+    pub action_binding_options: &'static [&'static str],
     /// Zero-value command options selecting a specialised comparison mode.
     pub special_match_options: &'static [&'static str],
     /// Flags that may precede a pattern *inside* the list (Expect's `-re`,
@@ -554,12 +556,15 @@ pub struct InlineCaseClause {
 }
 
 impl CaseListSpec {
+    const SWITCH_CAPTURE_OPTIONS: &'static [&'static str] = &["-matchvar", "-indexvar"];
+
     /// The `switch … { pat body … }` shape.
     pub const SWITCH: Self = Self {
         subject_args: 1,
         two_arg_optionless_surface: Some(SpecSurface::TCL85_PLUS),
         fallthrough_body: Some("-"),
-        value_options_require_regex: &["-matchvar", "-indexvar"],
+        value_options_require_regex: Self::SWITCH_CAPTURE_OPTIONS,
+        action_binding_options: Self::SWITCH_CAPTURE_OPTIONS,
         // `-integer`'s mode is its option row's `Selects(Selection(Other))`
         // effect, like the other three modes.
         special_match_options: &[],
@@ -592,6 +597,7 @@ impl CaseListSpec {
         two_arg_optionless_surface: None,
         fallthrough_body: None,
         value_options_require_regex: &[],
+        action_binding_options: &[],
         special_match_options: &[],
         clause_flags: &[],
         clause_regex_flag: None,
@@ -626,6 +632,7 @@ impl CaseListSpec {
         // `-brace { … }` shape. Keep these options out of a speculative
         // list-remainder grammar so every consumer abstains consistently.
         value_options_require_regex: &[],
+        action_binding_options: &[],
         special_match_options: &[],
         clause_flags: &[
             "-glob",
@@ -660,12 +667,42 @@ impl CaseListSpec {
     /// layout. The two-argument switch exception, `--`, option values, and
     /// pair arity are all registry-owned here.
     #[must_use]
-    #[allow(clippy::too_many_lines)] // option and outer-shape grammar are one descriptor operation
     pub fn invocation(
         self,
         args: &[&str],
         options: &[&crate::hover::OptionSpec],
         dialect: Option<SurfaceQuery<'_>>,
+    ) -> Option<CaseInvocation> {
+        self.scan_invocation(args, options, dialect, |_, _| {})
+    }
+
+    /// Argument positions naming variables bound before a selected action.
+    pub(crate) fn action_bindings(
+        self,
+        args: &[&str],
+        options: &[&crate::hover::OptionSpec],
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> Option<Vec<usize>> {
+        let mut bindings = Vec::new();
+        self.scan_invocation(args, options, dialect, |option, indices| {
+            bindings.retain(|(name, _)| *name != option);
+            bindings.push((option, indices));
+        })?;
+        Some(
+            bindings
+                .into_iter()
+                .flat_map(|(_, indices)| indices)
+                .collect(),
+        )
+    }
+
+    #[allow(clippy::too_many_lines)] // option and outer-shape grammar are one descriptor operation
+    fn scan_invocation(
+        self,
+        args: &[&str],
+        options: &[&crate::hover::OptionSpec],
+        dialect: Option<SurfaceQuery<'_>>,
+        mut bind_action: impl FnMut(&'static str, std::ops::Range<usize>),
     ) -> Option<CaseInvocation> {
         let mut mode = self.default_mode;
         let mut special_option = None;
@@ -772,6 +809,9 @@ impl CaseListSpec {
                         }
                         saw_regex_value_option |=
                             self.value_options_require_regex.contains(&option_name);
+                        if self.action_binding_options.contains(&option_name) {
+                            bind_action(option_name, i + 1..i + 1 + consumed);
+                        }
                         i += 1 + consumed;
                     }
                 }

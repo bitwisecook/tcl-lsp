@@ -42,7 +42,7 @@ use tcl_syntax::number::Radix;
 use tcl_syntax::number::{self, Number};
 #[cfg(have_tommath)]
 use tcl_syntax::value::IntegerMagnitude;
-use tcl_syntax::value::{string_char_len, ValueError, ValueOps};
+use tcl_syntax::value::{ValueError, ValueOps};
 
 use crate::interp::{obj_bytes, Interp};
 use crate::list;
@@ -118,6 +118,28 @@ impl ValueOps for Interp {
         obj::new_string_bytes(&str_to_bytes(&s))
     }
 
+    fn new_text(&mut self, text: tcl_syntax::text::TclText) -> *mut TclObj {
+        obj::new_string_bytes(text.as_bytes())
+    }
+
+    fn as_text(&mut self, value: &*mut TclObj) -> tcl_syntax::text::TclText {
+        let bytes = obj_bytes(*value);
+        if tcl_syntax::text::TclText::is_text(&bytes) {
+            tcl_syntax::text::TclText::from_bytes(bytes)
+        } else {
+            tcl_syntax::text::TclText::utf8(bytes_to_str(&bytes))
+        }
+    }
+
+    fn string_character_model(&self) -> tcl_dialect::StringCharacterModel {
+        self.runtime_version().string_character_model()
+    }
+
+    fn as_character_text(&mut self, value: &*mut TclObj) -> tcl_syntax::text::TclText {
+        list::read_as_string(*value);
+        self.as_text(value)
+    }
+
     fn new_int(&mut self, n: i64) -> *mut TclObj {
         obj::new_wide_int_obj(n)
     }
@@ -156,8 +178,8 @@ impl ValueOps for Interp {
     }
 
     fn char_len(&mut self, v: &*mut TclObj) -> usize {
-        let chars = self.as_chars(v);
-        string_char_len(&chars, self.runtime_version())
+        self.as_character_text(v)
+            .char_len(self.string_character_model())
     }
 
     /// `Tcl_GetWideIntFromObj` through the runtime's one typed-read owner, so a

@@ -29,6 +29,7 @@
 //! [`ValueOps`]: tcl_syntax::value::ValueOps
 
 use tcl_dialect::TclVersion;
+use tcl_syntax::text::TclText;
 use tcl_syntax::value::ValueOps;
 
 use crate::error::CmdError;
@@ -509,16 +510,19 @@ pub fn join<O: ValueOps>(
     value: &O::Value,
     sep: Option<&O::Value>,
 ) -> Result<O::Value, CmdError> {
-    let sep = sep.map_or_else(|| " ".to_string(), |s| ops.as_str(s).to_string());
+    let sep = sep.map_or_else(|| TclText::from(" "), |s| ops.as_text(s));
     let elems = ops.list_elements(value)?;
     value_size::charge(ops, |ops, cap| {
-        value_size::joined(ops, &elems, sep.len() as u64, cap)
+        value_size::joined(ops, &elems, sep.as_bytes().len() as u64, cap)
     })?;
-    let mut parts: Vec<String> = Vec::with_capacity(elems.len());
-    for e in &elems {
-        parts.push(ops.as_str(e).to_string());
+    let mut bytes = Vec::new();
+    for (i, element) in elems.iter().enumerate() {
+        if i != 0 {
+            bytes.extend_from_slice(sep.as_bytes());
+        }
+        bytes.extend_from_slice(ops.as_text(element).as_bytes());
     }
-    Ok(ops.new_string(parts.join(&sep)))
+    Ok(ops.new_text(TclText::from_bytes(bytes)))
 }
 
 /// The characters `split` splits on by default: space, newline, tab and
@@ -530,25 +534,55 @@ const SPLIT_WS: &[char] = &[' ', '\n', '\t', '\r'];
 /// `split string ?splitChars?` — split into a list. The default split set is
 /// [`SPLIT_WS`]; an empty split set splits into individual characters.
 pub fn split<O: ValueOps>(ops: &mut O, value: &O::Value, chars: Option<&O::Value>) -> O::Value {
-    let string = ops.as_str(value).to_string();
-    let set = chars.map(|c| ops.as_str(c).to_string());
-    let pieces: Vec<String> = if string.is_empty() {
-        // `split ""` is the empty list (not a single empty element).
-        Vec::new()
-    } else if set.as_deref() == Some("") {
-        // An empty split set makes each character its own element.
-        string.chars().map(|c| c.to_string()).collect()
-    } else {
-        let set: Vec<char> = set.map_or_else(|| SPLIT_WS.to_vec(), |c| c.chars().collect());
-        string
-            .split(|c| set.contains(&c))
-            .map(str::to_string)
-            .collect()
-    };
-    let mut values = Vec::with_capacity(pieces.len());
-    for p in pieces {
-        values.push(ops.new_string(p));
+    split_with_model(
+        ops,
+        value,
+        chars,
+        tcl_dialect::StringCharacterModel::UnicodeScalars,
+    )
+}
+
+/// Split a string, using the release's character model when the separator set
+/// is empty. Tcl 8.6 keeps surrogate pairs together for that case.
+pub fn split_with_model<O: ValueOps>(
+    ops: &mut O,
+    value: &O::Value,
+    chars: Option<&O::Value>,
+    model: tcl_dialect::StringCharacterModel,
+) -> O::Value {
+    let string = ops.as_text(value);
+    if string.as_bytes().is_empty() {
+        return ops.new_list(Vec::new());
     }
+    let set = chars.map(|c| ops.as_text(c));
+    let pieces: Vec<TclText> = match set {
+        Some(set) if set.as_bytes().is_empty() => {
+            let units = if model == tcl_dialect::StringCharacterModel::BmpCharsElseUtf8Bytes {
+                string.index_units(model)
+            } else {
+                string.codepoints().collect()
+            };
+            units
+                .into_iter()
+                .map(|point| TclText::from_codepoints([point]))
+                .collect()
+        }
+        set => {
+            let set: Vec<u32> = set.map_or_else(
+                || SPLIT_WS.iter().copied().map(u32::from).collect(),
+                |text| text.codepoints().collect(),
+            );
+            let points: Vec<u32> = string.codepoints().collect();
+            points
+                .split(|c| set.contains(c))
+                .map(|part| TclText::from_codepoints(part.iter().copied()))
+                .collect()
+        }
+    };
+    let values = pieces
+        .into_iter()
+        .map(|piece| ops.new_text(piece))
+        .collect();
     ops.new_list(values)
 }
 
