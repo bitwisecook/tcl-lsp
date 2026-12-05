@@ -153,3 +153,21 @@ fn unknown_command_head_still_draws_w307() {
     let src = "catch {[string cat nosuch] bar}\n";
     assert_on(&BOTH, src, &[("W307", 1, 8)]);
 }
+
+#[test]
+fn copy_of_an_objdefined_instance_keeps_its_per_object_methods() {
+    // tclsh 8.6.18 / 9.0.4: prints x and y — a copy keeps the source's
+    // per-object methods and mixins.
+    let src = "oo::class create C { method mrun {} {} }\n\
+               set a [C new]\n\
+               oo::objdefine $a method extra {} { return x }\n\
+               set b [oo::copy $a]\n\
+               puts [$b extra]\n\
+               oo::class create M { method mixed {} { return y } }\n\
+               set c [C new]\n\
+               oo::objdefine $c mixin M\n\
+               set d [oo::copy $c]\n\
+               set e [oo::copy $d]\n\
+               puts [$e mixed]\n";
+    assert_on(&BOTH, src, &[]);
+}

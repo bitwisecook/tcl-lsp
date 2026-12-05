@@ -94,3 +94,27 @@ puts [[$n next_node] val]
 
 [[case.diag]]
 none = true
+
+[[case]]
+name = "oo-copy-of-objdefined-ok"
+description = "#2609: a copy keeps its source's per-object methods and mixins, so they are not W308."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { method mrun {} {} }
+set a [C new]
+oo::objdefine $a method extra {} { return x }
+set b [oo::copy $a]
+puts [$b extra]
+oo::class create M { method mixed {} { return y } }
+set c [C new]
+oo::objdefine $c mixin M
+set d [oo::copy $c]
+set e [oo::copy $d]
+puts [$e mixed]
+'''
+
+[[case.diag]]
+absent = ["W307", "W308"]

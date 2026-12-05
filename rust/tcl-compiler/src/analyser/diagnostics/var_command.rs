@@ -1421,6 +1421,62 @@ impl Analyser {
         ranges
     }
 
+    /// [`Self::objdefined_vars`] plus every variable assigned a copy of one
+    /// (`set b [oo::copy $a]`), to a fixpoint. A copy keeps the source's
+    /// per-object methods and mixins (tclsh 8.6.18 / 9.0.4), so a copied
+    /// receiver is typed by its class (#2609) but its method set is as open
+    /// as its source's.
+    fn objdefined_vars_through_copies(
+        &self,
+        cu: &crate::compilation_unit::CompilationUnit,
+        registry: &tcl_registry::CommandRegistry,
+    ) -> HashSet<String> {
+        let mut out = self.objdefined_vars.clone();
+        if out.is_empty() {
+            return out;
+        }
+        let context = self
+            .context
+            .as_deref()
+            .map(tcl_registry::model::ContextRegistry::context);
+        let mut copies: Vec<(String, String)> = Vec::new();
+        let units = std::iter::once(&cu.top_level)
+            .chain(cu.procedures.values())
+            .chain(cu.methods.values());
+        for fu in units {
+            for stmt in fu.cfg.blocks.values().flat_map(|b| &b.statements) {
+                let crate::ir::Statement::AssignValue { name, value, .. } = stmt else {
+                    continue;
+                };
+                let Some((head, words)) =
+                    crate::value_shapes::parse_command_substitution_with_config(
+                        value.trim(),
+                        self.lexer_config(),
+                    )
+                else {
+                    continue;
+                };
+                let args: Vec<&str> = words.iter().map(String::as_str).collect();
+                if let Some(index) =
+                    crate::type_infer::copy_source_index(registry, context, &head, &args)
+                {
+                    let source = crate::naming::normalise_var_name(args[index]);
+                    copies.push((name.clone(), source.to_string()));
+                }
+            }
+        }
+        let mut changed = true;
+        while changed {
+            changed = false;
+            for (dst, src) in &copies {
+                if out.contains(src) && out.insert(dst.clone()) {
+                    changed = true;
+                }
+            }
+        }
+        out
+    }
+
     /// W307 — non-literal command name (variable / command-sub
     /// used as command head) and W308 (unknown method on object).
     ///
@@ -1492,7 +1548,7 @@ impl Analyser {
 
         // Drain sites so we can borrow self.result mutably below.
         let sites = std::mem::take(&mut self.var_command_sites);
-        let objdefined_vars = self.objdefined_vars.clone();
+        let objdefined_vars = self.objdefined_vars_through_copies(cu, registry);
         // Object-factory locals: vars holding a factory result (`set x [Class
         // new]` / `set x [::ns::factory]` / `set x [object_returning_proc]`).
         // A `$x method` dispatch on one suppresses W307 (designed object usage).

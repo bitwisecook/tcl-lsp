@@ -981,13 +981,32 @@ fn value_word_type<S: std::hash::BuildHasher>(
 /// The type of a `[cmd $src …]` whose registry state transitions declare an
 /// object copy (`oo::copy`): the copy is an instance of the source's class,
 /// so a source variable typed `OBJECT(class)` types the result the same way
-/// (#2609). The source word is passed to the resolution as a substituted
-/// word, so the transition names its argument index rather than a spelling.
+/// (#2609).
 fn copied_object_type<S: std::hash::BuildHasher>(
     ctx: &WordTypingCtx<'_, S>,
     cmd: &str,
     args: &[&str],
 ) -> Option<TypeLattice> {
+    let index = copy_source_index(ctx.registry, ctx.context, cmd, args)?;
+    let name = normalise_var_name(args.get(index)?);
+    let t = lookup_var_type(name, ctx.uses, ctx.types, ctx.ssa)?;
+    (t.kind() == TypeKind::Known
+        && matches!(t.tcl_type(), Some(TclType::Object))
+        && t.class_name().is_some())
+    .then_some(t)
+}
+
+/// The index in `args` of the source object of `cmd args…` when the
+/// registry's state transitions declare the call an object copy
+/// (`oo::copy $src ?dst?`) and the source word is a pure `$var`. The source
+/// word is passed to the resolution as a substituted word, so the
+/// transition names its argument index rather than a spelling.
+pub(crate) fn copy_source_index(
+    registry: &CommandRegistry,
+    context: Option<&tcl_registry::model::ResolvedContext>,
+    cmd: &str,
+    args: &[&str],
+) -> Option<usize> {
     use tcl_registry::InvocationWord;
     use tcl_registry::state_transition::{
         ObjectDispatchTransition, StateTransition, TransitionSubject,
@@ -1005,8 +1024,8 @@ fn copied_object_type<S: std::hash::BuildHasher>(
         })
         .collect();
     let resolved = tcl_registry::model::resolve_invocation_words_in_context(
-        ctx.registry,
-        ctx.context,
+        registry,
+        context,
         tcl_registry::InvocationWords::structured(InvocationWord::Literal(cmd), &words),
     )?;
     resolved
@@ -1020,14 +1039,7 @@ fn copied_object_type<S: std::hash::BuildHasher>(
             }) => Some(*argument_index),
             _ => None,
         })
-        .and_then(|index| {
-            let name = normalise_var_name(args.get(index)?);
-            let t = lookup_var_type(name, ctx.uses, ctx.types, ctx.ssa)?;
-            (t.kind() == TypeKind::Known
-                && matches!(t.tcl_type(), Some(TclType::Object))
-                && t.class_name().is_some())
-            .then_some(t)
-        })
+        .filter(|index| args.get(*index).is_some_and(|a| is_pure_var_ref(a)))
 }
 
 /// Read an empty class declaration through registry manufacturer descriptors.
