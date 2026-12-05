@@ -26,6 +26,9 @@ use tcl_syntax::value::{ValueError, ValueOps};
 
 use crate::clock::{Now, dispatch};
 
+#[path = "tests/format_oracles.rs"]
+mod format_oracles;
+
 struct Utc;
 
 impl Clock for Utc {
@@ -57,7 +60,7 @@ impl ValueOps for Words {
         (if b { "1" } else { "0" }).to_owned()
     }
     fn new_list(&mut self, items: Vec<String>) -> String {
-        items.join(" ")
+        tcl_syntax::list::join_list(&items)
     }
     fn as_bytes(&mut self, v: &String) -> std::rc::Rc<[u8]> {
         std::rc::Rc::from(v.as_bytes())
@@ -84,7 +87,14 @@ impl ValueOps for Words {
         Ok(v != "0")
     }
     fn list_elements(&mut self, v: &String) -> Result<Vec<String>, ValueError> {
-        Ok(v.split_whitespace().map(str::to_owned).collect())
+        tcl_syntax::list::split_list(v)
+            .map(|elements| {
+                elements
+                    .into_iter()
+                    .map(std::borrow::Cow::into_owned)
+                    .collect()
+            })
+            .map_err(|error| ValueError::BadList(error.message().to_owned()))
     }
 }
 
@@ -1711,22 +1721,6 @@ const TCL90: &[(&[&str], Expected)] = &[
         Ok(1_699_920_000),
     ),
 ];
-
-/// Greedy widths, zones in the input, eras, ISO weeks and DST edges, also
-/// identical under tclsh 9.0.4 and 9.1.0.
-const TCL90_EDGES: &[(&[&str], Expected)] = include!("tests/data/scan9_edges.rs");
-
-#[test]
-fn scan_matches_tclsh_9_0() {
-    check(TclVersion::V9_0, TCL90);
-    check(TclVersion::V9_0, TCL90_EDGES);
-}
-
-#[test]
-fn scan_matches_tclsh_9_1() {
-    check(TclVersion::V9_1, TCL90);
-    check(TclVersion::V9_1, TCL90_EDGES);
-}
 
 /// Tcl 8.5 and 8.6 `clock.tcl` move a time in a DST gap past it rather than
 /// refuse it; the rest of the scan is shared.

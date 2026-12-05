@@ -55,7 +55,7 @@ proc probe {} {
         {::tcl::clock::ConvertLocalToUTC {localseconds 3600} {} 2299161}
         {::tcl::clock::GetDateFields 86400 {{-9223372036854775808 -18000 0 EST}} 2299161}
         {::tcl::clock::ParseFormatArgs 0 -gmt 1}
-        {lsort [info commands ::tcl::clock::\[A-Zg\]*]}
+        {set cs {}; foreach c [lsort [info commands ::tcl::clock::\[A-Zg\]*]] {if {[info procs $c] eq {}} {lappend cs $c}}; set cs}
         {clock scan 1999 -base 1700000000 -gmt 1}
         {clock scan {Jan 1 2000} -base 1700000000 -gmt 1}
         {clock scan {next monday} -base 1700000000 -gmt 1}

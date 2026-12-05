@@ -22,7 +22,7 @@
 use tcl_dialect::ClockFreeScan;
 use tcl_syntax::value::{ValueError, ValueOps};
 
-use super::oldscan;
+use crate::clock::library_workers::oldscan;
 
 struct TextOps;
 

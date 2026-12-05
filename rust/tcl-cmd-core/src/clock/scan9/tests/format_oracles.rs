@@ -1,4 +1,30 @@
-&[
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Reference cases for Tcl 9 clock scan format boundaries.
+
+use tcl_dialect::TclVersion;
+
+use super::{Expected, TCL90, check};
+
+/// Greedy widths, zones in the input, eras, ISO weeks and DST edges, also
+/// identical under tclsh 9.0.4 and 9.1.0.
+const TCL90_EDGES: &[(&[&str], Expected)] = &[
     (
         &["1122023", "-format", "%d%m%Y", "-gmt", "1", "-base", "0"],
         Ok(1_676_073_600),
@@ -495,4 +521,16 @@
         ],
         Ok(25_200),
     ),
-]
+];
+
+#[test]
+fn scan_matches_tclsh_9_0() {
+    check(TclVersion::V9_0, TCL90);
+    check(TclVersion::V9_0, TCL90_EDGES);
+}
+
+#[test]
+fn scan_matches_tclsh_9_1() {
+    check(TclVersion::V9_1, TCL90);
+    check(TclVersion::V9_1, TCL90_EDGES);
+}

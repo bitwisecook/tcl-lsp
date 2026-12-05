@@ -1132,8 +1132,15 @@ for the clock and grammar rows still open above:
 - **`tcl::prefix`** is an ensemble only from 8.6.
 - **Usage.** A procedure reached through a namespace ensemble, compiled or
   not, names the ensemble's words in its `wrong # args` message.
+- **Library.** 8.5 and 8.6 run their own `clock.tcl` over the VM's workers;
+  a channel read under `-translation binary` (or `rb`) returns the bytes, so
+  its zoneinfo reader sees the system database. Tcl 9's first `format`,
+  `scan` or `add` holds `InitTZData`'s zones in `::tcl::clock::TZData`.
 
 Still open: Tcl 9's `EST`-style zones before their first transition use the
 system zone database, not Tcl's bundled `tzdata` (`1500-07-01 EST` is 1088
 seconds off); `-locale` other than the root locale needs `msgcat`; and the
-`:localtime` zone follows the table path where C calls `mktime`.
+`:localtime` zone follows the table path where C calls `mktime`. Tcl 9 also
+sources `clock.tcl` on that first call, defining its helper procedures and
+caching each zone it sets up in `TZData`; `tclvm` answers natively instead,
+since sourcing it (with `msgcat`) costs about two seconds.

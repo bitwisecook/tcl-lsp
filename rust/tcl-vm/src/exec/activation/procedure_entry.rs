@@ -210,6 +210,20 @@ impl Vm {
     }
 
     /// Push a call-frame and bind `argv` to the prepared procedure activation.
+    pub(in super::super) fn enter_proc_with_usage(
+        &mut self,
+        usage: &[crate::command::NativeArgumentUsageRewrite],
+        proc: &Rc<ProcDef>,
+        body: &crate::compiled::CompiledUnit,
+        invoked: &Value,
+        argv: &[Value],
+    ) -> Result<(), Completion<Value>> {
+        let scope = self.enter_native_usage_scope(usage);
+        let entered = self.enter_proc(proc, body, invoked, argv);
+        self.leave_native_usage_scope(scope);
+        entered
+    }
+
     pub(in super::super) fn enter_proc(
         &mut self,
         proc: &Rc<ProcDef>,
