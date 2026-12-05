@@ -1088,6 +1088,7 @@ fn render(c: &Civil, fmt: &str, zone: &Reading, epoch: i64, grammar: ClockFormat
 }
 
 pub mod library_workers;
+mod oldscan;
 mod strftime84;
 
 /// One clock format conversion recognised by the shared renderer.

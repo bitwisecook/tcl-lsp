@@ -154,7 +154,12 @@ const LIBRARY_WORKERS: &[(&str, crate::command::BuiltinFn)] = &[
                 "stringToParse baseYear baseMonth baseDay",
             );
         }
-        vm.cmd_error(library_workers::oldscan())
+        let grammar = vm
+            .kernel_release_policy()
+            .map_or_else(tcl_dialect::ClockGrammar::default, |policy| policy.clock)
+            .free_scan;
+        let result = library_workers::oldscan(vm, args, grammar);
+        worker_result(vm, result)
     }),
     ("::tcl::clock::ConvertLocalToUTC", |vm, args| {
         if args.len() != 3 {

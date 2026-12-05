@@ -22,6 +22,7 @@
 use tcl_platform::Clock;
 use tcl_syntax::value::ValueOps;
 
+pub use super::oldscan::oldscan;
 use super::{C86Date, Zone, c86_iso_to_jday, c86_month_day_to_jday};
 use crate::error::CmdError;
 
@@ -260,16 +261,6 @@ pub fn getenv<O: ValueOps>(
     let name = ops.as_bytes(name);
     let value = lookup(&String::from_utf8_lossy(&name)).unwrap_or_default();
     Ok(ops.new_string(value))
-}
-
-/// `::tcl::clock::Oldscan`, the free-form `clock scan` grammar, which this
-/// core does not parse.
-///
-/// # Errors
-/// Always.
-#[must_use]
-pub fn oldscan() -> CmdError {
-    CmdError::new("free-form clock scan is not yet supported")
 }
 
 #[cfg(test)]
