@@ -550,6 +550,7 @@ pub fn document_declared_surface(
 /// Match a ``# tcl-lsp: <marker>`` line, where `marker` is
 /// e.g. ``"stubs-begin"`` / ``"stubs-end"``.  Case-insensitive
 /// on the keyword run; whitespace flexible.
+#[must_use]
 pub fn matches_marker(body: &str, marker: &str) -> bool {
     let s = body.trim_start();
     let lower_prefix = "tcl-lsp";
