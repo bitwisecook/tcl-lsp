@@ -184,6 +184,28 @@ fn init_auto_path_builds_auto_path_as_tcl_91_does() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// With `auto_path` and `TCLLIBPATH` unset, `tcl::InitAutoPath` reads the
+/// missing environment variable as absent and leaves no error behind for a
+/// later command's `errorCode`.
+#[test]
+fn init_auto_path_leaves_no_error_behind() {
+    let dir = scratch("autopath-quiet");
+    let library = fixture_library(&dir);
+    let script = write(
+        &dir.join("quiet.tcl"),
+        "unset auto_path
+         tcl::InitAutoPath
+         catch {close [open {|sh -c {exit 3}}]}
+         puts [list [lindex $errorCode 0] [lindex $errorCode end]]
+",
+    );
+    assert_eq!(
+        run("9.1", Some(&library), &script, &[]),
+        ("CHILDSTATUS 3\n".into(), String::new(), 0)
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// The real `msgcat` each release's own library ships, required the way the
 /// release's tclsh requires it.
 #[test]

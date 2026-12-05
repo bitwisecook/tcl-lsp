@@ -17,11 +17,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Offline provenance, version, hash, and embedded-file inventory gate for the
-//! Tcl standard-library read-closure shipped by `runtime/rust`.
+//! Tcl script libraries the runtimes embed: each release's pinned library under
+//! `rust/tcl-platform/vendor/tcl_library`, and the 9.0.4 read-closure
+//! `runtime/rust` embeds, which must be a byte-identical subset of 9.0.4's.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::fs;
+use std::path::Path;
 use std::process::ExitCode;
 
 use anyhow::{Context, Result, bail};
@@ -31,8 +34,8 @@ use tcl_dialect::TclVersion;
 
 use crate::util::repo_root;
 
+const RELEASES_DIR: &str = "rust/tcl-platform/vendor/tcl_library";
 const VENDOR_DIR: &str = "runtime/rust/vendor/tcl_library";
-const MANIFEST: &str = "runtime/rust/vendor/tcl_library/manifest.json";
 const EMBED_OWNER: &str = "runtime/rust/src/embedded_stdlib.rs";
 
 #[derive(Deserialize)]
@@ -41,6 +44,8 @@ struct Manifest {
     tcl_patchlevel: String,
     source_url: String,
     source_revision: String,
+    #[serde(default)]
+    revision: Option<String>,
     files: Vec<FileEntry>,
 }
 
@@ -54,63 +59,57 @@ struct FileEntry {
 
 pub fn run() -> Result<ExitCode> {
     let root = repo_root();
-    let text =
-        fs::read_to_string(root.join(MANIFEST)).context("reading runtime stdlib manifest")?;
-    let manifest: Manifest =
-        serde_json::from_str(&text).context("parsing runtime stdlib manifest")?;
-    if manifest.schema_version != 1 {
-        bail!(
-            "unsupported runtime stdlib manifest schema {}",
-            manifest.schema_version
-        );
-    }
-    let expected_patch = TclVersion::V9_0.patchlevel();
-    if manifest.tcl_patchlevel != expected_patch {
-        bail!(
-            "runtime stdlib is Tcl {}, expected {expected_patch}",
-            manifest.tcl_patchlevel
-        );
-    }
-    if manifest.source_url.is_empty() || manifest.source_revision.len() != 40 {
-        bail!("runtime stdlib manifest has incomplete source provenance");
-    }
-
-    let mut listed = BTreeSet::new();
-    let mut embedded = BTreeSet::new();
-    for entry in &manifest.files {
-        if entry.path.starts_with('/')
-            || entry.path.contains("..")
-            || !listed.insert(entry.path.clone())
-        {
-            bail!("invalid or duplicate runtime stdlib path {:?}", entry.path);
-        }
-        if entry.source.is_empty() {
+    let mut releases = BTreeMap::new();
+    for version in TclVersion::ALL {
+        let patchlevel = version.patchlevel();
+        let directory = root.join(RELEASES_DIR).join(format!("tcl{patchlevel}"));
+        let manifest = checked_manifest(&directory, patchlevel)?;
+        let revision = embedded_revision(&manifest);
+        if manifest.revision.as_deref() != Some(revision.as_str()) {
             bail!(
-                "runtime stdlib path {:?} has no upstream source",
-                entry.path
+                "{}: manifest revision is {:?}, but its files say {revision:?}: re-run \
+                 scripts/dev/vendor-tcl-library.py",
+                directory.display(),
+                manifest.revision
             );
         }
-        let bytes = fs::read(root.join(VENDOR_DIR).join(&entry.path))
-            .with_context(|| format!("reading runtime stdlib file {}", entry.path))?;
-        let mut actual = String::with_capacity(64);
-        for byte in Sha256::digest(&bytes) {
-            write!(&mut actual, "{byte:02x}").expect("writing a digest to a String cannot fail");
-        }
-        if actual != entry.sha256 {
+        let library = tcl_platform::bootstrap::library::for_release(patchlevel)
+            .with_context(|| format!("tcl-platform has no Tcl {patchlevel} library"))?;
+        if library.revision() != revision {
             bail!(
-                "runtime stdlib hash drift for {}: manifest {}, actual {actual}",
-                entry.path,
-                entry.sha256
+                "tcl-platform tabulates Tcl {patchlevel} as {}",
+                library.revision()
+            );
+        }
+        let init = fs::read(directory.join("init.tcl"))?;
+        let named = tcl_platform::bootstrap::library::named_release(&init);
+        if named != Some(patchlevel) && named != Some(version.version_string()) {
+            bail!("Tcl {patchlevel}'s init.tcl requires {named:?}");
+        }
+        releases.insert(patchlevel, manifest);
+    }
+    if tcl_platform::bootstrap::library::all().len() != releases.len() {
+        bail!("{RELEASES_DIR} holds a library for a release tclvm does not have");
+    }
+
+    let expected_patch = TclVersion::V9_0.patchlevel();
+    let manifest = checked_manifest(&root.join(VENDOR_DIR), expected_patch)?;
+    let pinned: BTreeMap<&str, &str> = releases[expected_patch]
+        .files
+        .iter()
+        .map(|entry| (entry.path.as_str(), entry.sha256.as_str()))
+        .collect();
+    let mut embedded = BTreeSet::new();
+    for entry in &manifest.files {
+        if pinned.get(entry.path.as_str()) != Some(&entry.sha256.as_str()) {
+            bail!(
+                "runtime stdlib {} is not Tcl {expected_patch}'s pinned file",
+                entry.path
             );
         }
         if entry.embedded {
             embedded.insert(entry.path.clone());
         }
-    }
-
-    let actual_files = vendored_files(&root.join(VENDOR_DIR))?;
-    if listed != actual_files {
-        bail!("runtime stdlib manifest file inventory drift");
     }
     let owner =
         fs::read_to_string(root.join(EMBED_OWNER)).context("reading embedded stdlib owner")?;
@@ -118,24 +117,17 @@ pub fn run() -> Result<ExitCode> {
     if embedded != owner_files {
         bail!("embedded stdlib FILES table disagrees with manifest read-closure");
     }
-    let revision = embedded_revision(&manifest);
-    if revision != tcl_runtime_api::manifest::EMBEDDED_STDLIB_REVISION {
-        bail!(
-            "EMBEDDED_STDLIB_REVISION in rust/tcl-runtime-api/src/manifest.rs is {:?}, but the \
-             vendored library's manifest says {revision:?}: every artefact states the revision \
-             of the library it assumed, so update the constant with the library",
-            tcl_runtime_api::manifest::EMBEDDED_STDLIB_REVISION
-        );
-    }
-    let init = fs::read_to_string(root.join(VENDOR_DIR).join("init.tcl"))?;
-    let exact = format!("package require -exact tcl {expected_patch}");
-    if !init.lines().any(|line| line.trim() == exact) {
-        bail!("vendored init.tcl does not require exact Tcl {expected_patch}");
-    }
     let readme = fs::read_to_string(root.join(VENDOR_DIR).join("README.md"))?;
     let named = named_patchlevels(&readme);
     if named.len() != 1 || !named.contains(expected_patch) {
         bail!("runtime stdlib README does not identify only Tcl {expected_patch}");
+    }
+    for (patchlevel, manifest) in &releases {
+        eprintln!(
+            "release library: Tcl {patchlevel} · {} files · {}",
+            manifest.files.len(),
+            manifest.revision.as_deref().unwrap_or_default()
+        );
     }
     eprintln!(
         "runtime stdlib: Tcl {} · {} embedded files · provenance {}",
@@ -144,6 +136,61 @@ pub fn run() -> Result<ExitCode> {
         manifest.source_revision
     );
     Ok(ExitCode::SUCCESS)
+}
+
+/// The manifest in `directory`, checked against the files beside it: schema,
+/// patchlevel, provenance, each file's hash, and the inventory.
+fn checked_manifest(directory: &Path, expected_patch: &str) -> Result<Manifest> {
+    let text = fs::read_to_string(directory.join("manifest.json"))
+        .with_context(|| format!("reading {}", directory.join("manifest.json").display()))?;
+    let manifest: Manifest = serde_json::from_str(&text)
+        .with_context(|| format!("parsing {}", directory.join("manifest.json").display()))?;
+    if manifest.schema_version != 1 {
+        bail!(
+            "unsupported library manifest schema {}",
+            manifest.schema_version
+        );
+    }
+    if manifest.tcl_patchlevel != expected_patch {
+        bail!(
+            "{} is Tcl {}, expected {expected_patch}",
+            directory.display(),
+            manifest.tcl_patchlevel
+        );
+    }
+    if manifest.source_url.is_empty() || manifest.source_revision.len() != 40 {
+        bail!("{} has incomplete source provenance", directory.display());
+    }
+    let mut listed = BTreeSet::new();
+    for entry in &manifest.files {
+        if entry.path.starts_with('/')
+            || entry.path.contains("..")
+            || !listed.insert(entry.path.clone())
+        {
+            bail!("invalid or duplicate library path {:?}", entry.path);
+        }
+        if entry.source.is_empty() {
+            bail!("library path {:?} has no upstream source", entry.path);
+        }
+        let bytes = fs::read(directory.join(&entry.path))
+            .with_context(|| format!("reading library file {}", entry.path))?;
+        let mut actual = String::with_capacity(64);
+        for byte in Sha256::digest(&bytes) {
+            write!(&mut actual, "{byte:02x}").expect("writing a digest to a String cannot fail");
+        }
+        if actual != entry.sha256 {
+            bail!(
+                "library hash drift for {}/{}: manifest {}, actual {actual}",
+                directory.display(),
+                entry.path,
+                entry.sha256
+            );
+        }
+    }
+    if listed != vendored_files(directory)? {
+        bail!("{} manifest file inventory drift", directory.display());
+    }
+    Ok(manifest)
 }
 
 /// The revision the runtimes state of the library they embed: the patchlevel,
@@ -240,6 +287,7 @@ mod tests {
             tcl_patchlevel: "9.0.4".to_owned(),
             source_url: "https://example.invalid/tcl".to_owned(),
             source_revision: "0123456789abcdef0123456789abcdef01234567".to_owned(),
+            revision: None,
             files,
         }
     }

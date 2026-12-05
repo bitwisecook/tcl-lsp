@@ -3685,6 +3685,7 @@ version = "0.1.0"
 dependencies = [
  "jiff",
  "libc",
+ "serde_json",
 ]
 
 [[package]]
@@ -3723,6 +3724,7 @@ dependencies = [
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
+ "tcl-platform",
  "tcl-syntax",
 ]
 

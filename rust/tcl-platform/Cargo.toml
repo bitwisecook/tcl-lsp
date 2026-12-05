@@ -50,5 +50,13 @@ jiff = "1"
 [target.'cfg(any(unix, target_os = "wasi"))'.dependencies]
 libc = "0.2"
 
+[build-dependencies]
+serde_json.workspace = true
+
+[features]
+# Carry every vendored release library's files (`bootstrap::library`), not
+# only their patchlevels and revisions. A native interpreter enables it.
+embedded-library = []
+
 [lints]
 workspace = true
