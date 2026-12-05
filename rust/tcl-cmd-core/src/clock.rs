@@ -463,12 +463,15 @@ fn format_in(
     fmt: &str,
     grammar: ClockFormatGrammar,
 ) -> Result<String, CmdError> {
+    if grammar == ClockFormatGrammar::Tcl85 {
+        return format9::format(zone, clockval, fmt);
+    }
     let reading = zone.at(clockval);
     let local = clockval
         .checked_add(i64::from(reading.offset))
         .ok_or_else(overflow)?;
     let civil = Civil::from_secs(local);
-    Ok(render(&civil, fmt, &reading, clockval, grammar))
+    Ok(render(&civil, fmt, &reading, clockval))
 }
 
 /// `clock add`'s units, in C's table order (`week` beside `weeks` so `week`
@@ -1000,14 +1003,14 @@ fn hour12(hour: i64) -> i64 {
 }
 
 mod conversions;
-use conversions::{composite, locale_conversion, modifies};
+use conversions::{composite, modifies};
+mod format9;
 mod zone;
 use zone::{Reading, Zone};
 
-/// Render a [`Civil`] through a strftime-style format. Unknown specifiers pass
-/// through verbatim (`%F` → `%F`), matching Tcl's `clock format`.
-fn render(c: &Civil, fmt: &str, zone: &Reading, epoch: i64, grammar: ClockFormatGrammar) -> String {
-    let tcl85 = grammar == ClockFormatGrammar::Tcl85;
+/// Render a [`Civil`] through Tcl 8.4's glibc `strftime`. Unknown specifiers
+/// pass through verbatim (`%F` → `%F`).
+fn render(c: &Civil, fmt: &str, zone: &Reading, epoch: i64) -> String {
     let wd = WEEKDAYS[c.weekday as usize];
     let mon = MONTHS[(c.month - 1) as usize];
     let mut out = String::with_capacity(fmt.len() + 16);
@@ -1028,16 +1031,10 @@ fn render(c: &Civil, fmt: &str, zone: &Reading, epoch: i64, grammar: ClockFormat
                 // conversion rather than rendering it literally.
                 break;
             };
-            let supported = is_specifier(u8::try_from(modified).unwrap_or(0))
-                || (tcl85 && modifier == 'E' && modified == 'E');
-            if !supported || !modifies(grammar, modifier, modified) {
+            if !is_specifier(u8::try_from(modified).unwrap_or(0)) || !modifies(modifier, modified) {
                 out.push('%');
                 out.push(modifier);
                 out.push(modified);
-                continue;
-            }
-            if tcl85 && let Some(text) = locale_conversion(c, modifier, modified) {
-                out.push_str(&text);
                 continue;
             }
             spec = modified;
@@ -1068,14 +1065,10 @@ fn render(c: &Civil, fmt: &str, zone: &Reading, epoch: i64, grammar: ClockFormat
             'w' => out.push_str(&c.weekday.to_string()),
             'y' => out.push_str(&format!("{:02}", c.year.rem_euclid(100))),
             'Y' => out.push_str(&c.year.to_string()),
-            // glibc's `%z` (8.4) has no seconds field; Tcl 8.5+ adds one when
-            // the offset carries seconds (an LMT offset such as `-045602`).
-            'z' if grammar == ClockFormatGrammar::Strftime84 => {
-                out.push_str(&zone::format_offset(zone.offset - zone.offset % 60));
-            }
-            'z' => out.push_str(&zone::format_offset(zone.offset)),
+            // glibc's `%z` has no seconds field.
+            'z' => out.push_str(&zone::format_offset(zone.offset - zone.offset % 60)),
             'Z' => out.push_str(&zone.abbreviation),
-            'c' | 'D' | 'r' | 'x' => out.push_str(&composite(c, spec, tcl85)),
+            'c' | 'D' | 'r' | 'x' => out.push_str(&composite(c, spec)),
             '%' => out.push('%'),
             // Unknown specifier: emit it verbatim (Tcl's behaviour).
             other => {
@@ -1214,16 +1207,18 @@ mod tests {
         }
     }
 
-    /// tclsh 8.4.20 (glibc `strftime`) against 8.5.19 to 9.1.0 at
+    /// tclsh 8.4.20 (glibc `strftime`) against 9.0.4 and 9.1.0 at
     /// 1972-09-27T00:00:00Z.
     #[test]
     fn locale_modifiers_follow_the_release_format_grammar() {
         let c = Civil::from_secs(86_400_000);
         let both = |fmt: &str| {
-            [ClockFormatGrammar::Strftime84, ClockFormatGrammar::Tcl85]
-                .map(|grammar| render(&c, fmt, &gmt(), 86_400_000, grammar))
+            [
+                render(&c, fmt, &gmt(), 86_400_000),
+                format_in(&Zone::gmt(), 86_400_000, fmt, ClockFormatGrammar::Tcl85).unwrap(),
+            ]
         };
-        for (fmt, tcl84, tcl85) in [
+        for (fmt, tcl84, tcl9) in [
             ("%Ez", "+0000", "%Ez"),
             ("%Oz", "+0000", "%Oz"),
             ("%OC", "19", "%OC"),
@@ -1243,53 +1238,23 @@ mod tests {
                 "Wed Sep 27 00:00:00 1972",
             ),
             ("%r", "12:00:00 AM", "12:00:00 am"),
+            ("%Y", "1972", "1972"),
         ] {
-            assert_eq!(both(fmt), [tcl84, tcl85], "{fmt}");
+            assert_eq!(both(fmt), [tcl84, tcl9].map(String::from), "{fmt}");
         }
     }
 
+    /// The 8.5 grammar renders through Tcl 9.0's engine (tclsh 9.0.4: the
+    /// Julian calendar before 1582, a four-digit year, a dangling `%E` kept).
     #[test]
-    fn render_matches_tclsh_specifiers() {
-        let c = Civil::from_secs(1_700_000_000);
+    fn tcl85_grammar_renders_as_tcl9() {
+        let tcl9 =
+            |secs, fmt| format_in(&Zone::gmt(), secs, fmt, ClockFormatGrammar::Tcl85).unwrap();
         assert_eq!(
-            render(
-                &c,
-                "%Y-%m-%d %H:%M:%S",
-                &gmt(),
-                1_700_000_000,
-                ClockFormatGrammar::Tcl85
-            ),
-            "2023-11-14 22:13:20"
+            tcl9(-62_135_596_800, DEFAULT_FORMAT),
+            "Mon Jan 03 00:00:00 GMT 0001"
         );
-        assert_eq!(
-            render(&c, "%a %A %b %B %p", &gmt(), 0, ClockFormatGrammar::Tcl85),
-            "Tue Tuesday Nov November PM"
-        );
-        assert_eq!(
-            render(
-                &c,
-                "%j %u %w %e %I %z %%",
-                &gmt(),
-                0,
-                ClockFormatGrammar::Tcl85
-            ),
-            "318 2 2 14 10 +0000 %"
-        );
-        assert_eq!(
-            render(&c, "%T %R %D", &gmt(), 0, ClockFormatGrammar::Tcl85),
-            "22:13:20 22:13 11/14/2023"
-        );
-        assert_eq!(
-            render(&c, "%s", &gmt(), 1_700_000_000, ClockFormatGrammar::Tcl85),
-            "1700000000"
-        );
-        assert_eq!(
-            render(&c, "%EY %OS", &gmt(), 0, ClockFormatGrammar::Tcl85),
-            "2023 20"
-        );
-        assert_eq!(render(&c, "%E", &gmt(), 0, ClockFormatGrammar::Tcl85), "");
-        // Unknown specifier passes through verbatim (Tcl does not support %F).
-        assert_eq!(render(&c, "%F", &gmt(), 0, ClockFormatGrammar::Tcl85), "%F");
+        assert_eq!(tcl9(1_700_000_000, "%E|%F|%Q"), "%E|%F|Stardate 77868.9");
     }
 
     #[test]
