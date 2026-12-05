@@ -26,7 +26,24 @@ Commits `6100d07279` (the move and the consumer rewrite), `1f7793bac1` (gates, l
 
 ## Evidence
 
-EVIDENCE
+- Done when: `rust/tcl-native-plan` builds; `cargo tree -p tcl-native-plan -e normal` has 75 crates (24 workspace crates) and no `tcl-catalogue`. `tcl-codegen` and `tcl-compile` name no `tcl_compiler::` path for the moved modules (`retired-api-gate` passes); `bpf-tcl-ir` names `tcl_model::target_contract` and has no `tcl-native-plan` edge. 35 workspace crates depend on `tcl-native-plan` (normal and dev edges). `cargo xtask module-layers`: 41 modules, 43 back-edge references in 13 pairs (before: 50 modules, the same 43 references; the eight native-plan rows and `target_contract` had none).
+- Gates on the merged tree (`origin/work` merged 5 December 2026): `make xtask-gates` 48 of 50. The two failures are not this item's and fail on `origin/work` too: `owner-resolution` on `analyser/diagnostics/var_command/method_resolution.rs` (item 639) and `file-sizes` on `tcl-compiler/src/optimiser/elimination.rs` (2,080 lines). An intermediate run also reported `owner-resolution` on `DocumentPathAdmission::capture`; it was fixed upstream before the final run. `make check-host-lockfiles` passes.
+- `cargo clippy --workspace --all-targets -- -D warnings`: one finding, not this item's: `must_use_candidate` on `tcl_codegen::codegen::emitter::module_manifest` (item 292's split). With that one function annotated locally (not committed), every other target is clean.
+- `cargo test -p tcl-native-plan -p tcl-model`: 65 and 53 passed. `cargo test -p xtask`: five failures, none from this item: the four item 255 recorded and `retired_api_gate::tests::driver_paths_cannot_return_to_the_emitters` (item 292's needle `codegen::wasm::SemanticOptimisation` does not match its own fixture line).
+- `-it` suites (`RUST_MIN_STACK=67108864`, `TCL_LIBRARY` unset, `TCL_LSP_JIMSH` set), failures compared by test name:
+
+  | Suite | Base | HEAD | HEAD-only | Fixed | Note |
+  |---|---|---|---|---|---|
+  | `tcl-compiler-it` | 1,579 | 1,577 | 0 | 2 | two `flow_sensitive_narrowing` tests fixed upstream |
+  | `tcl-codegen-it` | 111 | 112 | 1 | 0 | see below |
+  | `tcl-vm-it` | 42 | 42 | 0 | 0 | identical set |
+  | `tcl-lsp-it` | 1,380 | 1,380 | 0 | 0 | identical set |
+  | `tcl-lsp-server-it` | 39 | 40 | 3 | 2 | the three pass alone |
+
+  Bases: item 117b's runs for the compiler, codegen and VM suites, and the `now4` runs for the LSP suites. The `tcl-codegen-it` HEAD-only failure, `inliner_containment::no_production_source_calls_the_procedure_inliner`, finds `tcl_compile::inlining::inline_module` in a fixture line of `xtask/src/retired_api_gate.rs` that item 292 added. The three `tcl-lsp-server-it` ones (`library_indexing_public::a_versioned_require_indexes_the_release_it_asks_for`, `navigation_public::workspace_symbol_finds_a_symbol_in_an_unopened_indexed_file`, `spec_packs_public::a_wish_document_reads_the_workspace_packs_like_any_other`) pass when rerun alone. So no failure appears because of this item.
+- Bytecode: `tcl dis` from the `tcl` CLI built at HEAD against item 255's outputs, on the same 39 files (tcllib modules and Tcl's own library) for 8.4, 8.6, 9.0 and 9.1: 156 of 156 outputs identical (723 bytecode units).
+- Measurement (item 90): after a one-line edit to `tcl-native-plan/src/common_aot_plan.rs`, `cargo test -p tcl-native-plan --lib --no-run` recompiled 1 crate (2.4 s). After an edit to `tcl-compiler/src/analyser/bounds_checks.rs`, `cargo test -p tcl-codegen --no-run` recompiled `tcl-compiler`, `tcl-native-plan` and `tcl-codegen` (1 min 10 s); the design's "no codegen crate" needs `tcl-unit` (item 660) and step 12. The release-latency, VM benchmark and peak-RSS measurements are CI-only and were not taken (as for items 252 to 255).
+- The suites shared one target directory with item 292's concurrent session. Source files that differed between the two checkouts were touched before each run so cargo rebuilt them from this checkout.
 
 ## Departures from the design
 
@@ -38,4 +55,6 @@ EVIDENCE
 
 ## Leftovers
 
-LEFTOVERS
+- **Item 660:** swap `tcl-native-plan`'s `tcl-compiler` edge for `tcl-unit` when item 258 builds it, and re-measure the analyser-edit rebuild.
+- **Item 283** (unchanged): the hidden items, `compile_84` and `native_integer_proof` among them, become named API.
+- Item 292's session: the `driver_paths` retired-gate test and the `inliner_containment` fixture hit, and `module_manifest`'s `must_use` (above).

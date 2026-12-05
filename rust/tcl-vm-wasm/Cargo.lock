@@ -822,6 +822,7 @@ dependencies = [
  "tcl-model",
  "tcl-names",
  "tcl-native-model",
+ "tcl-native-plan",
  "tcl-registry",
  "tcl-runtime-api",
  "tcl-source",
@@ -2727,6 +2728,7 @@ version = "0.1.0"
 dependencies = [
  "tcl-analysis",
  "tcl-binding",
+ "tcl-bytecode-tables",
  "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",

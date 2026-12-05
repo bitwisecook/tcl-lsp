@@ -134,6 +134,26 @@ const ANALYSIS_FOUNDATION_OWNERS: &[&str] = &[
     "tcl-values",
 ];
 
+/// `tcl-compiler` stands in for `tcl-unit` until item 258.
+const NATIVE_PLAN_FOUNDATION_OWNERS: &[&str] = &[
+    "tcl-analysis",
+    "tcl-binding",
+    "tcl-bytecode-tables",
+    "tcl-compiler",
+    "tcl-core-types",
+    "tcl-dialect",
+    "tcl-lexer",
+    "tcl-lowering",
+    "tcl-model",
+    "tcl-names",
+    "tcl-native-model",
+    "tcl-registry",
+    "tcl-runtime-api",
+    "tcl-source",
+    "tcl-syntax",
+    "tcl-values",
+];
+
 /// The workspace crates a foundation crate may depend on, or `None` for a
 /// crate with no foundation owner list.
 fn foundation_owners(package: &str) -> Option<&'static [&'static str]> {
@@ -230,25 +250,7 @@ fn foundation_owners(package: &str) -> Option<&'static [&'static str]> {
             "tcl-values",
         ]),
         "tcl-analysis" => Some(ANALYSIS_FOUNDATION_OWNERS),
-        // `tcl-compiler` stands in for `tcl-unit` until item 258.
-        "tcl-native-plan" => Some(&[
-            "tcl-analysis",
-            "tcl-binding",
-            "tcl-bytecode-tables",
-            "tcl-compiler",
-            "tcl-core-types",
-            "tcl-dialect",
-            "tcl-lexer",
-            "tcl-lowering",
-            "tcl-model",
-            "tcl-names",
-            "tcl-native-model",
-            "tcl-registry",
-            "tcl-runtime-api",
-            "tcl-source",
-            "tcl-syntax",
-            "tcl-values",
-        ]),
+        "tcl-native-plan" => Some(NATIVE_PLAN_FOUNDATION_OWNERS),
         _ => None,
     }
 }
