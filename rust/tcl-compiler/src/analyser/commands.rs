@@ -465,10 +465,10 @@ impl Analyser {
             // ``# noqa`` directives in the preceding-comment
             // attribute to this command's line range — same
             // shape as the top-level loop.
-            if let Some(line_offsets) = self.line_offsets.as_deref() {
+            if self.cached_line_index_source_len == self.source.len() {
                 super::utils::apply_preceding_noqa(
                     &cmd,
-                    line_offsets,
+                    &self.cached_line_index,
                     &mut self.result.suppressed_lines,
                 );
             }

@@ -212,6 +212,9 @@ pub struct SsaFunction {
     /// statement use/def evidence: the binding behind a fresh version is the
     /// one before the marker ([`Self::binding_version`]).
     pub value_clobbers: ValueClobbers,
+    /// Binding version for each (symbol, fresh version) from a clobber,
+    /// with chains of clobbers already resolved by the rename walk.
+    clobber_bindings: FxHashMap<(Symbol, Version), Version>,
     /// Immediate dominator: block → parent (None for entry).
     pub idom: HashMap<BlockId, Option<BlockId>>,
     /// Dominance frontier: block → frontier blocks.
@@ -281,6 +284,7 @@ impl SsaFunction {
             entry,
             blocks: HashMap::new(),
             value_clobbers: HashMap::new(),
+            clobber_bindings: FxHashMap::default(),
             idom: HashMap::new(),
             dominance_frontier: HashMap::new(),
             dominator_tree: HashMap::new(),
@@ -311,19 +315,11 @@ impl SsaFunction {
     /// Executable version behind analysis-only scalar clobbers. Binding and
     /// provenance domains use this lineage; scalar values use the fresh key.
     #[must_use]
-    pub fn binding_version(&self, symbol: Symbol, mut version: Version) -> Version {
-        loop {
-            let prior = self
-                .value_clobbers
-                .values()
-                .flat_map(|markers| markers.values())
-                .filter_map(|versions| versions.get(&symbol))
-                .find_map(|&(prior, fresh)| (fresh == version).then_some(prior));
-            let Some(prior) = prior else {
-                return version;
-            };
-            version = prior;
-        }
+    pub fn binding_version(&self, symbol: Symbol, version: Version) -> Version {
+        self.clobber_bindings
+            .get(&(symbol, version))
+            .copied()
+            .unwrap_or(version)
     }
 
     /// Intern variable `name`, returning its [`Symbol`].
@@ -1234,34 +1230,22 @@ pub(crate) fn compute_phi_vars(
     registry: &CommandRegistry,
     elems: &ArrayElems,
 ) -> HashMap<BlockId, HashSet<String>> {
-    compute_phi_vars_with_config(
+    let (names, sites) = nonlocal_names_and_defsites(
         func,
-        df,
+        &func.reachable_blocks(),
         registry,
         elems,
         tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        &HashMap::new(),
-    )
+    );
+    place_phi_vars(func, df, &names, &sites)
 }
 
-/// [`compute_phi_vars`] under the exact lexical policy that produced `func`.
-fn compute_phi_vars_with_config(
+fn place_phi_vars(
     func: &cfg::Function,
     df: &HashMap<BlockId, HashSet<BlockId>>,
-    registry: &CommandRegistry,
-    elems: &ArrayElems,
-    config: tcl_lexer::LexerConfig,
-    clobbers: &UnseenCallClobberNames,
+    nonlocal_names: &FxHashSet<String>,
+    all_defsites: &FxHashMap<String, FxHashSet<BlockId>>,
 ) -> HashMap<BlockId, HashSet<String>> {
-    let reachable = func.reachable_blocks();
-    let (nonlocal_names, mut all_defsites) =
-        nonlocal_names_and_defsites(func, &reachable, registry, elems, config);
-    for (block, markers) in clobbers {
-        for name in markers.values().flatten() {
-            all_defsites.entry(name.clone()).or_default().insert(*block);
-        }
-    }
-
     // Semi-pruned SSA (Briggs et al. 1998): place phis only for *non-local*
     // (upward-exposed-use) names. A phi for a purely-local name has no reader,
     // so dropping it removes only dead phis (~40% of minimal-SSA phis) without
@@ -1271,7 +1255,7 @@ fn compute_phi_vars_with_config(
         phi.insert(*id, HashSet::new());
     }
 
-    for (var, sites) in &all_defsites {
+    for (var, sites) in all_defsites {
         if !nonlocal_names.contains(var) {
             continue;
         }
@@ -3055,6 +3039,7 @@ struct RenameWalk {
     interner: VarInterner,
     out: RenameOutputs,
     value_clobbers: ValueClobbers,
+    clobber_bindings: FxHashMap<(Symbol, Version), Version>,
 }
 
 impl RenameWalk {
@@ -3082,6 +3067,7 @@ impl RenameWalk {
             interner: VarInterner::default(),
             out,
             value_clobbers: HashMap::new(),
+            clobber_bindings: FxHashMap::default(),
         }
     }
 
@@ -3278,7 +3264,16 @@ impl RenameWalk {
                         let prior = self.top(name);
                         let fresh = self.push_new(name);
                         frame.pushed_vars.push(name.clone());
-                        versions.insert(self.interner.intern(name), (prior, fresh));
+                        let symbol = self.interner.intern(name);
+                        versions.insert(symbol, (prior, fresh));
+                        // Any clobber that supplied the live version has
+                        // already been visited by the rename walk.
+                        let binding = self
+                            .clobber_bindings
+                            .get(&(symbol, prior))
+                            .copied()
+                            .unwrap_or(prior);
+                        self.clobber_bindings.insert((symbol, fresh), binding);
                     }
                     self.value_clobbers
                         .entry(bn)
@@ -3357,67 +3352,6 @@ pub(crate) fn build_ssa_for_entry(
     config: tcl_lexer::LexerConfig,
     entry_bindings: Option<&[String]>,
 ) -> SsaFunction {
-    let initial = build_ssa_inner(func, registry, config, &HashMap::new());
-    let live = crate::slot_allocation::unseen_call_live_names(func, &initial, registry);
-    let clobbers: UnseenCallClobberNames = live
-        .into_iter()
-        .filter_map(|(block, markers)| {
-            let markers: HashMap<_, _> = markers
-                .into_iter()
-                .filter_map(|(index, symbols)| {
-                    let statements = &initial.blocks[&block].statements;
-                    let preceding_defs = index
-                        .checked_sub(1)
-                        .and_then(|prior| statements.get(prior))
-                        .filter(|prior| {
-                            prior.statement.is_executable_invocation()
-                                && prior.statement.span() == statements[index].statement.span()
-                        })
-                        .map(|prior| &prior.defs);
-                    // The invocation's own outputs already have fresh versions.
-                    // Keep their binding evidence; clobber only values carried
-                    // through the invocation without an explicit definition.
-                    let mut names: Vec<_> = symbols
-                        .into_iter()
-                        .filter(|symbol| {
-                            let version = statements[..index]
-                                .iter()
-                                .rev()
-                                .find_map(|stmt| stmt.defs.get(symbol).copied())
-                                .or_else(|| {
-                                    initial.blocks[&block].entry_versions.get(symbol).copied()
-                                })
-                                .unwrap_or(0);
-                            preceding_defs.is_none_or(|defs| !defs.contains_key(symbol))
-                                && entry_bindings.is_none_or(|bindings| {
-                                    version != 0
-                                        || bindings
-                                            .iter()
-                                            .any(|name| name == initial.var_name(*symbol))
-                                })
-                        })
-                        .map(|symbol| initial.var_name(symbol).to_owned())
-                        .collect();
-                    names.sort();
-                    (!names.is_empty()).then_some((index, names))
-                })
-                .collect();
-            (!markers.is_empty()).then_some((block, markers))
-        })
-        .collect();
-    if clobbers.is_empty() {
-        initial
-    } else {
-        build_ssa_inner(func, registry, config, &clobbers)
-    }
-}
-
-fn build_ssa_inner(
-    func: &cfg::Function,
-    registry: &CommandRegistry,
-    config: tcl_lexer::LexerConfig,
-    clobbers: &UnseenCallClobberNames,
-) -> SsaFunction {
     // Complexity guard: skip the O(blocks·vars) phi placement + rename walk
     // for a pathologically large (usually generated) body. Returns a trivial
     // SSA; the compilation-unit builder likewise produces a trivial analysis
@@ -3432,18 +3366,143 @@ fn build_ssa_inner(
         let target = enriched.get_or_insert_with(|| func.clone());
         let _ = mirror_top_level_global_option_defs(target, registry);
     }
-    let func = enriched.as_ref().unwrap_or(func);
+    let effective = enriched.as_ref().unwrap_or(func);
 
     // 1. Compute dominance information.  Use the Cooper-Harvey-
     //    Kennedy immediate-dominator algorithm directly — it is
     //    O(N) memory, where the set-based `compute_dominators` is
     //    O(N²) and exhausts memory on a single huge generated proc
     //    (tens of thousands of CFG blocks).
-    let idom = compute_idom_fast(func);
-    let df = compute_dominance_frontier(func, &idom);
+    let idom = compute_idom_fast(effective);
+    let df = compute_dominance_frontier(effective, &idom);
     let tree = build_dom_tree(&idom);
-    let elems = collect_array_elems(func, registry, config);
-    let phi_vars = compute_phi_vars_with_config(func, &df, registry, &elems, config, clobbers);
+    let elems = collect_array_elems(effective, registry, config);
+    let (nonlocal_names, mut defsites) = nonlocal_names_and_defsites(
+        effective,
+        &effective.reachable_blocks(),
+        registry,
+        &elems,
+        config,
+    );
+    let phi_vars = place_phi_vars(effective, &df, &nonlocal_names, &defsites);
+    let inputs = RenameInputs {
+        func: effective,
+        registry,
+        config,
+        tree: &tree,
+        elems: &elems,
+    };
+    let initial = build_ssa_inner(&inputs, &phi_vars, &HashMap::new());
+    let clobbers = unseen_call_clobbers(func, &initial, registry, entry_bindings);
+    let mut result = if clobbers.is_empty() {
+        initial
+    } else {
+        for (&block, markers) in &clobbers {
+            for name in markers.values().flatten() {
+                defsites.entry(name.clone()).or_default().insert(block);
+            }
+        }
+        let phi_vars = place_phi_vars(effective, &df, &nonlocal_names, &defsites);
+        build_ssa_inner(&inputs, &phi_vars, &clobbers)
+    };
+    result.idom = idom;
+    result.dominance_frontier = df
+        .into_iter()
+        .map(|(block, frontier)| {
+            let mut sorted: Vec<BlockId> = frontier.into_iter().collect();
+            sorted.sort_unstable();
+            (block, sorted)
+        })
+        .collect();
+    result.dominator_tree = tree;
+    result
+}
+
+fn unseen_call_clobbers(
+    func: &cfg::Function,
+    initial: &SsaFunction,
+    registry: &CommandRegistry,
+    entry_bindings: Option<&[String]>,
+) -> UnseenCallClobberNames {
+    let live = crate::slot_allocation::unseen_call_live_names(func, initial, registry);
+    live.into_iter()
+        .filter_map(|(block, markers)| {
+            if markers.is_empty() {
+                return None;
+            }
+            let block_ssa = &initial.blocks[&block];
+            let statements = &block_ssa.statements;
+            // A prior definition is enough to rule out version zero.
+            let entry_and_defs = entry_bindings.map(|bindings| {
+                let mut first_defs = FxHashMap::default();
+                for (index, statement) in statements.iter().enumerate() {
+                    for &symbol in statement.defs.keys() {
+                        first_defs.entry(symbol).or_insert(index);
+                    }
+                }
+                (bindings, first_defs)
+            });
+            let markers: HashMap<_, _> = markers
+                .into_iter()
+                .filter_map(|(index, symbols)| {
+                    let preceding_defs = index
+                        .checked_sub(1)
+                        .and_then(|prior| statements.get(prior))
+                        .filter(|prior| {
+                            prior.statement.is_executable_invocation()
+                                && prior.statement.span() == statements[index].statement.span()
+                        })
+                        .map(|prior| &prior.defs);
+                    // The invocation's own outputs already have fresh versions.
+                    // Keep their binding evidence; clobber only values carried
+                    // through the invocation without an explicit definition.
+                    let mut names: Vec<_> = symbols
+                        .into_iter()
+                        .filter(|symbol| {
+                            preceding_defs.is_none_or(|defs| !defs.contains_key(symbol))
+                                && entry_and_defs
+                                    .as_ref()
+                                    .is_none_or(|(bindings, first_defs)| {
+                                        block_ssa.entry_versions.contains_key(symbol)
+                                            || first_defs
+                                                .get(symbol)
+                                                .is_some_and(|&def| def < index)
+                                            || bindings
+                                                .iter()
+                                                .any(|name| name == initial.var_name(*symbol))
+                                    })
+                        })
+                        .map(|symbol| initial.var_name(symbol).to_owned())
+                        .collect();
+                    names.sort();
+                    (!names.is_empty()).then_some((index, names))
+                })
+                .collect();
+            (!markers.is_empty()).then_some((block, markers))
+        })
+        .collect()
+}
+
+struct RenameInputs<'a> {
+    func: &'a cfg::Function,
+    registry: &'a CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+    tree: &'a HashMap<BlockId, Vec<BlockId>>,
+    elems: &'a ArrayElems,
+}
+
+fn build_ssa_inner(
+    inputs: &RenameInputs<'_>,
+    phi_vars: &HashMap<BlockId, HashSet<String>>,
+    clobbers: &UnseenCallClobberNames,
+) -> SsaFunction {
+    let RenameInputs {
+        func,
+        registry,
+        config,
+        tree,
+        elems,
+    } = *inputs;
 
     // 2. Set up rename state: the transient version stacks / counters, the
     // use-scanner, name interner, and per-block outputs (keyed by variable
@@ -3466,18 +3525,16 @@ fn build_ssa_inner(
     while let Some(frame) = stack.last_mut() {
         match frame.phase {
             RenamePhase::Enter => {
-                walk.enter_block(frame, func, &phi_vars, registry, &elems, clobbers);
+                walk.enter_block(frame, func, phi_vars, registry, elems, clobbers);
                 frame.phase = RenamePhase::ProcessChildren;
             }
 
             RenamePhase::ProcessChildren => {
-                let bn = frame.block;
-                let children = tree.get(&bn).cloned().unwrap_or_default();
-                let idx = frame.child_index;
-
-                if idx < children.len() {
+                if let Some(&child) = tree
+                    .get(&frame.block)
+                    .and_then(|children| children.get(frame.child_index))
+                {
                     frame.child_index += 1;
-                    let child = children[idx];
                     stack.push(RenameFrame {
                         block: child,
                         child_index: 0,
@@ -3486,8 +3543,7 @@ fn build_ssa_inner(
                     });
                 } else {
                     // Pop versions pushed in this block.
-                    let pushed = frame.pushed_vars.clone();
-                    for var in pushed.iter().rev() {
+                    for var in frame.pushed_vars.iter().rev() {
                         if let Some(s) = walk.stacks.get_mut(var) {
                             s.pop();
                             if s.is_empty() {
@@ -3502,7 +3558,7 @@ fn build_ssa_inner(
     }
 
     // 4. Assemble SSA blocks.
-    let ssa_blocks = assemble_ssa_blocks(func, &phi_vars, &mut walk.interner, &mut walk.out);
+    let ssa_blocks = assemble_ssa_blocks(func, phi_vars, &mut walk.interner, &mut walk.out);
 
     intern_terminator_reads(func, &mut walk.interner, &mut walk.scanner, registry);
 
@@ -3515,16 +3571,10 @@ fn build_ssa_inner(
         entry: func.entry,
         blocks: ssa_blocks,
         value_clobbers: walk.value_clobbers,
-        idom,
-        dominance_frontier: df
-            .into_iter()
-            .map(|(k, v)| {
-                let mut sorted: Vec<BlockId> = v.into_iter().collect();
-                sorted.sort_unstable();
-                (k, sorted)
-            })
-            .collect(),
-        dominator_tree: tree,
+        clobber_bindings: walk.clobber_bindings,
+        idom: HashMap::new(),
+        dominance_frontier: HashMap::new(),
+        dominator_tree: HashMap::new(),
         block_names: func.block_names().to_vec(),
         var_names: walk.interner.names,
         var_to_symbol: walk.interner.to_symbol,
@@ -3799,6 +3849,7 @@ mod tests {
             entry: BlockId(0),
             blocks: HashMap::new(),
             value_clobbers: HashMap::new(),
+            clobber_bindings: FxHashMap::default(),
             idom: HashMap::new(),
             dominance_frontier: HashMap::new(),
             dominator_tree: HashMap::new(),
@@ -5986,6 +6037,32 @@ mod tests {
         let ssa = ssa_of_function("set a 1\nget $a\nset a 2\nputs $a\n", "::top");
         let a = ssa.var_symbol("a").expect("a");
         assert!(fresh(&ssa, a).is_empty());
+    }
+
+    #[test]
+    fn binding_versions_follow_clobber_chains_until_a_real_write() {
+        let ssa = ssa_of_function(
+            "set a 1\nget $a\nget $a\nputs $a\nset a 2\nget $a\nputs $a\n",
+            "::top",
+        );
+        let a = ssa.var_symbol("a").expect("a");
+        let bindings: Vec<_> = (0..=5)
+            .map(|version| ssa.binding_version(a, version))
+            .collect();
+        assert_eq!(bindings, [0, 1, 1, 1, 4, 4]);
+    }
+
+    #[test]
+    fn clobbering_a_version_zero_requires_a_known_entry_binding() {
+        let ssa = ssa_of_function(
+            "proc p {a} {get $a; puts $a; puts $b; set b 1; get $b; puts $b}",
+            "::p",
+        );
+        let a = ssa.var_symbol("a").expect("parameter");
+        let b = ssa.var_symbol("b").expect("local");
+        assert_eq!(ssa.binding_version(a, 1), 0);
+        assert_eq!(ssa.binding_version(b, 1), 1);
+        assert_eq!(ssa.binding_version(b, 2), 1);
     }
 
     /// A call to a command the module cannot see inside a `catch` body, or with
