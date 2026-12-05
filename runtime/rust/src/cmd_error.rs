@@ -56,7 +56,7 @@ pub(crate) fn install_for_bootstrap(
 
 /// `catch script ?resultVarName? ?optionsVarName?` — evaluate `script`, trap any
 /// completion code, and return it as an integer (0=ok … 4=continue).
-fn catch_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+pub(crate) fn catch_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     #[cfg(test)]
     interp.observe_c84_error_episode("catch.enter", None);
     let dialect = interp.native_invocation_dialect();

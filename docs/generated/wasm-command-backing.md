@@ -25,13 +25,13 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | --- | --- | --- |
 | none | absent | 12 |
 | none | unsupported | 5 |
-| shipped-builtin | absent (known gap) | 17 |
-| shipped-builtin | builtin | 305 |
+| shipped-builtin | absent (known gap) | 16 |
+| shipped-builtin | builtin | 309 |
 | shipped-builtin | object | 6 |
 | tcl-body init.tcl | stdlib init.tcl | 7 |
 | tcl-body package.tcl | stdlib package.tcl | 3 |
 | tcl-body parray.tcl | stdlib parray.tcl | 1 |
-| **total** | | 356 |
+| **total** | | 359 |
 
 | command | release | backing | wasm | vm | note |
 | --- | --- | --- | --- | --- | --- |
@@ -272,9 +272,12 @@ the WASM runtime lacks is a *known gap* when `KNOWN_UNBACKED` in
 | `tailcall` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `tcl::InitAutoPath` | 9.1 | shipped-builtin | builtin | builtin |  |
 | `tcl::build-info` | 9.0 | shipped-builtin | builtin | builtin |  |
-| `tcl::clock::ConvertLocalToUTC` | 9.0 | shipped-builtin | absent (known gap) | absent | The Tcl 9 clock worker is not registered by the WASM runtime. |
+| `tcl::clock::ConvertLocalToUTC` | 9.0 | shipped-builtin | builtin | builtin |  |
+| `tcl::clock::GetDateFields` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `tcl::clock::GetJulianDayFromEraYearMonthDay` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `tcl::clock::GetJulianDayFromEraYearWeekDay` | 9.0 | shipped-builtin | builtin | builtin |  |
+| `tcl::clock::catch` | 9.0 | shipped-builtin | builtin | builtin |  |
+| `tcl::clock::getenv` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `tcl::mathfunc::abs` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `tcl::mathfunc::acos` | 9.0 | shipped-builtin | builtin | builtin |  |
 | `tcl::mathfunc::acosh` | 9.1 | shipped-builtin | builtin | builtin |  |
