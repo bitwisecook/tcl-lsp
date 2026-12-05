@@ -175,7 +175,7 @@ impl<'a> DiffDocument<'a> {
         let explorer = build_unit.then(|| {
             let registry = input.borrowed_context_registry().commands();
             let profile = input.unit_profile();
-            let declared = tcl_compiler::analyser::utils::document_declared_surface(
+            let declared = tcl_binding::stubs::document_declared_surface(
                 source,
                 None,
                 profile.name,

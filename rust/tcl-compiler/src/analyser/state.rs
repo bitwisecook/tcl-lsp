@@ -680,7 +680,7 @@ pub struct Analyser {
     pub deep_param_traits: bool,
     /// The commands this **document** declares for itself, ingested at
     /// the top of [`Self::analyse`] from `result.stub_commands` via
-    /// [`super::types::build_declared_surface`] — inline
+    /// [`tcl_binding::stubs::build_declared_surface`] — inline
     /// `# tcl-lsp: stub` blocks and workspace `.tcl.stubs` sidecars as
     /// provenance-tagged surface declarations.  Paired
     /// with the walk's registry generation by

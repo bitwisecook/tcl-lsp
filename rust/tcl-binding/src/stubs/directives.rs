@@ -18,7 +18,6 @@
 
 //! `# tcl-lsp: stub` declarations: inline and sidecar scanning, the stub grammar and the declared surface of a document.
 
-use super::directives::matches_marker;
 use std::collections::HashSet;
 use tcl_lexer::Span;
 
@@ -112,8 +111,8 @@ fn parse_stub_name(body: &str) -> Option<&str> {
 pub fn scan_source_for_stubs(
     source: &str,
 ) -> (
-    Vec<super::super::types::StubCommandDef>,
-    Vec<super::super::types::StubExprDef>,
+    Vec<super::StubCommandDef>,
+    Vec<super::StubExprDef>,
 ) {
     let (commands, expressions, _) =
         // dialect-drift-ok: sidecar stub declarations (and tests); a document's
@@ -129,8 +128,8 @@ pub fn scan_source_for_stubs_with_outside(
     source: &str,
     config: tcl_lexer::LexerConfig,
 ) -> (
-    Vec<super::super::types::StubCommandDef>,
-    Vec<super::super::types::StubExprDef>,
+    Vec<super::StubCommandDef>,
+    Vec<super::StubExprDef>,
     Vec<Span>,
 ) {
     let mut cmds = Vec::new();
@@ -177,7 +176,7 @@ pub fn scan_source_for_stubs_with_outside(
         // expr-func NAME`` would otherwise match the command shape
         // with NAME == "expr-func".
         if let Some((kind, name, arity)) = parse_expr_stub(after_prefix) {
-            exprs.push(super::super::types::StubExprDef {
+            exprs.push(super::StubExprDef {
                 name: name.to_string(),
                 kind: kind.to_string(),
                 arity,
@@ -202,21 +201,6 @@ pub fn scan_source_for_stubs_with_outside(
     (cmds, exprs, outside)
 }
 
-/// Report an authored declaration that the stub grammar parsed but could not
-/// install because no stub block owned its comment line.
-pub fn outside_stub_diagnostics(
-    spans: Vec<Span>,
-) -> impl Iterator<Item = super::super::types::Diagnostic> {
-    spans.into_iter().map(|span| {
-        super::super::types::Diagnostic::new(
-            tcl_core_types::DiagCode::W153,
-            span,
-            "Stub directive outside a stubs-begin/stubs-end block has no effect",
-            super::super::types::Severity::Warning,
-        )
-    })
-}
-
 /// Load the nearest workspace sidecar named `<dialect>.tcl.stubs` and parse
 /// its declarations using the same grammar as inline stubs.  Sidecars are
 /// deliberately searched from the source directory upwards: a package or
@@ -233,8 +217,8 @@ pub fn scan_sidecar_stubs(
     // user named after it.
     dialect: &str,
 ) -> (
-    Vec<super::super::types::StubCommandDef>,
-    Vec<super::super::types::StubExprDef>,
+    Vec<super::StubCommandDef>,
+    Vec<super::StubExprDef>,
 ) {
     let Some(file_path) = file_path else {
         return (Vec::new(), Vec::new());
@@ -257,8 +241,8 @@ pub fn scan_sidecar_stubs(
 fn scan_sidecar_lines(
     content: &str,
 ) -> (
-    Vec<super::super::types::StubCommandDef>,
-    Vec<super::super::types::StubExprDef>,
+    Vec<super::StubCommandDef>,
+    Vec<super::StubExprDef>,
 ) {
     let mut adapted = String::from("# tcl-lsp: stubs-begin\n");
     for line in content.lines() {
@@ -291,7 +275,7 @@ fn scan_sidecar_lines(
 #[must_use]
 pub fn workspace_procedure_declarations(content: &str) -> tcl_registry::model::DeclaredSurface {
     let (cmds, _) = scan_sidecar_lines(content);
-    let stubbed = super::super::types::build_declared_surface(&cmds);
+    let stubbed = super::build_declared_surface(&cmds);
     let mut surface = tcl_registry::model::DeclaredSurface::new();
     for (_, command) in stubbed.iter() {
         let mut command = command.clone().inferred_from_procedure();
@@ -351,7 +335,7 @@ pub(super) fn strip_tcl_lsp_prefix(body: &str) -> &str {
 pub(super) fn parse_command_stub(
     line: &str,
     range: tcl_lexer::Span,
-) -> Option<super::super::types::StubCommandDef> {
+) -> Option<super::StubCommandDef> {
     let s = line.trim_start();
     let stub_kw = "stub";
     if !s
@@ -388,7 +372,7 @@ pub(super) fn parse_command_stub(
     let args = parse_stub_args(args_body)?;
     let flags = parse_stub_flags(after_close);
     let frame = tcl_registry::model::DeclaredFrameEffect::from_stub_flags(after_close);
-    Some(super::super::types::StubCommandDef {
+    Some(super::StubCommandDef {
         name: name.to_string(),
         args,
         range,
@@ -402,7 +386,7 @@ pub(super) fn parse_command_stub(
 /// argument list, or `None` if any token uses an unrecognised
 /// ``:role`` annotation or has an empty name (which drops the
 /// whole stub).  Empty input yields an empty list.
-fn parse_stub_args(args_str: &str) -> Option<Vec<super::super::types::StubArgDef>> {
+fn parse_stub_args(args_str: &str) -> Option<Vec<super::StubArgDef>> {
     let trimmed = args_str.trim();
     if trimmed.is_empty() {
         return Some(Vec::new());
@@ -428,7 +412,7 @@ fn parse_stub_args(args_str: &str) -> Option<Vec<super::super::types::StubArgDef
         if arg_name.is_empty() {
             return None;
         }
-        result.push(super::super::types::StubArgDef {
+        result.push(super::StubArgDef {
             name: arg_name.to_string(),
             role,
             optional,
@@ -439,17 +423,17 @@ fn parse_stub_args(args_str: &str) -> Option<Vec<super::super::types::StubArgDef
 
 /// Parse the trailing ``?-flag…?`` run after the ``{ARGS}`` block.
 /// Unrecognised tokens are ignored.
-fn parse_stub_flags(flags_str: &str) -> super::super::types::StubFlags {
-    let mut flags = super::super::types::StubFlags::empty();
+fn parse_stub_flags(flags_str: &str) -> super::StubFlags {
+    let mut flags = super::StubFlags::empty();
     for token in flags_str.split_whitespace() {
         match token {
-            "-barrier" => flags |= super::super::types::StubFlags::BARRIER,
-            "-loop" => flags |= super::super::types::StubFlags::LOOP,
-            "-pure" => flags |= super::super::types::StubFlags::PURE,
-            "-mutator" => flags |= super::super::types::StubFlags::MUTATOR,
-            "-unsafe" => flags |= super::super::types::StubFlags::UNSAFE,
-            "-scope_alias" => flags |= super::super::types::StubFlags::SCOPE_ALIAS,
-            "-extension" => flags |= super::super::types::StubFlags::EXTENSION,
+            "-barrier" => flags |= super::StubFlags::BARRIER,
+            "-loop" => flags |= super::StubFlags::LOOP,
+            "-pure" => flags |= super::StubFlags::PURE,
+            "-mutator" => flags |= super::StubFlags::MUTATOR,
+            "-unsafe" => flags |= super::StubFlags::UNSAFE,
+            "-scope_alias" => flags |= super::StubFlags::SCOPE_ALIAS,
+            "-extension" => flags |= super::StubFlags::EXTENSION,
             _ => {}
         }
     }
@@ -516,11 +500,10 @@ pub(super) fn parse_expr_stub(line: &str) -> Option<(&'static str, &str, u32)> {
 /// `<dialect>.tcl.stubs` sidecar, overridden by the document's own inline
 /// `# tcl-lsp: stubs-begin` block.
 ///
-/// The one ingestion path. The analyser calls it to build its
-/// [`AnalysisResult::stub_commands`](super::super::types::AnalysisResult::stub_commands)
+/// The one ingestion path. The analyser calls it to build its stub commands
 /// and its [`DeclaredSurface`](tcl_registry::model::DeclaredSurface); every
-/// host that builds a [`CompilationUnit`](crate::compilation_unit::CompilationUnit)
-/// through the `cu_override` seam calls it (via
+/// host that builds a compilation unit through the `cu_override` seam calls
+/// it (via
 /// [`document_declared_surface`]) so the unit it supplies declares exactly
 /// what the analyser's own unit would.
 #[must_use]
@@ -529,8 +512,8 @@ pub fn document_stub_declarations(
     file_path: Option<&str>,
     dialect: &str,
 ) -> (
-    Vec<super::super::types::StubCommandDef>,
-    Vec<super::super::types::StubExprDef>,
+    Vec<super::StubCommandDef>,
+    Vec<super::StubExprDef>,
 ) {
     let (commands, expressions, _) = document_stub_declarations_with_outside(
         source,
@@ -551,8 +534,8 @@ pub fn document_stub_declarations_with_outside(
     dialect: &str,
     config: tcl_lexer::LexerConfig,
 ) -> (
-    Vec<super::super::types::StubCommandDef>,
-    Vec<super::super::types::StubExprDef>,
+    Vec<super::StubCommandDef>,
+    Vec<super::StubExprDef>,
     Vec<Span>,
 ) {
     let (inline_cmds, inline_exprs, outside) = scan_source_for_stubs_with_outside(source, config);
@@ -567,7 +550,7 @@ pub fn document_stub_declarations_with_outside(
 
 /// The document's [`DeclaredSurface`](tcl_registry::model::DeclaredSurface) —
 /// [`document_stub_declarations`] ingested through
-/// [`build_declared_surface`](super::super::types::build_declared_surface).
+/// [`build_declared_surface`](super::build_declared_surface).
 #[must_use]
 pub fn document_declared_surface(
     source: &str,
@@ -575,5 +558,33 @@ pub fn document_declared_surface(
     dialect: &str,
 ) -> tcl_registry::model::DeclaredSurface {
     let (cmds, _) = document_stub_declarations(source, file_path, dialect);
-    super::super::types::build_declared_surface(&cmds)
+    super::build_declared_surface(&cmds)
+}
+
+/// Match a ``# tcl-lsp: <marker>`` line, where `marker` is
+/// e.g. ``"stubs-begin"`` / ``"stubs-end"``.  Case-insensitive
+/// on the keyword run; whitespace flexible.
+pub fn matches_marker(body: &str, marker: &str) -> bool {
+    let s = body.trim_start();
+    let lower_prefix = "tcl-lsp";
+    let kw_end = lower_prefix.len();
+    // `str::get` returns `None` when `kw_end` is past the end *or* falls inside
+    // a multi-byte char, so it subsumes the length check and never panics on
+    // non-ASCII source (the marker run itself is pure ASCII).
+    let Some(prefix) = s.get(..kw_end) else {
+        return false;
+    };
+    if !prefix.eq_ignore_ascii_case(lower_prefix) {
+        return false;
+    }
+    let rest = s[kw_end..].trim_start();
+    let Some(rest) = rest.strip_prefix(':') else {
+        return false;
+    };
+    let rest = rest.trim_start();
+    let m_end = marker.len();
+    let Some(head) = rest.get(..m_end) else {
+        return false;
+    };
+    head.eq_ignore_ascii_case(marker)
 }

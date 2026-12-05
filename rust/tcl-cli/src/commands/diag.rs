@@ -244,7 +244,7 @@ fn cross_file_call_site_evidence(
         // Each file's call sites are read on its *own* command surface: a
         // stub declared there names the callbacks and script bodies this scan
         // must credit, exactly as the catalogue does for a shipped command.
-        let declared = tcl_compiler::analyser::utils::document_declared_surface(
+        let declared = tcl_binding::stubs::document_declared_surface(
             &source,
             file_path.as_deref(),
             dialect.name,

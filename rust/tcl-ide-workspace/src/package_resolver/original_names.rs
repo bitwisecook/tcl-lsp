@@ -1057,7 +1057,7 @@ fn survey_index_entries_from_source(
         config,
         policy,
         |profile, registry, _| {
-            let (commands, expressions) = tcl_compiler::analyser::utils::document_stub_declarations(
+            let (commands, expressions) = tcl_binding::stubs::document_stub_declarations(
                 content,
                 None,
                 profile.name,

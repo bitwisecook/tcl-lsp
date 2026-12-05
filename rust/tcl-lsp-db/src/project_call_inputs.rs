@@ -82,7 +82,7 @@ pub(super) fn file_project_source_facts(
                 })
                 .collect(),
         ),
-        declared: Arc::new(tcl_compiler::analyser::types::build_declared_surface(
+        declared: Arc::new(tcl_binding::stubs::build_declared_surface(
             &result.stub_commands,
         )),
     });

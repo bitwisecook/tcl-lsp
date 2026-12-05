@@ -19,7 +19,7 @@
 //! Report correspondence keeps independent body issuers out of runtime equality.
 
 use super::{ObjectFactOwner, ObjectHandleFacts, ObjectScopeReceiver, OwnerSpan};
-use crate::analyser::AnalysisResult;
+use tcl_binding::command_binding::BodyReport;
 use crate::compilation_unit::CompilationUnit;
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::ModuleDefinitionScripts;
@@ -490,12 +490,12 @@ impl ObjectHandleFacts {
 impl ObjectHandleFacts {
     pub(crate) fn retain_report_source(
         &mut self,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         unit: &CompilationUnit,
         registry: FactView<'_>,
     ) {
         self.report_source = None;
-        let Some(input) = analysis.resolved_input.as_ref() else {
+        let Some(input) = analysis.resolved_input() else {
             return;
         };
         let Some(realm) = analysis.retained_command_realm_arc() else {

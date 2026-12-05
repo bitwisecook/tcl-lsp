@@ -223,9 +223,7 @@ impl Analyser {
             // …) are consumed by the runtime even when the script never reads
             // them, so a bare ``set auto_path …`` is not an unused variable.
             // Dialect-aware via the special-variable registry.
-            if super::super::helpers::special_variable_definition(
-                fu,
-                &chain.definition,
+            if fu.special_variable_definition(&chain.definition,
                 cell_name,
                 registry.facts(),
             )

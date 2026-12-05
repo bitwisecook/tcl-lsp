@@ -65,71 +65,6 @@ pub(in super::super) struct DiagnosticCellFacts {
     pub externally_read: HashSet<tcl_names::variable::VariableCellKey>,
 }
 
-/// Selected successful definitions at the original statement boundary.
-/// Alias registration and destruction are not value-producing writes.
-pub(in super::super) fn original_definition_places(
-    fu: &crate::compilation_unit::FunctionUnit,
-    block: BlockId,
-    index: usize,
-    registry: tcl_registry::facts::FactView<'_>,
-) -> Vec<tcl_names::place::Place> {
-    let Some(metadata) = fu.invocation_metadata_context(registry) else {
-        return Vec::new();
-    };
-    let Some(tokens) =
-        tcl_lowering::ssa::SsaSourceView::at_statement(&fu.ssa, block, index).source_tokens()
-    else {
-        return Vec::new();
-    };
-    let Some(binding) = &tokens.facts.source_binding else {
-        return Vec::new();
-    };
-    let Some(normal) =
-        tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
-            registry,
-            Some(metadata),
-            tokens,
-        )
-    else {
-        return Vec::new();
-    };
-    if normal
-        .variable_traits()
-        .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
-        || normal.variable_alias_transitions().next().is_some()
-    {
-        return Vec::new();
-    }
-    normal
-        .definition_places(&binding.variable_context, registry)
-        .into_iter()
-        .filter(|place| {
-            if place.dynamic {
-                return false;
-            }
-            if !place.observed {
-                return true;
-            }
-            // A destination before variable callbacks is only a possible
-            // definition. Retain an observed store's exact normal physical
-            // successor; an error-only callback supplies no such world.
-            binding.normal_variable_continuation().is_some_and(|after| {
-                after.captured_contents_presence(place)
-                    == tcl_binding::var_resolve::ContentsPresence::Defined
-                    && place.cell.as_ref().is_some_and(|cell| {
-                        cell.generation != tcl_names::place::CellGeneration::Unknown
-                            && after
-                                .generations
-                                .get(&tcl_binding::var_resolve::cell_key(place))
-                                .copied()
-                                .unwrap_or(tcl_names::place::CellGeneration::Incoming)
-                                == cell.generation
-                    })
-            })
-        })
-        .collect()
-}
-
 /// Consensus physical cell of the same original read, independently of SSA values.
 pub(in super::super) fn original_read_cell(
     access: &tcl_binding::command_binding::SourceVariableAccess,
@@ -257,27 +192,6 @@ pub(in super::super) fn original_read_cells_at(
         .collect()
 }
 
-/// Original root-special-variable key of the exact cell defined here.
-pub(in super::super) fn special_variable_definition(
-    fu: &crate::compilation_unit::FunctionUnit,
-    definition: &tcl_lowering::def_use::DefSite,
-    cell: &tcl_names::variable::VariableCellKey,
-    registry: tcl_registry::facts::FactView<'_>,
-) -> Option<String> {
-    let block = fu.cfg.block_id(&definition.block)?;
-    let index = usize::try_from(definition.statement_index).ok()?;
-    original_definition_places(fu, block, index, registry)
-        .iter()
-        .find_map(|place| {
-            (tcl_binding::var_resolve::canonical_binding_value_key(place).as_ref() == Some(cell))
-                .then(|| {
-                    tcl_binding::var_resolve::root_namespace_variable_simple_name(place)
-                        .map(str::to_owned)
-                })
-                .flatten()
-        })
-}
-
 /// A selected root definition at an original diagnostic source occurrence.
 /// A declaration-only name without an actual definition supplies no effect.
 pub(in super::super) fn special_variable_definition_at_span(
@@ -350,7 +264,7 @@ pub(in super::super) fn globals_written_by_procs(
                                 == tcl_binding::command_binding::SourceRuntimeReachability::Reached
                             });
                     entered
-                        .then(|| original_definition_places(fu, block, index, registry))
+                        .then(|| fu.original_definition_places(block, index, registry))
                         .into_iter()
                         .flatten()
                         .filter(tcl_names::place::Place::is_global)
@@ -375,7 +289,7 @@ pub(in super::super) fn definition_has_cell_fact(
     let Ok(index) = usize::try_from(definition.statement_index) else {
         return false;
     };
-    original_definition_places(fu, block, index, registry)
+    fu.original_definition_places(block, index, registry)
         .iter()
         .any(|place| {
             tcl_binding::var_resolve::canonical_binding_value_key(place).as_ref()

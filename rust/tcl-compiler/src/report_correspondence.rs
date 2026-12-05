@@ -16,7 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Complete report-only body owners from the actual diagnostic source unit.
+//! Complete report-only body owners from the actual diagnostic source unit,
+//! and the bijection between two reports' issued bodies.
 
 use std::sync::Arc;
 use tcl_registry::facts::FactView;
@@ -64,7 +65,7 @@ struct ReportBodyOwner {
 
 /// The prepared owner keeps the private complete production snapshot alive.
 /// Coordinates select candidates only after that actual issuer is authenticated.
-pub(super) struct ReportBodyInventory {
+pub struct ReportBodyInventory {
     prepared: OriginalOptimiserPreparedUnit,
     entry: tcl_binding::command_binding::SourceAnalysisEntry,
     hosted_entry: Option<tcl_binding::command_binding::SourceAnalysisEntry>,
@@ -74,7 +75,9 @@ pub(super) struct ReportBodyInventory {
 }
 
 impl ReportBodyInventory {
-    pub(super) fn capture(
+    /// Every issued body of the prepared unit, or none when any owner is missing.
+    #[must_use]
+    pub fn capture(
         prepared: OriginalOptimiserPreparedUnit,
         registry: FactView<'_>,
     ) -> Option<Self> {
@@ -82,20 +85,20 @@ impl ReportBodyInventory {
             return None;
         }
         let module = &prepared.unit().ir_module;
-        let retained = super::trace_capture_option(
+        let retained = trace_capture_option(
             module.facts.retained_source_bindings.as_ref(),
             "bodies.retained",
         )?;
-        let bindings = super::trace_capture_option(
+        let bindings = trace_capture_option(
             retained.positioned_for_module(module, registry),
             "bodies.positioned",
         )?;
-        let root = Arc::clone(super::trace_capture_option(
+        let root = Arc::clone(trace_capture_option(
             bindings.source_origin(),
             "bodies.source-origin",
         )?);
         let input =
-            super::trace_capture_option(module.source_metadata_input.as_ref(), "bodies.input")?;
+            trace_capture_option(module.source_metadata_input.as_ref(), "bodies.input")?;
         // Hosted source is a separate actual-entry domain, never inferred from
         // a dialect label and never promoted to Native execution eligibility.
         #[cfg(test)]
@@ -313,29 +316,29 @@ impl ReportBodyInventory {
         // Every additional event card must join an actual retained body, and
         // each original event word belongs to this complete source generation.
         for (id, card) in &module.irules_event_bodies {
-            let body = super::trace_capture_option(
+            let body = trace_capture_option(
                 module
                     .procedures
                     .get(id)
                     .or_else(|| module.body_lowering(id)),
                 "bodies.event-procedure",
             )?;
-            if super::trace_capture_gate(
+            if trace_capture_gate(
                 !card.owns_procedure(body, &module.source, module.native_lexer_config(), registry),
                 "bodies.event-procedure-match",
             ) {
                 return None;
             }
-            let row = super::trace_capture_option(
+            let row = trace_capture_option(
                 bodies.iter_mut().find(|row| row.id == *id),
                 "bodies.event-row",
             )?;
-            if super::trace_capture_gate(row.original_word.is_some(), "bodies.event-duplicate-word")
+            if trace_capture_gate(row.original_word.is_some(), "bodies.event-duplicate-word")
             {
                 return None;
             }
             row.original_word = Some(
-                super::trace_capture_option(
+                trace_capture_option(
                     card.event_word(&module.source, module.native_lexer_config(), registry),
                     "bodies.event-word",
                 )?
@@ -668,7 +671,9 @@ impl ReportBodyInventory {
             .then_some(())
     }
 
-    pub(super) fn same_request(
+    /// Whether `origin` is the request this inventory was captured under.
+    #[must_use]
+    pub fn same_request(
         &self,
         origin: &crate::compilation_unit::OriginalOptimiserSourceOrigin,
     ) -> bool {
@@ -680,14 +685,16 @@ impl ReportBodyInventory {
 
 /// A total bijection between actual issued bodies, never a replacement ID or
 /// runtime equality. Every role at a shared declaration remains represented.
-pub(crate) struct ReportBodyCorrespondence<'a> {
+pub struct ReportBodyCorrespondence<'a> {
     left: &'a ReportBodyInventory,
     right: &'a ReportBodyInventory,
     pairs: Vec<(ProcedureId, ProcedureId)>,
 }
 
 impl<'a> ReportBodyCorrespondence<'a> {
-    pub(super) fn capture(
+    /// The complete bijection between two inventories, or none.
+    #[must_use]
+    pub fn capture(
         left: &'a ReportBodyInventory,
         right: &'a ReportBodyInventory,
     ) -> Option<Self> {
@@ -810,24 +817,55 @@ impl<'a> ReportBodyCorrespondence<'a> {
         }
     }
 
-    pub(crate) fn contains_definition(&self, id: ProcedureId, left: bool) -> bool {
+    /// Whether the definition body `id` is issued on the chosen side.
+    #[must_use]
+    pub fn contains_definition(&self, id: ProcedureId, left: bool) -> bool {
         let inventory = if left { self.left } else { self.right };
         inventory
             .bodies
             .iter()
             .any(|body| body.id == id && matches!(body.role, ReportBodyRole::Definition(_)))
     }
-    pub(crate) fn contains_body(&self, id: ProcedureId, left: bool) -> bool {
+    /// Whether the body `id` is issued on the chosen side.
+    #[must_use]
+    pub fn contains_body(&self, id: ProcedureId, left: bool) -> bool {
         let inventory = if left { self.left } else { self.right };
         inventory.bodies.iter().any(|body| body.id == id)
     }
-    pub(crate) fn contains_module(&self, id: ProcedureModuleId, left: bool) -> bool {
+    /// Whether the module `id` is issued on the chosen side.
+    #[must_use]
+    pub fn contains_module(&self, id: ProcedureModuleId, left: bool) -> bool {
         (if left { self.left } else { self.right }).module == id
     }
-    pub(crate) fn bodies(&self, left: ProcedureId, right: ProcedureId) -> bool {
+    /// Whether `left` and `right` are a corresponding body pair.
+    #[must_use]
+    pub fn bodies(&self, left: ProcedureId, right: ProcedureId) -> bool {
         self.pairs.contains(&(left, right))
     }
-    pub(crate) fn modules(&self, left: ProcedureModuleId, right: ProcedureModuleId) -> bool {
+    /// Whether `left` and `right` are the corresponding modules.
+    #[must_use]
+    pub fn modules(&self, left: ProcedureModuleId, right: ProcedureModuleId) -> bool {
         self.left.module == left && self.right.module == right
     }
+}
+
+// Preserve each original Option exactly once; diagnostic output is test-only.
+fn trace_capture_option<T>(value: Option<T>, stage: &str) -> Option<T> {
+    #[cfg(test)]
+    if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_AUTHENTICATED_REPORT").is_some() {
+        eprintln!("REPORT_CAPTURE stage={stage} available={}", value.is_some());
+    }
+    #[cfg(not(test))]
+    let _ = stage;
+    value
+}
+
+fn trace_capture_gate(value: bool, stage: &str) -> bool {
+    #[cfg(test)]
+    if tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_AUTHENTICATED_REPORT").is_some() {
+        eprintln!("REPORT_CAPTURE stage={stage} refuses={value}");
+    }
+    #[cfg(not(test))]
+    let _ = stage;
+    value
 }

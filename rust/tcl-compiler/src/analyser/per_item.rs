@@ -351,7 +351,7 @@ impl Analyser {
         let entry_gate = if completeness == Ok(true) {
             if source.contains("tcl-lsp: stub") {
                 Some(PerItemFallback::StubDirective)
-            } else if super::utils::has_sidecar_stubs(self.file_path.as_deref(), profile) {
+            } else if tcl_binding::stubs::has_sidecar_stubs(self.file_path.as_deref(), profile) {
                 Some(PerItemFallback::SidecarStub)
             } else if environment
                 .document_context()
@@ -546,12 +546,12 @@ impl Analyser {
         }
 
         let (stub_cmds, stub_exprs, outside) =
-            super::utils::scan_source_for_stubs_with_outside(source, self.file_lexer_config());
+            tcl_binding::stubs::scan_source_for_stubs_with_outside(source, self.file_lexer_config());
         self.result
             .diagnostics
             .extend(super::utils::outside_stub_diagnostics(outside));
         self.declared_commands = Some(
-            self.with_workspace_declarations(super::types::build_declared_surface(&stub_cmds)),
+            self.with_workspace_declarations(tcl_binding::stubs::build_declared_surface(&stub_cmds)),
         );
         self.result.stub_commands = stub_cmds;
         self.result.stub_expr_defs = stub_exprs;

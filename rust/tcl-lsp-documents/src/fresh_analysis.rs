@@ -397,7 +397,7 @@ impl FreshAnalysisDriver {
             .check_current(self.source_store.as_ref())?;
         let text = tcl_lexer::normalise_lone_cr(text);
         let registry = input.borrowed_context_registry().commands();
-        let declared = tcl_compiler::analyser::utils::document_declared_surface(
+        let declared = tcl_binding::stubs::document_declared_surface(
             &text,
             self.path_admission.analyser_path(),
             input.unit_profile().name,

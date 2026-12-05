@@ -191,7 +191,7 @@ fn a_sibling_procedure_declared_to_the_caller_keeps_it_proved() {
     let stubs = world_preserving_procedure_stubs(&db, lib);
     assert_eq!(*stubs, vec!["stub putz {a}".to_owned()]);
     let surface =
-        tcl_compiler::analyser::utils::workspace_procedure_declarations(&stubs.join("\n"));
+        tcl_binding::stubs::workspace_procedure_declarations(&stubs.join("\n"));
     caller
         .set_workspace_declared_commands(&mut db)
         .to(Some(Arc::new(surface)));

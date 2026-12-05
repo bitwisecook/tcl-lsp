@@ -1208,9 +1208,7 @@ fn store_is_externally_read(
         .symbol(&fu.ssa, chain.key.0)
         .and_then(|symbol| fu.ssa.cell_key(symbol))
         .is_some_and(|cell| {
-            crate::analyser::diagnostics::writes_externally_read_special_variable(
-                fu,
-                &chain.definition,
+            fu.writes_externally_read_special_variable(&chain.definition,
                 cell,
                 unit.ir_module.resolved_registry(),
                 ctx.dialect.map(tcl_dialect::DialectProfile::surface_query),

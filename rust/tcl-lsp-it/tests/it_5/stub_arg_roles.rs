@@ -621,7 +621,7 @@ fn summarised_unit(source: &str) -> tcl_compiler::compilation_unit::CompilationU
     use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
     let profile = tcl_registry::model::ingress::resolve_environment(DIALECT).analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for(DIALECT).commands();
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(source, None, DIALECT);
+    let declared = tcl_binding::stubs::document_declared_surface(source, None, DIALECT);
     CompilationUnit::build_with_options(
         source,
         UnitBuildOptions {

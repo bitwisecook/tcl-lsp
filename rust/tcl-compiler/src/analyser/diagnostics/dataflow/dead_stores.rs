@@ -113,7 +113,7 @@ fn dead_store_has_visible_or_synthetic_effects(
     // ``tcl_precision``, …) are read by the runtime / auto-loader even
     // when the script never reads them back, so ``set auto_path …`` is
     // not a dead store.  Dialect-aware: the iRules set differs.
-    if super::super::helpers::special_variable_definition(fu, definition, cell_name, registry)
+    if fu.special_variable_definition(definition, cell_name, registry)
         .is_some_and(|simple| registry.is_externally_read(&simple, visibility.dialect))
     {
         return true;

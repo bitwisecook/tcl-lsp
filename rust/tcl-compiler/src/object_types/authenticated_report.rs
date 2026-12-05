@@ -18,7 +18,7 @@
 
 //! Separate complete-report comparison against actual issued body pairs.
 use super::{ObjectFactOwner, ObjectHandleFacts};
-use crate::analyser::authenticated_report::body_correspondence::ReportBodyCorrespondence;
+use crate::report_correspondence::ReportBodyCorrespondence;
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::BodyFrameId;
 use tcl_lexer::SourceImage;
@@ -194,7 +194,7 @@ impl ObjectHandleFacts {
         image: &SourceImage,
         input: &ResolvedAnalysisInput,
         registry: &RegistrySemanticKey,
-        output: &crate::analyser::authenticated_report::ReportOutputCorrespondence<'_>,
+        output: &dyn tcl_binding::command_binding::body_report::ReportOutputPair,
     ) -> Option<bool> {
         // Exhaustive inventory: any new field requires a deliberate policy.
         let Self {

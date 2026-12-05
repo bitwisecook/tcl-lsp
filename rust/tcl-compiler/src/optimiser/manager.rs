@@ -673,9 +673,7 @@ fn store_is_externally_read(
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     fu.ssa.cell_key(symbol).is_some_and(|cell| {
-        crate::analyser::diagnostics::writes_externally_read_special_variable(
-            fu,
-            &chain.definition,
+        fu.writes_externally_read_special_variable(&chain.definition,
             cell,
             registry,
             registry
@@ -1288,7 +1286,7 @@ where
         source,
         max_iterations,
         |current| {
-            let declared = crate::analyser::utils::document_declared_surface(
+            let declared = tcl_binding::stubs::document_declared_surface(
                 current,
                 file_path,
                 input.analyser_profile().name,

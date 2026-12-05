@@ -140,7 +140,7 @@ pub fn standalone_findings(
             };
         }
     };
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(
+    let declared = tcl_binding::stubs::document_declared_surface(
         doc.source,
         doc.file_path,
         doc.dialect.name,

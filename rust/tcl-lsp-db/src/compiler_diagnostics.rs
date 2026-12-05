@@ -215,7 +215,7 @@ pub(super) fn fresh_compiler_document_unit(
         context,
         config,
     );
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(text, None, dialect);
+    let declared = tcl_binding::stubs::document_declared_surface(text, None, dialect);
     let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
         registry.facts(),
         &input,
@@ -265,7 +265,7 @@ pub fn compilation_unit_uncached_from_analysis(
     {
         return Some(unit);
     }
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(
+    let declared = tcl_binding::stubs::document_declared_surface(
         text,
         None,
         input.unit_profile().name,

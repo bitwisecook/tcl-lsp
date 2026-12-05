@@ -82,7 +82,7 @@ fn document_declares_directives(
     input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> bool {
     let (commands, expressions) =
-        super::utils::document_stub_declarations(source, None, input.analyser_profile().name);
+        tcl_binding::stubs::document_stub_declarations(source, None, input.analyser_profile().name);
     !commands.is_empty()
         || !expressions.is_empty()
         || !super::utils::parse_supports_directives(source).is_empty()

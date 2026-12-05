@@ -150,7 +150,7 @@ fn rewritten_explorer_result(
 ) -> ExplorerResult {
     let profile = retained.input.unit_profile();
     let declared =
-        tcl_compiler::analyser::utils::document_declared_surface(source, None, profile.name);
+        tcl_binding::stubs::document_declared_surface(source, None, profile.name);
     let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
         tcl_compiler::compilation_unit::UnitBuildOptions {

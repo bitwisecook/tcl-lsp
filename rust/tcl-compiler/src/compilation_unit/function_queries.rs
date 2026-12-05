@@ -287,6 +287,109 @@ impl FunctionUnit {
                 })
         })
     }
+
+    /// Selected successful definitions at the original statement boundary.
+    /// Alias registration and destruction are not value-producing writes.
+    #[must_use]
+    pub fn original_definition_places(
+        &self,
+        block: tcl_binding::command_binding::cfg::BlockId,
+        index: usize,
+        registry: tcl_registry::facts::FactView<'_>,
+    ) -> Vec<tcl_names::place::Place> {
+        let Some(metadata) = self.invocation_metadata_context(registry) else {
+            return Vec::new();
+        };
+        let Some(tokens) =
+            tcl_lowering::ssa::SsaSourceView::at_statement(&self.ssa, block, index).source_tokens()
+        else {
+            return Vec::new();
+        };
+        let Some(binding) = &tokens.facts.source_binding else {
+            return Vec::new();
+        };
+        let Some(normal) =
+            tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context(
+                registry,
+                Some(metadata),
+                tokens,
+            )
+        else {
+            return Vec::new();
+        };
+        if normal
+            .variable_traits()
+            .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
+            || normal.variable_alias_transitions().next().is_some()
+        {
+            return Vec::new();
+        }
+        normal
+            .definition_places(&binding.variable_context, registry)
+            .into_iter()
+            .filter(|place| {
+                if place.dynamic {
+                    return false;
+                }
+                if !place.observed {
+                    return true;
+                }
+                // A destination before variable callbacks is only a possible
+                // definition. Retain an observed store's exact normal physical
+                // successor; an error-only callback supplies no such world.
+                binding.normal_variable_continuation().is_some_and(|after| {
+                    after.captured_contents_presence(place)
+                        == tcl_binding::var_resolve::ContentsPresence::Defined
+                        && place.cell.as_ref().is_some_and(|cell| {
+                            cell.generation != tcl_names::place::CellGeneration::Unknown
+                                && after
+                                    .generations
+                                    .get(&tcl_binding::var_resolve::cell_key(place))
+                                    .copied()
+                                    .unwrap_or(tcl_names::place::CellGeneration::Incoming)
+                                    == cell.generation
+                        })
+                })
+            })
+            .collect()
+    }
+
+    /// Original root-special-variable key of the exact cell defined here.
+    #[must_use]
+    pub fn special_variable_definition(
+        &self,
+        definition: &tcl_lowering::def_use::DefSite,
+        cell: &tcl_names::variable::VariableCellKey,
+        registry: tcl_registry::facts::FactView<'_>,
+    ) -> Option<String> {
+        let block = self.cfg.block_id(&definition.block)?;
+        let index = usize::try_from(definition.statement_index).ok()?;
+        self.original_definition_places(block, index, registry)
+            .iter()
+            .find_map(|place| {
+                (tcl_binding::var_resolve::canonical_binding_value_key(place).as_ref() == Some(cell))
+                    .then(|| {
+                        tcl_binding::var_resolve::root_namespace_variable_simple_name(place)
+                            .map(str::to_owned)
+                    })
+                    .flatten()
+            })
+    }
+
+    /// Whether the store at `definition` writes a special variable whose value
+    /// the runtime consumes (`tcl_precision` on 8.x, `auto_path`, `env`, …), so
+    /// it is never dead even when the script never reads it back.
+    #[must_use]
+    pub fn writes_externally_read_special_variable(
+        &self,
+        definition: &tcl_lowering::def_use::DefSite,
+        cell: &tcl_names::variable::VariableCellKey,
+        registry: tcl_registry::facts::FactView<'_>,
+        dialect: Option<tcl_dialect::model::SurfaceQuery<'_>>,
+    ) -> bool {
+        self.special_variable_definition(definition, cell, registry)
+            .is_some_and(|simple| registry.is_externally_read(&simple, dialect))
+    }
 }
 
 impl tcl_binding::command_binding::OriginalFunctionMetadataOwner for FunctionUnit {

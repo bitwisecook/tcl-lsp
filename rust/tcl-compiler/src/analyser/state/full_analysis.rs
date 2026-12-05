@@ -475,7 +475,7 @@ impl Analyser {
         // user-declared stubs as first-class commands (without
         // mutating the global registry).
         let (overlay_cmds, overlay_exprs, outside) =
-            super::super::utils::document_stub_declarations_with_outside(
+            tcl_binding::stubs::document_stub_declarations_with_outside(
                 source,
                 self.file_path.as_deref(),
                 dialect,
@@ -485,7 +485,7 @@ impl Analyser {
             .diagnostics
             .extend(super::super::utils::outside_stub_diagnostics(outside));
         self.declared_commands = Some(self.with_workspace_declarations(
-            super::super::types::build_declared_surface(&overlay_cmds),
+            tcl_binding::stubs::build_declared_surface(&overlay_cmds),
         ));
         self.result.stub_commands = overlay_cmds;
         self.result.stub_expr_defs = overlay_exprs;

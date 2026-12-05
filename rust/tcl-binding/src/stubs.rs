@@ -18,8 +18,47 @@
 
 //! The `# tcl-lsp: stub` directive records and the declared surface built from them.
 
-use super::StubFlags;
 use tcl_lexer::Span;
+
+mod directives;
+
+pub use directives::{
+    document_declared_surface, document_stub_declarations, document_stub_declarations_with_outside,
+    has_sidecar_stubs, matches_marker, scan_sidecar_stubs, scan_source_for_stubs,
+    scan_source_for_stubs_with_outside, scan_stub_command_names, workspace_procedure_declarations,
+};
+#[cfg(test)]
+mod tests;
+
+bitflags::bitflags! {
+    /// Trailing ``?-flag…?`` flags on a ``# tcl-lsp: stub`` line:
+    /// ``barrier`` / ``loop`` / ``pure`` / ``mutator`` / ``unsafe``
+    /// / ``scope_alias`` / ``extension``, packed into a single byte
+    /// because they're an enum-set of orthogonal flags.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+    pub struct StubFlags: u8 {
+        /// ``-barrier`` — command creates a dynamic barrier.
+        const BARRIER     = 1 << 0;
+        /// ``-loop`` — command has a loop body.
+        const LOOP        = 1 << 1;
+        /// ``-pure`` — command is side-effect-free.
+        const PURE        = 1 << 2;
+        /// ``-mutator`` — command mutates state.
+        const MUTATOR     = 1 << 3;
+        /// ``-unsafe`` — command is unsafe.
+        const UNSAFE      = 1 << 4;
+        /// ``-scope_alias`` — command creates a scope alias
+        /// (``upvar``-like).
+        const SCOPE_ALIAS = 1 << 5;
+        /// ``-extension`` — a native extension registers the command, so
+        /// nothing is known of it: the declaration starts at the registry's
+        /// conservative default on every axis
+        /// ([`tcl_registry::extension_default`]) and the other flags narrow it
+        /// one axis each.
+        const EXTENSION   = 1 << 6;
+    }
+}
+
 
 /// One parameter declared inside a ``# tcl-lsp: stub NAME {ARGS}``
 /// brace block.

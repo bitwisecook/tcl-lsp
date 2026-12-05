@@ -404,7 +404,7 @@ fn a_callback_that_reaches_its_frame_by_unstated_names_writes_any_global() {
              set done 0\nafter 10 {{db_bind {{done}}}}\n"
         );
         let declared =
-            tcl_compiler::analyser::utils::document_declared_surface(&source, None, "tcl8.6");
+            tcl_binding::stubs::document_declared_surface(&source, None, "tcl8.6");
         let module = tcl_lowering::lowering::lower_to_ir_with(
             tcl_lowering::lowering::Lowerer::with_config(
                 registry.facts(),

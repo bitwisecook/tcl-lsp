@@ -18,7 +18,7 @@
 
 //! Exhaustive full-output policy. Authority-bearing facets stay strict unless
 //! a distinct actual producer correspondence is explicitly supplied below.
-use super::body_correspondence::ReportBodyCorrespondence;
+use crate::report_correspondence::ReportBodyCorrespondence;
 use super::{AnalysisReportComparison, AnalysisReportUnavailable};
 use crate::analyser::{AnalysisResult, DiagnosticSubject};
 use tcl_lexer::SourceImage;

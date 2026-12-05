@@ -1191,7 +1191,7 @@ fn use_site_safe_initialises(
     let Ok(index) = usize::try_from(use_site.statement_index) else {
         return false;
     };
-    super::super::helpers::original_definition_places(fu, block, index, registry)
+    fu.original_definition_places(block, index, registry)
         .iter()
         .any(|place| tcl_binding::var_resolve::canonical_place_key(place).as_ref() == Some(cell))
 }

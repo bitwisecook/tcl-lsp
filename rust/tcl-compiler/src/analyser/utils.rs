@@ -34,7 +34,6 @@ use tcl_binding::command_binding::ir::Statement;
 mod directives;
 mod known_commands;
 mod script_comments;
-mod stub_directives;
 
 #[cfg(test)]
 pub use directives::parse_noqa_line_suppressions;
@@ -52,13 +51,21 @@ pub use script_comments::{
     script_command_comment_facts_from_analysis, script_comment_facts,
     script_comment_facts_from_analysis,
 };
-pub use stub_directives::{
-    document_declared_surface, document_stub_declarations, document_stub_declarations_with_outside,
-    has_sidecar_stubs, outside_stub_diagnostics, scan_sidecar_stubs, scan_source_for_stubs,
-    scan_source_for_stubs_with_outside, scan_stub_command_names, workspace_procedure_declarations,
-};
-#[cfg(test)]
-use stub_directives::{parse_command_stub, parse_expr_stub, strip_tcl_lsp_prefix};
+
+/// Report an authored declaration that the stub grammar parsed but could not
+/// install because no stub block owned its comment line.
+pub fn outside_stub_diagnostics(
+    spans: Vec<Span>,
+) -> impl Iterator<Item = super::Diagnostic> {
+    spans.into_iter().map(|span| {
+        super::Diagnostic::new(
+            tcl_core_types::DiagCode::W153,
+            span,
+            "Stub directive outside a stubs-begin/stubs-end block has no effect",
+            super::Severity::Warning,
+        )
+    })
+}
 
 /// Decoration-character set for the body-docstring scanner
 /// (``.-=*~#``).

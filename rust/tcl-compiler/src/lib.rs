@@ -103,6 +103,7 @@ pub mod optimiser;
 pub mod path_concat;
 pub(crate) mod read_schedule;
 pub mod regex_source;
+pub mod report_correspondence;
 pub mod rendered_properties;
 pub mod script_arg;
 pub mod shimmer;

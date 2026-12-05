@@ -137,7 +137,7 @@ impl UserResolutionFacts {
                     .map(|&off| (new_qname.clone(), off))
             })
             .collect();
-        let stub_names = super::utils::scan_stub_command_names(&a.source);
+        let stub_names = tcl_binding::stubs::scan_stub_command_names(&a.source);
         Self {
             non_proc_qnames,
             proc_offsets,

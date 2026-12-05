@@ -231,7 +231,7 @@ impl Analyser {
         );
         names.extend(self.result.created_instance_commands.iter().cloned());
         names.extend(self.extra_commands.iter().cloned());
-        names.extend(super::utils::scan_stub_command_names(&self.source));
+        names.extend(tcl_binding::stubs::scan_stub_command_names(&self.source));
         if let Some(info) = self.result.unknown_proc_info.as_ref() {
             names.extend(info.dispatch_targets.iter().cloned());
         }

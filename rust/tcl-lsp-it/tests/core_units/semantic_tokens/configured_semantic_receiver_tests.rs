@@ -62,7 +62,7 @@ fn source_compilation_unit(
     {
         return None;
     }
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(
+    let declared = tcl_binding::stubs::document_declared_surface(
         source,
         None,
         input.unit_profile().name,

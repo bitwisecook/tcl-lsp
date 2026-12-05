@@ -130,7 +130,7 @@ impl Analyser {
         input: &tcl_model::input::ResolvedAnalysisInput,
         entry: Option<&tcl_binding::command_binding::SourceAnalysisEntry>,
     ) -> Arc<tcl_binding::native::SourceDeclaredCommandContracts> {
-        let document = super::super::utils::document_declared_surface(
+        let document = tcl_binding::stubs::document_declared_surface(
             source,
             self.file_path.as_deref(),
             input.analyser_profile().name,

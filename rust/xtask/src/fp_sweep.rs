@@ -471,7 +471,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
 
     // Both units use the analyser's document stub declarations.
     let doc_path = doc.input.path.as_ref().map(|p| p.display().to_string());
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(
+    let declared = tcl_binding::stubs::document_declared_surface(
         &doc.input.source,
         doc_path.as_deref(),
         dialect,

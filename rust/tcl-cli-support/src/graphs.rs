@@ -85,7 +85,7 @@ fn document_unit(
     registry: FactView<'_>,
     input: &ResolvedAnalysisInput,
 ) -> CompilationUnit {
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(
+    let declared = tcl_binding::stubs::document_declared_surface(
         source,
         None,
         input.unit_profile().name,

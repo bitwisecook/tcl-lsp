@@ -65,6 +65,7 @@ pub mod registry_invocation;
 pub mod script_binds;
 pub mod signature_scan;
 pub mod site_claims;
+pub mod stubs;
 pub mod var_refs;
 pub mod var_resolve;
 pub mod var_scoping;

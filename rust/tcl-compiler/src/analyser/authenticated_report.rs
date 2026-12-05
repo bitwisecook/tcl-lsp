@@ -21,10 +21,9 @@
 //! Complete comparison retains strict typed facets except explicitly issued
 //! actual-owner pairs. Missing correspondence is unavailable, never a fallback.
 
-pub(crate) mod body_correspondence;
 mod field_comparison;
 
-use body_correspondence::{ReportBodyCorrespondence, ReportBodyInventory};
+use crate::report_correspondence::{ReportBodyCorrespondence, ReportBodyInventory};
 use std::sync::{Arc, Mutex};
 use tcl_registry::facts::FactView;
 
@@ -218,9 +217,6 @@ pub(crate) struct ReportOutputCorrespondence<'a> {
     right_owner: &'a Arc<OriginalSourceAnalysisOwner>,
 }
 impl ReportOutputCorrespondence<'_> {
-    pub(crate) fn analyses(&self) -> (&AnalysisResult, &AnalysisResult) {
-        (self.left, self.right)
-    }
     pub(crate) fn analysis_owners(
         &self,
         left: &Arc<OriginalSourceAnalysisOwner>,

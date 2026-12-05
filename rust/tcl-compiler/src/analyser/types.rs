@@ -45,6 +45,7 @@ mod original_receiver_body;
 pub use original_constructor_call::{OriginalConstructorArityAdvice, OriginalConstructorArityCall};
 pub use original_receiver_body::OriginalSourceReceiverBodyDeclaration;
 
+use tcl_binding::stubs::{StubCommandDef, StubExprDef};
 use tcl_lexer::Span;
 
 use tcl_binding::signature_scan::types::{
@@ -732,35 +733,6 @@ impl PartialEq for AnalysisResult {
     }
 }
 
-bitflags::bitflags! {
-    /// Trailing ``?-flag…?`` flags on a ``# tcl-lsp: stub`` line:
-    /// ``barrier`` / ``loop`` / ``pure`` / ``mutator`` / ``unsafe``
-    /// / ``scope_alias`` / ``extension``, packed into a single byte
-    /// because they're an enum-set of orthogonal flags.
-    #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-    pub struct StubFlags: u8 {
-        /// ``-barrier`` — command creates a dynamic barrier.
-        const BARRIER     = 1 << 0;
-        /// ``-loop`` — command has a loop body.
-        const LOOP        = 1 << 1;
-        /// ``-pure`` — command is side-effect-free.
-        const PURE        = 1 << 2;
-        /// ``-mutator`` — command mutates state.
-        const MUTATOR     = 1 << 3;
-        /// ``-unsafe`` — command is unsafe.
-        const UNSAFE      = 1 << 4;
-        /// ``-scope_alias`` — command creates a scope alias
-        /// (``upvar``-like).
-        const SCOPE_ALIAS = 1 << 5;
-        /// ``-extension`` — a native extension registers the command, so
-        /// nothing is known of it: the declaration starts at the registry's
-        /// conservative default on every axis
-        /// ([`tcl_registry::extension_default`]) and the other flags narrow it
-        /// one axis each.
-        const EXTENSION   = 1 << 6;
-    }
-}
-
 mod channel_handlers;
 mod class_def;
 mod class_members;
@@ -771,7 +743,6 @@ mod procedures;
 mod result_caches;
 mod scopes;
 mod source_world;
-mod stubs;
 mod variable_renames;
 
 pub use channel_handlers::ChannelHandlerUse;
@@ -786,7 +757,6 @@ pub use procedures::{
 pub use result_caches::{HierarchyCache, SourceWordsMemo};
 pub(super) use scopes::InterpreterSourceBody;
 pub use scopes::Scope;
-pub use stubs::{StubArgDef, StubCommandDef, StubExprDef, build_declared_surface};
 
 #[cfg(test)]
 mod tests;

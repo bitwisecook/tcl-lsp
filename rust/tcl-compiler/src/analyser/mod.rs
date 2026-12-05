@@ -125,7 +125,7 @@ pub use state::{Analyser, NonAsciiMode};
 pub use tcl_syntax::mro::{self, MroError, build_mro_map, tcloo_linearise};
 pub use types::{
     AnalysisResult, Diagnostic, LogicalSourceObjectMembers, ObjectMemberState, Scope, Severity,
-    StubFlags, UnknownProcInfo,
+    UnknownProcInfo,
 };
 // The one `# noqa` / `# tcl-lsp: disable=…` suppression contract, beside the
 // pre-scan that builds the map it reads. Every diagnostic surface — the

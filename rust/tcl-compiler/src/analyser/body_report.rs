@@ -56,6 +56,20 @@ use tcl_binding::signature_scan::vendor_variable::{
 };
 use tcl_model::scope::ScopeKind;
 
+impl AnalysisResult {
+    /// Scoped receiver class candidates for an original scalar head, from this
+    /// report's object facts ([`crate::object_types::ObjectHandleFacts::logical_source_receiver_class_candidates`]).
+    #[must_use]
+    pub fn logical_source_receiver_class_candidates<'a>(
+        &'a self,
+        head: &tcl_lexer::NativeWord,
+        registry: FactView<'_>,
+    ) -> Option<crate::object_types::LogicalSourceReceiverClassCandidates<'a>> {
+        self.object_handle_facts
+            .logical_source_receiver_class_candidates(self, head, registry)
+    }
+}
+
 impl BodyReport for AnalysisResult {
     fn resolved_input(&self) -> Option<&ResolvedAnalysisInput> {
         self.resolved_input.as_ref()
@@ -193,6 +207,14 @@ impl BodyReport for AnalysisResult {
         span: Span,
     ) -> Option<&VendorSourceNameOccurrence> {
         Self::original_vendor_source_name_in_source(self, image, config, span)
+    }
+    fn original_vendor_procedure_declarations(
+        &self,
+    ) -> std::slice::Iter<
+        '_,
+        tcl_binding::signature_scan::vendor_name::VendorSourceDeclarationMetadata<ProcDef>,
+    > {
+        self.original_vendor_procedure_metadata.iter()
     }
     fn original_vendor_variable_advice(&self) -> std::slice::Iter<'_, VendorSourceVariableAdvice> {
         self.original_vendor_variable_advice.iter()

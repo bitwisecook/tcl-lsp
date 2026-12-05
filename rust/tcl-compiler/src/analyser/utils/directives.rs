@@ -22,6 +22,7 @@ use super::script_comments::{
     ScriptCommentFact, script_comment_facts, script_comment_facts_from_analysis,
 };
 use std::collections::{HashMap, HashSet};
+use tcl_binding::stubs::matches_marker;
 
 /// Cap on how many leading lines the file-suppression scanner
 /// inspects. Pathological all-comment files stop scanning past
@@ -332,34 +333,6 @@ fn noqa_lines_from_comments(
         result.entry(next_line).or_default().extend(codes);
     }
     result
-}
-
-/// Match a ``# tcl-lsp: <marker>`` line, where `marker` is
-/// e.g. ``"stubs-begin"`` / ``"stubs-end"``.  Case-insensitive
-/// on the keyword run; whitespace flexible.
-pub(super) fn matches_marker(body: &str, marker: &str) -> bool {
-    let s = body.trim_start();
-    let lower_prefix = "tcl-lsp";
-    let kw_end = lower_prefix.len();
-    // `str::get` returns `None` when `kw_end` is past the end *or* falls inside
-    // a multi-byte char, so it subsumes the length check and never panics on
-    // non-ASCII source (the marker run itself is pure ASCII).
-    let Some(prefix) = s.get(..kw_end) else {
-        return false;
-    };
-    if !prefix.eq_ignore_ascii_case(lower_prefix) {
-        return false;
-    }
-    let rest = s[kw_end..].trim_start();
-    let Some(rest) = rest.strip_prefix(':') else {
-        return false;
-    };
-    let rest = rest.trim_start();
-    let m_end = marker.len();
-    let Some(head) = rest.get(..m_end) else {
-        return false;
-    };
-    head.eq_ignore_ascii_case(marker)
 }
 
 /// Scan `source` for ``# tcl-lsp: package NAME provides PKG …`` directives,

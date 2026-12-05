@@ -268,7 +268,7 @@ fn run_pipeline_with_inputs(
     // explorer holds source text, not a path, so the sidecar half of the
     // surface is out of reach here.
     let declared =
-        tcl_compiler::analyser::utils::document_declared_surface(source, None, profile.name);
+        tcl_binding::stubs::document_declared_surface(source, None, profile.name);
     let options = tcl_compiler::compilation_unit::UnitBuildOptions {
         registry: registry.facts(),
         defer_top_level: false,
