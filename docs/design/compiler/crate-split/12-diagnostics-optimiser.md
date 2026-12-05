@@ -9,6 +9,13 @@ Part of [splitting tcl-compiler](../crate-split-design.md). Plan items 257
 `irules_event_checks` move to `tcl-irules`. They plug in through two rule
 interfaces that `tcl-diagnostics` defines, and the entry points register them.
 
+**State, 5 December 2026: item 284 built.** `rust/tcl-optimiser` holds the
+optimiser, `increment_rewrite` and `read_schedule`, and depends on
+`tcl-compiler` in place of `tcl-unit` until item 258. `method_barrier` and
+the elimination scans (`source_reads`) stay in the unit crate, and the
+literal-number classifiers are `tcl_analysis::literal_numbers`. It does not
+depend on `tcl-diagnostics`. See *As built* below.
+
 ## Problem
 
 Measured as in step 7, 26 November 2026:
@@ -344,3 +351,31 @@ per-entry-point test would catch this gap.
 - **O14:** `UnitRule::check` writes `tcl_model::Diagnostic`, as `SiteRule` does; `CheckWarning` leaves the rule traits.
 - **O2:** `tcl-semantic` sits at rank 10 below this crate (now 11); `AnalysisResult` projects into `DocumentFacts` (D-C), moved as it is here.
 - **O9:** BPF rules come from `bpf-tcl-rules`, as iRules' do from `tcl-irules`.
+
+## As built
+
+### 284 (5 December 2026)
+
+Handover: [`handover/284`](../../../work/name-handling/handover/284/README.md).
+
+- **The crate.** `rust/tcl-optimiser` (52 files, about 24.1k lines) is
+  `tcl-compiler/src/optimiser` with `increment_rewrite` and `read_schedule`,
+  its only user. `elimination.rs` (2,080 lines, item 643) split its
+  dead-store half into `elimination/dead_stores.rs`.
+- **The lower calls.** `method_barrier` is `tcl_compiler::method_barrier`.
+  The elimination scans are `tcl_compiler::source_reads`: they all read a
+  `FunctionUnit` or the unit's module, so they stay with the unit rather
+  than splitting toward `tcl-analysis`. `eq_ne_compares_as_strings` and the
+  literal-number classifiers the optimiser shares with it are
+  `tcl_analysis::literal_numbers`. The capsule report is
+  `tcl_optimiser::original_body_optimiser_report(&capsule, registry,
+  dialect)`; `MAX_OPTIMISER_WALK_DEPTH` and `semantic_optimisation` had
+  already moved.
+- **No analyser edge.** Item 257 placed the two source facts
+  (`FunctionUnit::writes_externally_read_special_variable`,
+  `tcl_binding::stubs::document_declared_surface`), so the optimiser names
+  nothing in `tcl-diagnostics`.
+- **Above the compiler.** The crate depends on `tcl-compiler` as a stand-in
+  for `tcl-unit` (layer 4a, rank 9), as `tcl-native-plan` does; 38 compiler
+  items became public for it. 21 crates name `tcl_optimiser::` directly.
+
