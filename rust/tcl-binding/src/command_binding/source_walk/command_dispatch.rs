@@ -633,12 +633,22 @@ impl SourceCommandBindings {
             return SourceOutcomes::invocation(state, Route::Unknown);
         }
         let entry = boxed_source_branch(state);
+        let (activation_site, widened) = self.count_called_body_walk(&implementation, site);
+        let unknown;
+        let effective = if widened {
+            unknown = unknown_arguments(effective);
+            &unknown[..]
+        } else {
+            effective
+        };
         let selected = receiver_self::CalledBodyTarget {
             target,
             receiver: None,
+            activation_site,
         };
         let formals = self.script_formal_sources.len();
-        if let (Some(words), Some(source), Some(grammar)) = (
+        if let (false, Some(words), Some(source), Some(grammar)) = (
+            widened,
             original_words,
             state.current_source_origin.as_ref(),
             state
@@ -681,6 +691,30 @@ impl SourceCommandBindings {
         result
     }
 
+    /// Count one walk of `implementation`'s body from `site`: the site its
+    /// activation is named for, and whether its arguments are unknown words.
+    fn count_called_body_walk(
+        &mut self,
+        implementation: &super::super::DeferredImplementationId,
+        site: u32,
+    ) -> (u32, bool) {
+        if self.declaration_preview_depth != 0 {
+            return (site, false);
+        }
+        let (walks, shared) = self
+            .called_body_walks
+            .entry(implementation.clone())
+            .or_insert((0, site));
+        *walks += 1;
+        if *walks <= super::super::MAX_PRECISE_CALL_WALKS {
+            return (site, false);
+        }
+        if *walks == super::super::MAX_PRECISE_CALL_WALKS + 1 {
+            *shared = site;
+        }
+        (*shared, true)
+    }
+
     /// The recursive back-edge assumption must hold for every argument
     /// vector a recursive call can pass, not only this activation's: walk
     /// the body once more with every formal, defaulted ones included, bound
@@ -709,4 +743,23 @@ impl SourceCommandBindings {
         self.recursive_assumptions.remove(&body.implementation_id());
         outcomes.preserves_command_world(entry)
     }
+}
+
+/// The call's words with each single-word argument made an unknown word;
+/// expansions stay as they are.
+fn unknown_arguments(
+    effective: &[crate::registry_invocation::EffectiveInvocationWord],
+) -> Vec<crate::registry_invocation::EffectiveInvocationWord> {
+    use crate::registry_invocation::EffectiveInvocationWord as Word;
+    effective
+        .iter()
+        .enumerate()
+        .map(|(index, word)| match word {
+            _ if index == 0 => word.clone(),
+            Word::Literal(_) | Word::ByteLiteral(_) | Word::ArrayElementName { .. } => {
+                Word::Dynamic
+            }
+            _ => word.clone(),
+        })
+        .collect()
 }

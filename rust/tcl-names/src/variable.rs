@@ -437,9 +437,126 @@ impl<T: VariableCellKeyQuery + ?Sized> VariableCellKeyQuery for &T {
 /// only authored facts; they cannot find or overwrite native namespace facts.
 ///
 /// Shared copy-on-write: flow states clone these per program point, and most
-/// clones are never written, so a clone shares the table until it changes.
+/// clones are never written, so a clone shares the table until it changes. A
+/// large table is split by key hash into shared buckets, so a write copies one
+/// bucket and two tables derived from one another share the rest.
 #[derive(Debug, Clone)]
-pub struct VariableCellTable<V>(Arc<FxHashMap<VariableCellKey, V>>);
+pub struct VariableCellTable<V>(Arc<Cells<V>>);
+
+type CellMap<V> = FxHashMap<VariableCellKey, V>;
+
+const BUCKET_BITS: u32 = 6;
+const BUCKETS: usize = 1 << BUCKET_BITS;
+const SPLIT_AT: usize = 2 * BUCKETS;
+
+#[derive(Debug, Clone)]
+enum Cells<V> {
+    Flat(CellMap<V>),
+    Split(Box<[Arc<CellMap<V>>; BUCKETS]>),
+}
+
+std::thread_local! {
+    static CELL_TABLE_WORK: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+fn record_work(entries: usize) {
+    CELL_TABLE_WORK.with(|work| {
+        work.set(
+            work.get()
+                .saturating_add(u64::try_from(entries).unwrap_or(u64::MAX)),
+        );
+    });
+}
+
+/// Entries this thread's [`VariableCellTable`]s have copied or walked so far: a
+/// measure of variable-state work that does not depend on the host.
+#[must_use]
+pub fn cell_table_work() -> u64 {
+    CELL_TABLE_WORK.with(std::cell::Cell::get)
+}
+
+fn private_map<V: Clone>(map: &mut Arc<CellMap<V>>) -> &mut CellMap<V> {
+    if Arc::get_mut(map).is_none() {
+        record_work(map.len());
+    }
+    Arc::make_mut(map)
+}
+
+fn bucket_of(key: &VariableCellKey) -> usize {
+    use std::hash::BuildHasher;
+    // The maps within a bucket read the low and the top bits of this hash.
+    usize::try_from(rustc_hash::FxBuildHasher.hash_one(key) >> 32).unwrap_or_default()
+        & (BUCKETS - 1)
+}
+
+impl<V> Cells<V> {
+    fn get(&self, key: &VariableCellKey) -> Option<&V> {
+        match self {
+            Self::Flat(map) => map.get(key),
+            Self::Split(buckets) => buckets[bucket_of(key)].get(key),
+        }
+    }
+    fn len(&self) -> usize {
+        match self {
+            Self::Flat(map) => map.len(),
+            Self::Split(buckets) => buckets.iter().map(|bucket| bucket.len()).sum(),
+        }
+    }
+    fn buckets(&self) -> &[Arc<CellMap<V>>] {
+        match self {
+            Self::Flat(_) => &[],
+            Self::Split(buckets) => &buckets[..],
+        }
+    }
+}
+
+impl<V: Clone> Cells<V> {
+    fn map_for(&mut self, key: &VariableCellKey) -> &mut CellMap<V> {
+        if let Self::Flat(map) = self
+            && map.len() >= SPLIT_AT
+        {
+            let mut buckets: [CellMap<V>; BUCKETS] = std::array::from_fn(|_| CellMap::default());
+            for (key, value) in map.drain() {
+                buckets[bucket_of(&key)].insert(key, value);
+            }
+            *self = Self::Split(Box::new(buckets.map(Arc::new)));
+        }
+        match self {
+            Self::Flat(map) => map,
+            Self::Split(buckets) => private_map(&mut buckets[bucket_of(key)]),
+        }
+    }
+    fn existing_map_for(&mut self, key: &VariableCellKey) -> &mut CellMap<V> {
+        match self {
+            Self::Flat(map) => map,
+            Self::Split(buckets) => private_map(&mut buckets[bucket_of(key)]),
+        }
+    }
+}
+
+impl<V: PartialEq> PartialEq for Cells<V> {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Flat(left), Self::Flat(right)) => {
+                record_work(left.len());
+                left == right
+            }
+            (Self::Split(left), Self::Split(right)) => {
+                left.iter().zip(right.iter()).all(|(left, right)| {
+                    Arc::ptr_eq(left, right) || {
+                        record_work(left.len());
+                        left == right
+                    }
+                })
+            }
+            _ => {
+                self.len() == other.len()
+                    && Iter::new(self, None).all(|(key, value)| other.get(key) == Some(value))
+            }
+        }
+    }
+}
+
 impl<V: PartialEq> PartialEq for VariableCellTable<V> {
     fn eq(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.0, &other.0) || self.0 == other.0
@@ -448,53 +565,142 @@ impl<V: PartialEq> PartialEq for VariableCellTable<V> {
 impl<V: Eq> Eq for VariableCellTable<V> {}
 impl<V> Default for VariableCellTable<V> {
     fn default() -> Self {
-        Self(Arc::new(FxHashMap::default()))
-    }
-}
-impl<V> Deref for VariableCellTable<V> {
-    type Target = FxHashMap<VariableCellKey, V>;
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
-impl<V: Clone> DerefMut for VariableCellTable<V> {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        Arc::make_mut(&mut self.0)
+        Self(Arc::new(Cells::Flat(CellMap::default())))
     }
 }
 impl<V: Clone> VariableCellTable<V> {
     /// Mutate one exact domain-separated cell.
     pub fn get_mut<Q: VariableCellKeyQuery + ?Sized>(&mut self, key: &Q) -> Option<&mut V> {
-        Arc::make_mut(&mut self.0).get_mut(key.variable_cell_key().as_ref())
+        let key = key.variable_cell_key();
+        self.0.get(key.as_ref())?;
+        self.cells_mut()
+            .existing_map_for(key.as_ref())
+            .get_mut(key.as_ref())
     }
     /// Publish facts for an exact cell or an explicitly authored string key.
     pub fn insert(&mut self, key: impl Into<VariableCellKey>, value: V) -> Option<V> {
-        Arc::make_mut(&mut self.0).insert(key.into(), value)
+        let key = key.into();
+        self.cells_mut().map_for(&key).insert(key, value)
     }
     /// Remove facts for only the selected domain.
     pub fn remove<Q: VariableCellKeyQuery + ?Sized>(&mut self, key: &Q) -> Option<V> {
         let key = key.variable_cell_key();
-        if !self.0.contains_key(key.as_ref()) {
-            return None;
-        }
-        Arc::make_mut(&mut self.0).remove(key.as_ref())
+        self.0.get(key.as_ref())?;
+        self.cells_mut()
+            .existing_map_for(key.as_ref())
+            .remove(key.as_ref())
     }
     /// Select an exact slot for incremental fact publication.
     pub fn entry(
         &mut self,
         key: impl Into<VariableCellKey>,
     ) -> std::collections::hash_map::Entry<'_, VariableCellKey, V> {
-        Arc::make_mut(&mut self.0).entry(key.into())
+        let key = key.into();
+        self.cells_mut().map_for(&key).entry(key)
+    }
+    /// Keep the entries `keep` accepts, copying shared storage only where an
+    /// entry actually goes: a join of two states that agree is then free.
+    /// `keep` sees each entry once.
+    pub fn retain_where(&mut self, keep: impl FnMut(&VariableCellKey, &V) -> bool) {
+        self.retain_outside(None, keep);
+    }
+    /// [`Self::retain_where`]: shared storage is copied only where an entry goes.
+    pub fn retain(&mut self, keep: impl FnMut(&VariableCellKey, &V) -> bool) {
+        self.retain_outside(None, keep);
+    }
+    /// [`Self::retain_where`], keeping without asking every entry in storage
+    /// `other` shares with this table.
+    pub fn retain_unshared(
+        &mut self,
+        other: &Self,
+        keep: impl FnMut(&VariableCellKey, &V) -> bool,
+    ) {
+        if !self.shares(other) {
+            self.retain_outside(Some(other), keep);
+        }
+    }
+    fn retain_outside(
+        &mut self,
+        other: Option<&Self>,
+        mut keep: impl FnMut(&VariableCellKey, &V) -> bool,
+    ) {
+        let mut dropping = Vec::new();
+        let mut walk = |index: usize, map: &CellMap<V>| {
+            record_work(map.len());
+            dropping.extend(
+                map.iter()
+                    .filter(|(key, value)| !keep(key, value))
+                    .map(|(key, _)| (index, key.clone())),
+            );
+        };
+        match &*self.0 {
+            Cells::Flat(map) => walk(0, map),
+            Cells::Split(buckets) => {
+                let theirs = other.map_or(&[][..], |other| other.0.buckets());
+                for (index, bucket) in buckets.iter().enumerate() {
+                    if !theirs
+                        .get(index)
+                        .is_some_and(|theirs| Arc::ptr_eq(theirs, bucket))
+                    {
+                        walk(index, bucket);
+                    }
+                }
+            }
+        }
+        if dropping.is_empty() {
+            return;
+        }
+        match self.cells_mut() {
+            Cells::Flat(map) => {
+                for (_, key) in &dropping {
+                    map.remove(key);
+                }
+            }
+            Cells::Split(buckets) => {
+                for (index, key) in &dropping {
+                    private_map(&mut buckets[*index]).remove(key);
+                }
+            }
+        }
+    }
+    /// Keep and rewrite entries in place, always on a private copy.
+    pub fn retain_mut(&mut self, mut keep: impl FnMut(&VariableCellKey, &mut V) -> bool) {
+        match self.cells_mut() {
+            Cells::Flat(map) => map.retain(keep),
+            Cells::Split(buckets) => {
+                for bucket in buckets.iter_mut() {
+                    private_map(bucket).retain(&mut keep);
+                }
+            }
+        }
+    }
+    /// Every entry, mutable, on a private copy.
+    pub fn iter_mut(&mut self) -> IterMut<'_, V> {
+        match self.cells_mut() {
+            Cells::Flat(map) => IterMut {
+                current: Some(map.iter_mut()),
+                rest: [].iter_mut(),
+            },
+            Cells::Split(buckets) => IterMut {
+                current: None,
+                rest: buckets.iter_mut(),
+            },
+        }
+    }
+    /// Every value, mutable, on a private copy.
+    pub fn values_mut(&mut self) -> impl Iterator<Item = &mut V> {
+        self.iter_mut().map(|(_, value)| value)
     }
 }
 impl<V: Clone> VariableCellTable<V> {
-    /// Keep the entries `keep` accepts, copying a shared table only when an
-    /// entry actually goes: a join of two states that agree is then free.
-    pub fn retain_where(&mut self, mut keep: impl FnMut(&VariableCellKey, &V) -> bool) {
-        if self.0.iter().all(|(key, value)| keep(key, value)) {
-            return;
+    fn cells_mut(&mut self) -> &mut Cells<V> {
+        if Arc::get_mut(&mut self.0).is_none() {
+            record_work(match &*self.0 {
+                Cells::Flat(map) => map.len(),
+                Cells::Split(_) => BUCKETS,
+            });
         }
-        Arc::make_mut(&mut self.0).retain(|key, value| keep(key, value));
+        Arc::make_mut(&mut self.0)
     }
 }
 impl<V> VariableCellTable<V> {
@@ -512,43 +718,156 @@ impl<V> VariableCellTable<V> {
     pub fn contains_key<Q: VariableCellKeyQuery + ?Sized>(&self, key: &Q) -> bool {
         self.get(key).is_some()
     }
+    /// The number of cells.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+    /// Whether no cell is present.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+    /// Remove every cell.
+    pub fn clear(&mut self) {
+        if !self.is_empty() {
+            *self = Self::default();
+        }
+    }
+    /// Every entry, in no particular order.
+    #[must_use]
+    pub fn iter(&self) -> Iter<'_, V> {
+        Iter::new(&self.0, None)
+    }
+    /// The entries of this table outside any storage it shares with `other`.
+    /// Where the two share storage they hold the same entries, so a join that
+    /// leaves agreeing entries alone need visit only these.
+    #[must_use]
+    pub fn unshared_entries<'a>(&'a self, other: &'a Self) -> Iter<'a, V> {
+        if self.shares(other) {
+            return Iter::empty();
+        }
+        Iter::new(&self.0, Some(other.0.buckets()))
+    }
+    /// Every key, in no particular order.
+    pub fn keys(&self) -> impl Iterator<Item = &VariableCellKey> {
+        self.iter().map(|(key, _)| key)
+    }
+    /// Every value, in no particular order.
+    pub fn values(&self) -> impl Iterator<Item = &V> {
+        self.iter().map(|(_, value)| value)
+    }
 }
-impl<V, K: Into<VariableCellKey>> FromIterator<(K, V)> for VariableCellTable<V> {
+
+/// Borrowed entries of a [`VariableCellTable`].
+#[derive(Debug, Clone)]
+pub struct Iter<'a, V> {
+    current: Option<std::collections::hash_map::Iter<'a, VariableCellKey, V>>,
+    rest: std::iter::Enumerate<std::slice::Iter<'a, Arc<CellMap<V>>>>,
+    skip_shared_with: Option<&'a [Arc<CellMap<V>>]>,
+}
+impl<'a, V> Iter<'a, V> {
+    fn new(cells: &'a Cells<V>, skip_shared_with: Option<&'a [Arc<CellMap<V>>]>) -> Self {
+        match cells {
+            Cells::Flat(map) => {
+                record_work(map.len());
+                Self {
+                    current: Some(map.iter()),
+                    rest: [].iter().enumerate(),
+                    skip_shared_with: None,
+                }
+            }
+            Cells::Split(buckets) => Self {
+                current: None,
+                rest: buckets.iter().enumerate(),
+                skip_shared_with,
+            },
+        }
+    }
+    fn empty() -> Self {
+        Self {
+            current: None,
+            rest: [].iter().enumerate(),
+            skip_shared_with: None,
+        }
+    }
+}
+impl<'a, V> Iterator for Iter<'a, V> {
+    type Item = (&'a VariableCellKey, &'a V);
+    fn next(&mut self) -> Option<Self::Item> {
+        loop {
+            if let Some(entry) = self.current.as_mut().and_then(Iterator::next) {
+                return Some(entry);
+            }
+            let (index, bucket) = self.rest.next()?;
+            if self
+                .skip_shared_with
+                .and_then(|other| other.get(index))
+                .is_some_and(|theirs| Arc::ptr_eq(theirs, bucket))
+            {
+                continue;
+            }
+            record_work(bucket.len());
+            self.current = Some(bucket.iter());
+        }
+    }
+}
+
+/// Mutable entries of a [`VariableCellTable`], each bucket copied when shared.
+#[derive(Debug)]
+pub struct IterMut<'a, V> {
+    current: Option<std::collections::hash_map::IterMut<'a, VariableCellKey, V>>,
+    rest: std::slice::IterMut<'a, Arc<CellMap<V>>>,
+}
+impl<'a, V: Clone> Iterator for IterMut<'a, V> {
+    type Item = (&'a VariableCellKey, &'a mut V);
+    fn next(&mut self) -> Option<Self::Item> {
+        loop {
+            if let Some(entry) = self.current.as_mut().and_then(Iterator::next) {
+                return Some(entry);
+            }
+            self.current = Some(private_map(self.rest.next()?).iter_mut());
+        }
+    }
+}
+
+impl<V: Clone, K: Into<VariableCellKey>> FromIterator<(K, V)> for VariableCellTable<V> {
     fn from_iter<T: IntoIterator<Item = (K, V)>>(iter: T) -> Self {
-        Self(Arc::new(
-            iter.into_iter()
-                .map(|(key, value)| (key.into(), value))
-                .collect(),
-        ))
+        let mut table = Self::default();
+        table.extend(iter);
+        table
     }
 }
 impl<V: Clone, K: Into<VariableCellKey>> Extend<(K, V)> for VariableCellTable<V> {
     fn extend<T: IntoIterator<Item = (K, V)>>(&mut self, iter: T) {
-        let mut iter = iter.into_iter().peekable();
-        if iter.peek().is_some() {
-            Arc::make_mut(&mut self.0).extend(iter.map(|(key, value)| (key.into(), value)));
+        for (key, value) in iter {
+            self.insert(key, value);
         }
     }
 }
 impl<'a, V> IntoIterator for &'a VariableCellTable<V> {
     type Item = (&'a VariableCellKey, &'a V);
-    type IntoIter = std::collections::hash_map::Iter<'a, VariableCellKey, V>;
+    type IntoIter = Iter<'a, V>;
     fn into_iter(self) -> Self::IntoIter {
-        self.0.iter()
+        self.iter()
     }
 }
 impl<'a, V: Clone> IntoIterator for &'a mut VariableCellTable<V> {
     type Item = (&'a VariableCellKey, &'a mut V);
-    type IntoIter = std::collections::hash_map::IterMut<'a, VariableCellKey, V>;
+    type IntoIter = IterMut<'a, V>;
     fn into_iter(self) -> Self::IntoIter {
-        Arc::make_mut(&mut self.0).iter_mut()
+        self.iter_mut()
     }
 }
 impl<V: Clone> IntoIterator for VariableCellTable<V> {
     type Item = (VariableCellKey, V);
-    type IntoIter = std::collections::hash_map::IntoIter<VariableCellKey, V>;
+    type IntoIter = std::iter::Flatten<std::vec::IntoIter<CellMap<V>>>;
     fn into_iter(self) -> Self::IntoIter {
-        Arc::unwrap_or_clone(self.0).into_iter()
+        let maps = match Arc::unwrap_or_clone(self.0) {
+            Cells::Flat(map) => vec![map],
+            Cells::Split(buckets) => buckets.into_iter().map(Arc::unwrap_or_clone).collect(),
+        };
+        maps.into_iter().flatten()
     }
 }
 
@@ -591,6 +910,17 @@ impl VariableCellSet {
     pub fn remove<Q: VariableCellKeyQuery + ?Sized>(&mut self, key: &Q) -> bool {
         let key = key.variable_cell_key();
         self.0.contains(key.as_ref()) && Arc::make_mut(&mut self.0).remove(key.as_ref())
+    }
+    /// Keep the slots `keep` accepts, copying a shared set only when one goes.
+    pub fn retain(&mut self, mut keep: impl FnMut(&VariableCellKey) -> bool) {
+        let dropping: Vec<_> = self.0.iter().filter(|key| !keep(key)).cloned().collect();
+        if dropping.is_empty() {
+            return;
+        }
+        let set = Arc::make_mut(&mut self.0);
+        for key in &dropping {
+            set.remove(key);
+        }
     }
 }
 impl<K: Into<VariableCellKey>> FromIterator<K> for VariableCellSet {
@@ -670,7 +1000,7 @@ fn hash_unordered<I: IntoIterator<Item = T>, T: Hash, H: std::hash::Hasher>(
 }
 impl<V: Hash> Hash for VariableCellTable<V> {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        hash_unordered(self.0.iter(), state);
+        hash_unordered(self.iter(), state);
     }
 }
 impl Hash for VariableCellSet {

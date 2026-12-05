@@ -953,19 +953,19 @@ the factory fixpoint and 3 CPU-s after readiness.
 
 Still above v2.2.6, not fixed here:
 
-- Analysing a file is superlinear in the calls it makes to one of its own
-  procedures that writes globals: the walk of each called body joins the
-  whole accumulated variable state at every command
-  (`var_resolve::join::join_contents_origins` collects every cell key;
-  `module_bindings::state_join::join_activation_values` clones
-  `source_variables`), and every variable access in the body keeps one
-  `context_alternatives` entry per distinct calling context. 20, 40, 80 and
-  160 calls to `proc Module {m pkg doc exa} {global modules guide; lappend
-  modules $m; set guide($m,pkg) $pkg; ...}` take 2.2, 6.1, 22.5 and 101 s
-  with `tcl symbols`. tcllib's `support/installation/modules.tcl` (189
-  lines) takes 78–87 s and 2.1 GB, `htmlparse.tcl` 27 s and 2.1 GB, and the
-  `snit` `main1.tcl` and `main2.tcl` 21 s each. Four workers overlapping
-  such files are what push tcllib past 12 GB.
+- One file's calls to its own procedures, beyond what is fixed below. Each
+  walk of a called body records an observation per call at its commands
+  (normal results, compiler visits, declaration layouts), and every new
+  observation is compared with all earlier ones at that site, so a call
+  site walked many times stays quadratic there. `clock/rfc2822.tcl` walks
+  its one `AddDatePat` call 192 times through five nested `foreach` loops
+  over literal lists: 22.5 s with `tcl symbols`, against 0.34 s for
+  v2.2.6. A body is also walked once per call path: `page/parse_peg.tcl`,
+  136 PEG rule procedures that call one another, had not finished after
+  4.6 CPU-minutes, and `fumagic/filetypes.tcl` (85,000 lines) passed 6 GB
+  on its own, both with the shared buckets below but before the call
+  widening. Four workers overlapping such files are what push tcllib past
+  11 GB.
 - Per-file analysis is about four times v2.2.6's (`tcl symbols` over the Tk
   files: 121 against 30 CPU-s). The CFG/SSA tail cannot be skipped for scan
   rows: `object_handle_facts` feed the index's method queries.
@@ -997,6 +997,46 @@ and `command_refinement_workspace_public`
 (`crate-layer`, `file-sizes`, `owner-resolution`, the cargo-metadata path
 closures for `tcl-analysis`, `tcl-compile` and `tcl-native-plan`) fail on
 files this change does not touch.
+
+### Repeated calls to a file's own procedures
+
+Analysing one file no longer grows quadratically in the calls it makes to
+one of its own procedures:
+
+- After 16 walks of one procedure body in an analysis
+  (`MAX_PRECISE_CALL_WALKS`), a later call binds each single-word argument
+  as an unknown word and enters one activation shared with the other later
+  calls. Distinct calling contexts, and the variable cells their joins
+  carry, stop growing with the number of calls.
+- A `VariableCellTable` of 128 cells or more is split by key hash into 64
+  shared buckets. A write copies one bucket, and joins and comparisons skip
+  the buckets two tables share. The joins of constants, contents kinds,
+  original name values, literal contents, generations, presence and origins
+  visit only the cells the two states do not share.
+- The join of every dispatch point at an offset is kept until the points
+  change.
+- A variable read keeps a lazily computed fingerprint for each calling
+  context and finds a context by identity, then by fingerprint, instead of
+  comparing it with every earlier context.
+
+`tcl symbols`, `test` profile at `opt-level` 1:
+
+| File | Before | After | v2.2.6 |
+| --- | --- | --- | --- |
+| `proc Module {m pkg doc exa} {global modules guide; lappend modules $m; set guide($m,pkg) $pkg; ...}`, 20 / 40 / 80 / 160 calls | 2.2 / 6.1 / 22.5 / 101 s | 1.1 / 1.6 / 3.1 / 6.1 s | |
+| `support/installation/modules.tcl` | 78–87 s, 2.1 GB | 4.8 s, 0.37 GB | 0.35 s |
+| `modules/htmlparse/htmlparse.tcl` | 27 s, 2.1 GB | 10.8 s, 1.06 GB | 0.42 s |
+| `modules/snit/main1.tcl`, `main2.tcl` | 21 s each | 18.6, 18.2 s | 1.5 s (`main2`) |
+| `modules/clock/rfc2822.tcl` | 29 s with the buckets alone | 22.5 s | 0.34 s |
+
+`tcl-compiler-it` `call_scaling` counts variable-table work
+(`tcl_names::variable::cell_table_work`) for 16, 32 and 48 calls and fails
+when the second 16 calls cost more than 5/4 of the first. Cold scans with
+the `ci` server: Tk 303 CPU-s, 3.50 GB, 103 s; tcllib still passes 11 GB in
+the merge stage (340 s, 958 CPU-s).
+
+`tcl-compiler-it`, `tcl-compiler` and `tcl-lowering` (`--lib --tests`):
+the same 1,578 tests fail with and without this change.
 
 ## Analysis performance, 17 November 2026
 
