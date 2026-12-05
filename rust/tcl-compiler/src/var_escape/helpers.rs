@@ -128,6 +128,31 @@ pub(crate) fn invocation_facts_from_tokens(
     }
 }
 
+/// The script words of an eval-shape `Statement::Block` — one lowered from
+/// `eval`, or from an `uplevel` whose level names the current frame
+/// (`uplevel 0 …`, #2684) — as a `Statement::Barrier`-style view for the
+/// escape walk; `None` for any other block (`namespace eval`, a splice).
+pub(crate) fn eval_block_script_args(
+    tokens: Option<&crate::ir::CommandTokens>,
+    registry: &tcl_registry::CommandRegistry,
+) -> Option<Vec<String>> {
+    let tokens = tokens?;
+    let facts = invocation_facts_from_tokens(tokens, registry)?;
+    let args: Vec<String> = tokens.argv_texts.iter().skip(1).cloned().collect();
+    let start = if facts.operation
+        == tcl_registry::SemanticOperationId::StructuredLowering(
+            tcl_registry::hooks::LoweringHookId::Eval,
+        ) {
+        0
+    } else {
+        registry
+            .get(&facts.canonical_command)?
+            .frame_effect?
+            .current_frame_script_start(&args, registry)?
+    };
+    Some(args[start..].to_vec())
+}
+
 /// True if *arg* is a plain identifier, not a substituted ref.
 /// Applies the same "starts with `$` or `[`" filter used throughout
 /// the memory-SSA alias detectors.

@@ -647,6 +647,20 @@ fn eval_list_literal_body(cmd_text: &str, config: tcl_lexer::LexerConfig) -> Opt
     Some(parts.join(" "))
 }
 
+/// The plain local a whole-word `$name` / `${name}` substitution reads,
+/// or `None` for an element, a qualified name, or anything substituted
+/// inside the name.
+fn const_var_name(word: &str) -> Option<&str> {
+    if let Some(rest) = word.strip_prefix("${") {
+        let inner = rest.strip_suffix('}')?;
+        (!inner.contains(['$', '[', '{', '('])).then_some(inner)
+    } else {
+        let rest = word.strip_prefix('$')?;
+        (!rest.is_empty() && !rest.contains(['(', '$', '[', '{']) && !rest.starts_with(':'))
+            .then_some(rest)
+    }
+}
+
 /// Drop const-map entries that *stmt* may have overwritten.
 /// Straight-line assignments pop just the named variable;
 /// structured IR and barriers conservatively clear the whole map
@@ -1543,30 +1557,7 @@ impl<'r> Lowerer<'r> {
             return None;
         }
         let scope = self.const_map_stack.last()?;
-        let inner = if let Some(rest) = word.strip_prefix("${") {
-            let inner = rest.strip_suffix('}')?;
-            if inner.contains('$')
-                || inner.contains('[')
-                || inner.contains('{')
-                || inner.contains('(')
-            {
-                return None;
-            }
-            inner
-        } else {
-            let rest = word.strip_prefix('$')?;
-            if rest.is_empty()
-                || rest.contains('(')
-                || rest.contains('$')
-                || rest.contains('[')
-                || rest.contains('{')
-                || rest.starts_with(':')
-            {
-                return None;
-            }
-            rest
-        };
-        scope.get(inner).cloned()
+        scope.get(const_var_name(word)?).cloned()
     }
 
     /// Build a `CommandTokens` snapshot from a segmented command, decomposing
@@ -1751,8 +1742,13 @@ impl<'r> Lowerer<'r> {
             // (`uplevel 1 $body` / `uplevel $lvl {body}`) fall
             // through to the default lowering so a runtime
             // `Call` / `Barrier` carries the unresolved arguments.
+            //
+            // A level naming the current frame (`uplevel 0 …`) runs its
+            // script exactly as `eval` does (#2684), so analysis lowers it
+            // through `eval`'s path; see [`Self::try_lower_current_frame_uplevel`].
             LoweringHookId::Uplevel => Some(
-                self.try_lower_uplevel_static(seg, namespace)
+                self.try_lower_current_frame_uplevel(seg, namespace, canonical_command)
+                    .or_else(|| self.try_lower_uplevel_static(seg, namespace))
                     .unwrap_or_else(|| self.lower_default(seg, namespace)),
             ),
 
@@ -2011,6 +2007,30 @@ impl<'r> Lowerer<'r> {
         lowered
     }
 
+    /// `uplevel ?level? script…` whose level the registry resolves to the
+    /// current frame ([`tcl_registry::FrameEffectSpec::current_frame_script_start`]):
+    /// C Tcl runs the script in the calling frame, so the analysis lowering
+    /// takes `eval`'s path over the words after the level (#2684). Bytecode
+    /// keeps the runtime `uplevel`, whose error context the release reports.
+    fn try_lower_current_frame_uplevel(
+        &mut self,
+        seg: &SegmentedCommand,
+        namespace: &str,
+        canonical_command: &str,
+    ) -> Option<Statement> {
+        if self.target.is_bytecode() {
+            return None;
+        }
+        let start = self
+            .registry
+            .get(canonical_command)?
+            .frame_effect?
+            .current_frame_script_start(seg.args(), self.registry)?;
+        let lowered = self.try_lower_eval_static(seg, namespace, None, start)?;
+        self.record_consumed_command_binding(seg, namespace, canonical_command);
+        Some(lowered)
+    }
+
     fn lower_eval_structured(
         &mut self,
         seg: &SegmentedCommand,
@@ -2018,7 +2038,7 @@ impl<'r> Lowerer<'r> {
         inline_body_error_context: Option<tcl_registry::InlineBodyErrorContext>,
         canonical_command: &str,
     ) -> Statement {
-        let lowered = self.try_lower_eval_static(seg, namespace, inline_body_error_context);
+        let lowered = self.try_lower_eval_static(seg, namespace, inline_body_error_context, 0);
         if lowered.is_some() {
             self.record_consumed_command_binding(seg, namespace, canonical_command);
         }
@@ -2797,15 +2817,20 @@ impl<'r> Lowerer<'r> {
     /// command-substitution shape. Returns `None` for dynamic
     /// bodies so the caller falls through to runtime barrier
     /// dispatch.
+    ///
+    /// `start` is the index of the script word: `0` for `eval`, past the
+    /// level word for an `uplevel` whose level names the current frame
+    /// ([`tcl_registry::FrameEffectSpec::current_frame_script_start`]).
     fn try_lower_eval_static(
         &mut self,
         seg: &SegmentedCommand,
         namespace: &str,
         error_context: Option<tcl_registry::InlineBodyErrorContext>,
+        start: usize,
     ) -> Option<Statement> {
         use tcl_lexer::TokenType;
-        let args = seg.args();
-        let arg_tokens = seg.arg_tokens();
+        let args = seg.args().get(start..)?;
+        let arg_tokens = seg.arg_tokens().get(start..)?;
         // Single-body shape only: ``eval $body`` / ``eval {body}``.
         // The list form (``eval cmd arg1 arg2``) keeps runtime
         // semantics — joining the words with spaces is observable.
@@ -2857,7 +2882,21 @@ impl<'r> Lowerer<'r> {
             if body_has_dynamic_barrier(&literal, self.registry, self.config) {
                 return None;
             }
-            self.lower_script(&literal, namespace)
+            let mut body = self.lower_script(&literal, namespace);
+            // The script word still reads its variable before the script
+            // runs: without this the `set s {…}` that fed it would look
+            // like a dead store (W220, #2684).
+            if let Some(name) = const_var_name(&args[0]) {
+                body.statements.insert(
+                    0,
+                    Statement::word_effects(
+                        seg.span,
+                        (Vec::new(), vec![name.to_owned()]),
+                        crate::ir::WordEffectsHost::Dispatch,
+                    ),
+                );
+            }
+            body
         } else if body_tok.kind == TokenType::Cmd {
             // ``eval [list lit1 lit2 ...]`` — synthesise the
             // body by joining the list's literal arguments and
@@ -6530,9 +6569,10 @@ mod tests {
     #[test]
     fn uplevel_static_body_with_bare_zero_is_relative() {
         // `uplevel 0 {body}` evaluates the body in the *current* frame, not
-        // the global one. It shares the magnitude 0 with `#0` and is told
-        // apart only by `absolute`.
-        let m = lower_to_ir("uplevel 0 {set x 1}", &reg());
+        // the global one. The bytecode pass keeps the runtime `uplevel`; its
+        // `UpFrame` shares the magnitude 0 with `#0` and is told apart only
+        // by `absolute`.
+        let m = lower_to_ir_for_bytecode("uplevel 0 {set x 1}", &reg());
         match &m.top_level.statements[0] {
             Statement::UpFrame {
                 frame_shift,
@@ -6543,6 +6583,42 @@ mod tests {
                 assert!(!*absolute, "`uplevel 0` is the relative current-frame form");
             }
             other => panic!("expected UpFrame for bare 0, got {other:?}"),
+        }
+    }
+
+    /// #2684: the analysis pass lowers `uplevel 0` exactly as `eval` — an
+    /// inline block over the script words after the level — because C Tcl
+    /// runs the script in the calling frame. Every other level stays an
+    /// `UpFrame` or a runtime call.
+    #[test]
+    fn analysis_lowers_current_frame_uplevel_like_eval() {
+        for src in [
+            "uplevel 0 {set x 1}",
+            "uplevel +0 {set x 1}",
+            "uplevel -0 {set x 1}",
+        ] {
+            let m = lower_to_ir(src, &reg());
+            match &m.top_level.statements[0] {
+                Statement::Block { body, .. } => {
+                    assert!(
+                        matches!(&body.statements[..], [Statement::AssignConst { name, .. }] if name == "x"),
+                        "{src}: {body:?}"
+                    );
+                }
+                other => panic!("{src}: expected an inline Block, got {other:?}"),
+            }
+        }
+        for src in [
+            "uplevel 1 {set x 1}",
+            "uplevel #0 {set x 1}",
+            "uplevel {set x 1}",
+        ] {
+            let m = lower_to_ir(src, &reg());
+            assert!(
+                matches!(m.top_level.statements[0], Statement::UpFrame { .. }),
+                "{src}: {:?}",
+                m.top_level.statements[0]
+            );
         }
     }
 
