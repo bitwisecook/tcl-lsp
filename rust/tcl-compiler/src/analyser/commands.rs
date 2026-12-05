@@ -1869,31 +1869,20 @@ impl Analyser {
         at: u32,
         scope_path: Option<&[usize]>,
     ) -> bool {
-        use tcl_registry::hooks::InlineCodegenHookId;
         if self.result.all_procs.is_empty() {
             return false;
         }
         let context = self.analysis_context();
-        let Some(spec) = context.resolve_command(head) else {
+        let Some(intrinsic) = super::bounds_checks::list_bounds_intrinsic(&context, head) else {
             return false;
         };
-        if !matches!(
-            spec.inline_codegen_hook,
-            Some(
-                InlineCodegenHookId::Lindex
-                    | InlineCodegenHookId::Lrange
-                    | InlineCodegenHookId::Lreplace
-            )
-        ) {
-            return false;
-        }
         let ns = scope_path.map_or_else(
             || super::scope::command_resolution_namespace_at(&self.result.global_scope, at),
             |path| self.command_resolution_namespace(path),
         );
         // Tcl 8.4 compiles a namespace script's list reads against the
         // command table that exists on entry to the script.
-        let lookup_at = if spec.inline_codegen_hook == Some(InlineCodegenHookId::Lindex)
+        let lookup_at = if intrinsic == tcl_registry::IntrinsicId::ListIndex
             && matches!(
                 context.context().authoring_query().core.nearest(),
                 Some((tcl_dialect::model::Family::Tcl, _))
@@ -1953,6 +1942,7 @@ impl Analyser {
         ) {
             self.loop_candidates.push(candidate);
         }
+        let context = self.analysis_context();
         let numbers = grammar.numbers;
         let idx_diags = super::bounds_checks::list_index_diagnostics(
             cmd_name,
@@ -1960,6 +1950,7 @@ impl Analyser {
             arg_tokens,
             numbers,
             &self.lexer_config(),
+            &context,
         );
         let lset_diags = super::bounds_checks::lset_index_diagnostics(
             cmd_name,

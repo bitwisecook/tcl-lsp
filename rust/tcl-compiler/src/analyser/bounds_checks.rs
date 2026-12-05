@@ -37,6 +37,7 @@
 
 use tcl_core_types::DiagCode;
 use tcl_lexer::{ExprToken, ExprTokenType, Token, TokenType, tokenise_expr_checked_with_grammar};
+use tcl_registry::{IntrinsicId, model::ContextRegistry};
 
 use crate::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
 
@@ -960,6 +961,20 @@ fn script_words<'c>(
         .collect()
 }
 
+/// The list operation that W230 checks, as declared by the registry.
+pub(super) fn list_bounds_intrinsic(context: &ContextRegistry, name: &str) -> Option<IntrinsicId> {
+    let query = context.context().authoring_query();
+    let hook = context
+        .resolve_command(name)?
+        .inline_codegen_hook_at(Some(&query))?;
+    let intrinsic = IntrinsicId::from_legacy_inline_codegen(hook)?;
+    matches!(
+        intrinsic,
+        IntrinsicId::ListIndex | IntrinsicId::ListRange | IntrinsicId::ListReplace
+    )
+    .then_some(intrinsic)
+}
+
 /// W230: a constant list literal with a constant out-of-range index
 /// (`lindex`) or a provably-empty slice (`lrange` / `lreplace`)
 /// silently returns empty / clamps.  `args` / `arg_tokens` exclude the
@@ -971,16 +986,15 @@ pub(crate) fn list_index_diagnostics(
     arg_tokens: &[Token],
     numbers: tcl_dialect::NumberSyntax,
     config: &tcl_lexer::LexerConfig,
+    context: &ContextRegistry,
 ) -> Vec<Diagnostic> {
-    let rules = tcl_syntax::word_rules::WordValueRules::from_config(config);
-    // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
-    let cmd_name = cmd_name.strip_prefix("::").unwrap_or(cmd_name);
-    if !matches!(cmd_name, "lindex" | "lrange" | "lreplace")
-        || args.len() < 2
-        || arg_tokens.len() < 2
-    {
+    if args.len() < 2 || arg_tokens.len() < 2 {
         return Vec::new();
     }
+    let Some(intrinsic) = list_bounds_intrinsic(context, cmd_name) else {
+        return Vec::new();
+    };
+    let rules = tcl_syntax::word_rules::WordValueRules::from_config(config);
     let list_tok = &arg_tokens[0];
     if !is_braced_or_esc(list_tok) || has_subst(&args[0], list_tok) {
         return Vec::new();
@@ -997,8 +1011,7 @@ pub(crate) fn list_index_diagnostics(
         return Vec::new();
     };
 
-    // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
-    if cmd_name == "lindex" {
+    if intrinsic == IntrinsicId::ListIndex {
         return lindex_diagnostics(value, &args[1..], &arg_tokens[1..], numbers, rules);
     }
 
@@ -1009,8 +1022,8 @@ pub(crate) fn list_index_diagnostics(
 
     // lrange / lreplace: a (first, last) pair that resolves to an empty
     // slice.
-    // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
-    if args.len() < 3 || arg_tokens.len() < 3 || (cmd_name == "lrange" && args.len() != 3) {
+    let is_range = intrinsic == IntrinsicId::ListRange;
+    if args.len() < 3 || arg_tokens.len() < 3 || (is_range && args.len() != 3) {
         return Vec::new();
     }
     let (lo_text, hi_text) = (&args[1], &args[2]);
@@ -1028,16 +1041,16 @@ pub(crate) fn list_index_diagnostics(
     ) else {
         return Vec::new();
     };
-    if !pair_slice_empty(lo_index, hi_index, length) {
+    if !pair_slice_empty(lo_index, hi_index, length) && (is_range || lo_index < length) {
         return Vec::new();
     }
-    // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
-    let verb = if cmd_name == "lrange" {
+    let verb = if is_range {
         "lrange slice is empty".to_string()
     } else if lo_index < 0 && hi_index < 0 {
         "lreplace prepends instead of replacing (both indices resolve before the list)".to_string()
-    } else if lo_index >= length && hi_index >= length {
-        "lreplace appends instead of replacing (both indices resolve past the list)".to_string()
+    } else if lo_index >= length {
+        list_replace_past_end(length, args.len() > 3, context.context().authoring_query())
+            .to_string()
     } else {
         "lreplace touches no element (first > last after clamping)".to_string()
     };
@@ -1051,6 +1064,28 @@ pub(crate) fn list_index_diagnostics(
         ),
         Severity::Warning,
     )]
+}
+
+fn list_replace_past_end(
+    length: i64,
+    has_values: bool,
+    dialect: tcl_dialect::model::SurfaceQuery<'_>,
+) -> &'static str {
+    let appends = if length == 0 {
+        Some(true)
+    } else {
+        tcl_registry::commands::tcl::list_replace_clamps_past_end(dialect.core.nearest())
+    };
+    match (appends, has_values) {
+        (Some(true), true) => {
+            "lreplace appends instead of replacing (the first index resolves past the list)"
+        }
+        (Some(true), false) => {
+            "lreplace returns the list unchanged (the first index resolves past the list)"
+        }
+        (Some(false), _) => "lreplace raises an error (the first index resolves past the list)",
+        (None, _) => "lreplace first index resolves past the list",
+    }
 }
 
 /// Read a flat path or one Tcl index-list operand. Jim accepts each word
@@ -2559,6 +2594,52 @@ puts [lindex {a b} 100]
                     "{dialect}"
                 );
             }
+        }
+    }
+
+    #[test]
+    fn w230_list_replacement_reports_the_runtime_past_end_behaviour() {
+        for (dialect, message) in [
+            ("tcl8.4", "raises"),
+            ("tcl8.5", "raises"),
+            ("tcl8.6", "appends"),
+            ("tcl9.0", "appends"),
+            ("tcl9.1", "appends"),
+            ("jim", "past the list"),
+        ] {
+            let messages = |source: &str| {
+                Analyser::new()
+                    .analyse(source, dialect)
+                    .diagnostics
+                    .into_iter()
+                    .filter(|d| d.code == DiagCode::W230)
+                    .map(|d| d.message)
+                    .collect::<Vec<_>>()
+            };
+            let past = messages("puts [lreplace {a b} 4 5 x]\n");
+            assert_eq!(past.len(), 1, "{dialect}: {past:?}");
+            assert!(past[0].contains(message), "{dialect}: {past:?}");
+            if dialect == "jim" {
+                assert!(!past[0].contains("appends"), "{dialect}: {past:?}");
+            }
+            assert!(messages("puts [lreplace {} 3 4 x]\n")[0].contains("appends"));
+            assert!(messages("puts [lreplace {a b} -4 -3 X]\n")[0].contains("prepends"));
+            assert!(messages("puts [lreplace {a b} 1 1 X]\n").is_empty());
+            for call in ["lreplace {a b} 4 0 X", "lreplace {a b} 4 5"] {
+                let other = messages(&format!("puts [{call}]\n"));
+                assert_eq!(other.len(), 1, "{dialect}: {call}");
+                let expected =
+                    if call.ends_with('5') && matches!(dialect, "tcl8.6" | "tcl9.0" | "tcl9.1") {
+                        "returns the list unchanged"
+                    } else {
+                        message
+                    };
+                assert!(other[0].contains(expected), "{dialect}: {other:?}");
+            }
+            assert!(
+                messages("puts [list [lreplace {} 3 4]]\n")[0]
+                    .contains("returns the list unchanged")
+            );
         }
     }
 
