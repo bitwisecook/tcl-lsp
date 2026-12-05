@@ -1,0 +1,848 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+NONE | xbad
+    while executing
+"error xbad"
+    (class "::C" method "x" line 2)
+    invoked from within
+"o x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | xbad
+    while executing
+"error xbad"
+    (class "::C" method "x" line 2)
+    invoked from within
+"my x "
+    (class "::C" method "y" line 1)
+    invoked from within
+"o y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | plainbad
+    while executing
+"error plainbad "
+    (procedure "plain" line 1)
+    invoked from within
+"plain "
+    (class "::C" method "helper" line 1)
+    invoked from within
+"o helper"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | plainbad
+    while executing
+"error plainbad "
+    (procedure "plain" line 1)
+    invoked from within
+"o fw"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | zbad
+    while executing
+"error zbad "
+    (object "::o" method "z" line 1)
+    invoked from within
+"o z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | cbad
+    while executing
+"error cbad "
+    (class "::C" constructor line 1)
+    invoked from within
+"C new"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | dbad
+    while executing
+"error dbad "
+    (class "::C" destructor line 1)
+    invoked from within
+"d destroy"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | dbad
+    while executing
+"error dbad "
+    (class "::C" destructor line 1)
+----
+before update
+bgerror dbad: NONE | dbad
+    while executing
+"error dbad "
+    (class "::C" destructor line 1)
+NONE | mx
+    while executing
+"error mx "
+    (class "::M" method "x" line 1)
+    invoked from within
+"o x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | no missing
+    while executing
+"error "no $m" "
+    (class "::U" method "unknown" line 1)
+    invoked from within
+"[U new] missing"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | filterbad
+    while executing
+"error filterbad "
+    (class "::F" method "f" line 1)
+    invoked from within
+"fo g"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | hbad
+    while executing
+"error hbad "
+    (class "::F" method "h" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::F" method "f" line 1)
+    invoked from within
+"fo h"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | long
+    while executing
+"error long "
+    (class "::Abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefgh..." method "mabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghi..." line 1)
+    invoked from within
+"[Abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijklm new] mabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijklm"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+==== 8.6 stdin ====
+NONE | xbad
+    while executing
+"error xbad"
+    (class "::C" method "x" line 2)
+    invoked from within
+"o x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | xbad
+    while executing
+"error xbad"
+    (class "::C" method "x" line 2)
+    invoked from within
+"my x "
+    (class "::C" method "y" line 1)
+    invoked from within
+"o y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | plainbad
+    while executing
+"error plainbad "
+    (procedure "plain" line 1)
+    invoked from within
+"plain "
+    (class "::C" method "helper" line 1)
+    invoked from within
+"o helper"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | plainbad
+    while executing
+"error plainbad "
+    (procedure "plain" line 1)
+    invoked from within
+"o fw"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | zbad
+    while executing
+"error zbad "
+    (object "::o" method "z" line 1)
+    invoked from within
+"o z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | cbad
+    while executing
+"error cbad "
+    (class "::C" constructor line 1)
+    invoked from within
+"C new"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | dbad
+    while executing
+"error dbad "
+    (class "::C" destructor line 1)
+    invoked from within
+"d destroy"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | dbad
+    while executing
+"error dbad "
+    (class "::C" destructor line 1)
+----
+before update
+bgerror dbad: NONE | dbad
+    while executing
+"error dbad "
+    (class "::C" destructor line 1)
+NONE | mx
+    while executing
+"error mx "
+    (class "::M" method "x" line 1)
+    invoked from within
+"o x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | no missing
+    while executing
+"error "no $m" "
+    (class "::U" method "unknown" line 1)
+    invoked from within
+"[U new] missing"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | filterbad
+    while executing
+"error filterbad "
+    (class "::F" method "f" line 1)
+    invoked from within
+"fo g"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | hbad
+    while executing
+"error hbad "
+    (class "::F" method "h" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::F" method "f" line 1)
+    invoked from within
+"fo h"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | long
+    while executing
+"error long "
+    (class "::Abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefgh..." method "mabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghi..." line 1)
+    invoked from within
+"[Abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijklm new] mabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijklm"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+==== 9.0 file ====
+NONE | xbad
+    while executing
+"error xbad"
+    (class "::C" method "x" line 2)
+    invoked from within
+"o x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | xbad
+    while executing
+"error xbad"
+    (class "::C" method "x" line 2)
+    invoked from within
+"my x "
+    (class "::C" method "y" line 1)
+    invoked from within
+"o y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | plainbad
+    while executing
+"error plainbad "
+    (procedure "plain" line 1)
+    invoked from within
+"plain "
+    (class "::C" method "helper" line 1)
+    invoked from within
+"o helper"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | plainbad
+    while executing
+"error plainbad "
+    (procedure "plain" line 1)
+    invoked from within
+"o fw"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | zbad
+    while executing
+"error zbad "
+    (object "::o" method "z" line 1)
+    invoked from within
+"o z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | cbad
+    while executing
+"error cbad "
+    (class "::C" constructor line 1)
+    invoked from within
+"C new"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | dbad
+    while executing
+"error dbad "
+    (class "::C" destructor line 1)
+    invoked from within
+"d destroy"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | dbad
+    while executing
+"error dbad "
+    (class "::C" destructor line 1)
+----
+before update
+bgerror dbad: NONE | dbad
+    while executing
+"error dbad "
+    (class "::C" destructor line 1)
+NONE | mx
+    while executing
+"error mx "
+    (class "::M" method "x" line 1)
+    invoked from within
+"o x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | no missing
+    while executing
+"error "no $m" "
+    (class "::U" method "unknown" line 1)
+    invoked from within
+"[U new] missing"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | filterbad
+    while executing
+"error filterbad "
+    (class "::F" method "f" line 1)
+    invoked from within
+"fo g"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | hbad
+    while executing
+"error hbad "
+    (class "::F" method "h" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::F" method "f" line 1)
+    invoked from within
+"fo h"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | long
+    while executing
+"error long "
+    (class "::Abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefgh..." method "mabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghi..." line 1)
+    invoked from within
+"[Abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijklm new] mabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijklm"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+==== 9.0 stdin ====
+NONE | xbad
+    while executing
+"error xbad"
+    (class "::C" method "x" line 2)
+    invoked from within
+"o x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | xbad
+    while executing
+"error xbad"
+    (class "::C" method "x" line 2)
+    invoked from within
+"my x "
+    (class "::C" method "y" line 1)
+    invoked from within
+"o y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | plainbad
+    while executing
+"error plainbad "
+    (procedure "plain" line 1)
+    invoked from within
+"plain "
+    (class "::C" method "helper" line 1)
+    invoked from within
+"o helper"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | plainbad
+    while executing
+"error plainbad "
+    (procedure "plain" line 1)
+    invoked from within
+"o fw"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | zbad
+    while executing
+"error zbad "
+    (object "::o" method "z" line 1)
+    invoked from within
+"o z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | cbad
+    while executing
+"error cbad "
+    (class "::C" constructor line 1)
+    invoked from within
+"C new"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | dbad
+    while executing
+"error dbad "
+    (class "::C" destructor line 1)
+    invoked from within
+"d destroy"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | dbad
+    while executing
+"error dbad "
+    (class "::C" destructor line 1)
+----
+before update
+bgerror dbad: NONE | dbad
+    while executing
+"error dbad "
+    (class "::C" destructor line 1)
+NONE | mx
+    while executing
+"error mx "
+    (class "::M" method "x" line 1)
+    invoked from within
+"o x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | no missing
+    while executing
+"error "no $m" "
+    (class "::U" method "unknown" line 1)
+    invoked from within
+"[U new] missing"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | filterbad
+    while executing
+"error filterbad "
+    (class "::F" method "f" line 1)
+    invoked from within
+"fo g"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | hbad
+    while executing
+"error hbad "
+    (class "::F" method "h" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::F" method "f" line 1)
+    invoked from within
+"fo h"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | long
+    while executing
+"error long "
+    (class "::Abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefgh..." method "mabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghi..." line 1)
+    invoked from within
+"[Abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijklm new] mabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijklm"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+==== 9.1 file ====
+NONE | xbad
+    while executing
+"error xbad"
+    (class "::C" method "x" line 2)
+    invoked from within
+"o x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | xbad
+    while executing
+"error xbad"
+    (class "::C" method "x" line 2)
+    invoked from within
+"my x "
+    (class "::C" method "y" line 1)
+    invoked from within
+"o y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | plainbad
+    while executing
+"error plainbad "
+    (procedure "plain" line 1)
+    invoked from within
+"plain "
+    (class "::C" method "helper" line 1)
+    invoked from within
+"o helper"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | plainbad
+    while executing
+"error plainbad "
+    (procedure "plain" line 1)
+    invoked from within
+"o fw"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | zbad
+    while executing
+"error zbad "
+    (object "::o" method "z" line 1)
+    invoked from within
+"o z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | cbad
+    while executing
+"error cbad "
+    (class "::C" constructor line 1)
+    invoked from within
+"C new"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | dbad
+    while executing
+"error dbad "
+    (class "::C" destructor line 1)
+    invoked from within
+"d destroy"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | dbad
+    while executing
+"error dbad "
+    (class "::C" destructor line 1)
+----
+before update
+bgerror dbad: NONE | dbad
+    while executing
+"error dbad "
+    (class "::C" destructor line 1)
+NONE | mx
+    while executing
+"error mx "
+    (class "::M" method "x" line 1)
+    invoked from within
+"o x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | no missing
+    while executing
+"error "no $m" "
+    (class "::U" method "unknown" line 1)
+    invoked from within
+"[U new] missing"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | filterbad
+    while executing
+"error filterbad "
+    (class "::F" method "f" line 1)
+    invoked from within
+"fo g"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | hbad
+    while executing
+"error hbad "
+    (class "::F" method "h" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::F" method "f" line 1)
+    invoked from within
+"fo h"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | long
+    while executing
+"error long "
+    (class "::Abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefgh..." method "mabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghi..." line 1)
+    invoked from within
+"[Abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijklm new] mabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijklm"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+==== 9.1 stdin ====
+NONE | xbad
+    while executing
+"error xbad"
+    (class "::C" method "x" line 2)
+    invoked from within
+"o x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | xbad
+    while executing
+"error xbad"
+    (class "::C" method "x" line 2)
+    invoked from within
+"my x "
+    (class "::C" method "y" line 1)
+    invoked from within
+"o y"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | plainbad
+    while executing
+"error plainbad "
+    (procedure "plain" line 1)
+    invoked from within
+"plain "
+    (class "::C" method "helper" line 1)
+    invoked from within
+"o helper"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | plainbad
+    while executing
+"error plainbad "
+    (procedure "plain" line 1)
+    invoked from within
+"o fw"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | zbad
+    while executing
+"error zbad "
+    (object "::o" method "z" line 1)
+    invoked from within
+"o z"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | cbad
+    while executing
+"error cbad "
+    (class "::C" constructor line 1)
+    invoked from within
+"C new"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | dbad
+    while executing
+"error dbad "
+    (class "::C" destructor line 1)
+    invoked from within
+"d destroy"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | dbad
+    while executing
+"error dbad "
+    (class "::C" destructor line 1)
+----
+before update
+bgerror dbad: NONE | dbad
+    while executing
+"error dbad "
+    (class "::C" destructor line 1)
+NONE | mx
+    while executing
+"error mx "
+    (class "::M" method "x" line 1)
+    invoked from within
+"o x"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | no missing
+    while executing
+"error "no $m" "
+    (class "::U" method "unknown" line 1)
+    invoked from within
+"[U new] missing"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | filterbad
+    while executing
+"error filterbad "
+    (class "::F" method "f" line 1)
+    invoked from within
+"fo g"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | hbad
+    while executing
+"error hbad "
+    (class "::F" method "h" line 1)
+    invoked from within
+"next {*}$args "
+    (class "::F" method "f" line 1)
+    invoked from within
+"fo h"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----
+NONE | long
+    while executing
+"error long "
+    (class "::Abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefgh..." method "mabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghi..." line 1)
+    invoked from within
+"[Abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijklm new] mabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijklm"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"
+----

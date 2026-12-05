@@ -52,11 +52,33 @@ struct TimerEv {
     script: String,
 }
 
+/// An idle-queue entry: an `after idle` script, or a background error
+/// waiting for its handler (C's `HandleBgErrors` idle callback).
+enum Idle {
+    Script(String),
+    BgError { message: Value, options: Value },
+}
+
+/// What the loop runs next.
+enum Ready {
+    Script(String),
+    BgError { message: Value, options: Value },
+}
+
+impl From<Idle> for Ready {
+    fn from(idle: Idle) -> Self {
+        match idle {
+            Idle::Script(script) => Self::Script(script),
+            Idle::BgError { message, options } => Self::BgError { message, options },
+        }
+    }
+}
+
 /// The pending event set: due-ordered timers + a FIFO idle queue.
 #[derive(Default)]
 pub(crate) struct EventQueue {
     timers: Vec<TimerEv>,
-    idle: VecDeque<(u64, String)>,
+    idle: VecDeque<(u64, Idle)>,
     next_id: u64,
     seq: u64,
 }
@@ -85,8 +107,26 @@ impl EventQueue {
     /// Schedule an idle event; returns its id.
     fn push_idle(&mut self, script: String) -> u64 {
         let id = self.fresh_id();
-        self.idle.push_back((id, script));
+        self.idle.push_back((id, Idle::Script(script)));
         id
+    }
+
+    /// Queue a background error for the handler (`Tcl_BackgroundException`).
+    pub(crate) fn push_bg_error(&mut self, message: Value, options: Value) {
+        let id = self.fresh_id();
+        self.idle
+            .push_back((id, Idle::BgError { message, options }));
+    }
+
+    fn remove_idle_script(&mut self, matches: impl Fn(u64, &str) -> bool) -> Option<String> {
+        let p = self
+            .idle
+            .iter()
+            .position(|(i, e)| matches!(e, Idle::Script(s) if matches(*i, s)))?;
+        match self.idle.remove(p) {
+            Some((_, Idle::Script(s))) => Some(s),
+            _ => None,
+        }
     }
 
     /// Cancel by id (`after#<id>`); returns the removed script, if any.
@@ -94,10 +134,7 @@ impl EventQueue {
         if let Some(p) = self.timers.iter().position(|t| t.id == id) {
             return Some(self.timers.remove(p).script);
         }
-        if let Some(p) = self.idle.iter().position(|(i, _)| *i == id) {
-            return self.idle.remove(p).map(|(_, s)| s);
-        }
-        None
+        self.remove_idle_script(|i, _| i == id)
     }
 
     /// Cancel by exact script text; returns the removed script, if any.
@@ -105,10 +142,7 @@ impl EventQueue {
         if let Some(p) = self.timers.iter().position(|t| t.script == script) {
             return Some(self.timers.remove(p).script);
         }
-        if let Some(p) = self.idle.iter().position(|(_, s)| s == script) {
-            return self.idle.remove(p).map(|(_, s)| s);
-        }
-        None
+        self.remove_idle_script(|_, s| s == script)
     }
 
     fn is_empty(&self) -> bool {
@@ -123,7 +157,7 @@ impl EventQueue {
     /// Pop the next event whose time has come: a due timer (earliest deadline,
     /// then scheduling order), else an idle event. `None` if nothing is ready
     /// yet (a future timer remains) or the queue is empty.
-    fn pop_ready(&mut self, now: Instant) -> Option<String> {
+    fn pop_ready(&mut self, now: Instant) -> Option<Ready> {
         let due = self
             .timers
             .iter()
@@ -132,16 +166,16 @@ impl EventQueue {
             .min_by_key(|(_, t)| (t.deadline, t.seq))
             .map(|(i, _)| i);
         if let Some(i) = due {
-            return Some(self.timers.remove(i).script);
+            return Some(Ready::Script(self.timers.remove(i).script));
         }
         // No due timer: an idle event runs only when no timer is *due*.
-        self.idle.pop_front().map(|(_, s)| s)
+        self.pop_idle()
     }
 
     /// Pop the next idle event only (never a timer) — `update idletasks` drains
     /// idle handlers but must not run due timer events.
-    fn pop_idle(&mut self) -> Option<String> {
-        self.idle.pop_front().map(|(_, s)| s)
+    fn pop_idle(&mut self) -> Option<Ready> {
+        self.idle.pop_front().map(|(_, e)| e.into())
     }
 }
 
@@ -277,8 +311,8 @@ fn cmd_update(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         } else {
             vm.events.pop_ready(now)
         };
-        let Some(script) = script else { break };
-        run_event(vm, &script);
+        let Some(ready) = script else { break };
+        run_ready(vm, ready);
     }
     ok(Value::empty())
 }
@@ -288,8 +322,8 @@ fn cmd_update(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// propagate (it never does today — handler errors go to `bgerror`), else `None`.
 fn process_one(vm: &mut Vm) -> Option<Completion<Value>> {
     let now = Instant::now();
-    if let Some(script) = vm.events.pop_ready(now) {
-        run_event(vm, &script);
+    if let Some(ready) = vm.events.pop_ready(now) {
+        run_ready(vm, ready);
         return None;
     }
     // Nothing ready: wait until the earliest timer deadline, then retry.
@@ -299,8 +333,8 @@ fn process_one(vm: &mut Vm) -> Option<Completion<Value>> {
             std::thread::sleep(wait.min(Duration::from_millis(50)));
         }
         let now = Instant::now();
-        if let Some(script) = vm.events.pop_ready(now) {
-            run_event(vm, &script);
+        if let Some(ready) = vm.events.pop_ready(now) {
+            run_ready(vm, ready);
         }
     }
     None
@@ -320,33 +354,68 @@ fn delay(vm: &mut Vm, ms: u64) -> Completion<Value> {
     ok(Value::empty())
 }
 
+fn run_ready(vm: &mut Vm, ready: Ready) {
+    match ready {
+        Ready::Script(script) => run_event(vm, &script),
+        Ready::BgError { message, options } => report_bg_error(vm, &message, &options),
+    }
+}
+
 /// Evaluate one event script at the global level; a script error is reported as
 /// a background error (C routes event-handler errors to `bgerror`), never
 /// propagated out of the loop.
 fn run_event(vm: &mut Vm, script: &str) {
-    let failed = match vm.eval_source(script) {
-        Ok(c) if c.code == Code::Error => Some(c.result.to_str().to_string()),
-        Ok(_) => None,
-        Err(e) => Some(e.message),
-    };
-    if let Some(message) = failed {
-        report_bg_error(vm, &message);
+    match vm.eval_source(script) {
+        Ok(c) if c.code == Code::Error => {
+            vm.append_error_frame_text("\n    (\"after\" script)");
+            let options = vm.digest_catch_options(&c);
+            report_bg_error(vm, &c.result, &options);
+        }
+        Ok(_) => {}
+        Err(e) => {
+            let message = Value::string(e.message);
+            let options = Value::list(vec![
+                Value::string("-code"),
+                Value::int(1),
+                Value::string("-level"),
+                Value::int(0),
+                Value::string("-errorinfo"),
+                message.clone(),
+            ]);
+            report_bg_error(vm, &message, &options);
+        }
     }
 }
 
-/// Report a background error the way C's `::tcl::Bgerror` does: hand it to the
-/// `bgerror` handler if one is callable; otherwise print the error's `errorInfo`
-/// to stderr (with the `("after" script)` frame the event raised it under). Any
-/// error from the handler itself is swallowed — it must not escape the loop.
-fn report_bg_error(vm: &mut Vm, message: &str) {
-    let handler = vm.bgerror_handler_prefix();
-    if !handler.is_empty() {
-        let script = format!("{handler} {}", tcl_syntax::list::list_element(message));
-        let _ = vm.eval_source(&script);
-        return;
+/// Report a background error the way C's `HandleBgErrors` does: call an
+/// `interp bgerror` prefix with the message and options; else C's default
+/// `::tcl::Bgerror`, which sets `errorInfo`/`errorCode` and calls a `bgerror`
+/// command, or prints the `errorInfo` to stderr when there is none. An error
+/// from the handler itself is swallowed — it must not escape the loop.
+fn report_bg_error(vm: &mut Vm, message: &Value, options: &Value) {
+    let field = |key: &str| crate::command::opt_get(options, key).map(|v| v.to_str().to_string());
+    let info = field("-errorinfo").unwrap_or_else(|| message.to_str().to_string());
+    match vm.bgerror_handler_prefix() {
+        Some(prefix) => {
+            let script = format!(
+                "{prefix} {} {}",
+                tcl_syntax::list::list_element(&message.to_str()),
+                tcl_syntax::list::list_element(&options.to_str())
+            );
+            let _ = vm.eval_source(&script);
+        }
+        None if vm.lookup_command("bgerror").is_some() => {
+            let code = field("-errorcode").unwrap_or_else(|| "NONE".to_string());
+            vm.publish_error(&info, &Value::string(code));
+            let script = format!(
+                "bgerror {}",
+                tcl_syntax::list::list_element(&message.to_str())
+            );
+            let _ = vm.eval_source(&script);
+        }
+        None => vm.report_stderr_text(&info),
     }
-    let info = vm.take_error_info().unwrap_or_else(|| message.to_string());
-    vm.report_stderr_text(&format!("{info}\n    (\"after\" script)"));
+    let _ = vm.take_error_info();
 }
 
 /// Join the script words with single spaces (a command *prefix*, exactly as C's

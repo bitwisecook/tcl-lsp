@@ -992,6 +992,20 @@ struct DebugSeams {
     last_key: Option<u64>,
 }
 
+/// A name as C's error frames show it (`ELLIPSIFY`): cut at 60 bytes with
+/// `...`.
+pub(crate) fn ellipsify(name: &str) -> String {
+    const LIMIT: usize = 60;
+    if name.len() <= LIMIT {
+        return name.to_owned();
+    }
+    let mut end = LIMIT;
+    while !name.is_char_boundary(end) {
+        end -= 1;
+    }
+    format!("{}...", &name[..end])
+}
+
 /// C's `ERR_ALREADY_LOGGED` for the current error.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 enum ErrorLogged {
@@ -4447,28 +4461,17 @@ impl Vm {
         self.bgerror_handler.clone()
     }
 
-    /// The effective background-error handler command prefix for the event loop,
-    /// or `""` when none is callable (so a handler error is not routed through
-    /// the `unknown` fallback). Used by [`crate::cmd_event`].
-    ///
-    /// Prefers the configured `interp bgerror` prefix when its head command
-    /// exists; otherwise falls back to a user-defined `bgerror` proc — C's
-    /// default handler `::tcl::Bgerror` (an init.tcl library proc the VM does not
-    /// load) merely formats the error and dispatches to `bgerror`.
-    pub(crate) fn bgerror_handler_prefix(&self) -> String {
+    /// The `interp bgerror` command prefix when one other than C's default
+    /// `::tcl::Bgerror` (an init.tcl library proc the VM does not load) is
+    /// callable; `None` sends the error down the default handler's path.
+    pub(crate) fn bgerror_handler_prefix(&self) -> Option<String> {
         let prefix = self.bgerror_handler.to_str();
         let head = tcl_syntax::list::split_list_lenient(&prefix)
             .into_iter()
             .next()
             .unwrap_or_default()
             .to_string();
-        if !head.is_empty() && self.lookup_command(&head).is_some() {
-            return prefix.to_string();
-        }
-        if self.lookup_command("bgerror").is_some() {
-            return "bgerror".to_string();
-        }
-        String::new()
+        (!head.is_empty() && self.lookup_command(&head).is_some()).then(|| prefix.to_string())
     }
 
     /// Whether this interp's `time` limit has elapsed. The stored time value is
@@ -12896,19 +12899,17 @@ impl Vm {
         self.append_callable_frame("lambda term", lambda, line);
     }
 
+    pub(crate) fn append_error_frame_text(&mut self, text: &str) {
+        self.error_info
+            .get_or_insert_with(String::new)
+            .push_str(text);
+        self.error_logged = ErrorLogged::No;
+    }
+
     /// C's `MakeProcError`/`MakeLambdaError`: the name is cut at 60 bytes
     /// with `...`.
     fn append_callable_frame(&mut self, kind: &str, name: &str, line: u32) {
-        const LIMIT: usize = 60;
-        let shown = if name.len() > LIMIT {
-            let mut end = LIMIT;
-            while !name.is_char_boundary(end) {
-                end -= 1;
-            }
-            format!("{}...", &name[..end])
-        } else {
-            name.to_owned()
-        };
+        let shown = ellipsify(name);
         let info = self.error_info.get_or_insert_with(String::new);
         info.push_str("\n    (");
         info.push_str(kind);
@@ -13107,6 +13108,22 @@ impl Vm {
         self.error_info = None;
         self.error_logged = ErrorLogged::No;
         self.error_line = 1;
+    }
+
+    /// Run `f` with a fresh error trace, then put the current one back — C's
+    /// `Tcl_SaveInterpState`/`Tcl_RestoreInterpState` around a callback that
+    /// must not disturb an error already unwinding.
+    pub(crate) fn with_saved_error_trace<T>(&mut self, f: impl FnOnce(&mut Self) -> T) -> T {
+        let info = self.error_info.take();
+        let logged = std::mem::take(&mut self.error_logged);
+        let stack = std::mem::take(&mut self.error_stack);
+        let line = self.error_line;
+        let out = f(self);
+        self.error_info = info;
+        self.error_logged = logged;
+        self.error_stack = stack;
+        self.error_line = line;
+        out
     }
 
     /// Take the accumulated `errorInfo` trace (if any) and reset it for the next

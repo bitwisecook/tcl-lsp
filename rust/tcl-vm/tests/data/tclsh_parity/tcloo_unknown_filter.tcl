@@ -17,12 +17,14 @@ if {[info commands ::oo::class] eq ""} {
         method p {} { return p }
         unexport p
         method callp {} { my p }
+        method miss {} { my a b }
     }
     D create d
     try {d p}
     try {d callp}
     try {d unknown z}
     try {d a b}
+    try {d miss}
 
     oo::class create Base {
         method unknown {m args} { return "base:$m:$args" }

@@ -70,6 +70,8 @@ fn vm_output(src: &str, version: TclVersion) -> String {
     let mut vm = Vm::with_output(Box::new(cap.clone()));
     vm.set_compiler(Box::new(service));
     vm.set_runtime_version(version);
+    // The expectations print UTF-8, whatever the host locale.
+    let _ = vm.eval_source("fconfigure stdout -encoding utf-8");
     let _ = vm.run_module(&asm);
     String::from_utf8_lossy(&cap.0.borrow()).trim().to_string()
 }
@@ -83,7 +85,9 @@ fn tclsh_output(bin_env: &str, names: &[&str], src: &str) -> Option<String> {
     }
     candidates.extend(names.iter().map(ToString::to_string));
     for name in candidates {
+        // The expectations read the script as UTF-8, whatever the host locale.
         let Ok(mut child) = std::process::Command::new(&name)
+            .env("LC_ALL", "C.UTF-8")
             .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped())
             .stderr(std::process::Stdio::null())

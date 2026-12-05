@@ -3769,6 +3769,18 @@ impl Interp {
         }
     }
 
+    /// Run `f` with frame `level` (and its namespace) current, as `uplevel`
+    /// does, then restore.
+    pub(crate) fn at_level<R>(&mut self, level: usize, f: impl FnOnce(&mut Self) -> R) -> R {
+        let prev_level = self.frames.borrow_mut().set_active_level(level);
+        let prev_ns = self.current_ns.get();
+        self.current_ns.set(self.frames.borrow().frame_ns(level));
+        let out = f(self);
+        self.frames.borrow_mut().set_active_level(prev_level);
+        self.current_ns.set(prev_ns);
+        out
+    }
+
     /// `uplevel`: evaluate `script` in the variable scope **and** namespace of
     /// frame `target_level` (restore caller ns + frame depth
     /// together), then restore. Transparent — the body's completion
@@ -6862,15 +6874,30 @@ impl Interp {
 
     /// Process queued background errors (called by `update`): invoke the
     /// `interp bgerror` handler as `{*}$handler $msg $options` for each. With no
-    /// handler set they are dropped. The caller's result is preserved.
+    /// handler set, C's default `::tcl::Bgerror` sets `errorInfo`/`errorCode`
+    /// from the options and calls a `bgerror` command if there is one; else
+    /// the error is dropped. The caller's result is preserved.
     pub(crate) fn process_bg_errors(&mut self) {
         // Drain in FIFO order; processing one may queue more.
         while !self.bg_queue.borrow().is_empty() {
             let batch: Vec<(Vec<u8>, Vec<u8>)> = std::mem::take(&mut self.bg_queue.borrow_mut());
             for (msg, options) in batch {
-                let handler = self.bgerror_handler();
+                let mut handler = self.bgerror_handler();
                 if handler.is_empty() {
-                    continue;
+                    if !self.command_exists(b"bgerror") {
+                        continue;
+                    }
+                    let field = |key: &[u8]| {
+                        let words = crate::parse::split_list(&options).unwrap_or_default();
+                        words
+                            .chunks(2)
+                            .find(|pair| pair[0] == key)
+                            .and_then(|pair| pair.get(1).cloned())
+                    };
+                    let info = field(b"-errorinfo").unwrap_or_else(|| msg.clone());
+                    let code = field(b"-errorcode").unwrap_or_else(|| b"NONE".to_vec());
+                    self.set_error_globals(&info, &code);
+                    handler = b"bgerror".to_vec();
                 }
                 let saved = self.result_bytes();
                 let hobj = obj::new_string_bytes(&handler);
@@ -6881,7 +6908,11 @@ impl Interp {
                     unsafe { obj::incr_ref_count(w) };
                     argv.push(w);
                 }
-                for s in [&msg, &options] {
+                let legacy = handler == b"bgerror";
+                for s in [&msg, &options]
+                    .into_iter()
+                    .take(if legacy { 1 } else { 2 })
+                {
                     let o = obj::new_string_bytes(s);
                     unsafe { obj::incr_ref_count(o) };
                     argv.push(o);
@@ -7237,6 +7268,29 @@ impl Interp {
     pub(crate) fn error_info(&self) -> Vec<u8> {
         let info = self.exc.borrow().info.clone();
         info.unwrap_or_else(|| self.result_bytes())
+    }
+
+    /// Set the `::errorInfo`/`::errorCode` globals without touching the
+    /// accumulated trace.
+    pub(crate) fn set_error_globals(&mut self, info: &[u8], code: &[u8]) {
+        let ei = new_string(info);
+        if self.var_set(b"::errorInfo", ei).is_err() {
+            drop_fresh(ei);
+        }
+        let ec = new_string(code);
+        if self.var_set(b"::errorCode", ec).is_err() {
+            drop_fresh(ec);
+        }
+    }
+
+    /// Run `f` under a fresh exception state, then put the current one back —
+    /// C's `Tcl_SaveInterpState` around a callback that must not disturb an
+    /// error already unwinding.
+    pub(crate) fn with_fresh_error_state<R>(&mut self, f: impl FnOnce(&mut Self) -> R) -> R {
+        let outer = std::mem::take(&mut *self.exc.borrow_mut());
+        let output = f(self);
+        *self.exc.borrow_mut() = outer;
+        output
     }
 
     /// Capture the error trace state (`errorInfo`/`errorCode` accumulation), so a

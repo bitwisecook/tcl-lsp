@@ -210,6 +210,15 @@ pub(crate) struct OoFrame {
     invoked: String,
     /// The `wrong # args` leading words for the running step (`obj m`, `C new`).
     usage_prefix: String,
+    /// The call-frame depth of the method body's own frame (`None` for a
+    /// forward, which runs no body).
+    depth: Option<usize>,
+}
+
+impl OoFrame {
+    pub(crate) fn set_depth(&mut self, depth: usize) {
+        self.depth = Some(depth);
+    }
 }
 
 /// The current `oo::define`/`oo::objdefine` target and the call-frame level it
@@ -1551,15 +1560,14 @@ fn oo_invoke(
             display_oo(vm, obj_key)
         ));
     }
-    // Object built-in methods (available internally, or when exported).
-    // `variable`/`varname` act on the calling frame, so they stay unfiltered;
-    // `eval` runs as the terminus of a filtered chain when filters are active.
+    // Object built-in methods (available internally, or when exported) run as
+    // the terminus of a filtered chain when filters are active.
     let builtin = matches!(method, "variable" | "varname" | "eval")
         && (!external || is_exported_builtin(vm, obj_key, method));
     let precedence = vm.oo.object_precedence(obj_key);
     let chain = match vm.oo.object_root {
         Some(root) if builtin => {
-            if method != "eval" || vm.oo.filter_steps(obj_key, &precedence).is_empty() {
+            if vm.oo.filter_steps(obj_key, &precedence).is_empty() {
                 let head = if external { invoked } else { "my" };
                 return builtin_method(vm, obj_key, method, args, &format!("{head} {method}"));
             }
@@ -1596,7 +1604,8 @@ fn oo_invoke(
         uargs.push(Value::string(method));
         uargs.extend_from_slice(args);
         call_identity.extend_from_slice(&uargs);
-        (unknown_chain, "unknown", uargs, invoked.to_string())
+        let usage = if external { invoked } else { "my" };
+        (unknown_chain, "unknown", uargs, usage.to_string())
     };
     let full = vm.oo.with_filters(obj_key, &precedence, chain);
     run_step(
@@ -1727,7 +1736,7 @@ fn run_step_inner(
             &step,
             &method,
             args,
-            (external, &invoked, &call_identity),
+            (external, &invoked, &call_identity, index > 0),
         );
     };
     let impl_name = step.method_name(&method).to_string();
@@ -1749,6 +1758,7 @@ fn run_step_inner(
             external,
             invoked: invoked.clone(),
             usage_prefix: usage_prefix.clone(),
+            depth: None,
         };
         vm.oo.call_stack.push(frame);
         vm.push_ns(ns.unwrap_or_default());
@@ -1869,6 +1879,7 @@ fn run_step_inner(
         external,
         invoked,
         usage_prefix,
+        depth: None,
     };
     vm.oo_run_method(&proc, args, &link_vars, frame)
 }
@@ -1876,16 +1887,17 @@ fn run_step_inner(
 /// A built-in method of `oo::object` or `oo::class`, reached at the end of
 /// its chain. `call` is whether the call was external, the object as the
 /// caller named it, and the words of the call that reached it (`next …` from
-/// an override or filter).
+/// an override or filter), and whether `next` reached it — C's `next` runs the
+/// step in its caller's variable frame, so `variable` links there.
 fn run_terminus(
     vm: &mut Vm,
     obj_key: OoId,
     step: &Step,
     method: &str,
     args: &[Value],
-    call: (bool, &str, &[Value]),
+    call: (bool, &str, &[Value], bool),
 ) -> Completion<Value> {
-    let (external, invoked, identity) = call;
+    let (external, invoked, identity, via_next) = call;
     if !vm.oo.is_terminus(step, method) {
         return err("no such method");
     }
@@ -1898,7 +1910,13 @@ fn run_terminus(
                 .map(|w| w.to_str().to_string())
                 .collect::<Vec<_>>()
                 .join(" ");
-            return builtin_method(vm, obj_key, method, args, &head);
+            if !via_next || method == "eval" {
+                return builtin_method(vm, obj_key, method, args, &head);
+            }
+            let shift = vm.enter_level(vm.current_level().saturating_sub(1));
+            let res = builtin_method(vm, obj_key, method, args, &head);
+            vm.leave_level(shift);
+            return res;
         }
         _ => {}
     }
@@ -2008,6 +2026,28 @@ pub(crate) fn current_object_name(vm: &Vm) -> Option<Value> {
         .call_stack
         .last()
         .map(|frame| frame_object_name(vm, frame))
+}
+
+/// The `(class "::C" method "m" line N)` frame text C's `MethodErrorHandler`
+/// (or its constructor/destructor siblings) adds when the method body whose
+/// call frame is at `depth` fails — `None` when that frame is not a method's.
+pub(crate) fn method_error_frame(vm: &Vm, depth: usize, line: u32) -> Option<String> {
+    let fr = vm
+        .oo
+        .call_stack
+        .last()
+        .filter(|fr| fr.depth == Some(depth))?;
+    let step = fr.chain.get(fr.index)?;
+    let kind = if step.is_object { "object" } else { "class" };
+    let declarer = crate::interp::ellipsify(&display_oo(vm, step.provider));
+    Some(match fr.method.as_str() {
+        "" => format!("\n    ({kind} \"{declarer}\" constructor line {line})"),
+        "<destructor>" => format!("\n    ({kind} \"{declarer}\" destructor line {line})"),
+        method => format!(
+            "\n    ({kind} \"{declarer}\" method \"{}\" line {line})",
+            crate::interp::ellipsify(step.method_name(method))
+        ),
+    })
 }
 
 /// Whether a method invocation is running — the context `self`/`next`/`nextto`
@@ -2274,12 +2314,26 @@ pub(crate) fn oo_command_exposed(vm: &mut Vm, object: OoId, new_key: String) {
         .insert(object, CommandSidecarKey::visible(new_key));
 }
 
+/// Destroy an object whose command went away: a destructor error cannot
+/// propagate, so it leaves `errorInfo`/`errorCode` as C's error logging does
+/// and becomes a background error; an error already unwinding keeps its own
+/// trace.
+fn destroy_implicitly(vm: &mut Vm, object: OoId) {
+    vm.with_saved_error_trace(|vm| {
+        let res = oo_destroy(vm, object);
+        if res.code == Code::Error {
+            let options = vm.digest_catch_options(&res);
+            vm.events.push_bg_error(res.result, options);
+        }
+    });
+}
+
 /// Run the `TclOO` delete lifecycle after the command mutation owner's delete
 /// trace. The ordinary command mutation owner removes the table entry through
 /// [`Vm::remove_command_exact`]; [`teardown`] reaches that same exact-key seam.
 pub(crate) fn oo_command_deleted(vm: &mut Vm, object: OoId) {
     vm.oo.command_keys.remove(&object);
-    let _ = oo_destroy(vm, object);
+    destroy_implicitly(vm, object);
 }
 
 /// Run the `TclOO` lifecycle for a command implementation being replaced in
@@ -2290,7 +2344,7 @@ pub(crate) fn oo_command_deleted(vm: &mut Vm, object: OoId) {
 /// normally.
 pub(crate) fn oo_command_replaced(vm: &mut Vm, object: OoId) {
     vm.oo.command_keys.remove(&object);
-    let _ = oo_destroy(vm, object);
+    destroy_implicitly(vm, object);
 }
 
 // oo::define / oo::objdefine and the definition-body commands.

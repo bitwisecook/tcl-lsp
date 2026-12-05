@@ -2643,6 +2643,11 @@ impl Vm {
                         self.append_lambda_frame(&lambda.to_str(), n);
                         lambda_call = Some(key);
                     }
+                    None if let Some(text) =
+                        crate::cmd_oo::method_error_frame(self, self.current_level(), n) =>
+                    {
+                        self.append_error_frame_text(&text);
+                    }
                     // C names the procedure by the word that invoked it.
                     None => match call_words.first() {
                         Some(invoked) => self.append_proc_frame(&invoked.to_str(), n),
@@ -6799,7 +6804,7 @@ impl Vm {
         proc: &ProcDef,
         argv: &[Value],
         link_vars: &[(String, String)],
-        frame: crate::cmd_oo::OoFrame,
+        mut frame: crate::cmd_oo::OoFrame,
     ) -> Completion<Value> {
         let simple = crate::interp::key_holder_and_tail_unrooted(&proc.name).1;
         if let Err(c) = self.enter_proc(proc, &Value::string(simple), argv) {
@@ -6816,6 +6821,7 @@ impl Vm {
                 return crate::command::upvar_link_error(error, storage, local);
             }
         }
+        frame.set_depth(self.current_level());
         self.oo.call_stack.push(frame);
         let result = self.run_activation(Frame::new(proc.body.clone(), true));
         self.oo.call_stack.pop();

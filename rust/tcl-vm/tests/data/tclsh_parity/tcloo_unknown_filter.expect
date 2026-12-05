@@ -13,6 +13,7 @@ no TclOO
 0 <p>
 0 <U:z>
 1 <wrong # args: should be "d m">
+1 <wrong # args: should be "my m">
 0 <base:x:1>
 0 <override(base:x:1)>
 0 <mix(base:y:2)>
@@ -67,6 +68,7 @@ factory filtered: {::oo::class new} {::oo::class create}
 0 <p>
 0 <U:z>
 1 <wrong # args: should be "d m">
+1 <wrong # args: should be "my m">
 0 <base:x:1>
 0 <override(base:x:1)>
 0 <mix(base:y:2)>
@@ -121,6 +123,7 @@ factory filtered: {::oo::class new} {::oo::class create}
 0 <p>
 0 <U:z>
 1 <wrong # args: should be "d m">
+1 <wrong # args: should be "my m">
 0 <base:x:1>
 0 <override(base:x:1)>
 0 <mix(base:y:2)>
@@ -175,6 +178,7 @@ factory filtered: {::oo::class new} {::oo::class create}
 0 <p>
 0 <U:z>
 1 <wrong # args: should be "d m">
+1 <wrong # args: should be "my m">
 0 <base:x:1>
 0 <override(base:x:1)>
 0 <mix(base:y:2)>
@@ -229,6 +233,7 @@ factory filtered: {::oo::class new} {::oo::class create}
 0 <p>
 0 <U:z>
 1 <wrong # args: should be "d m">
+1 <wrong # args: should be "my m">
 0 <base:x:1>
 0 <override(base:x:1)>
 0 <mix(base:y:2)>
@@ -283,6 +288,7 @@ factory filtered: {::oo::class new} {::oo::class create}
 0 <p>
 0 <U:z>
 1 <wrong # args: should be "d m">
+1 <wrong # args: should be "my m">
 0 <base:x:1>
 0 <override(base:x:1)>
 0 <mix(base:y:2)>

@@ -1,0 +1,164 @@
+==== 8.4 file ====
+no TclOO
+==== 8.4 stdin ====
+no TclOO
+==== 8.5 file ====
+no TclOO
+==== 8.5 stdin ====
+no TclOO
+==== 8.6 file ====
+
+5 
+w
+a b
+1:variable name "x::y" illegal: must not contain namespace separator
+::K set 
+::oo::object variable v
+filter locals: args r
+filter locals: args r
+::K chk 
+::oo::object variable v
+filter locals: args r
+filter locals: args r
+::K name 
+::oo::object varname w
+filter locals: args r
+filter locals: args r
+::K two 
+::oo::object variable a b
+filter locals: args r
+filter locals: args r
+::K bad 
+::oo::object variable x::y
+2
+4
+==== 8.6 stdin ====
+
+5 
+w
+a b
+1:variable name "x::y" illegal: must not contain namespace separator
+::K set 
+::oo::object variable v
+filter locals: args r
+filter locals: args r
+::K chk 
+::oo::object variable v
+filter locals: args r
+filter locals: args r
+::K name 
+::oo::object varname w
+filter locals: args r
+filter locals: args r
+::K two 
+::oo::object variable a b
+filter locals: args r
+filter locals: args r
+::K bad 
+::oo::object variable x::y
+2
+4
+==== 9.0 file ====
+
+5 
+w
+a b
+1:variable name "x::y" illegal: must not contain namespace separator
+::K set 
+::oo::object variable v
+filter locals: args r
+filter locals: args r
+::K chk 
+::oo::object variable v
+filter locals: args r
+filter locals: args r
+::K name 
+::oo::object varname w
+filter locals: args r
+filter locals: args r
+::K two 
+::oo::object variable a b
+filter locals: args r
+filter locals: args r
+::K bad 
+::oo::object variable x::y
+2
+4
+==== 9.0 stdin ====
+
+5 
+w
+a b
+1:variable name "x::y" illegal: must not contain namespace separator
+::K set 
+::oo::object variable v
+filter locals: args r
+filter locals: args r
+::K chk 
+::oo::object variable v
+filter locals: args r
+filter locals: args r
+::K name 
+::oo::object varname w
+filter locals: args r
+filter locals: args r
+::K two 
+::oo::object variable a b
+filter locals: args r
+filter locals: args r
+::K bad 
+::oo::object variable x::y
+2
+4
+==== 9.1 file ====
+
+5 
+w
+a b
+1:variable name "x::y" illegal: must not contain namespace separator
+::K set 
+::oo::object variable v
+filter locals: args r
+filter locals: args r
+::K chk 
+::oo::object variable v
+filter locals: args r
+filter locals: args r
+::K name 
+::oo::object varname w
+filter locals: args r
+filter locals: args r
+::K two 
+::oo::object variable a b
+filter locals: args r
+filter locals: args r
+::K bad 
+::oo::object variable x::y
+2
+4
+==== 9.1 stdin ====
+
+5 
+w
+a b
+1:variable name "x::y" illegal: must not contain namespace separator
+::K set 
+::oo::object variable v
+filter locals: args r
+filter locals: args r
+::K chk 
+::oo::object variable v
+filter locals: args r
+filter locals: args r
+::K name 
+::oo::object varname w
+filter locals: args r
+filter locals: args r
+::K two 
+::oo::object variable a b
+filter locals: args r
+filter locals: args r
+::K bad 
+::oo::object variable x::y
+2
+4
