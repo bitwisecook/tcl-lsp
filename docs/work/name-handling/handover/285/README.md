@@ -25,6 +25,8 @@ The concurrent item 258 landed at `9ea9ba123` while this change was in progress.
 The merge keeps the unit extraction and uses its `tcl-unit` API from the domain
 rules. The integration suite is still named `tcl-compiler-it`. The later merge of
 `db44473a` supplies the unit-split lint and ownership follow-ups.
+The final verification also incorporates the per-release Tcl runtime changes
+from `b6e835bde`.
 
 ## Checks
 
@@ -32,7 +34,10 @@ The source-boundary check passed. The three iRules rule modules are in
 `tcl-irules`, and `tcl-diagnostics` names no iRules-only module. CLI, LSP, MCP,
 and the other hosts register the set, including package and declaration
 discovery. `make xtask-gates` passed all 50 gates. The remaining pre-push
-and integration failset checks are pending.
+and integration failset checks are pending on the combined tree. Before the
+runtime merge, all four `tcl-lsp-it` numbered shards matched the starting
+failure sets by name. Item 258 recorded 1,576 compiler failures and 1,380 LSP
+failures in its own runs before the runtime merge. [Item 258 handover](../258/README.md)
 
 Both starting suites matched the published item 283 counts. The counts
 and SHA-256 values are for the sorted lists of failing test names.
