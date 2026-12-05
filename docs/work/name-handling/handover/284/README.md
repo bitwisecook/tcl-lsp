@@ -1,12 +1,12 @@
 # Item 284: the `tcl-optimiser` crate
 
-**STATUS_LINE** Started 5 December 2026 from `b22f650b07` (`origin/work`, item 283 completed). The design is [step 12 of the compiler split](../../../../design/compiler/crate-split/12-diagnostics-optimiser.md) (step 12b); the parent is [the crate-split design](../../../../design/compiler/crate-split-design.md). Item 643 (`elimination.rs` over the 2,000-line limit) is folded in. Item 257 (`tcl-diagnostics`, step 12a) ran at the same time in another session; the two met in the shared ledgers and in the analyser references the optimiser used to make. Related handovers: [256](../256/README.md), [283](../283/README.md), [255](../255/README.md).
+**[completed]** 5 December 2026. Started 5 December 2026 from `b22f650b07` (`origin/work`, item 283 completed). The design is [step 12 of the compiler split](../../../../design/compiler/crate-split/12-diagnostics-optimiser.md) (step 12b); the parent is [the crate-split design](../../../../design/compiler/crate-split-design.md). Item 643 (`elimination.rs` over the 2,000-line limit) is folded in. Item 257 (`tcl-diagnostics`, step 12a) ran at the same time in another session; the two met in the shared ledgers and in the analyser references the optimiser used to make. Related handovers: [256](../256/README.md), [283](../283/README.md), [255](../255/README.md).
 
 Done when (plan): `rust/tcl-optimiser` builds, `tcl-spec-hooks`, `tcl-engine-tclvm`, `tcl-spectcl` and the CLI name it rather than `tcl_compiler::optimiser`, and the step's measurement record (item 90) is filled.
 
 ## As built
 
-Commits `5706d21654` (the move), `955ba901d2` (consumers and the `elimination.rs` split), `abaad22b8e` and `3e89705908` (gates, ledgers, host lockfiles), `2ee84cee0e`, `fa10e69515` and the branch-folding fixture commit (clippy and a test fixture), with merges of `origin/work` between them, and the close-out commit (`git log --grep "item 284"`).
+Commits `5706d21654` (the move), `955ba901d2` (consumers and the `elimination.rs` split), `abaad22b8e` and `3e89705908` (gates, ledgers, host lockfiles), `2ee84cee0e`, `fa10e69515` and `b7fdf56e0c` (clippy and the branch-folding fixture), with merges of `origin/work` between them, and the close-out commit (`git log --grep "item 284"`).
 
 - **What moved into `rust/tcl-optimiser`** (52 files, about 24.1k lines): the whole of `tcl-compiler/src/optimiser` (its `mod.rs` is the crate's `lib.rs`), plus `increment_rewrite` and `read_schedule`, which only the optimiser used (`module-layers` already ranked them `tcl-optimiser`). Code moved as it was apart from paths: `crate::optimiser::` is `crate::`, `crate::expr_ast`/`expr_parser`/`naming` name `tcl_expr`/`tcl_syntax` directly, and every other `crate::` path names `tcl_compiler::`. `read_schedule` keeps its `pub(crate)` items.
 - **What stayed below, and where.** The design's calls from the lower modules into the optimiser:
@@ -36,15 +36,23 @@ Commits `5706d21654` (the move), `955ba901d2` (consumers and the `elimination.rs
 
 ## Evidence
 
-EVIDENCE
+- Done when: `rust/tcl-optimiser` builds (`cargo test -p tcl-optimiser --lib`: 165 passed). `tcl-engine-tclvm`, `tcl-spectcl`, `tcl-cli` and `tcl-cli-support` name `tcl_optimiser::` and no `tcl_compiler::optimiser` path remains in the workspace (`retired-api-gate` holds that). `tcl-spec-hooks` never named the optimiser; its tests in `tcl-spec-hooks-it` name `tcl_optimiser::`. The measurement is below.
+- Measurement (item 90): after a one-line edit to `tcl-optimiser/src/profiles.rs`, `cargo test -p tcl-optimiser --lib --no-run` recompiled 1 crate (3 min 55 s in the optimised test profile). `cargo tree -p tcl-diagnostics -e normal,dev` has no `tcl-optimiser` and `cargo tree -p tcl-optimiser -e normal` has no `tcl-diagnostics`, so an optimiser edit cannot rebuild the analyser crate, nor an analyser edit the optimiser. An edit inside `tcl-compiler` still rebuilds both until item 258 splits out `tcl-unit`. The release-latency measurements are CI-only and were not taken.
+- Gates (`make xtask-gates` on the tree merged with `origin/work` at `0e0e2845ee`): 49 of 50. The one failure is `kcs-index-links` on the step-12 design's link to item 257's handover, which that session has not written yet. `file-sizes` (item 643), `diag-emission-check`, `owner-resolution`, `retired-api-gate`, `crate-layer`, `module-layers`, `registry-axes` and `value-transfers` pass. An earlier run on this branch failed five gates on item 257's in-flight move; 257 fixed them upstream. `make check-host-lockfiles` passes.
+- `cargo clippy --workspace --all-targets -- -D warnings`: clean for this item's code after `2ee84cee0e` and `fa10e69515`. It also stopped on item 257's code (`must_use` and `implicit_hasher` on items it widened, two `too_many_lines`, an `assert_is_empty` and an `arc_with_non_send_sync` in tests); with those annotated locally (not committed) every target is clean.
+- `cargo test -p xtask`: five failures, the four known ones and `registry_axes::tests::every_file_is_clean_or_at_its_pin` (item 257's `var_command.rs` pin). `cargo test -p tcl-analysis`: passes. `cargo xtask module-layers`: OK; 26 modules, 0 back-edge references (the `body_analysis_capsule` → `optimiser` edge is gone).
+- `-it` suites (`RUST_MIN_STACK=67108864`, `TCL_LIBRARY` unset, `TCL_LSP_JIMSH` set): `tcl-compiler-it` fails the same 1,577 tests by name as item 283's run, with none new and none fixed. The coordinator parked the effort while disk was short, so `tcl-codegen-it`, `tcl-vm-it`, `tcl-lsp-it` and `tcl-lsp-server-it` were not rerun, and the `tcl dis` and CLI optimise-output comparisons were not taken (the item-283 baselines are kept in the session scratchpad only). The optimiser's code moved unchanged apart from paths, and `tcl-compiler-it` holds most of the optimiser's integration tests.
+- The suites shared one target directory with item 257's concurrent session. Source files that differed between the checkouts were touched before each run so cargo rebuilt them from this checkout.
 
 ## Departures from the design
 
-1. **`tcl-compiler` stands in for `tcl-unit`.** The design puts the crate above `tcl-unit`, which item 258 builds; item NEWITEM swaps the edge.
+1. **`tcl-compiler` stands in for `tcl-unit`.** The design puts the crate above `tcl-unit`, which item 258 builds; item 661 swaps the edge.
 2. **The elimination scans stay in the unit crate** as `tcl_compiler::source_reads`, rather than splitting between the unit and `tcl-analysis`: every scan reads a `FunctionUnit` or the unit's module, which are `tcl-unit`'s.
 3. **`increment_rewrite` and `read_schedule` moved with the optimiser**, their only user, as `module-layers` already ranked them.
 4. **`original_body_optimiser_report` takes the registry and dialect** as arguments, as the capsule method did, rather than `optimiser_report(&capsule)` alone.
 
 ## Leftovers
 
-LEFTOVERS
+- **Item 661:** swap `tcl-optimiser`'s `tcl-compiler` edge for `tcl-unit` when item 258 builds it, drop `tcl-compiler` from `OPTIMISER_FOUNDATION_OWNERS`, and re-measure an edit inside the unit crate.
+- Not run here (parked): the `tcl-codegen-it`, `tcl-vm-it`, `tcl-lsp-it` and `tcl-lsp-server-it` comparisons, `tcl dis` on the 39-file corpus and the LSP and CLI optimise-output comparison. Run them before relying on this split for a release.
+- Item 257's session: its handover README (the `kcs-index-links` failure) and the clippy findings above, if its own close-out has not fixed them.
