@@ -111,6 +111,7 @@ mod gen_tmlanguage_keywords;
 mod gen_vscode_package;
 mod gen_zed_queries;
 mod kcs_index_links;
+mod licence_headers;
 mod number_drift;
 mod owner_resolution;
 mod pack_goldens;
@@ -139,6 +140,9 @@ struct Cli {
 enum Command {
     /// Validate markdown links + KCS/design index coverage under `docs/`.
     KcsIndexLinks,
+
+    /// Check that every generated code file carries the AGPL header.
+    LicenceHeaders,
 
     /// Validate or execute the exact Cargo fallback for the smoke tier.
     SmokeTargets {
@@ -514,6 +518,7 @@ enum Command {
 fn main() -> anyhow::Result<ExitCode> {
     match Cli::parse().command {
         Command::KcsIndexLinks => kcs_index_links::run(),
+        Command::LicenceHeaders => licence_headers::run(),
         Command::SmokeTargets { operation, package } => {
             cargo_smoke::run(&operation, package.as_deref())
         }

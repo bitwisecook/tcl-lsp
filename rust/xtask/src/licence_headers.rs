@@ -1,0 +1,168 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! `licence-headers`: generated source carries the AGPL header, the same as
+//! hand-written source (CONTRIBUTING.md).
+//!
+//! A tracked code file whose opening comment block marks it generated
+//! (`@generated`, or "do not edit") must name `AGPL-3.0-or-later` in that
+//! block. Generators write the header with [`crate::util::license_banner`];
+//! a generated file with no generator in this repository carries it by hand.
+//! Vendored code and test fixtures are exempt. So are the file kinds whose
+//! hand-written files carry no header here (JSON, Markdown, Zed queries) and
+//! the files a third-party tool writes (tree-sitter's `parser.c`, lock files),
+//! which no code extension below matches.
+
+use std::process::{Command, ExitCode};
+
+use anyhow::{Context, Result, bail};
+
+use crate::util::repo_root;
+
+const SPDX: &str = "SPDX-License-Identifier: AGPL-3.0-or-later";
+
+/// The code kinds whose hand-written files carry the header.
+const CODE_EXTENSIONS: &[&str] = &[
+    "el", "js", "kt", "kts", "mjs", "mts", "py", "rs", "sh", "tcl", "ts",
+];
+
+/// Path segments whose files are exempt: vendored code and test fixtures.
+const EXEMPT_SEGMENTS: &[&str] = &["fixtures", "node_modules", "testdata", "vendor"];
+
+fn is_code(path: &str) -> bool {
+    path.rsplit_once('.')
+        .is_some_and(|(_, ext)| CODE_EXTENSIONS.contains(&ext))
+}
+
+fn is_exempt(path: &str) -> bool {
+    let segments: Vec<&str> = path.split('/').collect();
+    segments.iter().any(|s| EXEMPT_SEGMENTS.contains(s))
+        || segments.windows(2).any(|w| w == ["tests", "data"])
+}
+
+/// The file's opening comment block: the comment and blank lines before its
+/// first line of code.
+fn leading_comments(text: &str) -> impl Iterator<Item = &str> {
+    text.lines().map(str::trim_start).take_while(|line| {
+        line.is_empty()
+            || ["//", "/*", "*", "#", ";"]
+                .iter()
+                .any(|token| line.starts_with(token))
+    })
+}
+
+/// Whether `text` is marked generated and lacks the header.
+fn generated_without_header(text: &str) -> bool {
+    let mut generated = false;
+    for line in leading_comments(text) {
+        if line.contains(SPDX) {
+            return false;
+        }
+        let lower = line.to_lowercase();
+        generated |= lower.contains("@generated") || lower.contains("do not edit");
+    }
+    generated
+}
+
+fn tracked_files() -> Result<Vec<String>> {
+    let output = Command::new("git")
+        .args(["ls-files", "-z"])
+        .current_dir(repo_root())
+        .output()
+        .context("running git ls-files")?;
+    if !output.status.success() {
+        bail!("git ls-files failed: {}", output.status);
+    }
+    Ok(String::from_utf8(output.stdout)
+        .context("git ls-files output is not UTF-8")?
+        .split('\0')
+        .filter(|path| !path.is_empty())
+        .map(str::to_owned)
+        .collect())
+}
+
+pub fn run() -> Result<ExitCode> {
+    let root = repo_root();
+    let mut missing = Vec::new();
+    let mut checked = 0_usize;
+    for path in tracked_files()? {
+        if !is_code(&path) || is_exempt(&path) {
+            continue;
+        }
+        let Ok(bytes) = std::fs::read(root.join(&path)) else {
+            continue;
+        };
+        checked += 1;
+        if generated_without_header(&String::from_utf8_lossy(&bytes)) {
+            missing.push(path);
+        }
+    }
+    if missing.is_empty() {
+        eprintln!("OK: every generated file among {checked} code file(s) carries the AGPL header.");
+        return Ok(ExitCode::SUCCESS);
+    }
+    eprintln!(
+        "{} generated file(s) lack the AGPL header. A generator writes it with \
+         `util::license_banner`; see CONTRIBUTING.md:",
+        missing.len()
+    );
+    for path in &missing {
+        eprintln!("  {path}");
+    }
+    Ok(ExitCode::from(1))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{generated_without_header, is_code, is_exempt};
+
+    #[test]
+    fn a_marked_file_needs_the_header() {
+        assert!(generated_without_header(
+            "// @generated — do not edit.\nfn f() {}\n"
+        ));
+        assert!(generated_without_header(
+            "//! @generated by `cargo xtask x`\n"
+        ));
+        assert!(generated_without_header(
+            "# DO NOT EDIT — generated\nset x 1\n"
+        ));
+        assert!(!generated_without_header(
+            "// SPDX-License-Identifier: AGPL-3.0-or-later\n\n// @generated\n"
+        ));
+    }
+
+    #[test]
+    fn only_the_opening_comment_block_marks_a_file() {
+        assert!(!generated_without_header(
+            "//! Writes a catalogue.\n\nconst HEADER: &str = \"DO NOT EDIT\";\n"
+        ));
+        assert!(!generated_without_header("fn f() {}\n// @generated\n"));
+    }
+
+    #[test]
+    fn vendored_code_fixtures_and_data_files_are_out_of_scope() {
+        assert!(is_exempt("runtime/rust/vendor/tcl_library/tclIndex"));
+        assert!(is_exempt("rust/f5-cli/tests/fixtures/a.rs"));
+        assert!(is_exempt("rust/tcl-dialect/tests/data/oracle.tcl"));
+        assert!(!is_exempt("rust/tcl-registry/src/event_facts/generated.rs"));
+        assert!(is_code("editors/vscode/src/generated/featureDefaults.ts"));
+        assert!(!is_code("editors/vscode/src/generated/iruleEvents.json"));
+        assert!(!is_code("grammars/tree-sitter-apl/src/parser.c"));
+    }
+}
