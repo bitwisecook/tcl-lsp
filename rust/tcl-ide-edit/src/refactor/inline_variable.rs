@@ -890,7 +890,7 @@ fn global_store_unobserved(
     walk: &super::FrameWalk<'_>,
     name: &str,
 ) -> bool {
-    let rooted = format!("::{name}");
+    let rooted = tcl_syntax::naming::root_unrooted_key(name);
     if name.is_empty() || substitution_occurrences(source, name) != 1 {
         return false;
     }
@@ -971,7 +971,12 @@ fn substitution_occurrences(source: &str, name: &str) -> usize {
         .match_indices(name)
         .filter(|(start, _)| {
             let before = &bytes[..*start];
-            let before = before.strip_suffix(b"::").unwrap_or(before);
+            let (prefix, marker) = before.split_at(before.len().saturating_sub(2));
+            let before = if tcl_syntax::naming::is_absolute_bytes(marker) {
+                prefix
+            } else {
+                before
+            };
             let before = before.strip_suffix(b"{").unwrap_or(before);
             before.ends_with(b"$") && !joined(bytes.get(start + name.len()))
         })
