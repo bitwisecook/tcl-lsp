@@ -174,7 +174,7 @@ pub fn function_optimisations<'db>(
     let registry = capsule.registry_snapshot().shared_registry();
     let dialect = deps.effective_dialect(db).map(|profile| profile.profile());
     Arc::new(tcl_optimiser::original_body_optimiser_report(
-        &capsule,
+        capsule,
         registry.facts(),
         dialect,
     ))
