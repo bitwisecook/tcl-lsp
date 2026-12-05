@@ -20017,8 +20017,8 @@ impl Backend {
 
     /// Handle `tcl-lsp.exportConfig`: write the resolved settings to the
     /// user config file (`$XDG_CONFIG_HOME/tcl-lsp/config.ini`, else
-    /// `~/.config/tcl-lsp/config.ini`) and return its path.  Only the resolved
-    /// feature / optimiser / style / disabled-diagnostic state is written.
+    /// `~/.config/tcl-lsp/config.ini`) and return its path.  What is written
+    /// is [`Self::render_config_ini`].
     async fn export_config_command(&self) -> serde_json::Value {
         let path = config_ini_path();
         let contents = self.render_config_ini().await;
@@ -20043,14 +20043,19 @@ impl Backend {
         }
     }
 
-    /// Render the resolved config as an INI document (the format the server
-    /// reads from `config.ini`): `[features]`, `[optimiser]`, `[style]`, and
-    /// the disabled `[diagnostics]` codes.
+    /// Render the resolved config as an INI document, in the keys
+    /// `config_ini::settings_from_ini` reads back: `[features]`,
+    /// `[optimiser]` enabled and profile, `[formatting] max_line_length`,
+    /// `[style]` W111 `line_length` and W108 `nonAscii`, and the disabled
+    /// `[diagnostics]` codes and exclude globs.
     async fn render_config_ini(&self) -> String {
         use std::fmt::Write as _;
         let features = self.feature_toggles.lock().await.resolved_map();
         let optimiser_enabled = *self.optimiser_enabled.lock().await;
+        let optimiser_profile = self.optimiser_profile.lock().await.name();
         let line_length = *self.line_length.lock().await;
+        let style_line_length = *self.style_line_length.lock().await;
+        let non_ascii = self.non_ascii_mode.lock().await.setting_name();
         let disabled = self.policy_layers.lock().await.disabled_codes();
         let exclude = self.diagnostics_exclude.lock().await.clone();
 
@@ -20061,8 +20066,15 @@ impl Backend {
             let enabled = features.get(key).and_then(serde_json::Value::as_bool) == Some(true);
             let _ = writeln!(out, "{key} = {enabled}");
         }
-        let _ = write!(out, "\n[optimiser]\nenabled = {optimiser_enabled}\n");
-        let _ = write!(out, "\n[style]\nlineLength = {line_length}\n");
+        let _ = write!(
+            out,
+            "\n[optimiser]\nenabled = {optimiser_enabled}\nprofile = {optimiser_profile}\n"
+        );
+        let _ = write!(out, "\n[formatting]\nmax_line_length = {line_length}\n");
+        let _ = write!(
+            out,
+            "\n[style]\nline_length = {style_line_length}\nnonAscii = {non_ascii}\n"
+        );
         if !disabled.is_empty() || !exclude.is_empty() {
             out.push_str("\n[diagnostics]\n");
             for code in disabled {
@@ -32669,9 +32681,67 @@ mod tests {
     async fn render_config_ini_emits_known_sections() {
         let backend = test_backend();
         let ini = backend.render_config_ini().await;
-        for section in ["[features]", "[optimiser]", "[style]"] {
+        for section in ["[features]", "[optimiser]", "[formatting]", "[style]"] {
             assert!(ini.contains(section), "missing {section} in:\n{ini}");
         }
+    }
+
+    /// An exported `config.ini`, read back as the global layer, restores what
+    /// was exported: every key is one the INI parser reads, and the formatter
+    /// width and the W111 threshold land in their own settings.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn exported_config_ini_reads_back_unchanged() {
+        let exporter = test_backend();
+        exporter
+            .apply_global_config(&serde_json::json!({
+                "features": { "hover": false, "inlayTypeHints": true },
+                "optimiser": { "enabled": false, "profile": "aggressive" },
+                "formatting": { "maxLineLength": 99 },
+                "style": { "lineLength": 133, "nonAscii": "common" },
+                "diagnostics": { "W210": false, "exclude": ["build/**", "*.{a,b}.tcl"] },
+            }))
+            .await;
+        let ini = exporter.render_config_ini().await;
+        let importer = test_backend();
+        importer
+            .apply_global_config(&config_ini::settings_from_ini(
+                &ini,
+                config_ini::Layer::Global,
+            ))
+            .await;
+
+        let uri = serde_json::json!("file:///export.tcl");
+        let written = exporter
+            .get_effective_config_command(std::slice::from_ref(&uri))
+            .await
+            .expect("effective config")
+            .expect("config payload");
+        let read_back = importer
+            .get_effective_config_command(std::slice::from_ref(&uri))
+            .await
+            .expect("effective config")
+            .expect("config payload");
+        assert_eq!(written["line_length"], 99, "{ini}");
+        assert_eq!(written["non_ascii_mode"], "common", "{ini}");
+        for key in [
+            "features",
+            "optimiser_enabled",
+            "optimiser_profile",
+            "line_length",
+            "non_ascii_mode",
+            "disabled_diagnostics",
+        ] {
+            assert_eq!(
+                written[key], read_back[key],
+                "{key} after reading back:\n{ini}"
+            );
+        }
+        assert_eq!(*importer.style_line_length.lock().await, 133, "{ini}");
+        assert_eq!(
+            *importer.diagnostics_exclude.lock().await,
+            *exporter.diagnostics_exclude.lock().await,
+            "{ini}"
+        );
     }
 
     #[tokio::test]

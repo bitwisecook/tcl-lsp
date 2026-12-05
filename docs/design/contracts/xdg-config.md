@@ -161,8 +161,16 @@ overrides (e.g. a different indent size for one project).
 
 Run the **"Tcl: Export Settings to Config File"** command in VS Code
 (or send `tcl-lsp.exportConfig` via `workspace/executeCommand` from any
-editor) to write the current editor settings to the config file.  Only
-non-default values are written, keeping the file minimal.
+editor) to write the server's resolved settings to the config file,
+replacing what the file held. It writes every feature toggle, the
+optimiser's `enabled` and `profile`, the formatter width as
+`[formatting] max_line_length`, the W111 threshold and W108 mode as
+`[style] line_length` and `nonAscii`, and the diagnostics turned off and
+excluded under `[diagnostics]`. Defaults are written too, so the file is a
+snapshot of what was in force. Every key it writes is one this page lists,
+so the file reads back to the same settings
+(`exported_config_ini_reads_back_unchanged` in
+`rust/tcl-lsp-server/src/lib.rs`).
 
 This lets you configure in one editor and have the same defaults apply
 in all others.  Editor-specific overrides still take precedence.
