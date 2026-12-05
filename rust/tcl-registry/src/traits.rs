@@ -1287,6 +1287,10 @@ declare_traits! {
     /// The invocation still observes existing values. A substitution used
     /// to compute an argument still requires its own variables to be bound.
     ToleratesAbsentVarRead => TOLERATES_ABSENT_VAR_READ, Names, "accepts an absent variable named by a variable-read argument";
+
+    /// Can set a fallback returned by reads of missing elements of the
+    /// array named in its [ArgRole::VarWrite](crate::ArgRole::VarWrite) operand.
+    ConfiguresArrayDefault => CONFIGURES_ARRAY_DEFAULT, Names, "can supply a value for reads of absent array elements";
 }
 
 /// Declare the required end-to-end example for every behavioural trait.
@@ -1421,6 +1425,7 @@ declare_trait_examples! {
     DefersBody => flow!("set body {puts later}\nproc runLater {} $body\nputs registered\nrunLater"; (1, "proc"); (0, "{puts later}", "contains the script"), (1, "proc runLater {} $body", "stores it without running it"), (2, "puts registered", "runs before the deferred body"), (3, "runLater", "runs the body later"));
     BodyRunsInOwnFrame => flow!("set count 1\nproc bump {} { set count 2 }\nafter idle { set count 3 }\nbump\nputs $count"; (1, "proc"); (1, "proc bump {} { set count 2 }", "stores a definition body, which runs in a frame of its own"), (1, "set count 2", "writes the procedure's local, never the global"), (2, "after idle { set count 3 }", "stores a callback, whose plain name is the global"), (4, "$count", "reads the global, which only the callback can change"));
     ToleratesAbsentVarRead => flow!("proc countItems {} { return [array size items] }\nputs [countItems]"; (0, "array size"); (0, "array size items", "returns zero when the local array is absent"), (1, "[countItems]", "prints zero"));
+    ConfiguresArrayDefault => flow!("array default set items fallback\nputs $items(missing)"; (0, "array default"); (0, "array default set items fallback", "sets an array-wide fallback"), (1, "$items(missing)", "reads the fallback for a missing element"));
 }
 
 /// Every trait that widens a file's caller set beyond the file itself — the

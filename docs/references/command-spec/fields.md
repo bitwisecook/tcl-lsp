@@ -1682,6 +1682,7 @@ The registry's behavioural vocabulary — one flag per fact a consumer might nee
 | `INVOKES_TRAILING_WORDS` | invokes its command-prefix word with the remaining words as arguments |
 | `BUILDS_SELF_METHOD_PREFIX` | builds a command prefix that calls a method of the current object |
 | `TOLERATES_ABSENT_VAR_READ` | accepts an absent variable named by a variable-read argument |
+| `CONFIGURES_ARRAY_DEFAULT` | can supply a value for reads of absent array elements |
 
 ### Transform conditions
 

@@ -902,6 +902,45 @@ mod diagnostics {
     }
 
     #[test]
+    fn w210_tracks_deleted_array_elements() {
+        let cases = [
+            ("set a(x) 1; unset a(x)", true),
+            ("set a(x) 1; array unset a x", true),
+            ("set a(x) 1; array unset a x*", true),
+            ("set a(x) 1; unset a", true),
+            ("set a(x) 1; array unset a", true),
+            ("set a(x) 1; set a(y) 2; unset a(y)", false),
+            ("set a(x) 1; array unset a y*", false),
+            ("set a(x) 1; unset a(x); set a(x) 3", false),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for (body, warns) in cases {
+                let source = format!("proc p {{}} {{{body}; puts $a(x)}}\np\n");
+                assert_eq!(fires(&source, dialect, "W210"), warns, "{dialect}: {body}");
+                assert!(!fires(&source, dialect, "W213"), "{dialect}: {body}");
+            }
+        }
+        for dialect in ["tcl9.0", "tcl9.1"] {
+            for configure in [
+                "array default set a fallback",
+                "puts [array default set a fallback]",
+            ] {
+                let source =
+                    format!("proc p {{}} {{set a(x) 1; {configure}; unset a(x); puts $a(x)}}\np\n");
+                assert!(!fires(&source, dialect, "W210"), "{dialect}: {source}");
+            }
+        }
+        let source = "proc p {} {set a(x) 1; unset a(x); puts [array size a]; unset a}\np\n";
+        let diagnostics = Analyser::new().analyse(source, "tcl8.6").diagnostics;
+        assert!(
+            !diagnostics
+                .iter()
+                .any(|d| matches!(d.code.as_str(), "W210" | "W213")),
+            "{diagnostics:?}"
+        );
+    }
+
+    #[test]
     fn w210_respects_expression_evaluation_order() {
         let sources = [
             ("puts [expr {1 || $missing}]", false),

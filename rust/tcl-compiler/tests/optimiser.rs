@@ -3761,6 +3761,14 @@ fn issue_2656_preserve_expanded_call_and_its_arguments() {
 }
 
 #[test]
+fn issue_2659_preserve_reads_after_array_deletions() {
+    for deletion in ["unset a(x)", "array unset a x*", "array unset a y*"] {
+        let source = format!("proc p {{}} {{set a(x) 1; {deletion}; puts $a(x)}}\np\n");
+        assert_c_tcl_round_trip(&source, &optimised(&source, TCL));
+    }
+}
+
+#[test]
 fn issue_2618_inline_literal_quoted_if_body() {
     for source in [
         r#"if {1} then "puts YES" else "puts NO""#,

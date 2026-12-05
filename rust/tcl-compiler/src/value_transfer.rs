@@ -2936,7 +2936,12 @@ impl<'a> LatticeDriver<'a> {
             })
             .collect();
         for (answer, (name, _)) in answers.iter_mut().zip(defs) {
-            if let Some(step) = existence_from(&steps, name) {
+            let element = crate::naming::split_element_ref(name)
+                .and_then(|(array, key)| semantics.array_element_existence(inputs, array, key));
+            if let Some(step) = element
+                .map(ExistenceStep::of)
+                .or_else(|| existence_from(&steps, name))
+            {
                 answer.existence = step;
             }
         }

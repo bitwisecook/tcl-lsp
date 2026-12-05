@@ -123,6 +123,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
     },
     SubCommand {
         name: "default",
+        traits: Traits::CONFIGURES_ARRAY_DEFAULT,
         // `default exists|get|unset arrayName` is 2 words after `default`;
         // only `default set arrayName value` reaches 3 (TIP 508: `set`
         // takes a `value`, the other three verbs take only `arrayName`).
