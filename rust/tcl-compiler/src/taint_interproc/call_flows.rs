@@ -68,7 +68,7 @@ fn collect_call_flows_for_tokens(
         let Some(head) = original_head(&invocation) else {
             continue;
         };
-        let Some(calls) = registry_invocation::original_source_procedure_calls_for_word_for_module(
+        let Some(calls) = tcl_binding::native::original_source_procedure_calls_for_word_for_module(
             &invocation,
             &head,
             inputs.module,
@@ -280,7 +280,7 @@ pub fn resolved_callees(
             if invokes_head {
                 if let Some(head) = original_head(tokens) {
                     if let Some(dependencies) =
-                        registry_invocation::original_procedure_may_dependencies_for_word_for_module(
+                        tcl_binding::native::original_procedure_may_dependencies_for_word_for_module(
                             tokens,
                             &head,
                             &cu.ir_module,
@@ -318,7 +318,7 @@ pub fn resolved_callees(
                         continue;
                     };
                     let selected = original_head(&child)
-                        .and_then(|head| registry_invocation::original_procedure_may_dependencies_for_word_for_module(&child, &head, &cu.ir_module, registry));
+                        .and_then(|head| tcl_binding::native::original_procedure_may_dependencies_for_word_for_module(&child, &head, &cu.ir_module, registry));
                     if let Some(dependencies) = selected {
                         out.extend(
                             dependencies
@@ -454,7 +454,7 @@ pub fn command_subst_callees(
             bindings.stamp_original_tokens(&mut tokens);
             if substitution {
                 let ids = original_head(&tokens).and_then(|head| {
-                    registry_invocation::original_procedure_may_dependencies_for_word_for_module(
+                    tcl_binding::native::original_procedure_may_dependencies_for_word_for_module(
                         &tokens, &head, module, registry,
                     )
                 });

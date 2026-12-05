@@ -285,7 +285,7 @@ fn original_declaration_metadata_keeps_unentered_logical_successor_source() {
             .original_invocation_metadata_for_input(&tokens, &input, context.commands().facts())
             .expect("same original Logical declaration source owner");
         assert_eq!(metadata.source_analysis_input(), Some(&input));
-        assert!(tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+        assert!(tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
                 context.commands().facts(), metadata, &tokens,
             ).is_some(), "{command}");
         let mut raw = tokens.clone();
@@ -309,7 +309,7 @@ fn assert_shadowed_declaration_cannot_supply_logical_operation(
         &shadow_input,
         registry.facts(),
     ) {
-        assert!(tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+        assert!(tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
                 registry.facts(), metadata, &shadowed,
             ).is_none());
     }
@@ -356,7 +356,7 @@ fn original_declaration_metadata_refuses_missing_foreign_and_changed_source_owne
         .original_invocation_metadata_for_input(&tokens, &input, registry.facts())
         .unwrap();
     assert!(
-        tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+        tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
             registry.facts(), metadata, &tokens,
         )
         .is_some()
@@ -370,7 +370,7 @@ fn original_declaration_metadata_refuses_missing_foreign_and_changed_source_owne
         &older_input,
         registry.facts(),
     ) {
-        assert!(tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+        assert!(tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
                 registry.facts(), older_metadata, &older_tokens,
             ).is_none());
     }

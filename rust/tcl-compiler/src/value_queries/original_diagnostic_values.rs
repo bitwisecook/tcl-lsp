@@ -62,7 +62,7 @@ impl<'a> OriginalDiagnosticValues<'a> {
             .then_some(())?;
         let metadata = function.invocation_metadata_context_for_module(registry, module)?;
         (module.original_invocation_source_purpose(registry, metadata)?
-            == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
+            == tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
             .then_some(())?;
         function.has_original_semantic_value_owner().then_some(())?;
         let input = metadata.source_analysis_input()?;
@@ -129,7 +129,7 @@ impl<'a> OriginalDiagnosticValues<'a> {
                 metadata,
                 self.registry.registry().facts(),
             )?
-            == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
+            == tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
             .then_some(())?;
         let config = metadata.source_analysis_input()?.lexer_config();
         (config.nested().normalized() == self.function.source_lexer_config().nested().normalized())

@@ -164,7 +164,7 @@ impl EscapeCallGraph {
         registry: tcl_registry::facts::FactView<'_>,
     ) {
         if let Some(ids) =
-            tcl_binding::registry_invocation::original_source_procedure_ids_for_word_for_module(
+            tcl_binding::native::original_source_procedure_ids_for_word_for_module(
                 tokens, command, module, registry,
             )
         {
@@ -177,7 +177,7 @@ impl EscapeCallGraph {
         let frameless = tokens.source_binding()
             .and_then(|binding| binding.original_invocation_metadata_for_module(tokens, module, registry))
             .is_some_and(|metadata| {
-                tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(registry, metadata, tokens)
+                tcl_binding::native::original_logical_operation_invocation_with_metadata_context(registry, metadata, tokens)
                     .is_some_and(|invocation| invocation.facts.traits.contains(tcl_registry::Traits::FRAMELESS_RUNTIME))
                     || tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context(registry, Some(metadata), tokens)
                         .is_some_and(|invocation| invocation.is_frameless_runtime())

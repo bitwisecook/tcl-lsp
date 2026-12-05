@@ -42,7 +42,7 @@ fn isolated_body_profile_keeps_the_original_standalone_source_purpose() {
     let metadata = tcl_registry::model::semantic::SemanticContext::for_profile(profile).into();
     assert_eq!(
         binding.original_source_advice_purpose(tokens, metadata, registry.facts()),
-        Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Standalone)
+        Some(tcl_binding::native::OriginalInvocationSourcePurpose::Standalone)
     );
     let retained = body
         .executed_source

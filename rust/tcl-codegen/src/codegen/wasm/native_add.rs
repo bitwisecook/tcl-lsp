@@ -47,10 +47,7 @@ use tcl_native_plan::common_aot_plan::{
     NativeDecline, NativeDeclineReason, NativePremise, SemanticCallArgument, SemanticCallDecision,
     SsaValueIdentity,
 };
-use tcl_native_plan::native_integer_proof::{
-    NativeAddDecision, NativeAddExecution, NativeAddResult, NativeIntegerPolicy,
-    NativeIntegerProof, prove_native_integer_adds_for_body,
-};
+use tcl_native_plan::api::{NativeAddDecision, NativeAddExecution, NativeAddResult, NativeIntegerPolicy, NativeIntegerProof, prove_native_integer_adds_for_body};
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
 use super::pipeline::{WasmCompileOptions, WasmNativeI64AddSelection};
@@ -677,9 +674,9 @@ fn exact_i64(interval: Interval) -> Option<i64> {
 pub(super) fn selected_native_operand_argument(
     common: &CommonAotProofPlan,
     direct: &tcl_native_plan::common_aot_plan::DirectProcEvidence,
-    operand: &tcl_native_plan::native_integer_proof::NativeOperandIdentity,
+    operand: &tcl_native_plan::api::NativeOperandIdentity,
 ) -> bool {
-    use tcl_native_plan::native_integer_proof::NativeOperandIdentity;
+    use tcl_native_plan::api::{NativeOperandIdentity};
     match operand {
         NativeOperandIdentity::Ssa(value) => {
             selected_materialisable_int(common, direct.callee.id, *value)

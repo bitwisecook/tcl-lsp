@@ -33,7 +33,8 @@ use tcl_binding::command_binding::ir::{
 };
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_binding::command_binding::{RetainedSourceBodyInventory, TrustedPackageLoader};
+use tcl_binding::command_binding::{TrustedPackageLoader};
+use tcl_binding::native::{RetainedSourceBodyInventory};
 use tcl_model::alias::CommandAliasMap;
 use tcl_source::segment::SegmentedCommand;
 #[cfg(test)]

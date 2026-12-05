@@ -48,7 +48,7 @@ use tcl_registry::events::{EventLifecycleRelation, EventRegistry, EventVariableF
 use crate::compilation_unit::FunctionUnit;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
-use tcl_binding::registry_invocation::InvocationMetadataSelection;
+use tcl_binding::native::{InvocationMetadataSelection};
 use tcl_binding::var_resolve::event_resolve_context;
 use tcl_binding::variable_bindings::FunctionSourceTokens;
 use tcl_names::variable::{VariableCellKey, VariableCellSet, VariableCellTable};
@@ -495,7 +495,7 @@ pub(crate) fn statement_destroys(
     )
     .or_else(|| {
         let context = context?;
-        tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+        tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
             commands, context, tokens,
         )
         .or_else(|| {

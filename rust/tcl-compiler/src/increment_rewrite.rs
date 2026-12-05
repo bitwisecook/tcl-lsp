@@ -146,7 +146,7 @@ fn original_increment_metadata<'a>(
     tokens: &'a CommandTokens,
     module: &'a Module,
     registry: FactView<'_>,
-) -> Option<tcl_binding::registry_invocation::InvocationMetadataSelection<'a>> {
+) -> Option<tcl_binding::native::InvocationMetadataSelection<'a>> {
     let owner = module.facts.retained_source_bindings.as_deref()?;
     if !owner.matches_module(module, registry) {
         return None;
@@ -168,7 +168,7 @@ fn original_increment_metadata<'a>(
             .metadata_context(registry);
     }
     Some(
-        tcl_binding::registry_invocation::InvocationMetadataSelection::Retained(
+        tcl_binding::native::InvocationMetadataSelection::Retained(
             binding.original_invocation_metadata_for_module(tokens, module, registry)?,
         ),
     )

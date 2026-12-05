@@ -552,7 +552,7 @@ pub(in super::super) fn call_steps(
             };
             if tokens.source_binding().and_then(|binding| {
                 binding.original_invocation_source_purpose(tokens, metadata, registry)
-            }) != Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
+            }) != Some(tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
             {
                 continue;
             }

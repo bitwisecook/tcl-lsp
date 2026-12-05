@@ -154,7 +154,7 @@ pub(super) fn original_word_reference_names(
 }
 
 fn original_command_parameter_names(ctx: ScanCtx<'_>) -> Option<HashSet<String>> {
-    let (_, words) = tcl_binding::registry_invocation::original_command_words_for_module(
+    let (_, words) = tcl_binding::native::original_command_words_for_module(
         ctx.registry,
         ctx.source_module,
         ctx.current_tokens?,
@@ -235,7 +235,7 @@ pub(super) fn note_original_authored_body_call_parameters(
         return;
     }
     let Some(calls) = ctx.current_tokens.and_then(|tokens| {
-        tcl_binding::registry_invocation::original_authored_body_procedure_calls_for_module(
+        tcl_binding::native::original_authored_body_procedure_calls_for_module(
             tokens,
             ctx.source_module,
             ctx.registry,
@@ -336,7 +336,7 @@ pub(super) fn original_parameter_expression_config(
     ctx: ScanCtx<'_>,
 ) -> Option<tcl_lexer::LexerConfig> {
     let tokens = ctx.current_tokens?;
-    let (config, words) = tcl_binding::registry_invocation::original_command_words_for_module(
+    let (config, words) = tcl_binding::native::original_command_words_for_module(
         ctx.registry,
         ctx.source_module,
         tokens,
@@ -406,7 +406,7 @@ pub(super) fn original_parameter_expression_config(
         operands.next()?;
         operands.next().is_none().then_some(config)
     } else {
-        let (original, _) = tcl_binding::registry_invocation::original_lowered_expression_syntax(
+        let (original, _) = tcl_binding::native::original_lowered_expression_syntax(
             expression, base, tokens,
         )?;
         (original == config).then_some(config)
@@ -424,7 +424,7 @@ pub(super) fn note_original_return_parameter(
     let name = || {
         let value = value?;
         let tokens = ctx.current_tokens?;
-        let (_, words) = tcl_binding::registry_invocation::original_command_words_for_module(
+        let (_, words) = tcl_binding::native::original_command_words_for_module(
             ctx.registry,
             ctx.source_module,
             tokens,

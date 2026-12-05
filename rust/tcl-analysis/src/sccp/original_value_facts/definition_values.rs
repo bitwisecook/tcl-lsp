@@ -299,7 +299,7 @@ pub(super) fn fold_original_substitution_value<
         input,
     )?;
     let calls =
-        tcl_binding::word_subst::checked_lifted_calls(tokens, input.lexer_config().nested())?;
+        tcl_binding::native::checked_lifted_calls(tokens, input.lexer_config().nested())?;
     let mut selected = calls.iter().filter(|call| call.span == site.span);
     let call = selected.next()?;
     if selected.next().is_some() {

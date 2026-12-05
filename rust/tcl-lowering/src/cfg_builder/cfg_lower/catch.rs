@@ -182,7 +182,7 @@ impl CfgBuilder<'_> {
                     last,
                     self.registry,
                     self.command_classes.metadata_context().and_then(
-                        tcl_binding::registry_invocation::InvocationMetadataSelection::context,
+                        tcl_binding::native::InvocationMetadataSelection::context,
                     ),
                 )
             };

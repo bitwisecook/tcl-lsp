@@ -21,7 +21,7 @@
 use tcl_registry::NativeCompiledBodySelection;
 use tcl_registry::NativeWordSelection;
 pub(super) mod expression_syntax;
-pub mod ordered_locals;
+pub(crate) mod ordered_locals;
 mod original_preparation;
 
 use super::{

@@ -26,9 +26,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_binding::command_binding::cfg::CfgModule;
 use tcl_binding::command_binding::ir::Module as IrModule;
-use tcl_lowering::cfg_builder::{
-    PreparedCfgContext, build_cfg_with_registry_and_context, prepare_cfg_context_bundle,
-};
+use tcl_lowering::cfg_builder::{PreparedCfgContext, build_cfg_with_registry_and_context};
+use tcl_lowering::native::{prepare_cfg_context_bundle};
 use tcl_registry::facts::FactView;
 
 pub(super) type SourceSyntaxInputs<'a, 'b, 'c, 'd, 'e> = (
@@ -239,7 +238,7 @@ pub(super) fn prepared_command_trust(
 ) {
     let bindings = &prepared.context.3;
     (
-        tcl_binding::command_binding::scan_module_command_mutations_with_bindings(
+        tcl_binding::native::scan_module_command_mutations_with_bindings(
             ir_module, registry, bindings,
         ),
         bindings.proc_binding_trust_projection(),

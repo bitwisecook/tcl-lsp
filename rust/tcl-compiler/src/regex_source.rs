@@ -299,9 +299,9 @@ fn literal_value_word_span(
     let value = if let Some(metadata) = metadata.filter(|metadata| {
         tokens.source_binding().and_then(|binding| {
             binding.original_invocation_source_purpose(tokens, *metadata, registry)
-        }) == Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
+        }) == Some(tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
     }) {
-        let selected = tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+        let selected = tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
             registry, metadata, tokens,
         )?;
         if selected.facts.operation
@@ -383,7 +383,7 @@ fn source_metadata_at<'a>(
     tokens: &'a tcl_binding::command_binding::ir::CommandTokens,
     module: &tcl_binding::command_binding::ir::Module,
     registry: FactView<'_>,
-) -> Option<tcl_binding::registry_invocation::InvocationMetadataSelection<'a>> {
+) -> Option<tcl_binding::native::InvocationMetadataSelection<'a>> {
     let owner = module.facts.retained_source_bindings.as_deref()?;
     if !owner.matches_module(module, registry)
         || tokens.synthetic.is_some()
@@ -396,10 +396,10 @@ fn source_metadata_at<'a>(
     {
         return owner
             .owns_original_tokens(tokens)
-            .then_some(tcl_binding::registry_invocation::InvocationMetadataSelection::Standalone);
+            .then_some(tcl_binding::native::InvocationMetadataSelection::Standalone);
     }
     Some(
-        tcl_binding::registry_invocation::InvocationMetadataSelection::Retained(
+        tcl_binding::native::InvocationMetadataSelection::Retained(
             tokens
                 .source_binding()?
                 .original_invocation_metadata_for_module(tokens, module, registry)?,
@@ -455,9 +455,9 @@ fn regex_pattern_word<'a>(
     let idx = if let Some(metadata) = metadata.filter(|metadata| {
         tokens.source_binding().and_then(|binding| {
             binding.original_invocation_source_purpose(tokens, *metadata, registry)
-        }) == Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
+        }) == Some(tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
     }) {
-        let selected = tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+        let selected = tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
             registry, metadata, tokens,
         )?;
         let realm = tokens.source_binding()?.invocation_realm()?;

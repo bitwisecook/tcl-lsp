@@ -94,7 +94,7 @@ impl ModuleProcedures<'_> {
         }
         // Count/formal syntax is not an activation. This conditional scalar
         // model also needs the existing selected binder's local scalar closure.
-        tcl_binding::registry_invocation::original_procedure_scalar_bindings(
+        tcl_binding::native::original_procedure_scalar_bindings(
             self.ir,
             declared,
             self.registry,

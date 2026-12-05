@@ -383,24 +383,24 @@ pub fn procedure_body_for_original_call<'a>(
     let binding = tokens.source_binding()?;
     let metadata = binding.original_invocation_metadata_for_module(tokens, module, registry)?;
     let ids = match binding.original_invocation_source_purpose(tokens, metadata, registry)? {
-        tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical => {
-            tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
+        tcl_binding::native::OriginalInvocationSourcePurpose::Logical => {
+            tcl_binding::native::original_logical_procedure_calls_for_module(
                 tokens, module, registry,
             )?
             .into_iter()
             .map(|call| call.id())
             .collect::<Vec<_>>()
         }
-        tcl_binding::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation => {
-            tcl_binding::registry_invocation::original_authored_procedure_calls_for_module(
+        tcl_binding::native::OriginalInvocationSourcePurpose::AuthoredSimulation => {
+            tcl_binding::native::original_authored_procedure_calls_for_module(
                 tokens, module, registry,
             )?
             .into_iter()
             .map(|call| call.id())
             .collect::<Vec<_>>()
         }
-        tcl_binding::command_binding::OriginalInvocationSourcePurpose::Execution
-        | tcl_binding::command_binding::OriginalInvocationSourcePurpose::Standalone => {
+        tcl_binding::native::OriginalInvocationSourcePurpose::Execution
+        | tcl_binding::native::OriginalInvocationSourcePurpose::Standalone => {
             let reference = binding.original_command_reference(tokens)?;
             let definition = reference
                 .linked_definition()

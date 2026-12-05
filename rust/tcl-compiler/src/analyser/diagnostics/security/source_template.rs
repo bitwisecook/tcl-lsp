@@ -124,7 +124,7 @@ impl Analyser {
                 continue;
             };
             let records = if purpose
-                == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical
+                == tcl_binding::native::OriginalInvocationSourcePurpose::Logical
             {
                 let Some(values) =
                     crate::value_queries::OriginalDiagnosticValues::for_module_function(
@@ -303,7 +303,7 @@ fn original_template_segment(
     let mut sites = statements.clone().filter(|tokens| holds(tokens)).cloned();
     // A plan for a call a word substitutes (#2451) names that call's words.
     let nested = statements.flat_map(|tokens| {
-        tcl_binding::word_subst::checked_lifted_calls(tokens, unit.source_lexer_config().nested())
+        tcl_binding::native::checked_lifted_calls(tokens, unit.source_lexer_config().nested())
             .unwrap_or_default()
             .into_iter()
             .filter_map(|call| call.tokens)

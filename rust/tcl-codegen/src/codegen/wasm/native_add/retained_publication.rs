@@ -187,7 +187,7 @@ fn publication_guard(
     }
     let metadata = InvocationMetadataContext::for_module(registry, module)?;
     (module.original_invocation_source_purpose(registry, metadata)
-        == Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Execution))
+        == Some(tcl_binding::native::OriginalInvocationSourcePurpose::Execution))
     .then_some(())?;
     NativeLowering::Definition.definition_guard_identity(dialect)
 }

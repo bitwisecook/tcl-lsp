@@ -62,7 +62,7 @@ impl Lowerer<'_> {
             (command.span == operation.source.span).then_some(())?;
             (tokens.argv_texts.get(1).map(String::as_str) == Some(name)).then_some(())?;
             let value =
-                tcl_binding::registry_invocation::original_literal_argument_data_for_module(
+                tcl_binding::native::original_literal_argument_data_for_module(
                     self.input.registry,
                     self.input.module,
                     tokens,
@@ -79,7 +79,7 @@ impl Lowerer<'_> {
         operation: &'b LoweredOperation,
         argument: usize,
         expected: &str,
-    ) -> Option<tcl_binding::registry_invocation::OriginalSourceArgument<'b>> {
+    ) -> Option<tcl_binding::native::OriginalSourceArgument<'b>> {
         let tokens = operation.original_tokens.as_deref()?;
         (operation.source.provenance == tcl_source::words::Provenance::Source).then_some(())?;
         let (command, _) = tokens.source_binding()?.original_recorded_command()?;
@@ -90,7 +90,7 @@ impl Lowerer<'_> {
             .map(String::as_str)
             == Some(expected))
         .then_some(())?;
-        tcl_binding::registry_invocation::original_source_argument_for_module(
+        tcl_binding::native::original_source_argument_for_module(
             self.input.registry,
             self.input.module,
             tokens,

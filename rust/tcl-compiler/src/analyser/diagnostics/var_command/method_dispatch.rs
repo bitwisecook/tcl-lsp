@@ -62,7 +62,7 @@ impl Analyser {
         if selector.group().expand {
             return None;
         }
-        if purpose == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical {
+        if purpose == tcl_binding::native::OriginalInvocationSourcePurpose::Logical {
             let request = self
                 .result
                 .logical_source_self_selector_at(&self.source, selector.span().start())?;

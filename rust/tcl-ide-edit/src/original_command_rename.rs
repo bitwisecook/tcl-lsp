@@ -48,7 +48,7 @@ fn structure_for_rename_coverage(
     command: &tcl_source::segment::SegmentedCommand,
 ) -> Option<tcl_binding::registry_invocation::ResolvedStatementInvocation> {
     let observe = structure_coverage_trace_enabled();
-    let trace = observe.then(tcl_binding::registry_invocation::begin_host_structure_trace);
+    let trace = observe.then(tcl_binding::native::begin_host_structure_trace);
     let context = walk.metadata_context();
     let metadata = context.is_some();
     let selected = context.and_then(|context| {

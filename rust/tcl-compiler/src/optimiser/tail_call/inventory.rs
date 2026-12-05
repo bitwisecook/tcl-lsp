@@ -67,7 +67,7 @@ struct OriginalExpressionOperand<'a> {
 pub(super) struct Inventory {
     allocation: CommandAllocation,
     pub formal_topology:
-        Option<tcl_binding::command_binding::formal_topology::OriginalFormalTopology>,
+        Option<tcl_binding::native::OriginalFormalTopology>,
     pub calls: BTreeMap<u32, SelfCall>,
     pub readonly_calls: usize,
     pub complete: bool,

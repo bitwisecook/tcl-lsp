@@ -237,7 +237,7 @@ pub(super) fn record_original_lifted_call_sites(
         {
             // An authenticated original procedure call evaluates lexical
             // argument substitutions; braces cannot become expression roles.
-            let mut calls = tcl_binding::word_subst::checked_lifted_calls(tokens, config)?;
+            let mut calls = tcl_binding::native::checked_lifted_calls(tokens, config)?;
             for call in &mut calls {
                 let child = call.tokens.as_mut()?;
                 child.inherit_nested_bindings(tokens);

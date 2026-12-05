@@ -194,7 +194,7 @@ pub(crate) fn try_lower_hook_with_binding(
     .with_namespace_context(
         cmd.tokens
             .as_ref()
-            .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
+            .and_then(tcl_binding::native::compiled_namespace_context),
     );
     Some(finish_hook_statement(statement, binding))
 }
@@ -226,7 +226,7 @@ pub(crate) fn try_lower_logical_hook_with_binding(
     .with_namespace_context(
         cmd.tokens
             .as_ref()
-            .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
+            .and_then(tcl_binding::native::compiled_namespace_context),
     );
     Some(finish_hook_statement(statement, binding))
 }
@@ -269,7 +269,7 @@ pub(crate) fn try_lower_operand_evaluation_update_with_binding(
         name,
         selected.descriptor_key().label(),
     )
-    .with_namespace_context(tcl_binding::registry_invocation::compiled_namespace_context(tokens))
+    .with_namespace_context(tcl_binding::native::compiled_namespace_context(tokens))
     .with_guard(tcl_binding::registry_invocation::command_binding_guard(
         tokens,
     ));
@@ -400,7 +400,7 @@ pub(crate) fn try_lower_admitted_hook_with_binding(
     .with_namespace_context(
         cmd.tokens
             .as_ref()
-            .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
+            .and_then(tcl_binding::native::compiled_namespace_context),
     );
     Some(finish_hook_statement(statement, binding))
 }
@@ -770,7 +770,7 @@ fn set_expr_from_command_value(
             .with_namespace_context(
                 cmd.tokens
                     .as_ref()
-                    .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
+                    .and_then(tcl_binding::native::compiled_namespace_context),
             ),
         ),
         fallback_value: value.to_owned(),

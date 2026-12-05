@@ -84,7 +84,7 @@ pub(in super::super) fn collect_existence_guards(
                             tokens.source_binding().and_then(|binding| {
                                 binding.original_source_advice_purpose(tokens, metadata, registry)
                             }) == Some(
-                                tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical,
+                                tcl_binding::native::OriginalInvocationSourcePurpose::Logical,
                             )
                         })
                         .and_then(|_| {

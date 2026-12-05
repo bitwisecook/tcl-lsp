@@ -129,13 +129,13 @@ impl Analyser {
         source: &str,
         input: &tcl_model::input::ResolvedAnalysisInput,
         entry: Option<&tcl_binding::command_binding::SourceAnalysisEntry>,
-    ) -> Arc<tcl_binding::command_binding::SourceDeclaredCommandContracts> {
+    ) -> Arc<tcl_binding::native::SourceDeclaredCommandContracts> {
         let document = super::super::utils::document_declared_surface(
             source,
             self.file_path.as_deref(),
             input.analyser_profile().name,
         );
-        tcl_binding::command_binding::SourceDeclaredCommandContracts::for_document(
+        tcl_binding::native::SourceDeclaredCommandContracts::for_document(
             &document,
             input,
             entry,

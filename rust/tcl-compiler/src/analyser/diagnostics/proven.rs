@@ -216,7 +216,7 @@ impl<'u> WordIndex<'u> {
             if cu
                 .ir_module
                 .original_invocation_source_purpose(registry.facts(), metadata)
-                == Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
+                == Some(tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
             {
                 let Some(values) = OriginalDiagnosticValues::for_module_function(
                     &cu.ir_module,

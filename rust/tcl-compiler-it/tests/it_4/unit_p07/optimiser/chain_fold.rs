@@ -654,7 +654,7 @@ fn actual_jim_chain_advice_cannot_become_a_logical_rewrite() {
         native
             .ir_module
             .original_invocation_source_purpose(registry.facts(), metadata),
-        Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Execution)
+        Some(tcl_binding::native::OriginalInvocationSourcePurpose::Execution)
     );
     assert!(
         run_unit(&native, registry)
@@ -730,7 +730,7 @@ fn retained_authored_simulation_chain_layout_stays_hint_only() {
     assert_eq!(
         unit.ir_module
             .original_invocation_source_purpose(registry.facts(), metadata),
-        Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation)
+        Some(tcl_binding::native::OriginalInvocationSourcePurpose::AuthoredSimulation)
     );
     let advice = run_unit(&unit, registry);
     assert_ne!(advice.len(), 0);

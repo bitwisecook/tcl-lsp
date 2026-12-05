@@ -45,8 +45,59 @@ pub struct SourceCompilerLocalInventory {
     pub locals: Vec<Option<NameBytes>>,
 }
 
+impl SourceCompilerLocalInventory {
+    /// The compiled command site whose procedure compilation this is.
+    #[inline]
+    #[must_use]
+    pub const fn chunk(&self) -> &CommandAllocationSite {
+        &self.chunk
+    }
+
+    /// The lexer configuration the compilation read its source under.
+    #[inline]
+    #[must_use]
+    pub const fn config(&self) -> tcl_lexer::LexerConfig {
+        self.config
+    }
+
+    /// The variable frame the compilation ran in.
+    #[inline]
+    #[must_use]
+    pub const fn frame(&self) -> &tcl_names::variable::VariableExecutionFrame {
+        &self.frame
+    }
+
+    /// The native compilation context of the traversal.
+    #[inline]
+    #[must_use]
+    pub const fn compilation(&self) -> NativeCompilationContext {
+        self.compilation
+    }
+
+    /// The compiled-variable protocol the locals were named under.
+    #[inline]
+    #[must_use]
+    pub const fn protocol(&self) -> NativeCompiledVariableProtocol {
+        self.protocol
+    }
+
+    /// The owner of the formal parameters that open the local table.
+    #[inline]
+    #[must_use]
+    pub const fn formals(&self) -> &SourceCompilerFormalOwner {
+        &self.formals
+    }
+
+    /// The compiled locals in slot order; an anonymous slot is `None`.
+    #[inline]
+    #[must_use]
+    pub fn locals(&self) -> &[Option<NameBytes>] {
+        &self.locals
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub(crate) enum SourceCompilerFormalOwner {
+pub enum SourceCompilerFormalOwner {
     Authored(Arc<OriginalFormalTopology>),
     Native(Arc<crate::command_binding::OriginalNativeCompilerFormalScope>),
 }

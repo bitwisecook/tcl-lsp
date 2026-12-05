@@ -246,7 +246,7 @@ fn update_unknown_statement_facts(
                 metadata,
                 context.commands().facts(),
             )?
-            == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical
+            == tcl_binding::native::OriginalInvocationSourcePurpose::Logical
         {
             tcl_binding::registry_invocation::source_structure::original_logical_source_case_for_tokens(
                 script.retained_source_tokens_for_statement(stmt)?,
@@ -302,9 +302,9 @@ fn record_unknown_invocation_facts(
                 metadata,
                 context.commands().facts(),
             )?
-            == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical
+            == tcl_binding::native::OriginalInvocationSourcePurpose::Logical
         {
-            tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+            tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
                 context.commands().facts(),
                 metadata,
                 stmt.tokens()?,

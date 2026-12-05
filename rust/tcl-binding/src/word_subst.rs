@@ -66,7 +66,7 @@ use tcl_source::words::SourceSite;
 use tcl_source::words::WordExpr;
 use tcl_source::words::WordPart;
 
-mod checked_inventory;
+pub(crate) mod checked_inventory;
 mod command_substitution;
 mod dependency_regions;
 mod nested_words;

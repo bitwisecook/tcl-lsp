@@ -70,11 +70,11 @@ fn logical_procedure_is_pure(tokens: &CommandTokens, purity: PurityCtx<'_>) -> b
     if tokens
         .source_binding()
         .and_then(|binding| binding.original_invocation_source_purpose(tokens, metadata, registry))
-        != Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
+        != Some(tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
     {
         return false;
     }
-    let Some(calls) = tcl_binding::registry_invocation::original_logical_procedure_calls_for_module(
+    let Some(calls) = tcl_binding::native::original_logical_procedure_calls_for_module(
         tokens, module, registry,
     ) else {
         return false;

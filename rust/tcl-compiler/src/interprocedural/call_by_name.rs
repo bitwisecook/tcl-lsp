@@ -76,7 +76,7 @@ pub(crate) fn collect_positioned_call_by_name_reads(
         let Some(config) = binding.original_lexer_config_for_tokens(tokens) else {
             continue;
         };
-        let Some(calls) = tcl_binding::word_subst::checked_lifted_calls(tokens, config) else {
+        let Some(calls) = tcl_binding::native::checked_lifted_calls(tokens, config) else {
             continue;
         };
         for call in calls {

@@ -411,7 +411,7 @@ fn proven_command_word(
     let metadata = tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
         registry, input,
     )?;
-    let calls = tcl_binding::word_subst::checked_lifted_calls(host, input.lexer_config().nested())?;
+    let calls = tcl_binding::native::checked_lifted_calls(host, input.lexer_config().nested())?;
     // The word's span stops before its `]`; the call's covers it.
     let mut selected = calls
         .iter()

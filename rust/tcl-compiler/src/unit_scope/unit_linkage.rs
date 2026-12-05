@@ -81,8 +81,8 @@ pub fn scan_unit_linkage(
         };
         let invocation = context.filter(|metadata| binding.original_invocation_source_purpose(
             tokens, *metadata, registry,
-        ) == Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical))
-            .and_then(|metadata| tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(registry, metadata, tokens))
+        ) == Some(tcl_binding::native::OriginalInvocationSourcePurpose::Logical))
+            .and_then(|metadata| tcl_binding::native::original_logical_operation_invocation_with_metadata_context(registry, metadata, tokens))
             .or_else(|| tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(registry, context, tokens));
         if let Some(invocation) = invocation {
             found |= invocation

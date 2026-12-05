@@ -20,7 +20,7 @@ use tcl_binding::command_binding::*;
 //
 //
 //
-use tcl_binding::command_binding::compiler_inventory::SourceRuntimeReachability;
+use tcl_binding::command_binding::SourceRuntimeReachability;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 

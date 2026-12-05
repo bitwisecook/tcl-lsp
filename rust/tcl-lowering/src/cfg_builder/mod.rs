@@ -56,7 +56,7 @@ mod function_entry_points;
 mod guaranteed_iteration;
 mod logical_frame_body;
 mod opaque_constructs;
-mod prepared_context;
+pub(crate) mod prepared_context;
 mod release_compiled_control;
 mod script_lowering;
 mod split_points;
@@ -97,7 +97,7 @@ const CODE_RUNNING_TRAITS: Traits = Traits::EVALUATES_CODE
     .union(Traits::CREATES_BARRIER)
     .union(Traits::CREATES_DYNAMIC_BARRIER);
 
-mod cfg_lower;
+pub(crate) mod cfg_lower;
 mod execution_regions;
 pub mod frame_effects;
 pub mod global_write_info;

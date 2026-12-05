@@ -85,7 +85,7 @@ impl CfgCommandClasses {
 
     pub(super) fn metadata_context(
         &self,
-    ) -> Option<tcl_binding::registry_invocation::InvocationMetadataSelection<'_>> {
+    ) -> Option<tcl_binding::native::InvocationMetadataSelection<'_>> {
         self.metadata
             .metadata_context(self.registry.registry().facts())
     }
@@ -176,7 +176,7 @@ impl CfgCommandClasses {
         {
             return Some(route);
         }
-        let invocation = tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+        let invocation = tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
             registry.facts(), metadata, tokens,
         )?;
         invocation.dialect?;

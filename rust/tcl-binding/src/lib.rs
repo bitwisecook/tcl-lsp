@@ -55,6 +55,7 @@ pub mod ir_helpers;
 pub mod lambda_literal;
 pub mod literal_contents;
 pub mod math_function_binding;
+pub mod native;
 pub mod native_compilation_admission;
 pub mod native_numeric;
 pub mod place_bridge;

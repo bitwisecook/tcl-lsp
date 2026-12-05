@@ -365,7 +365,7 @@ fn proc_dispatch_facts(
 struct ScanEnv<'a> {
     // Absence retains terminal supplied refusal; Standalone is the deliberately
     // unprofiled compatibility route.
-    metadata: Option<tcl_binding::registry_invocation::InvocationMetadataSelection<'a>>,
+    metadata: Option<tcl_binding::native::InvocationMetadataSelection<'a>>,
     registry: FactView<'a>,
     comp_of: &'a HashMap<String, usize>,
     proc_facts: &'a HashMap<tcl_binding::command_binding::ir::ProcedureId, DispatchFacts>,
@@ -376,7 +376,7 @@ struct ScanEnv<'a> {
 fn dispatch_metadata<'a>(
     registry: FactView<'_>,
     module: &'a IrModule,
-) -> Option<tcl_binding::registry_invocation::InvocationMetadataSelection<'a>> {
+) -> Option<tcl_binding::native::InvocationMetadataSelection<'a>> {
     if module.source_metadata_input.is_none()
         && module.source_entry().metadata_context.is_standalone()
         && module.source_entry().native_entry.is_none()
@@ -396,7 +396,7 @@ fn dispatch_metadata<'a>(
             return None;
         }
         tcl_binding::registry_invocation::InvocationMetadataContext::for_module(registry, module)
-            .map(tcl_binding::registry_invocation::InvocationMetadataSelection::Retained)
+            .map(tcl_binding::native::InvocationMetadataSelection::Retained)
     }
 }
 
@@ -416,7 +416,7 @@ impl ScanEnv<'_> {
         }
         // Explicit standalone assistance retains its original catalogue route.
         let config = tokens.native_lexer_config(self.ir.lexer_config.nested());
-        tcl_binding::word_subst::checked_lifted_calls(tokens, config)?;
+        tcl_binding::native::checked_lifted_calls(tokens, config)?;
         let surface = tcl_registry::model::DocumentCommandSurface::new(
             self.registry,
             self.ir.source_entry().declared_commands.as_ref(),
@@ -441,7 +441,7 @@ impl ScanEnv<'_> {
                 statement,
                 self.registry,
                 self.metadata.and_then(
-                    tcl_binding::registry_invocation::InvocationMetadataSelection::context,
+                    tcl_binding::native::InvocationMetadataSelection::context,
                 ),
                 self.ir.lexer_config.nested(),
             )
@@ -544,25 +544,25 @@ fn classify_tokens(
             tcl_names::command::BindingKind::Instance { .. } => facts.anywhere = true,
             _ if target.registry_backed => {
                 let metadata = env.metadata.and_then(
-                    tcl_binding::registry_invocation::InvocationMetadataSelection::context,
+                    tcl_binding::native::InvocationMetadataSelection::context,
                 );
                 let invocation = match metadata {
                     Some(metadata) => match binding.original_invocation_source_purpose(
                         tokens, metadata, env.registry,
                     ) {
-                        Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical) =>
-                            tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+                        Some(tcl_binding::native::OriginalInvocationSourcePurpose::Logical) =>
+                            tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
                                 env.registry, metadata, tokens,
                             ),
-                        Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Execution
-                            | tcl_binding::command_binding::OriginalInvocationSourcePurpose::Standalone
-                        | tcl_binding::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation) =>
+                        Some(tcl_binding::native::OriginalInvocationSourcePurpose::Execution
+                            | tcl_binding::native::OriginalInvocationSourcePurpose::Standalone
+                        | tcl_binding::native::OriginalInvocationSourcePurpose::AuthoredSimulation) =>
                             tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
                                 env.registry, Some(metadata), tokens,
                             ),
                         None => None,
                     },
-                    None if matches!(env.metadata, Some(tcl_binding::registry_invocation::InvocationMetadataSelection::Standalone)) =>
+                    None if matches!(env.metadata, Some(tcl_binding::native::InvocationMetadataSelection::Standalone)) =>
                         // The unprofiled standalone owner has no supplied receiver.
                         tcl_binding::registry_invocation::resolved_tokens_invocation_with_metadata_context(
                             env.registry, None, tokens,
@@ -579,7 +579,7 @@ fn classify_tokens(
                 }
                 if let Some(call) = tcl_binding::registry_invocation::normal_user_procedure_invocation_with_metadata_context(
                     env.registry,
-                    env.metadata.and_then(tcl_binding::registry_invocation::InvocationMetadataSelection::context),
+                    env.metadata.and_then(tcl_binding::native::InvocationMetadataSelection::context),
                     tokens,
                 ) {
                     let selected = binding.lookup_command_word(&call.target);

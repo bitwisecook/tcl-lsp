@@ -228,7 +228,7 @@ pub enum DiagnosticSubject {
 enum OriginalUserCallOwner {
     NativeSource(tcl_binding::command_binding::OriginalSourceProcedureCall),
     Logical(tcl_binding::command_binding::OriginalLogicalProcedureCall),
-    Reached(tcl_binding::command_binding::formal_topology::ReachedProcedureCall),
+    Reached(tcl_binding::native::ReachedProcedureCall),
 }
 
 /// An original user procedure signature and its written source argv. A

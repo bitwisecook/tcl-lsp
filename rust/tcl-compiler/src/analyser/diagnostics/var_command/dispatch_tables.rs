@@ -226,7 +226,7 @@ fn dispatch_table_values(
                 actual,
             )?
         } else {
-            tcl_binding::word_subst::checked_lifted_calls(tokens, config)?
+            tcl_binding::native::checked_lifted_calls(tokens, config)?
         };
     let mut nested = tcl_binding::word_subst::whole_word_command_tokens(head, config)?;
     nested.inherit_nested_bindings(tokens);

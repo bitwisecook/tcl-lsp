@@ -196,7 +196,7 @@ pub(super) fn try_fold_static_proc_call(
         return;
     };
     let Some(calls) = tokens.and_then(|tokens| {
-        tcl_binding::registry_invocation::original_source_procedure_calls_for_word_for_module(
+        tcl_binding::native::original_source_procedure_calls_for_word_for_module(
             tokens,
             command,
             &cu.ir_module,

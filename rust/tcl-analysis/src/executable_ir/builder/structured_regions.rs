@@ -52,7 +52,7 @@ impl FunctionBuilder {
         let effect = match expression {
             ExecutableExpr::Condition { expr, base } => original_tokens.and_then(|tokens| {
                 let (config, _) =
-                    tcl_binding::registry_invocation::original_lowered_expression_syntax(
+                    tcl_binding::native::original_lowered_expression_syntax(
                         expr, *base, tokens,
                     )?;
                 // A failed variable-reference parse cannot prove the absence of
@@ -66,7 +66,7 @@ impl FunctionBuilder {
             }),
             ExecutableExpr::Operand { text, braced } => original_tokens.and_then(|tokens| {
                 let argument = operand_argument?;
-                tcl_binding::registry_invocation::original_argument_command_effect(
+                tcl_binding::native::original_argument_command_effect(
                     tokens, argument, text, *braced,
                 )
             }),

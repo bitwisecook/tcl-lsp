@@ -129,7 +129,7 @@ fn authored_simulation_case_structure_retains_source_purpose_without_native_fram
     let binding = tokens.source_binding().unwrap();
     assert_eq!(
         binding.original_source_advice_purpose(&tokens, context, registry),
-        Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation)
+        Some(tcl_binding::native::OriginalInvocationSourcePurpose::AuthoredSimulation)
     );
     assert!(module.source_entry().native_entry.is_none());
     assert_eq!(

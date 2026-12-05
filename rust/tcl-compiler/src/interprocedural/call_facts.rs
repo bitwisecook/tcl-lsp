@@ -379,7 +379,7 @@ pub(super) fn scan_role_code_arguments(
     let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
     let context = ctx.metadata_context();
     let structured = tokens.map(|tokens| {
-        tcl_binding::registry_invocation::resolve_command_tokens_with_metadata_context(
+        tcl_binding::native::resolve_command_tokens_with_metadata_context(
             ctx.registry,
             context.as_deref().map(Into::into),
             tokens,

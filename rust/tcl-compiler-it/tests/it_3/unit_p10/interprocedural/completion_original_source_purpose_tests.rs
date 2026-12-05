@@ -23,7 +23,7 @@
 // p10-parent-use
 use std::sync::Arc;
 use tcl_binding::command_binding::ModuleInvocationSource;
-use tcl_binding::command_binding::OriginalInvocationSourcePurpose;
+use tcl_binding::native::{OriginalInvocationSourcePurpose};
 use tcl_binding::command_binding::SourceAnalysisEntry;
 use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_binding::registry_invocation::OwnedInvocationMetadataContext;

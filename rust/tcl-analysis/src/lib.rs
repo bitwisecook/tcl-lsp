@@ -51,6 +51,7 @@ pub mod executable_ir;
 pub mod expression_rewrite;
 pub mod interval_bounds;
 pub mod intervals;
+pub mod native;
 pub mod procedure_summaries;
 pub mod scan_predicate;
 pub mod sccp;

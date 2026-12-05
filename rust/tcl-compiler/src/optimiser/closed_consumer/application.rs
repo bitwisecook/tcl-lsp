@@ -59,7 +59,7 @@ impl SelectedApplicationFold {
     /// spelt, under the same release rule the ordinary fold applies.
     #[must_use]
     pub fn admits_answer(&self, value: &str) -> bool {
-        !tcl_lowering::const_subst::folded_literal_reads_apart(value, self.release)
+        !tcl_lowering::native::folded_literal_reads_apart(value, self.release)
     }
 }
 
@@ -131,7 +131,7 @@ pub fn select_application_folds(
                 namespace_context: call
                     .tokens
                     .as_ref()
-                    .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
+                    .and_then(tcl_binding::native::compiled_namespace_context),
                 version: None,
                 defining_class: None,
                 trusts: &|_| false,
@@ -206,7 +206,7 @@ impl ApplicationRewritePlan {
                 .get(span.clone())
                 .ok_or(ClosedSourceRefusal::Source)?;
             if !fold.admits_answer(value)
-                || tcl_lowering::const_subst::folded_literal_reads_apart(
+                || tcl_lowering::native::folded_literal_reads_apart(
                     value,
                     tcl_dialect::TclVersion::V9_1,
                 )

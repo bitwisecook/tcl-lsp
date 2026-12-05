@@ -198,7 +198,7 @@ impl Lowerer<'_> {
         }
         let metadata = InvocationMetadataContext::for_module(self.input.registry, module)?;
         (module.original_invocation_source_purpose(self.input.registry, metadata)
-            == Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Execution))
+            == Some(tcl_binding::native::OriginalInvocationSourcePurpose::Execution))
         .then_some(())?;
         NativeLowering::Definition.definition_guard_identity(dialect)
     }
@@ -269,7 +269,7 @@ impl Lowerer<'_> {
             (tokens.words() == invoke.original_words).then_some(())?;
             tokens.facts.source_binding = Some(binding.clone());
             let value =
-                tcl_binding::registry_invocation::original_literal_argument_data_for_module(
+                tcl_binding::native::original_literal_argument_data_for_module(
                     self.input.registry,
                     self.input.module,
                     &tokens,

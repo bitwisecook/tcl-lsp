@@ -531,7 +531,7 @@ pub(crate) fn is_pure_tokens_with_metadata_context(
     {
         return false;
     }
-    let Some(calls) = tcl_binding::word_subst::checked_lifted_calls(
+    let Some(calls) = tcl_binding::native::checked_lifted_calls(
         tokens,
         tokens.native_lexer_config(tcl_lexer::LexerConfig::for_profile(registry.profile())),
     ) else {

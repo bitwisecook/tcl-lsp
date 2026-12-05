@@ -215,7 +215,7 @@ impl<'a> StaticLoopSource<'a> {
             self.registry,
         )?;
         if binding.original_invocation_source_purpose(tokens, metadata, self.registry)?
-            == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical
+            == tcl_binding::native::OriginalInvocationSourcePurpose::Logical
         {
             tcl_binding::registry_invocation::source_structure::original_logical_source_case_for_tokens(
                 tokens,
@@ -485,7 +485,7 @@ fn exec_statement(
         }
         Statement::AssignValue { name, value, .. } => {
             let Some(argument) =
-                tcl_binding::registry_invocation::original_source_argument_for_script(
+                tcl_binding::native::original_source_argument_for_script(
                     source, stmt, 1, value,
                 )
             else {
@@ -561,7 +561,7 @@ fn exec_increment(
             let operand = if amount_braced {
                 StaticValue::String(text.into())
             } else if let Some(argument) =
-                tcl_binding::registry_invocation::original_source_argument_for_script(
+                tcl_binding::native::original_source_argument_for_script(
                     source, stmt, 1, text,
                 )
             {

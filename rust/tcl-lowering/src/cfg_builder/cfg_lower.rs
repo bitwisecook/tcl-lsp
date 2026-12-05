@@ -32,7 +32,7 @@ use tcl_binding::ir_helpers::expr_has_command;
 use super::CfgBuilder;
 
 mod catch;
-mod loops;
+pub(crate) mod loops;
 mod switch;
 mod try_construct;
 

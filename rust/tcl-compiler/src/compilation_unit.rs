@@ -170,7 +170,7 @@ pub struct MethodBodyFacts {
     original_source: bool,
     /// Exact original formal declaration, without an execution grant.
     pub(crate) original_parameters:
-        Option<Arc<tcl_binding::command_binding::formal_topology::OriginalFormalTopology>>,
+        Option<Arc<tcl_binding::native::OriginalFormalTopology>>,
     /// Genuine entered receiver/provider state, retained before body effects.
     pub(crate) original_receiver_context: Option<
         Arc<tcl_binding::command_binding::original_receiver_body_context::OriginalReceiverBodyContext>,
@@ -234,8 +234,10 @@ impl MethodBodyFacts {
 pub struct FunctionUnit {
     original_lattice_worker: Option<Arc<original_lattice_worker::OriginalFunctionLatticeResult>>,
     original_lattice_callback_admission: Option<bool>,
-    pub(crate) source_metadata_input: Option<tcl_model::input::ResolvedAnalysisInput>,
-    pub(crate) source_config: tcl_lexer::LexerConfig,
+    /// Complete immutable metadata generation retained by the actual build.
+    pub source_metadata_input: Option<tcl_model::input::ResolvedAnalysisInput>,
+    /// Exact source lexer configuration, including body-coordinate policy.
+    pub source_config: tcl_lexer::LexerConfig,
     /// Qualified function name (e.g. `::top`, `::foo::bar`).
     pub name: String,
     /// Retained module body identity; the top-level script leaves this absent.

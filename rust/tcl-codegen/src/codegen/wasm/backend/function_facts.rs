@@ -27,18 +27,15 @@ use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_binding::command_binding::{
     Binding, CommandBinding, ModuleCommandMutations, analyse_command_binding,
 };
-use tcl_binding::registry_invocation::{
-    InvocationMetadataContext, RegistryInvocationResolution,
-    resolve_command_tokens_with_metadata_context,
-};
+use tcl_binding::registry_invocation::{InvocationMetadataContext, RegistryInvocationResolution};
+use tcl_binding::native::{resolve_command_tokens_with_metadata_context};
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_lexer::Span;
 use tcl_names::command::BindingKind;
 use tcl_native_plan::backend_registry::SelectionFacts;
-use tcl_native_plan::common_aot_plan::{
-    original_direct_expression_body_operations, semantic_operation_binding_is_trusted,
-};
-use tcl_native_plan::native_lowering::cells::name_data_place;
+use tcl_native_plan::common_aot_plan::{semantic_operation_binding_is_trusted};
+use tcl_native_plan::api::{original_direct_expression_body_operations};
+use tcl_native_plan::api::{name_data_place};
 use tcl_registry::facts::FactView;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::{SemanticOperationId, TclType};
@@ -183,7 +180,7 @@ fn direct_proc_eligible(
         return false;
     }
     let Some(arguments) =
-        tcl_binding::command_binding::argument_slots::original_procedure_argument_slots(
+        tcl_binding::native::original_procedure_argument_slots(
             module, proc,
         )
     else {
@@ -248,7 +245,7 @@ pub(super) fn function_facts(
             // An analysis marker shares its host's span and is no command to
             // plan: counted as a second sighting of that span it would send
             // the host back to the source-span fallback.
-            if tcl_lowering::ssa::is_effect_marker(statement)
+            if tcl_lowering::native::is_effect_marker(statement)
                 || !statement.is_executable_invocation()
             {
                 continue;
@@ -317,7 +314,7 @@ pub(super) fn original_assignment_name(
             statement,
         )?;
     (tokens.argv_texts.get(1).map(String::as_str) == Some(name)).then_some(())?;
-    tcl_binding::registry_invocation::original_literal_argument_data_for_module(
+    tcl_binding::native::original_literal_argument_data_for_module(
         registry, module, tokens, 0,
     )
 }
@@ -342,7 +339,7 @@ pub(super) fn original_assignment_literal(
     if tokens.argv_texts.get(2) != Some(value) {
         return None;
     }
-    tcl_analysis::type_infer::original_literal_argument_contents(registry, module, tokens, 1)
+    tcl_analysis::native::original_literal_argument_contents(registry, module, tokens, 1)
         .map(|literal| literal.value().to_owned())
 }
 

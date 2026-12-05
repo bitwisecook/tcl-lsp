@@ -269,7 +269,7 @@ pub(super) fn collect_direct_calls(
             let resolved = terminal
                 .and_then(|target| unit.ir_module.source_procedure_for_target(target))
                 .or_else(|| {
-                    let ids = tcl_binding::registry_invocation::original_source_procedure_ids_for_word_for_module(
+                    let ids = tcl_binding::native::original_source_procedure_ids_for_word_for_module(
                         site.tokens.as_deref()?, &site.command, &unit.ir_module, registry,
                     )?;
                     let [id] = ids.as_slice() else { return None; };
@@ -476,7 +476,7 @@ fn selected_direct_formals(
         return Err(DirectProcDecline::ContextUnavailable);
     };
     let original_formals =
-        tcl_binding::command_binding::argument_slots::original_procedure_argument_slots(
+        tcl_binding::native::original_procedure_argument_slots(
             &input.unit.ir_module,
             input.proc_def,
         );
@@ -677,7 +677,7 @@ fn original_direct_expression_body_invocations(
         })
     };
     let outer = invocation(original, LoweringHookId::Return)?;
-    let children = tcl_binding::word_subst::checked_lifted_calls(original, config)?;
+    let children = tcl_binding::native::checked_lifted_calls(original, config)?;
     let [child] = children.as_slice() else {
         return None;
     };
@@ -840,7 +840,7 @@ pub(super) fn actual_fact(
     // A literal has source-owned contents without a caller SSA identity.
     // This readonly type does not authorise materialising a Native object.
     let literal = site.tokens.as_deref().and_then(|tokens| {
-        tcl_analysis::type_infer::original_literal_argument_contents(
+        tcl_analysis::native::original_literal_argument_contents(
             registry, module, tokens, argument,
         )
     });

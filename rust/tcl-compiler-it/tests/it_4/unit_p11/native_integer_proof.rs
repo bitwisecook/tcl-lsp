@@ -30,7 +30,7 @@ use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
 use tcl_native_plan::common_aot_plan::CommonAotEnvironment;
 use tcl_native_plan::common_aot_plan::CommonAotProofPlan;
 use tcl_native_plan::common_aot_plan::DirectProcDecision;
-use tcl_native_plan::native_integer_proof::*;
+use tcl_native_plan::api::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::semantic::SemanticContext;
 

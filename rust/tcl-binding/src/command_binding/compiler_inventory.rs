@@ -666,24 +666,53 @@ fn original_compiler_syntax_alternative<'a>(
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct SourceCompilerInvocation {
-    pub source_locals:
+    pub(crate) source_locals:
         Option<Arc<super::compiled_preflight::ordered_locals::SourceCompilerLocalInventory>>,
-    pub selection: Option<tcl_registry::native_compilation::NativeCompilationSelection>,
-    pub admitted: Option<Arc<super::compiled_invocation::SourceNativeCompilerAdmission>>,
-    pub operand_layout: Option<Arc<super::SourceNativeOperandLayoutProof>>,
-    pub namespace_bindings:
+    pub(crate) selection: Option<tcl_registry::native_compilation::NativeCompilationSelection>,
+    pub(crate) admitted: Option<Arc<super::compiled_invocation::SourceNativeCompilerAdmission>>,
+    pub(crate) operand_layout: Option<Arc<super::SourceNativeOperandLayoutProof>>,
+    pub(crate) namespace_bindings:
         Option<Arc<super::compiled_invocation::SourceNativeNamespaceBindingPreparation>>,
-    pub switch: Option<Arc<super::compiled_invocation::SourceNativeSwitchPreparation>>,
-    pub structured: Option<Arc<super::compiled_invocation::SourceNativeStructuredPreparation>>,
-    pub original_words: Option<Arc<super::compiled_invocation::SourceOriginalCompilerWords>>,
-    pub policy: Option<Arc<SourceNativeCompilerPolicy>>,
-    pub namespace: String,
-    pub namespace_key: tcl_names::namespace::SourceNamespaceKey,
-    pub head: Option<String>,
+    pub(crate) switch: Option<Arc<super::compiled_invocation::SourceNativeSwitchPreparation>>,
+    pub(crate) structured: Option<Arc<super::compiled_invocation::SourceNativeStructuredPreparation>>,
+    pub(crate) original_words: Option<Arc<super::compiled_invocation::SourceOriginalCompilerWords>>,
+    pub(crate) policy: Option<Arc<SourceNativeCompilerPolicy>>,
+    pub(crate) namespace: String,
+    pub(crate) namespace_key: tcl_names::namespace::SourceNamespaceKey,
+    pub(crate) head: Option<String>,
     // Derived equality compares in field order: the whole table last.
-    pub table: Arc<super::SourceLookupSnapshot>,
+    pub(crate) table: Arc<super::SourceLookupSnapshot>,
 }
 
+impl SourceCompilerInvocation {
+    /// The ordered compiler locals of the procedure compilation this visit
+    /// entered, when its traversal completed.
+    #[inline]
+    #[must_use]
+    pub fn source_locals(
+        &self,
+    ) -> Option<&super::compiled_preflight::ordered_locals::SourceCompilerLocalInventory> {
+        self.source_locals.as_deref()
+    }
+
+    /// The structured compiler preparation this visit selected.
+    #[inline]
+    #[must_use]
+    pub fn structured(&self) -> Option<&super::compiled_invocation::SourceNativeStructuredPreparation> {
+        self.structured.as_deref()
+    }
+}
+
+impl super::SourceCommandBindings {
+    /// The native compiler visits of this analysis, by compiled command site.
+    #[inline]
+    #[must_use]
+    pub fn compiler_invocations(
+        &self,
+    ) -> &std::collections::BTreeMap<CommandAllocationSite, Vec<SourceCompilerInvocation>> {
+        &self.compiler_invocations
+    }
+}
 pub(super) type SourceCompilerVisits =
     BTreeMap<CommandAllocationSite, Vec<SourceCompilerInvocation>>;
 

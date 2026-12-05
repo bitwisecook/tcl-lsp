@@ -231,7 +231,7 @@ struct TraceCtx<'a> {
 }
 
 impl<'a> TraceCtx<'a> {
-    fn metadata(self) -> Option<tcl_binding::registry_invocation::InvocationMetadataSelection<'a>> {
+    fn metadata(self) -> Option<tcl_binding::native::InvocationMetadataSelection<'a>> {
         if self
             .cfg
             .facts

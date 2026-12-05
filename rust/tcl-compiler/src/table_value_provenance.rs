@@ -25,7 +25,7 @@ use std::collections::{BTreeMap, HashSet};
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_binding::registry_invocation::InvocationMetadataSelection;
+use tcl_binding::native::{InvocationMetadataSelection};
 use tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context;
 use tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context;
 use tcl_binding::var_resolve::ContentsOrigin;
@@ -480,7 +480,7 @@ impl<'a> Query<'a> {
         } else {
             // The invocation metadata issuer has already proved explicit
             // Standalone ownership and the original complete source vector.
-            tcl_binding::word_subst::checked_lifted_calls(tokens, config)?
+            tcl_binding::native::checked_lifted_calls(tokens, config)?
         };
         let mut nested = tcl_binding::word_subst::whole_word_command_tokens(word, config)?;
         nested.inherit_nested_bindings(tokens);

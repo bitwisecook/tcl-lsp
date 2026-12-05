@@ -36,7 +36,7 @@ impl Analyser {
         tcl_registry::registry::InvocationCompletion,
     )> {
         let invocation =
-            tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+            tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
                 registry, metadata, tokens,
             );
         #[cfg(test)]
@@ -174,7 +174,7 @@ impl Analyser {
             return InvocationCompletion::Unknown;
         };
         let logical_source =
-            purpose == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical;
+            purpose == tcl_binding::native::OriginalInvocationSourcePurpose::Logical;
         #[cfg(test)]
         if trace_enabled {
             self.trace_segment_source_guards(

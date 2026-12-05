@@ -249,7 +249,7 @@ pub(super) fn substitutions_have_only_caller_safe_factories(
             context,
         )
     } else if context.is_standalone() {
-        tcl_binding::word_subst::checked_lifted_calls(tokens, metadata.config)
+        tcl_binding::native::checked_lifted_calls(tokens, metadata.config)
     } else {
         None
     };

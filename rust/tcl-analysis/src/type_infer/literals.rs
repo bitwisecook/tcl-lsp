@@ -135,7 +135,7 @@ pub fn original_literal_argument_contents(
     let binding = tokens.source_binding()?;
     let metadata = binding.original_invocation_metadata_for_module(tokens, module, registry)?;
     let input = metadata.source_analysis_input()?;
-    let value = tcl_binding::registry_invocation::original_literal_argument_data_for_module(
+    let value = tcl_binding::native::original_literal_argument_data_for_module(
         registry, module, tokens, argument,
     )?;
     Some(OriginalLiteralArgumentContents {

@@ -39,7 +39,7 @@ pub(crate) fn retained_substitution_calls(
     if module.source_metadata_input.is_none()
         && module.source_entry().metadata_context.is_standalone()
     {
-        return tcl_binding::word_subst::checked_lifted_calls(
+        return tcl_binding::native::checked_lifted_calls(
             tokens,
             tokens.native_lexer_config(module.lexer_config.nested()),
         );
@@ -72,7 +72,7 @@ pub(crate) fn retained_call_at(
 }
 
 /// A result whose literal spelling a script evaluation would read apart from
-/// the result itself ([`tcl_lowering::const_subst::folded_literal_reads_apart`])
+/// the result itself ([`tcl_lowering::native::folded_literal_reads_apart`])
 /// abstains: `[list string range $s 0 end-2147483649]` evaluates directly,
 /// its braced literal compiles. `dialect` names the release that reads it.
 /// The declared script encoding of the unit's retained source input.
@@ -109,7 +109,7 @@ pub(super) fn fold_retained_builtin(
         namespace_context: call
             .tokens
             .as_ref()
-            .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
+            .and_then(tcl_binding::native::compiled_namespace_context),
         version: None,
         defining_class,
         trusts: &|_| false,
@@ -121,7 +121,7 @@ pub(super) fn fold_retained_builtin(
         tcl_lowering::const_subst::RetainedCalls::in_module(calls, module),
         metadata,
     )
-    .filter(|value| !tcl_lowering::const_subst::folded_literal_reads_apart(value, release))
+    .filter(|value| !tcl_lowering::native::folded_literal_reads_apart(value, release))
 }
 
 fn retained_expr_invocation(

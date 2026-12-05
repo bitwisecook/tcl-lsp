@@ -62,7 +62,7 @@ pub(super) fn stmt_is_splice_eligible(
     defs.is_empty()
         && command_is_namespace_invariant(command, callee_qname, tokens, summaries)
         && tcl_registry::traits::is_splice_safe(invocation.facts.traits)
-        && tcl_binding::word_subst::checked_lifted_calls(tokens, source.config)
+        && tcl_binding::native::checked_lifted_calls(tokens, source.config)
             .is_some_and(|calls| calls.is_empty())
 }
 

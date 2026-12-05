@@ -373,7 +373,7 @@ impl CallCompletion<'_> {
                 && self
                     .module
                     .and_then(|module| {
-                        tcl_binding::registry_invocation::original_procedure_formal_count_shape(
+                        tcl_binding::native::original_procedure_formal_count_shape(
                             module,
                             module.procedures.get(qname)?,
                             self.registry,
@@ -528,7 +528,7 @@ impl<'a> RaiseProof<'a> {
                     registry, module,
                 )
                 .and_then(|metadata| module.original_invocation_source_purpose(registry, metadata))
-                    == Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
+                    == Some(tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
             });
         Self {
             fu,

@@ -734,11 +734,11 @@ impl<'r> CodegenCtx<'r> {
 /// A source procedure or prefixed alias needs its own compiler-header witness.
 fn expression_script_dependency(
     dependency: &tcl_binding::command_binding::SourceNativeCompilationDependency,
-) -> Option<tcl_binding::registry_invocation::NativeCompilationDependency> {
+) -> Option<tcl_binding::native::NativeCompilationDependency> {
     (dependency.guard == tcl_registry::native_compilation::NativeCompilationGuard::ChunkEntry
         && (dependency.compiler_prerequisite.is_some()
             || (dependency.target.registry_backed && dependency.target.prepended.is_empty())))
-    .then(|| tcl_binding::registry_invocation::native_compilation_dependency(dependency))
+    .then(|| tcl_binding::native::native_compilation_dependency(dependency))
 }
 
 /// A command binding a specialised site relies on, and the rung-2 claim that

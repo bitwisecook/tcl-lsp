@@ -181,7 +181,7 @@ impl<'a> SsaInvocationContext<'a> {
             tokens,
             metadata,
             self.registry,
-        )? == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
+        )? == tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
             .then_some(())?;
         tcl_binding::registry_invocation::logical_structured_invocation_with_metadata_context(
             self.registry,
@@ -227,7 +227,7 @@ impl<'a> SsaInvocationContext<'a> {
         tokens: &CommandTokens,
     ) -> Option<tcl_binding::registry_invocation::RegistryInvocationResolution> {
         let metadata = self.token_metadata(tokens)?;
-        tcl_binding::registry_invocation::resolve_command_tokens_with_metadata_context(
+        tcl_binding::native::resolve_command_tokens_with_metadata_context(
             self.registry,
             Some(metadata),
             tokens,
@@ -581,7 +581,7 @@ pub(crate) fn build_ssa_with_context_for_entry(
         .facts
         .metadata_context
         .metadata_context(registry)
-        .and_then(tcl_binding::registry_invocation::InvocationMetadataSelection::context);
+        .and_then(tcl_binding::native::InvocationMetadataSelection::context);
     build_ssa_with_context_for_entry_and_metadata(
         func,
         registry,

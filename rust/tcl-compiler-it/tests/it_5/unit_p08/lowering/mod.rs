@@ -24,7 +24,8 @@ pub(crate) use tcl_binding::command_binding::ir::MethodKind;
 pub(crate) use tcl_binding::command_binding::ir::{
     CommandBindingSite, CommandTokens, Module, Procedure, Script, Statement,
 };
-pub(crate) use tcl_binding::command_binding::{RetainedSourceBodyInventory, TrustedPackageLoader};
+pub(crate) use tcl_binding::command_binding::{TrustedPackageLoader};
+pub(crate) use tcl_binding::native::{RetainedSourceBodyInventory};
 pub(crate) use tcl_binding::command_binding::{SourceAnalysisOptions, SourceCommandBindings};
 pub(crate) use tcl_lexer::TokenType;
 pub(crate) use tcl_lowering::lowering::*;

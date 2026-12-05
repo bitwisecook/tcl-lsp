@@ -1008,7 +1008,7 @@ fn existence_query_cells(
     {
         queries.push(query);
     }
-    for call in tcl_binding::word_subst::checked_lifted_calls(tokens, config).unwrap_or_default() {
+    for call in tcl_binding::native::checked_lifted_calls(tokens, config).unwrap_or_default() {
         if let Some(nested) = call.tokens.as_ref()
             && let Some(query) =
                 tcl_binding::existence_query::in_tokens_for_diagnostics_with_metadata_context(
@@ -1098,7 +1098,7 @@ fn substitution_unbinds(
     else {
         return false;
     };
-    tcl_binding::word_subst::checked_lifted_calls(tokens, fu.source_lexer_config())
+    tcl_binding::native::checked_lifted_calls(tokens, fu.source_lexer_config())
         .unwrap_or_default()
         .iter()
         .filter_map(|call| call.tokens.as_ref())

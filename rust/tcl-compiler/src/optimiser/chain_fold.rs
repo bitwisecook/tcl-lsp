@@ -460,9 +460,9 @@ fn classify_write(
         semantics.registry,
     )?;
     let invocation = if purpose
-        == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical
+        == tcl_binding::native::OriginalInvocationSourcePurpose::Logical
     {
-        tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+        tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
             semantics.registry,
             semantics.metadata,
             tokens,
@@ -498,7 +498,7 @@ fn classify_write(
                 .argument_literal(index, semantics.config.escapes, rules)
                 .or_else(|| {
                     (purpose
-                        == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
+                        == tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
                         .then_some(())?;
                     semantics
                         .lattice
@@ -596,7 +596,7 @@ fn try_fold_chain_at(
     let logical = original
         .source_binding()?
         .original_invocation_source_purpose(original, semantics.metadata, semantics.registry)?
-        == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical;
+        == tcl_binding::native::OriginalInvocationSourcePurpose::Logical;
     let InitialChainValue {
         variable: var,
         value: mut chain_value,

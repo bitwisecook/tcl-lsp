@@ -205,7 +205,7 @@ impl UnitCommandResolver<'_> {
             return false;
         };
         if binding.original_invocation_source_purpose(tokens, metadata, self.registry)
-            != Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
+            != Some(tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
             || metadata.context() != self.generation.context()
         {
             return false;

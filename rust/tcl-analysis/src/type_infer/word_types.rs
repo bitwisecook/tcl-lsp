@@ -145,7 +145,7 @@ pub(super) fn lowered_expression_result_type<S: std::hash::BuildHasher>(
         return TypeLattice::overdefined();
     };
     let config = ctx.config;
-    let Some(calls) = tcl_binding::word_subst::checked_lifted_calls(tokens, config) else {
+    let Some(calls) = tcl_binding::native::checked_lifted_calls(tokens, config) else {
         return TypeLattice::overdefined();
     };
     let mut result = None;

@@ -195,7 +195,7 @@ impl Analyser {
 
     pub(in super::super) fn retained_source_advice_purpose(
         &self,
-    ) -> Option<tcl_binding::command_binding::OriginalInvocationSourcePurpose> {
+    ) -> Option<tcl_binding::native::OriginalInvocationSourcePurpose> {
         let input = self
             .resolved_input
             .as_ref()
@@ -292,7 +292,7 @@ impl Analyser {
             return;
         }
         if self.retained_source_advice_purpose()
-            != Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
+            != Some(tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
         {
             return;
         }
@@ -538,7 +538,7 @@ impl Analyser {
         else {
             return;
         };
-        if purpose != tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical {
+        if purpose != tcl_binding::native::OriginalInvocationSourcePurpose::Logical {
             let original_offset =
                 self.result
                     .original_procedure_declarations()

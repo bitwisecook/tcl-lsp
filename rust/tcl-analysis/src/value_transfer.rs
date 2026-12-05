@@ -239,7 +239,7 @@ pub(crate) struct CatchEndRecord {
 pub(crate) struct LatticeDriver<'a> {
     registry: tcl_registry::facts::FactView<'a>,
     /// Terminal unavailable, explicit standalone, or the actual retained generation.
-    metadata_context: Option<tcl_binding::registry_invocation::InvocationMetadataSelection<'a>>,
+    metadata_context: Option<tcl_binding::native::InvocationMetadataSelection<'a>>,
     source_metadata_input: Option<&'a tcl_model::input::ResolvedAnalysisInput>,
     folds: Option<BuiltinFoldInputs<'a>>,
     policy: FoldPolicy,
@@ -587,12 +587,12 @@ impl<'a> LatticeDriver<'a> {
             .map(tcl_model::input::ResolvedAnalysisInput::unit_profile)
             .or_else(|| registry.profile());
         let metadata_context = trace.source_metadata_input.map_or(
-            Some(tcl_binding::registry_invocation::InvocationMetadataSelection::Standalone),
+            Some(tcl_binding::native::InvocationMetadataSelection::Standalone),
             |input| {
                 tcl_binding::registry_invocation::InvocationMetadataContext::for_analysis_input(
                     registry, input,
                 )
-                .map(tcl_binding::registry_invocation::InvocationMetadataSelection::Retained)
+                .map(tcl_binding::native::InvocationMetadataSelection::Retained)
             },
         );
         let lexer_config = trace.source_metadata_input.map_or_else(

@@ -951,7 +951,7 @@ fn expression_footprints_keep_original_reference_form_and_index_reads() {
                 panic!("actual source expression");
             };
             assert!(
-                tcl_binding::registry_invocation::original_lowered_expression_syntax(
+                tcl_binding::native::original_lowered_expression_syntax(
                     expr,
                     *expr_base,
                     operation.original_tokens.as_deref().unwrap(),

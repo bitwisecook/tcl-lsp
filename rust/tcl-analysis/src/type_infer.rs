@@ -63,7 +63,7 @@ mod container_elements;
 mod definition_types;
 #[cfg(test)]
 mod expression_types;
-mod literals;
+pub(crate) mod literals;
 mod word_types;
 
 use caller_safe_factories::has_only_caller_safe_factories;
@@ -74,7 +74,6 @@ use expression_types::infer_expr_type;
 use literals::expr_literal_type;
 #[cfg(test)]
 use literals::literal_type;
-pub use literals::{OriginalLiteralArgumentContents, original_literal_argument_contents};
 use word_types::{
     lowered_expression_result_type, retained_contents_type, type_of_read_contents, value_word_type,
 };
@@ -204,14 +203,14 @@ fn original_scope_alias_call(
     let binding = tokens.source_binding()?;
     let purpose = binding.original_invocation_source_purpose(tokens, metadata, registry)?;
     let selected = match purpose {
-        tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical => {
-            tcl_binding::registry_invocation::original_logical_operation_invocation_with_metadata_context(
+        tcl_binding::native::OriginalInvocationSourcePurpose::Logical => {
+            tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
                 registry, metadata, tokens,
             )
         }
-        tcl_binding::command_binding::OriginalInvocationSourcePurpose::Execution
-        | tcl_binding::command_binding::OriginalInvocationSourcePurpose::Standalone
-        | tcl_binding::command_binding::OriginalInvocationSourcePurpose::AuthoredSimulation => {
+        tcl_binding::native::OriginalInvocationSourcePurpose::Execution
+        | tcl_binding::native::OriginalInvocationSourcePurpose::Standalone
+        | tcl_binding::native::OriginalInvocationSourcePurpose::AuthoredSimulation => {
             tcl_binding::registry_invocation::resolved_handler_invocation_with_metadata_context(
                 registry,
                 Some(metadata),
