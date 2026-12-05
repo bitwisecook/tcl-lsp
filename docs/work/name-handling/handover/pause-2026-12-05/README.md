@@ -20,7 +20,8 @@ Gates were 50 of 50 on the merged tree after 257 and 284.
 
 The rerun stopped after reproducing the missing `T100` on the item 257
 diagnostic corpus when comparing `b22f650b07` with pre-258 `work`
-(`4aaab76deb`). A reduced fixture is recorded under item 663.
+(`4aaab76deb`). A fresh CLI build at post-258 `0250cdd1` reproduced the
+missing warning on the original corpus input and the reduced item 663 fixture.
 All 156 disassemblies matched on a reconstructed 39-file selection.
 Clippy stopped with 18 findings in `tcl-compiler`. The xtask run reproduced
 the four known failures and passed the `registry_axes` pin test.

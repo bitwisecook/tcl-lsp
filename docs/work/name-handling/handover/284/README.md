@@ -65,7 +65,10 @@ The corpora, scripts and item 283 baseline outputs for the `dis`, diagnostic and
 
 On 5 December 2026 the rerun compared the item 283 CLI (`b22f650b07`)
 with `work` as fetched at `4aaab76deb`. The branch advanced to include item
-258 while the checks ran. The results here are for the earlier checkout.
+258 while the checks ran. The bytecode, Clippy and xtask results are for the
+earlier checkout. A fresh CLI build at `0250cdd1`, after item 258, reproduced
+item 663 on the original input in all three dialect selections and on the
+reduced fixture under Tcl 9.0.
 The runs used Rust 1.100.1, a shared target directory, four Cargo build jobs,
 test-profile incremental compilation disabled, and `RUST_MIN_STACK=67108864`
 for the output comparisons.
