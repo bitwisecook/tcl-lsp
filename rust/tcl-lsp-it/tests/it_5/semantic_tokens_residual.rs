@@ -1439,7 +1439,6 @@ fn st_binary_non_format_subcommand_has_no_field_override() {
 /// costs about a third of the full analysis.
 #[test]
 fn tokens_do_not_depend_on_the_analysis_tier() {
-    use tcl_diagnostics::analyser::Analyser;
     fn gather(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
         let Ok(entries) = std::fs::read_dir(dir) else {
             return;
