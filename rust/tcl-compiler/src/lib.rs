@@ -134,6 +134,7 @@ pub mod loops;
 pub mod lowering;
 pub mod lowering_hooks;
 pub mod memory_ssa;
+pub mod minimize;
 pub mod mixed_region_plan;
 pub mod native_integer_proof;
 pub mod native_lowering;

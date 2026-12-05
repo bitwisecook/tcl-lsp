@@ -1217,7 +1217,6 @@ Every other scanned file with an unwaived recogniser-shaped site, and its count,
 
 | File | Unwaived sites |
 |---|---|
-| `rust/tcl-cli/src/commands/minimize.rs` | 1 |
 | `rust/tcl-compiler/src/analyser/class_lattice.rs` | 3 |
 | `rust/tcl-compiler/src/analyser/diagnostics/security.rs` | 2 |
 | `rust/tcl-compiler/src/analyser/diagnostics/validity.rs` | 2 |

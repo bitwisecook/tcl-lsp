@@ -44,7 +44,7 @@ It prints `no differences` and exits 0, or prints a unified diff of the two bund
 ## Options
 
 - `--root DIR` — the workspace root. Paths are shown relative to it. By default it is the nearest directory above the file with a `.tcl-lsp.ini` or a `.git`, else the file's own directory.
-- `--minimize CODE` (or `--minimise`) — report the smallest version of the file that still raises `CODE`, using the same reducer as **Create minimal repro**, instead of the whole file.
+- `--minimize CODE` (or `--minimise`) — report the smallest version of the file that still raises `CODE`, instead of the whole file. It is the reducer `tcl minimize` and **Create minimal repro** run, keeping your names as written.
 - `--include-libraries` — include the text of library files too. By default they are listed by path, version, and hash.
 - `--replay REPORT` — rebuild the workspace a report carries in a temporary directory, run the report again, and print the differences.
 - `-o PATH` — write to a file instead of standard output.

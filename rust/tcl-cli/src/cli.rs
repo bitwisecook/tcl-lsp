@@ -983,8 +983,9 @@ pub struct IssueReportArgs {
     /// own directory, else the current directory.
     #[arg(long, value_name = "DIR", conflicts_with = "replay")]
     pub root: Option<PathBuf>,
-    /// Minimise FILE for diagnostic CODE (as `tcl minimize` does) and report
-    /// the minimised source instead of the whole file.
+    /// Minimise FILE for diagnostic CODE (with `tcl minimize`'s reducer,
+    /// keeping the names as written) and report the minimised source instead
+    /// of the whole file.
     #[arg(
         long,
         visible_alias = "minimise",

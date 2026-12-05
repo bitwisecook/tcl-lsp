@@ -479,6 +479,12 @@ fn minimise_reports_the_reduced_file_instead() {
     let main = &bundle["loadTree"]["nodes"][0];
     assert_eq!(main["text"], "source $path\n", "{main:#}");
     assert!(text.contains("## Minimised"), "{text}");
+
+    // One reducer: the server's answer is the `tcl minimize` verb's.
+    let verb = scratch.tcl(&["minimize", "main.tcl", "W300", "--no-rename", "--json"]);
+    let verb: Value = serde_json::from_slice(&verb.stdout).expect("minimize --json");
+    assert_eq!(verb[0]["source"], main["text"], "{verb:#}");
+    assert_eq!(verb[0]["reduced_lines"], minimized["reducedLines"]);
     scratch.assert_replays();
 }
 
