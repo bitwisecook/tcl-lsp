@@ -2373,9 +2373,29 @@ fn find_tclsh() -> Option<std::path::PathBuf> {
     None
 }
 
+fn run_tclsh(tclsh: &std::path::Path, script: &str) -> std::process::Output {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    let mut child = Command::new(tclsh)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn tclsh");
+    child
+        .stdin
+        .as_mut()
+        .expect("tclsh stdin")
+        .write_all(script.as_bytes())
+        .expect("write script");
+    child.wait_with_output().expect("tclsh run")
+}
+
 /// Apply line-based [`lsp_core::rename::TextEdit`]s to `src`.
 fn apply_edits(src: &str, edits: &[tcl_lsp_core::rename::TextEdit]) -> String {
-    let mut lines: Vec<String> = src.lines().map(str::to_owned).collect();
+    let index = tcl_lexer::LineIndex::new_lsp(src);
+    let mut out = src.to_owned();
     let mut sorted: Vec<_> = edits.iter().collect();
     sorted.sort_by_key(|e| {
         (
@@ -2388,16 +2408,62 @@ fn apply_edits(src: &str, edits: &[tcl_lsp_core::rename::TextEdit]) -> String {
             e.range.start_line, e.range.end_line,
             "single-line edits expected in this fixture"
         );
-        let line = &mut lines[e.range.start_line as usize];
-        let (s, t) = (
-            e.range.start_character as usize,
-            e.range.end_character as usize,
+        let start = index.offset_at_utf16(
+            e.range.start_line,
+            tcl_lexer::Utf16Col::new(e.range.start_character),
+            src,
         );
-        line.replace_range(s..t, &e.new_text);
+        let end = index.offset_at_utf16(
+            e.range.end_line,
+            tcl_lexer::Utf16Col::new(e.range.end_character),
+            src,
+        );
+        out.replace_range(start as usize..end as usize, &e.new_text);
     }
-    let mut out = lines.join("\n");
-    out.push('\n');
     out
+}
+
+#[test]
+fn rename_preserves_braces_on_variable_name_words() {
+    let dialect = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
+    let tclsh = find_tclsh();
+    for (name, suffix) in [
+        ("変数", ""),
+        ("متغير", ""),
+        ("משתנה", ""),
+        ("v_😀_end", ""),
+        ("longname", ""),
+        ("arrayname", "(key)"),
+    ] {
+        let original = format!(
+            "proc p {{}} {{\n set {{{name}{suffix}}} first\n append {{{name}{suffix}}} second\n puts ${{{name}{suffix}}}\n}}\np\n"
+        );
+        let edits = rename(
+            &original,
+            dialect,
+            3,
+            8,
+            "renamed",
+            &analyse(&original),
+            None,
+        );
+        assert_eq!(edits.len(), 3, "{name}: {edits:?}");
+        let expected = format!(
+            "proc p {{}} {{\n set {{renamed{suffix}}} first\n append {{renamed{suffix}}} second\n puts ${{renamed{suffix}}}\n}}\np\n"
+        );
+        let renamed = apply_edits(&original, &edits);
+        assert_eq!(renamed, expected, "{name}");
+        if let Some(tclsh) = &tclsh {
+            let before = run_tclsh(tclsh, &original);
+            let after = run_tclsh(tclsh, &renamed);
+            assert!(before.status.success(), "{name}: {before:?}");
+            assert!(before.stderr.is_empty(), "{name}: {before:?}");
+            assert_eq!(before.stdout, b"firstsecond\n", "{name}");
+            assert_eq!(before.status, after.status, "{name}");
+            assert_eq!(before.stdout, after.stdout, "{name}");
+            assert_eq!(before.stderr, after.stderr, "{name}");
+        }
+    }
 }
 
 #[test]
@@ -2430,21 +2496,8 @@ fn rename_rewrites_the_defining_literal_and_never_the_dispatch_span_945() {
     // Execute the transformed output under a real Tcl — the renamed script
     // must still dispatch (this is exactly what the old edit set broke).
     if let Some(tclsh) = find_tclsh() {
-        use std::io::Write;
-        let mut child = std::process::Command::new(&tclsh)
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped())
-            .stderr(std::process::Stdio::piped())
-            .spawn()
-            .expect("spawn tclsh");
         let script = format!("{renamed_src}puts [$cmd]\n");
-        child
-            .stdin
-            .as_mut()
-            .expect("tclsh stdin")
-            .write_all(script.as_bytes())
-            .expect("write script");
-        let out = child.wait_with_output().expect("tclsh run");
+        let out = run_tclsh(&tclsh, &script);
         assert!(
             out.status.success(),
             "renamed output must execute cleanly under {}:\n{}\nstderr: {}",

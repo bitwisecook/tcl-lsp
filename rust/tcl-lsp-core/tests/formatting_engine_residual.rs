@@ -75,6 +75,17 @@ fn fmt_preserves_multibyte_utf8_words() {
 }
 
 #[test]
+fn formatter_keeps_a_literal_dollar_in_a_bare_word() {
+    let source = "proc p {} {\n set 変数 local\n puts $変数\n}\np\n";
+    for dialect in ["tcl8.6", "tcl9.0", "jim"] {
+        let config = FormatterConfig::for_dialect(dialect);
+        let registry = static_context_for(dialect).commands();
+        assert!(format_tcl(source, &config, registry).contains("puts $変数"));
+        assert_eq!(format_tcl("puts $-\n", &config, registry), "puts $-\n");
+    }
+}
+
+#[test]
 fn fmt_collapses_backslash_newline_around_multibyte_chars() {
     // The `\<newline>` continuation collapse runs the UTF-8 copy loop
     // (`utf8_len`) over the non-continuation bytes; 2-byte (é), 3-byte (中) and
@@ -96,6 +107,32 @@ fn fmt_collapses_backslash_newline_around_multibyte_chars() {
     assert_eq!(
         fmt("set y [string cat \u{1f600} \\\n  x]\n"),
         "set y [string cat \u{1f600} x]\n",
+    );
+}
+
+#[test]
+fn fmt_preserves_continuation_inside_braced_value() {
+    // C Tcl prints `{alpha  beta}`. Jim preserves the backslash, newline
+    // and indentation in the value.
+    let source = "set value {alpha \\\n    beta}\nputs [list $value]\n";
+    for dialect in ["tcl8.6", "tcl9.0", "jim"] {
+        assert_eq!(
+            format_tcl(
+                source,
+                &FormatterConfig::for_dialect(dialect),
+                static_context_for(dialect).commands(),
+            ),
+            source,
+            "{dialect}",
+        );
+    }
+}
+
+#[test]
+fn fmt_still_collapses_continuations_outside_braced_values() {
+    assert_eq!(
+        fmt("set quoted \"alpha \\\n    beta\"\nlist alpha \\\n    beta\n"),
+        "set quoted \"alpha  beta\"\nlist alpha beta\n",
     );
 }
 

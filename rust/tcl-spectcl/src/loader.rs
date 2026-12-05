@@ -6028,6 +6028,10 @@ fn command_from_parts(
         fill(&mut spec, &mut acc, log);
         log.command = outer_command;
         acc.declarations.report_orphan_option_flags(log);
+        spec.state_transitions = spec.state_transitions.or_else(|| {
+            spec.command_table_effect
+                .map(CommandTableEffect::transitions)
+        });
 
         // A `clause_grammar` derives BOTH hook behaviours: the registry walks
         // the descriptor the spec carries, so no placeholder is installed and
@@ -8148,6 +8152,10 @@ fn subcommand_from_parts(
         let mut acc = SubAcc::default();
         fill(&mut sub, &mut acc, log);
         acc.declarations.report_orphan_option_flags(log);
+        sub.state_transitions = sub.state_transitions.or_else(|| {
+            sub.command_table_effect
+                .map(CommandTableEffect::transitions)
+        });
         if let Some(grammar) = sub.clause_grammar {
             check_clause_grammar(grammar, line, log);
         }

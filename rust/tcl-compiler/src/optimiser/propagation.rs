@@ -1997,9 +1997,8 @@ fn try_fold_return_terminator(
     let v = raw.trim();
     // Only a word that is one plain `$name` / `${name}` reference folds: a
     // quoted word holding more (`"$r [string length abc]"`) is not the
-    // variable's value alone (#2340), and the statement span of a `${…}`
-    // reference to a name with other characters can stop short of its
-    // closing brace (#2442).
+    // variable's value alone (#2340). Keep the rewrite within simple names
+    // so the statement span can safely extend through the closing brace.
     let Some(name) = v
         .strip_prefix("${")
         .and_then(|s| s.strip_suffix('}'))
@@ -2025,7 +2024,7 @@ fn try_fold_return_terminator(
     ctx.report(Optimisation::new(
         DiagCode::O100,
         "Fold return of constant variable",
-        span,
+        full_rewrite_span(ctx.source, span),
         format!("return {word}"),
     ));
 }
