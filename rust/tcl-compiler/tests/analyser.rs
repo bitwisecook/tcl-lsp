@@ -980,6 +980,30 @@ mod diagnostics {
     }
 
     #[test]
+    fn w210_and_w213_follow_same_frame_variable_links() {
+        let cases = [
+            ("upvar 0 x y; set y 1; puts $x", false),
+            ("upvar 0 x y; set y 1; unset x; set y 2; puts $x", false),
+            ("set x 1; upvar 0 x y; unset y; puts $x", true),
+            ("upvar 0 a(k) y; set y 1; puts $a(k)", false),
+            ("upvar 0 x y; set y 1; unset x; puts $y", true),
+            ("set y 1; puts $x; upvar 0 x y", true),
+            (
+                "upvar 0 first y; set y 1; upvar 0 second y; set y 2; puts [list $first $second]",
+                false,
+            ),
+            ("upvar 0 x y; upvar 0 y z; set z 1; puts $x", false),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for (body, warns) in cases {
+                let source = format!("proc p {{}} {{{body}}}\np\n");
+                assert_eq!(fires(&source, dialect, "W210"), warns, "{dialect}: {body}");
+                assert!(!fires(&source, dialect, "W213"), "{dialect}: {body}");
+            }
+        }
+    }
+
+    #[test]
     fn w210_respects_expression_evaluation_order() {
         let sources = [
             ("puts [expr {1 || $missing}]", false),

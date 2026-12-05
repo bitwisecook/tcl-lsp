@@ -48,6 +48,8 @@ use crate::compilation_unit::ExistencePoint;
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::expr_ast::ExprNode;
 
+mod same_frame_links;
+
 /// The solver's decision at the loop header whose condition word spans
 /// `span` in `fu`, from its `Applied` branch fact: `None` where the unit did
 /// not decide it (the header is not reached, or its condition varies).
@@ -350,6 +352,18 @@ fn reportable(fact: &FactView) -> Option<Existence> {
     }
 }
 
+fn reportable_link_or_place(
+    fu: &crate::compilation_unit::FunctionUnit,
+    site: &crate::def_use::UseSite,
+    name: &str,
+    link: Option<Existence>,
+) -> Option<Existence> {
+    link.map_or_else(
+        || reportable(&place_fact(fu, &site.block, site.statement_index, name)),
+        |fact| reportable(&FactView::Domain(DomainFact::Existence(fact))),
+    )
+}
+
 /// Whether the command the source spells `command` destroys a variable
 /// (`Traits::DESTROYS_VARIABLE`), looked up under that exact spelling: a
 /// rooted `::unset` or an alias is not canonicalised onto it here.
@@ -368,6 +382,8 @@ struct W210ChainCtx<'a> {
     supp: &'a UndefSuppression,
     startup: StartupReadFacts,
     killed_element: bool,
+    links: &'a same_frame_links::ReadFacts,
+    link_only: bool,
 }
 
 impl Analyser {
@@ -1406,6 +1422,7 @@ file; this call falls through to the 'unknown' handler."
         let mut w210_min: std::collections::HashMap<String, tcl_lexer::Span> =
             std::collections::HashMap::new();
         let array_defaults = std::cell::OnceCell::new();
+        let links = self.same_frame_link_reads(fu, ir_proc, params, ctx);
 
         for chain in fu.def_use.chains.values() {
             // Version-0 synthetic defs are the undef origin; an
@@ -1421,14 +1438,15 @@ file; this call falls through to the 'unknown' handler."
                     .is_some_and(|names| !names.contains(base))
             });
             let explicit_kill = ctx.supp.killed.contains(&chain.key);
+            let link_read = links.tracks(var);
             let killed = explicit_kill || element_unbound;
-            if chain.definition.kind != DefKind::Parameter
+            let link_only = chain.definition.kind != DefKind::Parameter
                 && !killed
-                && !ctx.supp.can_undef.contains(&chain.key)
-            {
+                && !ctx.supp.can_undef.contains(&chain.key);
+            if link_only && !link_read {
                 continue;
             }
-            if params.contains(var.as_str()) {
+            if params.contains(var.as_str()) && !link_read {
                 continue;
             }
             // Tcl 8.x's registry-declared `tcl_precision` read trace
@@ -1457,7 +1475,10 @@ file; this call falls through to the 'unknown' handler."
             // command created is not statically knowable. An element
             // proven absent at its new version overrides this exemption.
             // Policy sets are base-keyed.
-            if !element_unbound && array_base_may_be_defined(fu, var, params, ctx, explicit_kill) {
+            if !link_read
+                && !element_unbound
+                && array_base_may_be_defined(fu, var, params, ctx, explicit_kill)
+            {
                 continue;
             }
             // A fully-qualified read (`$::myVar`, `$ns::var`) explicitly
@@ -1481,7 +1502,7 @@ file; this call falls through to the 'unknown' handler."
             // the loop / cross-event passes already take). A known `unset` of
             // the alias wins over that conservative assumption; a genuinely
             // unrelated local is absent from `scope_aliases` and still fires.
-            if ctx.scope_aliases.contains(var) && !killed {
+            if ctx.scope_aliases.contains(var) && !killed && !link_read {
                 continue;
             }
             if ctx.extra_known_defined.contains(var) {
@@ -1504,6 +1525,8 @@ file; this call falls through to the 'unknown' handler."
                     supp: ctx.supp,
                     startup,
                     killed_element: element_unbound,
+                    links: &links,
+                    link_only: link_only || (!killed && ctx.scope_aliases.contains(var)),
                 },
                 &mut w210_min,
             );
@@ -1527,6 +1550,25 @@ file; this call falls through to the 'unknown' handler."
                 ));
         }
         reported
+    }
+
+    fn same_frame_link_reads(
+        &self,
+        fu: &crate::compilation_unit::FunctionUnit,
+        ir_proc: Option<&crate::ir::Procedure>,
+        params: &HashSet<&str>,
+        ctx: &ReadBeforeSetCtx<'_>,
+    ) -> same_frame_links::ReadFacts {
+        if ir_proc.is_none() || ctx.initial_global {
+            return same_frame_links::ReadFacts::default();
+        }
+        same_frame_links::ReadFacts::build(
+            fu,
+            self.registry.as_deref(),
+            params,
+            ctx.extra_known_defined,
+            &self.head_identities,
+        )
     }
 
     /// Record the earliest read-before-set span for one undef def-use chain
@@ -1632,6 +1674,10 @@ file; this call falls through to the 'unknown' handler."
             if span.is_empty() {
                 continue;
             }
+            let linked = ctx.links.at(&use_site.block, use_site.statement_index, var);
+            if ctx.link_only && linked != Some(Existence::Unbound) {
+                continue;
+            }
             if ctx.killed_element
                 && reads_only_array_base(
                     stmt_opt,
@@ -1706,12 +1752,7 @@ file; this call falls through to the 'unknown' handler."
                 if args.iter().any(|a| a == "-nocomplain") {
                     continue;
                 }
-                let Some(fact) = reportable(&place_fact(
-                    fu,
-                    &use_site.block,
-                    use_site.statement_index,
-                    var,
-                )) else {
+                let Some(fact) = reportable_link_or_place(fu, use_site, var, linked) else {
                     continue;
                 };
                 // Eager startup bindings (`argv`, `tcl_version`, …) already
@@ -1775,14 +1816,7 @@ file; this call falls through to the 'unknown' handler."
             // The existence rung has the last word: a read at a place
             // bound there, or where the run computed no fact, is no
             // read-before-set.
-            if reportable(&place_fact(
-                fu,
-                &use_site.block,
-                use_site.statement_index,
-                var,
-            ))
-            .is_none()
-            {
+            if reportable_link_or_place(fu, use_site, var, linked).is_none() {
                 continue;
             }
             // Anchor at the `$var` read token; fall back to the command
