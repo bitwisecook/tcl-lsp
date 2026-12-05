@@ -171,6 +171,13 @@ impl ExcessInputs {
     }
 }
 
+fn execution_surface(
+    mut dialect: tcl_dialect::model::SurfaceQuery<'_>,
+) -> tcl_dialect::model::SurfaceQuery<'_> {
+    dialect.core = tcl_dialect::model::CorePoints::from_ordered(dialect.core.nearest());
+    dialect
+}
+
 fn leading_arity_option_words(
     sig: &super::dispatch::CommandSig,
     args: &[String],
@@ -2197,9 +2204,7 @@ impl Analyser {
         let registry = context.commands();
         // This rule belongs to the executing core. Jim's inherited command
         // catalogue alone does not grant Tcl's argument grammar.
-        let mut dialect = context.context().authoring_query();
-        dialect.core = tcl_dialect::model::CorePoints::from_ordered(dialect.core.nearest());
-        let dialect = Some(dialect);
+        let dialect = Some(execution_surface(context.context().authoring_query()));
         let args = [subject.as_str(), list.as_str()];
         let Some(case) = registry
             .get(resolution_name)
@@ -2214,6 +2219,49 @@ impl Analyser {
             }) || registry
                 .case_invocation(resolution_name, &args, dialect)
                 .is_some_and(|(_, invocation)| invocation.subject_index == Some(0)))
+    }
+
+    fn raw_command_arity(&self, resolution_name: &str, words: &ArityWords<'_>) -> Option<Arity> {
+        use tcl_registry::{InvocationArguments, InvocationWord};
+        let context = self.analysis_context();
+        let resolve_arity = context
+            .resolve_command(resolution_name)?
+            .raw_arity_resolver()?;
+        let config = self.lexer_config();
+        let cooked: Vec<_> = words
+            .args
+            .iter()
+            .zip(words.arg_tokens)
+            .map(|(text, token)| {
+                matches!(
+                    token.kind,
+                    tcl_lexer::TokenType::Esc | tcl_lexer::TokenType::Str
+                )
+                .then(|| {
+                    crate::value_transfer::recorded_word_value(
+                        text,
+                        token.kind == tcl_lexer::TokenType::Str,
+                        &config,
+                    )
+                })
+                .flatten()
+            })
+            .collect();
+        let args: Vec<_> = (0..words.args.len())
+            .map(|index| {
+                if words.arg_expand.get(index) == Some(&true) {
+                    return InvocationWord::Expanded;
+                }
+                cooked
+                    .get(index)
+                    .and_then(Option::as_deref)
+                    .map_or(InvocationWord::Dynamic, InvocationWord::Literal)
+            })
+            .collect();
+        Some(resolve_arity(
+            InvocationArguments::structured(&args),
+            execution_surface(context.context().authoring_query()),
+        ))
     }
 
     /// Compare a positional-argument count against a single
@@ -2281,11 +2329,16 @@ impl Analyser {
             .map_or(tcl_registry::abbrev::PrefixMatching::Strict, |spec| {
                 spec.prefix_matching
             });
-        let positional_start = if self.case_list_starts_with_subject(resolution_name, words) {
-            0
-        } else {
-            leading_arity_option_words(sig, args, expanded, case_prefix)
-        };
+        let raw_arity = self.raw_command_arity(resolution_name, words);
+        let arity = raw_arity
+            .or_else(|| literal_form_arity(sig, args, arg_expand))
+            .unwrap_or(sig.arity);
+        let positional_start =
+            if raw_arity.is_some() || self.case_list_starts_with_subject(resolution_name, words) {
+                0
+            } else {
+                leading_arity_option_words(sig, args, expanded, case_prefix)
+            };
         let (nargs_min, positional_any_expand) =
             count_positionals(args, arg_expand, positional_start);
 
@@ -2351,7 +2404,7 @@ impl Analyser {
                 arg_tokens,
                 arg_expand,
                 positional_start,
-                usize::from(sig.arity.max),
+                usize::from(raw_arity.map_or(sig.arity.max, |arity| arity.max)),
                 &source_map,
                 widen_token_end_in(&source_map, cmd_tok),
             )
@@ -2399,7 +2452,7 @@ impl Analyser {
 
         if let Some(diag) = arity_verdict(
             display_name,
-            literal_form_arity(sig, args, arg_expand).unwrap_or(sig.arity),
+            arity,
             nargs_min,
             positional_any_expand,
             full_span,

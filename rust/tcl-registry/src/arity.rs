@@ -143,6 +143,26 @@ impl Arity {
     }
 }
 
+/// Compute raw argv bounds for an operation whose count depends on word values.
+pub type RawArityResolver =
+    for<'w, 'd> fn(crate::InvocationArguments<'w>, tcl_dialect::model::SurfaceQuery<'d>) -> Arity;
+
+pub(crate) fn channel_write_arity(
+    args: crate::InvocationArguments<'_>,
+    dialect: tcl_dialect::model::SurfaceQuery<'_>,
+) -> Arity {
+    use tcl_dialect::model::{SpecSurface, surface_admits};
+
+    let accepts_three = args.exact_argv_len() != Some(3)
+        // Jim's Tcl wrapper accepts any three words before channel dispatch.
+        || surface_admits(SpecSurface::JIM, Some(&dialect))
+        || args.literal_at(0).is_none_or(|word| word == "-nonewline")
+        // C Tcl 8.x also accepts the old channel/string/mode form.
+        || (surface_admits(SpecSurface::TCL8X, Some(&dialect))
+            && args.literal_at(2).is_none_or(|word| word == "nonewline"));
+    Arity::new(1, if accepts_three { 3 } else { 2 })
+}
+
 impl Default for Arity {
     fn default() -> Self {
         Self::any()

@@ -3629,6 +3629,60 @@ fn switch_two_word_dash_subjects_respect_the_release() {
 }
 
 #[test]
+fn puts_arity_respects_argument_roles_and_legacy_tail() {
+    let good = [
+        "puts -nonewline\n",
+        "puts --\n",
+        "::puts \"\\x2dnonewline\" stdout ok\n",
+        "proc p {flag} {puts $flag stdout test}\np -nonewline\n",
+        "set mode -nonewline\nputs $mode stdout ok\n",
+    ];
+    let invalid = [
+        ("puts\n", "E002"),
+        ("puts stdout value extra invalid\n", "E003"),
+    ];
+    let legacy = [
+        "puts stdout legacy nonewline\n",
+        "proc p flag {puts stdout legacy $flag}\np nonewline\n",
+    ];
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+        for source in good {
+            assert!(
+                arity_shape_codes_in(source, dialect).is_empty(),
+                "{dialect}: {source}"
+            );
+        }
+        for (source, code) in invalid {
+            assert_eq!(
+                arity_shape_codes_in(source, dialect),
+                [code],
+                "{dialect}: {source}"
+            );
+        }
+        for source in ["puts -nonew stdout ok\n", "puts stdout ignored first\n"] {
+            let expected: &[&str] = if dialect == "jim" { &[] } else { &["E003"] };
+            assert_eq!(
+                arity_shape_codes_in(source, dialect),
+                expected,
+                "{dialect}: {source}"
+            );
+        }
+        for source in legacy {
+            let expected: &[&str] = if matches!(dialect, "tcl9.0" | "tcl9.1") {
+                &["E003"]
+            } else {
+                &[]
+            };
+            assert_eq!(
+                arity_shape_codes_in(source, dialect),
+                expected,
+                "{dialect}: {source}"
+            );
+        }
+    }
+}
+
+#[test]
 fn switch_option_abbreviation_keeps_positional_arity() {
     let calls = [
         ("switch -ex -- a {a {puts ok}}\n", None),

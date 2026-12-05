@@ -3174,6 +3174,18 @@ impl CommandSpec {
         }
     }
 
+    /// Resolver for an operation whose arity counts raw argv. Pass the
+    /// executing core, without inherited catalogue surfaces, to the resolver.
+    #[must_use]
+    pub fn raw_arity_resolver(&self) -> Option<crate::arity::RawArityResolver> {
+        match self.semantic_operation {
+            Some(crate::SemanticOperationId::Intrinsic(crate::IntrinsicId::ChannelWrite)) => {
+                Some(crate::arity::channel_write_arity)
+            }
+            _ => None,
+        }
+    }
+
     /// The canonical names of the switches in front of this call's first
     /// positional argument.
     ///
