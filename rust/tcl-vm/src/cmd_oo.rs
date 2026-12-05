@@ -97,6 +97,8 @@ struct Class {
     /// plain `info class variables`, reported by its `-private` form.
     private_variables: Vec<String>,
     mixins: Vec<OoId>,
+    /// Filter method names applied to instances' method calls (`filter`).
+    filters: Vec<String>,
     /// `export`/`unexport` overrides applied to instance methods.
     exported: BTreeSet<String>,
     unexported: BTreeSet<String>,
@@ -138,6 +140,11 @@ struct Object {
     writable_properties: BTreeSet<String>,
     /// Set once the destructor chain has started (re-entrancy guard).
     destroyed: bool,
+    /// Per-object filter method names (`oo::objdefine … filter`).
+    filters: Vec<String>,
+    /// Set while one of this object's filters runs, so the filter's own calls
+    /// on the object are not re-filtered (C's `FILTER_HANDLING`).
+    filter_handling: bool,
 }
 
 /// One resolved step in a method-call chain: the providing entity plus which
@@ -146,6 +153,45 @@ struct Object {
 struct Step {
     provider: OoId,
     is_object: bool,
+    /// Set on a filter step: the filter it runs on behalf of.
+    filter: Option<Rc<FilterTag>>,
+    /// Set on every step of a chain built while one of the object's filters
+    /// was running: the whole chain keeps filtering suppressed (C's
+    /// `FILTER_HANDLING` call-chain flag).
+    under_filter: bool,
+}
+
+/// Which classes a filter-collection pass takes declarations from: C walks a
+/// class hierarchy twice, mixed-in classes first, so their filters run first.
+#[derive(Clone, Copy)]
+enum FilterPass {
+    Any,
+    Mixins,
+    Plain,
+}
+
+/// The filter a filter step runs: its method name and the class or object
+/// whose `filter` declaration put it in the chain (`self filter`).
+struct FilterTag {
+    name: String,
+    declarer: OoId,
+    declarer_is_object: bool,
+}
+
+impl Step {
+    fn new(provider: OoId, is_object: bool) -> Self {
+        Self {
+            provider,
+            is_object,
+            filter: None,
+            under_filter: false,
+        }
+    }
+
+    /// The method this step runs: its filter's name, else the invoked one.
+    fn method_name<'a>(&'a self, invoked: &'a str) -> &'a str {
+        self.filter.as_ref().map_or(invoked, |f| f.name.as_str())
+    }
 }
 
 /// What a running method's `self`/`my`/`next` operate on: the object, the
@@ -286,6 +332,7 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register("unexport", |v, a| def_body_cmd(v, "unexport", a));
     vm.register("mixin", |v, a| def_body_cmd(v, "mixin", a));
     vm.register("forward", |v, a| def_body_cmd(v, "forward", a));
+    vm.register("filter", |v, a| def_body_cmd(v, "filter", a));
     // The method-context commands. tclsh exposes these only inside a method
     // body; the VM registers them globally but each reports the tclsh
     // `invalid command name "…"` when invoked with no active method (the call
@@ -911,6 +958,8 @@ fn bootstrap(vm: &mut Vm) {
                 readable_properties: BTreeSet::new(),
                 writable_properties: BTreeSet::new(),
                 destroyed: false,
+                filters: Vec::new(),
+                filter_handling: false,
             },
         );
         let command_key = vm.register_command(root, Command::Object(root_id));
@@ -955,6 +1004,8 @@ fn bootstrap(vm: &mut Vm) {
             readable_properties: BTreeSet::new(),
             writable_properties: BTreeSet::new(),
             destroyed: false,
+            filters: Vec::new(),
+            filter_handling: false,
         },
     );
     vm.declare_namespace("oo::configurable");
@@ -985,14 +1036,36 @@ pub(crate) fn oo_dispatch(
     let rest = &argv[1..];
     // A class responds to the factory built-ins first (create/new); anything
     // else is a class-side method (or `destroy`).
-    if vm.oo.classes.contains_key(&key) {
-        match method.as_str() {
-            "create" => return factory(vm, key, invoked, false, rest),
-            "new" if Some(key) != vm.oo.class_root => {
-                return factory(vm, key, invoked, true, rest);
-            }
-            _ => {}
-        }
+    if vm.oo.classes.contains_key(&key)
+        && (method == "create" || (method == "new" && Some(key) != vm.oo.class_root))
+    {
+        let anon = method == "new";
+        let precedence = vm.oo.object_precedence(key);
+        let Some(root) = vm
+            .oo
+            .class_root
+            .filter(|_| !vm.oo.filter_steps(key, &precedence).is_empty())
+        else {
+            return factory(vm, key, invoked, anon, rest);
+        };
+        // Filters on the class object wrap its factory built-ins too.
+        let chain = vm
+            .oo
+            .with_filters(key, &precedence, vec![Step::new(root, false)]);
+        let mut call_identity = vec![Value::string(invoked), Value::string(method.as_str())];
+        call_identity.extend_from_slice(rest);
+        return run_step(
+            vm,
+            key,
+            &chain,
+            0,
+            method.clone(),
+            rest,
+            true,
+            invoked.to_string(),
+            format!("{invoked} {method}"),
+            call_identity,
+        );
     }
     oo_invoke(vm, key, &method, rest, true, invoked)
 }
@@ -1132,6 +1205,8 @@ fn oo_new(
             readable_properties: BTreeSet::new(),
             writable_properties: BTreeSet::new(),
             destroyed: false,
+            filters: Vec::new(),
+            filter_handling: false,
         },
     );
     // A class instantiated as an object is itself a class only when it is a
@@ -1224,10 +1299,7 @@ impl OoState {
         for mx in &obj.mixins {
             out.extend(class_steps(tcloo_linearise(mx, &supers, &mixins), *mx));
         }
-        out.push(Step {
-            provider: obj_key,
-            is_object: true,
-        });
+        out.push(Step::new(obj_key, true));
         out.extend(class_steps(
             tcloo_linearise(&obj.class, &supers, &mixins),
             obj.class,
@@ -1244,9 +1316,141 @@ impl OoState {
         }
     }
 
+    /// Whether `step` is one of the built-in methods `oo::object` and
+    /// `oo::class` define in C, the terminus of that method's chain (`next`
+    /// from an override reaches it, and a filter wraps it).
+    fn is_terminus(&self, step: &Step, name: &str) -> bool {
+        if step.is_object || self.step_method(step, name).is_some() {
+            return false;
+        }
+        let provider = Some(step.provider);
+        (provider == self.object_root
+            && matches!(
+                name,
+                "destroy" | "unknown" | "eval" | "variable" | "varname"
+            ))
+            || (provider == self.class_root && matches!(name, "create" | "new"))
+    }
+
+    /// `chain` behind the object's active filters, or, while one of its
+    /// filters runs, marked so that the whole chain stays unfiltered.
+    fn with_filters(&self, obj_key: OoId, precedence: &[Step], chain: Vec<Step>) -> Vec<Step> {
+        if self
+            .objects
+            .get(&obj_key)
+            .is_some_and(|o| o.filter_handling)
+        {
+            return chain
+                .into_iter()
+                .map(|s| Step {
+                    under_filter: true,
+                    ..s
+                })
+                .collect();
+        }
+        let mut full = self.filter_steps(obj_key, precedence);
+        full.extend(chain);
+        full
+    }
+
+    /// The implementations of `name` along `precedence`, most specific first.
+    fn impl_chain(&self, precedence: &[Step], name: &str) -> Vec<Step> {
+        precedence
+            .iter()
+            .filter(|s| self.step_method(s, name).is_some() || self.is_terminus(s, name))
+            .cloned()
+            .collect()
+    }
+
+    /// The filter steps wrapping a call on `obj_key`: each distinct filter name
+    /// (object mixins' filters, the object's own, then its class hierarchy's,
+    /// mixed-in classes ahead of plain ones), expanded into the
+    /// implementations of that name along `precedence`.
+    fn filter_steps(&self, obj_key: OoId, precedence: &[Step]) -> Vec<Step> {
+        let Some(obj) = self.objects.get(&obj_key) else {
+            return Vec::new();
+        };
+        if obj.filter_handling {
+            return Vec::new();
+        }
+        let mut names: Vec<(String, OoId, bool)> = Vec::new();
+        let mut seen = BTreeSet::new();
+        for mx in &obj.mixins {
+            self.class_filters(*mx, FilterPass::Any, true, &mut names, &mut seen);
+        }
+        for f in &obj.filters {
+            if !names.iter().any(|(n, ..)| n == f) {
+                names.push((f.clone(), obj_key, true));
+            }
+        }
+        for pass in [FilterPass::Mixins, FilterPass::Plain] {
+            seen.clear();
+            self.class_filters(obj.class, pass, false, &mut names, &mut seen);
+        }
+        let mut out = Vec::new();
+        for (name, declarer, declarer_is_object) in names {
+            let tag = Rc::new(FilterTag {
+                name,
+                declarer,
+                declarer_is_object,
+            });
+            for s in precedence {
+                if self.step_method(s, &tag.name).is_some() {
+                    out.push(Step {
+                        filter: Some(Rc::clone(&tag)),
+                        ..s.clone()
+                    });
+                }
+            }
+        }
+        out
+    }
+
+    /// `AddClassFiltersToCallContext`: `cls`'s mixins, its own filters when
+    /// `pass` admits a class reached `via_mixin`, then its superclasses.
+    fn class_filters(
+        &self,
+        cls: OoId,
+        pass: FilterPass,
+        via_mixin: bool,
+        names: &mut Vec<(String, OoId, bool)>,
+        seen: &mut BTreeSet<(OoId, bool)>,
+    ) {
+        if !seen.insert((cls, via_mixin)) {
+            return;
+        }
+        let Some(c) = self.classes.get(&cls) else {
+            return;
+        };
+        for mx in &c.mixins {
+            self.class_filters(*mx, pass, true, names, seen);
+        }
+        let admitted = match pass {
+            FilterPass::Any => true,
+            FilterPass::Mixins => via_mixin,
+            FilterPass::Plain => !via_mixin,
+        };
+        if admitted {
+            for f in &c.filters {
+                if !names.iter().any(|(n, ..)| n == f) {
+                    names.push((f.clone(), cls, false));
+                }
+            }
+        }
+        let root = self
+            .object_root
+            .filter(|r| c.supers.is_empty() && *r != cls);
+        for s in c.supers.iter().copied().chain(root) {
+            self.class_filters(s, pass, via_mixin, names, seen);
+        }
+    }
+
     /// Whether `name` is exported for external dispatch at `step` (the
     /// per-provider `export`/`unexport` overrides beat the method's default).
     fn step_exported(&self, step: &Step, name: &str) -> bool {
+        if self.is_terminus(step, name) {
+            return name == "destroy";
+        }
         let (exported, unexported, dflt) = if step.is_object {
             let o = self.objects.get(&step.provider);
             (
@@ -1310,17 +1514,8 @@ impl OoState {
 /// pathological depth `tcloo_linearise` refuses to expand).
 fn class_steps(chain: Result<Vec<OoId>, MroError>, fallback: OoId) -> Vec<Step> {
     match chain {
-        Ok(classes) => classes
-            .into_iter()
-            .map(|c| Step {
-                provider: c,
-                is_object: false,
-            })
-            .collect(),
-        Err(_) => vec![Step {
-            provider: fallback,
-            is_object: false,
-        }],
+        Ok(classes) => classes.into_iter().map(|c| Step::new(c, false)).collect(),
+        Err(_) => vec![Step::new(fallback, false)],
     }
 }
 
@@ -1357,46 +1552,60 @@ fn oo_invoke(
         ));
     }
     // Object built-in methods (available internally, or when exported).
-    if matches!(method, "variable" | "varname" | "eval")
-        && (!external || is_exported_builtin(vm, obj_key, method))
-    {
-        return builtin_method(vm, obj_key, method, args);
-    }
-
+    // `variable`/`varname` act on the calling frame, so they stay unfiltered;
+    // `eval` runs as the terminus of a filtered chain when filters are active.
+    let builtin = matches!(method, "variable" | "varname" | "eval")
+        && (!external || is_exported_builtin(vm, obj_key, method));
     let precedence = vm.oo.object_precedence(obj_key);
-    let chain: Vec<Step> = precedence
-        .into_iter()
-        .filter(|s| vm.oo.step_method(s, method).is_some())
-        .collect();
-
-    if chain.is_empty() {
-        // `destroy` with no user override is the built-in destructor path.
-        if method == "destroy" {
-            return oo_destroy(vm, obj_key);
+    let chain = match vm.oo.object_root {
+        Some(root) if builtin => {
+            if method != "eval" || vm.oo.filter_steps(obj_key, &precedence).is_empty() {
+                let head = if external { invoked } else { "my" };
+                return builtin_method(vm, obj_key, method, args, &format!("{head} {method}"));
+            }
+            vec![Step::new(root, false)]
         }
-        // `configure` with no user override is TIP 558's property accessor.
-        if method == "configure" && vm.oo.object_is_configurable(obj_key) {
-            return configure_method(vm, obj_key, args);
+        _ => vm.oo.impl_chain(&precedence, method),
+    };
+    let reachable = builtin
+        || chain
+            .first()
+            .is_some_and(|s| !external || vm.oo.step_exported(s, method));
+    // `configure` with no user override is TIP 558's property accessor.
+    if chain.is_empty() && method == "configure" && vm.oo.object_is_configurable(obj_key) {
+        return configure_method(vm, obj_key, args);
+    }
+    let mut call_identity = vec![Value::string(if external { invoked } else { "my" })];
+    let (chain, method, args, usage) = if reachable {
+        call_identity.push(Value::string(method));
+        call_identity.extend_from_slice(args);
+        (chain, method, args.to_vec(), format!("{invoked} {method}"))
+    } else {
+        // A miss (or an unexported method called publicly) goes to the object's
+        // `unknown` method, with the method name prepended to the arguments.
+        // The `unknown` chain is reached whatever its export state, and always
+        // ends in `oo::object`'s built-in, which raises the unknown-method error.
+        let unknown_chain = vm.oo.impl_chain(&precedence, "unknown");
+        let has_handler = unknown_chain
+            .iter()
+            .any(|s| !vm.oo.is_terminus(s, "unknown"));
+        if !has_handler && vm.oo.filter_steps(obj_key, &precedence).is_empty() {
+            return unknown_method(vm, obj_key, method, external);
         }
-        return unknown_method(vm, obj_key, method, external);
-    }
-    // External calls require the most-derived definer to be exported.
-    if external && !vm.oo.step_exported(&chain[0], method) {
-        return unknown_method(vm, obj_key, method, external);
-    }
-    let usage = format!("{invoked} {method}");
-    let mut call_identity = vec![
-        Value::string(if external { invoked } else { "my" }),
-        Value::string(method),
-    ];
-    call_identity.extend_from_slice(args);
+        let mut uargs = Vec::with_capacity(args.len() + 1);
+        uargs.push(Value::string(method));
+        uargs.extend_from_slice(args);
+        call_identity.extend_from_slice(&uargs);
+        (unknown_chain, "unknown", uargs, invoked.to_string())
+    };
+    let full = vm.oo.with_filters(obj_key, &precedence, chain);
     run_step(
         vm,
         obj_key,
-        &chain,
+        &full,
         0,
         method.to_string(),
-        args,
+        &args,
         external,
         invoked.to_string(),
         usage,
@@ -1415,7 +1624,11 @@ fn is_exported_builtin(vm: &Vm, obj_key: OoId, method: &str) -> bool {
 
 /// The `unknown method "X": must be …` error (or "no visible methods").
 fn unknown_method(vm: &Vm, obj_key: OoId, method: &str, external: bool) -> Completion<Value> {
-    let names = vm.oo.visible_methods(obj_key, !external);
+    let mut names = vm.oo.visible_methods(obj_key, !external);
+    if !external {
+        // `my` also reaches `oo::object`'s unexported built-ins.
+        names.extend(["<cloned>", "eval", "unknown", "variable", "varname"].map(String::from));
+    }
     if names.is_empty() {
         return err(format!(
             "object \"{}\" has no visible methods",
@@ -1454,6 +1667,12 @@ fn run_step(
     if let Err(c) = vm.enter_oo_dispatch() {
         return c;
     }
+    let filtering = chain[index].filter.is_some() || chain[index].under_filter;
+    let was_filtering = vm
+        .oo
+        .objects
+        .get_mut(&obj_key)
+        .map(|o| std::mem::replace(&mut o.filter_handling, filtering));
     let result = run_step_inner(
         vm,
         obj_key,
@@ -1466,6 +1685,9 @@ fn run_step(
         usage_prefix,
         call_identity,
     );
+    if let (Some(was), Some(o)) = (was_filtering, vm.oo.objects.get_mut(&obj_key)) {
+        o.filter_handling = was;
+    }
     vm.exit_oo_dispatch();
     result
 }
@@ -1496,11 +1718,19 @@ fn run_step_inner(
             .get(&step.provider)
             .and_then(|c| c.destructor.clone())
     } else {
-        vm.oo.step_method(&step, &method)
+        vm.oo.step_method(&step, step.method_name(&method))
     };
     let Some(m) = m else {
-        return err("no such method");
+        return run_terminus(
+            vm,
+            obj_key,
+            &step,
+            &method,
+            args,
+            (external, &invoked, &call_identity),
+        );
     };
+    let impl_name = step.method_name(&method).to_string();
 
     // A forward: evaluate `prefix args…` with the OBJECT's namespace current,
     // so the target resolves object-ns → global exactly as C TclOO does —
@@ -1585,9 +1815,9 @@ fn run_step_inner(
     };
     let ns_id = vm.definition_namespace_token(&obj_ns);
     let proc = ProcDef {
-        name: format!("{obj_ns}::{method}"),
+        name: format!("{obj_ns}::{impl_name}"),
         command_ns_id: ns_id,
-        simple_name: method.clone(),
+        simple_name: impl_name.clone(),
         namespace: obj_ns.clone(),
         ns_id,
         params: m.params.clone(),
@@ -1625,10 +1855,10 @@ fn run_step_inner(
             }
         } else if step.is_object {
             if let Some(object) = vm.oo.objects.get_mut(&step.provider) {
-                object.methods.insert(method.clone(), refreshed);
+                object.methods.insert(impl_name, refreshed);
             }
         } else if let Some(class) = vm.oo.classes.get_mut(&step.provider) {
-            class.methods.insert(method.clone(), refreshed);
+            class.methods.insert(impl_name, refreshed);
         }
     }
     let frame = OoFrame {
@@ -1643,8 +1873,50 @@ fn run_step_inner(
     vm.oo_run_method(&proc, args, &link_vars, frame)
 }
 
+/// A built-in method of `oo::object` or `oo::class`, reached at the end of
+/// its chain. `call` is whether the call was external, the object as the
+/// caller named it, and the words of the call that reached it (`next …` from
+/// an override or filter).
+fn run_terminus(
+    vm: &mut Vm,
+    obj_key: OoId,
+    step: &Step,
+    method: &str,
+    args: &[Value],
+    call: (bool, &str, &[Value]),
+) -> Completion<Value> {
+    let (external, invoked, identity) = call;
+    if !vm.oo.is_terminus(step, method) {
+        return err("no such method");
+    }
+    match method {
+        "destroy" => return oo_destroy(vm, obj_key),
+        "create" | "new" => return factory(vm, obj_key, invoked, method == "new", args),
+        "eval" | "variable" | "varname" => {
+            let head = identity[..identity.len().saturating_sub(args.len())]
+                .iter()
+                .map(|w| w.to_str().to_string())
+                .collect::<Vec<_>>()
+                .join(" ");
+            return builtin_method(vm, obj_key, method, args, &head);
+        }
+        _ => {}
+    }
+    let Some(missing) = args.first() else {
+        return err("wrong # args: should be \"my unknown method ?arg ...?\"");
+    };
+    unknown_method(vm, obj_key, &missing.to_str(), external)
+}
+
 /// The object built-in methods `variable name…`, `varname name`, `eval script`.
-fn builtin_method(vm: &mut Vm, obj_key: OoId, method: &str, args: &[Value]) -> Completion<Value> {
+/// `usage` is the words before the arguments in the `wrong # args` message.
+fn builtin_method(
+    vm: &mut Vm,
+    obj_key: OoId,
+    method: &str,
+    args: &[Value],
+    usage: &str,
+) -> Completion<Value> {
     let ns = match vm.oo.objects.get(&obj_key) {
         Some(o) => o.ns.clone(),
         None => {
@@ -1681,18 +1953,28 @@ fn builtin_method(vm: &mut Vm, obj_key: OoId, method: &str, args: &[Value]) -> C
             ))))
         }
         "eval" => {
-            let script = args
-                .iter()
-                .map(|v| v.to_str().to_string())
-                .collect::<Vec<_>>()
-                .join(" ");
-            vm.push_ns(ns);
-            let res = match vm.eval_source(&script) {
-                Ok(c) => c,
-                Err(e) => err(e.message),
+            // C runs the script in a namespace frame of the object, never in
+            // the calling procedure's frame.
+            if args.is_empty() {
+                return err(format!("wrong # args: should be \"{usage} arg ?arg ...?\""));
+            }
+            let body = if let [single] = args {
+                single.to_str().to_string()
+            } else {
+                let texts: Vec<_> = args.iter().map(Value::to_str).collect();
+                tcl_cmd_core::list::concat_strings(texts.iter().map(|text| &**text))
             };
-            vm.pop_ns();
-            res
+            let evaluation = vm.script_evaluation_for("eval", args);
+            let mut call_argv = vec![Value::string("my"), Value::string("eval")];
+            call_argv.extend_from_slice(args);
+            crate::cmd_namespace::eval_in_ns(
+                vm,
+                crate::cmd_namespace::ScriptLabel::Fixed("in \"my eval\" script"),
+                &display(&ns),
+                &body,
+                evaluation,
+                call_argv,
+            )
         }
         _ => unreachable!("builtin_method called with {method}"),
     }
@@ -1755,7 +2037,7 @@ fn cmd_self(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             }
             ok(Value::string(display_oo(vm, step.provider)))
         }
-        Some("method") => ok(Value::string(fr.method.clone())),
+        Some("method") => ok(Value::string(fr.chain[fr.index].method_name(&fr.method))),
         Some("call") => {
             let steps: Vec<Value> = fr
                 .chain
@@ -1768,10 +2050,32 @@ fn cmd_self(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             ]))
         }
         Some("target") => {
-            let step = &fr.chain[fr.index];
+            // The first implementation past the filters, seen from a filter.
+            let Some(step) = fr.chain[fr.index]
+                .filter
+                .is_some()
+                .then(|| fr.chain.iter().find(|s| s.filter.is_none()))
+                .flatten()
+            else {
+                return err("not inside a filtering context");
+            };
             ok(Value::list(vec![
                 Value::string(display_oo(vm, step.provider)),
                 Value::string(fr.method.clone()),
+            ]))
+        }
+        Some("filter") => {
+            let Some(tag) = &fr.chain[fr.index].filter else {
+                return err("not inside a filtering context");
+            };
+            ok(Value::list(vec![
+                Value::string(display_oo(vm, tag.declarer)),
+                Value::string(if tag.declarer_is_object {
+                    "object"
+                } else {
+                    "class"
+                }),
+                Value::string(tag.name.clone()),
             ]))
         }
         Some(other) => err(format!("unsupported self subcommand \"{other}\"")),
@@ -2194,6 +2498,7 @@ fn def_body_cmd(vm: &mut Vm, verb: &str, args: &[Value]) -> Completion<Value> {
         "unexport" => def_export(vm, is_class, target, args, false),
         "mixin" => def_mixin(vm, is_class, target, args),
         "forward" => def_forward(vm, is_class, target, args),
+        "filter" => def_filter(vm, is_class, target, args),
         _ => err(format!("unknown definition command \"{verb}\"")),
     }
 }
@@ -2366,6 +2671,40 @@ fn def_mixin(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Compl
     ok(Value::empty())
 }
 
+/// A list of names as a Tcl list value.
+fn name_list(names: &[String]) -> Value {
+    Value::list(names.iter().map(|n| Value::string(n.as_str())).collect())
+}
+
+/// `filter ?-op? ?methodName …?` — a slot whose default operation is
+/// `-append`; unlike `variable`, it keeps duplicates (tclsh 8.6 and 9.1).
+fn def_filter(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Completion<Value> {
+    let (op, names) = match args.split_first() {
+        Some((first, rest)) if first.to_str().starts_with('-') => (first.to_str(), rest),
+        _ => ("-append".into(), args),
+    };
+    let names: Vec<String> = names.iter().map(|v| v.to_str().to_string()).collect();
+    let list = if is_class {
+        vm.oo.classes.get_mut(&target).map(|c| &mut c.filters)
+    } else {
+        vm.oo.objects.get_mut(&target).map(|o| &mut o.filters)
+    };
+    let Some(list) = list else {
+        return ok(Value::empty());
+    };
+    match op.as_ref() {
+        "-set" => *list = names,
+        "-append" => list.extend(names),
+        "-prepend" => {
+            list.splice(0..0, names);
+        }
+        "-remove" => list.retain(|n| !names.contains(n)),
+        "-clear" => list.clear(),
+        other => return err(format!("unsupported slot operation \"{other}\"")),
+    }
+    ok(Value::empty())
+}
+
 fn def_forward(vm: &mut Vm, is_class: bool, target: OoId, args: &[Value]) -> Completion<Value> {
     let Some((name, prefix)) = args.split_first().filter(|(_, prefix)| !prefix.is_empty()) else {
         return err("wrong # args: should be \"forward name cmdName ?arg ...?\"");
@@ -2512,6 +2851,7 @@ pub(crate) fn info_object(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         "creationid" => ok(Value::int(
             i64::try_from(vm.oo.objects[&obj].creation_id).unwrap_or(0),
         )),
+        "filters" => ok(name_list(&vm.oo.objects[&obj].filters)),
         "mixins" => ok(Value::list(
             vm.oo.objects[&obj]
                 .mixins
@@ -2689,6 +3029,7 @@ pub(crate) fn info_class(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 .map(|s| Value::string(display_oo(vm, *s)))
                 .collect(),
         )),
+        "filters" => ok(name_list(&vm.oo.classes[&cls].filters)),
         "mixins" => ok(Value::list(
             vm.oo.classes[&cls]
                 .mixins
@@ -2907,6 +3248,8 @@ pub(crate) fn make_class(
             readable_properties: BTreeSet::new(),
             writable_properties: BTreeSet::new(),
             destroyed: false,
+            filters: Vec::new(),
+            filter_handling: false,
         },
     );
     vm.activate_namespace_written(class_key);

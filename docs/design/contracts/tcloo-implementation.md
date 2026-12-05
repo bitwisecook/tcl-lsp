@@ -271,8 +271,20 @@ The VM manages the object/class registry at runtime:
 
 - **Object lifecycle** — creation, destruction, per-object instance
   namespaces (`oo::Obj<N>`).
-- **Method dispatch** — walks the shared MRO, applies filter chains, handles
-  `next`/`nextto`.
+- **Method dispatch** — walks the shared MRO, handles `next`/`nextto`, and
+  builds the call chain as C's `TclOOGetCallContext` does: the filter steps
+  first (object mixins' filters, the object's own, then the class hierarchy's,
+  mixed-in classes ahead of plain ones, each name once), then the method's
+  implementations. A method that is missing, or unexported and called
+  publicly, dispatches to the object's `unknown` chain with its name prepended
+  to the arguments, filters still applied. The built-ins C defines as
+  methods (`oo::object`'s `destroy`, `unknown` and `eval`, `oo::class`'s
+  `create` and `new`) close their chains, so `next` and filters reach them;
+  `eval` runs its script in a namespace frame of the object, never the
+  caller's procedure frame. `variable` and `varname` act on the calling
+  frame and are not yet filtered. While one of an object's filters runs,
+  every chain built for that object is unfiltered for its whole length,
+  helpers included (C's `FILTER_HANDLING` call-chain flag).
 - **Variable binding** — `my variable`, `my varname`, private variable
   mangling using creation IDs (TIP 500).
 - **Introspection** — `info object` / `info class` subcommands
@@ -325,7 +337,10 @@ lifecycle is owned by `runtime/rust/src/interp.rs` and
 
 The behavioural suites live in `rust/tcl-vm/tests/cmd_oo_e2e.rs` and
 `runtime/rust/src/cmd_oo.rs` / `cmd_namespace.rs` (tclsh-pinned end-to-end
-vectors), plus the analyser's OO suites
+vectors), the VM's `tclsh_parity` vector `tcloo_unknown_filter.tcl`
+(unknown-method and filter dispatch, checked against each installed tclsh;
+on `runtime.skip` until the WASM runtime gains `self filter` and `next` into
+the built-in `destroy`), plus the analyser's OO suites
 (`rust/tcl-compiler` `analyser`/`oo` tests, `mro_lattice_adversarial.rs`).
 Reference results captured from real tclsh 8.4–9.0 are queryable via the
 `test-results` skill (`tests/test_reference/<version>/`, written by

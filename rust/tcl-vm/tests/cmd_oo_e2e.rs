@@ -1020,6 +1020,18 @@ fn export_default_is_lowercase_initial() {
 }
 
 #[test]
+fn unknown_method_receives_the_missing_name_and_its_arguments() {
+    // tclsh 8.6.18 / 9.1.0: unknown:-sync:get k (retcl's `$r -sync get k`).
+    assert_eq!(
+        result(
+            "oo::class create C { method unknown {m args} { return \"unknown:$m:$args\" } }; \
+             set o [C new]; $o -sync get k"
+        ),
+        "unknown:-sync:get k"
+    );
+}
+
+#[test]
 fn unexport_hides_from_public_dispatch() {
     // tclsh 9.0.4: unexport removes public reachability -> catch returns 1.
     assert_eq!(
