@@ -1002,6 +1002,7 @@ impl Analyser {
             .package_prefer_latest
             .extend(r.package_prefer_latest);
         self.result.source_targets.extend(r.source_targets);
+        self.result.load_targets.extend(r.load_targets);
         self.result.namespace_imports.extend(r.namespace_imports);
         self.result.namespace_exports.extend(r.namespace_exports);
         self.result
@@ -1720,27 +1721,7 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
     for inv in &mut r.command_invocations {
         inv.range = shift(inv.range, d);
     }
-    for x in &mut r.package_requires {
-        x.range = shift(x.range, d);
-    }
-    for x in &mut r.package_provides {
-        x.range = shift(x.range, d);
-    }
-    for x in &mut r.package_ifneededs {
-        x.range = shift(x.range, d);
-    }
-    for x in &mut r.package_prefer_latest {
-        x.range = shift(x.range, d);
-    }
-    for x in &mut r.source_targets {
-        x.range = shift(x.range, d);
-    }
-    for x in &mut r.namespace_imports {
-        x.range = shift(x.range, d);
-    }
-    for x in &mut r.namespace_exports {
-        x.range = shift(x.range, d);
-    }
+    rebase_load_sites(r, d);
     for (_, span) in &mut r.proc_declaration_sites {
         *span = shift(*span, d);
     }
@@ -1790,6 +1771,35 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
         }
     }
     rebase_fragment_pending(frag, d);
+}
+
+/// Shift the sites that pull code in: `package`, `source`, `load`, and
+/// `namespace import`/`export`.
+fn rebase_load_sites(r: &mut AnalysisResult, d: u32) {
+    for x in &mut r.package_requires {
+        x.range = shift(x.range, d);
+    }
+    for x in &mut r.package_provides {
+        x.range = shift(x.range, d);
+    }
+    for x in &mut r.package_ifneededs {
+        x.range = shift(x.range, d);
+    }
+    for x in &mut r.package_prefer_latest {
+        x.range = shift(x.range, d);
+    }
+    for x in &mut r.source_targets {
+        x.range = shift(x.range, d);
+    }
+    for x in &mut r.load_targets {
+        x.range = shift(x.range, d);
+    }
+    for x in &mut r.namespace_imports {
+        x.range = shift(x.range, d);
+    }
+    for x in &mut r.namespace_exports {
+        x.range = shift(x.range, d);
+    }
 }
 
 /// The string half of the fragment rebase: shift the `<offset>` of every

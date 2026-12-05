@@ -40,6 +40,7 @@ pub mod pkg;
 pub mod pkg_discover;
 pub mod policy;
 pub mod registry;
+pub mod report;
 pub mod spec;
 pub mod spec_probe;
 pub mod spec_test;

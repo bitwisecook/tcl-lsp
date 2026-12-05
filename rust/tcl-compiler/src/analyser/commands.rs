@@ -1731,6 +1731,7 @@ impl Analyser {
             // never predict.
             Hook::Load => {
                 self.result.has_dynamic_providers = true;
+                self.handle_load_command(args, arg_tokens);
                 false
             }
             // A *static* ``rename OLD NEW`` is recorded precisely by

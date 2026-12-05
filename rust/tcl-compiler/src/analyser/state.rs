@@ -3258,6 +3258,9 @@ impl Analyser {
             .source_targets
             .sort_by_key(|r| (r.range.start(), r.range.end()));
         self.result
+            .load_targets
+            .sort_by_key(|r| (r.range.start(), r.range.end()));
+        self.result
             .namespace_imports
             .sort_by_key(|r| (r.range.start(), r.range.end()));
         self.result

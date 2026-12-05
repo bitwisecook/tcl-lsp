@@ -878,6 +878,7 @@ Every feature has a KCS note: what it does, how to use it, and its settings.
 | Unified Tcl Verb CLI | [`tcl-verb-cli`](docs/kcs/features/kcs-feature-tcl-verb-cli.md) |
 | Tk Preview | [`tk-preview`](docs/kcs/features/kcs-feature-tk-preview.md) |
 | Extension Settings and Server Control | [`extension-settings`](docs/kcs/features/kcs-feature-extension-settings.md) |
+| Issue Report | [`issue-report`](docs/kcs/features/kcs-feature-issue-report.md) |
 
 **AI tooling**
 
@@ -1715,6 +1716,7 @@ A single verb-based CLI that aggregates common local workflows:
 - `explore` — run compiler-explorer views (`ir`, `cfg`, `ssa`, `opt`, `asm`, `wasm`, ...)
 - `minify` / `unminify-error` — minify source, and map a minified error back to original names
 - `minimize` — reduce a diagnostic to a minimal reproducer for a bug report
+- `report` — write an issue report: build, dialect and how it was picked, settings, load tree, files, and server outputs; `--replay` checks a report against this build
 - `registry-dump` — dump the command registry as JSON
 - `help` — search bundled KCS feature docs from the SQLite help index
 - `completion` — print a bash / fish / zsh completion script
@@ -1755,6 +1757,11 @@ tcl minify --compact script.tcl -o minified.tcl --symbol-map map.txt
 # compaction + alias preambles; NOT frame-transparent — it introduces
 # helper variables visible to `info vars` and traces)
 tcl minify --aggressive script.tcl -o minified.tcl --symbol-map map.txt
+
+# Write an issue report for a file with the cursor at line 12, column 5,
+# then check the report against this build
+tcl report src/main.tcl:12:5 -o report.md
+tcl report --replay report.md
 
 # Symbol/graph/find-legacy analysis verbs
 tcl symbols script.tcl --json
@@ -1817,6 +1824,13 @@ manual install, source builds, and shell completion (`bash`, `zsh`, `fish`)
 for every verb, dialect, optimiser profile, and source-path glob.
 
 ![Unified Tcl verb CLI](docs/screenshots/30-tcl-verb-cli.png)
+
+`tcl report` writes an issue report for one file — what the server did with
+it, ready to paste into a bug report — and `tcl report --replay` checks a
+report against this build. **Tcl: Generate Issue Report** in VS Code makes the
+same report. See [Issue Report](docs/kcs/features/kcs-feature-issue-report.md).
+
+![tcl report: the summary, how the dialect was picked, and the load tree](docs/screenshots/33-issue-report.png)
 
 ### Differential fuzzer (`tcl-fuzz`)
 
