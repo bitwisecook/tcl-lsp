@@ -105,3 +105,11 @@ refreshed. All four focused drift checks and all 43 clock tests passed.
 The full reruns passed all 50 drift gates and strict workspace Clippy.
 All 50 drift gates also passed after `18139a32f` merged the VM's channel,
 clock and procedure-entry changes.
+
+The item 258 acceptance checks pass on the resumed detached worktree. The
+module ledger reports zero back-edges and zero known dev-edges, `cargo deny
+check bans` reports `bans ok`, and all 39 workspace manifests that depend
+on `tcl-unit` name it in Rust source. The unit root exposes only its own
+records through `api`; the remaining internal re-exports name unit modules.
+The earlier bytecode difference and integration baseline remain recorded
+above.
