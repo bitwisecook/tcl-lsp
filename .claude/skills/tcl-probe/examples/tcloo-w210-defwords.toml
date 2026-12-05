@@ -597,3 +597,40 @@ oo::objdefine o class C
 
 [[case.diag]]
 absent = ["E002", "E003", "E005"]
+
+[[case]]
+name = "w210-shadow-expanded-eval"
+description = "#2607 guard: a literal `{*}`-expanded `eval` script defines a shadow out of sight."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+eval {*}{{proc ::oo::Helpers::string args {uplevel 1 {set count 5}}}}
+oo::class create C {
+    method m {} { string length abc; return $count }
+}
+puts [[C new] m]
+'''
+
+[[case.diag]]
+absent = ["W210"]
+
+[[case]]
+name = "w210-instance-var-escaped-write"
+description = "#2607: an instance variable written through a backslash escape (`set \\x76 1`) is bound at method entry."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    variable v
+    constructor {} {set \x76 1}
+    method m {} {return $v}
+}
+puts [[C new] m]
+'''
+
+[[case.diag]]
+absent = ["W210"]

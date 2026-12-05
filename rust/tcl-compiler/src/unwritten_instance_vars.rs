@@ -290,6 +290,9 @@ fn computed_head_call_is_inert(
 /// Clause 3 for one name.
 fn only_read_or_declared(source: &str, name: &str, declarations: &[tcl_lexer::Span]) -> bool {
     let bytes = source.as_bytes();
+    if spells_identifier_by_escape(bytes) {
+        return false;
+    }
     let mut from = 0;
     while let Some(found) = source.get(from..).and_then(|rest| rest.find(name)) {
         let start = from + found;
@@ -310,6 +313,18 @@ fn only_read_or_declared(source: &str, name: &str, declarations: &[tcl_lexer::Sp
         }
     }
     true
+}
+
+/// Whether a backslash escape anywhere in the source can produce an
+/// identifier byte, so a write such as `set \x76 1` (tclsh 8.6 / 9.0: writes
+/// `v`) hides from the raw-text search. `\a \b \f \n \r \t \v` produce
+/// control characters only.
+fn spells_identifier_by_escape(bytes: &[u8]) -> bool {
+    bytes.windows(2).any(|pair| {
+        pair[0] == b'\\'
+            && is_identifier_byte(pair[1])
+            && !matches!(pair[1], b'a' | b'b' | b'f' | b'n' | b'r' | b't' | b'v')
+    })
 }
 
 const fn is_identifier_byte(byte: u8) -> bool {
@@ -338,6 +353,10 @@ mod tests {
             "variable v; my variable v",
             "variable v; # v",
             "variable v; configure -v 1",
+            "variable v; set \\x76 1; $v",
+            "variable v; set \\166 1; $v",
+            "variable v; set \\u0076 1; $v",
+            "variable v; set \\q 1; $v",
         ] {
             assert!(!only_read_or_declared(src, "v", &decl), "{src}");
         }

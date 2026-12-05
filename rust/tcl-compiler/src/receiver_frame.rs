@@ -309,10 +309,15 @@ fn statement_defines_out_of_sight(
             .enumerate()
             .map(|(index, text)| ScriptWord {
                 text,
-                substituted: !tokens
+                substituted: tokens.as_ref().is_some_and(|tokens| {
+                    tokens
+                        .expand_word
+                        .as_ref()
+                        .is_some_and(|flags| flags.get(index + 1) == Some(&true))
+                }) || (!tokens
                     .as_ref()
                     .is_some_and(|tokens| tokens.arg_is_braced_literal(index))
-                    && (text.contains('$') || text.contains('[')),
+                    && (text.contains('$') || text.contains('['))),
             })
             .collect();
         if command_runs_unseen_script(command, &words, registry)
