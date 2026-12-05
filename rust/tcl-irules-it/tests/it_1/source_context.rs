@@ -21,7 +21,6 @@ mod tests {
     use std::sync::Arc;
 
     use tcl_binding::registry_invocation::source_structure::OriginalRegistryWords;
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_irules::*;
     use tcl_lexer::{LexerConfig, SourceImage};
     use tcl_model::input::ResolvedAnalysisInput;
