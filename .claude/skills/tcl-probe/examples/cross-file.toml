@@ -28,6 +28,11 @@ file = "app.tcl"
 absent = ["W308", "E003"]
 
 [[case.lsp]]
+op = "diagnostics"
+settle = true
+expect_diagnostics = []
+
+[[case.lsp]]
 op = "definition"
 at = "app.tcl:$s put#1+3"
 expect = ["lib.tcl:method put#1+7"]
