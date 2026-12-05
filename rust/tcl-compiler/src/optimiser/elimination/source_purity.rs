@@ -74,9 +74,9 @@ fn logical_procedure_is_pure(tokens: &CommandTokens, purity: PurityCtx<'_>) -> b
     {
         return false;
     }
-    let Some(calls) = tcl_binding::native::original_logical_procedure_calls_for_module(
-        tokens, module, registry,
-    ) else {
+    let Some(calls) =
+        tcl_binding::native::original_logical_procedure_calls_for_module(tokens, module, registry)
+    else {
         return false;
     };
     !calls.is_empty()

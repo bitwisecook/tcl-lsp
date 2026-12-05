@@ -406,9 +406,8 @@ pub(super) fn original_parameter_expression_config(
         operands.next()?;
         operands.next().is_none().then_some(config)
     } else {
-        let (original, _) = tcl_binding::native::original_lowered_expression_syntax(
-            expression, base, tokens,
-        )?;
+        let (original, _) =
+            tcl_binding::native::original_lowered_expression_syntax(expression, base, tokens)?;
         (original == config).then_some(config)
     }
 }

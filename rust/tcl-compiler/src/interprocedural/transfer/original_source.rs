@@ -35,13 +35,12 @@ impl<'a> ModuleProcedures<'a> {
         word: &str,
         trust: FoldTrust,
     ) -> Option<tcl_binding::command_binding::ir::ProcedureId> {
-        let ids =
-            tcl_binding::native::original_source_procedure_ids_for_word_for_module(
-                tokens,
-                word,
-                self.ir,
-                self.registry,
-            )?;
+        let ids = tcl_binding::native::original_source_procedure_ids_for_word_for_module(
+            tokens,
+            word,
+            self.ir,
+            self.registry,
+        )?;
         let [id] = ids.as_slice() else {
             return None;
         };

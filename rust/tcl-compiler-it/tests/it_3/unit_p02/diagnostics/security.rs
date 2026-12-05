@@ -153,8 +153,7 @@ mod original_catch_child_purpose_tests {
         let input = ResolvedAnalysisInput::new(
             profile,
             profile,
-            tcl_registry::model::ingress::resolve_environment("tcl8.6")
-                .default_context_registry(),
+            tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry(),
             config,
         );
         assert!(input.has_logical_source_name_context());

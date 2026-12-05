@@ -167,11 +167,9 @@ fn original_increment_metadata<'a>(
             .metadata_context
             .metadata_context(registry);
     }
-    Some(
-        tcl_binding::native::InvocationMetadataSelection::Retained(
-            binding.original_invocation_metadata_for_module(tokens, module, registry)?,
-        ),
-    )
+    Some(tcl_binding::native::InvocationMetadataSelection::Retained(
+        binding.original_invocation_metadata_for_module(tokens, module, registry)?,
+    ))
 }
 
 /// A single retained read and the original setter select the same physical

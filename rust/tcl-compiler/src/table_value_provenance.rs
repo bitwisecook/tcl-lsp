@@ -25,7 +25,7 @@ use std::collections::{BTreeMap, HashSet};
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_binding::native::{InvocationMetadataSelection};
+use tcl_binding::native::InvocationMetadataSelection;
 use tcl_binding::registry_invocation::normal_representation_invocation_with_metadata_context;
 use tcl_binding::registry_invocation::normal_transfer_invocation_with_metadata_context;
 use tcl_binding::var_resolve::ContentsOrigin;

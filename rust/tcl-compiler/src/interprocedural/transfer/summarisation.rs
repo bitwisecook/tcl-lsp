@@ -94,11 +94,7 @@ impl ModuleProcedures<'_> {
         }
         // Count/formal syntax is not an activation. This conditional scalar
         // model also needs the existing selected binder's local scalar closure.
-        tcl_binding::native::original_procedure_scalar_bindings(
-            self.ir,
-            declared,
-            self.registry,
-        )?;
+        tcl_binding::native::original_procedure_scalar_bindings(self.ir, declared, self.registry)?;
         let body_bytes = declared.span.end().saturating_sub(declared.span.start()) as usize;
         if body_bytes > tcl_lowering::ssa::DEEP_ANALYSIS_BODY_BYTES
             || tcl_lowering::ssa::is_complexity_guarded(cfg)

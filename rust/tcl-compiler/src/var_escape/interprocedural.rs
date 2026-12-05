@@ -163,11 +163,9 @@ impl EscapeCallGraph {
         module: &tcl_binding::command_binding::ir::Module,
         registry: tcl_registry::facts::FactView<'_>,
     ) {
-        if let Some(ids) =
-            tcl_binding::native::original_source_procedure_ids_for_word_for_module(
-                tokens, command, module, registry,
-            )
-        {
+        if let Some(ids) = tcl_binding::native::original_source_procedure_ids_for_word_for_module(
+            tokens, command, module, registry,
+        ) {
             self.callees
                 .entry(caller)
                 .or_default()

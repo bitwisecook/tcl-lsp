@@ -397,10 +397,9 @@ fn original_nested_procedures(
         {
             continue;
         }
-        let targets =
-            tcl_binding::native::original_authored_procedure_calls_for_module(
-                child, module, registry,
-            )?;
+        let targets = tcl_binding::native::original_authored_procedure_calls_for_module(
+            child, module, registry,
+        )?;
         for target in targets {
             if !target.accepts_arguments() {
                 return None;

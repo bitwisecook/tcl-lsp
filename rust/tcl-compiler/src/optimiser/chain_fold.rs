@@ -459,9 +459,7 @@ fn classify_write(
         semantics.metadata,
         semantics.registry,
     )?;
-    let invocation = if purpose
-        == tcl_binding::native::OriginalInvocationSourcePurpose::Logical
-    {
+    let invocation = if purpose == tcl_binding::native::OriginalInvocationSourcePurpose::Logical {
         tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
             semantics.registry,
             semantics.metadata,
@@ -497,8 +495,7 @@ fn classify_write(
                 .effective
                 .argument_literal(index, semantics.config.escapes, rules)
                 .or_else(|| {
-                    (purpose
-                        == tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
+                    (purpose == tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
                         .then_some(())?;
                     semantics
                         .lattice

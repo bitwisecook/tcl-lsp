@@ -57,8 +57,7 @@ pub fn linked_option_definition_name(
     if value.is_empty() {
         return None;
     }
-    let variable = (purpose
-        != tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
+    let variable = (purpose != tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
         .then(|| key.policy().recipe().combined_variable_input(value));
     // Logical words retain Unicode values; they are not a Native string pool.
     let root = variable.as_ref().map_or_else(

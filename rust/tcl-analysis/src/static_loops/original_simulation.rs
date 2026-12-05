@@ -485,9 +485,7 @@ fn exec_statement(
         }
         Statement::AssignValue { name, value, .. } => {
             let Some(argument) =
-                tcl_binding::native::original_source_argument_for_script(
-                    source, stmt, 1, value,
-                )
+                tcl_binding::native::original_source_argument_for_script(source, stmt, 1, value)
             else {
                 return false;
             };
@@ -561,9 +559,7 @@ fn exec_increment(
             let operand = if amount_braced {
                 StaticValue::String(text.into())
             } else if let Some(argument) =
-                tcl_binding::native::original_source_argument_for_script(
-                    source, stmt, 1, text,
-                )
+                tcl_binding::native::original_source_argument_for_script(source, stmt, 1, text)
             {
                 let value = argument
                     .literal_data()

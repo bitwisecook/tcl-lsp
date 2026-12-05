@@ -789,11 +789,7 @@ impl<'a> ModuleProcedures<'a> {
         callee: &tcl_binding::command_binding::ir::ProcedureId,
     ) -> Option<(Vec<FormalParameter>, tcl_dialect::ParameterGrammar)> {
         let declared = self.source.as_ref()?.procedure(callee)?;
-        tcl_binding::native::original_procedure_parameters(
-            self.ir,
-            declared,
-            self.registry,
-        )
+        tcl_binding::native::original_procedure_parameters(self.ir, declared, self.registry)
     }
 }
 

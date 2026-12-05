@@ -250,9 +250,9 @@ fn lower_return_value(
                             canonical_cmd,
                         )
                         .with_namespace_context(
-                            cmd.tokens.as_ref().and_then(
-                                tcl_binding::native::compiled_namespace_context,
-                            ),
+                            cmd.tokens
+                                .as_ref()
+                                .and_then(tcl_binding::native::compiled_namespace_context),
                         ),
                     );
                 }

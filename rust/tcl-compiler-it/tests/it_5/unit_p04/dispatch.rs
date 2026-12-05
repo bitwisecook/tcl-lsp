@@ -30,9 +30,8 @@ fn registry() -> CommandRegistry {
 fn unknown_command_returns_none() {
     crate::install_surfaces();
     let reg = registry();
-    let plain = tcl_registry::model::ingress::context_for_profile(
-        tcl_dialect::DialectProfile::plain_tcl(),
-    );
+    let plain =
+        tcl_registry::model::ingress::context_for_profile(tcl_dialect::DialectProfile::plain_tcl());
     let sig = signature_for_command(reg.facts(), "definitely_not_a_command_xyz", plain.context());
     assert!(sig.is_none());
 }
@@ -41,9 +40,8 @@ fn unknown_command_returns_none() {
 fn simple_command_returns_simple_sig() {
     crate::install_surfaces();
     let reg = registry();
-    let plain = tcl_registry::model::ingress::context_for_profile(
-        tcl_dialect::DialectProfile::plain_tcl(),
-    );
+    let plain =
+        tcl_registry::model::ingress::context_for_profile(tcl_dialect::DialectProfile::plain_tcl());
     let sig = signature_for_command(reg.facts(), "set", plain.context())
         .expect("set should be in registry");
     let CommandSignature::Simple(cs) = sig else {
@@ -57,9 +55,8 @@ fn simple_command_returns_simple_sig() {
 fn subcommand_command_returns_with_subcommands() {
     crate::install_surfaces();
     let reg = registry();
-    let plain = tcl_registry::model::ingress::context_for_profile(
-        tcl_dialect::DialectProfile::plain_tcl(),
-    );
+    let plain =
+        tcl_registry::model::ingress::context_for_profile(tcl_dialect::DialectProfile::plain_tcl());
     let sig = signature_for_command(reg.facts(), "string", plain.context())
         .expect("string should be in registry");
     let CommandSignature::WithSubcommands(scs) = sig else {
@@ -77,9 +74,8 @@ fn subcommand_command_returns_with_subcommands() {
 fn proc_returns_simple_sig_with_arity() {
     crate::install_surfaces();
     let reg = registry();
-    let plain = tcl_registry::model::ingress::context_for_profile(
-        tcl_dialect::DialectProfile::plain_tcl(),
-    );
+    let plain =
+        tcl_registry::model::ingress::context_for_profile(tcl_dialect::DialectProfile::plain_tcl());
     let sig =
         signature_for_command(reg.facts(), "proc", plain.context()).expect("proc should be there");
     let CommandSignature::Simple(cs) = sig else {

@@ -27,6 +27,7 @@ use serde::Deserialize;
 use crate::util::write_if_changed;
 
 mod features;
+mod hidden_api;
 mod ranks;
 mod roles;
 mod salsa_paths;
@@ -411,6 +412,7 @@ pub(super) fn run(root: &Path, write: bool) -> Result<ExitCode> {
 
     errors.extend(foundation_violations(&graph));
     errors.extend(value_driver::problems(root)?);
+    errors.extend(hidden_api::problems(&graph)?);
     let roles_text = fs::read_to_string(root.join(roles::ROLES))?;
     let known_text = fs::read_to_string(root.join(roles::KNOWN))?;
     let report = roles::check(

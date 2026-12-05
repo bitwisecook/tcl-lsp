@@ -27,15 +27,15 @@ use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_binding::command_binding::{
     Binding, CommandBinding, ModuleCommandMutations, analyse_command_binding,
 };
+use tcl_binding::native::resolve_command_tokens_with_metadata_context;
 use tcl_binding::registry_invocation::{InvocationMetadataContext, RegistryInvocationResolution};
-use tcl_binding::native::{resolve_command_tokens_with_metadata_context};
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_lexer::Span;
 use tcl_names::command::BindingKind;
+use tcl_native_plan::api::name_data_place;
+use tcl_native_plan::api::original_direct_expression_body_operations;
 use tcl_native_plan::backend_registry::SelectionFacts;
-use tcl_native_plan::common_aot_plan::{semantic_operation_binding_is_trusted};
-use tcl_native_plan::api::{original_direct_expression_body_operations};
-use tcl_native_plan::api::{name_data_place};
+use tcl_native_plan::common_aot_plan::semantic_operation_binding_is_trusted;
 use tcl_registry::facts::FactView;
 use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::{SemanticOperationId, TclType};
@@ -179,10 +179,7 @@ fn direct_proc_eligible(
     {
         return false;
     }
-    let Some(arguments) =
-        tcl_binding::native::original_procedure_argument_slots(
-            module, proc,
-        )
+    let Some(arguments) = tcl_binding::native::original_procedure_argument_slots(module, proc)
     else {
         return false;
     };
@@ -314,9 +311,7 @@ pub(super) fn original_assignment_name(
             statement,
         )?;
     (tokens.argv_texts.get(1).map(String::as_str) == Some(name)).then_some(())?;
-    tcl_binding::native::original_literal_argument_data_for_module(
-        registry, module, tokens, 0,
-    )
+    tcl_binding::native::original_literal_argument_data_for_module(registry, module, tokens, 0)
 }
 
 /// The unchanged value operand uses its original point grammar, including

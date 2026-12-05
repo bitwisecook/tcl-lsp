@@ -440,9 +440,8 @@ impl ScanEnv<'_> {
             tcl_binding::ir_helpers::evaluated_command_substitutions_with_metadata_context(
                 statement,
                 self.registry,
-                self.metadata.and_then(
-                    tcl_binding::native::InvocationMetadataSelection::context,
-                ),
+                self.metadata
+                    .and_then(tcl_binding::native::InvocationMetadataSelection::context),
                 self.ir.lexer_config.nested(),
             )
         }
@@ -543,9 +542,9 @@ fn classify_tokens(
             // A registry widget's method may run configured callbacks.
             tcl_names::command::BindingKind::Instance { .. } => facts.anywhere = true,
             _ if target.registry_backed => {
-                let metadata = env.metadata.and_then(
-                    tcl_binding::native::InvocationMetadataSelection::context,
-                );
+                let metadata = env
+                    .metadata
+                    .and_then(tcl_binding::native::InvocationMetadataSelection::context);
                 let invocation = match metadata {
                     Some(metadata) => match binding.original_invocation_source_purpose(
                         tokens, metadata, env.registry,

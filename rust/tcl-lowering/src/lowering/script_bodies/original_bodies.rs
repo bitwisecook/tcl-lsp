@@ -19,10 +19,10 @@
 //! Lowering an original body in its retained namespace and source context, and retaining an unchanged body slice.
 
 use super::super::{Lowerer, SourceBodyMode};
-use tcl_binding::native::{RetainedSourceBodyInventory};
 use tcl_binding::command_binding::ir::{CommandTokens, Module, Script, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
+use tcl_binding::native::RetainedSourceBodyInventory;
 use tcl_registry::facts::FactView;
 
 pub(in super::super) fn unavailable_original_body_script(

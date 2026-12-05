@@ -269,10 +269,16 @@ pub(super) fn collect_direct_calls(
             let resolved = terminal
                 .and_then(|target| unit.ir_module.source_procedure_for_target(target))
                 .or_else(|| {
-                    let ids = tcl_binding::native::original_source_procedure_ids_for_word_for_module(
-                        site.tokens.as_deref()?, &site.command, &unit.ir_module, registry,
-                    )?;
-                    let [id] = ids.as_slice() else { return None; };
+                    let ids =
+                        tcl_binding::native::original_source_procedure_ids_for_word_for_module(
+                            site.tokens.as_deref()?,
+                            &site.command,
+                            &unit.ir_module,
+                            registry,
+                        )?;
+                    let [id] = ids.as_slice() else {
+                        return None;
+                    };
                     Some((*id, unit.ir_module.procedures.get(id)?))
                 });
             let Some((callee_id, proc_def)) = resolved else {
@@ -475,11 +481,10 @@ fn selected_direct_formals(
     let Some(grammar) = input.unit.ir_module.parameter_grammar() else {
         return Err(DirectProcDecline::ContextUnavailable);
     };
-    let original_formals =
-        tcl_binding::native::original_procedure_argument_slots(
-            &input.unit.ir_module,
-            input.proc_def,
-        );
+    let original_formals = tcl_binding::native::original_procedure_argument_slots(
+        &input.unit.ir_module,
+        input.proc_def,
+    );
     let formals = if let Some(original) = &original_formals {
         if original.names().len() != input.site.args.len() {
             return Err(DirectProcDecline::ArityMismatch {
@@ -840,9 +845,7 @@ pub(super) fn actual_fact(
     // A literal has source-owned contents without a caller SSA identity.
     // This readonly type does not authorise materialising a Native object.
     let literal = site.tokens.as_deref().and_then(|tokens| {
-        tcl_analysis::native::original_literal_argument_contents(
-            registry, module, tokens, argument,
-        )
+        tcl_analysis::native::original_literal_argument_contents(registry, module, tokens, argument)
     });
     (
         literal.map_or_else(TypeLattice::unknown, |literal| literal.contents_type()),

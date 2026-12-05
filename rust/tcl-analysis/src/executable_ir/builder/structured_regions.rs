@@ -52,9 +52,7 @@ impl FunctionBuilder {
         let effect = match expression {
             ExecutableExpr::Condition { expr, base } => original_tokens.and_then(|tokens| {
                 let (config, _) =
-                    tcl_binding::native::original_lowered_expression_syntax(
-                        expr, *base, tokens,
-                    )?;
+                    tcl_binding::native::original_lowered_expression_syntax(expr, *base, tokens)?;
                 // A failed variable-reference parse cannot prove the absence of
                 // command substitutions. Keep ordinary configured variables,
                 // including their parsed array-index expressions, on the path.

@@ -181,9 +181,9 @@ impl CfgBuilder<'_> {
                 crate::ssa::defs_of_with_metadata_context(
                     last,
                     self.registry,
-                    self.command_classes.metadata_context().and_then(
-                        tcl_binding::native::InvocationMetadataSelection::context,
-                    ),
+                    self.command_classes
+                        .metadata_context()
+                        .and_then(tcl_binding::native::InvocationMetadataSelection::context),
                 )
             };
             self.alias_observed_vars.extend(observed);

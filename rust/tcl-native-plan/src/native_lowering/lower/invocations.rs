@@ -268,13 +268,12 @@ impl Lowerer<'_> {
             let (_, mut tokens) = binding.original_recorded_command()?;
             (tokens.words() == invoke.original_words).then_some(())?;
             tokens.facts.source_binding = Some(binding.clone());
-            let value =
-                tcl_binding::native::original_literal_argument_data_for_module(
-                    self.input.registry,
-                    self.input.module,
-                    &tokens,
-                    0,
-                )?;
+            let value = tcl_binding::native::original_literal_argument_data_for_module(
+                self.input.registry,
+                self.input.module,
+                &tokens,
+                0,
+            )?;
             name_data_place(&value)?
         } else {
             self.source_absent_model().then_some(())?;

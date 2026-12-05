@@ -27,7 +27,9 @@ use tcl_codegen::codegen::emitter::{
     ModuleEmissionScope, codegen_module_with_emission_scope,
     codegen_procedure_module_with_emission_scope,
 };
-use tcl_lowering::native::{build_cfg_codegen_with_registry_and_context, prepare_cfg_context_bundle};
+use tcl_lowering::native::{
+    build_cfg_codegen_with_registry_and_context, prepare_cfg_context_bundle,
+};
 use tcl_registry::facts::FactView;
 mod application_input;
 mod native_procedure_source;
@@ -458,12 +460,11 @@ impl BytecodeCompileService {
         let prepared = prepare_cfg_context_bundle(&ir, registry);
         let cfg =
             build_cfg_codegen_with_registry_and_context(&ir, false, registry, &prepared, config);
-        let command_mutations =
-            tcl_binding::native::scan_module_command_mutations_with_bindings(
-                &ir,
-                registry,
-                prepared.command_bindings(),
-            );
+        let command_mutations = tcl_binding::native::scan_module_command_mutations_with_bindings(
+            &ir,
+            registry,
+            prepared.command_bindings(),
+        );
         let mut module = codegen_module_with_emission_scope(
             &cfg,
             &ir,
@@ -612,12 +613,11 @@ impl BytecodeCompileService {
         let prepared = prepare_cfg_context_bundle(&ir, registry);
         let cfg =
             build_cfg_codegen_with_registry_and_context(&ir, false, registry, &prepared, config);
-        let command_mutations =
-            tcl_binding::native::scan_module_command_mutations_with_bindings(
-                &ir,
-                registry,
-                prepared.command_bindings(),
-            );
+        let command_mutations = tcl_binding::native::scan_module_command_mutations_with_bindings(
+            &ir,
+            registry,
+            prepared.command_bindings(),
+        );
         let params: Vec<_> = target
             .parameters
             .iter()
@@ -724,12 +724,11 @@ impl BytecodeCompileService {
             let prepared = prepare_cfg_context_bundle(ir, registry);
             let cfg =
                 build_cfg_codegen_with_registry_and_context(ir, false, registry, &prepared, config);
-            let mutations =
-                tcl_binding::native::scan_module_command_mutations_with_bindings(
-                    ir,
-                    registry,
-                    prepared.command_bindings(),
-                );
+            let mutations = tcl_binding::native::scan_module_command_mutations_with_bindings(
+                ir,
+                registry,
+                prepared.command_bindings(),
+            );
             let mut module = codegen_procedure_module_with_emission_scope(
                 &cfg,
                 ir,

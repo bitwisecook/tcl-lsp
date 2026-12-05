@@ -28,13 +28,13 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::TokenType;
 use tcl_registry::events::IrulesExecutionContext;
 
+use tcl_binding::command_binding::TrustedPackageLoader;
 use tcl_binding::command_binding::ir::{
     CommandBindingSite, CommandTokens, Module, Procedure, Script, Statement,
 };
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_binding::command_binding::{TrustedPackageLoader};
-use tcl_binding::native::{RetainedSourceBodyInventory};
+use tcl_binding::native::RetainedSourceBodyInventory;
 use tcl_model::alias::CommandAliasMap;
 use tcl_source::segment::SegmentedCommand;
 #[cfg(test)]

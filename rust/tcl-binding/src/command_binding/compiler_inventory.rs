@@ -674,7 +674,8 @@ pub struct SourceCompilerInvocation {
     pub(crate) namespace_bindings:
         Option<Arc<super::compiled_invocation::SourceNativeNamespaceBindingPreparation>>,
     pub(crate) switch: Option<Arc<super::compiled_invocation::SourceNativeSwitchPreparation>>,
-    pub(crate) structured: Option<Arc<super::compiled_invocation::SourceNativeStructuredPreparation>>,
+    pub(crate) structured:
+        Option<Arc<super::compiled_invocation::SourceNativeStructuredPreparation>>,
     pub(crate) original_words: Option<Arc<super::compiled_invocation::SourceOriginalCompilerWords>>,
     pub(crate) policy: Option<Arc<SourceNativeCompilerPolicy>>,
     pub(crate) namespace: String,
@@ -698,7 +699,9 @@ impl SourceCompilerInvocation {
     /// The structured compiler preparation this visit selected.
     #[inline]
     #[must_use]
-    pub fn structured(&self) -> Option<&super::compiled_invocation::SourceNativeStructuredPreparation> {
+    pub fn structured(
+        &self,
+    ) -> Option<&super::compiled_invocation::SourceNativeStructuredPreparation> {
         self.structured.as_deref()
     }
 }

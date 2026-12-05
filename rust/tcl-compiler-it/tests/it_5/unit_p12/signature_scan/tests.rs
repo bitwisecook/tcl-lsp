@@ -59,8 +59,7 @@ fn signature_publication_keys_match_six_native_namespace_controls() {
         engines.push(("jim".to_owned(), jim.path));
     }
     for (engine, path) in engines {
-        let profile =
-            tcl_registry::model::ingress::resolve_environment(&engine).analyser_profile();
+        let profile = tcl_registry::model::ingress::resolve_environment(&engine).analyser_profile();
         let registry = CommandRegistry::build_default().project_for_profile(profile);
         let result = extract_signatures(source, registry.facts());
         let outcome = tcl_test_support::run_script(&path, source.as_bytes()).unwrap();

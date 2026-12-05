@@ -152,8 +152,7 @@ fn original_each_rejection_precedes_legacy_arity_projection() {
     assert!(!inventory.native_compilation_provider_required_at(0));
     assert_ne!(
         failure.dependencies,
-        [] as [tcl_binding::command_binding::SourceNativeCompilationDependency;
-            0]
+        [] as [tcl_binding::command_binding::SourceNativeCompilationDependency; 0]
     );
 }
 

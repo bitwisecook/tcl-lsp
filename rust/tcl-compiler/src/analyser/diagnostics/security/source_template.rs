@@ -123,27 +123,26 @@ impl Analyser {
             else {
                 continue;
             };
-            let records = if purpose
-                == tcl_binding::native::OriginalInvocationSourcePurpose::Logical
-            {
-                let Some(values) =
-                    crate::value_queries::OriginalDiagnosticValues::for_module_function(
-                        module,
-                        unit,
-                        registry.facts(),
-                    )
-                else {
-                    continue;
+            let records =
+                if purpose == tcl_binding::native::OriginalInvocationSourcePurpose::Logical {
+                    let Some(values) =
+                        crate::value_queries::OriginalDiagnosticValues::for_module_function(
+                            module,
+                            unit,
+                            registry.facts(),
+                        )
+                    else {
+                        continue;
+                    };
+                    values.template_plans()
+                } else {
+                    // Diagnostic knowledge: the semantic producer when the
+                    // unit owns one, else the executable result.
+                    unit.diagnostic_value_facts()
+                        .template_plans()
+                        .iter()
+                        .collect()
                 };
-                values.template_plans()
-            } else {
-                // Diagnostic knowledge: the semantic producer when the
-                // unit owns one, else the executable result.
-                unit.diagnostic_value_facts()
-                    .template_plans()
-                    .iter()
-                    .collect()
-            };
             for record in records {
                 let Some(segment) = original_template_segment(unit, record) else {
                     continue;

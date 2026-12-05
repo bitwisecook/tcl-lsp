@@ -222,9 +222,8 @@ fn collect_original_expression_body_writes(
         };
         // The lifted geometry is genuine original syntax. Its own source
         // issuer below validates the complete vector and lookup horizon.
-        for nested in
-            tcl_binding::native::checked_lifted_calls(&original, semantics.lexer_config)
-                .unwrap_or_default()
+        for nested in tcl_binding::native::checked_lifted_calls(&original, semantics.lexer_config)
+            .unwrap_or_default()
         {
             if let Some(nested) = nested.tokens
                 && let Some(head) = nested.argv.first()

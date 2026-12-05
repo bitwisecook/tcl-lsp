@@ -179,10 +179,9 @@ fn scan_return_statement(
         binding.original_invocation_metadata_for_module(tokens, ctx.source_module, ctx.registry)?;
         let config = binding.original_lexer_config_for_tokens(tokens)?;
         if let Some(expression) = expr {
-            let (original_config, _) =
-                tcl_binding::native::original_lowered_expression_syntax(
-                    expression, *expr_base, tokens,
-                )?;
+            let (original_config, _) = tcl_binding::native::original_lowered_expression_syntax(
+                expression, *expr_base, tokens,
+            )?;
             (original_config == config).then_some(())?;
         }
         Some(config)

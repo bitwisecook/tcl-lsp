@@ -23,10 +23,10 @@
 pub use crate::common_aot_plan::direct_calls::direct_call_argument_value;
 pub use crate::common_aot_plan::direct_calls::original_direct_expression_body_operations;
 pub use crate::compile_84::compile_failure;
-pub use crate::native_lowering::cells::name_data_place;
 pub use crate::native_integer_proof::{
-    NativeAddComposition, NativeAddDecision, NativeAddEvidence, NativeAddExecution, NativeAddResult,
-    NativeAddSite, NativeIntegerDeclineReason, NativeIntegerPolicy, NativeIntegerProof,
-    NativeIntegerWidth, NativeOperandIdentity, NativeOverflowPolicy, NativeRangeSource,
-    NativeValueEvidence, prove_native_integer_adds_for_body,
+    NativeAddComposition, NativeAddDecision, NativeAddEvidence, NativeAddExecution,
+    NativeAddResult, NativeAddSite, NativeIntegerDeclineReason, NativeIntegerPolicy,
+    NativeIntegerProof, NativeIntegerWidth, NativeOperandIdentity, NativeOverflowPolicy,
+    NativeRangeSource, NativeValueEvidence, prove_native_integer_adds_for_body,
 };
+pub use crate::native_lowering::cells::name_data_place;

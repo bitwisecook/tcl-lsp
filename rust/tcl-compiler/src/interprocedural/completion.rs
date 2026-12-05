@@ -175,13 +175,11 @@ impl<'w> CompletionWalk<'w> {
     }
 
     fn select(&mut self, tokens: &CommandTokens) -> bool {
-        if let Some(calls) =
-            tcl_binding::native::original_logical_procedure_calls_for_module(
-                tokens,
-                self.module,
-                self.registry,
-            )
-        {
+        if let Some(calls) = tcl_binding::native::original_logical_procedure_calls_for_module(
+            tokens,
+            self.module,
+            self.registry,
+        ) {
             if calls.iter().any(|call| !call.accepts_arguments()) {
                 return false;
             }

@@ -19,10 +19,10 @@
 //! Conditional transfer queries over one unchanged original Logical source world.
 
 use tcl_binding::command_binding::ModuleInvocationSource;
-use tcl_binding::native::{OriginalInvocationSourcePurpose};
 use tcl_binding::command_binding::ir::{CommandTokens, Module, Procedure, Script, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::{ExecutedScriptWords, SourceOriginLexical};
+use tcl_binding::native::OriginalInvocationSourcePurpose;
 use tcl_binding::registry_invocation::{InvocationMetadataContext, ResolvedStatementInvocation};
 use tcl_lexer::LexerConfig;
 use tcl_registry::facts::FactView;

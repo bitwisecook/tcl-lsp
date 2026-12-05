@@ -216,11 +216,7 @@ pub(super) fn expr_footprint(
 ) -> OperandFootprint {
     let mut result = OperandFootprint::exact();
     let syntax = original_tokens.and_then(|tokens| {
-        tcl_binding::native::original_lowered_expression_syntax(
-            expr,
-            expression_base,
-            tokens,
-        )
+        tcl_binding::native::original_lowered_expression_syntax(expr, expression_base, tokens)
     });
     for node in expr.evaluation_nodes() {
         match node {

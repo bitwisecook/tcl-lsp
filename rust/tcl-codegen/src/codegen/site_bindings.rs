@@ -429,9 +429,7 @@ impl<'r> CodegenCtx<'r> {
                     self.native_compiler_prerequisites.push(required);
                 }
             }
-            tcl_binding::native::NativeCompilationDependency::Implementation(
-                binding,
-            ) => {
+            tcl_binding::native::NativeCompilationDependency::Implementation(binding) => {
                 self.command_binding_requirements.insert(binding);
             }
         }

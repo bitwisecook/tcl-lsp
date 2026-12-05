@@ -27,7 +27,7 @@ use std::sync::Arc;
 use tcl_binding::command_binding::cfg::CfgModule;
 use tcl_binding::command_binding::ir::Module as IrModule;
 use tcl_lowering::cfg_builder::{PreparedCfgContext, build_cfg_with_registry_and_context};
-use tcl_lowering::native::{prepare_cfg_context_bundle};
+use tcl_lowering::native::prepare_cfg_context_bundle;
 use tcl_registry::facts::FactView;
 
 pub(super) type SourceSyntaxInputs<'a, 'b, 'c, 'd, 'e> = (

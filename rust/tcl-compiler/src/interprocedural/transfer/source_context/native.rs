@@ -24,8 +24,8 @@ use super::{
 };
 use tcl_analysis::procedure_summaries::NativeValueRefusal;
 use tcl_binding::command_binding::ModuleInvocationSource;
-use tcl_binding::native::{OriginalInvocationSourcePurpose};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::native::OriginalInvocationSourcePurpose;
 use tcl_binding::registry_invocation::{
     NormalTransferInvocation, ResolvedStatementInvocation,
     normal_transfer_invocation_with_metadata_context,

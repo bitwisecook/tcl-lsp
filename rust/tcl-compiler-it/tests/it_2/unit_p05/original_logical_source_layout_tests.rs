@@ -116,7 +116,9 @@ fn original_logical_reached_roles_keep_full_metadata_and_selected_availability()
     let current = InvocationMetadataContext::for_analysis_input(registry.facts(), &input).unwrap();
     assert!(
         tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
-            registry.facts(), current, &tokens,
+            registry.facts(),
+            current,
+            &tokens,
         )
         .is_some()
     );
@@ -132,7 +134,9 @@ fn original_logical_reached_roles_keep_full_metadata_and_selected_availability()
         InvocationMetadataContext::for_analysis_input(registry.facts(), &changed).unwrap();
     assert!(
         tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
-            registry.facts(), changed, &tokens,
+            registry.facts(),
+            changed,
+            &tokens,
         )
         .is_none()
     );

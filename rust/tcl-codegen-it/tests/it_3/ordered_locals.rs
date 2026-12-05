@@ -27,8 +27,8 @@ mod original_native_request_fixtures {
 mod original_native_request_tests {
     use std::hash::{Hash, Hasher};
     use std::sync::Arc;
-    use tcl_binding::native::{SourceCompilerFormalOwner, SourceCompilerLocalInventory};
     use tcl_binding::command_binding::ir_facts::ModuleBinding;
+    use tcl_binding::native::{SourceCompilerFormalOwner, SourceCompilerLocalInventory};
     use tcl_names::command::CommandAllocationSite;
 
     fn retained_locals(

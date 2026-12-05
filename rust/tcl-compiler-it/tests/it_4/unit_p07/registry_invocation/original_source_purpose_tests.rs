@@ -28,15 +28,15 @@
 
 use std::sync::Arc;
 
-use tcl_binding::native::{OriginalInvocationSourcePurpose};
 use tcl_binding::command_binding::SourceAnalysisEntry;
 use tcl_binding::command_binding::SourceCommandBindings;
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_binding::native::OriginalInvocationSourcePurpose;
+use tcl_binding::native::original_logical_operation_invocation_with_metadata_context;
 use tcl_binding::registry_invocation::InvocationMetadataContext;
 use tcl_binding::registry_invocation::OwnedInvocationMetadataContext;
 use tcl_binding::registry_invocation::normal_transfer_invocation_in_context;
-use tcl_binding::native::{original_logical_operation_invocation_with_metadata_context};
 use tcl_model::input::ResolvedAnalysisInput;
 fn from_entry(
     source: &str,

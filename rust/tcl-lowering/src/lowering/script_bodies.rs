@@ -22,7 +22,7 @@ use super::{Lowerer, MAX_LOWER_NEST_DEPTH, WordSpace};
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_binding::command_binding::{SourceAnalysisOptions, SourceCommandBindings};
-use tcl_binding::native::{RetainedSourceBodyInventory};
+use tcl_binding::native::RetainedSourceBodyInventory;
 use tcl_lexer::{SourceSegmentationPurpose, TokenType};
 use tcl_registry::events::IrulesExecutionContext;
 use tcl_source::segment::SegmentedCommand;

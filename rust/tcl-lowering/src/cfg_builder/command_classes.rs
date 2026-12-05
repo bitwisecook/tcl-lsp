@@ -176,9 +176,12 @@ impl CfgCommandClasses {
         {
             return Some(route);
         }
-        let invocation = tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
-            registry.facts(), metadata, tokens,
-        )?;
+        let invocation =
+            tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
+                registry.facts(),
+                metadata,
+                tokens,
+            )?;
         invocation.dialect?;
         Some(invocation.completion_route(registry.facts()))
     }

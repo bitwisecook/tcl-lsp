@@ -249,15 +249,15 @@ impl CodegenCtx<'_> {
             let Some(words) = self.original_constant_command_words(value) else {
                 return false;
             };
-            if let Ok(tcl_lowering::native::NativeByteCommandPlan::Registered(
-                selected,
-            )) = tcl_lowering::native::native_byte_command_plan(
-                &words,
-                entry,
-                self.registry,
-                self.native_compilation,
-            ) && selected.spec.grammar
-                == tcl_registry::native_compilation::NativeCompilationGrammar::ArgumentList
+            if let Ok(tcl_lowering::native::NativeByteCommandPlan::Registered(selected)) =
+                tcl_lowering::native::native_byte_command_plan(
+                    &words,
+                    entry,
+                    self.registry,
+                    self.native_compilation,
+                )
+                && selected.spec.grammar
+                    == tcl_registry::native_compilation::NativeCompilationGrammar::ArgumentList
             {
                 let start = self.instructions.len();
                 self.emit_native_words(&words);

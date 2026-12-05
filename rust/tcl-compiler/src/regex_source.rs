@@ -301,9 +301,10 @@ fn literal_value_word_span(
             binding.original_invocation_source_purpose(tokens, *metadata, registry)
         }) == Some(tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
     }) {
-        let selected = tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
-            registry, metadata, tokens,
-        )?;
+        let selected =
+            tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
+                registry, metadata, tokens,
+            )?;
         if selected.facts.operation
             != tcl_registry::SemanticOperationId::StructuredLowering(
                 tcl_registry::hooks::LoweringHookId::Set,
@@ -398,13 +399,11 @@ fn source_metadata_at<'a>(
             .owns_original_tokens(tokens)
             .then_some(tcl_binding::native::InvocationMetadataSelection::Standalone);
     }
-    Some(
-        tcl_binding::native::InvocationMetadataSelection::Retained(
-            tokens
-                .source_binding()?
-                .original_invocation_metadata_for_module(tokens, module, registry)?,
-        ),
-    )
+    Some(tcl_binding::native::InvocationMetadataSelection::Retained(
+        tokens
+            .source_binding()?
+            .original_invocation_metadata_for_module(tokens, module, registry)?,
+    ))
 }
 
 /// Project a single pattern slot through the selected registry-owned layout.
@@ -457,9 +456,10 @@ fn regex_pattern_word<'a>(
             binding.original_invocation_source_purpose(tokens, *metadata, registry)
         }) == Some(tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
     }) {
-        let selected = tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
-            registry, metadata, tokens,
-        )?;
+        let selected =
+            tcl_binding::native::original_logical_operation_invocation_with_metadata_context(
+                registry, metadata, tokens,
+            )?;
         let realm = tokens.source_binding()?.invocation_realm()?;
         let patterns = selected.with_metadata_schema(registry, metadata, realm, |schema| {
             schema.authored_source_pattern_arguments()

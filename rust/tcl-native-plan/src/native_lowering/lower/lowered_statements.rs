@@ -61,13 +61,12 @@ impl Lowerer<'_> {
             let (command, _) = tokens.source_binding()?.original_recorded_command()?;
             (command.span == operation.source.span).then_some(())?;
             (tokens.argv_texts.get(1).map(String::as_str) == Some(name)).then_some(())?;
-            let value =
-                tcl_binding::native::original_literal_argument_data_for_module(
-                    self.input.registry,
-                    self.input.module,
-                    tokens,
-                    0,
-                )?;
+            let value = tcl_binding::native::original_literal_argument_data_for_module(
+                self.input.registry,
+                self.input.module,
+                tokens,
+                0,
+            )?;
             return name_data_place(&value);
         }
         self.source_absent_model().then_some(())?;
