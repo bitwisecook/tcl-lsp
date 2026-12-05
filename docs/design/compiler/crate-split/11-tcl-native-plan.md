@@ -7,11 +7,12 @@ keeps executable IR in `tcl-analysis`. [Step 12](12-diagnostics-optimiser.md)
 builds on it, and item 292 (`tcl-codegen` names only the crates it uses)
 follows from it.
 
-**State, 4 December 2026: item 256 built, item 283 not started.**
+**State, 5 December 2026: items 256 and 283 built.**
 `rust/tcl-native-plan` holds the native-plan modules and `mixed_region_plan`;
 `target_contract` is `tcl_model::target_contract`. Until `tcl-unit` exists
-(item 258) the crate depends on `tcl-compiler` in its place. See *As built*
-below.
+(item 258) the crate depends on `tcl-compiler` in its place. The split
+crates carry no `#[doc(hidden)]` item; `crate-layer` keeps it at zero. See
+*As built* below.
 
 ## Problem
 
@@ -331,4 +332,74 @@ Handover: [`handover/256`](../../../work/name-handling/handover/256/README.md).
 - **Visibility.** One field widened (`UnitCallerScope::proc_binding_trust`,
   read by the AOT plan). The hidden items moved as they were; item 283 names
   them.
+
+### 283 (5 December 2026)
+
+Handover: [`handover/283`](../../../work/name-handling/handover/283/README.md).
+
+- **Measured first.** At `d660e4861a` the split crates held 199
+  `#[doc(hidden)]` attributes: `tcl-binding` 113, `tcl-lowering` 23,
+  `tcl-names` 22, `tcl-compiler` 18, `tcl-native-plan` 7, `tcl-values` 6,
+  `tcl-analysis` 4, `tcl-model` 3, `tcl-ir` 2, `tcl-source` 1; `tcl-codegen`
+  and `tcl-compile` none. Every hidden item was narrowed to `pub(crate)` and
+  restored only where the workspace (all targets, with each dev feature on)
+  failed to build. Of the 199: 149 items are public, named API; 35 are
+  crate-private (12 modules, 12 types and functions, 11 fields); 8 were
+  facade re-exports (crate-private, or deleted where callers name the owner);
+  7 marked `#[cfg(test)]` items and simply went.
+- **Who names them.** Since the design's count (26 November), item 292 moved
+  the drivers to `tcl-compile` and most of the codegen-facing binding items
+  (`admitted_native_compiler_invocation`, `SourceAnalysisEntry`,
+  `ModuleCommandMutations` and the rest) had already stopped being hidden.
+  What remained hidden were mostly binding's queries read by the crates just
+  above it (`tcl-lowering`, `tcl-analysis`, `tcl-compiler`,
+  `tcl-native-plan`) and methods on vocabulary types.
+- **The modules.** `tcl_binding::native` (46 names: native admission and
+  compiled-namespace metadata, the compiled preflight's
+  `SourceCompilerLocalInventory` and `SourceCompilerFormalOwner`,
+  `SourceCompilerInvocation`, the mutation scan, the source procedure-call and
+  word-data queries, `ResolvedCommandTarget`, `OriginalFormalTopology`,
+  `ReachedProcedureCall`, the host-structure trace), `tcl_lowering::native`
+  (12: the codegen CFG build, the prepared-context bundle, the native
+  byte-command plan, `matches_foreach_header`, the command-at-time script
+  helpers, `is_effect_marker`, `folded_literal_reads_apart`),
+  `tcl_analysis::native` (the original literal-argument decoder) and
+  `tcl_native_plan::api` (19: the integer-add proof, `compile_failure`,
+  `direct_call_argument_value`, `original_direct_expression_body_operations`,
+  `name_data_place`). Consumers name these paths; the hidden facade
+  re-exports they used are crate-private or gone.
+- **Hidden modules are private.** `compile_84`, `native_integer_proof`,
+  `formal_topology`, `compiled_preflight` (with `ordered_locals`),
+  `compiler_inventory`, `lattice_rebase`, `runtime_entry`, `cfg_lower`,
+  `execution_regions`, `source_body_syntax` and `summary_candidates` are no
+  longer public.
+- **Vocabulary crates.** The hidden items in `tcl-names`, `tcl-values`,
+  `tcl-model`, `tcl-ir` and `tcl-source` were methods on public vocabulary
+  types and free items in already-public modules
+  (`tcl_values::references::{variable_word_place, variable_reference_place,
+  VariableWordDecline}`, `tcl_values::expr::{eval_native_constant,
+  NativeConstantResult}`, `tcl_names::command::SourceCommandKey`,
+  `tcl_source::limits::MAX_EXPR_NODE_DEPTH`,
+  `tcl_model::environment_ingress::authoring_*`). They are public where they
+  are, without an `api` module. `tcl_model::environment_ingress`'s hidden
+  re-exports of `tcl_registry::model::ingress` are gone: callers name the
+  registry seam directly.
+- **Fields.** `SourceCompilerLocalInventory`'s seven fields and
+  `SourceCommandBindings::compiler_invocations` became crate-private behind
+  `#[inline]` getters; `SourceCompilerInvocation`'s fields became
+  crate-private with `source_locals()` and `structured()`. Hidden fields whose
+  struct siblings are ordinary public fields stay public fields
+  (`FunctionUnit::{source_metadata_input, source_config}`,
+  `FunctionFacts::metadata_context`, `ResolveContext::original_formal_topology`
+  and others): `FunctionUnit` already has `source_metadata_input()` and
+  `source_lexer_config()`, and tests write those fields to build foreign
+  inputs.
+- **`test-support` items** (`test_body_identity`, `function`,
+  `analyse_in_extensible_host_for_test`, `evaluated_region_test_fixture`,
+  `unknown_history_for_test`, `native_call_for_test`, `unique_display`) keep
+  their feature gate and lose the attribute; no gate or feature edge was
+  added.
+- **Ratchet.** `crate-layer` rejects `#[doc(hidden)]` in the twelve split
+  crates' `src` unless its attribute stack carries a `test-support` `cfg`
+  (`xtask/src/semantic_ownership/layering/hidden_api.rs`).
 
