@@ -18,25 +18,20 @@ Gates were 50 of 50 on the merged tree after 257 and 284.
 
 ## Checks not yet run
 
-The rerun stopped after reproducing the missing `T100` on the item 257
-diagnostic corpus when comparing `b22f650b07` with pre-258 `work`
-(`4aaab76deb`). A fresh CLI build at post-258 `0250cdd1` reproduced the
-missing warning on the original corpus input and the reduced item 663 fixture.
-All 156 disassemblies matched on a reconstructed 39-file selection.
-Clippy stopped with 18 findings in `tcl-compiler`. The xtask run reproduced
-the four known failures and passed the `registry_axes` pin test.
-The [257](../257/README.md#parked-check-rerun) and
-[284](../284/README.md#parked-check-rerun) handovers record the details.
+The recovered-corpus comparisons ran against item 283 at `991a005f`.
+Bytecode and CLI optimise matched all 156 outputs each. CLI diagnostics
+matched 256 of 263 outputs, with seven taint deltas on five files (item 663).
+Clippy stopped on three lowering findings (item 664). The `xtask` rerun
+passed the registry-axis pin test and found one reproducible new failure
+alongside the four known failures (item 665). Details are in the
+[257](../257/README.md#recovered-corpus-verification) and
+[284](../284/README.md#recovered-corpus-verification) handovers.
 
-- Finish the bytecode, diagnostic and CLI optimise comparisons with the
-  recovered corpora and archived item 283 outputs. The original diagnostic
-  corpus includes the failing `foreachline.tcl` input.
-  [Comparison scripts](../crate-split-comparisons/README.md)
-- Compare LSP optimise output and rerun `tcl-codegen-it`, `tcl-vm-it`,
-  `tcl-lsp-it` and `tcl-lsp-server-it` against item 283. Run the server's
+- Compare LSP optimise output across the original 39 files and four dialects.
+- Rerun `tcl-codegen-it`, `tcl-vm-it`, `tcl-lsp-it` and `tcl-lsp-server-it`
+  with `--no-fail-fast` and compare failure names with item 283. Run the server's
   `preview_tickets_e2e::document_features::a_pack_declared_configuration_member_declares_no_method`
   alone and isolate any other new server failure.
-- Rerun clippy and xtask on the head that includes item 258.
 
 Item 283 failure counts were 1,577 for `tcl-compiler-it`, 111 for
 `tcl-codegen-it`, 42 for `tcl-vm-it`, 1,380 for `tcl-lsp-it` and 37 for
@@ -51,7 +46,7 @@ Item 283 failure counts were 1,577 for `tcl-compiler-it`, 111 for
 5. 495 with 118b and 119.
 6. The Now 5 end-of-stage pass: full gates, all `-it` failsets against the 283 baselines, oracle runs, atlas republish.
 
-Follow-up items still open: 564, 572, 573, 582, 602, 603, 612, 613, 614, 630, 641, 642, 659, 660, 661, 662, 663.
+Follow-up items still open: 564, 572, 573, 582, 602, 603, 612, 613, 614, 630, 641, 642, 659, 660, 661, 662, 663, 664, 665.
 
 ## Open questions for the owner
 
