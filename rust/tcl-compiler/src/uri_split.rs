@@ -162,7 +162,7 @@ pub type UriFamilies = HashMap<String, (Option<String>, Option<String>)>;
 #[must_use]
 pub fn uri_families(registry: FactView<'_>) -> UriFamilies {
     let mut all_names: HashSet<String> = HashSet::new();
-    let irules = tcl_model::environment_ingress::irules_context();
+    let irules = tcl_registry::model::ingress::irules_context();
     for name in registry.command_names() {
         if let Some(spec) = registry.get(name)
             && irules.context().spec_available(spec)

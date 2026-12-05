@@ -26,7 +26,7 @@ use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 #[test]
 fn isolated_body_profile_keeps_the_original_standalone_source_purpose() {
     crate::install_surfaces();
-    let environment = tcl_model::environment_ingress::resolve_environment("tcl9.0");
+    let environment = tcl_registry::model::ingress::resolve_environment("tcl9.0");
     let context = environment.default_context_registry();
     let registry = context.commands();
     let profile = environment.unit_profile();

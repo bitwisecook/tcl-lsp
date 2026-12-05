@@ -32,10 +32,8 @@
 pub mod backend_registry;
 pub mod codegen_helpers;
 pub mod common_aot_plan;
-#[doc(hidden)]
 pub mod compile_84;
 pub mod mixed_region_plan;
-#[doc(hidden)]
 pub mod native_integer_proof;
 pub mod native_lowering;
 pub mod original_slots;

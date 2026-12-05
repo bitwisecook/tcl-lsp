@@ -1053,7 +1053,7 @@ pub fn optimise_raw(
         registry,
         dialect
             .map(|name| {
-                tcl_model::environment_ingress::resolve_environment(name).analyser_profile()
+                tcl_registry::model::ingress::resolve_environment(name).analyser_profile()
             })
             .or_else(|| registry.profile()),
     )

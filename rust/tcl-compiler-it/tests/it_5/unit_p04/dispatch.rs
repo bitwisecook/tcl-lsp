@@ -30,7 +30,7 @@ fn registry() -> CommandRegistry {
 fn unknown_command_returns_none() {
     crate::install_surfaces();
     let reg = registry();
-    let plain = tcl_model::environment_ingress::context_for_profile(
+    let plain = tcl_registry::model::ingress::context_for_profile(
         tcl_dialect::DialectProfile::plain_tcl(),
     );
     let sig = signature_for_command(reg.facts(), "definitely_not_a_command_xyz", plain.context());
@@ -41,7 +41,7 @@ fn unknown_command_returns_none() {
 fn simple_command_returns_simple_sig() {
     crate::install_surfaces();
     let reg = registry();
-    let plain = tcl_model::environment_ingress::context_for_profile(
+    let plain = tcl_registry::model::ingress::context_for_profile(
         tcl_dialect::DialectProfile::plain_tcl(),
     );
     let sig = signature_for_command(reg.facts(), "set", plain.context())
@@ -57,7 +57,7 @@ fn simple_command_returns_simple_sig() {
 fn subcommand_command_returns_with_subcommands() {
     crate::install_surfaces();
     let reg = registry();
-    let plain = tcl_model::environment_ingress::context_for_profile(
+    let plain = tcl_registry::model::ingress::context_for_profile(
         tcl_dialect::DialectProfile::plain_tcl(),
     );
     let sig = signature_for_command(reg.facts(), "string", plain.context())
@@ -77,7 +77,7 @@ fn subcommand_command_returns_with_subcommands() {
 fn proc_returns_simple_sig_with_arity() {
     crate::install_surfaces();
     let reg = registry();
-    let plain = tcl_model::environment_ingress::context_for_profile(
+    let plain = tcl_registry::model::ingress::context_for_profile(
         tcl_dialect::DialectProfile::plain_tcl(),
     );
     let sig =
@@ -96,7 +96,7 @@ fn dialect_filter_changes_subcommand_visibility() {
     // `info` exists in every Tcl dialect; we just verify the
     // helper returns a non-empty subcommand map under a
     // narrow dialect.
-    let tcl84 = tcl_model::environment_ingress::context_for_profile(
+    let tcl84 = tcl_registry::model::ingress::context_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.4").analyser_profile(),
     );
     let sig =

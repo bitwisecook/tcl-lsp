@@ -426,7 +426,6 @@ pub fn logical_source_object_handle_classes(
 /// quantify what it saves on a file with no object seeds.  Never call this
 /// from shipping code: it is strictly slower and, by construction, produces
 /// the same map.
-#[doc(hidden)]
 #[must_use]
 pub fn object_handle_classes_full_walk(
     cu: &CompilationUnit,
@@ -439,9 +438,8 @@ pub fn object_handle_classes_full_walk(
 
 /// The type-propagation edge a binding came from — the VTA edge taxonomy,
 /// carried so the measurement harness can report bindings by edge kind.
-#[doc(hidden)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ObjectFlowEdge {
+pub(crate) enum ObjectFlowEdge {
     /// `set A $B`.
     Alias,
     /// `set A [factoryProc …]`.
@@ -456,7 +454,6 @@ pub enum ObjectFlowEdge {
 
 /// Shape/cost counters for one lattice build — the measurement gate M1's
 /// per-file row (`examples/object_lattice_cost.rs`).  Not a shipping fact.
-#[doc(hidden)]
 #[derive(Debug, Clone, Default)]
 pub struct LatticeStats {
     /// Handles the harvest seeded before any propagation.
@@ -478,7 +475,6 @@ pub struct LatticeStats {
 }
 
 /// [`object_handle_facts`] plus the build's [`LatticeStats`].
-#[doc(hidden)]
 #[must_use]
 pub fn object_handle_facts_instrumented(
     cu: &CompilationUnit,

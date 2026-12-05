@@ -87,7 +87,7 @@ pub struct Analyser {
     pub profile: &'static tcl_dialect::DialectProfile,
     /// The grammar the **ingress** resolved for this document — the
     /// environment's
-    /// [`grammar`](tcl_model::environment_ingress::DocumentEnvironment::grammar),
+    /// [`grammar`](tcl_registry::model::ingress::DocumentEnvironment::grammar),
     /// set beside [`Self::profile`] by [`Self::resolve_walk_environment`].
     /// `None` when the walk was set up from a profile directly (tests, and
     /// any host that hands the analyser a profile rather than a name), in
@@ -109,10 +109,10 @@ pub struct Analyser {
     pub(super) unit_profile: Option<&'static tcl_dialect::DialectProfile>,
     /// The resolved document environment: set beside [`Self::profile`] at
     /// each `analyse*` ingress by
-    /// [`tcl_model::environment_ingress::resolve_environment`]. The profile
+    /// [`tcl_registry::model::ingress::resolve_environment`]. The profile
     /// above is *derived from* this resolution; availability queries go
     /// through [`Self::analysis_context`] rather than the profile.
-    pub(super) environment: Option<tcl_model::environment_ingress::DocumentEnvironment>,
+    pub(super) environment: Option<tcl_registry::model::ingress::DocumentEnvironment>,
     /// The registry generation this walk reads — the per-context
     /// [`tcl_registry::model::ContextRegistry`] carrying both the
     /// availability context and the (possibly pack-overlaid) command

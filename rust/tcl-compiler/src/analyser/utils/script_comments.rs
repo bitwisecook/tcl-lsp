@@ -217,7 +217,7 @@ impl<'a> CommentLineWalker<'a> {
                     .is_some()
             })
             .map(|profile| {
-                let generation = tcl_model::environment_ingress::context_for_profile(profile);
+                let generation = tcl_registry::model::ingress::context_for_profile(profile);
                 let context = std::sync::Arc::new(
                     generation.with_command_store(registry.snapshot().shared_registry()),
                 );

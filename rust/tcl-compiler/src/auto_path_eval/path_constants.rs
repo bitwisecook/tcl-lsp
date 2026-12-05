@@ -655,7 +655,7 @@ fn collect(
     base: u32,
     out: &mut PathConstantAssignments,
 ) {
-    let generation = tcl_model::environment_ingress::context_for_profile(profile);
+    let generation = tcl_registry::model::ingress::context_for_profile(profile);
     let registry = generation.commands().facts();
     for command in commands {
         let Some(head) = command.texts.first() else {

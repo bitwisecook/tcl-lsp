@@ -24,6 +24,20 @@ use tcl_registry::facts::FactView;
 use tcl_registry::model::semantic::SemanticContext;
 
 impl FunctionUnit {
+    /// Complete immutable metadata generation retained by the actual build.
+    #[inline]
+    #[must_use]
+    pub fn source_metadata_input(&self) -> Option<&tcl_model::input::ResolvedAnalysisInput> {
+        self.source_metadata_input.as_ref()
+    }
+
+    /// Exact source lexer configuration, including body-coordinate policy.
+    #[inline]
+    #[must_use]
+    pub const fn source_config(&self) -> tcl_lexer::LexerConfig {
+        self.source_config
+    }
+
     /// Populate memory-SSA on demand in `context`. Returns `self` for
     /// chaining.
     #[must_use]

@@ -135,7 +135,7 @@ fn retained_comment_analysis(source: &str) -> tcl_compiler::analyser::AnalysisRe
         arg_roles: &[(0, ArgRole::Body)],
         ..tcl_registry::CommandSpec::DEFAULT
     });
-    let context = tcl_model::environment_ingress::context_for_profile(profile)
+    let context = tcl_registry::model::ingress::context_for_profile(profile)
         .with_command_store(std::sync::Arc::new(registry));
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let input = tcl_model::input::ResolvedAnalysisInput::new(

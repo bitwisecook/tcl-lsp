@@ -873,7 +873,6 @@ impl<'a> ScanCtx<'a> {
 
 #[cfg(any(test, feature = "test-support"))]
 #[path = "test_body_identity.rs"]
-#[doc(hidden)]
 pub mod test_body_identity;
 
 #[cfg(test)]

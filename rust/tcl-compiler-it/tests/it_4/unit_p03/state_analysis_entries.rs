@@ -88,7 +88,7 @@ fn original_incremental_completeness_retains_the_supplied_parser_configuration()
     // naming.source.original-configured-script-completeness
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Incremental source analysis must converge; this grants no entry.
-    let environment = tcl_model::environment_ingress::resolve_environment("tcl9.1");
+    let environment = tcl_registry::model::ingress::resolve_environment("tcl9.1");
     let previous = "puts before";
     let source = "puts \"${a{}\"";
     for braced_var in [

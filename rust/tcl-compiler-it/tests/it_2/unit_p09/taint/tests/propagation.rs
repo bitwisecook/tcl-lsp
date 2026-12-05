@@ -111,7 +111,7 @@ fn incoming_global_unit(
 fn incoming_external_globals_keep_physical_identity_and_independent_provenance() {
     crate::install_surfaces();
     let context =
-        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = context.commands();
     let profile = registry.profile().unwrap();
     for (source, spelling, name, element) in [
@@ -183,7 +183,7 @@ fn incoming_external_globals_keep_physical_identity_and_independent_provenance()
 fn incoming_global_projection_refuses_foreign_nonroot_and_recreated_storage() {
     crate::install_surfaces();
     let context =
-        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = context.commands();
     let profile = registry.profile().unwrap();
     let source = "expr {$argv + 1}";
@@ -249,7 +249,7 @@ fn incoming_global_projection_refuses_foreign_nonroot_and_recreated_storage() {
 fn incoming_external_globals_use_retained_availability_and_entry() {
     crate::install_surfaces();
     let context =
-        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = context.commands();
     let profile = registry.profile().unwrap();
     let (_owner, unit) = incoming_global_unit("expr {$argv + 1}", &context);
@@ -276,7 +276,7 @@ fn incoming_external_globals_use_retained_availability_and_entry() {
 fn incoming_global_metadata_cannot_replace_genuine_formal_or_gets_sources() {
     crate::install_surfaces();
     let context =
-        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = context.commands();
     let profile = registry.profile().unwrap();
     for (source, spelling) in [

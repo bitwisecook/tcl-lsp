@@ -587,7 +587,6 @@ impl Analyser {
 impl Analyser {
     /// Analyse `source` as an embedding host that registers its own native
     /// commands enters it: its object types may carry conversion hooks.
-    #[doc(hidden)]
     #[must_use]
     pub fn analyse_in_extensible_host_for_test(source: &str, dialect: &str) -> AnalysisResult {
         let input = Self::new()

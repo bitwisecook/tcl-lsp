@@ -41,13 +41,11 @@ use tcl_syntax::word_rules::WordValueRules;
 
 mod authored_source_bodies;
 mod declared_frame_bodies;
-#[doc(hidden)]
-pub mod execution_regions;
+pub(crate) mod execution_regions;
 pub(crate) mod hooks;
 mod hosted_source_bodies;
 mod installed_bodies;
-#[doc(hidden)]
-pub mod source_body_syntax;
+pub(crate) mod source_body_syntax;
 pub use execution_regions::stock_body_provider_loader;
 pub use source_body_syntax::{
     SourceBodySyntaxCache, SourceBodySyntaxRequest, SourceBodySyntaxTemplate,
@@ -1046,7 +1044,6 @@ pub fn first_fatal_parse_cut(
 
 /// Segment `source` using `config`, retaining only complete commands before a
 /// fatal command and the original structured cut, including its kind and term.
-#[doc(hidden)]
 pub fn command_at_time_script_with_config(
     source: &str,
     config: tcl_lexer::LexerConfig,
@@ -1056,7 +1053,6 @@ pub fn command_at_time_script_with_config(
 
 /// Complete command prefix of an original source image. Unavailable lexical
 /// ownership remains distinct from an authentic malformed command tail.
-#[doc(hidden)]
 pub fn command_at_time_script_image(
     source: &tcl_lexer::SourceImage,
     config: tcl_lexer::LexerConfig,

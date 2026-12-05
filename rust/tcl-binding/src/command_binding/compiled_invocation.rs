@@ -238,8 +238,7 @@ pub enum SourceNativeCompilerAdmission {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[doc(hidden)]
-pub struct SourceOriginalCompilerWords {
+pub(crate) struct SourceOriginalCompilerWords {
     pub config: tcl_lexer::LexerConfig,
     pub site: CommandAllocationSite,
     pub words: Arc<[tcl_source::words::WordExpr]>,
@@ -334,8 +333,7 @@ impl SourceNativeNamespaceBindingPreparation {
 
 /// Original switch arms selected by the native compiler, independent of dispatch.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[doc(hidden)]
-pub struct SourceNativeSwitchPreparation {
+pub(crate) struct SourceNativeSwitchPreparation {
     pub compilation_site: CommandAllocationSite,
     pub dependency: super::SourceNativeCompilationDependency,
     pub recipe: tcl_registry::native_switch_compilation::NativeSwitchInstruction,
@@ -344,10 +342,8 @@ pub struct SourceNativeSwitchPreparation {
 /// Exact original structured compiler preparation, independent of execution.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceNativeStructuredPreparation {
-    #[doc(hidden)]
     pub compilation_site: CommandAllocationSite,
     pub(super) dependency: super::SourceNativeCompilationDependency,
-    #[doc(hidden)]
     pub recipe: tcl_registry::native_instruction_plan::NativeInstructionPlan,
 }
 

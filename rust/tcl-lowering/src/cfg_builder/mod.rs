@@ -97,15 +97,11 @@ const CODE_RUNNING_TRAITS: Traits = Traits::EVALUATES_CODE
     .union(Traits::CREATES_BARRIER)
     .union(Traits::CREATES_DYNAMIC_BARRIER);
 
-#[doc(hidden)]
-pub mod cfg_lower;
-#[doc(hidden)]
-pub use cfg_lower::matches_foreach_header;
+mod cfg_lower;
 mod execution_regions;
 pub mod frame_effects;
 pub mod global_write_info;
-#[doc(hidden)]
-pub mod summary_candidates;
+pub(crate) mod summary_candidates;
 pub mod upvar_info;
 pub(crate) use logical_frame_body::LogicalFrameSourceBody;
 
@@ -958,7 +954,6 @@ pub fn build_cfg_codegen_with_registry_and_config(
 
 /// Build code-generation CFGs from an already-prepared registry-owned module
 /// context.
-#[doc(hidden)]
 #[must_use]
 pub fn build_cfg_codegen_with_registry_and_context(
     module: &Module,

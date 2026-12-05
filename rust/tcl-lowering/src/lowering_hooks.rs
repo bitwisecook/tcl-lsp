@@ -79,8 +79,7 @@ pub struct LoweringCommand<'a> {
 /// keeps lowering as the semantic owner of provenance: downstream IR/CFG and
 /// codegen never need to reconstruct a command head from source text and risk
 /// disagreeing with the registry context and alias selection used here.
-#[doc(hidden)]
-pub struct ResolvedLowering {
+pub(crate) struct ResolvedLowering {
     pub(crate) statement: Statement,
     /// Exact registry binding when the hook replaced ordinary command
     /// dispatch with specialised IR. A hook may still return a `Call` or
@@ -1024,9 +1023,8 @@ pub(crate) fn make_call(cmd: &LoweringCommand<'_>) -> Statement {
 /// Extract a nested expression only after consulting its retained dispatch
 /// proof. Compatibility snapshots without any source query retain the legacy
 /// entry; queried snapshots require the exact nested command identity.
-#[doc(hidden)]
 #[must_use]
-pub fn extract_proved_expr_arg(
+pub(crate) fn extract_proved_expr_arg(
     source_word: (
         Option<&tcl_binding::command_binding::ir::CommandTokens>,
         usize,

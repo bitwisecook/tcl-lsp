@@ -36,7 +36,6 @@ mod loops;
 mod switch;
 mod try_construct;
 
-pub use loops::matches_foreach_header;
 pub(super) use switch::subject_may_scan_as_option;
 
 impl CfgBuilder<'_> {

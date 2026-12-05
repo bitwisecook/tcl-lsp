@@ -57,7 +57,7 @@ fn uri_family_catalogue_keeps_exact_descriptor_prefixes_and_availability() {
         }
         registry.insert_static(Box::leak(Box::new(spec)));
     }
-    let context = tcl_model::environment_ingress::irules_context();
+    let context = tcl_registry::model::ingress::irules_context();
     assert!(
         context
             .context()

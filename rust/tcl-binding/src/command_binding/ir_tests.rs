@@ -182,7 +182,7 @@ fn original_word_carrier_refuses_same_count_text_and_word_changes() {
 #[test]
 fn module_value_rules_retain_actual_axes_before_assistance_names() {
     let assistance =
-        tcl_model::environment_ingress::resolve_environment("tcl9.1").analyser_profile();
+        tcl_registry::model::ingress::resolve_environment("tcl9.1").analyser_profile();
     let mut module = Module {
         dialect: Some("tcl8.4".into()),
         dialect_profile: Some(assistance),

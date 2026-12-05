@@ -16,27 +16,18 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The compiler's dialect-name ingress — a thin delegation to the shared
-//! seam in [`tcl_registry::model::ingress`].
-//!
-//! The implementation lives in the registry model so `tcl-lsp-core`,
-//! `tcl-lsp-db`, and `tcl-lsp-server` resolve names through the *same* seam
-//! through the same owner. The re-exports share its canonical-name, editor-ID,
-//! Tk-package and unknown-input resolution rules.
+//! The compiler's authoring defaults over the shared dialect-name ingress in
+//! [`tcl_registry::model::ingress`], which callers name directly.
 
 use std::sync::{Mutex, OnceLock};
 
-#[doc(hidden)]
-pub use tcl_registry::model::ingress::{
-    DocumentEnvironment, context_for_profile, irules_context, resolve_environment,
-};
+use tcl_registry::model::ingress::DocumentEnvironment;
 
 /// The compiler convenience driver's native target contract. An explicitly
 /// execution release takes precedence. An exact environment-owned profile can
 /// select its separately declared execution default. An unprofiled catalogue
 /// selects the compiler's documented Tcl 9.0 target;
 /// this choice is made by the driver, never inferred by the source interpreter.
-#[doc(hidden)]
 #[must_use]
 pub fn authoring_invocation_dialect(
     registry: tcl_registry::facts::FactView<'_>,
@@ -62,7 +53,6 @@ pub fn authoring_invocation_dialect(
 
 /// A source document is evaluated as a file: native command selection is late.
 /// Bytecode and procedure drivers must supply their own explicit compilation entry.
-#[doc(hidden)]
 #[must_use]
 pub const fn authoring_native_compilation()
 -> tcl_registry::native_compilation::NativeCompilationContext {

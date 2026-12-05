@@ -70,6 +70,5 @@ pub mod var_scoping;
 pub mod variable_bindings;
 pub mod word_subst;
 
-#[doc(hidden)]
 #[cfg(test)]
 mod test_oo_grammar;

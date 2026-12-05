@@ -30,7 +30,7 @@ fn provided_unit(
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let entry = crate::unit_support::provider_fixtures::entry(&registry, providers);
     let context = std::sync::Arc::new(
-        tcl_model::environment_ingress::context_for_profile(registry.profile().unwrap())
+        tcl_registry::model::ingress::context_for_profile(registry.profile().unwrap())
             .with_command_store(registry.snapshot().shared_registry()),
     );
     let unit = CompilationUnit::build_with_context_registry(

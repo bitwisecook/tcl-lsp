@@ -38,7 +38,7 @@ fn retained_scope_fixture(source: &str, registry: &CommandRegistry) -> IrModule 
         .profile()
         .unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl);
     let context = std::sync::Arc::new(
-        tcl_model::environment_ingress::context_for_profile(profile)
+        tcl_registry::model::ingress::context_for_profile(profile)
             .with_command_store(registry.snapshot().shared_registry()),
     );
     let config = tcl_lexer::LexerConfig::for_profile(Some(profile));
@@ -80,7 +80,7 @@ fn scan_loaded_caller(
     let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("native profile");
     let known = HashSet::from(["::helper".to_owned()]);
     let context = std::sync::Arc::new(
-        tcl_model::environment_ingress::context_for_profile(profile)
+        tcl_registry::model::ingress::context_for_profile(profile)
             .with_command_store(registry.snapshot().shared_registry()),
     );
     let input = tcl_model::input::ResolvedAnalysisInput::new(
@@ -106,7 +106,7 @@ fn evidence_for_dialect(
         dialect,
         dialect,
         std::sync::Arc::new(
-            tcl_model::environment_ingress::context_for_profile(dialect)
+            tcl_registry::model::ingress::context_for_profile(dialect)
                 .with_command_store(reg.snapshot().shared_registry()),
         ),
         config,

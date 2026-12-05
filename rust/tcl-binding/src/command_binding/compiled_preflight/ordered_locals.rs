@@ -34,28 +34,19 @@ const MAX_SOURCE_COMPILER_LOCALS: usize = 4096;
 /// Anonymous entries retain slot order. Named entries keep counted primary
 /// bytes even when the selected compiler compares through an embedded NUL.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[doc(hidden)]
 pub struct SourceCompilerLocalInventory {
-    #[doc(hidden)]
     pub chunk: CommandAllocationSite,
     end: u32,
-    #[doc(hidden)]
     pub config: tcl_lexer::LexerConfig,
-    #[doc(hidden)]
     pub frame: tcl_names::variable::VariableExecutionFrame,
-    #[doc(hidden)]
     pub compilation: NativeCompilationContext,
-    #[doc(hidden)]
     pub protocol: NativeCompiledVariableProtocol,
-    #[doc(hidden)]
     pub formals: SourceCompilerFormalOwner,
-    #[doc(hidden)]
     pub locals: Vec<Option<NameBytes>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[doc(hidden)]
-pub enum SourceCompilerFormalOwner {
+pub(crate) enum SourceCompilerFormalOwner {
     Authored(Arc<OriginalFormalTopology>),
     Native(Arc<crate::command_binding::OriginalNativeCompilerFormalScope>),
 }
@@ -147,7 +138,6 @@ impl SourceCompilerLocalInventory {
 
     /// Preserve only already-issued Native slots for a complete arithmetic
     /// program. This issues no new local, runtime read, value or effect fact.
-    #[doc(hidden)]
     #[must_use]
     pub fn retains_existing_expression(
         &self,
@@ -244,7 +234,6 @@ impl SourceCompilerLocalInventory {
 
     /// Match the retained source owner before exposing its first compiler
     /// primary. Runtime local-cache comparison and physical layouts differ.
-    #[doc(hidden)]
     #[must_use]
     pub fn owns(
         &self,
@@ -268,7 +257,6 @@ impl SourceCompilerLocalInventory {
     /// The first counted compiler entry, with the selected engine comparison.
     /// Only the small-index prefix is exposed; larger slots require the
     /// selected instruction's independent large-index fallback recipe.
-    #[doc(hidden)]
     #[must_use]
     pub fn primary_for(
         &self,

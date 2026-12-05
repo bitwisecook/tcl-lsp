@@ -76,7 +76,6 @@ pub mod compilation_unit;
 pub mod compiler_checks;
 pub mod connection_scope;
 pub mod dead_stores;
-#[doc(hidden)]
 #[cfg(test)]
 mod test_oo_grammar;
 
@@ -95,8 +94,7 @@ pub mod inline_uplevel;
 pub mod interprocedural;
 pub mod irules_checks;
 pub mod issued;
-#[doc(hidden)]
-pub mod lattice_rebase;
+pub(crate) mod lattice_rebase;
 pub mod object_types;
 // Name normalisation lives in the shared `tcl-syntax` crate; re-exported so
 // `crate::naming::*` resolves across the compiler.

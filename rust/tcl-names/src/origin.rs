@@ -163,7 +163,6 @@ impl SourceOriginId {
     }
 
     /// The shared kind allocation, for memos keyed by this exact source instance.
-    #[doc(hidden)]
     #[must_use]
     pub fn shared_kind(&self) -> &Arc<SourceOriginKind> {
         &self.kind
@@ -189,7 +188,6 @@ impl SourceOriginId {
         self.source_image().try_text()
     }
 
-    #[doc(hidden)]
     #[must_use]
     pub fn derived(
         parent: CommandAllocationSite,
@@ -205,9 +203,8 @@ impl SourceOriginId {
         )
     }
 
-    #[doc(hidden)]
     #[must_use]
-    pub fn derived_image(
+    pub(crate) fn derived_image(
         parent: CommandAllocationSite,
         arguments: Vec<usize>,
         source: tcl_lexer::SourceImage,
@@ -221,7 +218,6 @@ impl SourceOriginId {
         })
     }
 
-    #[doc(hidden)]
     #[must_use]
     pub fn from_kind(kind: SourceOriginKind) -> Self {
         static INTERNER: OnceLock<Mutex<SourceOriginInterner>> = OnceLock::new();
@@ -246,7 +242,6 @@ impl SourceOriginId {
     }
 
     /// Process-local activation key shared by equal live source instances.
-    #[doc(hidden)]
     #[must_use]
     pub fn activation_key(source: &Arc<Self>) -> u64 {
         source.activation_key
@@ -307,14 +302,12 @@ struct SourcePointOriginToken {
 impl OriginalSourcePointOrigin {
     /// The token of one issued source-point entry. Only the entry's issuer
     /// supplies the key; the token grants no state access.
-    #[doc(hidden)]
     #[must_use]
     pub fn from_issued_key(issued_key: u64) -> Self {
         Self(Arc::new(SourcePointOriginToken { issued_key }))
     }
 
     /// Whether this token was issued for the entry holding `issued_key`.
-    #[doc(hidden)]
     #[must_use]
     pub fn matches_issued_key(&self, issued_key: u64) -> bool {
         self.0.issued_key == issued_key
@@ -373,7 +366,6 @@ impl ExecutedScriptSource {
     /// Retain the actual counted script value. Original static-word decoding
     /// can establish a source extent, but only byte equality grants a
     /// contiguous map. Channel/unit conversion remains a materialised source.
-    #[doc(hidden)]
     #[must_use]
     pub fn from_original_word_value(
         parent: CommandAllocationSite,
@@ -512,7 +504,6 @@ fn native_image(source: &str) -> tcl_lexer::SourceImage {
 /// continuation exactly as the fold does, so they yield the same commands and
 /// words and keep their document coordinates. The exception is a `${…}` name,
 /// which the parser takes verbatim; a body holding one stays materialised.
-#[doc(hidden)]
 #[must_use]
 pub fn folds_to(interior: &str, value: &str, config: LexerConfig) -> bool {
     interior != value

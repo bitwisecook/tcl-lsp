@@ -223,7 +223,7 @@ impl Analyser {
         let Some(registry) = self.registry.as_deref() else {
             return;
         };
-        let Some(spec) = tcl_model::environment_ingress::irules_context()
+        let Some(spec) = tcl_registry::model::ingress::irules_context()
             .context()
             .resolve_spec(registry.facts(), cmd_name)
         else {

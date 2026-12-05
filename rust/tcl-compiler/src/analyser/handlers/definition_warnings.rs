@@ -166,7 +166,7 @@ impl Analyser {
         // `registry_for_profile` call did); the ambient answer reads this
         // walk's own — possibly pack-overlaid — context, the same split
         // W120 uses.
-        let base = tcl_model::environment_ingress::context_for_profile(self.profile);
+        let base = tcl_registry::model::ingress::context_for_profile(self.profile);
         base.context()
             .resolve_spec(base.commands().facts(), name)
             .and_then(tcl_registry::CommandSpec::owning_package)

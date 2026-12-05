@@ -630,7 +630,6 @@ pub(super) fn direct_formal_bindings(
 /// Original outer return and sole nested expression from one supplied body.
 /// This selects metadata only; binding, frame, compiler and result-equivalence
 /// premises belong to the caller's independent admission checks.
-#[doc(hidden)]
 #[must_use]
 pub fn original_direct_expression_body_operations(
     registry: tcl_registry::facts::FactView<'_>,
@@ -917,7 +916,6 @@ pub(crate) fn direct_call_argument_read(
 
 /// Exact captured contents of a selected, unexpanded direct-call operand.
 /// The native tier must independently preserve the original operand evaluation.
-#[doc(hidden)]
 pub fn direct_call_argument_value(
     unit: &CompilationUnit,
     id: &DirectCallSiteId,

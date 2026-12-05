@@ -27,19 +27,21 @@
 
 pub(crate) mod host_structure_observer;
 use crate::command_binding::ir_facts::CommandTokensBinding;
-#[doc(hidden)]
-pub use host_structure_observer::{HostStructureTraceGuard, begin_host_structure_trace};
+pub use host_structure_observer::HostStructureTraceGuard;
+pub use host_structure_observer::begin_host_structure_trace;
 
 mod original_procedure_call;
-#[doc(hidden)]
-pub use original_procedure_call::{
-    OriginalProcedureMayDependencies, original_authored_body_procedure_calls_for_module,
-    original_authored_procedure_calls_for_module, original_logical_procedure_calls_for_module,
-    original_logical_procedure_may_dependencies_for_module, original_procedure_formal_count_shape,
-    original_procedure_may_dependencies_for_word_for_module, original_procedure_parameters,
-    original_procedure_scalar_bindings, original_source_procedure_calls_for_word_for_module,
-    original_source_procedure_ids_for_word_for_module,
-};
+pub use original_procedure_call::OriginalProcedureMayDependencies;
+pub use original_procedure_call::original_authored_body_procedure_calls_for_module;
+pub use original_procedure_call::original_authored_procedure_calls_for_module;
+pub use original_procedure_call::original_logical_procedure_calls_for_module;
+pub use original_procedure_call::original_logical_procedure_may_dependencies_for_module;
+pub use original_procedure_call::original_procedure_formal_count_shape;
+pub use original_procedure_call::original_procedure_may_dependencies_for_word_for_module;
+pub use original_procedure_call::original_procedure_parameters;
+pub use original_procedure_call::original_procedure_scalar_bindings;
+pub use original_procedure_call::original_source_procedure_calls_for_word_for_module;
+pub use original_procedure_call::original_source_procedure_ids_for_word_for_module;
 mod authored_body_scope;
 pub use authored_body_scope::OriginalAuthoredFormalAliasObservation;
 pub use authored_body_scope::OriginalAuthoredSourceBodyScope;
@@ -55,13 +57,14 @@ mod source_receiver_names;
 pub use source_receiver_names::SourceReceiverNameOperand;
 pub use source_receiver_names::original_source_receiver_name_operand;
 mod original_word_data;
-#[doc(hidden)]
-pub use original_word_data::{
-    OriginalSourceArgument, original_argument_command_effect, original_command_words_for_module,
-    original_literal_argument_data, original_literal_argument_data_for_module,
-    original_lowered_expression_syntax, original_source_argument_for_module,
-    original_source_argument_for_script,
-};
+pub use original_word_data::OriginalSourceArgument;
+pub use original_word_data::original_argument_command_effect;
+pub use original_word_data::original_command_words_for_module;
+pub use original_word_data::original_literal_argument_data;
+pub use original_word_data::original_literal_argument_data_for_module;
+pub use original_word_data::original_lowered_expression_syntax;
+pub use original_word_data::original_source_argument_for_module;
+pub use original_word_data::original_source_argument_for_script;
 mod source_reference_candidates;
 pub use source_reference_candidates::original_body_reference_candidates;
 mod source_operand_evaluation;

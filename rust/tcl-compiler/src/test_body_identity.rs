@@ -16,11 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+//! Test fixtures that select an authored body by its label.
+
 use std::borrow::Cow;
 use tcl_binding::command_binding::ir::ProcedureId;
 
-#[doc(hidden)]
+/// A body row that carries the label a fixture names it by.
 pub trait FixtureBodyLabel {
+    /// The label a fixture names this body by.
     fn fixture_label(&self) -> Cow<'_, str>;
 }
 impl FixtureBodyLabel for tcl_binding::command_binding::ir::Procedure {
@@ -55,8 +58,10 @@ impl FixtureBodyLabel for super::MethodSummary {
     }
 }
 
-// A fixture label must identify one genuinely issued body before its ID is used.
-#[doc(hidden)]
+/// The ID of the one body labelled `label`.
+///
+/// # Panics
+/// When no body or more than one body carries the label.
 pub fn fixture_id<'a, T: FixtureBodyLabel + 'a>(
     rows: impl IntoIterator<Item = (&'a ProcedureId, &'a T)>,
     label: &str,
@@ -64,7 +69,10 @@ pub fn fixture_id<'a, T: FixtureBodyLabel + 'a>(
     fixture_id_if_present(rows, label)
         .unwrap_or_else(|| panic!("authored fixture body {label:?} absent"))
 }
-#[doc(hidden)]
+/// The ID of the body labelled `label`, if there is one.
+///
+/// # Panics
+/// When more than one body carries the label.
 pub fn fixture_id_if_present<'a, T: FixtureBodyLabel + 'a>(
     rows: impl IntoIterator<Item = (&'a ProcedureId, &'a T)>,
     label: &str,
@@ -80,7 +88,7 @@ pub fn fixture_id_if_present<'a, T: FixtureBodyLabel + 'a>(
     first
 }
 
-#[doc(hidden)]
+/// The procedure summary labelled `label`.
 #[must_use]
 pub fn fixture_proc<'a>(
     analysis: &'a super::InterproceduralAnalysis,
@@ -89,7 +97,7 @@ pub fn fixture_proc<'a>(
     let id = fixture_id_if_present(&analysis.procedures, label)?;
     analysis.procedures.get(&id)
 }
-#[doc(hidden)]
+/// The qualified names of the bodies `edges` name.
 #[must_use]
 pub fn edge_labels(
     analysis: &super::InterproceduralAnalysis,

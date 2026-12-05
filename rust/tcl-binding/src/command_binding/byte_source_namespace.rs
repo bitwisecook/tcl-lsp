@@ -54,7 +54,6 @@ pub trait ModuleByteSourceNamespace {
         registry: FactView<'_>,
     );
 
-    #[doc(hidden)]
     fn original_byte_source_namespace_for_codegen(
         &self,
         registry: FactView<'_>,
@@ -104,7 +103,6 @@ impl ModuleByteSourceNamespace for Module {
             }));
     }
 
-    #[doc(hidden)]
     fn original_byte_source_namespace_for_codegen(
         &self,
         registry: FactView<'_>,

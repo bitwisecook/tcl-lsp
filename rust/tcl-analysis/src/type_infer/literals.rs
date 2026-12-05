@@ -100,14 +100,13 @@ pub(super) fn literal_type(text: &str, numbers: NumberSyntax) -> TypeLattice {
 
 /// Decoded contents of one unchanged original literal argument.
 /// This carries no object class, header, representation, SSA value or admission.
-#[doc(hidden)]
 pub struct OriginalLiteralArgumentContents {
     value: String,
     pub(super) numbers: NumberSyntax,
 }
 
 impl OriginalLiteralArgumentContents {
-    #[doc(hidden)]
+    /// The decoded argument text.
     #[must_use]
     pub fn value(&self) -> &str {
         &self.value
@@ -123,7 +122,6 @@ impl OriginalLiteralArgumentContents {
 
 /// Decode only a literal written argument under its retained Module and point
 /// input. Missing ownership, substitutions, opaque bytes and NUL decline.
-#[doc(hidden)]
 #[must_use]
 pub fn original_literal_argument_contents(
     registry: FactView<'_>,

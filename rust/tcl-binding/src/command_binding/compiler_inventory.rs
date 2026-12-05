@@ -665,7 +665,6 @@ fn original_compiler_syntax_alternative<'a>(
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[doc(hidden)]
 pub struct SourceCompilerInvocation {
     pub source_locals:
         Option<Arc<super::compiled_preflight::ordered_locals::SourceCompilerLocalInventory>>,
@@ -692,8 +691,7 @@ pub(super) type SourceCompilerVisits =
 /// lookup/variable worlds. Missing axes remain missing and all observations
 /// must agree; this carrier contains no implementation or handler authority.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[doc(hidden)]
-pub struct SourceNativeCompilerPolicy {
+pub(crate) struct SourceNativeCompilerPolicy {
     words: Option<tcl_native_model::InvocationDialect>,
     source_protocol: Option<tcl_syntax::native_string::NativeStringProtocol>,
     compiler: Option<tcl_native_model::InvocationDialect>,
@@ -846,7 +844,6 @@ impl SourceInvocationBinding {
 
     /// Authenticate the complete original compiler vector, including source
     /// channel and delimiters. A transformed or truncated token vector abstains.
-    #[doc(hidden)]
     #[must_use]
     pub fn original_compiler_source<'a>(
         &'a self,
@@ -868,7 +865,6 @@ impl SourceInvocationBinding {
 
     /// Borrow the original compiler receipt retained before IR expression
     /// transformations. Admission and emitted operation guards remain required.
-    #[doc(hidden)]
     #[must_use]
     pub fn retained_original_compiler_source(
         &self,
@@ -889,14 +885,12 @@ impl SourceInvocationBinding {
 
     /// Original word-value policy retained at compiler visitation. This is
     /// source decoding evidence, not a compiler engine or normal-handler proof.
-    #[doc(hidden)]
     #[must_use]
     pub fn compiler_word_dialect(&self) -> Option<tcl_native_model::InvocationDialect> {
         self.compiler_policy.as_ref()?.words
     }
 
     /// Original source-string issuer, independent of the installed compiler.
-    #[doc(hidden)]
     #[must_use]
     pub fn compiler_source_protocol(
         &self,

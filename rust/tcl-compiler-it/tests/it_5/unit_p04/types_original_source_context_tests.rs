@@ -58,7 +58,7 @@ fn original_source_correspondence_keeps_its_retained_full_editing_input() {
         assert!(cloned.matches_original_source_image(&image, config));
         let mut changed = analysis.clone();
         let foreign_profile =
-            tcl_model::environment_ingress::resolve_environment(if dialect == "jim" {
+            tcl_registry::model::ingress::resolve_environment(if dialect == "jim" {
                 "tcl8.6"
             } else {
                 "jim"

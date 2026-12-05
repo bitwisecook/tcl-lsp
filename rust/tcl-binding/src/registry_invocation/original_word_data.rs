@@ -29,7 +29,6 @@ use tcl_source::words::WordExpr;
 /// Read one unchanged literal argument under its original Module and grammar.
 /// This carries syntax data only, independently of target selection, Native
 /// entry, variable lookup, physical storage and Normal completion.
-#[doc(hidden)]
 #[must_use]
 pub fn original_literal_argument_data_for_module(
     registry: FactView<'_>,
@@ -42,7 +41,6 @@ pub fn original_literal_argument_data_for_module(
 
 /// One immutable original argument selected under its Module or Script owner.
 /// The view carries source syntax and literal data, without read or execution authority.
-#[doc(hidden)]
 pub struct OriginalSourceArgument<'a> {
     word: &'a WordExpr,
     native: tcl_lexer::NativeWord,
@@ -81,7 +79,6 @@ impl<'a> OriginalSourceArgument<'a> {
     }
 }
 
-#[doc(hidden)]
 #[must_use]
 pub fn original_source_argument_for_module<'a>(
     registry: FactView<'_>,
@@ -100,7 +97,6 @@ pub fn original_source_argument_for_module<'a>(
 /// Reborrow one lowered operand from its unchanged actual Script and source
 /// instance. This supplies immutable syntax only; caller state, reads, Native
 /// entry and successful evaluation remain independent.
-#[doc(hidden)]
 #[must_use]
 pub fn original_source_argument_for_script<'a>(
     script: &'a Script,
@@ -131,7 +127,6 @@ pub fn original_source_argument_for_script<'a>(
 /// Reborrow one exact original operand word selected by its retained argument
 /// ordinal and expected lowered compatibility shape. The returned effect fact
 /// is lexical only and never grants a dispatch or evaluation result.
-#[doc(hidden)]
 #[must_use]
 pub fn original_argument_command_effect(
     tokens: &CommandTokens,
@@ -164,7 +159,6 @@ fn original_source_argument(
 
 /// Literal data under the exact original whole source vector and grammar.
 /// This immutable syntax projection carries no current Module or execution proof.
-#[doc(hidden)]
 #[must_use]
 pub fn original_literal_argument_data(tokens: &CommandTokens, argument: usize) -> Option<String> {
     let (_, words) = original_command_words(tokens)?;
@@ -197,7 +191,6 @@ fn original_variable_reference_syntax(
 
 /// Reborrow only the selected original expression operand whose complete AST
 /// and source base remain attached to this command or its genuine child.
-#[doc(hidden)]
 #[must_use]
 pub fn original_lowered_expression_syntax(
     expression: &tcl_expr::ast::ExprNode,
@@ -243,7 +236,6 @@ pub fn original_lowered_expression_syntax(
 
 /// Complete unchanged source words under their actual Module attachment.
 /// These lexical operands grant no evaluation, lookup, frame or read authority.
-#[doc(hidden)]
 #[must_use]
 pub fn original_command_words_for_module(
     registry: FactView<'_>,

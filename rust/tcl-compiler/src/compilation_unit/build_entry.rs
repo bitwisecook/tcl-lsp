@@ -201,7 +201,7 @@ impl CompilationUnit {
         // `resolve_known` promotion), everything else its same-named
         // catalogue profile, unknown names the permissive fallback.
         let effective_dialect =
-            tcl_model::environment_ingress::resolve_environment(dialect).unit_profile();
+            tcl_registry::model::ingress::resolve_environment(dialect).unit_profile();
         Self::build_with(
             source,
             UnitBuildOptions {

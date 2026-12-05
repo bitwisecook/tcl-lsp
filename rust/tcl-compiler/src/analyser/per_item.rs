@@ -342,7 +342,7 @@ impl Analyser {
         // Evaluated one gate at a time (rather than as one `||` chain) so the
         // telemetry can name which fired — these are checked in cheapest-first
         // order, so the split costs nothing.
-        let environment = tcl_model::environment_ingress::resolve_environment(dialect);
+        let environment = tcl_registry::model::ingress::resolve_environment(dialect);
         let profile = environment.analyser_profile();
         let completeness = tcl_lexer::script_image_is_complete(
             &tcl_lexer::SourceImage::document(source),

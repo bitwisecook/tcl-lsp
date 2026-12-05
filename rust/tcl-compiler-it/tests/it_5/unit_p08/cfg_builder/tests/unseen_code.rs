@@ -35,7 +35,7 @@ fn a_top_level_replay_loads_a_supplied_package_from_the_entry_state() {
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let unit = |source: &str| {
         let context = std::sync::Arc::new(
-            tcl_model::environment_ingress::context_for_profile(registry.profile().unwrap())
+            tcl_registry::model::ingress::context_for_profile(registry.profile().unwrap())
                 .with_command_store(registry.snapshot().shared_registry()),
         );
         tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(

@@ -107,7 +107,6 @@ impl SourceNamespaceKey {
 
     /// Optional compatibility key whose analytical splitter agrees with the
     /// retained geometry. Even this view carries no callable-name authority.
-    #[doc(hidden)]
     #[must_use]
     pub fn advisory_key(&self) -> Option<String> {
         let display = self.display()?;
@@ -169,7 +168,6 @@ impl SourceNamespaceKey {
         })
     }
 
-    #[doc(hidden)]
     #[must_use]
     pub fn is_root(&self) -> bool {
         match self {
@@ -180,7 +178,6 @@ impl SourceNamespaceKey {
         }
     }
 
-    #[doc(hidden)]
     #[must_use]
     pub fn is_descendant_of(&self, parent: &Self) -> bool {
         match (self, parent) {
@@ -267,7 +264,6 @@ impl SignatureNamespaceScope {
         }
     }
 
-    #[doc(hidden)]
     #[must_use]
     pub fn root(policy: Option<NamePolicyProtocol>) -> Self {
         match policy.map(NamePolicyProtocol::recipe) {
@@ -304,7 +300,6 @@ impl SignatureNamespaceScope {
         }
     }
 
-    #[doc(hidden)]
     #[must_use]
     pub fn context_for_policy(&self, policy: NamePolicyProtocol) -> Option<NativeNameContext<'_>> {
         match (self, policy.recipe()) {
@@ -362,7 +357,6 @@ impl SignatureNamespaceScope {
         }
     }
 
-    #[doc(hidden)]
     #[must_use]
     pub fn child(&self, written: &str, policy: Option<NamePolicyProtocol>) -> Option<Self> {
         let Some(policy) = policy else {

@@ -23,7 +23,7 @@ pub(crate) use super::*;
 pub(crate) use tcl_binding::command_binding::ir::Statement;
 pub(crate) use tcl_compiler::expr_parser::parse_expr_for_profile_with_lexer_config;
 pub(crate) use tcl_lowering::lowering_hooks::{
-    ArgTokenKind, LoweringCommand, extract_proved_expr_arg,
+    ArgTokenKind, LoweringCommand,
 };
 pub(crate) use tcl_model::alias::CommandAliasMap;
 pub(crate) use tcl_runtime_api::CommandBindingIdentity;

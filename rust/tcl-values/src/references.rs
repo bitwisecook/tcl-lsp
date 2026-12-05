@@ -61,7 +61,6 @@ impl CellPlace {
 
 /// Why a variable word could not be resolved to a cell statically.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[doc(hidden)]
 pub enum VariableWordDecline {
     /// The word is not one whole static reference, or its element key
     /// substitutes.
@@ -102,7 +101,6 @@ pub fn whole_reference(spelling: &str, config: tcl_lexer::LexerConfig) -> Option
 /// element keys. Both literal spellings select the same symbolic element, so
 /// native shadows cannot keep two incompatible aliases for that lookup.
 /// This is a syntax projection, not a physical-cell or successful-read proof.
-#[doc(hidden)]
 pub fn variable_word_place(
     spelling: &str,
     source: &SourceSite,
@@ -119,7 +117,6 @@ pub fn variable_word_place(
 
 /// Symbolic lookup syntax shared by original word and expression operands.
 /// This accepts no physical identity, successful-read or execution proof.
-#[doc(hidden)]
 pub fn variable_reference_place(
     spelling: &str,
     config: tcl_lexer::LexerConfig,

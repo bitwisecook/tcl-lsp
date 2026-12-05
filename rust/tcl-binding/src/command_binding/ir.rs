@@ -71,7 +71,6 @@ pub type TryHandler = tcl_ir::TryHandler<BindingReceipts>;
 /// A one-command [`Statement::NativeCall`] over `bytes`, for tests that
 /// build IR by hand.
 #[cfg(any(test, feature = "test-support"))]
-#[doc(hidden)]
 #[must_use]
 pub fn native_call_for_test(bytes: &[u8]) -> Statement {
     let image = tcl_lexer::SourceImage::native(bytes);

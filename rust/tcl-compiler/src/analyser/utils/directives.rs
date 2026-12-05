@@ -289,7 +289,7 @@ pub fn parse_noqa_line_suppressions_for_dialect(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> std::collections::HashMap<i32, HashSet<String>> {
-    let generation = tcl_model::environment_ingress::context_for_profile(dialect);
+    let generation = tcl_registry::model::ingress::context_for_profile(dialect);
     parse_noqa_line_suppressions_with_registry(
         source,
         tcl_lexer::LexerConfig::for_file_grammar(dialect.grammar),

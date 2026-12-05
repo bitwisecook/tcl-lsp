@@ -22,7 +22,7 @@ use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
 fn body_inherits_unknown_mutation(source: &str) -> bool {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let context =
-        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,

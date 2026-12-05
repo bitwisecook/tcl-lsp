@@ -143,7 +143,7 @@ fn clay_inventory_cannot_supply_installation_or_transformed_method_bodies() {
         .is_none()
     );
     let registry =
-        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     assert!(
         tcl_binding::signature_scan::extract_signatures(source, registry.commands().facts())
             .classes

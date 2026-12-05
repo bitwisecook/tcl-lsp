@@ -293,7 +293,7 @@ impl<'a> Lowerer<'a> {
         // `unit_profile` is the same door `CompilationUnit::build_for_dialect`
         // uses (so `tk` keeps its typed profile).
         let profile = environment
-            .map(|id| tcl_model::environment_ingress::resolve_environment(id).unit_profile());
+            .map(|id| tcl_registry::model::ingress::resolve_environment(id).unit_profile());
         // `expr` resolves `abs(…)` through the command table, so a native
         // math function is only sound while nothing in the module can have
         // replaced one: no dynamic trace, no proc declaring one, and no

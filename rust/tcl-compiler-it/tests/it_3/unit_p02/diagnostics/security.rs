@@ -153,7 +153,7 @@ mod original_catch_child_purpose_tests {
         let input = ResolvedAnalysisInput::new(
             profile,
             profile,
-            tcl_model::environment_ingress::resolve_environment("tcl8.6")
+            tcl_registry::model::ingress::resolve_environment("tcl8.6")
                 .default_context_registry(),
             config,
         );

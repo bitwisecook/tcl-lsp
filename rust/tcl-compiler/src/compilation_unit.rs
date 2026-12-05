@@ -234,12 +234,8 @@ impl MethodBodyFacts {
 pub struct FunctionUnit {
     original_lattice_worker: Option<Arc<original_lattice_worker::OriginalFunctionLatticeResult>>,
     original_lattice_callback_admission: Option<bool>,
-    /// Complete immutable metadata generation retained by the actual build.
-    #[doc(hidden)]
-    pub source_metadata_input: Option<tcl_model::input::ResolvedAnalysisInput>,
-    /// Exact source lexer configuration, including body-coordinate policy.
-    #[doc(hidden)]
-    pub source_config: tcl_lexer::LexerConfig,
+    pub(crate) source_metadata_input: Option<tcl_model::input::ResolvedAnalysisInput>,
+    pub(crate) source_config: tcl_lexer::LexerConfig,
     /// Qualified function name (e.g. `::top`, `::foo::bar`).
     pub name: String,
     /// Retained module body identity; the top-level script leaves this absent.

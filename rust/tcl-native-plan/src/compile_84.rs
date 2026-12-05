@@ -34,7 +34,6 @@ use tcl_source::segment::SegmentedCommand;
 /// ([`tcl_dialect::DialectProfile::f5_core_expr_grammar`]: F5's fork adds
 /// its word operators to 8.4's parser).
 #[must_use]
-#[doc(hidden)]
 pub fn compile_failure(
     source: &str,
     registry: FactView<'_>,
