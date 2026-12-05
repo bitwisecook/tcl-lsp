@@ -792,7 +792,7 @@ mod control_flow {
 
 // Leading byte-order mark.
 mod leading_bom {
-    use super::super::{Analyser, analyser_diags, fires};
+    use super::super::{analyser_diags, fires};
 
     /// A file whose first byte is a UTF-8 BOM: Tcl 9's `source` strips it
     /// before evaluating, so the first command is an ordinary `set` and must

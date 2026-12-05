@@ -67,7 +67,6 @@ fn default_config(db: &TclDatabase) -> AnalyserConfig {
 
 #[test]
 fn clay_source_inventory_retains_exact_httpd_server_method_sites_1956() {
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_lexer::{SourceImage, Span};
     use tcl_registry::definer::DefinitionMemberNamePurpose;
     crate::common::install_surfaces();

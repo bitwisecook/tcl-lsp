@@ -269,7 +269,6 @@ mod set_dual_shape {
 // `classmethod` it answers the internal `::oo::ObjN:: oo ::delegate` class,
 // never the written one.
 mod const_cmd_subst_set_rhs {
-    use super::super::*;
     use tcl_diagnostics::analyser::AnalysisResult;
 
     fn analysis(src: &str, dialect: &str) -> AnalysisResult {
@@ -526,7 +525,6 @@ mod const_cmd_subst_set_rhs {
 // a branch-conditional binding proves nothing — applies here unchanged.
 // Anything it cannot settle keeps the per-site `@dynns@` domain.
 mod const_dominated_namespace_eval {
-    use super::super::Analyser;
 
     fn proc_names(src: &str) -> Vec<String> {
         let mut names: Vec<String> = tcl_irules::analyser()
@@ -623,7 +621,6 @@ mod const_dominated_namespace_eval {
 //   foreach n {aa {$b} cc} { puts $n }
 //     ->  aa / $b / cc       (three literal iterations, no read of `b`)
 mod braced_word_elements_are_literal {
-    use super::super::*;
 
     /// Namespace-reference source texts recorded for `src`.
     fn ns_ref_texts(src: &str) -> Vec<String> {

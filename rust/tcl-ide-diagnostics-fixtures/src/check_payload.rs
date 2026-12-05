@@ -23,6 +23,11 @@ use tcl_diagnostics::compiler_checks::{CheckPayload, Diagnostic};
 use tcl_irules::irules_checks::IrulesCheckPayload;
 use tcl_registry::types::TclType;
 
+const QUOTED: &str = "it's \"q\" {b} [c] $d";
+const SPACED: &str = "::a b::c(d e)";
+const NON_ASCII: &str = "ñame_é\u{ff}\u{1f600}";
+const CONTROL: &str = "nul\u{0}tab\tnl\n";
+
 /// One compiler-check diagnostic per payload family, with quoted, spaced,
 /// qualified, control-character and non-ASCII names. Adapter crates use it to
 /// test their wire output against [`tcl_ide_diagnostics::check_payload::CheckPayloadData`].
@@ -30,10 +35,6 @@ use tcl_registry::types::TclType;
 pub fn family_fixtures() -> Vec<Diagnostic> {
     use tcl_diagnostics::compiler_checks::{Severity, TaintDiagnosticSubject};
     use tcl_lexer::Span;
-    const QUOTED: &str = "it's \"q\" {b} [c] $d";
-    const SPACED: &str = "::a b::c(d e)";
-    const NON_ASCII: &str = "ñame_é\u{ff}\u{1f600}";
-    const CONTROL: &str = "nul\u{0}tab\tnl\n";
     let mut payloads = vec![
         (DiagCode::O100, CheckPayload::ConstantBranch { value: true }),
         (
@@ -109,114 +110,55 @@ pub fn family_fixtures() -> Vec<Diagnostic> {
 }
 
 fn irules_fixture_payloads() -> Vec<(DiagCode, CheckPayload)> {
-    const QUOTED: &str = "it's \"q\" {b} [c] $d";
-    const SPACED: &str = "::a b::c(d e)";
-    const NON_ASCII: &str = "ñame_é\u{ff}\u{1f600}";
-    const CONTROL: &str = "nul\u{0}tab\tnl\n";
-    vec![
-        (
-            DiagCode::Irule3102,
-            CheckPayload::Library(
-                (IrulesCheckPayload::UnnormalisedGetter {
-                    command: "HTTP::path".to_owned(),
-                })
-                .library_payload(),
-            ),
-        ),
-        (
-            DiagCode::Irule5002,
-            CheckPayload::Library(
-                (IrulesCheckPayload::UnguardedDrop {
-                    command: QUOTED.to_owned(),
-                })
-                .library_payload(),
-            ),
-        ),
-        (
-            DiagCode::Irule5004,
-            CheckPayload::Library((IrulesCheckPayload::UnguardedDnsReturn).library_payload()),
-        ),
-        (
-            DiagCode::Irule1005,
-            CheckPayload::Library(
-                (IrulesCheckPayload::EventWithoutCollect {
-                    event: NON_ASCII.to_owned(),
-                    side: "request".to_owned(),
-                    collect_commands: vec!["HTTP::collect".to_owned(), SPACED.to_owned()],
-                })
-                .library_payload(),
-            ),
-        ),
-        (
-            DiagCode::Irule1006,
-            CheckPayload::Library(
-                (IrulesCheckPayload::PayloadWithoutCollect {
-                    protocol: QUOTED.to_owned(),
-                    side: "response".to_owned(),
-                })
-                .library_payload(),
-            ),
-        ),
-        (
-            DiagCode::Irule1007,
-            CheckPayload::Library(
-                (IrulesCheckPayload::CollectWithoutRelease {
-                    protocol: "HTTP".to_owned(),
-                    side: CONTROL.to_owned(),
-                })
-                .library_payload(),
-            ),
-        ),
-        (
-            DiagCode::Irule1008,
-            CheckPayload::Library(
-                (IrulesCheckPayload::ReleaseWithoutCollect {
-                    protocol: NON_ASCII.to_owned(),
-                    side: "request".to_owned(),
-                })
-                .library_payload(),
-            ),
-        ),
-        (
-            DiagCode::Irule1201,
-            CheckPayload::Library(
-                (IrulesCheckPayload::ContextAfterResponse {
-                    command: SPACED.to_owned(),
-                    event: "HTTP_REQUEST".to_owned(),
-                })
-                .library_payload(),
-            ),
-        ),
-        (
-            DiagCode::Irule1202,
-            CheckPayload::Library(
-                (IrulesCheckPayload::RepeatedResponse {
-                    command: "HTTP::respond".to_owned(),
-                    event: QUOTED.to_owned(),
-                })
-                .library_payload(),
-            ),
-        ),
-        (
-            DiagCode::Irule4002,
-            CheckPayload::Library(
-                IrulesCheckPayload::GenericStaticName {
-                    source_name: format!("static::{NON_ASCII}"),
-                    pattern_name: format!("{NON_ASCII}(x y)"),
-                }
-                .library_payload(),
-            ),
-        ),
-        (
-            DiagCode::Irule4004,
-            CheckPayload::Library(
-                (IrulesCheckPayload::HoistableAssignment {
-                    variable: CONTROL.to_owned(),
-                })
-                .library_payload(),
-            ),
-        ),
+    [
+        IrulesCheckPayload::UnnormalisedGetter {
+            command: "HTTP::path".to_owned(),
+        },
+        IrulesCheckPayload::UnguardedDrop {
+            command: QUOTED.to_owned(),
+        },
+        IrulesCheckPayload::UnguardedDnsReturn,
+        IrulesCheckPayload::EventWithoutCollect {
+            event: NON_ASCII.to_owned(),
+            side: "request".to_owned(),
+            collect_commands: vec!["HTTP::collect".to_owned(), SPACED.to_owned()],
+        },
+        IrulesCheckPayload::PayloadWithoutCollect {
+            protocol: QUOTED.to_owned(),
+            side: "response".to_owned(),
+        },
+        IrulesCheckPayload::CollectWithoutRelease {
+            protocol: "HTTP".to_owned(),
+            side: CONTROL.to_owned(),
+        },
+        IrulesCheckPayload::ReleaseWithoutCollect {
+            protocol: NON_ASCII.to_owned(),
+            side: "request".to_owned(),
+        },
+        IrulesCheckPayload::ContextAfterResponse {
+            command: SPACED.to_owned(),
+            event: "HTTP_REQUEST".to_owned(),
+        },
+        IrulesCheckPayload::RepeatedResponse {
+            command: "HTTP::respond".to_owned(),
+            event: QUOTED.to_owned(),
+        },
+        IrulesCheckPayload::GenericStaticName {
+            source_name: format!("static::{NON_ASCII}"),
+            pattern_name: format!("{NON_ASCII}(x y)"),
+        },
+        IrulesCheckPayload::HoistableAssignment {
+            variable: CONTROL.to_owned(),
+        },
     ]
+    .iter()
+    .map(|payload| {
+        (
+            payload.code(),
+            CheckPayload::Library(payload.library_payload()),
+        )
+    })
+    .collect()
 }
 
 #[cfg(test)]
