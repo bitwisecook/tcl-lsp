@@ -186,8 +186,8 @@ impl Lowerer<'_> {
     /// [`Self::finish_module`] retains except trace and deferred-write
     /// observer facts, which no command-binding analysis consults. Each of
     /// those scans re-walks every retained body (one prepares a whole-source
-    /// callback tape), so the analyser's constant-folding trust oracle skips
-    /// them.
+    /// callback tape), so the analyser's constant-folding trust oracle and the
+    /// deferred-write scan of a callback's lambda body skip them.
     #[must_use]
     pub fn finish_module_for_command_trust(self, source: &str) -> Module {
         self.finish_module_with(source, false)

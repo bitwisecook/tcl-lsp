@@ -18,6 +18,9 @@
 
 //! Source name and declaration services for Tcl IDE features.
 
+// Naming a retained realm walks the compiler's nested shared binding proofs.
+#![recursion_limit = "256"]
+
 pub mod call_resolution;
 pub mod caller_frame;
 pub mod command_invocation;

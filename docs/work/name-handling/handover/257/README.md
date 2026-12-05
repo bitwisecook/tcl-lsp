@@ -68,3 +68,7 @@ Commits `1409b452f4` (the unit stops reading the analyser), `ae5ab93651` (the mo
 - **Item 285** (unchanged): move `irules_checks` and `irules_event_checks` to `tcl-irules` on the rule interfaces, and register the set in every entry point.
 - To confirm: `preview_tickets_e2e::document_features::a_pack_declared_configuration_member_declares_no_method` (above), and the CLI diagnostic and `tcl dis` comparisons (inputs in the session scratchpad: `cmp257/diag.sh`, `cmp256/run.sh`).
 - Not this item's: the `tcl-binding` doc-test above.
+
+## Comparison inputs
+
+The corpora, scripts and item 283 baseline outputs for the unrun `dis`, diagnostic and optimise comparisons are in [crate-split-comparisons](../crate-split-comparisons/README.md).

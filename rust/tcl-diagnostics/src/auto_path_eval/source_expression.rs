@@ -19,8 +19,7 @@
 //! Flat conditional path expressions from authentic retained source words.
 
 use crate::analyser::AnalysisResult;
-use std::sync::Arc;
-use tcl_binding::realm::CommandBindingRealm;
+use tcl_binding::realm::RealmIdentity;
 use tcl_binding::registry_invocation::source_structure::{
     OriginalRegistryWords, source_registry_words, source_registry_words_at,
 };
@@ -46,7 +45,9 @@ enum PathPart {
 pub struct OriginalSourcePathExpression {
     input: Box<ResolvedAnalysisInput>,
     image: SourceImage,
-    realm: Arc<CommandBindingRealm>,
+    // Named without keeping it alive: the workspace index retains these per
+    // file. `None` once released for comparison across analyses.
+    realm: Option<RealmIdentity>,
     span: tcl_lexer::Span,
     words: Vec<Vec<PathPart>>,
     file_reference: Option<Box<OriginalSourceFileReference>>,
@@ -150,9 +151,11 @@ impl OriginalSourcePathExpression {
         analysis.resolved_input.as_ref() == Some(self.input.as_ref())
             && analysis.body_lexer_config == Some(self.input.lexer_config())
             && analysis.matches_original_source_image(&self.image, self.input.lexer_config())
-            && analysis
-                .retained_command_realm_arc()
-                .is_some_and(|realm| Arc::ptr_eq(realm, &self.realm))
+            && self.realm.as_ref().is_some_and(|issued| {
+                analysis
+                    .retained_command_realm()
+                    .is_some_and(|realm| issued.is(realm))
+            })
             && self.file_reference.as_ref().is_none_or(|reference| {
                 self.image.try_text().is_ok_and(|source| {
                     source_registry_words_at(source, analysis, reference.head).is_some_and(
@@ -173,7 +176,15 @@ impl OriginalSourcePathExpression {
     /// Same retained source inventory before a host folds indexed edges.
     #[must_use]
     pub fn matches_assignments(&self, assignments: &super::PathConstantAssignments) -> bool {
-        assignments.matches_source_owner(&self.input, &self.image, &self.realm)
+        self.realm.as_ref().is_some_and(|realm| {
+            assignments.matches_source_identity(&self.input, &self.image, realm)
+        })
+    }
+
+    /// Forget the issuing realm, so two analyses of one image under one input
+    /// compare equal once either realm has been released.
+    pub(super) fn release_issuing_realm(&mut self) {
+        self.realm = None;
     }
 
     fn evaluate_word_value(
@@ -380,7 +391,7 @@ pub fn capture_source_path_expression(
     Some(OriginalSourcePathExpression {
         input: Box::new(input.clone()),
         image,
-        realm: Arc::clone(realm),
+        realm: Some(RealmIdentity::new(realm)),
         span: word.word_span(),
         words: builder.collect()?,
         file_reference: None,

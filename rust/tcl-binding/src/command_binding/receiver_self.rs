@@ -67,6 +67,8 @@ pub(crate) enum CalledBodyReceiver {
 pub(super) struct CalledBodyTarget<'a> {
     pub(super) target: &'a super::SourceCommandTarget,
     pub(super) receiver: Option<CalledBodyReceiver>,
+    /// The call site the entered activation is named for.
+    pub(super) activation_site: u32,
 }
 
 impl ModuleCommandBindings {
@@ -801,6 +803,7 @@ impl SourceCommandBindings {
             CalledBodyTarget {
                 target: &target,
                 receiver: Some(receiver_kind),
+                activation_site: site,
             },
             &body,
             SourceExecutionContext {

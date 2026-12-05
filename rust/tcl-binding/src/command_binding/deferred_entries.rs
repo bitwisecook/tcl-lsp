@@ -276,6 +276,7 @@ impl SourceCommandBindings {
         conditional.active_variable_observers.clear();
         let mut declared = SourceCommandBindings {
             module_projection_memo: super::retained_source::ModuleProjectionMemo::default(),
+            dispatch_join_memo: super::site_queries::DispatchJoinMemo::default(),
             declaration_flow_cache: super::declaration_flow::SourceDeclarationFlowCache::default(),
             derived_indexes: super::shared_inventory::DerivedIndexes::default(),
             ..conditional.clone()

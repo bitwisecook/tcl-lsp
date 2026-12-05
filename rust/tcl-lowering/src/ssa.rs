@@ -468,6 +468,8 @@ pub struct SsaFunction {
     var_to_symbol: FxHashMap<String, Symbol>,
     /// Versions live at an authentic unseen-call effect marker.
     unseen_call_versions: HashSet<(Symbol, Version)>,
+    /// [`Self::binding_version`] of each clobber's fresh version, chains resolved.
+    clobber_bindings: FxHashMap<(Symbol, Version), Version>,
     cell_to_symbol: FxHashMap<VariableCellKey, Symbol>,
     point_symbols: HashMap<(BlockId, usize), HashMap<String, Symbol>>,
     /// Shared reaching frame and cell bindings used by scalar and memory consumers.
@@ -693,10 +695,22 @@ fn build_ssa_for_entry(
         shared_barrier_live_names(func, &initial, registry, config)
             .into_iter()
             .filter_map(|(block, markers)| {
+                let block_ssa = &initial.blocks[&block];
+                let statements = &block_ssa.statements;
+                // Sweep the block once in marker order, keeping each symbol's
+                // latest definition before the marker being considered.
+                let mut markers: Vec<_> = markers.into_iter().collect();
+                markers.sort_unstable_by_key(|&(index, _)| index);
+                let mut reaching: FxHashMap<Symbol, Version> = FxHashMap::default();
+                let mut swept = 0;
                 let markers: HashMap<_, _> = markers
                     .into_iter()
                     .filter_map(|(index, symbols)| {
-                        let statements = &initial.blocks[&block].statements;
+                        let end = index.min(statements.len());
+                        for stmt in statements.get(swept..end).unwrap_or_default() {
+                            reaching.extend(stmt.defs.iter().map(|(&s, &v)| (s, v)));
+                        }
+                        swept = swept.max(end);
                         let preceding_defs = index
                             .checked_sub(1)
                             .and_then(|prior| statements.get(prior))
@@ -709,18 +723,10 @@ fn build_ssa_for_entry(
                         let mut names: Vec<_> = symbols
                             .into_iter()
                             .filter(|symbol| {
-                                let preceding = if index == usize::MAX {
-                                    statements.as_slice()
-                                } else {
-                                    &statements[..index]
-                                };
-                                let version = preceding
-                                    .iter()
-                                    .rev()
-                                    .find_map(|stmt| stmt.defs.get(symbol).copied())
-                                    .or_else(|| {
-                                        initial.blocks[&block].entry_versions.get(symbol).copied()
-                                    })
+                                let version = reaching
+                                    .get(symbol)
+                                    .or_else(|| block_ssa.entry_versions.get(symbol))
+                                    .copied()
                                     .unwrap_or(0);
                                 preceding_defs.is_none_or(|defs| !defs.contains_key(symbol))
                                     && (unavailable_metadata

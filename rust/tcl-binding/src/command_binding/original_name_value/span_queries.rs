@@ -560,14 +560,16 @@ impl super::super::SourceCommandBindings {
         origin: &Arc<tcl_names::origin::SourceOriginId>,
         offset: u32,
     ) -> super::super::SourceInvocationBinding {
-        self.attach_invocation_reads(
+        // Every point of the root origin's own inventory was recorded there.
+        let joined = if self.root_origin.as_ref() == Some(origin) {
+            self.joined_dispatch_at(offset)
+        } else {
             Self::query_dispatch_points(
                 self.dispatch_points_at(offset)
                     .filter(|point| point.state.current_source_origin.as_ref() == Some(origin)),
-            ),
-            Some(origin),
-            offset,
-        )
+            )
+        };
+        self.attach_invocation_reads(joined, Some(origin), offset)
     }
 
     fn original_written_word_site_geometry<'b>(

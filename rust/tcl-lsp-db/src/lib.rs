@@ -275,7 +275,7 @@ pub use declarations::{
     project_proc_names,
 };
 pub use declared_commands::{
-    declared_command_surface, merged_workspace_procedure_declarations,
+    declared_command_surface, merged_workspace_procedure_declarations, procedure_stub_lines,
     world_preserving_procedure_declarations, world_preserving_procedure_stubs,
 };
 pub use display_queries::{

@@ -136,7 +136,46 @@ pub struct CommandBindingRealm {
     query_memo: crate::command_binding::original_name_value::OriginalRealmQueryMemo,
     stamped: StampedTokenMemo,
     math_functions: crate::command_binding::OriginalMathFunctionWordMemo,
+    tail_commands: TailCommandMemo,
 }
+
+/// A realm named without keeping it alive. Long-lived captures such as
+/// workspace index rows and salsa memos retain one per file, and a strong
+/// handle there would retain every file's complete binding realm with it.
+#[derive(Debug, Clone)]
+pub struct RealmIdentity(std::sync::Weak<CommandBindingRealm>);
+
+impl RealmIdentity {
+    #[must_use]
+    pub fn new(realm: &std::sync::Arc<CommandBindingRealm>) -> Self {
+        Self(std::sync::Arc::downgrade(realm))
+    }
+
+    /// The weak handle keeps the allocation, so its address is never reused
+    /// while this name exists.
+    #[must_use]
+    pub fn is(&self, realm: &CommandBindingRealm) -> bool {
+        std::ptr::eq(self.0.as_ptr(), realm)
+    }
+
+    /// Whether both name the same realm, alive or released.
+    #[must_use]
+    pub fn names_same_realm(&self, other: &Self) -> bool {
+        self.0.ptr_eq(&other.0)
+    }
+}
+
+impl PartialEq for RealmIdentity {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.ptr_eq(&other.0)
+            || matches!(
+                (self.0.upgrade(), other.0.upgrade()),
+                (Some(left), Some(right)) if left == right
+            )
+    }
+}
+
+impl Eq for RealmIdentity {}
 
 /// [`CommandBindingRealm::stamp_original_tokens`] is a pure function of the
 /// realm and the unstamped tokens, and the analyser asks it for the same
@@ -160,6 +199,26 @@ impl Clone for StampedTokenMemo {
 
 const MAX_STAMPED_COMMANDS: usize = 65_536;
 
+/// The first command of the source tail at each offset, as
+/// [`CommandBindingRealm::original_tail_command`] segments it. The realm's
+/// own source is fixed, so the offset and grammar decide the answer; the
+/// analyser's definer probes ask for the same command several times per walk.
+#[derive(Debug, Default)]
+struct TailCommandMemo(
+    std::sync::Mutex<
+        std::collections::HashMap<
+            (u32, tcl_lexer::LexerConfig),
+            Option<tcl_source::segment::SegmentedCommand>,
+        >,
+    >,
+);
+
+impl Clone for TailCommandMemo {
+    fn clone(&self) -> Self {
+        Self::default()
+    }
+}
+
 // Derived preparation does not change the immutable retained interpretation.
 impl PartialEq for CommandBindingRealm {
     fn eq(&self, other: &Self) -> bool {
@@ -175,6 +234,58 @@ static EMPTY_REALM: std::sync::LazyLock<CommandBindingRealm> =
     std::sync::LazyLock::new(CommandBindingRealm::default);
 
 impl CommandBindingRealm {
+    /// Drop the memoised query products. Every answer is independent of
+    /// cache warmth, so a retained realm recomputes them on demand.
+    pub fn release_query_memos(&self) {
+        self.original_tokens.clear();
+        self.original_bindings.clear();
+        self.source_advice.clear();
+        self.source_call_advice.clear();
+        self.math_functions.clear();
+        self.stamped
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clear();
+        self.tail_commands
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clear();
+    }
+
+    /// The first command of `source` from `offset`, memoised per realm.
+    /// `source` must be this realm's original source; every caller has
+    /// checked that against the analysis it took the realm from.
+    pub(crate) fn original_tail_command(
+        &self,
+        source: &str,
+        offset: u32,
+        config: tcl_lexer::LexerConfig,
+        segment: impl FnOnce(&str) -> Option<tcl_source::segment::SegmentedCommand>,
+    ) -> Option<tcl_source::segment::SegmentedCommand> {
+        let key = (offset, config);
+        if let Some(memoised) = self
+            .tail_commands
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(&key)
+        {
+            return memoised.clone();
+        }
+        let command = segment(source.get(usize::try_from(offset).ok()?..)?);
+        let mut memo = self
+            .tail_commands
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if memo.len() < MAX_STAMPED_COMMANDS {
+            memo.insert(key, command.clone());
+        }
+        command
+    }
+
     #[must_use]
     pub fn with_analyser_source_settings(
         mut self,
@@ -781,6 +892,7 @@ impl CommandBindingRealm {
                 crate::command_binding::original_name_value::OriginalRealmQueryMemo::default(),
             stamped: StampedTokenMemo::default(),
             math_functions: crate::command_binding::OriginalMathFunctionWordMemo::default(),
+            tail_commands: TailCommandMemo::default(),
         };
         Some((script, realm))
     }
@@ -1357,6 +1469,7 @@ fn realm_from_source_bindings(
         query_memo: crate::command_binding::original_name_value::OriginalRealmQueryMemo::default(),
         stamped: StampedTokenMemo::default(),
         math_functions: crate::command_binding::OriginalMathFunctionWordMemo::default(),
+        tail_commands: TailCommandMemo::default(),
     }
 }
 

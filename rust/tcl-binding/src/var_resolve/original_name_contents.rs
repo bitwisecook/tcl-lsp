@@ -218,15 +218,23 @@ impl ResolveContext {
     }
 
     pub(super) fn join_original_name_values(&mut self, other: &Self) {
-        self.original_name_values = self
+        let mut changes = Vec::new();
+        for (key, left) in self
             .original_name_values
-            .iter()
-            .filter_map(|(key, left)| {
-                Some((
-                    key.clone(),
-                    left.joined(other.original_name_values.get(key)?)?,
-                ))
-            })
-            .collect();
+            .unshared_entries(&other.original_name_values)
+        {
+            let joined = match other.original_name_values.get(key) {
+                Some(right) if right == left => continue,
+                Some(right) => left.joined(right),
+                None => None,
+            };
+            changes.push((key.clone(), joined));
+        }
+        for (key, joined) in changes {
+            match joined {
+                Some(joined) => self.original_name_values.insert(key, joined),
+                None => self.original_name_values.remove(&key),
+            };
+        }
     }
 }

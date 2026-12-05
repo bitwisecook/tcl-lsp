@@ -38,7 +38,7 @@ impl ResolveContext {
         let execution_disagrees = self.execution != other.execution
             || self.interpreter != other.interpreter
             || self.hosted_execution_context != other.hosted_execution_context;
-        let integer_contents = self.joined_integer_contents(other);
+        let constants_before = self.constant_values.clone();
         // Equal current stamps with differing issuance histories cannot issue
         // a future stamp safely, including repeated abstract loop allocations.
         if self.original_contents_epoch_high_water != other.original_contents_epoch_high_water {
@@ -78,22 +78,24 @@ impl ResolveContext {
         self.captured_cells.join(&other.captured_cells);
         self.dictionary_scopes
             .retain(|source, activation| other.dictionary_scopes.get(source) == Some(activation));
-        if !self.contents_kinds.shares(&other.contents_kinds) {
-            self.contents_kinds
-                .retain_where(|key, kind| other.contents_kinds.get(key) == Some(kind));
-        }
+        self.contents_kinds
+            .retain_unshared(&other.contents_kinds, |key, kind| {
+                other.contents_kinds.get(key) == Some(kind)
+            });
         self.join_contents_presence(other);
-        for (key, slot) in &other.contents_presence_slots {
-            self.contents_presence_slots
-                .entry(key.clone())
-                .or_insert_with(|| std::sync::Arc::clone(slot));
-        }
+        let missing_slots: Vec<_> = other
+            .contents_presence_slots
+            .unshared_entries(&self.contents_presence_slots)
+            .filter(|(key, _)| !self.contents_presence_slots.contains_key(*key))
+            .map(|(key, slot)| (key.clone(), std::sync::Arc::clone(slot)))
+            .collect();
+        self.contents_presence_slots.extend(missing_slots);
         self.join_contents_origins(other);
-        if !self.constant_values.shares(&other.constant_values) {
-            self.constant_values
-                .retain_where(|name, value| other.constant_values.get(name) == Some(value));
-        }
-        self.join_value_representations(other, &integer_contents);
+        self.constant_values
+            .retain_unshared(&other.constant_values, |name, value| {
+                other.constant_values.get(name) == Some(value)
+            });
+        self.join_value_representations(other, &constants_before);
         match (&self.caller, &other.caller) {
             (Some(left), Some(right)) if left != right => {
                 let mut joined = (**left).clone();
@@ -194,74 +196,87 @@ impl ResolveContext {
         }
         self.known_namespaces
             .retain(|name| other.known_namespaces.contains(name));
-        let keys: HashSet<_> = self
+        let differing = self
             .generations
-            .keys()
-            .chain(other.generations.keys())
-            .cloned()
-            .collect();
-        for key in keys {
-            let mine = self.generations.get(&key).copied().unwrap_or_default();
-            let theirs = other.generations.get(&key).copied().unwrap_or_default();
-            if mine != theirs {
-                self.generations.insert(key, CellGeneration::Unknown);
-            }
+            .unshared_entries(&other.generations)
+            .filter(|(key, mine)| {
+                other.generations.get(*key).copied().unwrap_or_default() != **mine
+            })
+            .chain(
+                other
+                    .generations
+                    .unshared_entries(&self.generations)
+                    .filter(|(key, theirs)| {
+                        !self.generations.contains_key(*key)
+                            && **theirs != CellGeneration::default()
+                    }),
+            )
+            .map(|(key, _)| key.clone())
+            .collect::<Vec<_>>();
+        for key in differing {
+            self.generations.insert(key, CellGeneration::Unknown);
         }
     }
 
+    /// Contents both predecessors prove integer-convertible, from each one's
+    /// still-live bytes and sealed stock or numeric provenance.
     fn joined_integer_contents(
         &self,
         other: &Self,
-    ) -> VariableCellTable<crate::native_numeric::SourceIntegerConvertibleContents> {
-        // Contents/conversion alternatives use each predecessor's still-live
-        // bytes and sealed stock/numeric provenance, before value intersection.
-        self.value_representations
-            .iter()
-            .filter_map(|(key, left)| {
-                let right = other.value_representations.get(key)?;
-                let left_proof = left.integer_contents_in(
-                    self.constant_values.get(key).map(String::as_str),
-                    self.invocation_dialect,
-                )?;
-                let right_proof = right.integer_contents_in(
-                    other.constant_values.get(key).map(String::as_str),
-                    other.invocation_dialect,
-                )?;
-                (left_proof == right_proof).then(|| (key.clone(), left_proof))
-            })
-            .collect()
+        key: &VariableCellKey,
+        constants_before: &VariableCellTable<String>,
+        (left, right): (
+            &crate::native_numeric::StoredNativeRepresentation,
+            &crate::native_numeric::StoredNativeRepresentation,
+        ),
+    ) -> Option<crate::native_numeric::SourceIntegerConvertibleContents> {
+        let left_proof = left.integer_contents_in(
+            constants_before.get(key).map(String::as_str),
+            self.invocation_dialect,
+        )?;
+        let right_proof = right.integer_contents_in(
+            other.constant_values.get(key).map(String::as_str),
+            other.invocation_dialect,
+        )?;
+        (left_proof == right_proof).then_some(left_proof)
     }
 
     fn join_value_representations(
         &mut self,
         other: &Self,
-        integer_contents: &VariableCellTable<
-            crate::native_numeric::SourceIntegerConvertibleContents,
-        >,
+        constants_before: &VariableCellTable<String>,
     ) {
-        self.value_representations.retain(|name, value| {
-            let Some(joined) = other
-                .value_representations
-                .get(name)
-                .and_then(|right| {
-                    if value == right
-                        && (!matches!(value, crate::native_numeric::StoredNativeRepresentation::StockLiteralObject(_))
-                            || self.constant_values.contains_key(name)) {
-                        value.joined(right)
-                    } else if let Some(joined) = value.joined_current_numeric(right) {
-                        Some(joined)
-                    } else if let Some(proof) = integer_contents.get(name) {
-                        Some(crate::native_numeric::StoredNativeRepresentation::IntegerConvertibleContents(*proof))
-                    } else {
-                        value.joined(right)
-                    }
-                })
-            else {
-                return false;
+        use crate::native_numeric::StoredNativeRepresentation;
+        let mut changes = Vec::new();
+        for (name, value) in &self.value_representations {
+            let joined = other.value_representations.get(name).and_then(|right| {
+                if value == right
+                    && (!matches!(value, StoredNativeRepresentation::StockLiteralObject(_))
+                        || self.constant_values.contains_key(name))
+                {
+                    value.joined(right)
+                } else if let Some(joined) = value.joined_current_numeric(right) {
+                    Some(joined)
+                } else if let Some(proof) =
+                    self.joined_integer_contents(other, name, constants_before, (value, right))
+                {
+                    Some(StoredNativeRepresentation::IntegerConvertibleContents(
+                        proof,
+                    ))
+                } else {
+                    value.joined(right)
+                }
+            });
+            if joined.as_ref() != Some(value) {
+                changes.push((name.clone(), joined));
+            }
+        }
+        for (name, joined) in changes {
+            match joined {
+                Some(joined) => self.value_representations.insert(name, joined),
+                None => self.value_representations.remove(&name),
             };
-            *value = joined;
-            true
-        });
+        }
     }
 
     fn join_contents_presence(&mut self, other: &Self) {
@@ -270,46 +285,52 @@ impl ResolveContext {
         if self.contents_presence.shares(&other.contents_presence) {
             return;
         }
-        let keys: HashSet<_> = self
-            .contents_presence
-            .keys()
-            .chain(other.contents_presence.keys())
-            .cloned()
-            .collect();
-        for key in keys {
-            let left = self
-                .contents_presence
-                .get(&key)
-                .copied()
-                .unwrap_or_else(|| {
-                    other
-                        .contents_presence_slots
-                        .get(&key)
-                        .map_or(ContentsPresence::Unknown, |slot| {
-                            self.contents_presence(slot)
-                        })
-                });
-            let right = other
-                .contents_presence
-                .get(&key)
-                .copied()
-                .unwrap_or_else(|| {
-                    self.contents_presence_slots
-                        .get(&key)
-                        .map_or(ContentsPresence::Unknown, |slot| {
-                            other.contents_presence(slot)
-                        })
-                });
-            let joined = if left == right {
+        let joined = |left: ContentsPresence, right: ContentsPresence| {
+            if left == right {
                 left
             } else if left != ContentsPresence::Unknown && right != ContentsPresence::Unknown {
                 ContentsPresence::DefinedOrUndefined
             } else {
                 ContentsPresence::Unknown
-            };
-            if self.contents_presence.get(&key) != Some(&joined) {
-                self.contents_presence.insert(key, joined);
             }
+        };
+        let mut changes = Vec::new();
+        for (key, &left) in self
+            .contents_presence
+            .unshared_entries(&other.contents_presence)
+        {
+            let right = match other.contents_presence.get(key) {
+                Some(&right) if right == left => continue,
+                Some(&right) => right,
+                None => self
+                    .contents_presence_slots
+                    .get(key)
+                    .map_or(ContentsPresence::Unknown, |slot| {
+                        other.contents_presence(slot)
+                    }),
+            };
+            let presence = joined(left, right);
+            if presence != left {
+                changes.push((key.clone(), presence));
+            }
+        }
+        for (key, &right) in other
+            .contents_presence
+            .unshared_entries(&self.contents_presence)
+        {
+            if self.contents_presence.contains_key(key) {
+                continue;
+            }
+            let left = other
+                .contents_presence_slots
+                .get(key)
+                .map_or(ContentsPresence::Unknown, |slot| {
+                    self.contents_presence(slot)
+                });
+            changes.push((key.clone(), joined(left, right)));
+        }
+        for (key, presence) in changes {
+            self.contents_presence.insert(key, presence);
         }
     }
 
@@ -354,30 +375,35 @@ impl ResolveContext {
     fn join_contents_origins(&mut self, other: &Self) {
         self.contents_source_proofs
             .joined(&other.contents_source_proofs);
-        let names: HashSet<_> = if self.contents_origins.shares(&other.contents_origins) {
-            HashSet::new()
-        } else {
-            self.contents_origins
-                .keys()
-                .chain(other.contents_origins.keys())
-                .cloned()
-                .collect()
-        };
-        for name in names {
-            let left = self
+        let mut changes = Vec::new();
+        if !self.contents_origins.shares(&other.contents_origins) {
+            for (name, left) in self
                 .contents_origins
-                .get(&name)
-                .cloned()
-                .unwrap_or_else(|| self.incoming_contents_origin(&name));
-            let right = other
-                .contents_origins
-                .get(&name)
-                .cloned()
-                .unwrap_or_else(|| other.incoming_contents_origin(&name));
-            let joined = left.joined(&right);
-            if self.contents_origins.get(&name) != Some(&joined) {
-                self.contents_origins.insert(name, joined);
+                .unshared_entries(&other.contents_origins)
+            {
+                let joined = match other.contents_origins.get(name) {
+                    Some(right) if right == left => continue,
+                    Some(right) => left.joined(right),
+                    None => left.joined(&other.incoming_contents_origin(name)),
+                };
+                if joined != *left {
+                    changes.push((name.clone(), joined));
+                }
             }
+            for (name, right) in other
+                .contents_origins
+                .unshared_entries(&self.contents_origins)
+            {
+                if !self.contents_origins.contains_key(name) {
+                    changes.push((
+                        name.clone(),
+                        self.incoming_contents_origin(name).joined(right),
+                    ));
+                }
+            }
+        }
+        for (name, origin) in changes {
+            self.contents_origins.insert(name, origin);
         }
         self.closed_array_roots
             .retain(|key| other.closed_array_roots.contains(key));
@@ -493,7 +519,9 @@ impl ResolveContext {
 
     fn join_trace_registrations(&mut self, other: &Self) {
         self.trace_registration_receivers
-            .retain(|key, receiver| other.trace_registration_receivers.get(key) == Some(receiver));
+            .retain_unshared(&other.trace_registration_receivers, |key, receiver| {
+                other.trace_registration_receivers.get(key) == Some(receiver)
+            });
         for target in &self.traced {
             if !self.trace_registrations.contains_key(target) {
                 self.untracked_traces.insert(target.clone());

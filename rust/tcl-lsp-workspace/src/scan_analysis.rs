@@ -54,7 +54,7 @@ impl ScannedDocument {
                 result.analysis_context_unavailable = Some(miss.clone());
                 result
             }
-            None => self.seed.analysis.as_ref().clone(),
+            None => Arc::try_unwrap(self.seed.analysis).unwrap_or_else(|shared| (*shared).clone()),
         };
         (self.uri, self.text, self.dialect, analysis)
     }
@@ -172,6 +172,15 @@ impl WorkspaceScanWorker {
         let seed = driver
             .analyse(&text, &dialect, None)
             .map_err(WorkspaceScanUnavailable::Admission)?;
+        // A merge batch holds many finished analyses at once; only the index
+        // reads them, and none of its answers depends on a warm query memo.
+        if let Some(realm) =
+            tcl_binding::command_binding::body_report::BodyReport::retained_command_realm(
+                seed.analysis.as_ref(),
+            )
+        {
+            realm.release_query_memos();
+        }
         workspace_scan_trace!(
             "candidate.analysis.end path={path:?} commands={} procedures={} classes={}",
             seed.analysis.command_invocations.len(),
