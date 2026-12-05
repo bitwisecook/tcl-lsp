@@ -1610,11 +1610,6 @@ impl Analyser {
             // falls through to the generic body walk in the current scope.
             Hook::InterpEval => self.handle_interp_eval_command(args, arg_tokens, scope_path),
             Hook::OoDefine => {
-                self.check_inline_definition_word_count(
-                    cmd_name,
-                    (args, arg_tokens),
-                    words.expanded,
-                );
                 self.handle_oo_define_command(cmd_name, args, arg_tokens, arg_single, scope_path)
             }
             Hook::NamespaceEval => {
@@ -1673,14 +1668,7 @@ impl Analyser {
                 self.handle_interp_alias(args, scope_path, cmd_tok.span.start());
                 false
             }
-            Hook::OoObjdefine => {
-                self.check_inline_definition_word_count(
-                    cmd_name,
-                    (args, arg_tokens),
-                    words.expanded,
-                );
-                self.handle_oo_objdefine(args, arg_tokens, arg_single, scope_path)
-            }
+            Hook::OoObjdefine => self.handle_oo_objdefine(args, arg_tokens, arg_single, scope_path),
             Hook::PackageRequire => {
                 self.handle_package_require(cmd_name, cmd_tok, args, arg_tokens);
                 false
@@ -2082,6 +2070,7 @@ impl Analyser {
                 scope_path,
             });
         }
+        self.check_inline_definition_word_count(cmd_name, (args, arg_tokens), arg_expand_in);
         self.emit_arity_diagnostics(
             cmd_name,
             args,
@@ -4054,6 +4043,9 @@ impl Analyser {
                     self.handle_oo_define_command(
                         &cmd_name, args, arg_tokens, arg_single, scope_path,
                     );
+                }
+                Some(Hook::OoObjdefine) => {
+                    self.handle_oo_objdefine(args, arg_tokens, arg_single, scope_path);
                 }
                 // `apply {{params} body ?ns?}` — the handler builds the
                 // lambda's own `Proc` scope rooted at the lambda's namespace

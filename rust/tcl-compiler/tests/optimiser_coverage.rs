@@ -2090,6 +2090,47 @@ fn procedure_returned_index_lists_do_not_shimmer_in_lindex() {
     }
 }
 
+#[test]
+fn variable_and_fallthrough_proc_results_keep_index_element_types() {
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        for body in [
+            "set r [lsearch -all $m x]; return $r",
+            "lsearch -all $m x",
+            "set r [lsearch -all $m x]",
+            "set r [lsearch -all $m x]; set r",
+            "set r [lsearch -all $m x]; set copy $r; set r [lsearch -all -inline $m x]; return $copy",
+            "if {$c} {set r [lsearch -all $m x]} else {set r [lsearch -all $m y]}; return $r",
+        ] {
+            let source = format!(
+                "proc hits {{m c}} {{ {body} }}\nproc useHits {{m c}} {{ foreach i [hits $m $c] {{ puts [lindex $m $i] }} }}"
+            );
+            assert!(
+                shimmer_codes_in(&source, dialect).is_empty(),
+                "{dialect}: {body}"
+            );
+        }
+    }
+}
+
+#[test]
+fn unproved_proc_result_paths_still_report_shimmers() {
+    for body in [
+        "set r [lsearch -all -inline $m x]; return $r",
+        "if {$c} {return [lsearch -all $m x]}; lsearch -all -inline $m x",
+        "if {$c} {return -code ok [lsearch -all -inline $m x]}; return [lsearch -all $m x]",
+        "catch {return [lsearch -all -inline $m x]} r; return $r",
+        "try {return [lsearch -all $m x]} finally {return [lsearch -all -inline $m x]}",
+        "return {[lsearch -all $m x]}",
+        r#"set r [lsearch -all $m x]; return " $r ""#,
+        r#"set r " [lsearch -all $m x] "; return $r"#,
+    ] {
+        let source = format!(
+            "proc hits {{m c}} {{ {body} }}\nproc useHits {{m c}} {{ foreach i [hits $m $c] {{ puts [lindex $m $i] }} }}"
+        );
+        assert!(!shimmer_codes(&source).is_empty(), "{body}");
+    }
+}
+
 /// A sibling loop reusing the name never carries its type around another
 /// loop's back edge: a counted loop followed by a `foreach` over strings
 /// merges nothing per iteration (#2580).

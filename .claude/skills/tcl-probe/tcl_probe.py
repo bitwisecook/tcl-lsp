@@ -2079,6 +2079,11 @@ def run_case(
                     uris = {}
                     for name in [n for n in case.files if n != case.main] + [case.main]:
                         uris[name] = session.open(root / name)
+                    # Opening a file refreshes its index. Wait for each open
+                    # document before querying navigation across the workspace.
+                    if len(uris) > 1:
+                        for uri in uris.values():
+                            session.diagnostics_for(uri)
                     for check in case.lsp:
                         results += evaluate_lsp(case, check, session, uris)
             except ProbeError as exc:

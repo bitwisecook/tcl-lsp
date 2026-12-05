@@ -19,7 +19,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | Axis | Until | Site | Waiver | Reason |
 |---|---|---|---|---|
 | irreducible | never | `rust/tcl-bigip/src/f5_trailer.rs:581` | site | the keys of the data schema's `ip_fields` table, not a Tcl command word: `offset` coincides with `grapheme`'s subcommand by spelling only |
-| irreducible | never | `rust/tcl-compiler/src/analyser/handlers.rs:2008` | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
+| irreducible | never | `rust/tcl-compiler/src/analyser/handlers.rs:2009` | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
 | irreducible | never | `rust/tcl-compiler/src/analyser/recovery.rs:273` | site | this whole function is a switch-specific parser-repair heuristic (splicing orphaned pattern/body segments into a switch's argv when the source is missing its opening brace); no registry fact picks which command's *malformed* source this repair applies to more abstractly than its own name, and every other command's malformed source is left unrepaired |
 | irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:37` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |
 | irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:41` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |

@@ -204,6 +204,14 @@ contribute known types; a command whose result shape moves with the call
 names a `return_type_hook` instead.  For example, `string length` has
 `return_type: Some(TclType::Int)`, so `[string length $s]` is typed as INT.
 
+For list consumers such as `foreach`, `ModuleProcedures::return_elements`
+can also establish a uniform element type for a local procedure whose
+binding is trusted. It reads the proc's reaching SSA versions at
+`return $var` and checks the final command on fall-through exits. Registry
+facts provide the elements for calls such as `lsearch -all`. The summary
+requires compatible element types across exits and abstains on unknown
+results, exception handlers and option-bearing returns.
+
 ### Shimmer detection
 
 When a value typed as INT is used in a string context (or vice versa),

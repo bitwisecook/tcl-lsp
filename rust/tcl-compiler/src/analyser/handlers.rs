@@ -40,6 +40,7 @@
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::surface_admits;
 use tcl_lexer::{Span, Token, TokenType};
+use tcl_registry::definer::TclOoDefinitionSide;
 use tcl_syntax::list::find_element;
 
 use crate::alias::{command_table_transitions, is_current_interpreter, resolve_alias};
@@ -5746,64 +5747,13 @@ impl Analyser {
         object_class: &mut super::types::ClassDef,
     ) {
         const CMD_NAME: &str = "oo::objdefine";
-        let inline_form = self
-            .definition_grammar(CMD_NAME)
-            .is_some_and(|grammar| grammar.is_member(&args[1]));
-        if inline_form {
-            let inline_args: Vec<String> = args[1..].to_vec();
-            let inline_tokens: Vec<Token> = arg_tokens.iter().skip(1).copied().collect();
-            if let Some(grammar) = self.definition_grammar(CMD_NAME) {
-                if let Some(member) = inline_args
-                    .first()
-                    .and_then(|subcmd| grammar.member(subcmd))
-                {
-                    self.emit_w002_oo_member_option_disabled(
-                        member,
-                        &inline_args[1..],
-                        &inline_tokens[1..],
-                        false,
-                    );
-                }
-                super::oo::parse_oo_define_inline_in(
-                    self,
-                    grammar,
-                    &inline_args,
-                    &inline_tokens,
-                    object_class,
-                    Some(self.analysis_context().context().authoring_query()),
-                );
-                self.record_member_command_references(
-                    grammar,
-                    &inline_args,
-                    &inline_tokens,
-                    scope_path,
-                );
-            }
-        } else if let Some(body_tok) = arg_tokens.get(1).copied() {
-            let grammar = self.definition_grammar(CMD_NAME);
-            let definer_disabled = self.command_dialect_disabled(CMD_NAME);
-            if args.len() > 2
-                && let Some(grammar) = grammar
-            {
-                // `oo::objdefine o word arg…` runs `word arg…` as a command.
-                let metaclass = object_class.metaclass.clone();
-                self.record_definition_script_command(
-                    grammar,
-                    (&args[1], body_tok),
-                    &metaclass,
-                    definer_disabled,
-                );
-                return;
-            }
-            self.parse_oo_definition_body(
-                &args[1],
-                body_tok,
-                object_class,
-                scope_path,
-                grammar,
-                definer_disabled,
-            );
-        }
+        self.walk_oo_definition_form(
+            (CMD_NAME, TclOoDefinitionSide::Object),
+            args,
+            arg_tokens,
+            scope_path,
+            object_class,
+        );
     }
 
     /// Record one walked `oo::objdefine` block's member declarations and fold
@@ -9487,7 +9437,7 @@ impl Analyser {
                 body_tok,
                 &mut class,
                 scope_path,
-                grammar,
+                grammar.map(|grammar| (grammar, TclOoDefinitionSide::Class)),
                 definer_disabled,
             );
         }
@@ -9623,7 +9573,13 @@ impl Analyser {
                 ..Default::default()
             });
 
-        self.walk_oo_define_form(cmd_name, args, arg_tokens, scope_path, &mut class_def);
+        self.walk_oo_definition_form(
+            (cmd_name, TclOoDefinitionSide::Class),
+            args,
+            arg_tokens,
+            scope_path,
+            &mut class_def,
+        );
 
         // **W315** — as on the creation path, except that a `via_define` stub's
         // aborts are dropped rather than reported: a class created in another
@@ -9766,79 +9722,81 @@ impl Analyser {
         )
     }
 
-    /// Apply an `oo::define` inline member or braced body through the selected
-    /// definition grammar. Both forms receive identical dialect diagnostics
-    /// and registry-driven command-reference recording.
-    fn walk_oo_define_form(
+    /// Walk the inline member or the definition script selected by the
+    /// definer's argument count, including a script containing just one word.
+    fn walk_oo_definition_form(
         &mut self,
-        cmd_name: &str,
+        (cmd_name, side): (&str, TclOoDefinitionSide),
         args: &[String],
         arg_tokens: &[Token],
         scope_path: &[usize],
-        class_def: &mut super::types::ClassDef,
+        class_def: &mut ClassDef,
     ) {
-        let inline_form = self
-            .definition_grammar("oo::define")
-            .is_some_and(|grammar| grammar.is_member(&args[1]));
-        if inline_form {
-            let inline_args: Vec<String> = args[1..].to_vec();
-            let inline_tokens: Vec<Token> = arg_tokens.iter().skip(1).copied().collect();
-            if let Some(grammar) = self.definition_grammar(cmd_name) {
-                let definer_disabled = self.command_dialect_disabled(cmd_name);
-                if let (Some(subcmd), Some(token)) = (inline_args.first(), inline_tokens.first()) {
-                    self.emit_w002_oo_member_disabled(grammar, subcmd, *token, definer_disabled);
-                }
-                if let Some(member) = inline_args
-                    .first()
-                    .and_then(|subcmd| grammar.member(subcmd))
-                {
-                    self.emit_w002_oo_member_option_disabled(
-                        member,
-                        &inline_args[1..],
-                        &inline_tokens[1..],
-                        definer_disabled,
-                    );
-                }
-                super::oo::parse_oo_define_inline_in(
-                    self,
-                    grammar,
-                    &inline_args,
-                    &inline_tokens,
-                    class_def,
-                    Some(self.analysis_context().context().authoring_query()),
-                );
-                self.record_member_command_references(
-                    grammar,
-                    &inline_args,
-                    &inline_tokens,
-                    scope_path,
-                );
-            }
-        } else if let Some(body_tok) = arg_tokens.get(1).copied() {
-            let grammar = self.definition_grammar(cmd_name);
-            let definer_disabled = self.command_dialect_disabled(cmd_name);
-            if args.len() > 2
-                && let Some(grammar) = grammar
-            {
-                // `oo::define C word arg…` runs `word arg…` as a command.
-                let metaclass = class_def.metaclass.clone();
-                self.record_definition_script_command(
-                    grammar,
-                    (&args[1], body_tok),
-                    &metaclass,
-                    definer_disabled,
-                );
-                return;
-            }
+        let Some(grammar) = self.definition_grammar(cmd_name) else {
+            return;
+        };
+        let Some(&token) = arg_tokens.get(1) else {
+            return;
+        };
+        let definer_disabled = self.command_dialect_disabled(cmd_name);
+        if args.len() == 2 && token.kind == TokenType::Str {
             self.parse_oo_definition_body(
                 &args[1],
-                body_tok,
+                token,
                 class_def,
                 scope_path,
-                grammar,
+                Some((grammar, side)),
                 definer_disabled,
             );
+            return;
         }
+        let written = &args[1..];
+        let words = self.canonical_definition_words((grammar, side), written);
+        let tokens = &arg_tokens[1..];
+        if let Some((index, resolved)) = self.definition_prefix_command(
+            (grammar, side),
+            (written, &words),
+            (args.len() == 2).then_some(0),
+        ) {
+            if let Some(token) = tokens.get(index) {
+                self.record_definition_prefix_command(&written[index], *token, resolved);
+            }
+            return;
+        }
+        if args.len() == 2 {
+            return;
+        }
+        let context = self.analysis_context();
+        let dialect = context.context().authoring_query();
+        let Some(member) = grammar.tcloo_definition_member(&args[1], side, Some(dialect)) else {
+            if context.commands().tcloo_inline_fallback(&args[1], dialect) {
+                return;
+            }
+            let metaclass = class_def.metaclass.clone();
+            self.record_definition_script_command(
+                (grammar, side),
+                (&args[1], token),
+                &metaclass,
+                definer_disabled,
+            );
+            return;
+        };
+        self.emit_w002_oo_member_disabled(grammar, member.keyword, token, definer_disabled);
+        self.emit_w002_oo_member_option_disabled(
+            member,
+            &words[1..],
+            &tokens[1..],
+            definer_disabled,
+        );
+        super::oo::parse_oo_define_inline_in(
+            self,
+            grammar,
+            &words,
+            tokens,
+            class_def,
+            Some(dialect),
+        );
+        self.record_member_command_references(grammar, &words, tokens, scope_path);
     }
 
     /// Record `source ?-encoding ENC? FILE` invocations.

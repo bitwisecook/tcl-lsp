@@ -252,6 +252,8 @@ pub(crate) struct ModuleProcedures<'a> {
     word_rules: WordValueRules,
     /// The finished summaries, by qualified name.
     summaries: RefCell<HashMap<String, TransferSummary>>,
+    /// The element intrep shared by a procedure's results, by qualified name.
+    return_elements: RefCell<HashMap<String, Option<tcl_registry::TclType>>>,
     /// The roles of the procedures of a cycle being solved: `None` while a
     /// procedure is not yet known to complete normally.
     provisional: RefCell<HashMap<String, Option<Vec<ParamRole>>>>,
@@ -365,6 +367,7 @@ impl<'a> ModuleProcedures<'a> {
             projection: inputs.projection,
             word_rules: WordValueRules::of_dialect_name(inputs.ir.dialect.as_deref()),
             summaries: RefCell::new(HashMap::new()),
+            return_elements: RefCell::new(HashMap::new()),
             provisional: RefCell::new(HashMap::new()),
             revision: revision_of(inputs.ir, inputs.mutations),
             cfg: inputs.cfg,
@@ -398,6 +401,7 @@ impl<'a> ModuleProcedures<'a> {
             projection: &cu.caller_scope.proc_binding_trust,
             word_rules: WordValueRules::of_dialect_name(cu.ir_module.dialect.as_deref()),
             summaries: RefCell::new(cu.transfers.0.clone()),
+            return_elements: RefCell::new(HashMap::new()),
             provisional: RefCell::new(HashMap::new()),
             revision: revision_of(&cu.ir_module, &cu.command_mutations),
             cfg: &cu.cfg_module,
@@ -453,7 +457,23 @@ impl<'a> ModuleProcedures<'a> {
         function: &str,
     ) -> Option<tcl_registry::TclType> {
         let qname = self.resolve(head, function, FoldTrust::ObservedBindings)?;
-        crate::type_infer::return_element_summary(self.cfg.procedures.get(&qname)?, self.registry)
+        if self.mutations.rebinds_builtins() {
+            return None;
+        }
+        if let Some(summary) = self.return_elements.borrow().get(&qname) {
+            return *summary;
+        }
+        let summary = self.flow_of(&qname).and_then(|(cfg, ssa)| {
+            crate::type_infer::return_element_summary(
+                (cfg, &ssa),
+                &self.procedures.get(&qname)?.body,
+                self.registry,
+                self.trace,
+                self.config,
+            )
+        });
+        self.return_elements.borrow_mut().insert(qname, summary);
+        summary
     }
 
     /// The default `info default` reads for `procedure`'s `parameter`, the

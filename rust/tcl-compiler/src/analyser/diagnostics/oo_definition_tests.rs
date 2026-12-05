@@ -150,3 +150,48 @@ fn a_command_added_to_a_definition_namespace_is_not_reported() {
                oo::class create E { kw 2 }\n";
     assert_w123(src, &[]);
 }
+
+#[test]
+fn substituted_definition_word_counts_use_the_member_grammar() {
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        for (source, keyword) in [
+            ("oo::class create C {}\nset c [oo::define C meth m]", "meth"),
+            ("set c [oo::class create C { method m }]", "method"),
+            (
+                "oo::object create o\nset r [oo::objdefine o { method m }]",
+                "method",
+            ),
+            (
+                "oo::object create o\nset r [oo::objdefine o method m]",
+                "method",
+            ),
+            ("oo::object create o\noo::objdefine o method", "method"),
+        ] {
+            let result = Analyser::new().analyse(source, dialect);
+            let hits: Vec<_> = result
+                .diagnostics
+                .iter()
+                .filter(|d| d.code.as_str() == "E002")
+                .map(|d| &source[d.span.start() as usize..d.span.end() as usize])
+                .collect();
+            assert_eq!(hits, [keyword], "{dialect}: {source}");
+        }
+    }
+}
+
+#[test]
+fn definition_prefixes_resolve_in_the_selected_namespace() {
+    assert_w123(
+        "oo::class create C { meth m {} {} }\noo::define C meth n {} {}",
+        &[],
+    );
+    assert_w123(
+        "oo::class create C {}\noo::define C m m {} {}",
+        &[(2, 14, "m")],
+    );
+    let source = "oo::class create C {}\noo::define C class m {}";
+    assert_eq!(w123(source, "tcl8.6")[0].1, 14);
+    let result = Analyser::new().analyse(source, "tcl9.0");
+    assert!(result.diagnostics.iter().any(|d| d.code.as_str() == "E005"));
+    assert!(w123(source, "tcl9.0").is_empty());
+}

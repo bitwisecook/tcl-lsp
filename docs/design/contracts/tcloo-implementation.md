@@ -60,6 +60,17 @@ slot unchanged rather than modelling the abort.
 
 ### Member arguments that name commands (`record_member_command_references`)
 
+Definition calls resolve a unique prefix in the selected TclOO namespace
+before reading the member's registry roles and word counts. The class and
+object namespaces differ, so `oo::define C class` reaches `classmethod` in
+Tcl 9.0 when supplied an inline tail, while `oo::objdefine o class C`
+reaches the exact object-side `class` command. An ambiguous word follows
+Tcl's ordinary fallback for that call form. Exact commands in the definition
+namespace take precedence over member prefixes. A definition script also
+looks for an exact global command before trying a prefix. Inline members use
+the same count check whether the definer is a statement or runs in a
+substitution.
+
 A member argument that *names a command* is a first-class command reference,
 recorded during the class-body walk so navigation reaches it exactly as a
 direct call does.  Which arguments name commands is registry data, never a
