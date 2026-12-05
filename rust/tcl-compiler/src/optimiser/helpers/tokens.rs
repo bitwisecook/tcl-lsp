@@ -54,13 +54,25 @@ pub fn extract_body_text(source: &str, body_span: Span, stmt_span: Span) -> Stri
         return String::new();
     }
     let raw = &source[body_range];
+    // The structured lowerer admits quoted scripts only when the word is
+    // literal. Keep its value verbatim and terminate any final comment before
+    // the statements after the original command.
+    if raw.starts_with('"')
+        && let Some(script) = source[tcl_lexer::word_span_at(source, body_span).as_range()]
+            .strip_prefix('"')
+            .and_then(|inner| inner.strip_suffix('"'))
+    {
+        return format!("{script}\n");
+    }
     let mut text = raw;
 
-    // Strip one level of braces.
-    if let Some(inner) = text.strip_prefix('{') {
+    // Strip one level of braces. The span may stop at the body's last inner
+    // character rather than on its closer, so a trailing `}` is the outer
+    // closer only when the whole text is one braced word: `{for … {}}` ending
+    // at the inner `}` keeps it (#2383).
+    if let Some(inner) = tcl_syntax::word_rules::whole_braced_word(text) {
         text = inner;
-    }
-    if let Some(inner) = text.strip_suffix('}') {
+    } else if let Some(inner) = text.strip_prefix('{') {
         text = inner;
     }
 
@@ -155,6 +167,18 @@ mod tests {
         let stmt_span = Span::new(0, 22);
         let out = extract_body_text(source, body_span, stmt_span);
         assert_eq!(out, "puts hi");
+    }
+
+    /// #2383: a body span ending on its last inner `}` keeps that brace.
+    #[test]
+    fn extract_body_text_keeps_an_inner_closing_brace() {
+        let source = "if {$c} {for {set j 0} {$j < 3} {incr j} {}}";
+        let stmt_span = Span::new(0, u32::try_from(source.len()).unwrap());
+        let expected = "for {set j 0} {$j < 3} {incr j} {}";
+        for end in [source.len() - 1, source.len()] {
+            let body_span = Span::new(8, u32::try_from(end).unwrap());
+            assert_eq!(extract_body_text(source, body_span, stmt_span), expected);
+        }
     }
 
     #[test]

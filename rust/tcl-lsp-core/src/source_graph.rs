@@ -53,7 +53,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::hash::BuildHasher;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 /// Resolve a literal `source` path argument written in `parent_file` to the
@@ -84,30 +84,7 @@ pub fn resolve_under(base_dir: &Path, raw_path: &str) -> PathBuf {
     } else {
         base_dir.join(raw)
     };
-    lexically_normalise(&joined)
-}
-
-/// Fold `.` and `..` segments lexically (no filesystem access). A leading `..`
-/// with nothing to pop is preserved so a path that escapes its root still
-/// resolves to a stable, comparable form.
-fn lexically_normalise(path: &Path) -> PathBuf {
-    let mut out: Vec<Component<'_>> = Vec::new();
-    for comp in path.components() {
-        match comp {
-            Component::CurDir => {}
-            Component::ParentDir => match out.last() {
-                Some(Component::Normal(_)) => {
-                    out.pop();
-                }
-                _ => out.push(comp),
-            },
-            other => out.push(other),
-        }
-    }
-    if out.is_empty() {
-        return PathBuf::from(".");
-    }
-    out.iter().collect()
+    crate::vfs::lexically_normalise(&joined)
 }
 
 /// The union of `package require` names from every node that transitively

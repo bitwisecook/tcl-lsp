@@ -726,11 +726,13 @@ impl ListError {
 /// verbatim, bare/`"quoted"` elements with backslash escapes decoded. The
 /// `Tcl_SplitList` primitive, delegating to [`tcl_syntax::list::split_list`].
 pub fn split_list(src: &[u8]) -> Result<Vec<Vec<u8>>, ListError> {
-    let s = core::str::from_utf8(src).map_err(|_| ListError::NotUtf8)?;
-    Ok(tcl_syntax::list::split_list(s)?
-        .into_iter()
-        .map(|c| c.into_owned().into_bytes())
-        .collect())
+    if !tcl_syntax::text::TclText::is_text(src) {
+        return Err(ListError::NotUtf8);
+    }
+    Ok(tcl_syntax::list::split_value_list(
+        src,
+        tcl_dialect::EscapeSyntax::default(),
+    )?)
 }
 
 /// The byte-exact `Tcl_SplitList` error message for `src` (the `FindElement`

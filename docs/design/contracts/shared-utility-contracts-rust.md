@@ -225,9 +225,16 @@ the alias whose expression words a later sibling evaluates.
 
 ### `tcl-syntax` — the parse grammars and value seam
 
+- `text` and `value` own the lossless Tcl string view used by both runtimes.
+  `TclText` keeps a shared UTF-8 allocation for ordinary values and admits
+  isolated surrogates in its byte form. `ValueOps::as_text`,
+  `as_character_text`, and `new_text` carry that form between commands and
+  value implementations. `to_unicode` is the explicit projection for
+  APIs that require Rust text. Release-specific indexed units still come
+  from `tcl_dialect::StringCharacterModel`.
 - `list` — the Tcl list codec. `find_element` is the single grammar
   primitive every splitter layers over (`split_list`,
-  `split_list_raw`, and the lenient pair), and the **dict** string-rep
+  `split_list_raw`, `split_value_list`, and the lenient pair), and the **dict** string-rep
   scan in the WASM runtime walks it too — `SetDictFromAny` uses the
   same `FindElement` grammar and differs only in the noun it prints,
   which it composes from `junk_fragment`. On the join side,

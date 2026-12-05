@@ -39,6 +39,10 @@
 //! the impls are `#[cfg]`-selected per target, so a browser build need carry no
 //! process-spawn code at all.
 
+/// The time-zone type [`Clock`] speaks, re-exported so hosts need no jiff
+/// dependency of their own to implement it.
+pub use jiff::tz::TimeZone;
+
 /// What a host environment can do. A uniform query over the [`Host`] regardless
 /// of build; the conditional accessors ([`Host::filesystem`] etc.) still gate
 /// actual use.
@@ -284,12 +288,17 @@ pub trait Clock {
     fn now_micros(&self) -> i128 {
         self.now_millis() * 1000
     }
-    /// The local timezone's offset from UTC in **seconds east of UTC**, at the
-    /// instant `at_secs` (so DST is accounted for). Backs `clock format`/`scan`
-    /// without an explicit `-gmt`. A host with no timezone database (the std host
-    /// today, and a bare browser) returns `0` — local time then equals UTC.
-    fn local_offset_secs(&self, _at_secs: i64) -> i32 {
-        0
+    /// The local time zone, behind `clock format`/`scan`/`add` without `-gmt`
+    /// or `-timezone`. Defaults to UTC, so a host with no zone of its own (a
+    /// sandbox, a bare browser) keeps local time equal to UTC.
+    fn local_time_zone(&self) -> TimeZone {
+        TimeZone::UTC
+    }
+    /// The zone an IANA identifier names (`clock … -timezone :Europe/Paris`),
+    /// from jiff's database: the system zoneinfo, or the bundled copy on
+    /// targets without one.
+    fn time_zone(&self, name: &str) -> Option<TimeZone> {
+        TimeZone::get(name).ok()
     }
 }
 

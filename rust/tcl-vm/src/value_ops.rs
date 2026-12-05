@@ -31,7 +31,7 @@
 use std::rc::Rc;
 
 use tcl_syntax::number::{self, Number, Radix};
-use tcl_syntax::value::{IntegerMagnitude, ValueError, ValueOps, string_char_len};
+use tcl_syntax::value::{IntegerMagnitude, ValueError, ValueOps};
 
 use crate::interp::Vm;
 use crate::value::Value;
@@ -113,6 +113,34 @@ impl ValueOps for Vm {
         Value::string(s)
     }
 
+    fn new_text(&mut self, text: tcl_syntax::text::TclText) -> Value {
+        Value::text(text)
+    }
+
+    fn as_text(&mut self, value: &Value) -> tcl_syntax::text::TclText {
+        value.to_text()
+    }
+
+    fn string_character_model(&self) -> tcl_dialect::StringCharacterModel {
+        self.runtime_version().string_character_model()
+    }
+
+    fn as_character_text(&mut self, value: &Value) -> tcl_syntax::text::TclText {
+        value.to_char_text()
+    }
+
+    fn new_bytes(&mut self, bytes: &[u8]) -> Value {
+        if tcl_syntax::text::TclText::is_text(bytes) {
+            Value::text(tcl_syntax::text::TclText::from_bytes(bytes.to_vec()))
+        } else {
+            Value::string(String::from_utf8_lossy(bytes))
+        }
+    }
+
+    fn as_bytes(&mut self, value: &Value) -> Rc<[u8]> {
+        Rc::from(value.to_text().as_bytes())
+    }
+
     fn new_int(&mut self, n: i64) -> Value {
         Value::int(n)
     }
@@ -142,7 +170,8 @@ impl ValueOps for Vm {
     }
 
     fn char_len(&mut self, v: &Value) -> usize {
-        string_char_len(&v.to_char_str(), self.runtime_version())
+        v.to_char_text()
+            .char_len(self.runtime_version().string_character_model())
     }
 
     fn as_int(&mut self, v: &Value) -> Result<i64, ValueError> {

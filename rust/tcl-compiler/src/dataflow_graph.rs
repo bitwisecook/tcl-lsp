@@ -547,8 +547,12 @@ mod tests {
         entry.statements.push(s);
         ssa.blocks.insert(entry_id, entry);
 
-        let du = build_def_use_chains(&ssa, Some(&cfg), tcl_lexer::LexerConfig::default());
         let registry = tcl_registry::CommandRegistry::build_default();
+        let du = build_def_use_chains(
+            &ssa,
+            Some((&cfg, &registry)),
+            tcl_lexer::LexerConfig::default(),
+        );
         let sccp_result = sccp(
             &cfg,
             &ssa,
@@ -661,7 +665,12 @@ mod tests {
         });
         ssa.blocks.insert(entry_id, entry);
 
-        let du = build_def_use_chains(&ssa, Some(&cfg), tcl_lexer::LexerConfig::default());
+        let registry = tcl_registry::CommandRegistry::build_default();
+        let du = build_def_use_chains(
+            &ssa,
+            Some((&cfg, &registry)),
+            tcl_lexer::LexerConfig::default(),
+        );
         let g = extract_function_dataflow::<std::collections::hash_map::RandomState>(
             "::top", &ssa, &du, None, None, None,
         );

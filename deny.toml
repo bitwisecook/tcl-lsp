@@ -22,8 +22,7 @@
 # The four checks below run in order; any one failing fails the whole audit.
 
 [graph]
-# Audit all targets the workspace can build for. The audit script checks each
-# separately, excluding the native-only f5-cli and tcl-mcp roots for WASM.
+# Audit all configured native and WebAssembly target graphs.
 targets = [
     { triple = "x86_64-unknown-linux-gnu" },
     { triple = "aarch64-unknown-linux-gnu" },
@@ -44,16 +43,7 @@ all-features = true
 version = 2
 db-urls = ["https://github.com/rustsec/advisory-db"]
 yanked = "deny"
-ignore = [
-    # RUSTSEC-2023-0071 — Marvin timing side-channel in the `rsa` crate. No
-    # fixed version exists (a constant-time rewrite is still in progress).
-    # `russh` uses it in the password-authenticated SSH client, which performs
-    # no RSA private-key operation. `tcl-sslictcl` only parses a local private
-    # key and derives its public SPKI for an offline equality check; it never
-    # signs or decrypts. Neither path exposes private-operation timing to a
-    # network observer. Revisit with the matching time-bounded OSV exception.
-    "RUSTSEC-2023-0071",
-]
+ignore = []
 
 # --------------------------------------------------------------------
 # 2. License policy.  The workspace itself is AGPL-3.0-or-later, so

@@ -1241,6 +1241,7 @@ impl Analyser {
             defining_class: defining_class.as_deref(),
             trusts: &trusts,
             lookup_var: &lookup,
+            availability: None,
         }
         .fold_cmd_subst(inner)
     }
@@ -2279,6 +2280,10 @@ impl Analyser {
         self.result
             .proc_declaration_sites
             .push((qualified.to_string(), name_span));
+        if let Some((ns, _)) = qualified.rsplit_once("::") {
+            let ns = if ns.is_empty() { "::" } else { ns };
+            self.refresh_export_ensembles(ns);
+        }
     }
 
     /// Walks a `proc`'s body in a freshly created child scope: binds formal
@@ -3995,22 +4000,9 @@ impl Analyser {
             )
         };
 
-        // The ensemble's own resolved command name:
-        // `-command NAME`, when present, *replaces* the default naming
-        // entirely (tclsh 8.6.14-verified: `namespace ensemble create
-        // -command ::alt` creates only `::alt`, never the enclosing
-        // namespace's own name too) — so scan for it before recording any
-        // `-map`, rather than defaulting eagerly the way `ensemble_namespaces`
-        // (a broader, over-inclusive "valid command name" recovery set) does.
         let explicit_command = is_create
-            .then(|| {
-                opts.iter()
-                    .enumerate()
-                    .find_map(|(i, o)| (o == "-command").then(|| opts.get(i + 1)).flatten())
-            })
-            .flatten()
-            .filter(|v| !v.is_empty() && !crate::naming::is_dynamic_word(v))
-            .map(|v| qualify(&ns_prefix, v));
+            .then(|| Self::ensemble_create_command_option(opts, &ns_prefix))
+            .flatten();
         let ensemble_key = configure_target
             .or(explicit_command)
             .or_else(|| (is_create && !ns.is_empty() && ns != "::").then(|| ns.clone()));
@@ -4027,6 +4019,7 @@ impl Analyser {
             });
 
         let mut i = 0usize;
+        let mut explicit_table = false;
         while i < opts.len() {
             let Some(spec) = option_specs.iter().find(|o| o.matches(opts[i].as_str())) else {
                 i += 1;
@@ -4054,6 +4047,7 @@ impl Analyser {
                 // the W129 safe-interpreter gate can resolve a call through
                 // this redirect to the target.
                 "-map" => {
+                    explicit_table = true;
                     if let (Some(value), Some(tok)) = (value, value_tok)
                         && let Some((text, text_tok)) = self.ensemble_list_literal(value, tok)
                     {
@@ -4068,6 +4062,7 @@ impl Analyser {
                 // `-subcommands {a b c}` — each subcommand `a` dispatches to
                 // the command `<ns>::a` in the ensemble's namespace.
                 "-subcommands" => {
+                    explicit_table = true;
                     if let (Some(value), Some(tok)) = (value, value_tok)
                         && let Some((text, text_tok)) = self.ensemble_list_literal(value, tok)
                     {
@@ -4084,6 +4079,27 @@ impl Analyser {
             }
             i += 1 + spec.value_word_count(opts, i);
         }
+        if let Some(key) = ensemble_key {
+            let created_at = is_create.then(|| arg_tokens.get(1).map_or(0, |t| t.span.start()));
+            self.settle_export_ensemble(&ns, &key, explicit_table, created_at);
+        }
+    }
+
+    /// The ensemble's own resolved command name from a `create`'s
+    /// `-command NAME`, when present and static.
+    ///
+    /// `-command` *replaces* the default naming entirely (tclsh
+    /// 8.6.14-verified: `namespace ensemble create -command ::alt` creates
+    /// only `::alt`, never the enclosing namespace's own name too) — so it is
+    /// scanned for before any `-map` is recorded, rather than defaulted
+    /// eagerly the way `ensemble_namespaces` (a broader, over-inclusive
+    /// "valid command name" recovery set) does.
+    fn ensemble_create_command_option(opts: &[String], ns_prefix: &str) -> Option<String> {
+        opts.iter()
+            .enumerate()
+            .find_map(|(i, o)| (o == "-command").then(|| opts.get(i + 1)).flatten())
+            .filter(|v| !v.is_empty() && !crate::naming::is_dynamic_word(v))
+            .map(|v| qualify(ns_prefix, v))
     }
 
     /// Record a `namespace ensemble … -prefixes 0` configuration.
@@ -4550,6 +4566,38 @@ impl Analyser {
         Some((var.to_string(), elements))
     }
 
+    /// Class creations carry no analyser hook (definition-grammar driven),
+    /// so they are found by the same pure resolution the class handler
+    /// starts from. Only one whose name is substituted names a different
+    /// class per iteration (`oo::class create $n {…}`).
+    fn dynamic_class_creators(
+        &self,
+        segs: &[SegmentedCommand],
+        scope_path: &[usize],
+    ) -> Vec<SegmentedCommand> {
+        segs.iter()
+            .filter(|seg| {
+                self.resolve_analyser_hook_call(seg.name(), seg.args())
+                    .is_none()
+                    && seg.argv.first().is_some_and(|&head| {
+                        self.resolve_class_creation(
+                            seg.name(),
+                            seg.args(),
+                            seg.arg_tokens(),
+                            scope_path,
+                            head,
+                        )
+                        .is_some_and(|c| {
+                            seg.args()
+                                .get(c.layout.name_arg)
+                                .is_some_and(|name| crate::naming::is_dynamic_word(name))
+                        })
+                    })
+            })
+            .cloned()
+            .collect()
+    }
+
     /// For each literal element *after* the first (the first iteration is
     /// already covered by [`Self::handle_foreach_command`]'s own
     /// pre-binding + the loop's one normal body walk), narrowly re-dispatch
@@ -4621,11 +4669,23 @@ impl Analyser {
                     .then(|| (seg.clone(), resolved.hook))
             })
             .collect();
-        if installers.is_empty() {
+        let class_creators = self.dynamic_class_creators(&segs, scope_path);
+        if installers.is_empty() && class_creators.is_empty() {
             return;
         }
         for element in &elements[1..] {
             self.set_const_string(var, element.clone(), body_tok.span, scope_path);
+            for seg in &class_creators {
+                if let Some(&head) = seg.argv.first() {
+                    self.handle_oo_class_command(
+                        seg.name(),
+                        seg.args(),
+                        seg.arg_tokens(),
+                        scope_path,
+                        head,
+                    );
+                }
+            }
             for (seg, hook) in &installers {
                 let args = seg.args();
                 let arg_tokens = seg.arg_tokens();
@@ -5722,6 +5782,19 @@ impl Analyser {
         } else if let Some(body_tok) = arg_tokens.get(1).copied() {
             let grammar = self.definition_grammar(CMD_NAME);
             let definer_disabled = self.command_dialect_disabled(CMD_NAME);
+            if args.len() > 2
+                && let Some(grammar) = grammar
+            {
+                // `oo::objdefine o word arg…` runs `word arg…` as a command.
+                let metaclass = object_class.metaclass.clone();
+                self.record_definition_script_command(
+                    grammar,
+                    (&args[1], body_tok),
+                    &metaclass,
+                    definer_disabled,
+                );
+                return;
+            }
             self.parse_oo_definition_body(
                 &args[1],
                 body_tok,
@@ -5774,6 +5847,9 @@ impl Analyser {
             }
             let state = self.objdefine_binding_state_mut(key, frame, objdefine_offset);
             state.methods.clone_from(&object_class.methods);
+            if !state.block_offsets.contains(&objdefine_offset) {
+                state.block_offsets.push(objdefine_offset);
+            }
             for name in &object_class.exports {
                 state.exports.insert(name.clone());
                 state.unexports.remove(name);
@@ -9335,7 +9411,21 @@ impl Analyser {
         if layout.name_arg >= args.len() || layout.name_arg >= arg_tokens.len() {
             return false;
         }
-        let raw_name = &args[layout.name_arg];
+        // A substituted name (`oo::class create $n {…}` inside `foreach n
+        // {A B C}`) names a runtime value. Fold it through the dominating
+        // constants like `proc`'s name (#2584). One that does not fold keeps
+        // its written text: the computed-creation pass materialises it from
+        // literal call sites later, and the editor surfaces skip it.
+        let name_tok = arg_tokens[layout.name_arg];
+        let resolved_name = self
+            .resolve_dynamic_word(
+                &args[layout.name_arg],
+                Some(name_tok),
+                name_tok.kind == TokenType::Str,
+                scope_path,
+            )
+            .unwrap_or_else(|| args[layout.name_arg].clone());
+        let raw_name = &resolved_name;
         // Home the class to the command-resolution namespace (see the same
         // reasoning in `handle_proc_command`): a class created inside a
         // qualified-name proc's body homes to that proc's defining namespace,
@@ -9727,6 +9817,19 @@ impl Analyser {
         } else if let Some(body_tok) = arg_tokens.get(1).copied() {
             let grammar = self.definition_grammar(cmd_name);
             let definer_disabled = self.command_dialect_disabled(cmd_name);
+            if args.len() > 2
+                && let Some(grammar) = grammar
+            {
+                // `oo::define C word arg…` runs `word arg…` as a command.
+                let metaclass = class_def.metaclass.clone();
+                self.record_definition_script_command(
+                    grammar,
+                    (&args[1], body_tok),
+                    &metaclass,
+                    definer_disabled,
+                );
+                return;
+            }
             self.parse_oo_definition_body(
                 &args[1],
                 body_tok,
@@ -9803,6 +9906,25 @@ impl Analyser {
                 is_literal: is_lit,
                 site_namespace,
             });
+    }
+
+    /// Record `load ?-option ...? FILE ?PREFIX? ?INTERP?`.
+    ///
+    /// The options are the registry's ([`Self::leading_option_words`]), so
+    /// `-global` / `-lazy` / `--` follow each dialect's own spec.
+    ///
+    /// Dispatched via [`tcl_registry::hooks::AnalyserHookId::Load`].
+    pub fn handle_load_command(&mut self, args: &[String], arg_tokens: &[Token]) {
+        let file_idx = self.leading_option_words("load", args);
+        let (Some(path), Some(token)) = (args.get(file_idx), arg_tokens.get(file_idx)) else {
+            return;
+        };
+        self.result.load_targets.push(super::types::LoadTarget {
+            raw_path: path.clone(),
+            range: token.span,
+            is_literal: !crate::naming::is_dynamic_word(path),
+            prefix: args.get(file_idx + 1).cloned(),
+        });
     }
 
     /// Record `namespace import ?-force? PATTERN ...` declarations.
@@ -10055,6 +10177,7 @@ impl Analyser {
             );
             idx += 1;
         }
+        self.refresh_export_ensembles(&exporting_ns);
     }
 
     /// How many of `args`' leading words `namespace SUB` consumes as option

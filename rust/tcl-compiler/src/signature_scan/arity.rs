@@ -46,7 +46,28 @@ use super::types::ParamDef;
 /// which collects every argument past the others into one list.
 #[must_use]
 pub fn is_variadic(params: &[ParamDef]) -> bool {
-    params.last().is_some_and(|p| p.name == "args")
+    params
+        .last()
+        .is_some_and(|parameter| is_variadic_formal_name(&parameter.name))
+}
+
+fn is_variadic_formal_name(name: &str) -> bool {
+    name == "args"
+}
+
+/// Whether `name` is the variadic formal or its binding. Jim permits the
+/// formal before other parameters and can bind the argument list to a
+/// different name supplied in the formal's second field.
+#[must_use]
+pub fn is_variadic_binding(params: &[ParamDef], name: &str, jim_formals: bool) -> bool {
+    if jim_formals {
+        params.iter().any(|parameter| {
+            is_variadic_formal_name(&parameter.name)
+                && (parameter.name == name || parameter.default_value.as_deref() == Some(name))
+        })
+    } else {
+        is_variadic_formal_name(name) && is_variadic(params)
+    }
 }
 
 /// Compute a proc/method's declared `(min, max)` argument arity from its

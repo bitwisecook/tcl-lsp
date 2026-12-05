@@ -1057,3 +1057,97 @@ fn package_defined_commands_unions_available_package_sources() {
     let empty = resolver.package_defined_commands(&[], None, &extract);
     assert!(empty.is_empty());
 }
+
+// Tcl modules, `tclpkg.tcl` manifests and `auto_import`.
+
+#[test]
+fn a_tcl_module_provides_its_name_under_every_possible_root() {
+    let td = TempDir::new("tm");
+    let root = td.path();
+    write(
+        &root.join("modules/web/client-1.2.tm"),
+        "package provide web::client 1.2\n",
+    );
+
+    let mut resolver = PackageResolver::new();
+    resolver.scan_tree_in(&NativeStore, root, 64);
+    let module = root.join("modules/web/client-1.2.tm");
+    for name in ["web::client", "client", "modules::web::client"] {
+        let info = resolver
+            .select_provider(name, None, false, PackagePrefer::Stable)
+            .unwrap_or_else(|| panic!("{name} resolves"));
+        assert_eq!(info.version, "1.2");
+        assert_eq!(info.origin, PackageOrigin::Module);
+        assert_eq!(info.source_files, vec![module.clone()]);
+    }
+    assert!(!resolver.provides("client-1.2"));
+}
+
+#[test]
+fn a_manifest_names_its_entry_file_for_every_name_it_provides() {
+    let td = TempDir::new("manifest");
+    let root = td.path();
+    let dir = root.join("pkgs/a");
+    write(&dir.join("main.tcl"), "package provide a 1.0.0\n");
+    write(
+        &dir.join(tcl_pkg_model::manifest::MANIFEST_FILENAME),
+        "package a\nversion 1.0.0\nprovides a::serve\nentry main.tcl\n",
+    );
+
+    let mut resolver = PackageResolver::new();
+    resolver.scan_tree_in(&NativeStore, root, 64);
+    for name in ["a", "a::serve"] {
+        let info = resolver
+            .select_provider(name, Some("1.0"), false, PackagePrefer::Stable)
+            .unwrap_or_else(|| panic!("{name} resolves"));
+        assert_eq!(info.origin, PackageOrigin::Manifest);
+        assert_eq!(info.source_files, vec![dir.join("main.tcl")]);
+        assert_eq!(
+            info.pkg_index_path,
+            dir.join(tcl_pkg_model::manifest::MANIFEST_FILENAME)
+        );
+    }
+    let versions: Vec<&str> = resolver
+        .declarations("a")
+        .iter()
+        .map(|info| info.version.as_str())
+        .collect();
+    assert_eq!(versions, vec!["1.0.0"]);
+    assert!(resolver.declarations("b").is_empty());
+}
+
+#[test]
+fn a_tclindex_is_remembered_for_the_files_it_declares() {
+    let td = TempDir::new("tclindex");
+    let root = td.path();
+    write(
+        &root.join("lib/util.tcl"),
+        "proc ::util::greet {} {}\nproc helper {} {}\n",
+    );
+    write(
+        &root.join("lib/tclIndex"),
+        "# Tcl autoload index file, version 2.0\n\
+         set auto_index(::util::greet) [list source [file join $dir util.tcl]]\n\
+         set auto_index(helper) [list source [file join $dir util.tcl]]\n",
+    );
+
+    let mut resolver = PackageResolver::new();
+    resolver.scan_tree_in(&NativeStore, root, 64);
+    let util = root.join("lib/util.tcl");
+    assert_eq!(
+        resolver.resolve_auto_command("helper", "::"),
+        vec![util.clone()]
+    );
+    assert_eq!(
+        resolver.tcl_index_for(&util),
+        Some(root.join("lib/tclIndex").as_path())
+    );
+
+    let imported = resolver.resolve_auto_import("::util::*", "::");
+    assert_eq!(imported.len(), 1);
+    assert_eq!(imported[0].0, "::util::greet");
+    assert_eq!(imported[0].1, [util]);
+    // No qualifier, nothing imported; a different namespace, nothing matched.
+    assert!(resolver.resolve_auto_import("*", "::").is_empty());
+    assert!(resolver.resolve_auto_import("::other::*", "::").is_empty());
+}

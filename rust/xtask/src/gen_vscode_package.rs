@@ -35,8 +35,10 @@ use std::process::ExitCode;
 
 use anyhow::{Context, Result};
 use serde_json::{Map, Value, json};
+use tcl_compiler::analyser::NonAsciiMode;
 use tcl_compiler::optimiser::profiles::{DEFAULT_EDITOR_PROFILE, OptimisationProfile};
 use tcl_core_types::{DiagCode, DocRow};
+use tcl_lsp_core::formatting::FormatterConfig;
 
 /// The profile tiers every editor's picker is built from.
 const PROFILES: [OptimisationProfile; OptimisationProfile::ALL.len()] = OptimisationProfile::ALL;
@@ -44,6 +46,7 @@ const PROFILES: [OptimisationProfile; OptimisationProfile::ALL.len()] = Optimisa
 use crate::util::{repo_root, write_if_changed};
 
 const PACKAGE_JSON: &str = "editors/vscode/package.json";
+const FEATURE_DEFAULTS_TS: &str = "editors/vscode/src/generated/featureDefaults.ts";
 
 /// The section grouping (key, title) in table order — mirrors
 /// `shared/codes.py::SECTIONS`; the three `irules*` keys share the iRules title.
@@ -67,11 +70,12 @@ const SECTIONS: &[(&str, &str)] = &[
 /// A user-configurable diagnostic row: `(code, default_on, description)`.
 type DiagRow = (&'static str, bool, &'static str);
 
-/// A formatter setting: `field_name` (`snake_case`), VS Code default value,
+/// A formatter setting: `field_name` (`snake_case`), its default (read off
+/// `FormatterConfig::default()`, so the schema cannot drift from the formatter),
 /// json-type, description, `enum` values, `enum` descriptions, minimum, maximum.
 struct FmtSetting {
     field: &'static str,
-    default: Value,
+    default: fn(&FormatterConfig) -> Value,
     json_type: &'static str,
     description: &'static str,
     enum_values: &'static [&'static str],
@@ -85,7 +89,7 @@ impl FmtSetting {
     /// bounds, so each catalogue entry states only the fields that differ.
     const DEFAULT: Self = FmtSetting {
         field: "",
-        default: Value::Null,
+        default: |_| Value::Null,
         json_type: "",
         description: "",
         enum_values: &[],
@@ -147,7 +151,10 @@ fn scoped_prop(key: &str, mut schema: Map<String, Value>) -> Value {
 fn fmt_schema(s: &FmtSetting, order: usize) -> Map<String, Value> {
     let mut m = Map::new();
     m.insert("type".to_owned(), json!(s.json_type));
-    m.insert("default".to_owned(), s.default.clone());
+    m.insert(
+        "default".to_owned(),
+        (s.default)(&FormatterConfig::default()),
+    );
     m.insert("markdownDescription".to_owned(), json!(s.description));
     if !s.enum_values.is_empty() {
         m.insert("enum".to_owned(), json!(s.enum_values));
@@ -374,25 +381,13 @@ fn inject_special_leading_props(title: &str, props: &mut Map<String, Value>) {
             let k1 = "tclLsp.style.lineLength";
             props.insert(k1.to_owned(), scoped_prop(k1, json!({
                 "type": "integer",
-                "default": 120,
+                "default": tcl_lsp_core::source_style::DEFAULT_LINE_LENGTH,
                 "minimum": 40,
                 "markdownDescription": "Maximum line length for the **W111** diagnostic. Lines exceeding this limit are flagged.",
                 "order": -2,
             }).as_object().unwrap().clone()));
             let k2 = "tclLsp.style.nonAscii";
-            props.insert(k2.to_owned(), scoped_prop(k2, json!({
-                "type": "string",
-                "default": "confusables",
-                "enum": ["strict", "confusables", "common", "off"],
-                "enumDescriptions": [
-                    "Flag every non-ASCII character (most restrictive). Default for iRules/iApps.",
-                    "Flag Unicode confusables (homoglyphs per unicode.org/Public/security confusables.txt) plus copy-paste artifacts. Default for Tcl.",
-                    "Allow intentional Unicode (letters, digits, symbols in any script); only flag confusables and control characters.",
-                    "Disable W108 entirely.",
-                ],
-                "markdownDescription": "Controls how **W108** (non-ASCII character) is detected.\n\n- **strict**: flag all non-ASCII characters (default for iRules/iApps).\n- **confusables** *(default for Tcl)*: flag Unicode confusables (homoglyphs from the Unicode security spec) and copy-paste artifacts.\n- **common**: allow Unicode letters, symbols, and punctuation; flag only confusables and control characters.\n- **off**: disable W108.",
-                "order": -1,
-            }).as_object().unwrap().clone()));
+            props.insert(k2.to_owned(), scoped_prop(k2, non_ascii_schema()));
         }
         "Diagnostics — Shimmer" => {
             let k = "tclLsp.shimmer.enabled";
@@ -405,6 +400,37 @@ fn inject_special_leading_props(title: &str, props: &mut Map<String, Value>) {
         }
         _ => {}
     }
+}
+
+/// `tclLsp.style.nonAscii`, built from `NonAsciiMode` so its choices, their
+/// descriptions, and its default are the analyser's own. The default is
+/// `default` — the per-dialect choice the server makes when nothing sets the
+/// key — rather than one concrete mode, which VS Code would echo for every
+/// document and so pin iRules to the Tcl behaviour.
+fn non_ascii_schema() -> Map<String, Value> {
+    use std::fmt::Write as _;
+    let mut bullets = String::new();
+    for mode in NonAsciiMode::ALL {
+        let _ = write!(
+            bullets,
+            "\n- **{}**: {}",
+            mode.setting_name(),
+            mode.description()
+        );
+    }
+    json!({
+        "type": "string",
+        "default": NonAsciiMode::default().setting_name(),
+        "enum": NonAsciiMode::ALL.iter().map(|m| m.setting_name()).collect::<Vec<_>>(),
+        "enumDescriptions": NonAsciiMode::ALL.iter().map(|m| m.description()).collect::<Vec<_>>(),
+        "markdownDescription": format!(
+            "Controls how **W108** (non-ASCII character) is detected.\n{bullets}"
+        ),
+        "order": -1,
+    })
+    .as_object()
+    .unwrap()
+    .clone()
 }
 
 /// The trailing special property appended after the iRules toggles.
@@ -511,29 +537,59 @@ fn set_workspace_contains(manifest: &mut Value) -> Result<()> {
     Ok(())
 }
 
-/// Write (or, with `check`, verify) the regenerated `package.json`.
+/// The server's default for every `tclLsp.features.*` key, as the TypeScript
+/// table the extension resolves an unset (`null`) toggle against.
+fn feature_defaults_ts() -> String {
+    use std::fmt::Write as _;
+    let mut out = crate::util::license_banner("//");
+    out.push_str(
+        "\n// GENERATED by `cargo xtask gen-vscode-package` — do not edit.\n\
+         // Source of truth: `tcl_lsp_core::feature_toggles`.\n\
+         \n\
+         /** What the server resolves each `tclLsp.features.*` key to when no layer sets it. */\n\
+         export const SERVER_FEATURE_DEFAULTS: Readonly<Record<string, boolean>> = {\n",
+    );
+    for key in tcl_lsp_core::feature_toggles::KEYS {
+        let on = tcl_lsp_core::feature_toggles::default_enabled(key);
+        let _ = writeln!(out, "  {key}: {on},");
+    }
+    out.push_str("};\n");
+    out
+}
+
+/// Write (or, with `check`, verify) the regenerated `package.json` and the
+/// feature-defaults table.
 pub fn run(check: bool) -> Result<ExitCode> {
-    let path = repo_root().join(PACKAGE_JSON);
-    let content = rebuild()?;
-    if check {
-        let current = std::fs::read_to_string(&path)?;
-        if current != content {
-            eprintln!(
-                "{PACKAGE_JSON} `tclLsp.*` sections are stale — run `cargo xtask gen-vscode-package`."
-            );
-            return Ok(ExitCode::from(1));
+    let outputs = [
+        (PACKAGE_JSON, rebuild()?),
+        (FEATURE_DEFAULTS_TS, feature_defaults_ts()),
+    ];
+    let mut stale = false;
+    for (rel, content) in &outputs {
+        let path = repo_root().join(rel);
+        if check {
+            let current = std::fs::read_to_string(&path).unwrap_or_default();
+            if current != *content {
+                eprintln!("{rel} is stale — run `cargo xtask gen-vscode-package`.");
+                stale = true;
+            }
+        } else if write_if_changed(&path, content)? {
+            eprintln!("wrote {rel}");
         }
-        eprintln!("OK: {PACKAGE_JSON} generated sections are in sync with the registries.");
-    } else if write_if_changed(&path, &content)? {
-        eprintln!("wrote {PACKAGE_JSON}");
+    }
+    if stale {
+        return Ok(ExitCode::from(1));
+    }
+    if check {
+        eprintln!("OK: {PACKAGE_JSON} and {FEATURE_DEFAULTS_TS} are in sync with the registries.");
     }
     Ok(ExitCode::SUCCESS)
 }
 
-/// The formatter settings catalogue (6 sections, 26 settings), mirroring
-/// `tooling/formatter/config.py::FORMATTER_SETTINGS_CATALOGUE`. Defaults are the
-/// VS Code-resolved form of `FormatterConfig::default()` (enums lowercased,
-/// `"\n"` → `"lf"`).
+/// The formatter settings catalogue (6 sections, 27 settings). Each default is
+/// projected from `FormatterConfig::default()` — enums through their
+/// `setting_name` spelling — so the server's formatter and the editor schema
+/// share one declaration.
 fn formatter_catalogue() -> Vec<(&'static str, Vec<FmtSetting>)> {
     vec![
         fmt_group_indentation(),
@@ -551,7 +607,7 @@ fn fmt_group_indentation() -> (&'static str, Vec<FmtSetting>) {
         vec![
             FmtSetting {
                 field: "indent_size",
-                default: json!(4),
+                default: |c| json!(c.indent_size),
                 json_type: "integer",
                 description: "Number of spaces per indentation level.",
                 minimum: Some(1),
@@ -560,7 +616,7 @@ fn fmt_group_indentation() -> (&'static str, Vec<FmtSetting>) {
             },
             FmtSetting {
                 field: "indent_style",
-                default: json!("spaces"),
+                default: |c| json!(c.indent_style.setting_name()),
                 json_type: "string",
                 description: "Use spaces or tabs for indentation.",
                 enum_values: &["spaces", "tabs"],
@@ -568,7 +624,7 @@ fn fmt_group_indentation() -> (&'static str, Vec<FmtSetting>) {
             },
             FmtSetting {
                 field: "continuation_indent",
-                default: json!(4),
+                default: |c| json!(c.continuation_indent),
                 json_type: "integer",
                 description: "Extra indentation for continuation lines.",
                 minimum: Some(1),
@@ -585,7 +641,7 @@ fn fmt_group_braces_and_style() -> (&'static str, Vec<FmtSetting>) {
         vec![
             FmtSetting {
                 field: "brace_style",
-                default: json!("k_and_r"),
+                default: |c| json!(c.brace_style.setting_name()),
                 json_type: "string",
                 description: "Brace placement style. K&R places the opening brace at the end of the line.",
                 enum_values: &["k_and_r"],
@@ -593,35 +649,35 @@ fn fmt_group_braces_and_style() -> (&'static str, Vec<FmtSetting>) {
             },
             FmtSetting {
                 field: "space_between_braces",
-                default: json!(true),
+                default: |c| json!(c.space_between_braces),
                 json_type: "boolean",
                 description: "Insert spaces inside single-line braces: `{ body }` instead of `{body}`.",
                 ..FmtSetting::DEFAULT
             },
             FmtSetting {
                 field: "enforce_braced_variables",
-                default: json!(false),
+                default: |c| json!(c.enforce_braced_variables),
                 json_type: "boolean",
                 description: "Rewrite `$var` as `${var}` for consistency.",
                 ..FmtSetting::DEFAULT
             },
             FmtSetting {
                 field: "enforce_braced_expr",
-                default: json!(false),
+                default: |c| json!(c.enforce_braced_expr),
                 json_type: "boolean",
                 description: "Rewrite unbraced `expr` arguments as braced expressions.",
                 ..FmtSetting::DEFAULT
             },
             FmtSetting {
                 field: "expand_abbreviations",
-                default: json!(true),
+                default: |c| json!(c.expand_abbreviations),
                 json_type: "boolean",
                 description: "Expand unique-prefix keyword abbreviations to their canonical spellings (`string le` becomes `string length`, `lsearch -noc` becomes `lsearch -nocase`). Ambiguous and unknown words are always left alone.",
                 ..FmtSetting::DEFAULT
             },
             FmtSetting {
                 field: "boolean_form",
-                default: json!("true/false"),
+                default: |c| json!(c.boolean_form.setting_name()),
                 json_type: "string",
                 description: "Spelling every boolean-consumed word is normalised to. Only consumption sites the registry proves boolean are rewritten, never a value-definition site such as `set flag yes`.",
                 enum_values: &["true/false", "yes/no", "on/off", "0/1", "preserve"],
@@ -637,7 +693,7 @@ fn fmt_group_line_length() -> (&'static str, Vec<FmtSetting>) {
         vec![
             FmtSetting {
                 field: "max_line_length",
-                default: json!(120),
+                default: |c| json!(c.max_line_length),
                 json_type: "integer",
                 description: "Hard limit for line length. Lines exceeding this are wrapped.",
                 minimum: Some(40),
@@ -645,7 +701,7 @@ fn fmt_group_line_length() -> (&'static str, Vec<FmtSetting>) {
             },
             FmtSetting {
                 field: "goal_line_length",
-                default: json!(100),
+                default: |c| json!(c.goal_line_length),
                 json_type: "integer",
                 description: "Soft target for line length. The formatter prefers to stay within this limit.",
                 minimum: Some(40),
@@ -653,14 +709,14 @@ fn fmt_group_line_length() -> (&'static str, Vec<FmtSetting>) {
             },
             FmtSetting {
                 field: "expand_single_line_bodies",
-                default: json!(false),
+                default: |c| json!(c.expand_single_line_bodies),
                 json_type: "boolean",
                 description: "Expand single-line command bodies onto multiple lines.",
                 ..FmtSetting::DEFAULT
             },
             FmtSetting {
                 field: "min_body_commands_for_expansion",
-                default: json!(2),
+                default: |c| json!(c.min_body_commands_for_expansion),
                 json_type: "integer",
                 description: "Minimum commands in a body before it is expanded to multiple lines.",
                 minimum: Some(1),
@@ -676,28 +732,28 @@ fn fmt_group_whitespace_and_comments() -> (&'static str, Vec<FmtSetting>) {
         vec![
             FmtSetting {
                 field: "space_after_comment_hash",
-                default: json!(true),
+                default: |c| json!(c.space_after_comment_hash),
                 json_type: "boolean",
                 description: "Ensure a space after `#` in comments.",
                 ..FmtSetting::DEFAULT
             },
             FmtSetting {
                 field: "trim_trailing_whitespace",
-                default: json!(true),
+                default: |c| json!(c.trim_trailing_whitespace),
                 json_type: "boolean",
                 description: "Remove trailing whitespace from lines.",
                 ..FmtSetting::DEFAULT
             },
             FmtSetting {
                 field: "align_comments_to_code",
-                default: json!(true),
+                default: |c| json!(c.align_comments_to_code),
                 json_type: "boolean",
                 description: "Align inline comments to a consistent column.",
                 ..FmtSetting::DEFAULT
             },
             FmtSetting {
                 field: "replace_semicolons_with_newlines",
-                default: json!(true),
+                default: |c| json!(c.replace_semicolons_with_newlines),
                 json_type: "boolean",
                 description: "Replace `;` command separators with newlines.",
                 ..FmtSetting::DEFAULT
@@ -712,7 +768,7 @@ fn fmt_group_blank_lines_and_file_format() -> (&'static str, Vec<FmtSetting>) {
         vec![
             FmtSetting {
                 field: "blank_lines_between_procs",
-                default: json!(1),
+                default: |c| json!(c.blank_lines_between_procs),
                 json_type: "integer",
                 description: "Number of blank lines between proc definitions.",
                 minimum: Some(0),
@@ -721,7 +777,7 @@ fn fmt_group_blank_lines_and_file_format() -> (&'static str, Vec<FmtSetting>) {
             },
             FmtSetting {
                 field: "blank_lines_between_blocks",
-                default: json!(1),
+                default: |c| json!(c.blank_lines_between_blocks),
                 json_type: "integer",
                 description: "Number of blank lines between top-level blocks.",
                 minimum: Some(0),
@@ -730,7 +786,7 @@ fn fmt_group_blank_lines_and_file_format() -> (&'static str, Vec<FmtSetting>) {
             },
             FmtSetting {
                 field: "max_consecutive_blank_lines",
-                default: json!(2),
+                default: |c| json!(c.max_consecutive_blank_lines),
                 json_type: "integer",
                 description: "Maximum number of consecutive blank lines to keep.",
                 minimum: Some(1),
@@ -739,7 +795,7 @@ fn fmt_group_blank_lines_and_file_format() -> (&'static str, Vec<FmtSetting>) {
             },
             FmtSetting {
                 field: "line_ending",
-                default: json!("auto"),
+                default: |c| json!(c.line_ending),
                 json_type: "string",
                 description: "Line ending style for formatted output, and for newlines inserted by code actions.",
                 enum_values: &["auto", "lf", "crlf", "cr"],
@@ -753,7 +809,7 @@ fn fmt_group_blank_lines_and_file_format() -> (&'static str, Vec<FmtSetting>) {
             },
             FmtSetting {
                 field: "ensure_final_newline",
-                default: json!(true),
+                default: |c| json!(c.ensure_final_newline),
                 json_type: "boolean",
                 description: "Ensure the file ends with a newline character.",
                 ..FmtSetting::DEFAULT
@@ -768,7 +824,7 @@ fn fmt_group_docstrings() -> (&'static str, Vec<FmtSetting>) {
         vec![
             FmtSetting {
                 field: "docstring_style",
-                default: json!("none"),
+                default: |c| json!(c.docstring_style.setting_name()),
                 json_type: "string",
                 description: "Where docstrings are placed relative to `proc` definitions. Set to `none` to leave existing docstrings as-is.",
                 enum_values: &["preceding", "body", "none"],
@@ -781,7 +837,7 @@ fn fmt_group_docstrings() -> (&'static str, Vec<FmtSetting>) {
             },
             FmtSetting {
                 field: "docstring_tag_style",
-                default: json!("doxygen"),
+                default: |c| json!(c.docstring_tag_style.setting_name()),
                 json_type: "string",
                 description: "Tag format used in docstrings for parameter and return documentation.",
                 enum_values: &["doxygen", "plain", "none"],
@@ -794,14 +850,14 @@ fn fmt_group_docstrings() -> (&'static str, Vec<FmtSetting>) {
             },
             FmtSetting {
                 field: "docstring_decoration",
-                default: json!(false),
+                default: |c| json!(c.docstring_decoration),
                 json_type: "boolean",
                 description: "Add decoration border lines (e.g. `# ......`) around docstrings.",
                 ..FmtSetting::DEFAULT
             },
             FmtSetting {
                 field: "docstring_decoration_char",
-                default: json!("."),
+                default: |c| json!(c.docstring_decoration_char.to_string()),
                 json_type: "string",
                 description: "Character used for docstring decoration borders.",
                 enum_values: &[".", "-", "=", "*", "~"],
@@ -809,7 +865,7 @@ fn fmt_group_docstrings() -> (&'static str, Vec<FmtSetting>) {
             },
             FmtSetting {
                 field: "docstring_decoration_width",
-                default: json!(70),
+                default: |c| json!(c.docstring_decoration_width),
                 json_type: "integer",
                 description: "Width of docstring decoration border lines.",
                 minimum: Some(20),
@@ -839,6 +895,18 @@ mod tests {
         );
     }
 
+    #[test]
+    fn committed_feature_defaults_match_generated() {
+        let path = repo_root().join(FEATURE_DEFAULTS_TS);
+        let current = std::fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("reading {}: {e}", path.display()));
+        assert_eq!(
+            current,
+            feature_defaults_ts(),
+            "{FEATURE_DEFAULTS_TS} is stale — run `cargo xtask gen-vscode-package`"
+        );
+    }
+
     /// The activation glob names **every** indexed extension, and does so
     /// case-insensitively — the two ways a hand-written glob could drift
     /// (missing an extension, or covering only one case).
@@ -861,6 +929,28 @@ mod tests {
             );
         }
         assert!(event.starts_with("workspaceContains:**/*.{"));
+    }
+
+    /// A default projected from `FormatterConfig` is one of the choices the
+    /// schema offers, so a renamed spelling fails here rather than in VS Code's
+    /// settings editor.
+    #[test]
+    fn formatter_defaults_are_offered_choices() {
+        let config = FormatterConfig::default();
+        for (_, settings) in formatter_catalogue() {
+            for s in settings {
+                let default = (s.default)(&config);
+                assert!(!default.is_null(), "{} has no default", s.field);
+                if !s.enum_values.is_empty() {
+                    assert!(
+                        s.enum_values.iter().any(|v| default == *v),
+                        "{} default {default} is not in {:?}",
+                        s.field,
+                        s.enum_values
+                    );
+                }
+            }
+        }
     }
 
     #[test]

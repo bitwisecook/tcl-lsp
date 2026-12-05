@@ -20,6 +20,11 @@ command lsort {
     arity 1..
     return_type           List
     inferred_storage_type List
+    # -indices makes every element an int position, not one of the caller's.
+    return_type_hook -native Lsort
+    # Tcl_LsortObjCmd scans options only up to objc - 1 in every release
+    # 8.4-9.1: the list operand is never read as a switch.
+    reserved_trailing_words 1
 
     # All 12 documented switches, cross-checked against lsort(n) for 8.4-9.1.
     option -ascii -detail {Compare using Unicode code-point (raw string) order — the default. The flag name is a holdover from Tcl's original ASCII-only implementation; it is not restricted to ASCII text.}

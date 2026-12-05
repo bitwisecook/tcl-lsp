@@ -82,6 +82,7 @@ pub fn spec() -> CommandSpec {
             | Traits::LANGUAGE_KEYWORD
             | Traits::NOT_PROC_FACTORY
             | Traits::REPLACES_FRAME
+            | Traits::INVOKES_TRAILING_WORDS
             | Traits::TRANSFERS_CONTROL,
         // `objc < 1` in `TclNRTailcallObjCmd` can never be true in
         // practice — `objc` always counts the `tailcall` word itself — so

@@ -38,6 +38,11 @@ make prep-pr        # format + codegen + lint/typecheck + smoke tier
   upstream xfail (#333), never chase it. The JetBrains plugin's Kotlin suite
   runs only in the tag-only `build-jetbrains` job (it needs the multi-GB
   IntelliJ SDK), so touch `editors/jetbrains` only with `make test-jetbrains`.
+- **Test reported regressions through a product surface the reporter used.**
+  Use the language server, `tcl diag` or another CLI command, or MCP, as
+  appropriate. Compiler-internal entry points such as `run_all_checks` and
+  `CompilationUnit::build_for_profile` can disagree with the product. Keep
+  any useful lower-level tests alongside the product-surface test.
 - **Fuzzing is always manual.** Campaigns and fuzz-shaped tests
   (generator-driven or seeded-random bodies) are `#[ignore]`d into
   `make test-exhaustive` regardless of speed; deterministic fixed-input tests

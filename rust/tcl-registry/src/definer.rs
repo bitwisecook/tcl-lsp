@@ -37,6 +37,7 @@
 //! [`CommandSpec::definition_body`]: crate::CommandSpec::definition_body
 
 use crate::arg_role::ArgRole;
+use crate::arity::Arity;
 use crate::invocation_words::{InvocationArgument, InvocationArguments, InvocationWord};
 use crate::value_transfer::inputs::OperandId;
 use tcl_dialect::TclVersion;
@@ -237,6 +238,18 @@ impl SlotOp {
             .iter()
             .find(|entry| entry.name == word)
             .map(|entry| entry.operation)
+    }
+
+    /// How many value words may follow this operation word, or `None` when
+    /// any number may: `-clear` takes none (tclsh 8.6.18 and 9.0.4:
+    /// `mixin -clear A` → `wrong # args: should be "mixin -clear"`), every
+    /// other operation any.
+    #[must_use]
+    pub const fn operand_arity(self) -> Option<crate::arity::Arity> {
+        match self {
+            Self::Clear => Some(crate::arity::Arity::exact(0)),
+            Self::Set | Self::Append | Self::AppendIfNew | Self::Prepend | Self::Remove => None,
+        }
     }
 
     /// Resolve an exact runtime slot method for `version`.
@@ -941,6 +954,45 @@ pub struct MemberSpec {
     /// What a [`MemberKind::Wrapper`] does to the member it wraps, or `None`
     /// for a wrapper that changes nothing and for every other kind.
     pub wrapper_shift: Option<WrapperShift>,
+    /// How many words the member takes after its keyword, or `None` when the
+    /// count is not checked (a wrapper — its inner member is counted — a
+    /// flag-keyed member, and every member of a grammar whose counts are not
+    /// pinned).
+    ///
+    /// The [`Self::optional_argument`] word is not counted, and is read as
+    /// the option only when the call has more words than this arity's
+    /// maximum: tclsh 9.0.4 runs `method m -private {}` as a method whose one
+    /// parameter is `-private`, and `definitionnamespace -class` as naming a
+    /// namespace `-class`. A [`Self::slot`] member's leading operation word
+    /// brings its own count instead ([`SlotOp::operand_arity`]). Consumers
+    /// read the words to count through [`Self::counted_words_in`]. Oracle,
+    /// the same verdict on tclsh 8.6.18 and 9.0.4 (9.0 spells `method`'s
+    /// usage `method name ?option? args body`; `classmethod`, `initialise`
+    /// and `definitionnamespace` are 9.0 only):
+    ///
+    /// ```tcl
+    /// oo::class create C { method m {} }       ;# wrong # args: should be "method name args body"
+    /// oo::class create C { constructor {} }    ;# … "constructor arguments body"
+    /// oo::class create C { destructor {} x }   ;# … "destructor body"
+    /// oo::class create C { forward f }         ;# … "forward name cmdName ?arg ...?"
+    /// oo::class create C { renamemethod a }    ;# … "renamemethod oldName newName"
+    /// oo::class create C { export }            ;# … "export name ?name ...?"
+    /// oo::objdefine o class                    ;# … "class className"
+    /// oo::class create C { classmethod m {} }  ;# … "classmethod name ?args body?"
+    /// ```
+    pub word_count: Option<crate::arity::Arity>,
+}
+
+/// The words of one member call that its word count covers, and the count
+/// they must meet — [`MemberSpec::counted_words_in`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CountedMemberWords {
+    /// The arity the counted words must satisfy.
+    pub arity: crate::arity::Arity,
+    /// Indices into the member's arguments (0-based after the keyword) of
+    /// every counted word, in order: an option or slot-operation word is
+    /// left out.
+    pub indices: Vec<usize>,
 }
 
 impl MemberSpec {
@@ -965,6 +1017,7 @@ impl MemberSpec {
             slot: None,
             effect,
             wrapper_shift: None,
+            word_count: None,
         }
     }
 
@@ -986,6 +1039,7 @@ impl MemberSpec {
             slot: None,
             effect,
             wrapper_shift: None,
+            word_count: None,
         }
     }
 
@@ -1006,6 +1060,7 @@ impl MemberSpec {
             slot: None,
             effect,
             wrapper_shift: None,
+            word_count: None,
         }
     }
 
@@ -1027,6 +1082,7 @@ impl MemberSpec {
             slot: None,
             effect,
             wrapper_shift: None,
+            word_count: None,
         }
     }
 
@@ -1049,6 +1105,7 @@ impl MemberSpec {
             slot: None,
             effect: MemberEffect::Configuration,
             wrapper_shift: Some(shift),
+            word_count: None,
         }
     }
 
@@ -1074,6 +1131,7 @@ impl MemberSpec {
             slot: None,
             effect: MemberEffect::Configuration,
             wrapper_shift: Some(shift),
+            word_count: None,
         }
     }
 
@@ -1122,6 +1180,14 @@ impl MemberSpec {
         self
     }
 
+    /// Pin the number of words this member takes after its keyword (a
+    /// builder over the constructors above) — see [`Self::word_count`].
+    #[must_use]
+    const fn words(mut self, arity: crate::arity::Arity) -> Self {
+        self.word_count = Some(arity);
+        self
+    }
+
     /// A [`MemberKind::FlagKeyed`] member (`property`).
     #[must_use]
     const fn flag_keyed(keyword: &'static str, effect: MemberEffect) -> Self {
@@ -1139,6 +1205,7 @@ impl MemberSpec {
             slot: None,
             effect,
             wrapper_shift: None,
+            word_count: None,
         }
     }
 
@@ -1219,6 +1286,42 @@ impl MemberSpec {
                     )
             })
             .chain(option_index)
+    }
+
+    /// The words of one call of this member (its arguments, after the
+    /// keyword) that [`Self::word_count`] counts, and the arity they must
+    /// meet; `None` when the call's count is not checked.
+    ///
+    /// A leading slot-operation word replaces the member's count with the
+    /// operation's own ([`SlotOp::operand_arity`]: `-clear` takes nothing
+    /// more). The [`Self::optional_argument`] word, when one is available in
+    /// `dialect`, is skipped only when the call is longer than the count
+    /// allows without it — Tcl reads it as the option only then.
+    #[must_use]
+    pub fn counted_words_in<S: AsRef<str>>(
+        &self,
+        args: &[S],
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> Option<CountedMemberWords> {
+        let slot_op = self
+            .slot
+            .and(args.first())
+            .and_then(|first| SlotOp::parse(first.as_ref()));
+        if let Some(op) = slot_op {
+            return op.operand_arity().map(|arity| CountedMemberWords {
+                arity,
+                indices: (1..args.len()).collect(),
+            });
+        }
+        let arity = self.word_count?;
+        let skipped = self.optional_argument.and_then(|optional| {
+            (args.len() > usize::from(arity.max) && optional.value_for_in(args, dialect).is_some())
+                .then_some(usize::from(optional.position))
+        });
+        Some(CountedMemberWords {
+            arity,
+            indices: (0..args.len()).filter(|i| Some(*i) != skipped).collect(),
+        })
     }
 
     /// The option value present in this concrete member call, if any.
@@ -1408,6 +1511,18 @@ pub enum MemberCurrentNamespace {
 }
 
 impl DefinerFamily {
+    /// Every family, for a consumer that knows only that a body runs in a
+    /// [`MemberCurrentNamespace::RuntimeReceiver`] frame and must ask each
+    /// family that selects one.
+    pub const ALL: &'static [Self] = &[
+        Self::TclOo,
+        Self::Snit,
+        Self::Itcl,
+        Self::JimClass,
+        Self::SpecTcl,
+        Self::SslicTcl,
+    ];
+
     /// Whether this grammar defines commands/objects that can be invoked by
     /// the Tcl runtime after the declaration completes.
     ///
@@ -1442,6 +1557,33 @@ impl DefinerFamily {
             Self::Snit | Self::Itcl | Self::JimClass | Self::SpecTcl | Self::SslicTcl => {
                 MemberCurrentNamespace::DefinedEntity
             }
+        }
+    }
+
+    /// The built-in object methods (each one of the family grammar's
+    /// [`DefinitionBodyGrammar::builtin_object_methods`]) that evaluate a
+    /// caller-supplied script with the receiver's own namespace current.
+    ///
+    /// Such a script can create a command in the object namespace that
+    /// shadows a relative command head in every method body of that object,
+    /// so a consumer proving a [`MemberCurrentNamespace::RuntimeReceiver`]
+    /// body's command resolution must abstain wherever one may be reached.
+    /// tclsh 8.6.18 and 9.0.4 agree:
+    ///
+    /// ```text
+    /// oo::class create C { method m {} {
+    ///     my eval {proc set args {return SHADOW}}; set x 1; return [set x] } }
+    /// [C new] m                      ->  SHADOW
+    /// ```
+    ///
+    /// The method is unexported, but `export` or a `forward` makes it
+    /// reachable through the object command as well (`$obj eval {…}` after
+    /// `oo::define C export eval` shadows the same way).
+    #[must_use]
+    pub const fn receiver_namespace_script_methods(self) -> &'static [&'static str] {
+        match self {
+            Self::TclOo => &["eval"],
+            Self::Snit | Self::Itcl | Self::JimClass | Self::SpecTcl | Self::SslicTcl => &[],
         }
     }
 }
@@ -2144,6 +2286,8 @@ const DEFINITION_NAMESPACE_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::NamespaceNam
 const CTOR_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::ParamList), (1, ArgRole::Body)];
 /// A single trailing body (`destructor BODY`, `typeconstructor BODY`, …).
 const BODY0_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::Body)];
+/// `class CLS` — the one word names the object's new class.
+const CLASS_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::CommandName)];
 /// `forward NAME TARGET ?arg…?` — the method name at 0, then the delegated
 /// command name at 1 (a command reference the walker follows for navigation).
 const FORWARD_ROLES: &[(u8, ArgRole)] = &[(0, ArgRole::Name), (1, ArgRole::CommandName)];
@@ -2237,13 +2381,23 @@ const fn declaring(visibility: DeclaredMemberVisibility) -> WrapperShift {
 }
 
 const TCLOO_MEMBERS: &[MemberSpec] = &[
+    // Word counts (`words`) pinned on tclsh 8.6.18 and 9.0.4 — see
+    // `MemberSpec::word_count`.
     MemberSpec::flat("method", METHOD_ROLES, INSTANCE_METHOD)
-        .optional_argument(TCLOO_METHOD_VISIBILITY_ARGUMENT),
-    MemberSpec::flat("classmethod", METHOD_ROLES, TYPE_METHOD).with_surface(TCL90_MEMBERS),
-    MemberSpec::flat("constructor", CTOR_ROLES, CONSTRUCTOR),
-    MemberSpec::flat("destructor", BODY0_ROLES, DESTRUCTOR),
-    MemberSpec::flat("initialise", BODY0_ROLES, INIT_AT_DEFINITION).with_surface(TCL90_MEMBERS),
-    MemberSpec::flat("initialize", BODY0_ROLES, INIT_AT_DEFINITION).with_surface(TCL90_MEMBERS),
+        .optional_argument(TCLOO_METHOD_VISIBILITY_ARGUMENT)
+        .words(Arity::exact(3)),
+    // `classmethod name ?args body?`: one word or three.
+    MemberSpec::flat("classmethod", METHOD_ROLES, TYPE_METHOD)
+        .with_surface(TCL90_MEMBERS)
+        .words(Arity::stepped(1, 3, 2)),
+    MemberSpec::flat("constructor", CTOR_ROLES, CONSTRUCTOR).words(Arity::exact(2)),
+    MemberSpec::flat("destructor", BODY0_ROLES, DESTRUCTOR).words(Arity::exact(1)),
+    MemberSpec::flat("initialise", BODY0_ROLES, INIT_AT_DEFINITION)
+        .with_surface(TCL90_MEMBERS)
+        .words(Arity::exact(1)),
+    MemberSpec::flat("initialize", BODY0_ROLES, INIT_AT_DEFINITION)
+        .with_surface(TCL90_MEMBERS)
+        .words(Arity::exact(1)),
     // `private` is a prefix wrapper (`private method m {} {…}`, `private
     // variable x`) *and* a bare definition-script block (`private { … }`).
     // The wrapped member keeps its side and is declared private.
@@ -2269,6 +2423,12 @@ const TCLOO_MEMBERS: &[MemberSpec] = &[
     .slot_spec(SlotOp::Set, false),
     MemberSpec::all_refs("mixin", MemberRefKind::Class, relation(RelationSlot::Mixin))
         .slot_spec(SlotOp::Set, false),
+    // `class CLS` (`oo::objdefine` only) changes the object's class: its one
+    // word names an existing class command, a first-class command reference
+    // (tclsh 8.6.18 / 9.0.4: `oo::objdefine $o class Nope` raises `Nope does
+    // not refer to an object`).  Not a relation — the object's ancestry is
+    // replaced, not extended — so it records no hierarchy edge (#2600).
+    MemberSpec::flat("class", CLASS_ROLES, MemberEffect::Configuration).words(Arity::exact(1)),
     MemberSpec::all_refs(
         "filter",
         MemberRefKind::Method,
@@ -2276,15 +2436,18 @@ const TCLOO_MEMBERS: &[MemberSpec] = &[
     )
     .slot_spec(SlotOp::Append, false),
     MemberSpec::all_refs("export", MemberRefKind::Method, MemberEffect::Visibility)
-        .visibility(MemberVisibility::Exported),
+        .visibility(MemberVisibility::Exported)
+        .words(Arity::at_least(1)),
     MemberSpec::all_refs("unexport", MemberRefKind::Method, MemberEffect::Visibility)
-        .visibility(MemberVisibility::Unexported),
+        .visibility(MemberVisibility::Unexported)
+        .words(Arity::at_least(1)),
     MemberSpec::all_refs(
         "deletemethod",
         MemberRefKind::Method,
         MemberEffect::Retraction,
     )
-    .retracting(MemberRetraction::EveryArgument),
+    .retracting(MemberRetraction::EveryArgument)
+    .words(Arity::at_least(1)),
     // `forward NAME cmd ?arg…?` declares NAME as a method; the word after it
     // (`cmd`) is the delegated command's name — a first-class command
     // reference the walker records so navigation reaches it, exactly like the
@@ -2297,7 +2460,8 @@ const TCLOO_MEMBERS: &[MemberSpec] = &[
             name_slot: 0,
             prefix_slot: 1,
         },
-    ),
+    )
+    .words(Arity::at_least(2)),
     // `renamemethod FROM TO` — both name methods.
     // Both words name methods; the FROM word is retracted (and the TO word is
     // a member this walker does not record), so the whole call retracts.
@@ -2306,14 +2470,16 @@ const TCLOO_MEMBERS: &[MemberSpec] = &[
         MemberRefKind::Method,
         MemberEffect::Retraction,
     )
-    .retracting(MemberRetraction::FirstArgument),
+    .retracting(MemberRetraction::FirstArgument)
+    .words(Arity::exact(2)),
     MemberSpec::flat(
         "definitionnamespace",
         DEFINITION_NAMESPACE_ROLES,
         MemberEffect::Configuration,
     )
     .optional_argument(TCLOO_DEFINITION_NAMESPACE_ARGUMENT)
-    .with_surface(TCL90_MEMBERS),
+    .with_surface(TCL90_MEMBERS)
+    .words(Arity::exact(1)),
     // Structurally irregular — a nested-member wrapper (`self method …`) and a
     // flag-keyed body form (`property … -get/-set …`); their body indices come
     // from the walker's `MemberKind`-driven handling, not a hardcoded name.
@@ -3126,6 +3292,7 @@ const SPECTCL_CASE_LIST_MEMBERS: &[MemberSpec] = &[
     setting_word("two_arg_optionless_surface"),
     setting_word("fallthrough_body"),
     setting_word("value_options_require_regex"),
+    setting_word("action_binding_options"),
     setting_word("clause_flags"),
     setting_word("clause_regex_flag"),
     setting_word("clause_value_flags"),
@@ -3527,6 +3694,28 @@ mod tests {
 
     fn strs(words: &[&str]) -> Vec<String> {
         words.iter().map(ToString::to_string).collect()
+    }
+
+    /// #2607: every receiver-namespace script method is a real built-in
+    /// object method of its family's grammar, reachable at least through
+    /// self-dispatch.
+    #[test]
+    fn receiver_namespace_script_methods_are_builtin_object_methods() {
+        let names = DefinerFamily::TclOo.receiver_namespace_script_methods();
+        assert!(!names.is_empty());
+        for name in names {
+            assert!(
+                TCLOO_GRAMMAR
+                    .builtin_object_method(name, super::MethodReach::SelfDispatch)
+                    .is_some(),
+                "{name}"
+            );
+        }
+        for family in DefinerFamily::ALL {
+            if family.member_current_namespace() == super::MemberCurrentNamespace::DefinedEntity {
+                assert!(family.receiver_namespace_script_methods().is_empty());
+            }
+        }
     }
 
     #[test]

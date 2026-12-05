@@ -1256,7 +1256,7 @@ fn cmd_subst(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // placeholder; on the native `invoke_command` fallback it runs via a nested
     // drive (not yieldable, as before).
     vm.pending.subst = Some(crate::exec::SubstReq {
-        template: string.to_str().to_string(),
+        template: string.to_text(),
         backslashes,
         commands,
         variables,
@@ -1275,9 +1275,9 @@ fn cmd_puts(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         rest = &rest[1..];
     }
     let (channel, text) = match rest {
-        [string] => ("stdout".to_string(), string.to_str().to_string()),
+        [string] => ("stdout".to_string(), string.to_text()),
         // `puts ?-nonewline? channelId string`
-        [channel, string] => (channel.to_str().to_string(), string.to_str().to_string()),
+        [channel, string] => (channel.to_str().to_string(), string.to_text()),
         _ => {
             return err("wrong # args: should be \"puts ?-nonewline? ?channelId? string\"");
         }
@@ -2120,11 +2120,16 @@ fn encoding_convert(
                 Ok(bytes) => bytes,
                 Err(error) => return completion_from_cmd_error(error.into()),
             };
-            let converted = encoding::convert_from(&bytes, name, version, parsed.profile);
-            (Value::string(converted.value), converted.failure)
+            let converted = encoding::convert_text_from(&bytes, name, version, parsed.profile);
+            (Value::text(converted.value), converted.failure)
         }
         encoding::Direction::To => {
-            let converted = encoding::convert_to(data, name, version, parsed.profile);
+            let converted = encoding::convert_text_to(
+                &args[parsed.data].to_text(),
+                name,
+                version,
+                parsed.profile,
+            );
             let text: String = converted.value.iter().copied().map(char::from).collect();
             (Value::string(text), converted.failure)
         }

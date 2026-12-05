@@ -89,6 +89,11 @@ dependency graph (a crate can only use what it declares in
    manifest and lockfile through `tcl-pkg-model`, and the per-user
    directories through `tcl-userdirs`, and neither pulls the package
    manager into the loader.
+
+   `tcl-cli` depends on `tcl-lsp-server` for one verb: `tcl report` hosts
+   the server in-process and asks it for the issue report, which has one
+   builder ([issue-report.md](issue-report.md)). Nothing in the server
+   depends on the CLI.
 6. **AI integrations sit above the LSP.**  `tcl-mcp` exposes analysis as
    MCP tools on top of the LSP-core and tooling crates; nothing below it
    depends on it.

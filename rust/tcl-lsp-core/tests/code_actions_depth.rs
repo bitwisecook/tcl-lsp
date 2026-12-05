@@ -1588,3 +1588,121 @@ fn an_unrelated_string_map_does_not_clear_t101() {
         "a mapping that proves nothing must keep the finding, got {diags:?}",
     );
 }
+
+#[test]
+fn extract_variable_evaluates_inside_the_loop_2630() {
+    let source = "set i 0\nforeach n {a b} { puts [incr i] }\nputs $i\n";
+    let analysis = analyse(source);
+    let actions = code_actions(
+        source,
+        selection(1, 23, 31),
+        Some(&analysis),
+        &report_of(&analysis, source),
+    );
+    let action = find(&actions, "Extract into variable").expect("extract loop argument");
+    assert_eq!(
+        apply(action, source),
+        "set i 0\nforeach n {a b} { set result [incr i]; puts $result }\nputs $i\n"
+    );
+}
+
+#[test]
+fn extract_variable_requires_the_delimiters_of_a_braced_word_2631() {
+    let source = "puts {hello}\n";
+    let analysis = analyse(source);
+    let report = report_of(&analysis, source);
+    let partial = code_actions(source, selection(0, 6, 11), Some(&analysis), &report);
+    assert!(
+        find(&partial, "Extract into variable").is_none(),
+        "{partial:?}"
+    );
+
+    let whole = code_actions(source, selection(0, 5, 12), Some(&analysis), &report);
+    let action = find(&whole, "Extract into variable").expect("extract complete braced word");
+    assert_eq!(apply(action, source), "set result {hello}\nputs $result\n");
+}
+
+#[test]
+fn inline_variable_rejects_delimiters_in_the_destination_word_2633() {
+    for (value, word) in [("a;b", "pre${v}post"), ("a\"b", "\"pre${v}post\"")] {
+        let source = format!("proc p {{}} {{\n set v {{{value}}}\n puts {word}\n}}\np\n");
+        let analysis = analyse(&source);
+        let actions = code_actions(
+            &source,
+            cursor(1, 1),
+            Some(&analysis),
+            &report_of(&analysis, &source),
+        );
+        assert!(find(&actions, "Inline variable").is_none(), "{actions:?}");
+    }
+}
+
+#[test]
+fn inline_variable_preserves_when_the_value_is_computed_2634() {
+    let source = "proc p {} {\n set x A\n set v [string tolower $x]\n set x B\n puts $v\n}\np\n";
+    assert_refactor_absent(source, cursor(2, 1), "tcl8.6", "Inline variable");
+}
+
+#[test]
+fn extract_variable_rejects_multiple_words_2635() {
+    assert_refactor_absent(
+        "list a b\n",
+        selection(0, 5, 8),
+        "tcl8.6",
+        "Extract into variable",
+    );
+}
+
+#[test]
+fn dict_lookup_rejects_duplicate_keys_and_unavailable_dict_2636() {
+    let source =
+        "set x a\nswitch -exact -- $x {a {set y 1} a {set y 2} default {set y 3}}\nputs $y\n";
+    assert_refactor_absent(source, cursor(1, 0), "tcl8.6", "Convert to dict lookup");
+    let duplicate = source.replace("a {set y 2}", "{a} {set y 2}");
+    assert_refactor_absent(&duplicate, cursor(1, 0), "tcl9.0", "Convert to dict lookup");
+    let unique = source.replace("a {set y 2}", "b {set y 2}");
+    assert_refactor_absent(&unique, cursor(1, 0), "tcl8.4", "Convert to dict lookup");
+}
+
+#[test]
+fn switch_conversion_rejects_numeric_equality_2637() {
+    let source =
+        "set x 01\nif {$x == 1} {puts one} elseif {$x == 2} {puts two} else {puts other}\n";
+    assert_refactor_absent(source, cursor(1, 0), "tcl9.0", "Convert to switch");
+}
+
+#[test]
+fn dict_lookup_rejects_eager_evaluation_of_unselected_arms_2638() {
+    let source = "set x a\nswitch -exact -- $x {a {set y 1} b {set y [error unselected]} default {set y 3}}\nputs $y\n";
+    assert_refactor_absent(source, cursor(1, 0), "tcl8.6", "Convert to dict lookup");
+    let variable = source.replace("[error unselected]", "$missing");
+    assert_refactor_absent(&variable, cursor(1, 0), "tcl9.0", "Convert to dict lookup");
+}
+
+#[test]
+fn dict_lookup_preserves_a_switch_miss_2641() {
+    let source = "set x c\nswitch -exact -- $x {a {set y 1} b {set y 2}}\nputs ok\n";
+    let analysis = analyse(source);
+    let actions = code_actions(
+        source,
+        cursor(1, 0),
+        Some(&analysis),
+        &report_of(&analysis, source),
+    );
+    let action = find(&actions, "Convert to dict lookup").expect("convert literal arms");
+    assert!(
+        apply(action, source).contains("if {[dict exists"),
+        "{action:?}"
+    );
+}
+
+fn assert_refactor_absent(source: &str, range: LspRange, dialect: &str, title: &str) {
+    let analysis = analyse_dialect(source, dialect);
+    let actions = code_actions(
+        source,
+        range,
+        Some(&analysis),
+        &report_of(&analysis, source),
+    );
+    assert!(find(&actions, title).is_none(), "{actions:?}");
+}

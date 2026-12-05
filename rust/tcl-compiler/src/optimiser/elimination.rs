@@ -500,7 +500,9 @@ impl<'a> RaiseProof<'a> {
         stmt: &Statement,
         def: &(String, u32),
     ) -> bool {
-        if self.fu.sccp.raised.contains(&(block, idx)) {
+        if self.fu.sccp.raised.contains(&(block, idx))
+            || !self.assignment_target_cannot_raise(block, idx, stmt)
+        {
             return false;
         }
         let folded = || {
@@ -542,6 +544,41 @@ impl<'a> RaiseProof<'a> {
             }
             _ => folded(),
         }
+    }
+
+    /// An element assignment checks its base and evaluates an unbraced index
+    /// before storing. A dead value does not make either check removable.
+    fn assignment_target_cannot_raise(
+        &self,
+        block: crate::cfg::BlockId,
+        idx: usize,
+        stmt: &Statement,
+    ) -> bool {
+        let (Statement::AssignConst {
+            name, name_braced, ..
+        }
+        | Statement::AssignValue {
+            name, name_braced, ..
+        }
+        | Statement::AssignExpr {
+            name, name_braced, ..
+        }) = stmt
+        else {
+            return true;
+        };
+        let (base, index) = crate::naming::split_array_name_braced(name, *name_braced);
+        let Some(index) = index else {
+            return true;
+        };
+        if self.observed(base) || (!name_braced && index.contains(['$', '[', '\\'])) {
+            return false;
+        }
+        self.fu.ssa.var_symbol(base).is_some_and(|symbol| {
+            matches!(
+                self.fu.sccp.existence_before(block, idx, symbol),
+                Some(Existence::Unbound | Existence::Bound(BindingKind::Array))
+            )
+        })
     }
 
     /// Whether every command the value word of `stmt` (an `AssignValue`)
@@ -901,6 +938,18 @@ fn emit_unreachable(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
             if encloses_live_code(stmt.span(), &live) {
                 continue;
             }
+            // An empty script word (`for {} {0} {} {}`'s step or body) is
+            // the word itself, not a command in it: deleting it would leave
+            // the loop a word short (#2307, #2403).
+            if ctx
+                .source
+                .get(span.start() as usize..span.end() as usize)
+                .and_then(|text| text.trim().strip_prefix('{'))
+                .and_then(|text| text.strip_suffix('}'))
+                .is_some_and(|inner| inner.trim().is_empty())
+            {
+                continue;
+            }
             ctx.report(Optimisation::new(
                 DiagCode::O107,
                 "Eliminate unreachable dead code",
@@ -1109,6 +1158,9 @@ fn emit_dead_stores_and_unused(
         {
             continue;
         }
+        if store_observed_outside_ssa(fu, var) {
+            continue;
+        }
         // Traced anywhere in the module, under the canonical `::`-stripped
         // spelling — the store is observed by the trace
         // callback, so it is neither dead nor unused.
@@ -1150,6 +1202,20 @@ fn emit_dead_stores_and_unused(
     }
 
     emit_dse_entries(ctx, fu, entries)
+}
+
+/// Whether a store to `var` is observed in a way the SSA records no use for:
+/// the empty name's by-name reads (`[set {}]`, #2260), and a scalar a later
+/// element store of the same base observes, since that store raises while
+/// the name is a scalar (`set y 0; set y(c) 3`, #2350, #2351).
+pub(crate) fn store_observed_outside_ssa(fu: &FunctionUnit, var: &str) -> bool {
+    crate::naming::normalise_var_name(var).is_empty()
+        || (!var.contains('(')
+            && fu
+                .def_use
+                .chains
+                .keys()
+                .any(|(other, _)| other.split_once('(').is_some_and(|(base, _)| base == var)))
 }
 
 /// Whether the store `chain` defines is one the name-level SSA cannot call
@@ -2073,6 +2139,13 @@ pub(crate) fn scan_scope_aliases(
                 for i in crate::var_scoping::scope_alias_local_indices(registry, command, args) {
                     if let Some(a) = args.get(i) {
                         aliases.insert(a.clone());
+                        // `variable ::cfg` / `global ::ns::cfg` bind the
+                        // local tail `cfg` (#2412).
+                        if let Some((_, tail)) = a.rsplit_once("::")
+                            && !tail.is_empty()
+                        {
+                            aliases.insert(tail.to_owned());
+                        }
                     }
                 }
                 // A dynamic `$`-target names no static local and is skipped;
@@ -2304,6 +2377,23 @@ mod tests {
         ctx.ir_module = Some(&cu.ir_module);
         run(&mut ctx, &cu);
         ctx.optimisations
+    }
+
+    /// #2350, #2351: an element store raises while its base is a scalar, so
+    /// the scalar store before it is observed and stays.
+    #[test]
+    fn scalar_store_before_an_element_store_is_kept() {
+        for src in [
+            "set y 0; set y(c) 3; puts [array exists y]",
+            "proc p {} {catch {set y 1; set y(a) 2} m; return $m}\nputs [p]",
+        ] {
+            let opts = run_pass_with_module(src);
+            assert!(
+                opts.iter()
+                    .all(|o| !matches!(o.code, DiagCode::O109 | DiagCode::O126)),
+                "{src}: {opts:?}",
+            );
+        }
     }
 
     /// The trace names `::g`, the store is spelled `g`, and
@@ -2575,10 +2665,16 @@ mod tests {
 
     #[test]
     fn o109_array_element_genuinely_dead_still_fires() {
-        // Precision guard: here only a(j) is read, so a(k) IS overwritten
-        // before any read — O109 must still fire on it.  The place model
-        // suppresses only element writes that a read actually observes.
-        let opts = crate::optimiser::optimise("set a(k) 1\nset a(j) 2\nputs $a(j)", &registry());
+        // #2620: Tcl 8.6.18, 9.0.4 and Jim 0.84 report `can't set "a(k)":
+        // variable isn't array` if a caller sources the top-level version
+        // after `set a 0`. Removing the first write changes the error to
+        // `can't set "a(j)": variable isn't array`. Clearing the base first
+        // makes the first store safe to remove. Both forms print 2 in each
+        // interpreter.
+        let opts = crate::optimiser::optimise(
+            "unset -nocomplain a\nset a(k) 1\nset a(j) 2\nputs $a(j)",
+            &registry(),
+        );
         assert!(
             opts.iter().any(|o| o.code == DiagCode::O109),
             "O109 expected — a(k) is overwritten and never read; got {opts:?}",

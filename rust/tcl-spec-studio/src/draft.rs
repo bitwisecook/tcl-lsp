@@ -717,6 +717,7 @@ fn member_spec(member: &MemberSpec) -> Value {
             "receiver": shift.receiver.map(MemberReceiver::spelling),
             "visibility": shift.visibility.map(DeclaredMemberVisibility::as_str),
         })),
+        "word_count": member.word_count.map_or(Value::Null, arity),
     })
 }
 
@@ -905,6 +906,10 @@ pub(crate) fn sub_subcommand(sub: &SubSubCommand) -> (Value, bool) {
     d.insert("detail".into(), json!(sub.detail));
     d.insert("synopsis".into(), json!(sub.synopsis));
     d.insert("surface".into(), dialects(sub.surface));
+    d.insert(
+        "returns_object_class".into(),
+        json!(sub.returns_object_class),
+    );
     let mut lost = Unrecovered::default();
     // `null` — declares nothing, inherits the subcommand's table — is a
     // different draft value from `[]`, which declares that there are no

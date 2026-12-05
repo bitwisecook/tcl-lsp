@@ -982,13 +982,13 @@ fn shebang_dialect(source: &str) -> Option<&'static str> {
 /// first and — only on a miss — the full source, catching a signal that a very
 /// large script reveals only near its end without paying that cost on the
 /// common (signal-near-the-top) path.
-fn detect_content_signals(head: &str) -> Option<&'static str> {
+fn detect_content_signals(head: &str) -> Option<(&'static str, DetectionTier)> {
     if let Some(ver) = scan_tokens_for_tcl_version(head, 0)
         && let Some(d) = tcl_version_dialect(&ver)
     {
-        return Some(d);
+        return Some((d, DetectionTier::VersionGuard));
     }
-    detect_from_content(head)
+    detect_from_content(head).map(|d| (d, DetectionTier::ContentSignature))
 }
 
 /// The canonical dialect detector shared by the LSP, editors, CLI tooling, and
@@ -1023,31 +1023,81 @@ fn detect_content_signals(head: &str) -> Option<&'static str> {
 /// *above* this function and overrides everything here.
 #[must_use]
 pub fn detect_dialect(source: &str, filename: Option<&str>, default: &'static str) -> &'static str {
+    detect_dialect_with_tier(source, filename).map_or(default, |(dialect, _)| dialect)
+}
+
+/// Which of [`detect_dialect`]'s heuristics chose the dialect.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DetectionTier {
+    /// A `# tcl-dialect: <name>` comment directive.
+    Directive,
+    /// The `#!…` interpreter line.
+    Shebang,
+    /// A `package require Tcl` or `package vsatisfies` version guard.
+    VersionGuard,
+    /// A content signature: an iRules `when` handler, a vendor command.
+    ContentSignature,
+    /// The file name or extension.
+    Filename,
+}
+
+impl DetectionTier {
+    /// The tier's name as the issue-report bundle spells it. Both content
+    /// signals are the one `content` tier; [`Self::describe`] tells them apart.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Directive => "directive",
+            Self::Shebang => "shebang",
+            Self::VersionGuard | Self::ContentSignature => "content",
+            Self::Filename => "filename",
+        }
+    }
+
+    /// A plain description of the signal the tier read.
+    #[must_use]
+    pub const fn describe(self) -> &'static str {
+        match self {
+            Self::Directive => "a `# tcl-dialect:` directive",
+            Self::Shebang => "the `#!` interpreter line",
+            Self::VersionGuard => "a `package require Tcl` version guard",
+            Self::ContentSignature => "a content signature",
+            Self::Filename => "the file name",
+        }
+    }
+}
+
+/// [`detect_dialect`] with the tier that decided it, or `None` when no
+/// heuristic fired and the caller's default applies.
+#[must_use]
+pub fn detect_dialect_with_tier(
+    source: &str,
+    filename: Option<&str>,
+) -> Option<(&'static str, DetectionTier)> {
     // 1. Explicit directive always wins.
     if let Some(d) = detect_dialect_directive(source) {
-        return d;
+        return Some((d, DetectionTier::Directive));
     }
     // 2. Shebang.
     if let Some(d) = shebang_dialect(source) {
-        return d;
+        return Some((d, DetectionTier::Shebang));
     }
     // 3-4. Content-borne signals (package/vsatisfies version, then content
     //       signatures). Try the cheap head first; on a miss, scan the whole
     //       source so a late signal in a huge script is still caught.
     let head = scan_head(source);
-    if let Some(d) = detect_content_signals(head).or_else(|| {
+    if let Some(found) = detect_content_signals(head).or_else(|| {
         (source.len() > head.len())
             .then(|| detect_content_signals(source))
             .flatten()
     }) {
-        return d;
+        return Some(found);
     }
     // 5. Filename extension — only when the content gave nothing away.
-    if let Some(d) = filename.and_then(dialect_from_extension) {
-        return d;
-    }
-    // 6. Caller default (editor / LSP / XDG config).
-    default
+    // 6. Otherwise the caller's default (editor / LSP / XDG config).
+    filename
+        .and_then(dialect_from_extension)
+        .map(|d| (d, DetectionTier::Filename))
 }
 
 /// Detect a Tcl dialect from a script's *content* — used when no explicit

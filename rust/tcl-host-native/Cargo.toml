@@ -42,7 +42,7 @@ tcl-platform = { path = "../tcl-platform" }
 # `getpwnam_r` for `~user` homes, safely wrapped: the system user database,
 # so NSS, LDAP and macOS Open Directory users resolve as tclsh resolves them.
 [target.'cfg(unix)'.dependencies]
-nix = { version = "0.31", default-features = false, features = ["user"] }
+nix = { version = "0.32", default-features = false, features = ["user"] }
 
 [lints]
 workspace = true

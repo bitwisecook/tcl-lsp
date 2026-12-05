@@ -136,6 +136,33 @@ impl StringCharacterModel {
         }
     }
 
+    /// Expand one code point into the units addressed by character indices.
+    /// `out` receives one to four entries, with isolated surrogates
+    /// passed through as one unit.
+    pub fn address_codepoint(self, point: u32, out: &mut [u32; 4]) -> usize {
+        if let Some(ch) = char::from_u32(point)
+            && ch.len_utf16() == 2
+        {
+            match self {
+                Self::BmpCharsElseUtf8Bytes => {
+                    for (unit, byte) in out.iter_mut().zip(ch.encode_utf8(&mut [0; 4]).bytes()) {
+                        *unit = u32::from(byte);
+                    }
+                    return 4;
+                }
+                Self::Utf16CodeUnits => {
+                    for (unit, &half) in out.iter_mut().zip(ch.encode_utf16(&mut [0; 2]).iter()) {
+                        *unit = u32::from(half);
+                    }
+                    return 2;
+                }
+                Self::UnicodeScalars => {}
+            }
+        }
+        out[0] = point;
+        1
+    }
+
     /// The character count `model` defines, or — when no release is selected —
     /// the count **every** model agrees on, if they all agree.
     ///

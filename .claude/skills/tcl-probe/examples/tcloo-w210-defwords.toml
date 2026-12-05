@@ -1,0 +1,419 @@
+# W210 in TclOO method bodies (#2607) and definition-word argument counts
+# (#2606), each checked against real tclsh 8.6 and 9.0.
+# Positions in `codes` are 1-based LINE:COL, as `tcl diag` prints.
+# Run: python3 .claude/skills/tcl-probe/tcl_probe.py cases .claude/skills/tcl-probe/examples/tcloo-w210-defwords.toml
+
+# ---- #2607: W210 inside method bodies ---------------------------------------
+
+[[case]]
+name = "w210-method-repro"
+description = "#2607 variant 1: an undeclared local read in a method body."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "can't read \"count\": no such variable"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    method m {} { return $count }
+}
+[C new] m
+'''
+
+[[case.diag]]
+codes = ["W210@2:26"]
+only = true
+
+[[case]]
+name = "w210-method-after-unqualified-call"
+description = "#2607: a relative command head no longer hides the read."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "can't read \"count\": no such variable"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    method m {} { string length abc; return $count }
+}
+[C new] m
+'''
+
+[[case.diag]]
+codes = ["W210@2:45"]
+only = true
+
+[[case]]
+name = "w210-constructor-destructor"
+description = "#2607: constructor and destructor bodies are analysed too."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "can't read \"undefined\": no such variable"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    constructor {} { string length abc; puts $undefined }
+    destructor { string length abc; puts $gone }
+}
+[C new] destroy
+'''
+
+[[case.diag]]
+codes = ["W210@2:46", "W210@3:42"]
+only = true
+
+[[case]]
+name = "w210-shadow-my-eval"
+description = "#2607 guard: `my eval` puts a `string` in the object namespace; the read is bound (prints 5)."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    constructor {} { my eval {proc string args {uplevel 1 {set count 5}}} }
+    method m {} { string length abc; return $count }
+}
+puts [[C new] m]
+'''
+
+[[case.diag]]
+absent = ["W210"]
+
+[[case]]
+name = "w210-shadow-info-object-namespace"
+description = "#2607 guard: a proc created in a computed object namespace."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { method m {} { string length abc; return $count } }
+set o [C new]
+proc [info object namespace $o]::string args {uplevel 1 {set count 5}}
+puts [$o m]
+'''
+
+[[case.diag]]
+absent = ["W210"]
+
+[[case]]
+name = "w210-shadow-exported-eval"
+description = "#2607 guard: `export eval` then `$o eval {proc …}`."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { method m {} { string length abc; return $count } }
+oo::define C export eval
+set o [C new]
+$o eval {proc string args {uplevel 1 {set count 5}}}
+puts [$o m]
+'''
+
+[[case.diag]]
+absent = ["W210"]
+
+[[case]]
+name = "w210-shadow-helpers"
+description = "#2607 guard: a command in ::oo::Helpers precedes the global one."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc ::oo::Helpers::string args {uplevel 1 {set count 5}}
+oo::class create C { method m {} { string length abc; return $count } }
+puts [[C new] m]
+'''
+
+[[case.diag]]
+absent = ["W210"]
+
+[[case]]
+name = "w210-shadow-namespace-path"
+description = "#2607 guard: `namespace path` set from inside the object."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+namespace eval ::shadow { proc string args {uplevel 1 {set count 5}} }
+oo::class create C {
+    constructor {} { namespace path ::shadow }
+    method m {} { string length abc; return $count }
+}
+puts [[C new] m]
+'''
+
+[[case.diag]]
+absent = ["W210"]
+
+[[case]]
+name = "w210-guards-bound-reads"
+description = "#2607 false-positive guards: variable / my variable / upvar / global / info exists / catch / try."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+set g 1
+oo::class create C {
+    variable count
+    constructor {} { set count 0; my variable x; set x 1 }
+    method a {} { incr count; return $count }
+    method b {} { my variable x; string length abc; return $x }
+    method c {n} { upvar 1 $n v; string length abc; return $v }
+    method d {} { global g; string length abc; return $g }
+    method e {} { string length abc; if {[info exists y]} { return $y }; return none }
+    method f {} { string length abc; catch {set y $undefined} err; try { set z $u2 } on error {e} { set z f }; return [list $err $z] }
+    method setx {} { upvar 1 w w; set w 1 }
+    method h {} { my setx; string length abc; return $w }
+}
+set o [C new]
+set q 1
+$o a
+$o b
+$o c q
+$o d
+$o e
+$o f
+$o h
+'''
+
+[[case.diag]]
+absent = ["W210"]
+
+# ---- #2606: definition-word argument counts ----------------------------------
+
+[[case]]
+name = "defwords-method-missing-body"
+description = "#2606: `method name args` without its body."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { method m {} }
+'''
+
+[[case.diag]]
+codes = ["E002@1:22"]
+absent = ["E003", "E005"]
+
+[[case]]
+name = "defwords-method-extra-word"
+description = "#2606: one word too many; E003 anchors on the surplus word."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "error"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { method m {} {} extra }
+'''
+
+[[case.diag]]
+codes = ["E003@1:37"]
+absent = ["E002", "E005"]
+
+[[case]]
+name = "defwords-ctor-dtor"
+description = "#2606: constructor takes two words, destructor one."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    destructor {} x
+}
+oo::class create D {
+    constructor {}
+}
+'''
+
+[[case.diag]]
+codes = ["E003@2:19"]
+
+[[case]]
+name = "defwords-ctor-alone"
+description = "#2606: constructor without its body."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create D {
+    constructor {}
+}
+'''
+
+[[case.diag]]
+codes = ["E002@2:5"]
+
+[[case]]
+name = "defwords-spread-oo-define"
+description = "#2606: the inline `oo::define C method …` form."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+oo::define C method m {}
+'''
+
+[[case.diag]]
+codes = ["E002@2:14"]
+
+[[case]]
+name = "defwords-objdefine-class"
+description = "#2606: `oo::objdefine o class` needs exactly one class name."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create A {}
+oo::object create o
+oo::objdefine o class A A
+'''
+
+[[case.diag]]
+codes = ["E003@3:25"]
+
+[[case]]
+name = "defwords-objdefine-block"
+description = "#2606: an `oo::objdefine` script body counts its members."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::object create o
+oo::objdefine o { forward f }
+'''
+
+[[case.diag]]
+codes = ["E002@2:19"]
+
+[[case]]
+name = "defwords-renamemethod"
+description = "#2606: renamemethod takes exactly two names."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { method a {} {}; renamemethod a b c }
+'''
+
+[[case.diag]]
+codes = ["E003@1:55"]
+
+[[case]]
+name = "defwords-export-empty"
+description = "#2606: export needs a name."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { export }
+'''
+
+[[case.diag]]
+codes = ["E002@1:22"]
+
+[[case]]
+name = "defwords-slot-clear"
+description = "#2606: a slot's `-clear` takes no further words."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create B {}
+oo::class create C { superclass -clear B }
+'''
+
+[[case.diag]]
+codes = ["E003@2:40"]
+
+[[case]]
+name = "defwords-self-wrapper"
+description = "#2606: `self method` counts the wrapped member."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { self method m {} }
+'''
+
+[[case.diag]]
+codes = ["E002@1:27"]
+
+[[case]]
+name = "defwords-tcl9-classmethod"
+description = "#2606: 9.0 `classmethod name ?args body?` is one word or three."
+dialects = ["tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { classmethod m {} }
+'''
+
+[[case.diag]]
+codes = ["E005@1:22"]
+
+[[case]]
+name = "defwords-tcl9-private-initialise"
+description = "#2606: 9.0 `private method` and `initialise` counts."
+dialects = ["tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { private method m {} }
+oo::class create D { initialise {} x }
+'''
+
+[[case.diag]]
+codes = ["E002@1:30", "E003@2:36"]
+
+[[case]]
+name = "defwords-valid-stay-silent"
+description = "#2606: valid definitions, slot ops, 9.0-style option-looking parameter lists and `{*}` words raise no count error."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create B { method bm {} {} }
+oo::class create C {
+    superclass B
+    variable a b
+    variable -clear
+    mixin
+    filter
+    constructor {} {}
+    destructor {}
+    method m {} {}
+    method p -private {}
+    forward f ::list a b
+    export m
+    unexport m
+    renamemethod m m2
+    deletemethod m2
+    self method s {} {}
+}
+set spec {x {} {}}
+oo::define C method {*}$spec
+oo::object create o
+oo::objdefine o { method m {} {}; forward f ::list }
+oo::objdefine o class C
+'''
+
+[[case.diag]]
+absent = ["E002", "E003", "E005"]

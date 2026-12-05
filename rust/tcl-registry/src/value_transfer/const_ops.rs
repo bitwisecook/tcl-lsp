@@ -909,6 +909,15 @@ impl ValueOps for ConstOps<'_> {
         ConstValue::text(s)
     }
 
+    fn new_text(&mut self, text: tcl_syntax::text::TclText) -> ConstValue {
+        if let Some(utf8) = text.as_utf8() {
+            self.new_str(utf8)
+        } else {
+            self.poison(DeclineReason::Unspellable);
+            ConstValue::text("")
+        }
+    }
+
     /// A computed integer, spelled as the target spells it; an `INT64_MIN`
     /// the target may print as `-8` poisons the run (`Unspellable`).
     fn new_int(&mut self, n: i64) -> ConstValue {

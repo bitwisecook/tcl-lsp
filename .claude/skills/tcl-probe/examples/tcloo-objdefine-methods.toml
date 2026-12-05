@@ -1,0 +1,265 @@
+# Per-object methods (#2597): `oo::objdefine OBJ method m`, the block form, and
+# `oo::define C self { method m }` all get references, lens, rename and symbols.
+# Run: python3 .claude/skills/tcl-probe/tcl_probe.py cases .claude/skills/tcl-probe/examples/tcloo-objdefine-methods.toml
+
+[[case]]
+name = "objdefine-named-object"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+C create one
+oo::objdefine one method ping {} { return pong }
+one ping
+'''
+
+[[case.lsp]]
+op = "references"
+at = "method ping#1+7"
+expect = ["method ping#1+7", "one ping#1+4"]
+
+[[case.lsp]]
+op = "references"
+at = "one ping#1+4"
+expect = ["method ping#1+7", "one ping#1+4"]
+expect_declaration = true
+
+[[case.lsp]]
+op = "code-lens"
+at = "method ping#1+7"
+expect_title = "1 reference"
+expect_count = 1
+expect_agree = true
+
+[[case.lsp]]
+op = "rename"
+at = "method ping#1+7"
+new_name = "pong2"
+expect = ["method ping#1+7", "one ping#1+4"]
+
+[[case]]
+name = "objdefine-variable-receiver"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+set o [C new]
+oo::objdefine $o method ping {} { return pong }
+$o ping
+'''
+
+[[case.lsp]]
+op = "references"
+at = "method ping#1+7"
+expect = ["method ping#1+7", "$o ping#1+3"]
+
+[[case.lsp]]
+op = "references"
+at = "$o ping#1+3"
+expect = ["method ping#1+7", "$o ping#1+3"]
+
+[[case]]
+name = "objdefine-block-with-my"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+C create one
+oo::objdefine one {
+    method ping {} { return 1 }
+    method go {} { my ping }
+}
+one ping
+one go
+'''
+
+[[case.lsp]]
+op = "references"
+at = "method ping#1+7"
+expect = ["method ping#1+7", "my ping#1+3", "one ping#1+4"]
+
+[[case.lsp]]
+op = "references"
+at = "my ping#1+3"
+expect = ["method ping#1+7", "my ping#1+3", "one ping#1+4"]
+
+[[case.lsp]]
+op = "symbols"
+expect_count = 4   # class `C`, object `one`, its methods `ping` and `go`
+
+[[case]]
+name = "objdefine-bare-object"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::object create solo
+oo::objdefine solo method ping {} { return 1 }
+solo ping
+'''
+
+[[case.lsp]]
+op = "references"
+at = "method ping#1+7"
+expect = ["method ping#1+7", "solo ping#1+5"]
+
+[[case]]
+name = "objdefine-class-object"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+oo::objdefine C method make {} { return 1 }
+C make
+'''
+
+[[case.lsp]]
+op = "references"
+at = "method make#1+7"
+expect = ["method make#1+7", "C make#1+2"]
+
+[[case.lsp]]
+op = "references"
+at = "C make#1+2"
+expect = ["method make#1+7", "C make#1+2"]
+
+[[case]]
+name = "define-self-block"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+oo::define C self {
+    method make {} { return 1 }
+}
+C make
+'''
+
+[[case.lsp]]
+op = "references"
+at = "method make#1+7"
+expect = ["method make#1+7", "C make#1+2"]
+
+[[case.lsp]]
+op = "references"
+at = "C make#1+2"
+expect = ["method make#1+7", "C make#1+2"]
+
+# Guard: a per-object method is not credited with another instance's calls.
+[[case]]
+name = "objdefine-other-instance-not-counted"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'unknown method "ping"'
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+C create one
+C create two
+oo::objdefine one method ping {} { return pong }
+one ping
+two ping
+'''
+
+[[case.lsp]]
+op = "references"
+at = "method ping#1+7"
+expect = ["method ping#1+7", "one ping#1+4"]
+
+# PR #2683 review: the object's own `filter` / `deletemethod` words name the
+# per-object method.  References and the lens count them, and rename rewrites
+# them (tclsh 8.6 / 9.0: left behind, the filter stops firing and
+# `deletemethod` errors "method trace does not exist").
+[[case]]
+name = "objdefine-filter-and-deletemethod-words"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::object create solo
+oo::objdefine solo { method trace {} {puts TRACE; next}; method hi {} {puts hi}; filter trace }
+solo hi
+oo::objdefine solo deletemethod trace
+solo hi
+'''
+
+[[case.lsp]]
+op = "references"
+at = "method trace#1+7"
+expect = ["method trace#1+7", "filter trace#1+7", "deletemethod trace#1+13"]
+
+[[case.lsp]]
+op = "code-lens"
+at = "method trace#1+7"
+expect_title = "2 references"
+expect_count = 2
+expect_agree = true
+
+[[case.lsp]]
+op = "rename"
+at = "method trace#1+7"
+new_name = "tr"
+expect = ["method trace#1+7", "filter trace#1+7", "deletemethod trace#1+13"]
+
+# The single-call forms (`filter m`, `forward f my m`, `renamemethod m …`)
+# name the method too; another object's same-named method and filter do not.
+[[case]]
+name = "objdefine-single-call-definition-words"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::object create solo
+oo::object create other
+oo::objdefine solo method trace {args} {puts TRACE; next {*}$args}
+oo::objdefine solo method hi {} {puts hi}
+oo::objdefine solo forward fw my trace
+oo::objdefine other method trace {args} {puts OTHER; next {*}$args}
+oo::objdefine other method hi {} {puts ohi}
+oo::objdefine other filter trace
+oo::objdefine solo filter trace
+solo hi
+other hi
+oo::objdefine solo renamemethod trace trace2
+'''
+
+[[case.lsp]]
+op = "rename"
+at = "solo method trace#1+12"
+new_name = "tr"
+expect = ["solo method trace#1+12", "my trace#1+3", "solo filter trace#1+12", "renamemethod trace#1+13"]
+
+# A block the scan cannot reach (inside a class's method body) may name the
+# method, so rename is refused rather than emitted partially.
+[[case]]
+name = "objdefine-unreachable-block-refuses-rename"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::object create solo
+oo::objdefine solo method trace {args} {next {*}$args}
+oo::class create K {
+    method arm {} { oo::objdefine solo filter trace }
+}
+'''
+
+[[case.lsp]]
+op = "rename"
+at = "method trace#1+7"
+new_name = "tr"
+expect = []

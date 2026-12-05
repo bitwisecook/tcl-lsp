@@ -100,8 +100,8 @@ pub(in crate::analyser::diagnostics) use usage::{
 #[cfg(test)]
 pub(in crate::analyser::diagnostics) use validity::contains_gated_word;
 pub(in crate::analyser) use validity::{
-    emit_invalid_formal_parameter_list_diagnostics, emit_invalid_lambda_parameter_list_diagnostics,
-    emit_invalid_static_variable_list_diagnostics,
+    emit_definition_member_word_count, emit_invalid_formal_parameter_list_diagnostics,
+    emit_invalid_lambda_parameter_list_diagnostics, emit_invalid_static_variable_list_diagnostics,
 };
 
 // The W110 operator-anchor selector is consumed by the EXPR-argument
@@ -1098,6 +1098,18 @@ impl Analyser {
     }
 }
 
+#[cfg(test)]
+mod oo_definition_arity_tests;
+#[cfg(test)]
+mod oo_definition_tests;
+#[cfg(test)]
+mod oo_method_tests;
+#[cfg(test)]
+mod oo_property_tests;
+#[cfg(test)]
+mod oo_receiver_frame_tests;
+#[cfg(test)]
+mod oo_w307_tests;
 #[cfg(test)]
 mod release_diagnostic_reports;
 #[cfg(test)]

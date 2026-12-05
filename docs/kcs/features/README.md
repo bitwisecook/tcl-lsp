@@ -108,6 +108,7 @@ combine them when more than one form helps:
 - [kcs-feature-xc-translation.md](kcs-feature-xc-translation.md)
 - [kcs-feature-minifier.md](kcs-feature-minifier.md)
 - [kcs-feature-unminify-error.md](kcs-feature-unminify-error.md)
+- [kcs-feature-issue-report.md](kcs-feature-issue-report.md)
 
 ## CLI tools
 

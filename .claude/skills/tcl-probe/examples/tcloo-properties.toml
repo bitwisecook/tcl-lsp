@@ -1,0 +1,103 @@
+# Tcl 9 `oo::configurable` property options (#2608), each checked against
+# real tclsh. Positions in `codes` are 1-based LINE:COL, as `tcl diag` prints.
+# Run: python3 .claude/skills/tcl-probe/tcl_probe.py cases .claude/skills/tcl-probe/examples/tcloo-properties.toml
+
+[[case]]
+name = "property-unknown-option"
+description = "#2608: configure with an undeclared property is W127."
+dialects = ["tcl9.0", "tcl9.1"]
+oracle = 'bad property "-nope": must be -size'
+
+[case.files]
+"main.tcl" = '''
+oo::configurable create P {
+    property size
+}
+set p [P new]
+$p configure -size 3
+$p configure -nope 1
+'''
+
+[[case.diag]]
+codes = ["W127@6:14"]
+only = true
+
+[[case]]
+name = "property-ambiguous-prefix"
+description = "#2608: options resolve by unique prefix; an ambiguous one is W145."
+dialects = ["tcl9.0", "tcl9.1"]
+oracle = 'ambiguous property "-si": must be -sit or -size'
+
+[case.files]
+"main.tcl" = '''
+oo::configurable create P { property size; property sit }
+set p [P new]
+$p configure -siz 3
+$p configure -si 1
+'''
+
+[[case.diag]]
+codes = ["W145@4:14"]
+only = true
+
+[[case]]
+name = "property-read-only"
+description = "#2608: writing a readable-only property."
+dialects = ["tcl9.0", "tcl9.1"]
+oracle = 'property "-a" is read only'
+
+[case.files]
+"main.tcl" = '''
+oo::configurable create R { property a -kind readable; property b }
+set r [R new]
+$r configure -b 1
+$r configure -a 1
+'''
+
+[[case.diag]]
+codes = ["W127@4:14"]
+only = true
+
+[[case]]
+name = "property-inherited-and-objdefined"
+description = "#2608: inherited, mixed-in, later-defined and per-object properties count."
+dialects = ["tcl9.0", "tcl9.1"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::configurable create P { property size }
+oo::configurable create S { superclass P; property t }
+set s [S new]
+$s configure -size 1 -t 2
+oo::configurable create MC { property mm }
+oo::class create T { mixin MC }
+set t [T new]
+$t configure -mm 1
+oo::configurable create U {}
+oo::define U property late
+set u [U new]
+$u configure -late 1
+oo::objdefine $u property own
+$u configure -own 1
+'''
+
+[[case.diag]]
+none = true
+
+[[case]]
+name = "property-not-in-tcl86"
+description = "#2608: oo::configurable is 9.0+, so 8.6 reports only the definer."
+dialects = ["tcl8.6"]
+oracle = 'invalid command name "oo::configurable"'
+
+[case.files]
+"main.tcl" = '''
+oo::configurable create P { property size }
+set p [P new]
+$p configure -nope 1
+'''
+
+[[case.diag]]
+codes = ["W002@1:1"]
+absent = ["W127", "W145"]

@@ -191,8 +191,12 @@ impl Clock for NativeClock {
             .and_then(|d| i128::try_from(d.as_micros()).ok())
             .unwrap_or(0)
     }
-    // `local_offset_secs` keeps the trait default (0 = UTC): the std host has no
-    // timezone database, so local time equals UTC until a TZ-capable host wires it.
+
+    /// The system zone: `TZ` when set, else `/etc/localtime` (or the Windows
+    /// zone), falling back to UTC when neither names one.
+    fn local_time_zone(&self) -> tcl_platform::TimeZone {
+        tcl_platform::TimeZone::system()
+    }
 }
 
 struct NativeStdIo;

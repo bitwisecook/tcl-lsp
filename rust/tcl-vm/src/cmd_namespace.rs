@@ -89,7 +89,6 @@ fn eval_in_ns(
     vm.pop_ns();
     vm.pop_call_frame();
     let completion = match result {
-        Ok(c) if c.code == Code::Return => Completion::new(Code::Ok, c.result, c.options),
         Ok(c) => c,
         Err(e) => err(e.message),
     };

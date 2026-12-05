@@ -292,6 +292,11 @@ pub fn prepare_rename_in_program(
     {
         return Some(preparation);
     }
+    if let Some(preparation) =
+        prepare_object_method_rename(analysis, source, (line, character), (word_start, word_end))
+    {
+        return Some(preparation);
+    }
     // Method / classmethod / property inside a class body?
     let cursor_offset = crate::definition::byte_offset_at(&line_index, source, line, character);
     if let Some(class_def) = crate::definition::enclosing_class_at(analysis, cursor_offset)
@@ -512,6 +517,11 @@ pub fn rename_in_program(
     ) {
         return Ok(edits);
     }
+    if let Some(edits) =
+        rename_object_method(source, dialect, (line, character), new_name, analysis)?
+    {
+        return Ok(edits);
+    }
     if let Some(edits) = rename_itcl_class_proc(
         source,
         dialect,
@@ -576,7 +586,7 @@ fn prepare_list_built_self_method_rename(
     word: &str,
     cursor_offset: u32,
 ) -> Option<PrepareRename> {
-    crate::references::list_built_self_method_target_at_cursor(
+    crate::references::callback_method_target_at_cursor(
         source,
         crate::profile_for_dialect(&analysis.dialect),
         analysis,
@@ -603,7 +613,7 @@ fn rename_list_built_self_method(
     cursor_offset: u32,
 ) -> Option<Vec<TextEdit>> {
     let (word, new_name) = names;
-    let (provider, is_classmethod) = crate::references::list_built_self_method_target_at_cursor(
+    let (provider, is_classmethod) = crate::references::callback_method_target_at_cursor(
         source,
         dialect,
         analysis,
@@ -1124,15 +1134,13 @@ pub fn method_target_with_access_in_workspace(
     {
         return Some(target);
     }
-    if let Some((provider, is_classmethod)) =
-        crate::references::list_built_self_method_target_at_cursor(
-            source,
-            crate::profile_for_dialect(&analysis.dialect),
-            analysis,
-            &word,
-            cursor,
-        )
-    {
+    if let Some((provider, is_classmethod)) = crate::references::callback_method_target_at_cursor(
+        source,
+        crate::profile_for_dialect(&analysis.dialect),
+        analysis,
+        &word,
+        cursor,
+    ) {
         return Some((provider, word, is_classmethod, MethodAccess::External));
     }
     // A bare receiver word resolves like any other command word — against the
@@ -1187,6 +1195,19 @@ pub fn method_target_with_access_in_workspace(
         // object handle still takes the instance branch, and a bare class name
         // whose class-object side has no such member falls through to it
         // unchanged.
+        // `[self class] m` / `[info object class $o] m` — a class-side call
+        // on the class the substitution names (#2599).
+        if let Some(receiver_class) =
+            crate::definition::class_object_receiver_class(analysis, &inst, cursor)
+            && let Some(class_q) = crate::definition::classmethod_dispatch_class_in_workspace(
+                analysis,
+                &receiver_class,
+                &method,
+                workspace,
+            )
+        {
+            return Some((class_q, method, true, MethodAccess::External));
+        }
         if !is_dollar
             && crate::definition::receiver_method_bucket(analysis, &inst, is_dollar)
                 == crate::definition::MethodBucket::Class
@@ -1280,7 +1301,11 @@ pub fn method_spans_in_document(
             spans.extend(calls);
             spans
         }
-        None => Vec::new(),
+        // A document that only extends the class (`oo::define Cls export m`
+        // apart from `m`'s declaration) still names the member (#2595).
+        None => crate::references::member_reference_spans_for_class(
+            source, dialect, analysis, class_q, method,
+        ),
     }
 }
 
@@ -1420,28 +1445,10 @@ fn rename_var(
         return Vec::new();
     }
     let mut edits = Vec::with_capacity(1 + var_def.references.len());
-    // Preserve any namespace qualifier on the declaration token itself
-    // (`set myns::count` → `set myns::total`).  Derive the prefix from the
-    // actual source token so it is independent of how the analyser stores
-    // the name.
-    let def_text = source
-        .get(var_def.definition_span.start() as usize..var_def.definition_span.end() as usize)
-        .unwrap_or("");
-    // The declaration token can carry an array-element suffix
-    // (`set arr(0) 1` → the span covers `arr(0)`); renaming must rewrite only
-    // the base name and keep both any namespace qualifier and the `(idx)`
-    // suffix, exactly like `build_var_ref_replacement` does for references.
-    // Dropping the suffix here produced `set data 1` and turned every `$arr(0)`
-    // ref into `$data(0)`, so the script then errored "variable isn't array".
-    let (def_name_part, def_suffix) = split_array_suffix(def_text);
-    let def_ns_prefix = match def_name_part.rfind("::") {
-        Some(idx) => &def_name_part[..idx + 2],
-        None => "",
-    };
-    let def_new_text = format!("{def_ns_prefix}{new_name}{def_suffix}");
+    let declaration = var_ref_edit_span(source, var_def.definition_span);
     edits.push(TextEdit {
-        range: span_to_range(source, line_index, var_def.definition_span),
-        new_text: def_new_text,
+        range: span_to_range(source, line_index, declaration),
+        new_text: build_var_ref_replacement(source, declaration, new_name),
     });
     // Rewrite every alias Tcl treats as one cell together — namespace/global
     // aliases (`global`/`variable`/`namespace upvar`) and a class instance
@@ -1453,12 +1460,10 @@ fn rename_var(
         if !seen.insert((r.start(), r.end())) {
             continue;
         }
-        // Brace-ref escaping — see
-        // [`build_var_ref_replacement`].
-        let replacement = build_var_ref_replacement(source, r, new_name);
+        let word = var_ref_edit_span(source, r);
         edits.push(TextEdit {
-            range: span_to_range(source, line_index, var_ref_edit_span(source, r)),
-            new_text: replacement,
+            range: span_to_range(source, line_index, word),
+            new_text: build_var_ref_replacement(source, word, new_name),
         });
     }
     edits
@@ -1797,6 +1802,107 @@ fn rename_method(
     Some(edits)
 }
 
+/// [`PrepareRename`] for a per-object method (#2597): its `oo::objdefine`
+/// declaration, an `OBJ m` call, or a `my m` inside one of the object's own
+/// methods — the word under the cursor is the range, the method name the
+/// placeholder.
+fn prepare_object_method_rename(
+    analysis: &AnalysisResult,
+    source: &str,
+    (line, character): (u32, u32),
+    (word_start, word_end): (u32, u32),
+) -> Option<PrepareRename> {
+    let target =
+        crate::references::object_method_target_at_cursor(analysis, source, line, character)?;
+    Some(PrepareRename {
+        range: LspRange {
+            start_line: line,
+            start_character: word_start,
+            end_line: line,
+            end_character: word_end,
+        },
+        placeholder: target.method().to_owned(),
+    })
+}
+
+/// Rename the per-object method (`oo::objdefine … method m`) the cursor
+/// names (#2597).
+///
+/// `Ok(None)` means the cursor names no per-object method.  A rename is
+/// refused — rather than emitted partially — when the new name is already a
+/// method of the same object (it would replace that member), when the
+/// object's own definition blocks `export` / `unexport` the old name, or when
+/// one of the object's `oo::objdefine` calls lies where the definition-word
+/// scan cannot reach it.  The object's other definition words that name the
+/// method — `filter m`, `deletemethod m`, `renamemethod m …`,
+/// `forward f my m` — are rewritten with it (#2683): left behind, the filter
+/// is silently disabled and `deletemethod` errors `method m does not exist`.
+fn rename_object_method(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    (line, character): (u32, u32),
+    new_name: &str,
+    analysis: &AnalysisResult,
+) -> Result<Option<Vec<TextEdit>>, crate::rename_safety::RenameRefusal> {
+    let line_index = &LineIndex::new(source);
+    let Some(target) =
+        crate::references::object_method_target_at_cursor(analysis, source, line, character)
+    else {
+        return Ok(None);
+    };
+    let crate::references::ObjectMethodSpans {
+        decls,
+        calls,
+        unlocated_block,
+    } = crate::references::object_method_spans_checked(source, dialect, analysis, &target);
+    let refuse = |reason: String| {
+        crate::rename_safety::RenameRefusal::at(reason, source, line_index, decls.first().copied())
+    };
+    let key = target.key();
+    let method = target.method();
+    if analysis
+        .object_methods
+        .get(key)
+        .into_iter()
+        .flatten()
+        .any(|other| other.def.name == new_name)
+    {
+        return Err(refuse(format!(
+            "`{new_name}` is already a method of the object `{key}`; renaming `{method}` to it \
+             would replace that method"
+        )));
+    }
+    if analysis
+        .object_member_state
+        .get(key)
+        .into_iter()
+        .flatten()
+        .any(|state| state.exports.contains(method) || state.unexports.contains(method))
+    {
+        return Err(refuse(format!(
+            "the object `{key}` exports or unexports `{method}` in an `oo::objdefine` block; \
+             that word names the method and would be left behind"
+        )));
+    }
+    if unlocated_block {
+        return Err(refuse(format!(
+            "the object `{key}` has an `oo::objdefine` call this rename cannot locate; a \
+             `filter`, `deletemethod`, `renamemethod` or `forward` word there may name \
+             `{method}` and would be left behind"
+        )));
+    }
+    let mut edits: Vec<TextEdit> = decls
+        .into_iter()
+        .chain(calls)
+        .map(|span| TextEdit {
+            range: span_to_range(source, line_index, span),
+            new_text: new_name.to_owned(),
+        })
+        .collect();
+    dedup_edits(&mut edits);
+    Ok(Some(edits))
+}
+
 /// Compute the qualified rewrite (`prefix::new`) and the
 /// declaration-site rewrite (qualified when the original lived
 /// in a namespace, short at the top level).  Shared by the
@@ -2048,8 +2154,9 @@ pub fn namespace_variable_rename_edits(
     let mut edits: Vec<TextEdit> = spans
         .into_iter()
         .filter(|s| !s.is_empty())
+        .map(|s| var_ref_edit_span(source, s))
         .map(|s| TextEdit {
-            range: span_to_range(source, &line_index, var_ref_edit_span(source, s)),
+            range: span_to_range(source, &line_index, s),
             new_text: build_var_ref_replacement(source, s, new_name),
         })
         .collect();
@@ -2146,58 +2253,35 @@ fn var_ref_edit_span(source: &str, span: tcl_lexer::Span) -> tcl_lexer::Span {
     tcl_lexer::word_span_at(source, span)
 }
 
-/// Build a replacement string for a variable reference span.
-///
-/// The reference span covers the full Var token (`$x`,
-/// `${name}`, `$ns::var`, `${ns::var}`).  We read the source
-/// bytes at the span to decide which leader characters (`$`,
-/// `${`, `}`) to preserve, then splice in `new_tail` in place
-/// of the existing tail name.
-///
-/// For `${name}` and `$name`, we strip the prefix to find the
-/// inner text, find its namespace prefix (`ns::`), and emit
-/// `${ns::new_tail}` / `$ns::new_tail` so namespace-qualified
-/// refs keep their qualification.
+/// Preserve the written delimiters, namespace prefix and array index of a
+/// variable substitution or name word while replacing its final name. The
+/// span covers the complete word including any closing delimiter.
 fn build_var_ref_replacement(source: &str, span: tcl_lexer::Span, new_tail: &str) -> String {
-    let start = span.start() as usize;
-    let end = span.end() as usize;
-    let bytes = source.as_bytes();
-    if start >= bytes.len() || end > bytes.len() {
+    let Some(text) = source.get(span.as_range()) else {
         return new_tail.to_owned();
-    }
-    let text = &source[start..end];
-    if let Some(rest) = text.strip_prefix("${") {
-        // `${arr(idx)}` is recorded against base `arr` (the analyser's
-        // `normalise_var_name` strips the index for the braced form
-        // too), so preserve the index here as well: `${arr(idx)}` →
-        // `${<new>(idx)}` rather than clobbering it to `${<new>}`.
-        let inner = rest.strip_suffix('}').unwrap_or(rest);
-        let (name_part, suffix) = split_array_suffix(inner);
-        let ns_prefix = match name_part.rfind("::") {
-            Some(idx) => &name_part[..idx + 2],
-            None => "",
-        };
-        return format!("${{{ns_prefix}{new_tail}{suffix}}}");
-    }
-    if let Some(rest) = text.strip_prefix('$') {
-        // Preserve an array-index suffix so renaming the base array
-        // variable keeps the element index: `$arr(idx)` → `$<new>(idx)`
-        // rather than clobbering it to `$<new>`.  The index text is
-        // copied verbatim (any `$`/`[` substitution inside it is
-        // renamed independently via its own reference).
-        let (name_part, suffix) = split_array_suffix(rest);
-        let ns_prefix = match name_part.rfind("::") {
-            Some(idx) => &name_part[..idx + 2],
-            None => "",
-        };
-        return format!("${ns_prefix}{new_tail}{suffix}");
-    }
-    let (name_part, suffix) = split_array_suffix(text);
-    let ns_prefix = match name_part.rfind("::") {
-        Some(idx) => &name_part[..idx + 2],
-        None => "",
     };
-    format!("{ns_prefix}{new_tail}{suffix}")
+    let (opening, inner, closing) = if let Some(rest) = text.strip_prefix("${") {
+        ("${", rest.strip_suffix('}').unwrap_or(rest), "}")
+    } else if let Some(rest) = text.strip_prefix('$') {
+        ("$", rest, "")
+    } else if let Some(inner) = text
+        .strip_prefix('{')
+        .and_then(|rest| rest.strip_suffix('}'))
+    {
+        ("{", inner, "}")
+    } else if let Some(inner) = text
+        .strip_prefix('"')
+        .and_then(|rest| rest.strip_suffix('"'))
+    {
+        ("\"", inner, "\"")
+    } else {
+        ("", text, "")
+    };
+    let (name_part, suffix) = split_array_suffix(inner);
+    let ns_prefix = name_part
+        .rfind("::")
+        .map_or("", |idx| &name_part[..idx + 2]);
+    format!("{opening}{ns_prefix}{new_tail}{suffix}{closing}")
 }
 
 /// Split a (already `$`-stripped) variable reference into its base

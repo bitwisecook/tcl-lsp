@@ -40,6 +40,7 @@
 //! cross-specifier validator that build on it.
 
 use tcl_syntax::scan::{CharSet, ScanConversion, parse_conversion};
+use tcl_syntax::text::TclText;
 
 /// One scanned value, typed so each runtime builds its natural object
 /// (`%d`/`%x`/…→int, `%e`/`%f`/`%g`→double, `%s`/`%[`→string, `%c`→the code
@@ -51,7 +52,7 @@ pub enum Scanned {
     /// A floating-point conversion (`%e`/`%f`/`%g`).
     Double(f64),
     /// A string conversion (`%s`/`%[...]`).
-    Str(String),
+    Str(TclText),
 }
 
 /// The result of matching a format against an input.
@@ -171,6 +172,37 @@ pub fn validate_format(fmt: &[char], num_vars: usize) -> Result<usize, String> {
 /// values. Pure: no value model, no interp.
 #[must_use]
 pub fn scan_match(input: &[char], fmt: &[char]) -> ScanOutcome {
+    match_input(input, None, fmt)
+}
+
+/// Match a runtime string without losing isolated surrogate code points.
+#[must_use]
+pub fn scan_text(
+    text: &TclText,
+    fmt: &[char],
+    model: tcl_dialect::StringCharacterModel,
+) -> ScanOutcome {
+    let points: Vec<u32> = if model == tcl_dialect::StringCharacterModel::BmpCharsElseUtf8Bytes {
+        text.index_units(model)
+    } else {
+        text.codepoints().collect()
+    };
+    let chars: Vec<char> = points
+        .iter()
+        .map(|&point| char::from_u32(point).unwrap_or(char::REPLACEMENT_CHARACTER))
+        .collect();
+    let mut offsets = Vec::with_capacity(points.len() + 1);
+    offsets.push(0);
+    let mut offset = 0;
+    for &point in &points {
+        offset += TclText::tcl_byte_width(point, model);
+        offsets.push(offset);
+    }
+    match_input(&chars, Some((&points, &offsets)), fmt)
+}
+
+fn match_input(input: &[char], exact: Option<(&[u32], &[usize])>, fmt: &[char]) -> ScanOutcome {
+    let points = exact.map(|(points, _)| points);
     let mut ii = 0; // input cursor (chars)
     let mut fi = 0; // format cursor (chars)
     let mut values: Vec<Option<Scanned>> = Vec::new();
@@ -187,7 +219,7 @@ pub fn scan_match(input: &[char], fmt: &[char]) -> ScanOutcome {
             continue;
         }
         if fc != '%' {
-            if ii < input.len() && input[ii] == fc {
+            if ii < input.len() && points.map_or(u32::from(input[ii]), |p| p[ii]) == u32::from(fc) {
                 ii += 1;
                 fi += 1;
                 continue;
@@ -217,13 +249,15 @@ pub fn scan_match(input: &[char], fmt: &[char]) -> ScanOutcome {
             }
             break;
         }
-        // `%n` reports the characters consumed so far. It consumes no input,
+        // `%n` reports the runtime string bytes consumed so far. It consumes no input,
         // and counts as a conversion whether or not it is suppressed, as C's
         // `nconversions++` does: `scan {} %n%d n a` is 1 and `scan {} %*n%d
         // a` is 0, never the underflow's -1 (tclsh 8.4 to 9.1).
         if conv.verb == 'n' {
             if !conv.suppress {
-                values.push(Some(Scanned::Int(i64::try_from(ii).unwrap_or(i64::MAX))));
+                values.push(Some(Scanned::Int(
+                    i64::try_from(exact.map_or(ii, |(_, offsets)| offsets[ii])).unwrap_or(i64::MAX),
+                )));
             }
             nconv += 1;
             continue;
@@ -239,7 +273,7 @@ pub fn scan_match(input: &[char], fmt: &[char]) -> ScanOutcome {
             eof_before_conv = true;
         }
 
-        if let Some(v) = scan_one(input, &mut ii, &conv) {
+        if let Some(v) = scan_one(input, points, &mut ii, &conv) {
             // A suppressed success counts too: `scan 5 %*d%d a` is 0, not -1.
             if !conv.suppress {
                 values.push(Some(v));
@@ -269,7 +303,12 @@ pub fn scan_match(input: &[char], fmt: &[char]) -> ScanOutcome {
 
 /// Scan one field for the parsed `conv`, advancing `ii`. Returns the typed
 /// value, or `None` if nothing valid was read.
-fn scan_one(input: &[char], ii: &mut usize, conv: &ScanConversion) -> Option<Scanned> {
+fn scan_one(
+    input: &[char],
+    points: Option<&[u32]>,
+    ii: &mut usize,
+    conv: &ScanConversion,
+) -> Option<Scanned> {
     // A width of 0 means "no limit" (`%0s` reads the whole word, scan-4.21/4.25).
     let width = conv.width.filter(|&w| w != 0).unwrap_or(usize::MAX);
     match conv.verb {
@@ -278,7 +317,7 @@ fn scan_one(input: &[char], ii: &mut usize, conv: &ScanConversion) -> Option<Sca
             if *ii >= input.len() {
                 return None;
             }
-            let cp = i64::from(input[*ii] as u32);
+            let cp = i64::from(points.map_or(u32::from(input[*ii]), |p| p[*ii]));
             *ii += 1;
             Some(Scanned::Int(cp))
         }
@@ -297,10 +336,10 @@ fn scan_one(input: &[char], ii: &mut usize, conv: &ScanConversion) -> Option<Sca
             if *ii == start {
                 return None;
             }
-            Some(Scanned::Str(input[start..*ii].iter().collect()))
+            Some(scanned_text(input, points, start..*ii))
         }
         'e' | 'E' | 'f' | 'g' | 'G' => scan_float(input, ii, width),
-        '[' => scan_set(input, ii, width, conv.charset.as_ref()?),
+        '[' => scan_set(input, points, ii, width, conv.charset.as_ref()?),
         _ => None, // unknown conversion
     }
 }
@@ -454,11 +493,17 @@ fn scan_float(input: &[char], ii: &mut usize, width: usize) -> Option<Scanned> {
 
 /// `%[...]`: a run of characters matching the already-parsed `set` (its `^`
 /// negation handled by [`CharSet::matches`]).
-fn scan_set(input: &[char], ii: &mut usize, width: usize, set: &CharSet) -> Option<Scanned> {
+fn scan_set(
+    input: &[char],
+    points: Option<&[u32]>,
+    ii: &mut usize,
+    width: usize,
+    set: &CharSet,
+) -> Option<Scanned> {
     let start = *ii;
     let mut n = 0;
     while *ii < input.len() && n < width {
-        if !set.matches(input[*ii]) {
+        if !set.matches_codepoint(points.map_or(u32::from(input[*ii]), |p| p[*ii])) {
             break;
         }
         *ii += 1;
@@ -467,7 +512,14 @@ fn scan_set(input: &[char], ii: &mut usize, width: usize, set: &CharSet) -> Opti
     if *ii == start {
         return None;
     }
-    Some(Scanned::Str(input[start..*ii].iter().collect()))
+    Some(scanned_text(input, points, start..*ii))
+}
+
+fn scanned_text(input: &[char], points: Option<&[u32]>, range: std::ops::Range<usize>) -> Scanned {
+    Scanned::Str(match points {
+        Some(points) => TclText::from_codepoints(points[range].iter().copied()),
+        None => TclText::utf8(input[range].iter().collect::<String>()),
+    })
 }
 
 #[cfg(test)]

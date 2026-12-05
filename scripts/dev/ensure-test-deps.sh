@@ -85,6 +85,8 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 . "$SCRIPT_DIR/tcl-reference-toolchains.sh"
 # shellcheck source=wasm-cc-env.sh
 . "$SCRIPT_DIR/wasm-cc-env.sh"
+# shellcheck source=wasmtime-release.sh
+. "$SCRIPT_DIR/wasmtime-release.sh"
 tcl_reference_load_toolchains "$REPO_ROOT"
 
 TCL_REFERENCE_SOURCE_PARENT="${TCL_LSP_TCL_SOURCE_PARENT:-$REPO_ROOT/tmp}"
@@ -103,7 +105,6 @@ requested_tcl_releases() {
         | awk 'NF && !seen[$0]++ { print }'
 }
 
-WASMTIME_VERSION="49.0.3"
 WASI_SDK_VERSION="34.0"
 TCLLIB_TAG="tcllib-2-0"
 TCLLIB_VERSION="2.0"
@@ -113,6 +114,7 @@ TCLLIB_VERSION="2.0"
 # 18) fall below this, so install from NodeSource when they would.
 NODE_MIN_MAJOR="26"
 # Node 25+ no longer bundles Corepack, which pins npm via `packageManager`.
+# Keep the bootstrap package and its lockfile in scripts/dev/corepack in sync.
 COREPACK_VERSION="0.36.0"
 
 CHECK_ONLY=0
@@ -707,7 +709,7 @@ ensure_node() {
             note_missing "corepack ${COREPACK_VERSION}"
         else
             info "Installing corepack ${COREPACK_VERSION}"
-            $SUDO env PATH="$node_path" "$node_dir/npm" install -g --no-audit --no-fund "corepack@${COREPACK_VERSION}" >/dev/null
+            PATH="$node_path" bash "$REPO_ROOT/scripts/dev/install-corepack.sh" "$node_dir" "$SUDO" >/dev/null
         fi
     fi
     if [ "$CHECK_ONLY" -eq 0 ] && [ -x "$node_dir/corepack" ]; then
@@ -940,14 +942,19 @@ ensure_wasmtime() {
 
     local wasm_arch expected_sha
     case "$ARCH" in
-        x86_64)  wasm_arch="x86_64-linux"; expected_sha="4001225413f208345b980525f31c4080e1873808b38d0ddc7918497340667fbb" ;;
-        aarch64) wasm_arch="aarch64-linux"; expected_sha="880fcb026da88ad7fc1713d572b0d03d139758b7da96cd3cb8c9cbf847a521df" ;;
+        x86_64)  wasm_arch="x86_64-linux" ;;
+        aarch64) wasm_arch="aarch64-linux" ;;
         *) echo "ERROR: unsupported architecture for Wasmtime: $ARCH" >&2; return 1 ;;
     esac
+    local tarball url
+    tarball="$(wasmtime_asset_name "$wasm_arch")"
+    url="$(wasmtime_asset_url "$wasm_arch")"
+    if ! expected_sha="$(wasmtime_asset_sha256 "$tarball")"; then
+        echo "ERROR: no sha256 pinned for $tarball in scripts/dev/wasmtime-release.sh" >&2
+        return 1
+    fi
 
     ensure_download_tools
-    local tarball="wasmtime-v${WASMTIME_VERSION}-${wasm_arch}.tar.xz"
-    local url="https://github.com/bytecodealliance/wasmtime/releases/download/v${WASMTIME_VERSION}/${tarball}"
     local tmpdir
     tmpdir="$(mktemp -d)"
     # shellcheck disable=SC2064
@@ -958,7 +965,7 @@ ensure_wasmtime() {
     local actual_sha
     actual_sha="$(sha256_file "$tmpdir/$tarball")"
     if [ "$actual_sha" != "$expected_sha" ]; then
-        echo "ERROR: Wasmtime sha256 mismatch (expected $expected_sha, got $actual_sha)" >&2
+        echo "ERROR: Wasmtime sha256 mismatch for $url (expected $expected_sha, got $actual_sha); not installed" >&2
         return 1
     fi
 

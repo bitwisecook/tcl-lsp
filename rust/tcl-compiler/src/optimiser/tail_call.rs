@@ -89,6 +89,9 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     let emit_o121 = tailcall_supported(ctx.dialect);
     for (qname, proc) in &cu.ir_module.procedures {
         let self_names = self_name_variants(qname);
+        // `tailcall` replaces the frame, so a body that reaches its caller's
+        // frame would reach a different one (#2522).
+        let emit_o121 = emit_o121 && !reaches_caller_frame(ctx, proc);
         let mut sites: Vec<TailSite> = Vec::new();
         collect_tail_sites(ctx, &proc.body, &self_names, proc, &mut sites, emit_o121, 0);
 
@@ -174,6 +177,13 @@ fn emit_loop_conversion(
     if proc.params.is_empty() {
         return;
     }
+    // In the loop, a path that neither recurses nor returns runs the loop
+    // again instead of leaving the procedure (#2411); and a body that
+    // reaches its caller's frame sees a different frame once its recursion
+    // is a loop (#2522).
+    if !always_leaves(&proc.body, sites) || reaches_caller_frame(ctx, proc) {
+        return;
+    }
     // Every tail-call site must pass exactly `params.len()` args
     // — otherwise the loop conversion would lose information.
     for site in sites {
@@ -250,6 +260,51 @@ fn emit_loop_conversion(
         full_rewrite_span(ctx.source, proc.span),
         replacement,
     ));
+}
+
+/// Whether `proc`'s body reaches a frame other than its own or asks its
+/// depth (`upvar`, `uplevel`, `info level`, …, as the registry's frame-reach
+/// traits say), which a loop or a `tailcall` changes.
+fn reaches_caller_frame(ctx: &PassContext<'_>, proc: &Procedure) -> bool {
+    let registry = ctx
+        .registry
+        .unwrap_or_else(|| tcl_registry::default_registry());
+    crate::inline_uplevel::body_has_frame_reach(&proc.body, registry)
+}
+
+/// Whether every path through `script` ends in a `return` or one of the
+/// tail-call `sites`: nothing falls off its end.
+fn always_leaves(script: &Script, sites: &[TailSite]) -> bool {
+    let Some(last) = script.statements.last() else {
+        return false;
+    };
+    match last {
+        Statement::Return { .. } => true,
+        Statement::If {
+            clauses, else_body, ..
+        } => {
+            else_body
+                .as_ref()
+                .is_some_and(|body| always_leaves(body, sites))
+                && clauses
+                    .iter()
+                    .all(|clause| always_leaves(&clause.body, sites))
+        }
+        Statement::Switch {
+            arms, default_body, ..
+        } => {
+            default_body
+                .as_ref()
+                .is_some_and(|body| always_leaves(body, sites))
+                && arms.iter().all(|arm| {
+                    arm.fallthrough || arm.body.as_ref().is_some_and(|b| always_leaves(b, sites))
+                })
+        }
+        other => {
+            let span = other.span();
+            sites.iter().any(|site| site.span.start() == span.start())
+        }
+    }
 }
 
 /// Count every textual reference to a self-name across the script — tail,

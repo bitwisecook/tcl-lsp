@@ -1551,6 +1551,76 @@ fn clock_shared_core() {
     assert_eq!(msg, "free-form clock scan is not yet supported");
 }
 
+/// `-timezone` through jiff's zone database, pinned against tclsh 9.0.4.
+#[test]
+fn clock_time_zones() {
+    let ny = ":America/New_York";
+    out_eq(
+        &format!(
+            "puts [clock format 1700000000 -timezone {ny} -format {{%Y-%m-%d %H:%M %z %Z}}]\n"
+        ),
+        "2023-11-14 17:13 -0500 EST\n",
+    );
+    out_eq(
+        "puts [clock format 1700000000 -timezone +0530 -format {%H:%M %z %Z}]\n",
+        "03:43 +0530 +0530\n",
+    );
+    out_eq(
+        "puts [clock format 0 -timezone EST5EDT -format {%H:%M %Z}]\n",
+        "19:00 EST\n",
+    );
+    out_eq(
+        &format!("puts [clock format -20000000000 -timezone {ny} -format {{%H:%M %z %Z}}]\n"),
+        "07:30 -045602 LMT\n",
+    );
+    out_eq(
+        &format!(
+            "puts [clock scan {{2023-11-14 12:00}} -format {{%Y-%m-%d %H:%M}} -timezone {ny}]\n"
+        ),
+        "1699981200\n",
+    );
+    // Days keep the wall-clock time across the DST change; hours do not.
+    let noon = format!(
+        "set b [clock scan {{2023-03-11 12:00}} -format {{%Y-%m-%d %H:%M}} -timezone {ny}]\n"
+    );
+    for (count, expected) in [
+        ("1 day", "2023-03-12 12:00 EDT"),
+        ("24 hours", "2023-03-12 13:00 EDT"),
+        ("1 weekday", "2023-03-13 12:00 EDT"),
+    ] {
+        out_eq(
+            &format!(
+                "{noon}puts [clock format [clock add $b {count} -timezone {ny}] -timezone {ny} -format {{%Y-%m-%d %H:%M %Z}}]\n"
+            ),
+            &format!("{expected}\n"),
+        );
+    }
+    // A repeated hour takes its first instant; a skipped one is refused.
+    out_eq(
+        &format!(
+            "puts [clock scan {{2023-11-05 01:30}} -format {{%Y-%m-%d %H:%M}} -timezone {ny}]\n"
+        ),
+        "1699162200\n",
+    );
+    let (ok, msg, _) = run(&format!(
+        "clock scan {{2023-03-12 02:30}} -format {{%Y-%m-%d %H:%M}} -timezone {ny}"
+    ));
+    assert!(!ok);
+    assert_eq!(
+        msg,
+        "unable to convert input string: invalid time (does not exist in this time-zone)"
+    );
+    out_eq(
+        &format!(
+            "puts [clock scan {{2023-03-12 02:30}} -format {{%Y-%m-%d %H:%M}} -timezone {ny} -validate 0]\n"
+        ),
+        "1678606200\n",
+    );
+    let (ok, msg, _) = run("clock format 0 -timezone Foo/Bar");
+    assert!(!ok);
+    assert_eq!(msg, "time zone \":Foo/Bar\" not found");
+}
+
 #[test]
 fn namespace_variables() {
     out_eq(
@@ -1589,9 +1659,14 @@ fn namespace_array_variables() {
 
 #[test]
 fn namespace_code_inscope() {
+    // In #2617, tclsh 9.0.4 returns 7 from the ordinary script and
+    // reports completion code 2 with result 7 for the explicit return.
     out_eq(
-        "namespace eval foo { variable v 7 }\nputs [namespace inscope ::foo { return $v }]\n",
-        "7\n",
+        "namespace eval foo { variable v 7 }\n\
+         puts [namespace inscope ::foo { set v }]\n\
+         puts [catch {namespace inscope ::foo { return $v }} result]\n\
+         puts $result\n",
+        "7\n2\n7\n",
     );
     out_eq(
         "namespace eval foo { proc cb {} { return [namespace code {set x 1}] } }\nputs [foo::cb]\n",

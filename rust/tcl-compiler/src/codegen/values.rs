@@ -85,6 +85,7 @@ impl CodegenCtx<'_> {
                     defining_class: None,
                     trusts: &trusts,
                     lookup_var: &lookup,
+                    availability: None,
                 }
                 .fold_cmd_subst_resolved(inner)
             })

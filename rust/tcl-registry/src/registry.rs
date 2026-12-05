@@ -49,7 +49,7 @@ use crate::resolved_invocation::{
     StructuredInvocationResolution, SubcommandResolution,
 };
 use crate::side_effects::SideSwitchTarget;
-use crate::spec::{BytePayloadSpec, CommandSpec, SubCommand};
+use crate::spec::{BytePayloadSpec, ClassObjectReceiver, CommandSpec, OoContextFact, SubCommand};
 use crate::stamp_window::StampSelection;
 use crate::state_transition::{StateTransition, StateTransitions, TransitionSubject};
 use crate::traits::Traits;
@@ -785,6 +785,14 @@ fn all_dialect_command_names() -> &'static AllDialectCommandNames {
 /// must fall back to `set`; `TclOO` method-context commands are also authored
 /// bare but do not exist as `::my`, `::self`, and so on. A namespaced spelling
 /// such as `::oo::Helpers::self` remains an ordinary qualified fallback.
+/// The global spelling of a relative qualified name (`tcl::dict::set` →
+/// `::tcl::dict::set`): Tcl falls back to the global namespace when the
+/// current one has no such child, so a builtin's relative spelling is the
+/// builtin (#2233, #2247). `None` for a rooted or unqualified name.
+fn relative_qualified_rooted(name: &str) -> Option<String> {
+    (!name.starts_with("::") && name.contains("::")).then(|| format!("::{name}"))
+}
+
 fn rooted_fallback_allowed(rooted: &str, spec: &CommandSpec) -> bool {
     rooted.strip_prefix("::").is_none_or(|unrooted| {
         unrooted.contains("::") || !spec.traits.contains(Traits::TCLOO_METHOD_CONTEXT)
@@ -2132,6 +2140,16 @@ impl CommandRegistry {
         if let Some(spec) = self.by_name.get(name).and_then(|v| v.last().copied()) {
             return Some(spec);
         }
+        // A relative spelling reaches the global command only where this
+        // registry's own profile has it; elsewhere it stays unknown, as the
+        // spelling Tcl would fail to resolve.
+        if let Some(rooted) = relative_qualified_rooted(name) {
+            let specs = self.by_name.get(rooted.as_str())?;
+            return match self.own_surface_query() {
+                Some(query) => self.best_visible(specs, Some(query)),
+                None => specs.last().copied(),
+            };
+        }
         let unrooted = name.strip_prefix("::")?;
         let spec = self.by_name.get(unrooted)?.last().copied()?;
         rooted_fallback_allowed(name, spec).then_some(spec)
@@ -2249,6 +2267,9 @@ impl CommandRegistry {
         if let Some(specs) = self.by_name.get(name) {
             return self.best_visible(specs, dialect);
         }
+        if let Some(rooted) = relative_qualified_rooted(name) {
+            return self.best_visible(self.by_name.get(rooted.as_str())?, dialect);
+        }
         let unrooted = name.strip_prefix("::")?;
         let spec = self.best_visible(self.by_name.get(unrooted)?, dialect)?;
         rooted_fallback_allowed(name, spec).then_some(spec)
@@ -2359,6 +2380,46 @@ impl CommandRegistry {
             None => spec.arity.min == 0,
             Some(word) => spec.self_receiver_words.contains(&word),
         }
+    }
+
+    /// What a bracketed command substitution `[cmd args…]` used as a dispatch
+    /// head names when its value is a **class object** — so `[cmd args…]
+    /// method` is a class-side method call (`self method` / `classmethod`)
+    /// on that class (#2599). Registry data only:
+    ///
+    /// * [`ClassObjectReceiver::DefiningClass`] — the one keyword word whose
+    ///   [`CommandSpec::oo_context_facts`] fact is
+    ///   [`OoContextFact::DefiningClass`] (`[self class]`).
+    /// * [`ClassObjectReceiver::ClassOfObject`] — a subcommand's second-level
+    ///   operation marked [`SubSubCommand::returns_object_class`], called with
+    ///   only its object word (`[info object class $o]`). Both levels resolve
+    ///   as unique prefixes, as `Tcl_GetIndexFromObj` does.
+    #[must_use]
+    pub fn class_object_receiver(&self, cmd: &str, args: &[&str]) -> Option<ClassObjectReceiver> {
+        let spec = self.spec_for_this_registry(cmd)?;
+        if let [word] = args
+            && spec
+                .oo_context_facts
+                .iter()
+                .any(|(w, fact)| w == word && *fact == OoContextFact::DefiningClass)
+        {
+            return Some(ClassObjectReceiver::DefiningClass);
+        }
+        let [sub_word, op_word, _object] = args else {
+            return None;
+        };
+        let sub = spec.resolve_subcommand(sub_word)?;
+        let exact = sub.sub_subcommands.iter().find(|op| op.name == *op_word);
+        let op = exact.or_else(|| {
+            let mut prefixed = sub
+                .sub_subcommands
+                .iter()
+                .filter(|op| !op_word.is_empty() && op.name.starts_with(op_word));
+            let first = prefixed.next()?;
+            prefixed.next().is_none().then_some(first)
+        })?;
+        op.returns_object_class
+            .then_some(ClassObjectReceiver::ClassOfObject { object_arg: 2 })
     }
 
     /// Whether `head`'s **bare** spelling resolves only from inside a
@@ -4126,17 +4187,32 @@ impl CommandRegistry {
     ) -> Option<(crate::spec::CaseListSpec, crate::spec::CaseInvocation)> {
         let resolved = self.resolve_call(name, args, dialect)?;
         let case = resolved.spec.case_list?;
-        let options = self.profile().map_or_else(
-            || resolved.spec.option_specs(dialect),
-            |profile| {
-                crate::profile_queries::ProfileQueries::available_option_specs(
-                    profile,
-                    resolved.spec,
-                )
-            },
-        );
+        let options = self.case_options(resolved.spec, dialect);
         let effective_dialect = self.own_surface_query().or(dialect);
         Some((*case, case.invocation(args, &options, effective_dialect)?))
+    }
+
+    /// Argument positions written before a case list's selected action runs.
+    #[must_use]
+    pub fn case_action_bindings(&self, name: &str, args: &[&str]) -> Option<Vec<usize>> {
+        let dialect = self.own_surface_query();
+        let resolved = self.resolve_call(name, args, dialect)?;
+        let case = resolved.spec.case_list?;
+        if case.action_binding_options.is_empty() {
+            return None;
+        }
+        case.action_bindings(args, &self.case_options(resolved.spec, dialect), dialect)
+    }
+
+    fn case_options(
+        &self,
+        spec: &crate::spec::CommandSpec,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> Vec<&'static crate::hover::OptionSpec> {
+        self.profile().map_or_else(
+            || spec.option_specs(dialect),
+            |profile| crate::profile_queries::ProfileQueries::available_option_specs(profile, spec),
+        )
     }
 
     /// Classify whether a concrete invocation falls through, returns a normal
@@ -14072,6 +14148,7 @@ mod tests {
             two_arg_optionless_surface: None,
             fallthrough_body: None,
             value_options_require_regex: &[],
+            action_binding_options: &[],
             special_match_options: &[],
             clause_flags: &["-clause", "--"],
             clause_regex_flag: None,

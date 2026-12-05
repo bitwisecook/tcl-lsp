@@ -35,6 +35,8 @@
 //! convention — a bare `$` is data, `${…}` and `[…]` substitute — is the
 //! owner's `SubstFlags::compiled_word()` rather than a private scanner.
 
+use tcl_syntax::text::TclText;
+
 use tcl_runtime_api::{Code, CommandEvaluation};
 // A braced literal suppresses *all* substitution, so the codegen marks such
 // words by keeping their outer `{...}` braces (see `emit_one_proc_def` /
@@ -145,10 +147,10 @@ pub fn subst_command(
     backslashes: bool,
     commands: bool,
     variables: bool,
-) -> Result<String, TclError> {
+) -> Result<TclText, TclError> {
     let b = s.as_bytes();
     let n = b.len();
-    let mut out = String::with_capacity(n);
+    let mut out = Vec::with_capacity(n);
     let mut i = 0;
     while i < n {
         match b[i] {
@@ -162,7 +164,10 @@ pub fn subst_command(
                 // pinned release would.
                 let escapes = vm.escape_syntax();
                 let end = tcl_syntax::backslash::escape_end_in(s, i, escapes);
-                out.push_str(&tcl_syntax::backslash::decode_in(&s[i..end], escapes));
+                out.extend(tcl_syntax::backslash::decode_value_bytes(
+                    &b[i..end],
+                    escapes,
+                ));
                 i = end;
             }
             b'[' if commands => {
@@ -172,34 +177,35 @@ pub fn subst_command(
                 let c = vm.eval_source(&s[i + 1..end])?;
                 match c.code {
                     // `return` / a custom code substitutes its result and resumes.
-                    Code::Ok | Code::Return | Code::Other(_) => out.push_str(&c.result.to_str()),
+                    Code::Ok | Code::Return | Code::Other(_) => {
+                        out.extend_from_slice(c.result.to_text().as_bytes());
+                    }
                     Code::Continue => {} // drop this bracket's value, resume
-                    Code::Break => return Ok(out), // stop, yield what we have
+                    Code::Break => return Ok(TclText::from_bytes(out)), // stop, yield what we have
                     Code::Error => return Err(TclError::new(c.result.to_str().to_string())),
                 }
                 i = end + 1;
             }
             b'$' if variables && i + 1 < n => match subst_var(vm, s, i)? {
                 VarFlow::Append(text, next) => {
-                    out.push_str(&text);
+                    out.extend_from_slice(text.as_bytes());
                     i = next;
                 }
                 VarFlow::Skip(next) => i = next,
-                VarFlow::Break => return Ok(out),
+                VarFlow::Break => return Ok(TclText::from_bytes(out)),
                 VarFlow::Literal => {
-                    out.push('$');
+                    out.push(b'$');
                     i += 1;
                 }
             },
             _ => {
                 // Copy one UTF-8 char.
-                let ch = s[i..].chars().next().unwrap_or('\u{fffd}');
-                out.push(ch);
-                i += ch.len_utf8();
+                out.push(b[i]);
+                i += 1;
             }
         }
     }
-    Ok(out)
+    Ok(TclText::from_bytes(out))
 }
 
 /// Resumable state for a **yieldable** `subst` command activation:
@@ -209,9 +215,9 @@ pub fn subst_command(
 /// each `[…]` completes. Backslash / `$…` runs never yield, so they are scanned
 /// natively; only a top-level `[…]` pauses the scan.
 pub(crate) struct SubstState {
-    pub(crate) template: String,
+    pub(crate) template: TclText,
     pub(crate) cursor: usize,
-    pub(crate) out: String,
+    pub(crate) out: Vec<u8>,
     pub(crate) backslashes: bool,
     pub(crate) commands: bool,
     pub(crate) variables: bool,
@@ -219,7 +225,7 @@ pub(crate) struct SubstState {
 
 impl SubstState {
     pub(crate) fn new(
-        template: String,
+        template: TclText,
         backslashes: bool,
         commands: bool,
         variables: bool,
@@ -227,7 +233,7 @@ impl SubstState {
         Self {
             template,
             cursor: 0,
-            out: String::new(),
+            out: Vec::new(),
             backslashes,
             commands,
             variables,
@@ -239,7 +245,7 @@ impl SubstState {
 pub(crate) enum SubstStep {
     /// The scan finished (end of template, or a `break` from a `$…` array index):
     /// the accumulated output is the `subst` result.
-    Done(String),
+    Done(TclText),
     /// A top-level `[inner]` command substitution: compile + run `inner` on the
     /// explicit stack (yieldably). The cursor is left just past the `]`, so
     /// re-entry resumes after the bracket; the bracket's completion is folded back
@@ -260,6 +266,9 @@ pub(crate) fn subst_scan_step(vm: &mut Vm, st: &mut SubstState) -> SubstStep {
     // is mutated; restored to `st` before any pause/return.
     let template = st.template.clone();
     let b = template.as_bytes();
+    // The parser uses Rust text. Its replacement for a surrogate occupies the
+    // same three bytes, so parser spans also index the lossless input.
+    let source = template.to_unicode();
     let n = b.len();
     let mut i = st.cursor;
     let mut out = std::mem::take(&mut st.out);
@@ -267,9 +276,9 @@ pub(crate) fn subst_scan_step(vm: &mut Vm, st: &mut SubstState) -> SubstStep {
         match b[i] {
             b'\\' if st.backslashes => {
                 let escapes = vm.escape_syntax();
-                let end = tcl_syntax::backslash::escape_end_in(&template, i, escapes);
-                out.push_str(&tcl_syntax::backslash::decode_in(
-                    &template[i..end],
+                let end = tcl_syntax::backslash::escape_end_in(&source, i, escapes);
+                out.extend(tcl_syntax::backslash::decode_value_bytes(
+                    &b[i..end],
                     escapes,
                 ));
                 i = end;
@@ -283,20 +292,20 @@ pub(crate) fn subst_scan_step(vm: &mut Vm, st: &mut SubstState) -> SubstStep {
                         return SubstStep::Error(msg.to_owned());
                     }
                 };
-                let inner = template[i + 1..end].to_owned();
+                let inner = source[i + 1..end].to_owned();
                 st.out = out;
                 st.cursor = end + 1;
                 return SubstStep::Bracket(inner);
             }
-            b'$' if st.variables && i + 1 < n => match subst_var(vm, &template, i) {
+            b'$' if st.variables && i + 1 < n => match subst_var(vm, &source, i) {
                 Ok(VarFlow::Append(text, next)) => {
-                    out.push_str(&text);
+                    out.extend_from_slice(text.as_bytes());
                     i = next;
                 }
                 Ok(VarFlow::Skip(next)) => i = next,
-                Ok(VarFlow::Break) => return SubstStep::Done(out),
+                Ok(VarFlow::Break) => return SubstStep::Done(TclText::from_bytes(out)),
                 Ok(VarFlow::Literal) => {
-                    out.push('$');
+                    out.push(b'$');
                     i += 1;
                 }
                 Err(e) => {
@@ -306,19 +315,18 @@ pub(crate) fn subst_scan_step(vm: &mut Vm, st: &mut SubstState) -> SubstStep {
                 }
             },
             _ => {
-                let ch = template[i..].chars().next().unwrap_or('\u{fffd}');
-                out.push(ch);
-                i += ch.len_utf8();
+                out.push(b[i]);
+                i += 1;
             }
         }
     }
-    SubstStep::Done(out)
+    SubstStep::Done(TclText::from_bytes(out))
 }
 
 /// The outcome of substituting a top-level `$`-reference.
 enum VarFlow {
     /// Append this text and resume at the byte offset.
-    Append(String, usize),
+    Append(TclText, usize),
     /// Drop the reference (a `continue` in its array index) and resume.
     Skip(usize),
     /// A `break` in the array index: stop substitution.
@@ -334,7 +342,7 @@ fn subst_var(vm: &mut Vm, s: &str, at: usize) -> Result<VarFlow, TclError> {
     };
     let Some(raw_index) = vr.index else {
         let v = read_var(vm, vr.base)?;
-        return Ok(VarFlow::Append(v.to_str().to_string(), vr.next));
+        return Ok(VarFlow::Append(v.to_text(), vr.next));
     };
     // `$name(index)` — the index is itself substituted (subst-4.3), and a
     // control-flow code from a command in the index decides the reference's
@@ -343,7 +351,7 @@ fn subst_var(vm: &mut Vm, s: &str, at: usize) -> Result<VarFlow, TclError> {
         IndexFlow::Index(idx) => {
             let full = format!("{}({idx})", vr.base);
             let v = read_elem(vm, &full)?;
-            Ok(VarFlow::Append(v.to_str().to_string(), vr.next))
+            Ok(VarFlow::Append(v.to_text(), vr.next))
         }
         IndexFlow::Substitute(v) => Ok(VarFlow::Append(v, vr.next)),
         IndexFlow::Skip => Ok(VarFlow::Skip(vr.next)),
@@ -357,7 +365,7 @@ enum IndexFlow {
     Index(String),
     /// A `return` (or other non-error code) in the index: replace the whole
     /// reference with this value (subst-8.9).
-    Substitute(String),
+    Substitute(TclText),
     /// A `continue` in the index: drop the reference.
     Skip,
     /// A `break` in the index: stop substitution.
@@ -389,7 +397,7 @@ fn subst_index(vm: &mut Vm, idx: &str) -> Result<IndexFlow, TclError> {
                         i = end + 1;
                     }
                     Code::Return | Code::Other(_) => {
-                        return Ok(IndexFlow::Substitute(c.result.to_str().to_string()));
+                        return Ok(IndexFlow::Substitute(c.result.to_text()));
                     }
                     Code::Continue => return Ok(IndexFlow::Skip),
                     Code::Break => return Ok(IndexFlow::Break),
@@ -602,23 +610,27 @@ pub fn subst_word(
         }
         tcl_lexer::word_parts::WordBody::Parts(parts) => parts,
     };
-    let mut out = String::with_capacity(n);
+    let mut out = Vec::with_capacity(n);
     for part in parts {
         match part {
             tcl_lexer::word_parts::WordPart::Text(bytes) => {
-                out.push_str(&String::from_utf8_lossy(&bytes));
+                out.extend_from_slice(&bytes);
             }
             tcl_lexer::word_parts::WordPart::Variable(var) => {
                 // `bare_var_refs` is off, so the only spelling that reaches
                 // here is `${name}`, which carries no array index.
                 let name = String::from_utf8_lossy(var.name).into_owned();
-                out.push_str(&read_var(vm, &name)?.to_str());
+                out.extend_from_slice(read_var(vm, &name)?.to_text().as_bytes());
             }
             tcl_lexer::word_parts::WordPart::Command(script) => {
                 let inner = String::from_utf8_lossy(script).into_owned();
                 let offset = (script.as_ptr() as usize).saturating_sub(b.as_ptr() as usize);
                 let first_line = line_at(offset.min(n));
-                out.push_str(&eval_subst(vm, &inner, evaluation, first_line)?.to_str());
+                out.extend_from_slice(
+                    eval_subst(vm, &inner, evaluation, first_line)?
+                        .to_text()
+                        .as_bytes(),
+                );
             }
             // C reports a parse error before the command runs at all: it
             // parses every word of a command before evaluating any of them, so
@@ -633,7 +645,7 @@ pub fn subst_word(
             }
         }
     }
-    Ok(Value::string(out))
+    Ok(Value::text(TclText::from_bytes(out)))
 }
 
 #[cfg(test)]
@@ -666,7 +678,10 @@ mod tests {
     /// `subst_command` with only backslash substitution enabled.
     fn subst_backslashes(template: &str) -> String {
         let mut vm = Vm::new();
-        subst_command(&mut vm, template, true, false, false).expect("subst")
+        subst_command(&mut vm, template, true, false, false)
+            .expect("subst")
+            .to_unicode()
+            .to_string()
     }
 
     #[test]

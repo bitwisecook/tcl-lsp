@@ -2790,6 +2790,9 @@ const RETURN_TYPE_HOOKS: &[ReturnTypeHookId] = &[
     ReturnTypeHookId::Regsub,
     ReturnTypeHookId::Scan,
     ReturnTypeHookId::Pid,
+    ReturnTypeHookId::Lsort,
+    ReturnTypeHookId::Lseq,
+    ReturnTypeHookId::Lmap,
 ];
 
 const ANALYSER_HOOKS: &[AnalyserHookId] = &[
@@ -4346,6 +4349,7 @@ fn case_list_block(stmts: &[Stmt], log: &mut Log) -> CaseListSpec {
         two_arg_optionless_surface: None,
         fallthrough_body: None,
         value_options_require_regex: &[],
+        action_binding_options: &[],
         special_match_options: &[],
         clause_flags: &[],
         clause_regex_flag: None,
@@ -4387,6 +4391,9 @@ fn case_list_block(stmts: &[Stmt], log: &mut Log) -> CaseListSpec {
             "fallthrough_body" => spec.fallthrough_body = Some(leak_str(&value)),
             "value_options_require_regex" => {
                 spec.value_options_require_regex = leak_strs(&list_words(&value));
+            }
+            "action_binding_options" => {
+                spec.action_binding_options = leak_strs(&list_words(&value));
             }
             "special_match_options" => {
                 spec.special_match_options = leak_strs(&list_words(&value));
@@ -5302,6 +5309,7 @@ fn member_row(stmt: &Stmt, log: &mut Log) -> Option<MemberSpec> {
         visibility_effect: None,
         effect: MemberEffect::Configuration,
         wrapper_shift: None,
+        word_count: None,
     };
     let mut slot_op: Option<SlotOp> = None;
     let mut dedup = false;
@@ -5350,6 +5358,10 @@ fn member_row(stmt: &Stmt, log: &mut Log) -> Option<MemberSpec> {
                 slot_op = enum_by_name(SLOT_OPS, &name, "slot operation", stmt.line, log);
             }
             "-dedup" => dedup = true,
+            "-words" => {
+                let text = next_text(words, &mut i);
+                member.word_count = member_word_count(&text, stmt.line, log);
+            }
             other => log.unknown_flag("member", stmt.line, other),
         }
         i += 1;
@@ -5358,6 +5370,46 @@ fn member_row(stmt: &Stmt, log: &mut Log) -> Option<MemberSpec> {
         member.slot = Some(SlotSpec { default_op, dedup });
     }
     finish_member_row(member, &effect, stmt.line, log)
+}
+
+/// A member row's `-words {RANGE ?-step N? ?-also N?}`: the `arity` row's
+/// shape words, as one list (`MemberSpec::word_count`).
+fn member_word_count(text: &str, line: u32, log: &mut Log) -> Option<Arity> {
+    let words = list_words(text);
+    let parsed = words.split_first().and_then(|(range, flags)| {
+        let mut arity = arity_range(range)?;
+        for pair in flags.chunks(2) {
+            let value = pair.get(1)?;
+            match pair[0].as_str() {
+                "-step" => arity.step = value.parse().ok()?,
+                "-also" => arity.also_exact = Some(value.parse().ok()?),
+                _ => return None,
+            }
+        }
+        Some(arity)
+    });
+    if parsed.is_none() {
+        log.say(
+            line,
+            format!("unreadable member word count `{text}` dropped"),
+        );
+    }
+    parsed
+}
+
+/// `N`, `N..`, `..M` or `N..M`, strictly: `None` for anything else.
+fn arity_range(range: &str) -> Option<Arity> {
+    let bound = |text: &str, empty: u16| {
+        if text.is_empty() {
+            Some(empty)
+        } else {
+            text.parse().ok()
+        }
+    };
+    match range.split_once("..") {
+        None => range.parse().ok().map(Arity::exact),
+        Some((low, high)) => Some(Arity::new(bound(low, 0)?, bound(high, Arity::UNLIMITED)?)),
+    }
 }
 
 /// A member row's flag whose value is one name from a closed list.
@@ -5976,6 +6028,10 @@ fn command_from_parts(
         fill(&mut spec, &mut acc, log);
         log.command = outer_command;
         acc.declarations.report_orphan_option_flags(log);
+        spec.state_transitions = spec.state_transitions.or_else(|| {
+            spec.command_table_effect
+                .map(CommandTableEffect::transitions)
+        });
 
         // A `clause_grammar` derives BOTH hook behaviours: the registry walks
         // the descriptor the spec carries, so no placeholder is installed and
@@ -8096,6 +8152,10 @@ fn subcommand_from_parts(
         let mut acc = SubAcc::default();
         fill(&mut sub, &mut acc, log);
         acc.declarations.report_orphan_option_flags(log);
+        sub.state_transitions = sub.state_transitions.or_else(|| {
+            sub.command_table_effect
+                .map(CommandTableEffect::transitions)
+        });
         if let Some(grammar) = sub.clause_grammar {
             check_clause_grammar(grammar, line, log);
         }
@@ -8591,6 +8651,7 @@ fn sub_subcommand_row(stmt: &Stmt, tables: &PackTables, log: &mut Log) -> SubSub
         match words[i].text.as_str() {
             "-detail" => row.detail = leak_str(&next_text(words, &mut i)),
             "-synopsis" => row.synopsis = leak_str(&next_text(words, &mut i)),
+            "-returns-object-class" => row.returns_object_class = true,
             "-dialects" => {
                 let text = next_text(words, &mut i);
                 row.surface = parse_dialects(&text, stmt.line, log);
@@ -8764,8 +8825,7 @@ mod tests {
     /// Every row is given a value that differs from the field's
     /// zero/empty default, so a field the block cannot reach fails here.
     /// `keyword_patterns` carries two fields (its `-final-only` flag sets
-    /// `keyword_patterns_require_final`), which is why eighteen rows author
-    /// nineteen fields. The five command-level switch rows the block once
+    /// `keyword_patterns_require_final`). The five command-level switch rows the block once
     /// read (`exact_option` … `end_options_option`) are option rows'
     /// effects now, and the block drops each with a notice.
     #[test]
@@ -8776,6 +8836,7 @@ mod tests {
              two_arg_optionless_surface tcl8.5+; \
              fallthrough_body -; \
              value_options_require_regex {-indexvar -matchvar}; \
+             action_binding_options {-matchvar}; \
              special_match_options {-sorted}; \
              clause_flags {-re -gl -ex}; clause_regex_flag -re; \
              clause_value_flags {-timeout}; clause_end_options_flag --; \
@@ -8800,6 +8861,7 @@ mod tests {
         );
         assert_eq!(case.fallthrough_body, Some("-"));
         assert_eq!(case.value_options_require_regex, ["-indexvar", "-matchvar"]);
+        assert_eq!(case.action_binding_options, ["-matchvar"]);
         assert_eq!(case.special_match_options, ["-sorted"]);
         assert_eq!(case.clause_flags, ["-re", "-gl", "-ex"]);
         assert_eq!(case.clause_regex_flag, Some("-re"));
@@ -8834,8 +8896,8 @@ mod tests {
             .filter(|line| line.starts_with("    pub ") && line.contains(':'))
             .count();
         assert_eq!(
-            fields, 19,
-            "`CaseListSpec` has {fields} fields; the assertions above cover 19 — a new field needs a `case_list` row and an assertion here"
+            fields, 20,
+            "`CaseListSpec` has {fields} fields; the assertions above cover 20 — a new field needs a `case_list` row and an assertion here"
         );
     }
 

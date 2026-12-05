@@ -18,8 +18,11 @@ Cargo.toml
 Cargo.lock
 Makefile
 rust-toolchain.toml
+.claude/hooks/session-start.sh
 .claude/skills/fetch-tcl-source/fetch_tcl_source.sh
 scripts/dev/ensure-test-deps.sh
+scripts/dev/wasmtime-release.sh
+scripts/dev/test-session-start.sh
 scripts/dev/already-green.sh
 scripts/dev/changed-paths.sh
 scripts/dev/rust-tests-path.sh

@@ -609,6 +609,7 @@ impl CfgBuilder<'_> {
             body_span,
             is_lmap,
             is_dict_iteration,
+            is_array_iteration,
             ..
         } = stmt
         else {
@@ -632,7 +633,10 @@ impl CfgBuilder<'_> {
         let group_sizes: Vec<usize> = iterators.iter().map(|it| it.vars.len()).collect();
         let list_args: Vec<String> = iterators.iter().map(|it| it.list_arg.clone()).collect();
 
+        // `array for {k v} a body` binds the array's keys and values, not the
+        // elements of the list `a` (#2397).
         let fe_cmd = match (*is_dict_iteration, *is_lmap) {
+            _ if *is_array_iteration => "array for",
             (true, false) => "dict for",
             (true, true) => "dict map",
             (false, true) => "lmap",

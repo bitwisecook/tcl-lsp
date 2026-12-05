@@ -3746,6 +3746,29 @@ impl<'r> Lowerer<'r> {
         self.extract_members_from_segments(&call, &segments, &class_qname, &class_ivars, namespace);
     }
 
+    /// Record whether a definition member's words name a built-in method
+    /// that runs a script in the receiver's namespace (`export eval`,
+    /// `forward e my eval`) — see
+    /// [`crate::ir::OoDefinitionEvidence::receiver_namespace_script_reachable`].
+    /// Every word after the keyword is checked; a member body is one word, so
+    /// only a body consisting of the bare method name would match, which is
+    /// a harmless over-approximation.
+    fn record_receiver_namespace_script_member(
+        &mut self,
+        grammar: &tcl_registry::definer::DefinitionBodyGrammar,
+        seg: &SegmentedCommand,
+    ) {
+        let methods = grammar.family.receiver_namespace_script_methods();
+        if seg
+            .texts
+            .iter()
+            .skip(1)
+            .any(|word| methods.contains(&word.as_str()))
+        {
+            self.module.oo_evidence.receiver_namespace_script_reachable = true;
+        }
+    }
+
     /// The per-segment member walk behind [`Self::extract_definer_members`],
     /// factored out so a wrapper's block form (`self { … }` /
     /// `private { … }`) can recurse into its nested definition script with
@@ -3762,6 +3785,7 @@ impl<'r> Lowerer<'r> {
             if seg.texts.is_empty() {
                 continue;
             }
+            self.record_receiver_namespace_script_member(call.grammar, seg);
             let head = seg.texts[0].as_str();
             let member_supplies_body =
                 self.member_invocation_supplies_body(call.grammar, head, &seg.texts[1..]);
@@ -3891,6 +3915,7 @@ impl<'r> Lowerer<'r> {
             if seg.texts.is_empty() {
                 continue;
             }
+            self.record_receiver_namespace_script_member(call.grammar, seg);
             let head = seg.texts[0].as_str();
             let member_supplies_body =
                 self.member_invocation_supplies_body(call.grammar, head, &seg.texts[1..]);

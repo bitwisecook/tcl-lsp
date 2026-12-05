@@ -343,23 +343,13 @@ mod nested_position_lindex {
     }
 
     #[test]
-    fn expr_embedded_fires_diverges_silent() {
-        // DIVERGENCE (sound, less aggressive): `[lindex $l $i]` embedded in an
-        // `expr` *value* position (`set u [expr {[lindex $l $i] + 1}]`, $l length
-        // 3, $i == 5) would ideally fire
-        // W230. tclsh: `lindex {a b c} 5` → "" so the access IS out of range —
-        // but the analysis does not reach the command-sub index var from the flat
-        // `AssignExpr` use-map, so no finding. Silence here is sound (the only
-        // consumer turns a *proven* fact into a warning; missing one is never a
-        // miscompile). The same shape in a `return`/branch position DOES fire —
-        // see `expr_embedded_in_return_fires`. Captured at the actual verdict.
+    fn expr_embedded_in_assignment_fires() {
+        // #2654: the reached substitution exposes its index read to SSA.
+        // tclsh 8.6.18 and 9.0.4 return {} from `lindex {a b c} 5`.
+        // Adding one then raises on the empty operand in both releases.
         let src =
             "proc f {} { set l {a b c}\n set i 5\n set u [expr {[lindex $l $i] + 1}]\n return $u }";
-        assert_eq!(
-            count(src, "W230"),
-            0,
-            "Rust does not flag an expr-value-embedded lindex (sound under-approx)"
-        );
+        assert_eq!(count(src, "W230"), 1);
     }
 
     #[test]

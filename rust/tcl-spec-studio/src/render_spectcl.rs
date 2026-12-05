@@ -3375,6 +3375,17 @@ fn member_row(member: &Value, lost: &mut bool, algebra: bool) -> Vec<String> {
         row.push("-visibility".to_owned());
         row.push(visibility.to_owned());
     }
+    if !member["word_count"].is_null() {
+        // The `arity` row's shape words, braced into one when they are
+        // several (`-words {1..3 -step 2}`).
+        let shape = arity_shape(&member["word_count"]);
+        let spelled = if shape.contains(' ') {
+            braced(&shape)
+        } else {
+            Some(shape)
+        };
+        push_flag(&mut row, lost, "-words", spelled);
+    }
     push_flag(
         &mut row,
         lost,
@@ -3866,6 +3877,9 @@ fn subcommand_block(out: &mut Out, parent: &mut Ctx<'_>, sub: &Draft, keyword: &
             );
         }
         push_lifecycle_flags(&mut words, &mut lost, row);
+        if row["returns_object_class"].as_bool() == Some(true) {
+            words.push("-returns-object-class".to_owned());
+        }
         // A second-level operation with its own option table (`namespace
         // ensemble create` vs `configure`) takes a block body,
         // exactly as a subcommand does. An operation that declares *nothing*

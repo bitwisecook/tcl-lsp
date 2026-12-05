@@ -96,6 +96,9 @@ pub struct Exclusion {
     pub version: Version,
 }
 
+/// The file name a package manifest has.
+pub const MANIFEST_FILENAME: &str = "tclpkg.tcl";
+
 /// Parsed, validated representation of a `tclpkg.tcl` manifest.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ManifestAst {

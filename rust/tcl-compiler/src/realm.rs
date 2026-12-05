@@ -89,7 +89,7 @@
 
 use std::borrow::Cow;
 
-use crate::alias::{command_table_transitions, is_current_interpreter};
+use crate::alias::{command_table_transitions, is_current_interpreter, source_binding_context};
 use crate::segmenter::segment_commands_with_offset_and_config;
 use rustc_hash::FxHashMap;
 use tcl_registry::model::{BindingKnowledge, BindingTarget, ResolvedContext, SpecKey};
@@ -822,6 +822,9 @@ fn valid_irules_procedure_declaration(
 /// unavailable Tcl command (notably iRules' disabled `interp`, `rename`, and
 /// `namespace`) must produce no fact.
 fn available_spec(registry: &CommandRegistry, name: &str) -> Option<&'static CommandSpec> {
+    if let Some(context) = source_binding_context(registry) {
+        return context.resolve_spec(registry, name);
+    }
     registry.own_surface_query().map_or_else(
         || registry.get(name),
         |query| registry.get_for_surface(name, Some(query)),
