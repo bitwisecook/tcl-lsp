@@ -165,11 +165,26 @@ pub struct Metadata {
     pub ctime_secs: i64,
 }
 
+/// How a finished subprocess ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChildExit {
+    /// It exited with this status.
+    Exited(i32),
+    /// A signal killed it: the host's number for the signal and, where the
+    /// host knows one, its `SIG…` name.
+    Killed {
+        signal: i32,
+        name: Option<&'static str>,
+    },
+}
+
 /// The output of a finished subprocess ([`Process::run`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExecOutput {
-    /// The process exit status.
-    pub status: i32,
+    /// The child's process id.
+    pub pid: u32,
+    /// How the child ended.
+    pub exit: ChildExit,
     /// Captured standard output.
     pub stdout: Vec<u8>,
     /// Captured standard error.
