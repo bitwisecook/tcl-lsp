@@ -3749,6 +3749,19 @@ fn assert_c_tcl_round_trip(source: &str, rewritten: &str) {
 }
 
 #[test]
+fn issue_2661_preserve_caught_same_frame_assignments() {
+    for body in [
+        "uplevel 0 {set x 1}; puts $x",
+        "catch {uplevel 0 {set x 1}} rc; puts $x",
+        "catch {uplevel 1 {set x 1}} rc; puts $x",
+        "catch {uplevel 0 {error fail; set x never}} rc; puts $x",
+    ] {
+        let source = format!("proc p {{}} {{{body}}}\np\n");
+        assert_c_tcl_round_trip(&source, &optimised(&source, TCL));
+    }
+}
+
+#[test]
 fn issue_2660_preserve_arguments_to_rebound_control_commands() {
     for source in [
         "rename if builtin_if\nproc if {args} {puts ordinary}\nif 1 {puts $unknown}\n",

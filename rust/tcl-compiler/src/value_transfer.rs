@@ -7155,6 +7155,32 @@ impl LatticeDriver<'_> {
         self.folds.is_none() || self.trusted(head)
     }
 
+    /// An inlined literal script may be enumerated where the interpreter
+    /// evaluates it in this frame after substituting its command words.
+    pub(crate) fn enumeration_runs_literal_block(&self, tokens: &crate::ir::CommandTokens) -> bool {
+        use crate::ir::WordExpr;
+
+        let Some((head, args)) = tokens.argv_texts.split_first() else {
+            return false;
+        };
+        if !self.enumeration_trusts(head) || tokens.has_argument_expansion() {
+            return false;
+        }
+        self.registry
+            .frame_effect(head)
+            .and_then(|effect| effect.current_frame_script_start(args, self.registry))
+            .is_some_and(|start| {
+                start + 1 == args.len()
+                    && tokens.arg_is_braced_literal(start)
+                    && tokens.words().iter().all(|word| {
+                        matches!(
+                            word,
+                            WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. }
+                        )
+                    })
+            })
+    }
+
     /// The commands the typed statement of `hook` stands for, when a loop
     /// enumeration may take every one for the registry's: the head it is
     /// resolved through first.

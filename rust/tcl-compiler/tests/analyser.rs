@@ -1035,6 +1035,23 @@ mod diagnostics {
     }
 
     #[test]
+    fn catch_reports_reads_from_the_actual_uplevel_frame() {
+        let witnesses = [
+            ("uplevel 0 {set x 1}; puts $x", false),
+            ("catch {uplevel 0 {set x 1}} rc; puts $x", false),
+            ("catch {uplevel #0 {set x 1}} rc; puts $x", true),
+            ("catch {uplevel 1 {set x 1}} rc; puts $x", true),
+            ("catch {uplevel 0 {error fail; set x 1}} rc; puts $x", true),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for (body, warns) in witnesses {
+                let source = format!("proc p {{}} {{{body}}}\np\n");
+                assert_eq!(fires(&source, dialect, "W210"), warns, "{dialect}: {body}");
+            }
+        }
+    }
+
+    #[test]
     fn w210_respects_expression_evaluation_order() {
         let sources = [
             ("puts [expr {1 || $missing}]", false),

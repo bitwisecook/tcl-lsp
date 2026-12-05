@@ -606,6 +606,13 @@ impl Enumerator<'_> {
             | Statement::AssignExpr { .. }
             | Statement::ExprEval { .. } => self.exec_assignment(stmt, state),
             Statement::Incr { .. } | Statement::Call { .. } => self.exec_command(stmt, state),
+            Statement::Block {
+                body,
+                tokens: Some(tokens),
+                ..
+            } if self.driver.enumeration_runs_literal_block(tokens) => {
+                self.exec_script(body, state)
+            }
             Statement::If {
                 clauses, else_body, ..
             } => {
