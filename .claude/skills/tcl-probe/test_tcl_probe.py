@@ -15,6 +15,7 @@ import re
 import stat
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -677,3 +678,58 @@ def test_newest_source_ignores_test_dirs(tmp_path, monkeypatch):
     newest = tp.newest_source(tmp_path)
     assert newest is not None
     assert newest[0].endswith("lib.rs")
+
+
+def test_settle_waits_for_later_workspace_publications(tmp_path, monkeypatch):
+    clock = [0.0]
+    app = (tmp_path / "app.tcl").as_uri()
+    library = (tmp_path / "lib.tcl").as_uri()
+
+    class Client:
+        class Process:
+            @staticmethod
+            def poll():
+                return None
+
+        process = Process()
+
+        def diagnostic_publications(self, uri=None):
+            published = [
+                {"uri": app, "version": 1, "diagnostics": [{"code": "W123"}]},
+            ]
+            if clock[0] >= 0.2:
+                published.append({"uri": library, "version": 1, "diagnostics": []})
+            if clock[0] >= 0.6:
+                published.append(
+                    {"uri": app, "version": 1, "diagnostics": [{"code": "E003"}]}
+                )
+            return [p for p in published if uri is None or p["uri"] == uri]
+
+        def wait_for_diagnostics(self, uri, timeout=10.0, *, first=False):
+            del timeout
+            publications = self.diagnostic_publications(uri)
+            return publications[0 if first else -1] if publications else None
+
+        def get_log_messages(self):
+            return [
+                f"[timing] deep diagnostics 10ms (uri={p['uri']}, diags=1)"
+                for p in self.diagnostic_publications()
+            ]
+
+    def tick(seconds):
+        clock[0] += seconds
+
+    monkeypatch.setattr(
+        tp,
+        "time",
+        SimpleNamespace(monotonic=lambda: clock[0], sleep=tick),
+        raising=False,
+    )
+    session = tp.LspSession(tmp_path, tmp_path / "server")
+    session.client = Client()
+    session.texts = {app: "helper 1 2\n", library: "proc helper {x} {}\n"}
+    assert session.diagnostics_for(app)["diagnostics"] == [{"code": "W123"}]
+    assert session.diagnostics_for(app, settle=True)["diagnostics"] == [
+        {"code": "E003"}
+    ]
+    assert session.diagnostics_for(app)["diagnostics"] == [{"code": "W123"}]

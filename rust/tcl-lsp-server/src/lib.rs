@@ -7092,6 +7092,10 @@ fn source_diagnostic_consumers_with_sources(
                 source.is_literal,
                 replaced.constants,
                 &index.imported_path_constants_for(&source.uri),
+                source
+                    .enclosing_body
+                    .is_none()
+                    .then(|| source.range.start()),
             )
             .map(|child| tcl_lsp_core::source_graph::RunEdge {
                 parent: source.uri.clone(),
@@ -29438,22 +29442,13 @@ fn workspace_source_edges(
     index: &core_workspace_index::WorkspaceIndex,
 ) -> Vec<tcl_lsp_core::source_graph::RunEdge> {
     index
-        .sources()
-        .filter_map(|s| {
-            resolve_source_edge(
-                &s.uri,
-                &s.raw_path,
-                s.is_literal,
-                index.path_constant_assignments(&s.uri),
-                &index.imported_path_constants_for(&s.uri),
-            )
-            .map(|child| tcl_lsp_core::source_graph::RunEdge {
-                parent: s.uri.clone(),
-                child,
-                at: s.range.start(),
-                enclosing_body: s.enclosing_body,
-                kind: tcl_lsp_core::source_graph::RunEdgeKind::Source,
-            })
+        .resolved_sources()
+        .map(|(s, child)| tcl_lsp_core::source_graph::RunEdge {
+            parent: s.uri.clone(),
+            child,
+            at: s.range.start(),
+            enclosing_body: s.enclosing_body,
+            kind: tcl_lsp_core::source_graph::RunEdgeKind::Source,
         })
         .collect()
 }
@@ -29504,19 +29499,22 @@ fn compute_source_inheritance(
     let mut unresolvable_source = false;
     let mut own_edges: Vec<tcl_lsp_core::source_graph::RunEdge> = Vec::new();
     for src in &analysis.source_targets {
+        let at = src.range.start();
+        let enclosing_body = analysis.innermost_definition_body_span(at);
         match resolve_source_edge(
             uri_str,
             &src.raw_path,
             src.is_literal,
             &analysis.path_constant_assignments,
             &index.imported_path_constants_for(uri_str),
+            enclosing_body.is_none().then_some(at),
         ) {
             Some(child) if index.contains_document(&child) => {
                 own_edges.push(tcl_lsp_core::source_graph::RunEdge {
                     parent: uri_str.to_owned(),
                     child,
-                    at: src.range.start(),
-                    enclosing_body: analysis.innermost_definition_body_span(src.range.start()),
+                    at,
+                    enclosing_body,
                     kind: tcl_lsp_core::source_graph::RunEdgeKind::Source,
                 });
             }
@@ -29643,7 +29641,13 @@ fn resolve_source_uri(parent_uri: &str, raw_path: &str) -> Option<String> {
 fn new_workspace_index() -> core_workspace_index::WorkspaceIndex {
     let mut index = core_workspace_index::WorkspaceIndex::new();
     index.set_source_resolver(resolve_source_edge, fold_document_constants);
+    index.set_source_entry_path(source_entry_path);
     index
+}
+
+fn source_entry_path(uri: &str) -> Option<String> {
+    let uri = Uri::from_str(uri).ok()?;
+    Some(uri.to_file_path()?.to_str()?.to_owned())
 }
 
 /// The [`core_workspace_index::ConstantFolder`] this server installs: the
@@ -29688,25 +29692,18 @@ fn resolve_source_edge(
     is_literal: bool,
     raw_constants: &[tcl_compiler::auto_path_eval::PathConstantWrite],
     imported: &HashMap<String, String>,
+    before: Option<u32>,
 ) -> Option<String> {
-    if is_literal {
-        return resolve_source_uri(parent_uri, raw_path);
-    }
     let parent = Uri::from_str(parent_uri).ok()?;
     let parent_path = parent.to_file_path()?;
-    let constants = tcl_compiler::auto_path_eval::fold_constant_assignments_with_imports(
-        raw_constants,
-        parent_path.to_str(),
-        imported,
-        None,
-    );
-    let folded = tcl_compiler::auto_path_eval::evaluate_auto_path_expr_with_constants(
+    let child = tcl_lsp_core::source_graph::resolve_analysed_source_target(
+        &parent_path,
         raw_path,
-        parent_path.to_str(),
-        &constants,
-        None,
+        is_literal,
+        raw_constants,
+        imported,
+        before,
     )?;
-    let child = tcl_lsp_core::source_graph::resolve_source_target(parent_path.as_ref(), &folded);
     canonical_file_uri(&child).map(|u| u.as_str().to_owned())
 }
 

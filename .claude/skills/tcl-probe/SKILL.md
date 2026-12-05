@@ -92,7 +92,8 @@ python3 $P lsp hover repro.tcl 6 3
 python3 $P lsp rename repro.tcl --at 'method m' --offset 7 --new-name mm
 python3 $P lsp code-lens repro.tcl           # resolved titles + references cross-check
 python3 $P lsp symbols repro.tcl
-python3 $P lsp diagnostics repro.tcl         # LSP view, with line1/col1 too, for comparison with diag
+python3 $P lsp diagnostics repro.tcl         # first publish, as used by the VS Code tests
+python3 $P lsp diagnostics repro.tcl --settle # latest publish after the workspace settles
 python3 $P cases .claude/skills/tcl-probe/examples/tcloo-references.toml
 ```
 
@@ -111,7 +112,12 @@ no severity and never matches `--severity`), `--show-suppressed`, `--oracle`,
 `--offset K` moves K code points into the needle; the column is converted to
 UTF-16), `--server-dir` (workspace root, default the file's directory — keep
 it small, the scan covers all of it), `--also-open FILE`, `--server-bin`,
-`--scan-timeout`, `--new-name`. Locations are `{file (relative to the server
+`--scan-timeout`, `--new-name`. Diagnostics report the publication mode in
+the text output and JSON `result.publish`. The default shows the first
+`publishDiagnostics` for the requested file. `--settle` waits for the
+workspace scan, an analysis completion for every open file and a quiet
+period with no further publications. A timeout is a probe error.
+Locations are `{file (relative to the server
 dir), line0, col0, end_line0, end_col0, text}` with the source text under the
 range, sorted. References add `status` (`OK`, `NOT_ON_SYMBOL?`,
 `DECLARATION_MISSING`), the definition, and `declaration_included`.
@@ -134,6 +140,7 @@ name = "method-refs"                  # unique; --only takes a name or glob
 description = "optional"
 dialects = ["tcl8.6", "tcl9.0"]       # default ["tcl8.6"]
 main = "main.tcl"                     # default: the first file
+# diag_main_only = true               # run tcl diag on main alone, leaving other files on disk
 oracle = 'unknown method "nosuch"'    # "ok" | "error" | an error substring
 # oracle = { "tcl8.6" = "ok", "tcl8.5" = 'invalid command name "oo::class"' }
 
@@ -176,6 +183,11 @@ at = "$o m#1+3"
 expect = ["method m#1+7"]
 # hover: expect_contains = "::C::m"; completion: expect_labels = ["m"];
 # rename: new_name = "mm" with expect = [...]; any op: expect_count = N
+
+[[case.lsp]]
+op = "diagnostics"
+settle = true
+expect_diagnostics = ["W308@7:4"]      # exact set; use 1-based positions as for case.diag
 ```
 
 A needle reference `file:needle#N+K` names a case file only when the prefix

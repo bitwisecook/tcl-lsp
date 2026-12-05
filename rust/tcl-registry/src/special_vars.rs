@@ -54,6 +54,9 @@ use crate::taint::TaintColour;
 use tcl_dialect::model::SpecSurface;
 use tcl_dialect::model::{SurfaceQuery, surface_admits};
 
+/// Global scalar that identifies the entry script in a Tcl main invocation.
+pub const TCL_MAIN_SCRIPT_VAR: &str = "argv0";
+
 /// The value shape a special variable holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpecialVarKind {
@@ -457,7 +460,7 @@ pub const SPECIAL_VARS: &[SpecialVarSpec] = &[
         summary: "List of command-line arguments passed after the script name.",
     },
     SpecialVarSpec {
-        name: "argv0",
+        name: TCL_MAIN_SCRIPT_VAR,
         kind: SpecialVarKind::Scalar,
         access: VarAccess::ReadOnly,
         origin: VarOrigin::Interpreter,

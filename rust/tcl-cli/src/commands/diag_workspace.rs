@@ -23,11 +23,11 @@
 //! class one file defines is known in the other, a call to it is checked
 //! against its signature, and an instance of a class another file creates
 //! is checked against that class's methods. The members are the inputs plus
-//! every file a literal `source` among them reaches, followed transitively;
+//! every file a statically resolved `source` reaches, followed transitively;
 //! a file reached only through `source` is analysed for what it defines but
 //! not reported on.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use tcl_cli_support::InputDocument;
@@ -35,7 +35,7 @@ use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::auto_path_eval::PathConstantWrite;
 use tcl_dialect::DialectProfile;
 use tcl_lsp_core::cross_file_calls::WorkspaceView;
-use tcl_lsp_core::source_graph::resolve_source_target;
+use tcl_lsp_core::source_graph::resolve_analysed_source_target;
 use tcl_lsp_core::workspace_index::WorkspaceIndex;
 
 /// How many files `source` may pull in beyond the inputs: a bound on a
@@ -49,43 +49,28 @@ pub struct DiagWorkspace {
 }
 
 impl DiagWorkspace {
-    /// The workspace over `documents` and the files their literal `source`
-    /// commands reach, or `None` when that is a single document: one file is
-    /// not a project, and its verdicts stay the per-file ones.
+    /// The workspace over the inputs and their statically resolved source
+    /// targets, or `None` when there is only one document.
     pub fn build(
         documents: &[InputDocument],
         explicit: Option<&'static DialectProfile>,
     ) -> Option<Self> {
         let mut index = WorkspaceIndex::new();
         index.set_source_resolver(resolve_source_edge, fold_document_constants);
+        index.set_source_entry_path(source_entry_path);
         let mut keys = Vec::with_capacity(documents.len());
-        let mut seen: HashSet<String> = HashSet::new();
-        let mut queue: VecDeque<(PathBuf, &'static DialectProfile)> = VecDeque::new();
-        for document in documents {
+        let mut dialects = HashMap::new();
+        for (i, document) in documents.iter().enumerate() {
             let dialect = document.effective_dialect(explicit);
-            let key = document_key(document);
-            let analysis = analyse(&document.analysis_source(), &key, dialect);
-            queue_sources(document.path.as_deref(), &analysis, dialect, &mut queue);
+            let key = document_key(document, i);
+            let file_path = document.path.as_deref().and_then(Path::to_str);
+            let analysis = analyse(&document.analysis_source(), file_path, dialect);
             index.add_document(&key, &analysis);
-            seen.insert(key.clone());
+            dialects.insert(key.clone(), dialect);
             keys.push(key);
         }
-        let mut followed = 0usize;
-        while let Some((path, dialect)) = queue.pop_front() {
-            let key = path.display().to_string();
-            if followed >= MAX_SOURCED_FILES || !seen.insert(key.clone()) {
-                continue;
-            }
-            let Ok(bytes) = std::fs::read(&path) else {
-                continue;
-            };
-            followed += 1;
-            let (text, _) = tcl_lsp_core::source_decode::decode_source(&bytes);
-            let analysis = analyse(&tcl_lexer::normalise_lone_cr(&text), &key, dialect);
-            queue_sources(Some(&path), &analysis, dialect, &mut queue);
-            index.add_document(&key, &analysis);
-        }
-        (seen.len() > 1).then_some(Self { index, keys })
+        follow_sources(&mut index, &mut dialects);
+        (dialects.len() > 1).then_some(Self { index, keys })
     }
 
     /// The view of input `i` (in the order [`Self::build`] was given).
@@ -97,39 +82,67 @@ impl DiagWorkspace {
     }
 }
 
-/// A document's key: its path, as `source` targets resolve to, else its label.
-fn document_key(document: &InputDocument) -> String {
+/// Pathless inputs use private keys outside the absolute filesystem paths.
+fn document_key(document: &InputDocument, i: usize) -> String {
     document
         .path
         .as_deref()
-        .map_or_else(|| document.label.clone(), |p| p.display().to_string())
+        .map_or_else(|| format!("inline:{i}"), |p| p.display().to_string())
 }
 
-/// The analysis a member is indexed from: the same analyser the report runs,
-/// with no cross-file view of its own.
-fn analyse(source: &str, key: &str, dialect: &'static DialectProfile) -> AnalysisResult {
+/// The report's analyser and dialect, with no cross-file view of its own.
+fn analyse(source: &str, path: Option<&str>, dialect: &'static DialectProfile) -> AnalysisResult {
     Analyser::new()
-        .with_file_path(Some(key.to_owned()))
+        .with_file_path(path.map(str::to_owned))
         .with_pack_overlay(tcl_cli_support::spec_pack_key(dialect.name))
         .analyse(source, dialect.name)
 }
 
-/// Queue the existing files `analysis`'s literal `source` commands name.
-fn queue_sources(
-    parent: Option<&Path>,
-    analysis: &AnalysisResult,
-    dialect: &'static DialectProfile,
-    queue: &mut VecDeque<(PathBuf, &'static DialectProfile)>,
+/// Index source targets in batches so each round sees the constant facts
+/// from all newly found documents.
+fn follow_sources(
+    index: &mut WorkspaceIndex,
+    dialects: &mut HashMap<String, &'static DialectProfile>,
 ) {
-    let Some(parent) = parent else {
-        return;
-    };
-    for target in analysis.source_targets.iter().filter(|t| t.is_literal) {
-        let child = existing_path(&resolve_source_target(parent, &target.raw_path));
-        if child.is_file() {
-            queue.push_back((child, dialect));
+    let limit = dialects.len() + MAX_SOURCED_FILES;
+    let mut attempted = HashSet::new();
+    while dialects.len() < limit {
+        let targets: Vec<_> = index
+            .resolved_sources()
+            .filter(|(_, child)| !dialects.contains_key(child) && attempted.insert(child.clone()))
+            .map(|(source, child)| (dialects[&source.uri], child))
+            .collect();
+        let seen = dialects.len();
+        for (dialect, child) in targets {
+            if add_sourced_document(index, &child, dialect) {
+                dialects.insert(child, dialect);
+                if dialects.len() == limit {
+                    break;
+                }
+            }
+        }
+        if dialects.len() == seen {
+            break;
         }
     }
+}
+
+fn add_sourced_document(
+    index: &mut WorkspaceIndex,
+    child: &str,
+    dialect: &'static DialectProfile,
+) -> bool {
+    let path = Path::new(child);
+    if !path.is_file() {
+        return false;
+    }
+    let Ok(bytes) = std::fs::read(path) else {
+        return false;
+    };
+    let (text, _) = tcl_lsp_core::source_decode::decode_source(&bytes);
+    let analysis = analyse(&tcl_lexer::normalise_lone_cr(&text), Some(child), dialect);
+    index.add_document(child, &analysis);
+    true
 }
 
 /// `path` canonicalised when it exists, so it keys as an input does.
@@ -146,21 +159,25 @@ fn resolve_source_edge(
     is_literal: bool,
     raw_constants: &[PathConstantWrite],
     imported: &HashMap<String, String>,
+    before: Option<u32>,
 ) -> Option<String> {
     let parent_path = Path::new(parent);
-    let target = if is_literal {
-        raw_path.to_owned()
-    } else {
-        let constants = fold_document_constants(parent, raw_constants, imported);
-        tcl_compiler::auto_path_eval::evaluate_auto_path_expr_with_constants(
-            raw_path,
-            Some(parent),
-            &constants,
-            None,
-        )?
-    };
-    let child = existing_path(&resolve_source_target(parent_path, &target));
-    Some(child.display().to_string())
+    if !parent_path.is_absolute() {
+        return None;
+    }
+    let child = resolve_analysed_source_target(
+        parent_path,
+        raw_path,
+        is_literal,
+        raw_constants,
+        imported,
+        before,
+    )?;
+    Some(existing_path(&child).display().to_string())
+}
+
+fn source_entry_path(key: &str) -> Option<String> {
+    Path::new(key).is_absolute().then(|| key.to_owned())
 }
 
 /// The index's constant folder over path keys.
@@ -171,8 +188,43 @@ fn fold_document_constants(
 ) -> HashMap<String, String> {
     tcl_compiler::auto_path_eval::fold_constant_assignments_with_imports(
         writes,
-        Some(parent),
+        Path::new(parent).is_absolute().then_some(parent),
         imported,
         None,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pathless_inputs_have_no_source_edges() {
+        let documents = [
+            InputDocument {
+                label: "<inline:1>".to_owned(),
+                source: "proc helper {} {}".to_owned(),
+                path: None,
+                decode: tcl_lsp_core::source_decode::DecodeReport::default(),
+            },
+            InputDocument {
+                label: "<inline:2>".to_owned(),
+                source: "source {<inline:1>}".to_owned(),
+                path: None,
+                decode: tcl_lsp_core::source_decode::DecodeReport::default(),
+            },
+        ];
+        let workspace = DiagWorkspace::build(&documents, None).expect("two inputs");
+        assert!(
+            resolve_source_edge(
+                &workspace.keys[1],
+                "<inline:1>",
+                true,
+                &[],
+                &HashMap::new(),
+                None
+            )
+            .is_none()
+        );
+    }
 }
