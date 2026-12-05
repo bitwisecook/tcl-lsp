@@ -341,6 +341,7 @@
 3	tcl-codegen-it	lib	tcl-codegen-it	tcl_codegen_it
 3	tcl-codegen-it::it_3	test	tcl-codegen-it	it_3
 3	tcl-compile	lib	tcl-compile	tcl_compile
+3	tcl-compiler-it::call_scaling	test	tcl-compiler-it	call_scaling
 3	tcl-compiler-it::command_definitions	test	tcl-compiler-it	command_definitions
 3	tcl-compiler-it::command_resolution_conformance	test	tcl-compiler-it	command_resolution_conformance
 3	tcl-compiler-it::it_3	test	tcl-compiler-it	it_3
@@ -512,6 +513,7 @@
 5	tcl-vm-it::step_trace_inline_e2e	test	tcl-vm-it	step_trace_inline_e2e
 5	tcl-mcp::installs_surfaces	test	tcl-mcp	installs_surfaces
 5	tcl-names	lib	tcl-names	tcl_names
+5	tcl-names::cell_tables	test	tcl-names	cell_tables
 5	tcl-native-model	lib	tcl-native-model	tcl_native_model
 5	tcl-bigip-schema	lib	tcl-bigip-schema	tcl_bigip_schema
 5	tcl-bigip-schema::it_5	test	tcl-bigip-schema	it_5
