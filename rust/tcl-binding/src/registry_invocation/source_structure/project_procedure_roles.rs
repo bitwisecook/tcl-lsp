@@ -46,7 +46,10 @@ struct ProcedureHeader {
 pub struct OriginalProjectProcedureRoles {
     input: ResolvedAnalysisInput,
     image: SourceImage,
-    realm: std::sync::Arc<crate::realm::CommandBindingRealm>,
+    /// The declaring realm, named without keeping it alive: salsa memoises
+    /// one capture per workspace file. Its owner checks are fixed at capture.
+    realm: crate::realm::RealmIdentity,
+    realm_owns_source: bool,
     headers: Vec<ProcedureHeader>,
 }
 
@@ -110,7 +113,8 @@ impl OriginalProjectProcedureRoles {
         Some(Self {
             input: input.clone(),
             image: image.clone(),
-            realm: std::sync::Arc::clone(analysis.retained_command_realm_arc()?),
+            realm_owns_source: realm.matches_original_source_image(image, input.lexer_config()),
+            realm: crate::realm::RealmIdentity::new(analysis.retained_command_realm_arc()?),
             headers,
         })
     }
@@ -119,10 +123,7 @@ impl OriginalProjectProcedureRoles {
     /// the caller. Distinct packs/availability may infer different source roles;
     /// the caller's own lookup still selects policy and source applicability.
     fn matches_declaring_owner(&self) -> bool {
-        self.realm.matches_resolved_analysis_input(&self.input)
-            && self
-                .realm
-                .matches_original_source_image(&self.image, self.input.lexer_config())
+        self.realm_owns_source
             && self.headers.iter().all(|header| {
                 header.metadata.as_ref().is_none_or(|record| {
                     record.name_input().source_image() == &self.image

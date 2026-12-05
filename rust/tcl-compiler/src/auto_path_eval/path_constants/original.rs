@@ -223,7 +223,7 @@ fn prepare_inventory<'a>(
         && out
             .source_realm
             .as_ref()
-            .is_some_and(|prior| std::sync::Arc::ptr_eq(prior, realm))
+            .is_some_and(|prior| prior.is(realm))
         && out.scopes.first() == Some(&root);
     if !same {
         let prefix = out.recorded_end;
@@ -241,7 +241,7 @@ fn prepare_inventory<'a>(
             source_config: Some(config),
             source_input: Some(input.clone()),
             source_image: Some(image),
-            source_realm: Some(std::sync::Arc::clone(realm)),
+            source_realm: Some(tcl_binding::realm::RealmIdentity::new(realm)),
             recorded_end: 0,
             ..PathConstantAssignments::default()
         };

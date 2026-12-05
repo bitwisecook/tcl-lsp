@@ -294,15 +294,25 @@ pub fn replace_workspace_declared_commands(
         .map(|(uri, &file)| (uri, file))
         .collect::<Vec<_>>();
     providers.sort_by(|(left, _), (right, _)| left.as_str().cmp(right.as_str()));
+    // Every view is read before any is published: a document's declarations
+    // depend on the view it was given, so publishing as we go would make the
+    // result depend on the visiting order and re-walk each provider read after
+    // its own view moved.
+    let wanted = providers
+        .iter()
+        .map(|&(uri, file)| {
+            let want = tcl_lsp_db::merged_workspace_procedure_declarations(
+                db,
+                providers
+                    .iter()
+                    .filter(|(owner, _)| *owner != uri)
+                    .map(|&(_, provider)| provider),
+            );
+            (uri, file, want)
+        })
+        .collect::<Vec<_>>();
     let mut changed = Vec::new();
-    for (uri, &file) in db_files {
-        let want = tcl_lsp_db::merged_workspace_procedure_declarations(
-            db,
-            providers
-                .iter()
-                .filter(|(owner, _)| *owner != uri)
-                .map(|&(_, provider)| provider),
-        );
+    for (uri, file, want) in wanted {
         let have = file.workspace_declared_commands(db);
         let matches = match (have.as_ref(), want.as_ref()) {
             (Some(have), Some(want)) => Arc::ptr_eq(have, want) || **have == **want,

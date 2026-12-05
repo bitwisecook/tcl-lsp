@@ -907,6 +907,97 @@ Open:
 - #1655: bisected. `set test {...}; eval $test` leaves the command world unproved where `eval {...}` does not, so clay.tcl's feature probe (`foreach {flag test} {...} {... [eval $test]}`, lines 772-784) makes the later `if {[info command ...] eq {}}` guard around `MotherOfAllMetaClasses` undecidable. Not `package require md5`. Fix (walk `eval` of a proved constant as that literal) proposed to the coordinator; analyser-binding's area. Patch written and parked: it waits for analyser-binding's walk fix, where a call whose body writes a linked global must move that variable's contents epoch at the call site. Witness: it_4 `an_eval_of_a_script_the_lattice_cannot_prove_stays_a_blocker`, second prefix (tclsh 8.6.18/9.0.4/9.1.0: `procs=::M class=0`).
 - From taint: review their `creates_instance_at` fix in `source_definitions.rs` when it lands; `.caption configure -text` under the `tk` environment clobbers `caption` (a call through a widget should take the selected method's declared effects).
 
+## Cold workspace scan, 5 December 2026 (#2559)
+
+Session `session_017u5g3L1HV4Wx2jNu4rGPqQ`. Cold scan of Tk 9.0.4 (252
+files, `library/text.tcl` open), `ci` profile, one 4-core Linux host,
+measured with `scripts/perf/scan_budget.py`:
+
+| Build | CPU-s | Peak RSS | Wall |
+| --- | --- | --- | --- |
+| v2.2.6 | 45 | 0.49 GB | settles |
+| `work` at `3eacfac8` | 453 when stopped | 9.0 GB cap reached | stopped at 560 s in the factory stage |
+| this change | 295–318 | 3.33–3.84 GB | 102–112 s |
+
+tcllib 2.0 (883 files, `modules/struct/graph.tcl` open) still does not
+settle: v2.2.6 takes 360 CPU-s and 1.38 GB; this change passes 12 GB in the
+merge stage after 417 s and 1,026 CPU-s, 577 files analysed by 9 GB.
+
+Fixed:
+
+- Rehome captured a complete analysis of every workspace file as a root of
+  itself; only documents with a row that can source a child, and the
+  children their edges reach, are captured now.
+- Every per-file `CommandBindingRealm` stayed alive in the workspace index
+  through `SourceOrderContext`, path-constant source expressions and the
+  project source captures. They name the realm with `RealmIdentity` and no
+  longer keep it alive; the factory and scan memos release their query memos.
+- `world_preserving_procedure_stubs` built a compilation unit for every
+  workspace file; it reads a structure-only walk.
+- The subclass, declared-command and source-module views are published
+  before the factory fixpoint, whose walks read them, so no walk is repeated
+  after readiness.
+- Per-file walks behind the factory fixpoint and the declared commands run
+  across the blocking pool before the serial project folds.
+- The declared-commands sync reads each view before publishing any and
+  repeats until nothing moves (at most four rounds). Publishing as it went
+  re-walked every provider serially and made the result depend on the
+  visiting order.
+- A scan batch no longer clones each analysis to extend the package resolver.
+- Scan batches publish every 32 files: on Tk, batches of 8 and 16 cost 375
+  and 313 CPU-s, 64 and 128 311 and 318 CPU-s, all with higher peaks.
+
+Tk now spends 165 CPU-s analysing files, 84 CPU-s (23 s wall) on the
+subclass, declared-command and source-module views, 43 CPU-s (12 s wall) on
+the factory fixpoint and 3 CPU-s after readiness.
+
+Still above v2.2.6, not fixed here:
+
+- Analysing a file is superlinear in the calls it makes to one of its own
+  procedures that writes globals: the walk of each called body joins the
+  whole accumulated variable state at every command
+  (`var_resolve::join::join_contents_origins` collects every cell key;
+  `module_bindings::state_join::join_activation_values` clones
+  `source_variables`), and every variable access in the body keeps one
+  `context_alternatives` entry per distinct calling context. 20, 40, 80 and
+  160 calls to `proc Module {m pkg doc exa} {global modules guide; lappend
+  modules $m; set guide($m,pkg) $pkg; ...}` take 2.2, 6.1, 22.5 and 101 s
+  with `tcl symbols`. tcllib's `support/installation/modules.tcl` (189
+  lines) takes 78–87 s and 2.1 GB, `htmlparse.tcl` 27 s and 2.1 GB, and the
+  `snit` `main1.tcl` and `main2.tcl` 21 s each. Four workers overlapping
+  such files are what push tcllib past 12 GB.
+- Per-file analysis is about four times v2.2.6's (`tcl symbols` over the Tk
+  files: 121 against 30 CPU-s). The CFG/SSA tail cannot be skipped for scan
+  rows: `object_handle_facts` feed the index's method queries.
+- The declared-commands fixpoint walks every file at least twice on a cold
+  scan. Each document's view is every other document's declarations, so any
+  change re-walks all of them. Narrowing the view to the commands a
+  document calls, or settling world preservation over the call graph
+  instead of re-walking, would make it one walk.
+- At the end of the merge the index holds about 1.3 GB on Tk: call-site
+  rows with their typed receipts (`original_lookup`, `original_name_input`,
+  `resolved_command_reference`) 408 MB, `SourceOrderContext` 178 MB, and
+  about 650 MB that clearing the index and the database does not release.
+  glibc keeps a further 1.6 GB of freed memory (`malloc_trim` takes RSS from
+  2.9 to 1.3 GB at that point); `MALLOC_ARENA_MAX=2` saves little and costs
+  about 60% more merge CPU.
+
+`make scan-budget` gates Tk (`scan-budget-tk`: 450 CPU-s, 5.5 GB, 360 s),
+and the `scan-budget` job in `perf.yml` gates Tk on pull requests to
+`rust`. `make scan-budget-tcllib` holds tcllib to 1.5 times v2.2.6 (540
+CPU-s, 2.0 GB) and fails until the analyser item above is fixed.
+
+Failing without this change too (at `de1d3e25`): eight
+`it_4 source_structure_project_class_cards` receiver tests,
+`source_rehoming_public` `multi_seeded_declaration_unions_every_runtime_identity_945`
+and `sourced_file_defs_rehome_through_a_same_file_constant_variable_idx_46`,
+and `command_refinement_workspace_public`
+`autoload_commands_require_a_matching_index`. Clippy (`tcl-lowering`,
+`tcl-codegen`), `check-host-lockfiles` and several drift gates
+(`crate-layer`, `file-sizes`, `owner-resolution`, the cargo-metadata path
+closures for `tcl-analysis`, `tcl-compile` and `tcl-native-plan`) fail on
+files this change does not touch.
+
 ## Analysis performance, 17 November 2026
 
 Session `session_017u5g3LmJPuBQtB5DVx5VsA`. Baseline at `30783a0e`, one 4-core Linux host, test profile `opt-level 1`: `tcl-compiler` 13,130 run, 2,229 failing; `tcl-lsp-db` 248 run, 76 failing. Both lists are in `lists/analysis-performance-failing-2026-11-17.txt` (`<binary> <test path>`).

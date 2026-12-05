@@ -112,10 +112,12 @@ pub(in super::super) async fn reindex_unopened_factory_consumers(
                     let dialect = file.dialect(&*snapshot).clone();
                     let input = tcl_lsp_db::document_analysis_input(&*snapshot, file, config);
                     let analysis = match &input {
-                        Ok(input) => analyser
-                            .with_resolved_input(input.as_ref().clone())
-                            .with_workspace_class_factories(oracle.clone())
-                            .analyse(&text, &dialect),
+                        Ok(input) => without_query_memos(
+                            analyser
+                                .with_resolved_input(input.as_ref().clone())
+                                .with_workspace_class_factories(oracle.clone())
+                                .analyse(&text, &dialect),
+                        ),
                         Err(miss) => {
                             let mut result = AnalysisResult::default();
                             result.dialect.clone_from(&dialect);
@@ -139,6 +141,17 @@ pub(in super::super) async fn reindex_unopened_factory_consumers(
     .await
     .unwrap_or_default();
     publish_factory_index_seeds(handles, generation, &rows).await;
+}
+
+/// Every consumer's analysis is held until the batch publishes, and only the
+/// index reads it.
+fn without_query_memos(analysis: AnalysisResult) -> AnalysisResult {
+    if let Some(realm) =
+        tcl_binding::command_binding::body_report::BodyReport::retained_command_realm(&analysis)
+    {
+        realm.release_query_memos();
+    }
+    analysis
 }
 
 struct FactoryIndexSeed {
@@ -358,6 +371,17 @@ pub(in super::super) enum ClassFactoryRound {
 pub(in super::super) async fn sync_workspace_class_factories_round(
     handles: &EvidenceHandles,
 ) -> ClassFactoryRound {
+    let project = *handles.db_project.lock().await;
+    if let Some(project) = project {
+        super::project_inputs::prefetch_per_file(
+            handles,
+            "prefetch_project_source_facts",
+            move |db, file| {
+                tcl_lsp_db::file_source_targets_for_inputs(db, file, project);
+            },
+        )
+        .await;
+    }
     let (snapshot, files, project, revision) = loop {
         // Register before the admission check so a concurrent publisher cannot
         // retire between refusal and waiting. No snapshot or publisher lock
