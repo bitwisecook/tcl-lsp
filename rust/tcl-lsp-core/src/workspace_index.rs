@@ -2416,33 +2416,26 @@ impl WorkspaceIndex {
     ///    provided maps only grow and agreement over a fixed edge set is
     ///    monotone.
     ///
-    /// Rounds repeat until the map is stable (edges resolved under map M
-    /// reproduce M), almost always round two.  A workspace that has not
-    /// converged by the cap — constructible only from pathological
-    /// import-unlocked cycles — ships **no** imports rather than a map its
-    /// own edges disagree with.
+    /// Rounds repeat until the map is stable. The number of source sites
+    /// bounds the search while giving each site a turn to acquire its path
+    /// from an earlier edge. If the graph does not settle, no imports are
+    /// available.
     fn imported_constants(&self) -> Arc<HashMap<String, HashMap<String, String>>> {
-        const ROUND_CAP: usize = 5;
         self.imported_constants.get_or_build(|| {
             let Some(fold) = self.constant_folder else {
                 return HashMap::new();
             };
             let mut imports = HashMap::new();
-            for _round in 0..ROUND_CAP {
+            // Allow a round to establish the entry paths and another to
+            // confirm agreement after resolving the last site.
+            for _round in 0..self.sources().count() + 2 {
                 let edges: Vec<_> = self
                     .source_targets_with_imports(&imports)
                     .filter(|(s, child)| child != &s.uri)
                     .collect();
-                let roots = self.source_entry_constants(&edges);
-                let mut next = roots.clone();
-                for _inner in 0..ROUND_CAP {
-                    let stepped = self.source_edge_imports(&edges, &next, fold);
-                    let stepped: HashMap<_, _> = roots.clone().into_iter().chain(stepped).collect();
-                    if stepped == next {
-                        break;
-                    }
-                    next = stepped;
-                }
+                let Some(next) = self.stable_edge_imports(&edges, fold) else {
+                    return HashMap::new();
+                };
                 if next == imports {
                     return imports;
                 }
@@ -2451,6 +2444,26 @@ impl WorkspaceIndex {
             // Cap hit without convergence: conservative empty map.
             HashMap::new()
         })
+    }
+
+    fn stable_edge_imports(
+        &self,
+        edges: &[(&WorkspaceSource, String)],
+        fold: ConstantFolder,
+    ) -> Option<HashMap<String, HashMap<String, String>>> {
+        let roots = self.source_entry_constants(edges);
+        let mut imports = roots.clone();
+        // A value can cross one edge per pass. Allow every edge to carry
+        // it and check that one more pass makes no changes.
+        for _ in 0..=edges.len() {
+            let provided = self.source_edge_imports(edges, &imports, fold);
+            let next = roots.clone().into_iter().chain(provided).collect();
+            if next == imports {
+                return Some(imports);
+            }
+            imports = next;
+        }
+        None
     }
 
     /// Files with no known incoming edge act as entry scripts. A sourced

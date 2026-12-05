@@ -580,13 +580,22 @@ fn diag_follows_computed_source_paths_from_sourced_files() {
         "proc helper {x} { return $x }\nmissing_lib_command\n",
     );
     scratch.write("sub/local.tcl", "proc local_helper {x} { return $x }\n");
+    for relay in 1..7 {
+        scratch.write(
+            &format!("sub/relay{relay}.tcl"),
+            &format!(
+                "source [file join [file dirname [info script]] relay{}.tcl]\n",
+                relay + 1
+            ),
+        );
+    }
     scratch.write(
-        "sub/relay.tcl",
+        "sub/relay7.tcl",
         "source [file join [file dirname $::argv0] lib.tcl]\nsource $root/sub/local.tcl\n",
     );
     scratch.write(
         "main.tcl",
-        "set root [file dirname [info script]]\nsource $root/sub/relay.tcl\nhelper 1 2\nlocal_helper 1 2\n",
+        "set root [file dirname [info script]]\nsource $root/sub/relay1.tcl\nhelper 1 2\nlocal_helper 1 2\n",
     );
     assert_eq!(
         computed_source_call_rows(&scratch),

@@ -193,12 +193,21 @@ fn argv0_in_a_sourced_file_refers_to_the_entry_script() {
     let root = unique_uri("tcl");
     let app = format!("{root}/main.tcl");
     let lib = format!("{root}/lib.tcl");
-    let relay = format!("{root}/sub/relay.tcl");
+    let relay = format!("{root}/sub/relay7.tcl");
     lsp.open_ready(&lib, "proc helper {x} { return $x }\n");
     lsp.open_ready(
         &app,
-        "source [file join [file dirname [info script]] sub relay.tcl]\nhelper 1\nhelper 1 2\n",
+        "source [file join [file dirname [info script]] sub relay1.tcl]\nhelper 1\nhelper 1 2\n",
     );
+    for relay in 1..7 {
+        lsp.open_ready(
+            &format!("{root}/sub/relay{relay}.tcl"),
+            &format!(
+                "source [file join [file dirname [info script]] relay{}.tcl]\n",
+                relay + 1
+            ),
+        );
+    }
     lsp.open_ready(
         &relay,
         "source [file join [file dirname $::argv0] lib.tcl]\n",

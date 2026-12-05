@@ -239,6 +239,36 @@ expect_diagnostics = ["W300@1:8", "E003@3:1"]
 
 
 [[case]]
+name = "computed-source-argv0-through-relays"
+dialects = ["tcl8.6", "tcl9.0"]
+main = "main.tcl"
+diag_main_only = true
+oracle = 'wrong # args: should be "helper x"'
+
+[case.files]
+"main.tcl.lib.tcl" = "proc helper {x} { return $x }\n"
+"main.tcl" = '''source [file join [file dirname [info script]] relay1.tcl]
+helper 1 2
+'''
+"relay1.tcl" = "source [file join [file dirname [info script]] relay2.tcl]\n"
+"relay2.tcl" = "source [file join [file dirname [info script]] relay3.tcl]\n"
+"relay3.tcl" = "source [file join [file dirname [info script]] relay4.tcl]\n"
+"relay4.tcl" = "source [file join [file dirname [info script]] relay5.tcl]\n"
+"relay5.tcl" = "source [file join [file dirname [info script]] relay6.tcl]\n"
+"relay6.tcl" = "source [file join [file dirname [info script]] relay7.tcl]\n"
+"relay7.tcl" = "source ${::argv0}.lib.tcl\n"
+
+[[case.diag]]
+codes = ["E003@2:1"]
+absent = ["W123"]
+
+[[case.lsp]]
+op = "diagnostics"
+settle = true
+expect_diagnostics = ["W300@1:8", "E003@2:1"]
+
+
+[[case]]
 name = "computed-source-before-assignment"
 dialects = ["tcl8.6", "tcl9.0"]
 main = "main.tcl"
