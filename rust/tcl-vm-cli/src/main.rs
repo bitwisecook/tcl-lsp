@@ -178,12 +178,27 @@ fn usage() {
 /// Build a VM with the compiler-backed `CompileService` and stdout host
 /// output, as `options` ask.
 fn new_vm(options: &Options) -> Vm {
-    build_vm(Box::new(Stdout), options)
+    // `tclvm` is a shell: its `stdin` is the process's, as in `tclsh`.
+    build_vm_on(
+        Box::new(Stdout),
+        options,
+        tcl_vm::host_native::NativeHost::new().with_stdin(),
+    )
 }
 
 /// [`configure_vm`] over a fresh VM writing to `output`, with the `load` the
-/// options ask for.
+/// options ask for. Its host leaves the process's stdin alone.
+#[cfg(test)]
 fn build_vm(output: Box<dyn Write>, options: &Options) -> Vm {
+    build_vm_on(output, options, tcl_vm::host_native::NativeHost::new())
+}
+
+/// [`configure_vm`] over a fresh VM on `host`, with the `load` the options ask for.
+fn build_vm_on(
+    output: Box<dyn Write>,
+    options: &Options,
+    host: tcl_vm::host_native::NativeHost,
+) -> Vm {
     // The VM is a native-core interpreter of the selected release: only that
     // constructor installs the engine's command-name protocol, without which
     // the interpreter refuses every command lookup.
@@ -200,7 +215,7 @@ fn build_vm(output: Box<dyn Write>, options: &Options) -> Vm {
     .unit_profile();
     let vm = Vm::with_native_core(
         output,
-        std::rc::Rc::new(tcl_vm::host_native::NativeHost::new()),
+        std::rc::Rc::new(host),
         profile,
         tcl_registry::special_vars::NativeBootstrapInputs {
             package_path: Vec::new(),
