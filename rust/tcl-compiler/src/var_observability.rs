@@ -169,6 +169,20 @@ pub(crate) fn stmt_gen(stmt: &Statement, state: &mut State, registry: &CommandRe
     stmt_gen_direct(stmt, state, registry);
 }
 
+/// Names a same-frame link can observe without a use in their own SSA chains.
+pub(crate) fn same_frame_alias_targets(
+    cfg: &CfgFunction,
+    registry: &CommandRegistry,
+) -> impl Iterator<Item = String> {
+    let mut state = State::new();
+    for stmt in cfg.blocks.values().flat_map(|block| &block.statements) {
+        stmt_gen(stmt, &mut state, registry);
+    }
+    state
+        .into_iter()
+        .filter_map(|(name, flag)| flag.contains(EscapeFlag::SAME_FRAME_TARGET).then_some(name))
+}
+
 /// [`stmt_gen`] for one statement's own words.
 fn stmt_gen_direct(stmt: &Statement, state: &mut State, registry: &CommandRegistry) {
     let (Statement::Call { args, .. } | Statement::Barrier { args, .. }) = stmt else {

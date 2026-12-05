@@ -54,6 +54,16 @@ pub fn extract_body_text(source: &str, body_span: Span, stmt_span: Span) -> Stri
         return String::new();
     }
     let raw = &source[body_range];
+    // The structured lowerer admits quoted scripts only when the word is
+    // literal. Keep its value verbatim and terminate any final comment before
+    // the statements after the original command.
+    if raw.starts_with('"')
+        && let Some(script) = source[tcl_lexer::word_span_at(source, body_span).as_range()]
+            .strip_prefix('"')
+            .and_then(|inner| inner.strip_suffix('"'))
+    {
+        return format!("{script}\n");
+    }
     let mut text = raw;
 
     // Strip one level of braces. The span may stop at the body's last inner

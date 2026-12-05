@@ -677,3 +677,66 @@ def test_newest_source_ignores_test_dirs(tmp_path, monkeypatch):
     newest = tp.newest_source(tmp_path)
     assert newest is not None
     assert newest[0].endswith("lib.rs")
+
+
+def test_apply_code_action_preserves_utf16_coordinates_and_crlf():
+    uri = "file:///script.tcl"
+    edits = [
+        {
+            "range": {
+                "start": {"line": 0, "character": 0},
+                "end": {"line": 0, "character": 0},
+            },
+            "newText": "set result hello\r\n",
+        },
+        {
+            "range": {
+                "start": {"line": 0, "character": 8},
+                "end": {"line": 0, "character": 13},
+            },
+            "newText": "$result",
+        },
+    ]
+    assert tp.apply_document_edit(
+        'puts "😀hello"\r\n', uri, "utf-16", {"changes": {uri: edits}}
+    ) == ('set result hello\r\nputs "😀$result"\r\n')
+    edits[1]["range"]["start"]["character"] = 7
+    with pytest.raises(tp.ProbeError, match="character boundary"):
+        tp.apply_document_edit(
+            'puts "😀hello"\r\n', uri, "utf-16", {"changes": {uri: edits}}
+        )
+
+
+def test_apply_code_action_rejects_a_workspace_edit_to_other_files():
+    with pytest.raises(tp.ProbeError, match="exclusively edit"):
+        tp.apply_document_edit(
+            "", "file:///one.tcl", "utf-16", {"changes": {"file:///two.tcl": []}}
+        )
+
+
+@needs_server
+def test_integration_code_action_previews_the_real_edit(tmp_path, capsys):
+    source = tmp_path / "fixture.tcl"
+    source.write_text("puts {hello}\n")
+    assert (
+        tp.main(
+            [
+                "lsp",
+                "code-action",
+                str(source),
+                "--at",
+                "{hello}",
+                "--select",
+                "--apply",
+                "Extract into variable",
+                "--language-id",
+                "tcl9.0",
+                "--json",
+            ]
+        )
+        == 0
+    )
+    result = json.loads(capsys.readouterr().out)["result"]
+    assert result["status"] == "APPLIED"
+    assert result["transformed_source"] == "set result {hello}\nputs $result\n"
+    assert source.read_text() == "puts {hello}\n"

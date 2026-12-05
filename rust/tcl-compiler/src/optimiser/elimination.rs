@@ -500,7 +500,9 @@ impl<'a> RaiseProof<'a> {
         stmt: &Statement,
         def: &(String, u32),
     ) -> bool {
-        if self.fu.sccp.raised.contains(&(block, idx)) {
+        if self.fu.sccp.raised.contains(&(block, idx))
+            || !self.assignment_target_cannot_raise(block, idx, stmt)
+        {
             return false;
         }
         let folded = || {
@@ -542,6 +544,41 @@ impl<'a> RaiseProof<'a> {
             }
             _ => folded(),
         }
+    }
+
+    /// An element assignment checks its base and evaluates an unbraced index
+    /// before storing. A dead value does not make either check removable.
+    fn assignment_target_cannot_raise(
+        &self,
+        block: crate::cfg::BlockId,
+        idx: usize,
+        stmt: &Statement,
+    ) -> bool {
+        let (Statement::AssignConst {
+            name, name_braced, ..
+        }
+        | Statement::AssignValue {
+            name, name_braced, ..
+        }
+        | Statement::AssignExpr {
+            name, name_braced, ..
+        }) = stmt
+        else {
+            return true;
+        };
+        let (base, index) = crate::naming::split_array_name_braced(name, *name_braced);
+        let Some(index) = index else {
+            return true;
+        };
+        if self.observed(base) || (!name_braced && index.contains(['$', '[', '\\'])) {
+            return false;
+        }
+        self.fu.ssa.var_symbol(base).is_some_and(|symbol| {
+            matches!(
+                self.fu.sccp.existence_before(block, idx, symbol),
+                Some(Existence::Unbound | Existence::Bound(BindingKind::Array))
+            )
+        })
     }
 
     /// Whether every command the value word of `stmt` (an `AssignValue`)
@@ -2628,10 +2665,16 @@ mod tests {
 
     #[test]
     fn o109_array_element_genuinely_dead_still_fires() {
-        // Precision guard: here only a(j) is read, so a(k) IS overwritten
-        // before any read — O109 must still fire on it.  The place model
-        // suppresses only element writes that a read actually observes.
-        let opts = crate::optimiser::optimise("set a(k) 1\nset a(j) 2\nputs $a(j)", &registry());
+        // #2620: Tcl 8.6.18, 9.0.4 and Jim 0.84 report `can't set "a(k)":
+        // variable isn't array` if a caller sources the top-level version
+        // after `set a 0`. Removing the first write changes the error to
+        // `can't set "a(j)": variable isn't array`. Clearing the base first
+        // makes the first store safe to remove. Both forms print 2 in each
+        // interpreter.
+        let opts = crate::optimiser::optimise(
+            "unset -nocomplain a\nset a(k) 1\nset a(j) 2\nputs $a(j)",
+            &registry(),
+        );
         assert!(
             opts.iter().any(|o| o.code == DiagCode::O109),
             "O109 expected — a(k) is overwritten and never read; got {opts:?}",

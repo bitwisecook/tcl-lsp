@@ -937,6 +937,7 @@ impl FunctionUnit {
         let sccp = crate::sccp::sccp_in_module(&crate::sccp::SolveInputs {
             cfg: &cfg,
             ssa: &ssa,
+            config,
             param_constants,
             policy: crate::tcl_expr_eval::FoldPolicy::from_registry(registry),
             extra_escaping: extra_global_escaping,
