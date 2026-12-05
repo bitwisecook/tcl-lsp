@@ -51,8 +51,6 @@ tcl-runtime-api = { path = "../tcl-runtime-api" }
 rustc-hash = { workspace = true }
 
 [dev-dependencies]
-# The shared compiler test helpers compare analysis results.
-tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-vm = { path = "../tcl-vm" }
 
 [lints]

@@ -5029,7 +5029,6 @@ dependencies = [
  "tcl-bytecode",
  "tcl-codegen",
  "tcl-core-types",
- "tcl-diagnostics",
  "tcl-dialect",
  "tcl-expr",
  "tcl-ir",
