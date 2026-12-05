@@ -34,8 +34,6 @@ use tcl_binding::command_binding::ir::{
 };
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::registry_invocation::effective_command_arguments;
-use tcl_unit::api::CompilationUnit;
-use tcl_unit::expr_ast::{ExprNode, render_expr};
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_registry::CommandRegistry;
 use tcl_registry::InvocationArguments;
@@ -43,7 +41,9 @@ use tcl_registry::events::EventRegistry;
 use tcl_registry::registry::{
     ExactInvocationCompletion, InvocationCompletion, InvocationCompletionKnowledge,
 };
+use tcl_unit::api::CompilationUnit;
 use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::expr_ast::{ExprNode, render_expr};
 
 const MAX_DEPTH: usize = 8;
 const MAX_EVENTS: usize = 12;

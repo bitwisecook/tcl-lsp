@@ -41,7 +41,6 @@ use tcl_cli_support::{
     OutputTarget, combine_sources, combined_effective_dialect, difflib, ensure_ascii,
     read_input_documents, registry_for_dialect, write_text_output,
 };
-use tcl_unit::api::{CompilationUnit, UnitBuildOptions};
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, LineIndex};
 use tcl_model::input::ResolvedAnalysisInput;
@@ -50,6 +49,7 @@ use tcl_registry::snapshot::Json;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::UnclosedDelimiter;
 use tcl_source::segment::segment_commands_with_offset_and_config;
+use tcl_unit::api::{CompilationUnit, UnitBuildOptions};
 use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
 
 /// Unified-diff context lines. Exposes `--context` (default
