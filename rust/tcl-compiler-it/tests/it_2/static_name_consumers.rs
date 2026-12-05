@@ -89,7 +89,7 @@ fn alias_selection_obeys_command_order_before_inspecting_aliases() {
         };
         let result = tcl_test_support::run_script(
             &tclsh.path,
-            include_bytes!("../../../tcl-compiler/tests/data/name-consumers/aliases.tcl"),
+            include_bytes!("../../../tcl-unit/tests/data/name-consumers/aliases.tcl"),
         )
         .expect("run C Tcl alias oracle")
         .strict_text()
@@ -153,7 +153,7 @@ namespace eval : {
         };
         let result = tcl_test_support::run_script(
             &tclsh.path,
-            include_bytes!("../../../tcl-compiler/tests/data/name-consumers/variables.tcl"),
+            include_bytes!("../../../tcl-unit/tests/data/name-consumers/variables.tcl"),
         )
         .expect("run C Tcl variable oracle")
         .strict_text()

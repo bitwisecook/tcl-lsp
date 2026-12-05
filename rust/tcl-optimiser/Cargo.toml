@@ -14,8 +14,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
-# `tcl-compiler` stands in for `tcl-unit` until item 258.
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-unit = { path = "../tcl-unit" }
 tcl-analysis = { path = "../tcl-analysis" }
 tcl-lowering = { path = "../tcl-lowering" }
 tcl-binding = { path = "../tcl-binding" }

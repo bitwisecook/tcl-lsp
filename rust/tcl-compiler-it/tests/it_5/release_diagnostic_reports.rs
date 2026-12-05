@@ -40,7 +40,7 @@ fn compiler_findings(
     let registry =
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = registry.commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         source,
         registry.facts(),
         false,

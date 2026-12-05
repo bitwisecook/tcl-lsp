@@ -18,10 +18,10 @@
 
 //! Typed compiler-check payload specimens for transport tests.
 
-use tcl_compiler::irules_checks::IrulesCheckPayload;
 use tcl_core_types::DiagCode;
 use tcl_diagnostics::compiler_checks::{CheckPayload, Diagnostic};
 use tcl_registry::types::TclType;
+use tcl_unit::irules_checks::IrulesCheckPayload;
 
 /// One compiler-check diagnostic per payload family, with quoted, spaced,
 /// qualified, control-character and non-ASCII names. Adapter crates use it to

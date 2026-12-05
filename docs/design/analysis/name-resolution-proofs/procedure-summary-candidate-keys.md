@@ -67,9 +67,9 @@ External bigip execution is not tested or applicable as proof of this pure metad
 - [rust/tcl-syntax/src/naming.rs](../../../../rust/tcl-syntax/src/naming.rs), `key_suffixes`: One pure possible-summary-key projection over existing constructed key_segments; no written/native inverse or lookup selection.
 - [rust/tcl-lowering/src/cfg_builder/summary_candidates.rs](../../../../rust/tcl-lowering/src/cfg_builder/summary_candidates.rs), `OriginalProcedureSummaryOwners`: Retain the genuine complete Module/Registry owner; original issued body candidates and effective arguments select conditional MAY summaries, never display-name lookup or Native callable admission.
 - [rust/tcl-lowering/src/cfg_builder/mod.rs](../../../../rust/tcl-lowering/src/cfg_builder/mod.rs), `detect_upvar_bodies_with_registry`: Keep independent caller-frame summaries for each actual issued body and original signature; missing or changed source ownership and unavailable call edges retain opaque caller hazards.
-- [rust/tcl-compiler/src/interprocedural.rs](../../../../rust/tcl-compiler/src/interprocedural.rs), `ProcParameterSummary`: Pure per-candidate parameter traits/defaults; no selected callee or absence evidence.
-- [rust/tcl-compiler/src/interprocedural.rs](../../../../rust/tcl-compiler/src/interprocedural.rs), `build_proc_index_from_summaries`: Retain every colliding candidate and no first-winner HashMap policy.
-- [rust/tcl-compiler/src/interprocedural.rs](../../../../rust/tcl-compiler/src/interprocedural.rs), `collect_call_by_name_reads`: Protective MAY name union only; exact neutral input keys or literal missing-target arguments, with actual binding/CFG/Native read owners remaining separate.
+- [rust/tcl-unit/src/interprocedural.rs](../../../../rust/tcl-unit/src/interprocedural.rs), `ProcParameterSummary`: Pure per-candidate parameter traits/defaults; no selected callee or absence evidence.
+- [rust/tcl-unit/src/interprocedural.rs](../../../../rust/tcl-unit/src/interprocedural.rs), `build_proc_index_from_summaries`: Retain every colliding candidate and no first-winner HashMap policy.
+- [rust/tcl-unit/src/interprocedural.rs](../../../../rust/tcl-unit/src/interprocedural.rs), `collect_call_by_name_reads`: Protective MAY name union only; exact neutral input keys or literal missing-target arguments, with actual binding/CFG/Native read owners remaining separate.
 - [rust/tcl-binding/src/command_binding/retained_source.rs](../../../../rust/tcl-binding/src/command_binding/retained_source.rs), `matches_original_procedure`: Existing full same-source procedure header/body correspondence; display keys cannot replace original retained declaration membership.
 - [rust/tcl-optimiser/src/elimination.rs](../../../../rust/tcl-optimiser/src/elimination.rs), `dead_store_observation_unbounded`: Existing opaque Native access/CFG observer refusal remains before store advice; this projection never proves Native read absence.
 - [rust/tcl-binding/src/command_binding/ir_facts.rs](../../../../rust/tcl-binding/src/command_binding/ir_facts.rs), `Module::original_source_procedure_bodies`: Enumerate primary procedures under the same issuing Module and OriginalDeclaration body units with their actual declaration site/allocation/image/body kind; retained signature correspondence is independently checked by the original Module owner.
@@ -85,9 +85,9 @@ External bigip execution is not tested or applicable as proof of this pure metad
 ## Evidence
 
 - [rust/tcl-syntax/src](../../../../rust/tcl-syntax/src)
-- [rust/tcl-compiler/src](../../../../rust/tcl-compiler/src)
+- [rust/tcl-unit/src](../../../../rust/tcl-unit/src)
 - [rust/tcl-compiler](../../../../rust/tcl-compiler)
-- [rust/tcl-compiler/tests](../../../../rust/tcl-compiler/tests)
+- [rust/tcl-unit/tests](../../../../rust/tcl-unit/tests)
 - [rust/tcl-binding/src/command_binding](../../../../rust/tcl-binding/src/command_binding)
 - [rust/tcl-optimiser/src](../../../../rust/tcl-optimiser/src)
 - [rust/tcl-optimiser/src/elimination](../../../../rust/tcl-optimiser/src/elimination)

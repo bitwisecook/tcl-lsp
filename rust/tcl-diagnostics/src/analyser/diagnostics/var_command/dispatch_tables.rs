@@ -36,7 +36,7 @@ impl Analyser {
     /// references).
     pub(super) fn emit_dispatch_table_command_references(
         &mut self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
     ) {
         let consumed = self
             .var_command_sites
@@ -98,7 +98,7 @@ type TableCommandValue = (
 /// exact physical contents ancestry. A literal's command lookup occurs in the
 /// consuming invocation's post-argv world, rather than its producer's namespace.
 fn harvest_table_command_value_spans(
-    cu: &tcl_compiler::compilation_unit::CompilationUnit,
+    cu: &tcl_unit::api::CompilationUnit,
     source: &str,
     context: &tcl_registry::model::ContextRegistry,
     config: tcl_lexer::LexerConfig,
@@ -171,8 +171,8 @@ fn harvest_table_command_value_spans(
 }
 
 fn dispatch_table_values(
-    compilation: &tcl_compiler::compilation_unit::CompilationUnit,
-    unit: &tcl_compiler::compilation_unit::FunctionUnit,
+    compilation: &tcl_unit::api::CompilationUnit,
+    unit: &tcl_unit::api::FunctionUnit,
     tokens: &tcl_binding::command_binding::ir::CommandTokens,
     head: &tcl_source::words::WordExpr,
     source: &str,
@@ -276,7 +276,7 @@ fn dispatch_table_head(
     value: crate::table_value_provenance::TableValueContributor,
     expanded: bool,
     binding: &tcl_binding::command_binding::SourceInvocationBinding,
-) -> Option<tcl_compiler::value_provenance::ValueContributor> {
+) -> Option<tcl_unit::value_provenance::ValueContributor> {
     let mut value = match value {
         crate::table_value_provenance::TableValueContributor::ListHead(value) => {
             return expanded.then_some(value);

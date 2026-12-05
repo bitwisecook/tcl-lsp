@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use tcl_analysis::static_loops::StaticEnv;
 use tcl_analysis::static_loops::*;
-use tcl_compiler::expr_parser::parse_expr;
+use tcl_expr::expr::parser::parse_expr;
 
 fn selected_analysis_policy() -> FoldPolicy {
     let supplied = tcl_registry::model::ingress::static_context_for("tcl8.6");

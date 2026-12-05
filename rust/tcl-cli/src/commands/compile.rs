@@ -39,11 +39,11 @@ use tcl_cli_support::{
 use tcl_codegen::codegen::codegen_module;
 use tcl_codegen::codegen::format::format_module_asm_named;
 use tcl_codegen::codegen::wasm::{WasmCompileOptions, compile_wasm};
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_lowering::cfg_builder::build_cfg_codegen_with_registry;
 use tcl_lowering::lowering::lower_to_ir_for_bytecode_with_dialect;
 use tcl_optimiser::{apply_optimisations, optimise_with_dialect};
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 use crate::cli::InputArgs;
 

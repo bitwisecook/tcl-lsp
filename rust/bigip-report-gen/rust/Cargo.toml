@@ -47,7 +47,6 @@ tcl-lexer = { path = "../../tcl-lexer", features = ["html"] }
 # IR-based control-flow diagram → Mermaid, for the iRule flowchart.
 tcl-diagram = { path = "../../tcl-diagram" }
 tcl-binding = { path = "../../tcl-binding" }
-tcl-compiler = { path = "../../tcl-compiler" }
 # The shipped command surfaces the CLI installs.
 tcl-catalogue = { path = "../../tcl-catalogue", optional = true }
 tcl-registry = { path = "../../tcl-registry" }

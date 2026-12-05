@@ -16,14 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/native_integer_proof.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/native_integer_proof.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_cmd_core::partial_value::Interval;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_lowering::ssa::SsaSourceView;
 use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
 use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
@@ -33,6 +31,8 @@ use tcl_native_plan::common_aot_plan::CommonAotProofPlan;
 use tcl_native_plan::common_aot_plan::DirectProcDecision;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::semantic::SemanticContext;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
 
 fn prove_native_integer_adds(
     unit: &CompilationUnit,
@@ -74,7 +74,7 @@ fn native_unit(
     );
     let unit = CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
@@ -286,7 +286,7 @@ fn closed_world_add_proves_ssa_ranges_and_no_overflow() {
 }
 
 fn assert_captured_writer_uses_original_point_tokens(
-    caller: &tcl_compiler::compilation_unit::FunctionUnit,
+    caller: &tcl_unit::compilation_unit::FunctionUnit,
     view: SsaSourceView<'_>,
     tokens: &tcl_binding::command_binding::ir::CommandTokens,
     argument: usize,

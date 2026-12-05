@@ -74,9 +74,9 @@ fn issued_in_analysis(
         .resolved_input
         .as_ref()
         .expect("actual retained analysis input");
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry,
             defer_top_level: false,
             config: input.lexer_config(),
@@ -139,9 +139,9 @@ fn conditional_collection_advice_mints_one_not_preferred_bootstrap_subject() {
         config,
     );
     let unit = std::sync::Arc::new(
-        tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+        tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
             source,
-            tcl_compiler::compilation_unit::UnitBuildOptions {
+            tcl_unit::compilation_unit::UnitBuildOptions {
                 registry: context.commands().facts(),
                 defer_top_level: false,
                 config,

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/lowering/tests/dialect_grammar.rs` (item 499): these tests read the
+//! Moved from `tcl-unit/src/lowering/tests/dialect_grammar.rs` (item 499): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_syntax::word_rules::WordValueRules;

@@ -43,10 +43,7 @@ impl Analyser {
     ///
     /// A variable with no constant value may hold any channel, so it is
     /// never reported.
-    pub(in super::super) fn emit_channel_diagnostics(
-        &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
-    ) {
+    pub(in super::super) fn emit_channel_diagnostics(&mut self, fu: &tcl_unit::api::FunctionUnit) {
         let context = self.analysis_context();
         for (&bn, block) in &fu.ssa.blocks {
             for (statement_index, ssa_stmt) in block.statements.iter().enumerate() {
@@ -169,10 +166,7 @@ impl Analyser {
     /// by zero"; float division such as `1.0/0` yields `Inf` and does not
     /// error. The interval domain is integer, matching that boundary for the
     /// common cases.)
-    pub(in super::super) fn emit_w233_divide_by_zero(
-        &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
-    ) {
+    pub(in super::super) fn emit_w233_divide_by_zero(&mut self, fu: &tcl_unit::api::FunctionUnit) {
         // The block set SCCP proved reachable; fall back to every SSA block
         // when SCCP produced nothing (e.g. a trivial function) so the check
         // still runs.
@@ -223,7 +217,7 @@ impl Analyser {
 
     pub(in super::super) fn emit_interval_bounds_diagnostics(
         &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
     ) {
         let executable: HashSet<tcl_binding::command_binding::cfg::BlockId> =
             if fu.diagnostic_value_facts().executable_blocks().is_empty() {
@@ -299,7 +293,7 @@ impl Analyser {
 
     pub(in super::super) fn emit_invalid_ip_diagnostics(
         &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
     ) {
         use std::net::Ipv6Addr;
         use std::str::FromStr;
@@ -396,7 +390,7 @@ impl Analyser {
     /// was folded from parts the source never spells out.
     fn emit_ip_diag_at_def(
         &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         key: tcl_lowering::ssa::ValueKey,
         message: &str,
         severity: Severity,

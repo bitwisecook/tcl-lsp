@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/fp/ds.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/fp/ds.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 //! DS family — dead-store / unused (W220/W211).
@@ -463,7 +463,7 @@ fn computed_head_liveness_diagnostics(source: &str) -> Vec<(String, tcl_lexer::S
         .collect::<Vec<_>>();
     let registry = tcl_registry::model::ingress::static_context_for(D).commands();
     let profile = tcl_registry::model::ingress::resolve_environment(D).analyser_profile();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         source,
         registry.facts(),
         false,

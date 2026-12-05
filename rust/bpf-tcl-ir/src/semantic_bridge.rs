@@ -105,7 +105,7 @@ pub enum EbpfOperationKindDecline {
 /// An immutable, target-independent auditor for candidate BPF-Tcl regions.
 ///
 /// It owns an eBPF target contract only.  There is intentionally no
-/// [`tcl_compiler::BackendRegistry`] here: this adapter does not construct a
+/// [`tcl_native_plan::backend_registry::BackendRegistry`] here: this adapter does not construct a
 /// backend plan or invoke an emitter, and registering `Invoke` as a direct
 /// eBPF operation would be unsound.
 #[derive(Debug, Clone, PartialEq, Eq)]

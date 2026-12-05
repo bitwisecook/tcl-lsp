@@ -20,8 +20,8 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_runtime_api::CompileService;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 struct Capture {
     original: String,
@@ -116,7 +116,7 @@ pub(super) fn native_whole_program_fixture(program: &str) -> NativeWholeProgramF
     };
     let unit = CompilationUnit::build_with_context_registry(
         program,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_dialect("tcl9.0"),

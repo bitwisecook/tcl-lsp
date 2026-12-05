@@ -19,7 +19,7 @@
 //! `object_lattice_cost` — cost-measurement harness for the C5a design
 //! question.
 //!
-//! The object-handle lattice ([`tcl_compiler::object_types`]) rides on a
+//! The object-handle lattice ([`tcl_unit::object_types`]) rides on a
 //! [`CompilationUnit`] the analyser already builds, so the only question C5a
 //! has to answer is whether the lattice — and the scope-keying C5b's consumers
 //! need — is cheap *relative to the unit it rides on*.  This harness measures
@@ -52,11 +52,11 @@
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::object_types::{
+use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::object_types::{
     LatticeStats, object_handle_classes, object_handle_classes_full_walk, object_handle_facts,
 };
-use tcl_registry::CommandRegistry;
 
 /// Lossless-for-realistic-counts `usize`→`f64`, as `mro_eval` does it.
 fn as_f64(n: usize) -> f64 {
@@ -152,7 +152,7 @@ fn measure(path: &Path, reg: &CommandRegistry, repeats: usize) -> Option<Row> {
             std::hint::black_box(object_handle_classes_full_walk(&cu, reg.facts()));
         });
         let (facts, stats) =
-            tcl_compiler::object_types::object_handle_facts_instrumented(&cu, reg.facts());
+            tcl_unit::object_types::object_handle_facts_instrumented(&cu, reg.facts());
         Row {
             path: path.to_path_buf(),
             lines,

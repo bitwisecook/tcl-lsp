@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! The helpers `tcl-compiler/src/native_byte_compilation/tests.rs` shared
+//! The helpers `tcl-unit/src/native_byte_compilation/tests.rs` shared
 //! with its test modules.
 
 use tcl_core_types::{ByteNamespacePath, NameBytes, NativeByteCommandSlot};

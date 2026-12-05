@@ -206,7 +206,7 @@ fn callback_and_variable_option_metadata_is_well_formed() {
 /// W210 false positive: `VarWrite` at a
 /// `repeated_args` position feeds every generic "does this argument write a
 /// variable" site the compiler has — established by reading each one's own
-/// `arg_indices_for_role` call: `tcl-compiler`'s `ssa::defs_of_with_registry`
+/// `arg_indices_for_role` call: `tcl-unit`'s `ssa::defs_of_with_registry`
 /// (the `Statement::Barrier` arm `dict update`/`dict with` lower to),
 /// `var_scoping` (twice — the `global`/`variable`/`upvar`-family scope-alias
 /// walk), `cfg_builder::builtin_write_defs_from_text`, `lowering`'s
@@ -218,7 +218,7 @@ fn callback_and_variable_option_metadata_is_well_formed() {
 /// assumption here), the one role SSA treats as an **unconditional**
 /// definition of the position it is declared at — a def with `version > 0`
 /// that `build_undef_suppression`
-/// (`tcl-compiler/src/analyser/diagnostics/helpers.rs`) puts straight into
+/// (`tcl-unit/src/analyser/diagnostics/helpers.rs`) puts straight into
 /// `explicitly_defined`, which `suppresses_strict` checks *before* it
 /// honours the key-aware `dict_with_known_keys` suppression
 /// `harvest_dict_with_suppression` computed for the very same read — so an

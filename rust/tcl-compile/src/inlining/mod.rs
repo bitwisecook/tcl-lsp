@@ -55,7 +55,7 @@
 //! # Soundness
 //!
 //! Two gates combine in [`build_inlinable_map`]: the precise
-//! interprocedural [`var_escape::pure_leaf`](tcl_compiler::var_escape) proof
+//! interprocedural [`var_escape::pure_leaf`](tcl_unit::var_escape) proof
 //! (`safe_to_inline`, the soundness predicate) and the
 //! structural shape. Redefined procs are never inlined (their body is
 //! ambiguous). Recursion cannot loop: the splice replaces a single static
@@ -90,8 +90,8 @@ use std::collections::HashMap;
 use tcl_lexer::LexerConfig;
 
 use tcl_binding::command_binding::ir::{CommandTokens, Module, Procedure, Script, Statement};
-use tcl_compiler::var_escape::ProcEscapeSummary;
 use tcl_syntax::word_rules::WordValueRules;
+use tcl_unit::var_escape::ProcEscapeSummary;
 
 mod eligibility;
 mod parameter_bindings;
@@ -579,8 +579,7 @@ fn build_inlinable_map(
 /// What the one procedure of `definition` splices in, decided in the module the
 /// definition was lowered in: its own text, bindings and frame.
 fn reference_inline_spec(definition: &Module, registry: FactView<'_>) -> Option<InlineSpec> {
-    let escape =
-        tcl_compiler::var_escape::analyse_var_escape_with_registry(definition, true, registry);
+    let escape = tcl_unit::var_escape::analyse_var_escape_with_registry(definition, true, registry);
     let summaries = InliningSummaries {
         module: definition,
         registry,

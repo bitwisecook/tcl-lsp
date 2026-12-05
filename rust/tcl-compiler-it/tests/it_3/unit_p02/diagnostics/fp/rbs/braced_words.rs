@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/fp/rbs/braced_words.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/fp/rbs/braced_words.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 //! Issues 1078, 1142, 1237, 1260 and 1266: a braced word is a literal name or plain data, not a read.

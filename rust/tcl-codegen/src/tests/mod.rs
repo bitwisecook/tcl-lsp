@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Tests that drive `tcl-compiler` internals through the emitters. They lived
-//! beside the code they test in `tcl-compiler`; that crate cannot reach the
+//! Tests that drive `tcl-unit` internals through the emitters. They lived
+//! beside the code they test in `tcl-unit`; that crate cannot reach the
 //! emitters any more, so they run here.
 
 #[allow(unused_imports)]

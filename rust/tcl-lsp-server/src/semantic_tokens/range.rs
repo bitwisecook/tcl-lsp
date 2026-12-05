@@ -138,7 +138,7 @@ impl Backend {
         &self,
         uri: &Uri,
     ) -> (
-        Option<Arc<tcl_compiler::compilation_unit::CompilationUnit>>,
+        Option<Arc<tcl_unit::compilation_unit::CompilationUnit>>,
         Option<Arc<tcl_diagnostics::analyser::AnalysisResult>>,
         Option<RangeConvergencePending>,
         bool,
@@ -171,9 +171,8 @@ impl Backend {
                 // and then lost when the timeout drops the race future, and its spent
                 // handle re-awaited in the continuation (a re-poll of a completed
                 // `JoinHandle`) — losing the enrichment and the convergence refresh.
-                let mut cu_slot: Option<
-                    Option<Arc<tcl_compiler::compilation_unit::CompilationUnit>>,
-                > = None;
+                let mut cu_slot: Option<Option<Arc<tcl_unit::compilation_unit::CompilationUnit>>> =
+                    None;
                 let mut analysis_slot: Option<
                     Option<Arc<tcl_diagnostics::analyser::AnalysisResult>>,
                 > = None;
@@ -473,7 +472,7 @@ pub(in super::super) fn range_token_data(
     core_range: CoreLspRange,
     dialect: &str,
     registry: &CommandRegistry,
-    cu: Option<&tcl_compiler::compilation_unit::CompilationUnit>,
+    cu: Option<&tcl_unit::compilation_unit::CompilationUnit>,
 ) -> Vec<u32> {
     if !had_analysis_handles {
         return analysis.map_or_else(Vec::new, |analysis| {

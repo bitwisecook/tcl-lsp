@@ -9,8 +9,7 @@ follows from it.
 
 **State, 5 December 2026: items 256 and 283 built.**
 `rust/tcl-native-plan` holds the native-plan modules and `mixed_region_plan`;
-`target_contract` is `tcl_model::target_contract`. Until `tcl-unit` exists
-(item 258) the crate depends on `tcl-compiler` in its place. The split
+`target_contract` is `tcl_model::target_contract`. The crate now reads built units through `tcl-unit` (items 258 and 660). The split
 crates carry no `#[doc(hidden)]` item; `crate-layer` keeps it at zero. See
 *As built* below.
 

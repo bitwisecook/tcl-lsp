@@ -22,7 +22,7 @@ use tcl_codegen::codegen::emitter::try_blocks::*;
 fn captured_outputs_retain_argument_positions_when_a_definition_is_withdrawn() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc p {} {catch {set x 1} result options; list $result $options}",
         registry.facts(),
         false,

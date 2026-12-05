@@ -20,9 +20,9 @@
 //! § *Bugs found with today's analyser*, run end to end through
 //! `run_all_checks` as `tcl diag` does.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_diagnostics::compiler_checks::run_all_checks;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 const TCL_RELEASES: [&str; 5] = ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"];
 const TCL_AND_JIM: [&str; 6] = ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"];

@@ -38,7 +38,6 @@ use crate::codegen::emit::Emit;
 use crate::codegen::structured;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use tcl_binding::command_binding::ir::Module;
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
 use tcl_native_plan::native_lowering::{
     FunctionDecline, FunctionReport, LoweringInput, NativeBinding, NativeTierReport,
@@ -46,6 +45,7 @@ use tcl_native_plan::native_lowering::{
 };
 use tcl_registry::facts::FactView;
 use tcl_runtime_api::codegen_abi::CodegenAbiImportId;
+use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit};
 
 /// The native tier's inputs, present only when the pipeline selected it.
 #[derive(Clone, Copy)]

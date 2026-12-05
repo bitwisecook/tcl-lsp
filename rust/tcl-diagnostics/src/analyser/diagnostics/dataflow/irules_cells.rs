@@ -29,7 +29,7 @@ impl Analyser {
     /// Aliases and absolute namespace spellings retain the same host effects.
     pub(in super::super) fn emit_irules_cell_diagnostics(
         &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         event: Option<&str>,
         registry: tcl_registry::facts::FactView<'_>,
     ) {
@@ -73,7 +73,7 @@ impl Analyser {
 
     fn emit_irules_cell_access(
         &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         event: Option<&str>,
         statement: &tcl_binding::command_binding::ir::Statement,
         access: IrulesCellAccess,
@@ -136,7 +136,7 @@ impl Analyser {
 
     fn irules_global_name_fix(
         &self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         event: Option<&str>,
         statement: &tcl_binding::command_binding::ir::Statement,
         place: &tcl_names::place::Place,
@@ -174,10 +174,10 @@ impl Analyser {
     /// IRULE4003: lifecycle concerns for actual shared connection cells.
     pub(in super::super) fn emit_connection_scope_concerns(
         &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         event: &str,
         concerns: &std::collections::HashMap<
-            tcl_compiler::connection_scope::EventCell,
+            tcl_unit::connection_scope::EventCell,
             HashSet<String>,
         >,
         registry: tcl_registry::facts::FactView<'_>,
@@ -191,7 +191,7 @@ impl Analyser {
         let mut emitted = FxHashSet::default();
         for (&id, block) in &fu.cfg.blocks {
             for (index, statement) in block.statements.iter().enumerate() {
-                if tcl_compiler::connection_scope::statement_destroys(
+                if tcl_unit::connection_scope::statement_destroys(
                     fu,
                     id,
                     index,
@@ -210,7 +210,7 @@ impl Analyser {
                     if place.dynamic || place.ns != tcl_names::place::LOCAL_NS {
                         continue;
                     }
-                    let Some(cell) = tcl_compiler::connection_scope::cell_from_place(&place) else {
+                    let Some(cell) = tcl_unit::connection_scope::cell_from_place(&place) else {
                         continue;
                     };
                     let Some(notes) = concerns.get(&cell) else {
@@ -238,9 +238,9 @@ impl Analyser {
     /// IRULE4005: an actual worker cell write may be observed in another event.
     pub(in super::super) fn emit_racy_static_diagnostics(
         &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         event: &str,
-        racy_cells: &HashSet<tcl_compiler::connection_scope::EventCell>,
+        racy_cells: &HashSet<tcl_unit::connection_scope::EventCell>,
         registry: tcl_registry::facts::FactView<'_>,
         module: &tcl_binding::command_binding::ir::Module,
     ) {
@@ -261,7 +261,7 @@ impl Analyser {
         let mut emitted = FxHashSet::default();
         for (&id, block) in &fu.cfg.blocks {
             for (index, statement) in block.statements.iter().enumerate() {
-                if tcl_compiler::connection_scope::statement_destroys(
+                if tcl_unit::connection_scope::statement_destroys(
                     fu,
                     id,
                     index,
@@ -280,7 +280,7 @@ impl Analyser {
                     if place.dynamic || !place.is_global() {
                         continue;
                     }
-                    let Some(cell) = tcl_compiler::connection_scope::cell_from_place(&place) else {
+                    let Some(cell) = tcl_unit::connection_scope::cell_from_place(&place) else {
                         continue;
                     };
                     if !racy_cells.contains(&cell) {

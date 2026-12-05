@@ -20,7 +20,7 @@
 //!
 //! These exercise the compiler's **compile-time constant folder** — the
 //! [`eval_tcl_expr`] tree-walk over a parsed `[expr]` body
-//! ([`tcl_compiler::expr_parser::parse_expr`]). Because that folder drives
+//! ([`tcl_expr::expr::parser::parse_expr`]). Because that folder drives
 //! O101 expr-folding, every disagreement with real C Tcl is a **miscompile**,
 //! so each expected value below is pinned to `tclsh8.6`/`tclsh9.0`
 //! (`scripts/dev/tclsh_check.sh 'expr {<expr>}'`) and the value is cited
@@ -57,7 +57,7 @@
 // would mis-flag them, so it is disabled for this expression-folding port.
 #![allow(clippy::approx_constant)]
 
-use tcl_compiler::expr_parser::parse_expr;
+use tcl_expr::expr::parser::parse_expr;
 use tcl_values::expr::{
     Env, EnvValue, FoldPolicy, TclValue, analyse_tcl_expr_with_resolved_math_bindings,
     eval_tcl_expr, eval_tcl_expr_in_dialect, format_tcl_value, leading_zero_is_octal,

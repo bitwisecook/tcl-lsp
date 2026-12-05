@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/deferred_writes.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/deferred_writes.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::ir::{DeferredWrites, Module};
@@ -56,7 +56,7 @@ fn supplied_own_frame_definitions_are_not_deferred_callbacks() {
     let context = environment.default_context_registry();
     let registry = context.commands();
     let profile = environment.unit_profile();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "proc p {} \"set local VALUE\"",
         registry.facts(),
         false,
@@ -82,7 +82,7 @@ fn authored_procedure_body_is_not_a_callback_without_a_native_card() {
     let environment = tcl_registry::model::ingress::resolve_environment("tcl8.4");
     let context = environment.default_context_registry();
     let registry = context.commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "proc p {} {set result [expr {2 + 2}]; return $result}",
         registry.facts(),
         false,
@@ -98,7 +98,7 @@ fn authored_procedure_body_is_not_a_callback_without_a_native_card() {
     );
     assert!(module.deferred_writes.clone().is_clear());
 
-    let callback_unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let callback_unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "proc p {} {after 10 {set ::done VALUE}}",
         registry.facts(),
         false,
@@ -119,7 +119,7 @@ fn supplied_own_frame_bodies_keep_nested_callback_and_unknown_write_barriers() {
         "proc p {} {after 10 {set ::done VALUE}}",
         "proc p {} {trace add variable ::watched write {set ::done VALUE}}",
     ] {
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
             source,
             registry.facts(),
             false,
@@ -142,7 +142,7 @@ fn supplied_own_frame_bodies_keep_nested_callback_and_unknown_write_barriers() {
         "proc p {} $body",
         "proc p {} {after 10 $script}",
     ] {
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
             source,
             registry.facts(),
             false,
@@ -153,7 +153,7 @@ fn supplied_own_frame_bodies_keep_nested_callback_and_unknown_write_barriers() {
     // A closed call to a source procedure registers only what that
     // procedure's own scanned body registers: this `after` is the empty
     // procedure the module defines, not the event-loop command.
-    let shadowed = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let shadowed = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         "proc after args {}; after 10 {set ::done VALUE}",
         registry.facts(),
         false,

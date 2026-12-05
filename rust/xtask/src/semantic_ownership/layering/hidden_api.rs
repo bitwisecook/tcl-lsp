@@ -26,7 +26,7 @@ use anyhow::{Context, Result};
 
 use super::Package;
 
-/// The crates split out of `tcl-compiler` and the code generators above them.
+/// The crates split out of `tcl-unit` and the code generators above them.
 const SPLIT_CRATES: &[&str] = &[
     "tcl-source",
     "tcl-names",
@@ -36,7 +36,7 @@ const SPLIT_CRATES: &[&str] = &[
     "tcl-binding",
     "tcl-lowering",
     "tcl-analysis",
-    "tcl-compiler",
+    "tcl-unit",
     "tcl-native-plan",
     "tcl-optimiser",
     "tcl-diagnostics",

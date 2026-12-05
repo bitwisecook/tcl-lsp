@@ -95,7 +95,7 @@ pub fn spec() -> CommandSpec {
         // the more idiomatic `while {[gets $chan line] >= 0} {...}`
         // usage) — reverted after it broke real taint propagation
         // through the equally-realistic one-arg `set x [gets $chan]`
-        // pattern (`tcl-compiler`'s `t100_fires_for_open_tainted_filename`
+        // pattern (`tcl-unit`'s `t100_fires_for_open_tainted_filename`
         // and 50+ other taint tests, all of which read `gets`'s own
         // result as a string). Until `return_type` gains a per-form
         // axis, String is the safer of the two imprecise choices here.

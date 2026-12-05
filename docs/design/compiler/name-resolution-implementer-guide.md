@@ -1392,7 +1392,7 @@ generated `#auto` suffix; it does not imply a qualified result. A constructor
 can remove that command before returning. Actual compiler inspection supplies
 an independent absent-hook receipt for the installed dispatcher. No TclOO
 class, instance, constructor closure, W308 or specialization proof is inferred.
-The [native Itcl probes](../../../rust/tcl-compiler/tests/data/native_itcl/README.md)
+The [native Itcl probes](../../../rust/tcl-unit/tests/data/native_itcl/README.md)
 reproduce these distinctions and private-parser observer failures.
 
 Native expression source follows the same origin discipline. `ExecutedExpressionSource::from_arguments` retains the single native operand unchanged, or combines multiple C Tcl operands through the shared `concat_values` policy, trimming each selected operand before joining. Jim's selected expression grammar rejects multiple operands. The expression has its own derived origin; unchanged operand slices additionally retain their original origin and offset. `variable_source` and `SsaSourceView::read_executed_expression_variable` resolve a variable only through that exact piecewise map and the retained physical read context. Decoded literals, alias-prefix values, expanded words and references spanning pieces supply no authored read site. These read projections grant no whole-expression preparation, opcode, constant-folding or source-edit permission.

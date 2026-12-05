@@ -30,6 +30,7 @@ authors.workspace = true
 [dependencies]
 
 [dev-dependencies]
+tcl-expr = { path = "../tcl-expr" }
 tcl-lowering = { path = "../tcl-lowering" }
 tcl-binding = { path = "../tcl-binding" }
 tcl-model = { path = "../tcl-model" }
@@ -41,7 +42,7 @@ tcl-registry = { path = "../tcl-registry" }
 tcl-bytecode = { path = "../tcl-bytecode" }
 tcl-analysis = { path = "../tcl-analysis" }
 tcl-native-plan = { path = "../tcl-native-plan" }
-tcl-compiler = { path = "../tcl-compiler", features = ["test-support"] }
+tcl-unit = { path = "../tcl-unit", features = ["test-support"] }
 tcl-optimiser = { path = "../tcl-optimiser" }
 tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-core-types = { path = "../tcl-core-types" }

@@ -60,7 +60,6 @@
 //!
 //! Facts verified identically on tclsh8.6 AND tclsh9.0 unless noted.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_diagnostics::compiler_checks::{DiagCode, run_all_checks};
 use tcl_ide_edit::code_actions::{
@@ -71,6 +70,7 @@ use tcl_ide_edit::code_actions::{
 use tcl_ide_edit::{ActionKind, CodeAction};
 use tcl_ide_model::positions::LspRange;
 use tcl_lexer::LexerConfig;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// The document's report under a policy that shows everything: the
 /// analyser's diagnostics plus the style pass's own findings, so a shown
@@ -136,7 +136,7 @@ fn irules_checks(
     );
     let cu = CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config,
@@ -194,7 +194,7 @@ fn tcl_checks(
     let registry = context.commands();
     let cu = CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: input.lexer_config(),
@@ -1449,7 +1449,7 @@ fn context_t101_strip_crlf_fix_clears_its_own_diagnostic() {
 /// `a.b*` and not `axbb` — the metacharacters are data after the wrap, which
 /// is what makes the pattern trusted.
 ///
-/// That the wrap does not then trip W306 is pinned in `tcl-compiler`'s
+/// That the wrap does not then trip W306 is pinned in `tcl-unit`'s
 /// `checks::literal_expected`, where the analyser pass W306 comes from is in
 /// scope — `run_all_checks` here sees the compiler-checks pass only.
 #[test]

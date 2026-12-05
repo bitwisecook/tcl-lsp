@@ -29,11 +29,11 @@ use crate::factory_sources::CLASS_FACTORY_SYNC_ROUNDS;
 use crate::tracked_locks::TrackedMutex;
 use ls_types::Uri;
 use salsa::Setter as _;
-use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_diagnostics::analyser::NonAsciiMode;
 use tcl_lsp_db::{AnalyserConfig, Project, SourceFile, TclDatabase};
 use tcl_model::class_factories::ClassFactoryIndex;
 use tcl_model::class_factories::SubclassProvidedMethods;
+use tcl_unit::unit_scope::CallSiteEvidence;
 
 /// Every selected Salsa source input, including the workspace evidence fields.
 /// `text` is replaced only for `selected_uri`; the other rows are copied from

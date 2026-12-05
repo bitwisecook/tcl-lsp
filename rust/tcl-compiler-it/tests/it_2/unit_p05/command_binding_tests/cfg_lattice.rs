@@ -40,7 +40,7 @@ fn consumed_cfg_commands_retain_the_original_native_entry_baseline() {
     };
     let unit = CompilationUnit::build_with_context_registry(
         "set result VALUE",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_dialect("tcl8.6"),

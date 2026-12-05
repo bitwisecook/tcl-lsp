@@ -2,8 +2,8 @@
 # rule	from crate	to crate or source path	kind	feature, domain, source token count or -	plan item
 binary	tcl-mcp	f5-cli	normal	-	293
 binary	tcl-mcp	tcl-cli	normal	-	293
-dev-feature	tcl-codegen-it	tcl-compiler	dev	test-support	296
-dev-feature	tcl-compiler-it	tcl-compiler	dev	test-support	296
+dev-feature	tcl-codegen-it	tcl-unit	dev	test-support	296
+dev-feature	tcl-compiler-it	tcl-unit	dev	test-support	296
 dev-feature	tcl-engine-tclvm	tcl-vm	dev	test-support	296
 dev-feature	tcl-engine-tclvm-it	tcl-vm	dev	test-support	296
 dev-feature	tcl-irule-test	tcl-vm	dev	test-support	296
@@ -46,4 +46,4 @@ salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/it_2/dialect_seam.rs	source	1	286
 salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/it_2/value_transfer_parity.rs	source	3	286
 salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/it_5/early_cutoff.rs	source	13	286
 salsa	tcl-lsp-db-it	rust/tcl-lsp-db-it/tests/it_5/memory_growth.rs	source	4	286
-sibling	tcl-compiler	tcl-vm	dev	-	291
+sibling	tcl-unit	tcl-vm	dev	-	291

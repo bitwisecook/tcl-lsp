@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Rewritten from `tcl-compiler/src/var_escape/cfg_propagation/handlers.rs`
+//! Rewritten from `tcl-unit/src/var_escape/cfg_propagation/handlers.rs`
 //! (item 264a). The originals drove the crate-private CFG handlers
 //! (`handle_upvar`, `handle_info`, ...) on a hand-built `CfgState`; these
 //! read the public flow-sensitive escape result of a compiled script.
 
 use crate::unit_p10::support::{cfg_procedure_escape, cfg_top_level_escape, some_version_is_frame};
-use tcl_compiler::var_escape::cfg_propagation::state::CfgEscapeResult;
-use tcl_compiler::var_escape::types::{EscapeReasonKind, EscapeTag};
+use tcl_unit::var_escape::cfg_propagation::state::CfgEscapeResult;
+use tcl_unit::var_escape::types::{EscapeReasonKind, EscapeTag};
 
 fn escape(source: &str) -> CfgEscapeResult {
     cfg_top_level_escape(source, "tcl8.6")

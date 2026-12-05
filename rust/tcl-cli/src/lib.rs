@@ -20,7 +20,7 @@
 //!
 //! This crate owns the `clap` command tree (the verb registry) plus the
 //! dispatch that drives each verb into the underlying Rust engine crates
-//! (`tcl-compiler`, `tcl-lsp-core`, `tcl-registry`, and the `tcl-cli-*`
+//! (`tcl-unit`, `tcl-lsp-core`, `tcl-registry`, and the `tcl-cli-*`
 //! support crates).
 //!
 //! The command surface (verb names, aliases, flags) defines the stable CLI

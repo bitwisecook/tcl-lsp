@@ -662,7 +662,7 @@ impl PrefixProgram {
     /// different value or binding, or nothing.
     pub(super) fn claim(
         fact: &PrefixFact,
-        function: &tcl_compiler::compilation_unit::FunctionUnit,
+        function: &tcl_unit::compilation_unit::FunctionUnit,
     ) -> Claim {
         let last = |name: &str| {
             let symbol = function.ssa.var_symbol(name).expect("the variable");

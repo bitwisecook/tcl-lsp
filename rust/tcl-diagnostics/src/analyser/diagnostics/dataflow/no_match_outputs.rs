@@ -30,7 +30,7 @@ impl Analyser {
     /// emission additionally requires independent closed read-absence proof.
     pub(in super::super) fn emit_provably_unset_w210(
         &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         considered: &HashSet<tcl_binding::command_binding::cfg::BlockId>,
         ctx: &ReadBeforeSetCtx<'_>,
         params: &HashSet<&str>,
@@ -129,7 +129,7 @@ impl Analyser {
 
     fn collect_no_match_origins(
         &self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         considered: &HashSet<tcl_binding::command_binding::cfg::BlockId>,
         context: &tcl_registry::model::ContextRegistry,
         logical: bool,
@@ -325,7 +325,7 @@ struct NoMatchOutputOrigin {
 impl NoMatchOutputOrigin {
     pub(super) fn reaches(
         &self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         block: tcl_binding::command_binding::cfg::BlockId,
         index: usize,
     ) -> bool {
@@ -346,7 +346,7 @@ struct NoMatchCallSite {
 }
 
 fn record_no_match_outputs(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     site: NoMatchCallSite,
     outputs: &[String],
     logical: bool,
@@ -413,7 +413,7 @@ fn record_no_match_outputs(
 }
 
 fn original_missing_matcher_read_span(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     view: tcl_lowering::ssa::SsaSourceView<'_>,
     symbol: tcl_lowering::ssa::Symbol,
     registry: tcl_registry::facts::FactView<'_>,

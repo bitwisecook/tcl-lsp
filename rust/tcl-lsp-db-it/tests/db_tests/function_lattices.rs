@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::sync::Arc;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_lsp_db::*;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 const THROW_SOURCE: &str =
     "proc throw {} {return ok}\nproc subject {} {throw; set after_throw 1}\n";

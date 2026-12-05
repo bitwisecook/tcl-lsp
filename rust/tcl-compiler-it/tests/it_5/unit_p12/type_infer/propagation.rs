@@ -177,7 +177,7 @@ fn phi_joins_types_from_executable_preds() {
 
 #[test]
 fn conditionally_assigned_param_merges_to_overdefined() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     // A parameter assigned in only one arm must NOT be
     // typed from that arm alone. The merge phi joins the live-in
@@ -219,7 +219,7 @@ fn conditionally_assigned_param_merges_to_overdefined() {
 
 #[test]
 fn unconditionally_assigned_param_still_typed() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     // (FP guard): an *unconditionally* reassigned local is
     // still typed from its definition — the version-0 join only applies

@@ -16,18 +16,18 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/lowering_hooks.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/lowering_hooks.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_lexer::LexerConfig;
 use tcl_lexer::Span;
 use tcl_lowering::lowering_hooks::*;
 use tcl_model::alias::CommandAliasMap;
 use tcl_registry::CommandRegistry;
 use tcl_registry::hooks::LoweringHookId;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
 
 /// The statement `src` lowers to under `dialect` — the configuration a
 /// real host builds, so the `{*}` grammar matches the document's.
@@ -375,7 +375,7 @@ fn conditional_original_expression_topology_is_analysis_only() {
         let profile = tcl_dialect::DialectProfile::find(name).unwrap();
         let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
         let source = "proc add {b c} {set temporary [expr {$b+$c}]; return [expr {$b+$c}]}";
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
             source,
             registry.facts(),
             false,
@@ -391,7 +391,7 @@ fn conditional_original_expression_topology_is_analysis_only() {
             matches!(
                 &body.statements[0],
                 Statement::AssignExpr {
-                    expr: tcl_compiler::expr_ast::ExprNode::Binary { .. },
+                    expr: tcl_expr::ast::ExprNode::Binary { .. },
                     ..
                 }
             ),
@@ -401,7 +401,7 @@ fn conditional_original_expression_topology_is_analysis_only() {
             matches!(
                 &body.statements[1],
                 Statement::Return {
-                    expr: Some(tcl_compiler::expr_ast::ExprNode::Binary { .. }),
+                    expr: Some(tcl_expr::ast::ExprNode::Binary { .. }),
                     ..
                 }
             ),
@@ -414,7 +414,7 @@ fn conditional_original_expression_topology_is_analysis_only() {
             assert!(!binding.original_invocation_completes_normally(tokens));
             assert!(binding.original_normal_result(tokens).is_none());
         }
-        let changed = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+        let changed = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
             "rename expr original; proc expr args {return custom}; proc add {b c} {return [expr {$b+$c}]}",
             registry.facts(),
             false,
@@ -483,14 +483,14 @@ fn bracketed_expr(prefix: &str, word: &str) -> Option<String> {
     match statements.last()? {
         Statement::AssignExpr { name, expr, .. } => {
             assert_eq!(name, "x");
-            Some(tcl_compiler::expr_ast::expr_text(expr))
+            Some(tcl_expr::ast::expr_text(expr))
         }
         _ => None,
     }
 }
 
 fn expr_text_of(text: &str) -> String {
-    tcl_compiler::expr_ast::expr_text(&tcl_compiler::parse_expr_for_profile(text, None))
+    tcl_expr::ast::expr_text(&tcl_expr::expr::parser::parse_expr_for_profile(text, None))
 }
 
 #[test]

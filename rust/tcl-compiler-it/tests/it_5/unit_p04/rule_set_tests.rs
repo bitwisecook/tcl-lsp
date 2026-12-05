@@ -65,7 +65,7 @@ impl UnitRule for EveryUnit {
 
     fn check(
         &self,
-        _unit: &tcl_compiler::compilation_unit::CompilationUnit,
+        _unit: &tcl_unit::compilation_unit::CompilationUnit,
         _registry: tcl_registry::facts::FactView<'_>,
         out: &mut Vec<Diagnostic>,
     ) {

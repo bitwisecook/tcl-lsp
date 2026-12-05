@@ -57,10 +57,10 @@
 //! explanatory comment; where the behaviour is tracked elsewhere it is omitted.
 //! See the per-section notes below.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_diagnostics::analyser::{Analyser, Severity};
 use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 mod aliases_and_renames;
 mod command_resolution;

@@ -25,7 +25,7 @@
 //! future independent, cheap CST extractor for `item_tree` diverging from
 //! `analyse`. Any divergence between that extractor and `analyse` shows up here
 //! as a per-file proc/class/alias/ensemble set mismatch. Corpus-gated
-//! (`--ignored`), mirroring `tcl-compiler`'s `differential_incremental`.
+//! (`--ignored`), mirroring `tcl-unit`'s `differential_incremental`.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};

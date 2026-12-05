@@ -32,7 +32,7 @@ fn default_return_operand_advice_preserves_generic_calls_and_replacements() {
             vec![],
         ),
     ] {
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
             source,
             registry.facts(),
             false,

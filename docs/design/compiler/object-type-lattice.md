@@ -1,6 +1,6 @@
 # Object-type lattice — the object-handle → class carrier
 
-The contract for `rust/tcl-compiler/src/object_types.rs` and the
+The contract for `rust/tcl-unit/src/object_types.rs` and the
 `AnalysisResult::object_handle_facts` carrier it fills. This is the fact
 behind every "`$obj method …` resolves to class `C`" answer the LSP gives:
 semantic tokens, go-to-definition, find-references, rename safety, the

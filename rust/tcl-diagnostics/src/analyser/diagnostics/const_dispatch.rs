@@ -20,7 +20,7 @@
 //!
 //! Settles the `$var`-head dispatch sites the walk recorded against the
 //! compiler's **flow-sensitive value model**
-//! ([`tcl_compiler::value_provenance::const_contributors`]): the value facts at
+//! ([`tcl_unit::value_provenance::const_contributors`]): the value facts at
 //! each site are the SSA use-version's reaching constant definitions —
 //! a branch join yields *every* arm's constant as a may-target (never
 //! the lexically last write), and anything unprovable (computed values,
@@ -49,7 +49,7 @@ use std::collections::HashSet;
 use crate::analyser::state::{Analyser, ConstDispatchSite};
 use tcl_binding::command_binding::SourceCommandReference;
 use tcl_binding::signature_scan::types::SignatureCommandInvocation;
-use tcl_compiler::value_provenance::{ValueContributor, const_contributors};
+use tcl_unit::value_provenance::{ValueContributor, const_contributors};
 
 /// Select the actual first list value for an expanded command prefix.
 /// The native list owner parses under the selected grammar. A source span is
@@ -92,7 +92,7 @@ fn command_component(
 /// line budget; see its doc comment for the two-invocation-kinds contract
 /// this builds.
 fn settle_one_site(
-    cu: &tcl_compiler::compilation_unit::CompilationUnit,
+    cu: &tcl_unit::api::CompilationUnit,
     site: &ConstDispatchSite,
     analyser: &Analyser,
     settled: &mut Vec<SignatureCommandInvocation>,
@@ -201,7 +201,7 @@ impl Analyser {
     /// canonicalisation.
     pub(in crate::analyser) fn settle_const_dispatches(
         &mut self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
     ) {
         if self.pending_const_dispatches.is_empty() {
             return;

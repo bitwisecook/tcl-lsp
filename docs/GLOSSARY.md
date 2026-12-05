@@ -1226,7 +1226,7 @@ so it holds for every caller, while a value exact only under a seed
 belongs to the argument-sensitive re-run instead. One summary per
 procedure, context-insensitive, composed bottom-up over the call graph
 beside [`ProcSummary`](#ipa): `TransferSummary` in
-`rust/tcl-compiler/src/interprocedural/transfer.rs`.
+`rust/tcl-unit/src/interprocedural/transfer.rs`.
 
 See also: [Value transfers § Proc-level transfer summaries](design/compiler/value-transfers.md#proc-level-transfer-summaries).
 KCS tag: `ipa`.

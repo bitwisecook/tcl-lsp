@@ -381,7 +381,7 @@ fn a_wildcard_bucket_silences_every_code() {
 
 /// `Directives::hit` restates the bucket rule of the owner's
 /// `line_suppressed` rather than calling it, which needs a single-bucket
-/// predicate `tcl-compiler` does not offer.
+/// predicate `tcl-unit` does not offer.
 /// This keeps the two equal: an inline bucket or the file bucket, holding
 /// `*` or a code, silences a line code where `line_suppressed` says so,
 /// and a whole-file code only where the file bucket does.

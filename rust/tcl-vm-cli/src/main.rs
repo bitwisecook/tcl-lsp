@@ -20,7 +20,7 @@
 //!
 //! Promotes the `tcl-vm` examples (`eval` / `run_test`) to a shipping binary.
 //! The VM library is compiler-optional by design (the [`CompileService`] seam
-//! keeps it off `tcl-compiler`), so this crate supplies the concrete
+//! keeps it off `tcl-unit`), so this crate supplies the concrete
 //! compiler-backed service and the host wiring.
 //!
 //! Modes (resolved like `tclsh`):

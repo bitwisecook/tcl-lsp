@@ -48,8 +48,8 @@ use tcl_core_types::DiagCode;
 
 use tcl_analysis::sccp::{BranchFactKind, ConstantBranch};
 use tcl_binding::command_binding::cfg::Terminator;
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_expr::ast::{BinOp, ExprNode};
+use tcl_unit::api::{CompilationUnit, FunctionUnit};
 
 use super::helpers::expr_simplify::{
     OperandTypes, instcombine_expr_typed, operand_types, substitute_expr_constants_for_execution,
@@ -585,10 +585,10 @@ mod tests {
 
     use tcl_analysis::sccp::{ConstantBranch, SccpResult};
     use tcl_binding::command_binding::cfg::{Block, BlockId, Function as CfgFunction, Terminator};
-    use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-    use tcl_compiler::interprocedural::InterproceduralAnalysis;
     use tcl_expr::ast::{BinOp, ExprNode};
     use tcl_lowering::ssa::{SsaBlock, SsaFunction, Symbol};
+    use tcl_unit::api::{CompilationUnit, FunctionUnit};
+    use tcl_unit::interprocedural::InterproceduralAnalysis;
     use tcl_values::lattice::{ConstValue, LatticeValue};
 
     use super::super::PassContext;

@@ -21,7 +21,7 @@
 //! A back edge is `tail -> succ`
 //! where `succ` dominates `tail`; the natural-loop bodies of all back
 //! edges sharing a header are unioned into one [`NaturalLoop`]. Lives in
-//! `tcl-compiler` next to the CFG/SSA so the compiler explorer (and any
+//! `tcl-unit` next to the CFG/SSA so the compiler explorer (and any
 //! future loop-aware tooling) reuse it rather than re-deriving loops.
 //!
 //! Iteration is over `reverse_postorder` (not the unordered block set), so

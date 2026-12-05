@@ -315,7 +315,7 @@ tcl-bytecode-tables	generic
 tcl-cli-support	generic
 tcl-codegen	generic
 tcl-compile	generic
-tcl-compiler	generic
+tcl-unit	generic
 tcl-native-plan	generic
 tcl-diagnostics	generic
 tcl-optimiser	generic

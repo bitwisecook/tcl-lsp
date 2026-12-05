@@ -26,10 +26,10 @@
 use tcl_codegen::codegen::wasm::{
     RESERVED_DATA_BASE, WasmCompileOptions, WasmModule, WasmOp, compile_wasm as compile_wasm_unit,
 };
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_registry::CommandRegistry;
 use tcl_runtime_api::codegen_abi::CodegenAbiImportId;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Lower Tcl source and run the greenfield WASM backend over its top level.
 fn compile_wasm(source: &str) -> WasmModule {
@@ -1200,7 +1200,7 @@ fn compile_native_refusal_proc(source: &str) -> WasmModule {
     };
     let unit = CompilationUnit::build_with_source_entry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
@@ -1568,7 +1568,7 @@ fn compile_semantic_refusal_invocation() -> WasmModule {
     };
     let unit = CompilationUnit::build_with_source_entry(
         "error boom\n",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),

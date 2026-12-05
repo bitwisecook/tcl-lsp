@@ -20,7 +20,7 @@
 //! framework front-end that turns F5-inspired `when <EVENT> priority N { … }`
 //! blocks into a priority-ordered bundle of typed eBPF programs.
 //!
-//! The Tcl front-end (lexer → IR → CFG) is *reused* from `tcl-compiler`; this
+//! The Tcl front-end (lexer → IR → CFG) is *reused* from `tcl-unit`; this
 //! crate adds a strict typed lowering on top that rejects anything outside the
 //! verifier-friendly DSL subset with span-anchored diagnostics. The resulting
 //! [`ir::BpfProgram`] is the shared waist consumed by the codegen backends.

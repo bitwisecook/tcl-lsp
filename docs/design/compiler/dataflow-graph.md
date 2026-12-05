@@ -99,7 +99,7 @@ There is no Mermaid renderer for this graph.
 1. **Nodes** are built from `DefUseResult.chains` — one node per
    SSA definition, in sorted `(Symbol, Version)` order so the output is
    deterministic.  Each is annotated with lattice value and type from the
-   `FunctionUnit` (`rust/tcl-compiler/src/compilation_unit.rs`, built by
+   `FunctionUnit` (`rust/tcl-unit/src/compilation_unit.rs`, built by
    `CompilationUnit::build_for()`): the lattice value comes from
    `SccpResult.values` (the return of `sccp()`, carried as
    `FunctionUnit.sccp`) and the type from `FunctionUnit.types`.  Both are

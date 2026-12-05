@@ -19,10 +19,10 @@ use super::support::*;
 use tcl_binding::command_binding::cfg::Block;
 use tcl_binding::command_binding::cfg::Function;
 use tcl_binding::command_binding::cfg::Terminator;
-use tcl_compiler::gvn::*;
 use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_lowering::ssa::SsaFunction;
 use tcl_registry::CommandRegistry;
+use tcl_unit::gvn::*;
 
 // Partial-redundancy detection.
 
@@ -46,7 +46,7 @@ fn find_partial_redundancies_if_diamond() {
     cfg.blocks.insert(ff, Block::new("ff"));
     cfg.blocks.insert(join, Block::new("join"));
     cfg.blocks.get_mut(&entry).unwrap().terminator = Some(Terminator::Branch {
-        condition: tcl_compiler::expr_ast::ExprNode::Var {
+        condition: tcl_expr::ast::ExprNode::Var {
             text: "$c".into(),
             name: "c".into(),
             start: 0,

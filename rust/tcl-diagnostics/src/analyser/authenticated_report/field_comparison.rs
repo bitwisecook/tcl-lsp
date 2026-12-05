@@ -20,9 +20,9 @@
 //! a distinct actual producer correspondence is explicitly supplied below.
 use super::{AnalysisReportComparison, AnalysisReportUnavailable};
 use crate::analyser::{AnalysisResult, DiagnosticSubject};
-use tcl_compiler::report_correspondence::ReportBodyCorrespondence;
 use tcl_lexer::SourceImage;
 use tcl_registry::RegistrySemanticKey;
+use tcl_unit::report_correspondence::ReportBodyCorrespondence;
 
 fn subjects(
     a: &DiagnosticSubject,

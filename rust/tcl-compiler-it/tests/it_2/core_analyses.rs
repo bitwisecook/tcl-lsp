@@ -23,7 +23,7 @@
 //! ## Two observation surfaces
 //!
 //! A built [`CompilationUnit`] exposes, per function, a
-//! [`tcl_compiler::compilation_unit::FunctionUnit`] (`cu.top_level`,
+//! [`tcl_unit::compilation_unit::FunctionUnit`] (`cu.top_level`,
 //! `cu.procedures`) carrying the raw lattice: `fu.sccp.values` is the
 //! values map (keyed by an interned `(Symbol, version)` — resolve a name with
 //! `fu.ssa.var_symbol`), `fu.sccp.constant_branches` is the constant-branch set,
@@ -60,10 +60,10 @@ use tcl_registry::value_transfer::NumericValue;
 use crate::body_identity;
 use body_identity::fixture_id;
 
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_diagnostics::analyser::Analyser;
 use tcl_model::types::{TclType, TypeKind};
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_values::lattice::{ConstValue, LatticeKind, LatticeValue};
 
 /// Default dialect for reproducers that are not dialect-sensitive.

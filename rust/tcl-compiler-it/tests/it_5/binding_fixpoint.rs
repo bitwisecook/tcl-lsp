@@ -23,11 +23,11 @@
 use std::sync::Arc;
 
 use tcl_binding::command_binding::{ProvedOperands, ProvedValue, SourceCommandBindings};
-use tcl_compiler::compilation_unit::{BINDING_FIXPOINT_ROUNDS, CompilationUnit, UnitBuildOptions};
 use tcl_lexer::{SourceImage, Span};
 use tcl_names::origin::{SourceOriginId, SourceOriginKind};
 use tcl_names::variable::VariableExecutionFrame;
 use tcl_registry::value_transfer::ExactValue;
+use tcl_unit::compilation_unit::{BINDING_FIXPOINT_ROUNDS, CompilationUnit, UnitBuildOptions};
 
 fn input() -> tcl_model::input::ResolvedAnalysisInput {
     tcl_diagnostics::analyser::Analyser::new()

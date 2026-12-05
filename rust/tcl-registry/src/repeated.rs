@@ -83,7 +83,7 @@ pub struct RepeatedArgLayout {
     /// `repeated_arg_layouts_never_pair_conditional_binding_with_an_ssa_def_role`
     /// (`tcl-spectcl-it/tests/it_5/registry_sweep.rs`) checks against
     /// [`ArgRole`]: every generic write-detection site the compiler has
-    /// (`tcl-compiler`'s `ssa::defs_of_with_registry`, `var_scoping`,
+    /// (`tcl-unit`'s `ssa::defs_of_with_registry`, `var_scoping`,
     /// `cfg_builder`, `lowering`, `ir_helpers`) resolves "does this argument
     /// write a variable" through `ArgRole::VarWrite`, so `VarWrite` is read
     /// everywhere as "this position unconditionally defines the named

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Residual coverage: the uncovered branches in four `tcl-compiler`
+//! Residual coverage: the uncovered branches in four `tcl-unit`
 //! files that the existing depth suites only partially reach —
 //!   * `src/codegen/cmd_subst.rs`            (the less-common substitution shapes)
 //!   * `src/codegen/mod.rs`                  (the `CodegenCtx` driver / errorInfo machinery)
@@ -66,7 +66,7 @@
 //! observable in another frame), the value/behaviour is confirmed against
 //! real `tclsh` (8.6 + 9.0 agree on every case here) via
 //! `scripts/dev/tclsh_check.sh` and cited inline with a `// tclsh:` comment.
-//! The `tcl-vm` crate is not a `tcl-compiler` dependency, so an end-to-end
+//! The `tcl-vm` crate is not a `tcl-unit` dependency, so an end-to-end
 //! VM execution is unavailable here; the specialised opcode the emitter
 //! selects is the carrier of that computed value and is what the structural
 //! assertion pins, with the value itself proven against tclsh.
@@ -76,21 +76,21 @@ use body_identity::{fixture_id, fixture_id_if_present};
 
 use std::collections::HashMap;
 
-#[path = "../../../tcl-compiler/tests/common/mod.rs"]
+#[path = "../../../tcl-unit/tests/common/mod.rs"]
 mod common;
 
 use common::command_tokens;
 
 use tcl_codegen::codegen::{CodegenCtx, FunctionAsm, Op, Operand, codegen_module};
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::var_escape::{
-    EscapeTag, ProcEscapeSummary, analyse_var_escape, analyse_var_escape_cu,
-};
 use tcl_lexer::Span;
 use tcl_lowering::cfg_builder::build_cfg_codegen;
 use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::var_escape::{
+    EscapeTag, ProcEscapeSummary, analyse_var_escape, analyse_var_escape_cu,
+};
 
 // Shared helpers.
 
@@ -1191,7 +1191,7 @@ struct EscapeSummaries {
 
 impl EscapeSummaries {
     fn fixture_body(&self, label: &str) -> tcl_core_types::BodyFrameId {
-        if label == tcl_compiler::var_escape::TOP_LEVEL_QNAME {
+        if label == tcl_unit::var_escape::TOP_LEVEL_QNAME {
             return tcl_core_types::BodyFrameId::Top(self.module.procedure_ids.module_id());
         }
         let mut bodies = self

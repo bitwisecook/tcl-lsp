@@ -75,7 +75,7 @@ fn main() {
     }
 
     // Reserve the low data window the AOT WASM backend relocates its constant
-    // pool into (`tcl-compiler` `RESERVED_DATA_BASE` = 0x10_0000). Rust's wasm32
+    // pool into (`tcl-codegen` `RESERVED_DATA_BASE` = 0x10_0000). Rust's wasm32
     // layout is stack-first with a 1 MiB stack, so the runtime's own data would
     // otherwise start at 0x10_0000 and *collide* with the emitted pool once the
     // two are merged into one module (`wasm-merge`). Push the runtime's data to

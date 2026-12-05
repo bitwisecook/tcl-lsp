@@ -542,6 +542,6 @@ fn compiler_taint_replay_status_is_retained_by_memo_and_direct_paths() {
     assert!(!unavailable.taint_replays.is_complete());
     assert!(matches!(
         unavailable.taint_replays,
-        tcl_compiler::taint::TaintReplayAnalysis::Unavailable { .. }
+        tcl_unit::taint::TaintReplayAnalysis::Unavailable { .. }
     ));
 }

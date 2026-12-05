@@ -22,11 +22,11 @@ use super::retained_explorer_source;
 use crate::ExplorerResult;
 use crate::formatters::range_dict;
 use serde_json::{Value, json};
-use tcl_compiler::gvn::{
-    find_loop_invariants_for_cu, find_partial_redundancies_for_cu, find_redundancies_for_cu,
-};
 use tcl_lexer::LineIndex;
 use tcl_optimiser::{optimise_by_pass, optimise_unit};
+use tcl_unit::gvn::{
+    find_loop_invariants_for_cu, find_partial_redundancies_for_cu, find_redundancies_for_cu,
+};
 
 /// Serialise the `gvn` view: redundant-computation hints (GVN/CSE + PRE +
 /// LICM). — `{code, message, expression, range,

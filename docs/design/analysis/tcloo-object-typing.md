@@ -79,7 +79,7 @@ highlight-only resolver:
 
 - The SSA type lattice carries scalar `OBJECT(class)` and container
   `List/Dict<OBJECT(class)>` (`rust/tcl-analysis/src/type_infer.rs`).
-- `rust/tcl-compiler/src/object_types.rs` owns the document-level union maps
+- `rust/tcl-unit/src/object_types.rs` owns the document-level union maps
   — `object_handle_classes`, `object_collection_classes` — plus
   `propagate_object_flow`, a VTA-lite name-keyed union-join fixpoint over
   assignment (aliasing), proc-return, proc-parameter, and

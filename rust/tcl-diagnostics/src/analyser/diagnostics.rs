@@ -24,7 +24,7 @@
 //!   no-op hook for scope-tree consumers (W211 is emitted by the
 //!   SSA-based pass instead).
 //! - [`Analyser::emit_cfg_ssa_diagnostics`] — main entry; builds
-//!   a [`tcl_compiler::compilation_unit::CompilationUnit`] on demand, walks the top-level
+//!   a [`tcl_unit::api::CompilationUnit`] on demand, walks the top-level
 //!   function and every procedure, dispatches per-function
 //!   diagnostics, and runs the cross-function post-passes
 //!   (var-as-command, interpolated-command resolution).
@@ -84,7 +84,7 @@ use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 /// Normal-reachable blocks used by diagnostic consumers. An unavailable
 /// projection preserves the existing all-blocks analysis fallback.
 fn semantic_diagnostic_blocks(
-    function_unit: &tcl_compiler::compilation_unit::FunctionUnit,
+    function_unit: &tcl_unit::api::FunctionUnit,
 ) -> HashSet<tcl_binding::command_binding::cfg::BlockId> {
     let facts = function_unit.diagnostic_value_facts();
     if facts.executable_blocks().is_empty() {
@@ -357,7 +357,7 @@ struct FunctionDiagnosticSetup<'a> {
 
 /// Source protection sets selected by this exact retained event body.
 fn when_proc_cross_event_names(
-    cu: &tcl_compiler::compilation_unit::CompilationUnit,
+    cu: &tcl_unit::api::CompilationUnit,
     body_id: &tcl_binding::command_binding::ir::ProcedureId,
 ) -> (HashSet<String>, HashSet<String>) {
     let Some(scope) = cu.connection_scope.as_ref() else {
@@ -405,7 +405,7 @@ impl Analyser {
     /// CFG/SSA-backed diagnostic orchestrator.
     ///
     /// Builds a
-    /// [`tcl_compiler::compilation_unit::CompilationUnit`] for `source`,
+    /// [`tcl_unit::api::CompilationUnit`] for `source`,
     /// then walks the top-level + every procedure, dispatching
     /// per-function emitters.
     pub fn emit_cfg_ssa_diagnostics(&mut self, source: &str) {
@@ -474,7 +474,7 @@ impl Analyser {
             // `${a{b}c}` close rule and 9.0 escape decoding, and an iRules
             // document with `{*}` expansion and no F5 word break
             // (redesign §11.4 row E1, §9.1 defect 1).
-            let options = tcl_compiler::compilation_unit::UnitBuildOptions {
+            let options = tcl_unit::api::UnitBuildOptions {
                 registry: registry.facts(),
                 defer_top_level: false,
                 config: self.file_lexer_config(),
@@ -488,7 +488,7 @@ impl Analyser {
                 declared_commands: self.declared_commands.as_ref(),
             };
             let settings = self.source_compilation_settings();
-            let cu = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input_and_source_settings(
+            let cu = tcl_unit::api::CompilationUnit::build_with_analysis_input_and_source_settings(
                 source,
                 options,
                 self.source_analysis_entry.as_deref(),
@@ -507,7 +507,7 @@ impl Analyser {
     /// `instance_classes` supplies no Native diagnostic admission.
     fn settle_cu_derived_facts(
         &mut self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
     ) {
         self.refine_w103_paths(cu, registry);
@@ -526,18 +526,15 @@ impl Analyser {
     /// pins that with the same reasoning).
     fn produce_object_handle_facts(
         &mut self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
     ) {
         self.result.optimiser_source_origin = cu.original_optimiser_source_origin().cloned();
 
         self.result
             .retain_logical_class_body_sources(&cu.ir_module, registry);
-        let mut facts = tcl_compiler::object_types::object_handle_facts_for_analysis(
-            cu,
-            registry,
-            &self.result,
-        );
+        let mut facts =
+            tcl_unit::object_types::object_handle_facts_for_analysis(cu, registry, &self.result);
         facts.retain_logical_source_candidates(&self.result, cu, registry);
         facts.retain_report_source(&self.result, cu, registry);
         self.result.object_handle_facts = facts;
@@ -558,17 +555,9 @@ impl Analyser {
         })
     }
 
-    /// Emit the CFG/SSA-derived diagnostics from an already-built
-    /// [`tcl_compiler::compilation_unit::CompilationUnit`].
-    ///
-    /// Split out of [`Self::emit_cfg_ssa_diagnostics`] so the incremental
-    /// per-item path can supply a `CompilationUnit` whose per-function
-    /// lattices were memoised, instead of rebuilding the whole-file unit on
-    /// every edit.  The whole-file entry point builds the unit and delegates
-    /// here; every cross-function pass below reads the supplied unit as given.
-    pub fn emit_cfg_ssa_diagnostics_with_cu(
+    fn emit_unit_rules(
         &mut self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
     ) {
         if let Some(rules) = self.rules.clone() {
@@ -584,6 +573,22 @@ impl Analyser {
                     .map(crate::analyser::types::Diagnostic::from_rule),
             );
         }
+    }
+
+    /// Emit the CFG/SSA-derived diagnostics from an already-built
+    /// [`tcl_unit::api::CompilationUnit`].
+    ///
+    /// Split out of [`Self::emit_cfg_ssa_diagnostics`] so the incremental
+    /// per-item path can supply a `CompilationUnit` whose per-function
+    /// lattices were memoised, instead of rebuilding the whole-file unit on
+    /// every edit.  The whole-file entry point builds the unit and delegates
+    /// here; every cross-function pass below reads the supplied unit as given.
+    pub fn emit_cfg_ssa_diagnostics_with_cu(
+        &mut self,
+        cu: &tcl_unit::api::CompilationUnit,
+        registry: tcl_registry::facts::FactView<'_>,
+    ) {
+        self.emit_unit_rules(cu, registry);
         let phase_start = ((cfg!(any(test, debug_assertions))
             && tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_SOURCE_PHASES").is_some())
             || tcl_dialect::trace_env::var_os("TCL_LSP_TRACE_WORKSPACE_SCAN").is_some())
@@ -634,7 +639,7 @@ impl Analyser {
             &cu.ir_module,
         );
         let mut traced_globals =
-            tcl_compiler::source_reads::scan_module_traced_globals_with_metadata_context(
+            tcl_unit::source_reads::scan_module_traced_globals_with_metadata_context(
                 cu,
                 registry,
                 trace_context.as_deref().map(Into::into),
@@ -662,7 +667,7 @@ impl Analyser {
         };
         let mut top_level_cross_event_vars: HashSet<String> = pkgindex_implicit_vars.clone();
         top_level_cross_event_vars.extend(
-            tcl_compiler::interprocedural::collect_positioned_call_by_name_reads(
+            tcl_unit::interprocedural::collect_positioned_call_by_name_reads(
                 &cu.top_level.cfg,
                 registry,
                 &self.head_identities,
@@ -679,7 +684,7 @@ impl Analyser {
         // unset here.  Per frame, and per name: everything else in the frame
         // still reports.
         let unit_commands = self.unit_command_resolver(registry);
-        let opaque_callee_defs = |fu: &tcl_compiler::compilation_unit::FunctionUnit| {
+        let opaque_callee_defs = |fu: &tcl_unit::api::FunctionUnit| {
             executable_opaque_callee_name_args(fu, &|statement| unit_commands.resolves(statement))
         };
         top_level_known_defined.extend(opaque_callee_defs(&cu.top_level));
@@ -690,7 +695,7 @@ impl Analyser {
         // Iterate top-level explicitly so we can pass the IR
         // module through.
         trace_phase("module-suppression");
-        let module = tcl_compiler::interprocedural::ModuleProcedures::of_unit(cu, registry);
+        let module = tcl_unit::interprocedural::ModuleProcedures::of_unit(cu, registry);
         self.emit_cfg_ssa_diagnostics_for_function_with_cells(
             &cu.top_level,
             BodyFrame::TopLevel,
@@ -743,21 +748,17 @@ impl Analyser {
     /// evidence as top-level, fresh-frame, and method-body diagnostics.
     fn emit_procedure_body_diagnostics(
         &mut self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
         traced_globals: &HashSet<String>,
         (unit_commands, module): (
             &UnitCommandResolver<'_>,
-            &tcl_compiler::interprocedural::ModuleProcedures<'_>,
+            &tcl_unit::interprocedural::ModuleProcedures<'_>,
         ),
     ) {
         for (id, fu) in &cu.procedures {
-            let event = tcl_compiler::source_graph::event_body_for_function(
-                &cu.ir_module,
-                id,
-                fu,
-                registry,
-            );
+            let event =
+                tcl_unit::source_graph::event_body_for_function(&cu.ir_module, id, fu, registry);
             // Other event bodies may read these same retained connection cells.
             let (mut cross_event_vars, mut extra_known_defined) =
                 when_proc_cross_event_names(cu, id);
@@ -767,7 +768,7 @@ impl Analyser {
             // Suppress dead-store on caller-locals this
             // proc passes by name to an upvar callee.
             cross_event_vars.extend(
-                tcl_compiler::interprocedural::collect_positioned_call_by_name_reads(
+                tcl_unit::interprocedural::collect_positioned_call_by_name_reads(
                     &fu.cfg,
                     registry,
                     &self.head_identities,
@@ -822,11 +823,11 @@ impl Analyser {
     /// Held hosted declarations retain source policy without event identity.
     fn emit_hosted_procedure_body_diagnostics(
         &mut self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
     ) {
         for (id, function) in &cu.body_units {
-            if tcl_compiler::source_graph::hosted_procedure_body_for_function(
+            if tcl_unit::source_graph::hosted_procedure_body_for_function(
                 &cu.ir_module,
                 id,
                 function,
@@ -842,12 +843,12 @@ impl Analyser {
     /// Emit CFG diagnostics for each separately retained method body.
     fn emit_method_body_diagnostics(
         &mut self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
         traced_globals: &HashSet<String>,
         (unit_commands, module): (
             &UnitCommandResolver<'_>,
-            &tcl_compiler::interprocedural::ModuleProcedures<'_>,
+            &tcl_unit::interprocedural::ModuleProcedures<'_>,
         ),
     ) {
         for (qname, fu) in &cu.methods {
@@ -885,14 +886,14 @@ impl Analyser {
             // O100 / O101) cannot source the same fact from different maps.
             let mut known_bound: HashSet<String> = fu.method_facts.as_deref().map_or_else(
                 HashSet::new,
-                tcl_compiler::compilation_unit::MethodBodyFacts::known_bound_at_entry,
+                tcl_unit::compilation_unit::MethodBodyFacts::known_bound_at_entry,
             );
             let mut cross_event_vars = known_bound.clone();
             known_bound.extend(executable_opaque_callee_name_args(fu, &|statement| {
                 unit_commands.resolves(statement)
             }));
             cross_event_vars.extend(
-                tcl_compiler::interprocedural::collect_positioned_call_by_name_reads(
+                tcl_unit::interprocedural::collect_positioned_call_by_name_reads(
                     &fu.cfg,
                     registry,
                     &self.head_identities,
@@ -915,12 +916,12 @@ impl Analyser {
     /// entry, which is what the read-before-set family needs to be sound.
     fn emit_fresh_frame_body_diagnostics(
         &mut self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
         traced_globals: &HashSet<String>,
         (unit_commands, module): (
             &UnitCommandResolver<'_>,
-            &tcl_compiler::interprocedural::ModuleProcedures<'_>,
+            &tcl_unit::interprocedural::ModuleProcedures<'_>,
         ),
     ) {
         self.emit_method_body_diagnostics(cu, registry, traced_globals, (unit_commands, module));
@@ -933,11 +934,11 @@ impl Analyser {
     /// own liveness proofs and are not entered through this source-only route.
     fn emit_original_native_declaration_diagnostics(
         &mut self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
         (unit_commands, module): (
             &UnitCommandResolver<'_>,
-            &tcl_compiler::interprocedural::ModuleProcedures<'_>,
+            &tcl_unit::interprocedural::ModuleProcedures<'_>,
         ),
     ) {
         for function in cu.body_units.values() {
@@ -961,11 +962,11 @@ impl Analyser {
 
     fn emit_original_native_declaration_reads(
         &mut self,
-        function: &tcl_compiler::compilation_unit::FunctionUnit,
+        function: &tcl_unit::api::FunctionUnit,
         procedure: &tcl_binding::command_binding::ir::Procedure,
         known_bound: &HashSet<String>,
-        module: &tcl_compiler::interprocedural::ModuleProcedures<'_>,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        module: &tcl_unit::interprocedural::ModuleProcedures<'_>,
+        cu: &tcl_unit::api::CompilationUnit,
     ) {
         let context = self.analysis_context();
         let registry = self.registry.as_deref().unwrap_or(context.commands());
@@ -980,7 +981,7 @@ impl Analyser {
             Some(metadata),
         );
         let global_aliases =
-            tcl_compiler::source_reads::scan_global_scope_aliases_with_metadata_context(
+            tcl_unit::source_reads::scan_global_scope_aliases_with_metadata_context(
                 &function.cfg,
                 registry.facts(),
                 Some(metadata),
@@ -1029,12 +1030,12 @@ impl Analyser {
     /// this family against.
     fn emit_lambda_body_diagnostics(
         &mut self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
         traced_globals: &HashSet<String>,
         (unit_commands, module): (
             &UnitCommandResolver<'_>,
-            &tcl_compiler::interprocedural::ModuleProcedures<'_>,
+            &tcl_unit::interprocedural::ModuleProcedures<'_>,
         ),
     ) {
         for qname in &cu.ir_module.lambda_body_units {
@@ -1049,7 +1050,7 @@ impl Analyser {
                 unit_commands.resolves(statement)
             }));
             cross_event_vars.extend(
-                tcl_compiler::interprocedural::collect_positioned_call_by_name_reads(
+                tcl_unit::interprocedural::collect_positioned_call_by_name_reads(
                     &fu.cfg,
                     registry,
                     &self.head_identities,
@@ -1073,7 +1074,7 @@ impl Analyser {
     /// gated on its own predicate inside the helper.
     pub fn emit_cfg_ssa_diagnostics_for_function(
         &mut self,
-        function_unit: &tcl_compiler::compilation_unit::FunctionUnit,
+        function_unit: &tcl_unit::api::FunctionUnit,
         frame: BodyFrame<'_>,
     ) {
         self.emit_cfg_ssa_diagnostics_for_function_full(
@@ -1094,7 +1095,7 @@ impl Analyser {
     /// module procedure effects use retained physical cell facts separately.
     pub fn emit_cfg_ssa_diagnostics_for_function_with_extra(
         &mut self,
-        function_unit: &tcl_compiler::compilation_unit::FunctionUnit,
+        function_unit: &tcl_unit::api::FunctionUnit,
         frame: BodyFrame<'_>,
         extra_known_defined: &HashSet<String>,
     ) {
@@ -1123,10 +1124,10 @@ impl Analyser {
     /// it names from its transfer summary.
     pub(crate) fn emit_cfg_ssa_diagnostics_for_function_full(
         &mut self,
-        function_unit: &tcl_compiler::compilation_unit::FunctionUnit,
+        function_unit: &tcl_unit::api::FunctionUnit,
         frame: BodyFrame<'_>,
         (extra_known_defined, cross_event_vars): (&HashSet<String>, &HashSet<String>),
-        module: Option<&tcl_compiler::interprocedural::ModuleProcedures<'_>>,
+        module: Option<&tcl_unit::interprocedural::ModuleProcedures<'_>>,
     ) {
         self.emit_cfg_ssa_diagnostics_for_function_with_cells(
             function_unit,
@@ -1141,7 +1142,7 @@ impl Analyser {
     fn undef_suppression_semantics<'a>(
         &'a self,
         context: &'a tcl_registry::model::ContextRegistry,
-        module: Option<&'a tcl_compiler::interprocedural::ModuleProcedures<'a>>,
+        module: Option<&'a tcl_unit::interprocedural::ModuleProcedures<'a>>,
     ) -> UndefSuppressionSemantics<'a> {
         UndefSuppressionSemantics {
             dialect: Some(context.context().authoring_query()),
@@ -1156,12 +1157,12 @@ impl Analyser {
 
     fn emit_cfg_ssa_diagnostics_for_function_with_cells(
         &mut self,
-        function_unit: &tcl_compiler::compilation_unit::FunctionUnit,
+        function_unit: &tcl_unit::api::FunctionUnit,
         frame: BodyFrame<'_>,
         extra_known_defined: &HashSet<String>,
         cross_event_vars: &HashSet<String>,
         cell_facts: &helpers::DiagnosticCellFacts,
-        module: Option<&tcl_compiler::interprocedural::ModuleProcedures<'_>>,
+        module: Option<&tcl_unit::interprocedural::ModuleProcedures<'_>>,
     ) {
         let Some(setup) = self.prepare_function_diagnostic_setup(
             function_unit,
@@ -1251,18 +1252,18 @@ impl Analyser {
             self.emit_unused_param_diagnostics(
                 function_unit,
                 ir_proc,
-                module.map(tcl_compiler::interprocedural::ModuleProcedures::original_source_module),
+                module.map(tcl_unit::interprocedural::ModuleProcedures::original_source_module),
             );
         }
     }
 
     fn prepare_function_diagnostic_setup<'a>(
         &mut self,
-        function_unit: &tcl_compiler::compilation_unit::FunctionUnit,
+        function_unit: &tcl_unit::api::FunctionUnit,
         frame: BodyFrame<'a>,
         cross_event_vars: &HashSet<String>,
         cell_facts: &helpers::DiagnosticCellFacts,
-        module: Option<&tcl_compiler::interprocedural::ModuleProcedures<'_>>,
+        module: Option<&tcl_unit::interprocedural::ModuleProcedures<'_>>,
     ) -> Option<FunctionDiagnosticSetup<'a>> {
         let defined = collect_defined_vars(&function_unit.cfg);
         // Alias recognition is registry-driven; use the cached default
@@ -1280,7 +1281,7 @@ impl Analyser {
             Some(metadata),
         );
         let global_aliases =
-            tcl_compiler::source_reads::scan_global_scope_aliases_with_metadata_context(
+            tcl_unit::source_reads::scan_global_scope_aliases_with_metadata_context(
                 &function_unit.cfg,
                 scan_registry.facts(),
                 Some(metadata),
@@ -1296,7 +1297,7 @@ impl Analyser {
         let mut textually_referenced = HashSet::new();
         if has_statement_def {
             // This collection already includes the original hidden reads.
-            textually_referenced = tcl_compiler::source_reads::collect_textual_var_references(
+            textually_referenced = tcl_unit::source_reads::collect_textual_var_references(
                 &self.source,
                 function_unit,
                 scan_registry.facts(),
@@ -1470,11 +1471,11 @@ mod tests;
 /// The source arguments of opaque callees in the blocks the function's value
 /// facts reach: a call in a block that never runs binds nothing.
 fn executable_opaque_callee_name_args(
-    function: &tcl_compiler::compilation_unit::FunctionUnit,
+    function: &tcl_unit::api::FunctionUnit,
     resolvable: &dyn Fn(&tcl_binding::command_binding::ir::Statement) -> bool,
 ) -> HashSet<String> {
     let executable = function.diagnostic_value_facts().executable_blocks();
-    tcl_compiler::interprocedural::collect_executable_opaque_callee_name_args(
+    tcl_unit::interprocedural::collect_executable_opaque_callee_name_args(
         &function.cfg,
         resolvable,
         &|block| executable.contains(block),

@@ -27,7 +27,7 @@
 //! * `runtime/rust` walks the words of the command it is about to evaluate
 //!   (`parse::first_parse_error`) and defers the failure to the word that
 //!   carries it;
-//! * `tcl-compiler` needs the cut to turn a malformed script into a
+//! * `tcl-unit` needs the cut to turn a malformed script into a
 //!   catchable runtime error for a VM front-end, and gets it from this
 //!   module rather than filtering the [`Lexer`]'s **warning stream**
 //!   against a list of message strings and taking the one with the lowest

@@ -99,7 +99,7 @@ pub fn spec() -> CommandSpec {
             | Traits::LOADS_EXTERNAL_UNIT,
         // Positional-argument count only: 1 (fileName alone) to 3
         // (fileName + prefix/packageName + interp) in every version.
-        // `check_simple_arity` (tcl-compiler) skips leading words that
+        // `check_simple_arity` (tcl-unit) skips leading words that
         // resolve to a declared `OptionSpec` before counting positionals,
         // so the Tcl 8.6+ options never inflate this range: `load -global
         // -lazy -- fileName prefix interp` still counts as exactly 3

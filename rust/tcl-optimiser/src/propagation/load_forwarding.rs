@@ -21,9 +21,9 @@
 use super::super::{Optimisation, PassContext};
 use super::{is_value_safe_bare_word, sccp_value_literal};
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::compilation_unit::FunctionUnit;
 use tcl_core_types::DiagCode;
 use tcl_syntax::naming::whole_scalar_variable_reference_name;
+use tcl_unit::api::FunctionUnit;
 use tcl_values::expr::FoldPolicy;
 
 fn synthetic_forwarding_use(
@@ -136,7 +136,7 @@ pub(super) fn cell_is_linked_outside_frame(
 pub(super) fn run_load_forwarding(
     ctx: &mut PassContext<'_>,
     module: &tcl_binding::command_binding::ir::Module,
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     extra_escaping: &std::collections::HashSet<String>,
     trace: tcl_analysis::sccp::TraceInputs<'_>,
 ) {
@@ -303,7 +303,7 @@ fn load_forwarding_escaping<'a>(
 }
 
 fn forwarding_literal(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     def_stmt: &Statement,
     cell_name: &tcl_names::variable::VariableCellKey,
     version: tcl_lowering::ssa::Version,
@@ -350,7 +350,7 @@ fn forwarding_literal(
 /// anywhere else in the body blocks the forward even if it turns out to sit on
 /// an unrelated branch.
 fn has_intervening_barrier(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     def_block: &str,
     def_idx: usize,
     use_block: &str,
@@ -418,7 +418,7 @@ struct LoadForwardReport<'a> {
 
 fn report_load_forward(
     ctx: &mut PassContext<'_>,
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     site: (tcl_binding::command_binding::cfg::BlockId, usize),
     use_stmt: &Statement,
     report: LoadForwardReport<'_>,

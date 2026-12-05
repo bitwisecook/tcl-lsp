@@ -20,7 +20,7 @@
 //!
 //! "Where does this command end and where does each word begin" has
 //! **four** implementations:
-//! `tcl-compiler`'s CST builder, `runtime/rust`'s `parse_script`, the
+//! `tcl-unit`'s CST builder, `runtime/rust`'s `parse_script`, the
 //! compiler segmenter, and `tcl_lexer::structural_index`'s byte-scanned
 //! `command_boundaries`. They disagreed measurably — on `{*}` welded to a
 //! close-brace, and on where a nested `[a [b {*}$c]]` ends. Each was
@@ -637,7 +637,7 @@ mod tests {
     }
 
     /// The exemption follows the module's own extent, not "everything after
-    /// the first `#[cfg(test)]`".  `tcl-compiler`'s `lowering/mod.rs` opens a
+    /// the first `#[cfg(test)]`".  `tcl-unit`'s `lowering/mod.rs` opens a
     /// test module 500 lines before the end of its production code; under the
     /// old cutoff the private classifier rule 4 bans was invisible there.
     #[test]
@@ -692,7 +692,7 @@ mod tests {
         assert!(!is_exempt_path("rust/tcl-lowering/src/lowering/mod.rs"));
         #[cfg(unix)]
         assert!(!is_exempt_path(
-            "rust/tcl-compiler\\src\\native_lowering\\tests.rs"
+            "rust/tcl-unit\\src\\native_lowering\\tests.rs"
         ));
     }
 

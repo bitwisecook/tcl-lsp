@@ -27,11 +27,11 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use tcl_analysis::intervals::{Interval, compute_intervals_with};
 use tcl_binding::command_binding::ir::Procedure;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::var_escape::{EscapeTag, ProcEscapeSummary};
 use tcl_lowering::ssa::ValueKey;
 use tcl_model::semantic_optimisation::{SemanticOptimisationConfig, SemanticOptimisationPassId};
 use tcl_model::types::{TypeLattice, TypeShape, type_join};
+use tcl_unit::api::{CompilationUnit, FunctionUnit};
+use tcl_unit::var_escape::{EscapeTag, ProcEscapeSummary};
 use tcl_values::lattice::LatticeValue;
 
 /// One materialisable SSA slot authorised by common analysis.
@@ -230,7 +230,7 @@ pub(super) fn collect_materialisable_slots(
                         }
                     }
                 }
-                cells.truncate(tcl_compiler::var_escape::LOCALS_ARRAY_CAP);
+                cells.truncate(tcl_unit::var_escape::LOCALS_ARRAY_CAP);
                 Some(cells)
             })()
         } else {

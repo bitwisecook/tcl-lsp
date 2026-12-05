@@ -19,7 +19,7 @@
 # The `tcl-vm` implementation of the Tcl extension interface
 # (`tcl-engine-api`). Its own crate so that selecting this engine does not drag
 # in another, and so the interface crate stays dependency-free. Links
-# `tcl-compiler` for the `CompileService` the VM injects — the VM library
+# `tcl-unit` for the `CompileService` the VM injects — the VM library
 # itself stays compiler-optional.
 [package]
 name = "tcl-engine-tclvm"
@@ -40,7 +40,6 @@ tcl-platform = { path = "../tcl-platform" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }
 tcl-engine-api = { path = "../tcl-engine-api" }
 tcl-vm = { path = "../tcl-vm" }
-tcl-compiler = { path = "../tcl-compiler" }
 tcl-optimiser = { path = "../tcl-optimiser" }
 tcl-compile = { path = "../tcl-compile" }
 tcl-registry = { path = "../tcl-registry" }

@@ -81,7 +81,7 @@ impl Lowerer<'_> {
     /// Lower a source-text literal into a [`Script`] without
     /// installing it as the module top-level. Used by passes that
     /// need to lower a sub-script (e.g. the
-    /// `tcl_compiler::inline_uplevel` rewriter materialising a
+    /// `tcl_unit::inline_uplevel` rewriter materialising a
     /// brace-literal callsite body).
     pub fn lower_into_script(&mut self, source: &str, namespace: &str) -> Script {
         self.lower_script(source, namespace, SourceSegmentationPurpose::NestedScript)

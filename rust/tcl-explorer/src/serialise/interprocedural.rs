@@ -21,7 +21,7 @@
 use crate::ExplorerResult;
 use crate::formatters::format_return_shape;
 use serde_json::{Value, json};
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
 
 /// Format a declared arity's arity string:
 /// `"{min}+"` when unlimited, else `"{min}..{max}"`.
@@ -39,7 +39,7 @@ fn arity_str(arity: tcl_registry::Arity) -> String {
 /// (`package provide`, `source`, `namespace export`, …), whether the host
 /// supplied a cross-file view, and the merged call-site evidence per callee
 /// with the seed verdict at each argument position — the inputs
-/// `tcl_compiler::unit_scope::params_constants_from_call_sites` reads, so a
+/// `tcl_unit::unit_scope::params_constants_from_call_sites` reads, so a
 /// surprising (or surprisingly absent) constant fold can be traced to the
 /// evidence that produced it.
 #[must_use]
@@ -102,7 +102,7 @@ pub fn serialise_unit_scope(result: &ExplorerResult) -> Value {
 #[must_use]
 pub fn serialise_interproc(
     interproc: &InterproceduralAnalysis,
-    call_sites: &tcl_compiler::unit_scope::CallSiteEvidence,
+    call_sites: &tcl_unit::unit_scope::CallSiteEvidence,
 ) -> Value {
     let mut out: Vec<Value> = Vec::new();
 

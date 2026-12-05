@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser` (item 264a).
+//! Moved from `tcl-unit/src/optimiser` (item 264a).
 
 mod branch_folding;
 mod chain_fold;

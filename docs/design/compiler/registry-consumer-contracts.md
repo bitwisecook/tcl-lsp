@@ -1570,7 +1570,7 @@ tclsh 9.1 raises.
   empty, because a WASM site records no claim — a guarded fast path is
   checked against the live command on every call. The runtime exports
   `tcl_runtime_identity`, and the link harness
-  (`rust/tcl-compiler/tests/common/wasm_link.rs`) refuses a module whose ABI
+  (`rust/tcl-unit/tests/common/wasm_link.rs`) refuses a module whose ABI
   version or intrinsic-table hash disagrees with it, or that states no
   manifest, before anything is composed; the other fields are the VM's to
   check.

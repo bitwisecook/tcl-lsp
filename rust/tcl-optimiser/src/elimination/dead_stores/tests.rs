@@ -18,7 +18,7 @@
 
 use super::*;
 
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
 
 #[test]
 fn resolved_store_observer_advice_preserves_literal_sigil_and_scalar_names() {

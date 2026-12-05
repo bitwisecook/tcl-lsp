@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/tests/const_map.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/tests/const_map.rs` (item 264a, package P08).
 
 //! Literal bodies held in locals: propagation into `eval` and `uplevel`, retention and invalidation.
 

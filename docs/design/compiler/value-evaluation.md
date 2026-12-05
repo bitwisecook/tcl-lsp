@@ -1909,7 +1909,7 @@ A pack command `tenant::label NAME` whose runtime implementation returns
 relationship without extending SCCP:
 
 ```tcl
-# Built, verbatim: rust/tcl-compiler/tests/fixtures/value_transfers/tenant.tclspec
+# Built, verbatim: rust/tcl-unit/tests/fixtures/value_transfers/tenant.tclspec
 # the completion-test fixture, under `speclib tenant 2.2`.
 # `tenant::label acme` folds to `tenant:acme` through this route from 8.6
 # onward (the body's `string cat` is unavailable in 8.4 and 8.5, so the

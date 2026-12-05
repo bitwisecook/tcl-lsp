@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/class_lattice.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/class_lattice.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_diagnostics::analyser::class_lattice::{
     AblationConfig, DispatchVerdict, NsContext, SiteReport, analyse_dispatch,
 };
 use tcl_diagnostics::analyser::state::Analyser;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// The dispatch verdicts for `src`'s `$obj method` sites against the file's
 /// own class index, as `tcl-compiler-it`'s `mro_lattice_adversarial` does.

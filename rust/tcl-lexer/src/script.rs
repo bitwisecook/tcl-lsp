@@ -18,7 +18,7 @@
 
 //! The one owner of Tcl **command and word boundaries**.
 //!
-//! `tcl-compiler`'s CST builder (`parsing/syntax/build.rs`) and
+//! `tcl-unit`'s CST builder (`parsing/syntax/build.rs`) and
 //! `runtime/rust`'s `parse_script_with_config` both answer "where does this
 //! command end and where does each word begin" over the *same*
 //! [`Lexer`](crate::Lexer) stream, and both fold onto this module as the
@@ -37,14 +37,14 @@
 //! It is **borrow-free**: [`WordSpan`] and [`CommandSpan`] hold nothing but
 //! [`Span`]s and indices into the caller's token slice, so `runtime/rust`'s
 //! zero-copy contract (`memory-management.md` MM-B.6) still holds and
-//! `tcl-compiler` can build its owned `SegmentedCommand` on top without
+//! `tcl-unit` can build its owned `SegmentedCommand` on top without
 //! this module ever allocating a `String`.  The one place a `String` is
 //! unavoidable — the joined preceding comment — is a separate opt-in
 //! accessor, [`CommandSpan::comment_text`].
 //!
 //! # The grouping rules
 //!
-//! Extracted from `tcl-compiler`'s `parsing/syntax/build.rs` (the nominal
+//! Extracted from `tcl-unit`'s `parsing/syntax/build.rs` (the nominal
 //! owner per the owner-resolution contract, and the behaviour 299 call
 //! sites and every LSP diagnostic already depend on):
 //!
@@ -654,7 +654,7 @@ mod tests {
     }
 
     // `{*}` — the rule this module adopts (the segmenter's), pinned
-    // against the measured behaviour of both `tcl-compiler`'s CST builder
+    // against the measured behaviour of both `tcl-unit`'s CST builder
     // and `runtime/rust`'s parser.
 
     #[test]

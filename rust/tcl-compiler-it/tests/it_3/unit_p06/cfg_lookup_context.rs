@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/cfg_lookup_context.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/cfg_lookup_context.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
 use tcl_binding::command_binding::ir::CommandBindingSites;
 use tcl_binding::command_binding::*;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compilation_unit::UnitBuildOptions;
 use tcl_names::command::BindingKind;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::UnitBuildOptions;
 //
 //
 //

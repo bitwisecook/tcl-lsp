@@ -21,7 +21,7 @@ A variable is tagged `Local` only when the compiler can prove that `upvar`,
 uncertainty raises the result to `Frame`. Dynamic, malformed, or unmodelled
 constructs degrade to `Frame`; they never make an optimisation eligible.
 
-The implementation lives in `rust/tcl-compiler/src/var_escape/`. It produces a
+The implementation lives in `rust/tcl-unit/src/var_escape/`. It produces a
 `ProcEscapeSummary` carrying per-name and per-[static single
 assignment](../../GLOSSARY.md#ssa) tags, typed barriers, source ranges,
 interprocedural `upvar` sources, and the conservative predicates

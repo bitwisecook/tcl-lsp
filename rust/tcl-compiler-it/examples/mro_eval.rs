@@ -48,12 +48,12 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use tcl_binding::declarations::ClassDef;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_diagnostics::analyser::class_lattice::{
     AblationConfig, DispatchStats, DispatchVerdict, NsContext, TopReason, analyse_dispatch,
 };
 use tcl_diagnostics::analyser::state::Analyser;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Lossless-for-realistic-counts `usize`→`f64` conversion used for the
 /// percentage/throughput metrics below (counts never exceed `u32::MAX`).

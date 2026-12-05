@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
 
 #[test]
 fn same_name_bodies_keep_the_selected_execution_profile() {

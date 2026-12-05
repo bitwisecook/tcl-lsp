@@ -17,10 +17,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::collections::HashSet;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::object_types::*;
 use tcl_core_types::BodyFrameId;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::object_types::*;
 
 fn provided_unit(
     source: &str,
@@ -35,7 +35,7 @@ fn provided_unit(
     );
     let unit = CompilationUnit::build_with_context_registry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_profile(registry.profile()),
@@ -58,7 +58,7 @@ fn logical_object_class_unions_require_current_analysis_and_module_inputs() {
     let registry = analysis.resolved_registry().unwrap();
     let unit = CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry,
             defer_top_level: false,
             config: input.lexer_config(),
@@ -391,7 +391,7 @@ fn normal_callable_return_types_do_not_require_a_tcloo_class() {
         );
         assert_eq!(
             facts.proven_reads,
-            [] as [tcl_compiler::object_types::ObjectHandleRead; 0]
+            [] as [tcl_unit::object_types::ObjectHandleRead; 0]
         );
     }
 }
@@ -444,7 +444,7 @@ fn normal_naming_factory_candidates_require_the_actual_loaded_handler() {
     // Nominal candidates do not fabricate physical variable/object reads.
     assert_eq!(
         object_handle_facts(&loaded, registry.facts()).proven_reads,
-        [] as [tcl_compiler::object_types::ObjectHandleRead; 0]
+        [] as [tcl_unit::object_types::ObjectHandleRead; 0]
     );
 
     let (registry, unprovided) = provided_unit(create, &[]);
@@ -479,7 +479,7 @@ fn retained_procedure_factory_candidates_do_not_require_an_executable_unit() {
         );
         assert_eq!(
             object_handle_facts(&unit, registry.facts()).proven_reads,
-            [] as [tcl_compiler::object_types::ObjectHandleRead; 0]
+            [] as [tcl_unit::object_types::ObjectHandleRead; 0]
         );
     }
 }

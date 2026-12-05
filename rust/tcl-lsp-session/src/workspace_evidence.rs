@@ -37,7 +37,7 @@ use crate::tracked_locks::{DbSnapshot, TrackedMutex, cancellable_catch};
 pub type CrossFileEvidenceUpdate = (
     Uri,
     SourceFile,
-    Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
+    Option<Arc<tcl_unit::unit_scope::CallSiteEvidence>>,
     bool,
 );
 
@@ -172,7 +172,7 @@ fn wanted_call_site_evidence(
     file: SourceFile,
     project: Project,
     covered: &HashSet<Uri>,
-) -> Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>> {
+) -> Option<Arc<tcl_unit::unit_scope::CallSiteEvidence>> {
     covered
         .contains(uri)
         .then(|| tcl_lsp_db::file_external_call_sites_for_inputs(db, file, project))
@@ -199,7 +199,7 @@ fn wanted_call_site_evidence(
 /// unit is third-party code written without knowledge of this file, so it
 /// cannot name its procedures. The one way it *can* re-enter — a callback
 /// this file registers — is already recorded as an opaque caller by
-/// `tcl_compiler::unit_scope::record_indirect_callers`.
+/// `tcl_unit::unit_scope::record_indirect_callers`.
 fn files_with_covered_load_targets(
     db: &TclDatabase,
     files: &[(Uri, SourceFile)],
@@ -272,8 +272,8 @@ pub async fn apply_cross_file_evidence_if_current(
 /// per file instead of a deep set comparison per file.
 #[must_use]
 pub fn call_site_evidence_matches(
-    have: Option<&Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
-    want: Option<&Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
+    have: Option<&Arc<tcl_unit::unit_scope::CallSiteEvidence>>,
+    want: Option<&Arc<tcl_unit::unit_scope::CallSiteEvidence>>,
 ) -> bool {
     match (have, want) {
         (Some(have), Some(want)) => Arc::ptr_eq(have, want) || **have == **want,

@@ -42,7 +42,7 @@ tcl-native-model = { path = "../tcl-native-model" }
 tcl-spectcl = { path = "../tcl-spectcl" }
 tcl-analysis = { path = "../tcl-analysis" }
 tcl-native-plan = { path = "../tcl-native-plan" }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-unit = { path = "../tcl-unit" }
 tcl-optimiser = { path = "../tcl-optimiser" }
 tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-codegen = { path = "../tcl-codegen" }

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/version_gate/tests/floor_sources.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/version_gate/tests/floor_sources.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 //! Where the effective floor comes from: pack ambient declarations, package pins, configured BIG-IP floors and the F5 baseline.

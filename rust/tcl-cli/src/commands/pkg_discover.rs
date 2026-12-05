@@ -633,7 +633,7 @@ fn print_text(output: &DiscoveryOutput, add: bool) {
 }
 
 fn static_word(word: &str) -> Option<String> {
-    (!tcl_compiler::naming::is_dynamic_word(word)).then(|| word.to_owned())
+    (!tcl_syntax::naming::is_dynamic_word(word)).then(|| word.to_owned())
 }
 
 fn manifest_atom(value: &str) -> bool {

@@ -289,7 +289,7 @@ fn barrier_own_defs_become_overdefined() {
 /// The semantic decision of every CFG branch of `function` whose condition's
 /// debug form contains each of `needles`.
 fn semantic_decisions(
-    function: &tcl_compiler::compilation_unit::FunctionUnit,
+    function: &tcl_unit::compilation_unit::FunctionUnit,
     needles: &[&str],
 ) -> Vec<Option<bool>> {
     let facts = function.semantic_values().expect("semantic facts");

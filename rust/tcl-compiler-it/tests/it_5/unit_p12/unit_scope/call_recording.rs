@@ -19,7 +19,7 @@
 //! What the scan records for a call, opaque callers included, and how the evidence merges, slices and converges.
 
 use super::*;
-use tcl_compiler::interprocedural::command_prefix_head;
+use tcl_unit::interprocedural::command_prefix_head;
 
 /// Merging is monotone: extra evidence widens the value set and the
 /// observed argument counts, so a second file can retract a fold but

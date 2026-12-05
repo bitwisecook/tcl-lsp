@@ -10,7 +10,7 @@ input) and whether they reach dangerous sinks (XSS, injection, SSRF).
 model which sanitisation properties hold.  Interprocedural propagation extends
 taint tracking across procedure boundaries.
 
-Source: `rust/tcl-compiler/src/taint.rs` — `TaintColour`, `TaintLattice`,
+Source: `rust/tcl-unit/src/taint.rs` — `TaintColour`, `TaintLattice`,
 `propagate_taints`, `find_taint_warnings` / `find_taint_warnings_for_cu`,
 `classify_network_interp_sinks`, `emit_double_encode_warnings`,
 `find_destructive_file_warnings`, `find_setter_constraint_warnings`;
@@ -43,7 +43,7 @@ TaintLattice::tainted().with(TaintColour::URL_ENCODED)   // tainted, but URI-enc
 the registry-owned `TaintColourAtom` enum at `rust/tcl-registry/src/taint.rs`.
 Spec data (`taint_transform`,
 `taint_double_encode_colour`, `taint_sink_safe_colour`) can name colours.
-`rust/tcl-compiler/src/taint.rs` declares a same-width mirror. Its bridge
+`rust/tcl-unit/src/taint.rs` declares a same-width mirror. Its bridge
 exhaustively matches the registry-owned `TaintColourAtom` enum in both
 directions, then asserts the mapped mask is bit-identical; adding a registry
 colour therefore breaks the compiler match until it is handled deliberately.
@@ -169,7 +169,7 @@ every version of the variable and of every withdrawn-world write of it
 ### Interprocedural taint propagation
 
 `solve_interprocedural_taints`
-(`rust/tcl-compiler/src/taint_interproc.rs`) extends taint tracking across
+(`rust/tcl-unit/src/taint_interproc.rs`) extends taint tracking across
 procedure boundaries using `ProcTaintSummary` values:
 1. Analyse each procedure in isolation.
 2. For each call site, propagate caller taints into callee parameters.

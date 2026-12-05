@@ -89,7 +89,7 @@ use tcl_expr::ast::ExprNode;
 /// emitters from acquiring separate, subtly divergent entry-scope contracts.
 pub(super) struct ReadBeforeSetCtx<'a> {
     pub initial_global: bool,
-    pub original_unit: Option<&'a tcl_compiler::compilation_unit::CompilationUnit>,
+    pub original_unit: Option<&'a tcl_unit::api::CompilationUnit>,
     pub global_aliases: &'a HashSet<String>,
     pub defined_vars: &'a HashSet<String>,
     pub scope_aliases: &'a HashSet<String>,
@@ -209,7 +209,7 @@ impl Analyser {
     /// Dynamic or ambiguous source ownership suppresses the diagnostic.
     pub(super) fn emit_w128_renamed_command(
         &mut self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
     ) {
         use tcl_binding::command_binding::ir::Statement;
@@ -415,7 +415,7 @@ fn find_case_mismatch<'a>(variable: &str, defined_vars: &'a HashSet<String>) -> 
 }
 
 fn function_declaration_flow(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     procedure: &tcl_binding::command_binding::ir::Procedure,
     image: &tcl_lexer::SourceImage,
     registry: tcl_registry::facts::FactView<'_>,

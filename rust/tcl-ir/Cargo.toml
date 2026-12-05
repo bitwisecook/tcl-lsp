@@ -29,7 +29,7 @@ tcl-syntax = { path = "../tcl-syntax" }
 
 [features]
 # Fixture accessors (`#[cfg(any(test, feature = "test-support"))]`) for the
-# integration crates that inspect IR by hand, through `tcl-compiler`'s own
+# integration crates that inspect IR by hand, through `tcl-unit`'s own
 # `test-support`. Never a production dependency.
 test-support = []
 

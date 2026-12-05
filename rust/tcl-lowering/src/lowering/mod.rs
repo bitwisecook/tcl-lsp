@@ -1028,7 +1028,7 @@ pub fn first_fatal_parse_error_with_config(
 /// know where the clean prefix ends. The message alone cannot say.
 ///
 /// This is a thin re-export of [`tcl_lexer::first_parse_cut`] — the shared
-/// owner — and exists so `tcl-compiler`'s consumers have one import for the
+/// owner — and exists so `tcl-unit`'s consumers have one import for the
 /// whole parse-error question rather than reaching past it into the lexer.
 /// The lexer's flat **warning stream** cannot answer it: filtering that
 /// stream by message and taking the lowest-offset hit disagrees with C

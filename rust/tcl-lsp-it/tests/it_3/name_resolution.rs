@@ -27,7 +27,7 @@
 //!   * **FN** — the shape most easily missed, which must still resolve.
 //!
 //! References come from `tcl-ide-nav`, semantic tokens from `tcl-ide-tokens`,
-//! and W210 diagnostics from the `tcl-compiler` analyser.
+//! and W210 diagnostics from the `tcl-unit` analyser.
 
 #![allow(clippy::cast_possible_truncation)]
 

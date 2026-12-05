@@ -33,7 +33,7 @@
 use tcl_core_types::DiagCode;
 
 use tcl_binding::command_binding::ir::{Procedure, Script, Statement};
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_unit::api::CompilationUnit;
 
 use super::helpers::spans::original_statement_rewrite_span;
 use super::{Optimisation, PassContext};

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/class_hierarchy/source_class_object_unicode_body_controls.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/class_hierarchy/source_class_object_unicode_body_controls.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_diagnostics::analyser::class_hierarchy::*;

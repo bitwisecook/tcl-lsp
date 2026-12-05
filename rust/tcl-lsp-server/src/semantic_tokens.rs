@@ -111,9 +111,9 @@ fn rearm_semantic_tokens_test_seam() {
 /// is what stops a CU that landed before the timeout from being lost (and its
 /// spent handle re-polled) when the analysis read is the one that overran.
 pub(super) type RangeConvergencePending = (
-    Option<Option<Arc<tcl_compiler::compilation_unit::CompilationUnit>>>,
+    Option<Option<Arc<tcl_unit::compilation_unit::CompilationUnit>>>,
     Option<Option<Arc<tcl_diagnostics::analyser::AnalysisResult>>>,
-    crate::rt::JoinHandle<Option<Arc<tcl_compiler::compilation_unit::CompilationUnit>>>,
+    crate::rt::JoinHandle<Option<Arc<tcl_unit::compilation_unit::CompilationUnit>>>,
     crate::rt::JoinHandle<Option<Arc<tcl_diagnostics::analyser::AnalysisResult>>>,
 );
 

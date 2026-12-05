@@ -19,8 +19,9 @@
 //! `expr` bodies: whitespace compression and size-reducing rewrites of the expression tree.
 
 use super::{MinifyEnv, minify_body};
-use tcl_compiler::expr_ast::render_expr;
-use tcl_compiler::{BinOp, ExprNode, UnaryOp, parse_expr_for_profile};
+use tcl_expr::ast::render_expr;
+use tcl_expr::ast::{BinOp, ExprNode, UnaryOp};
+use tcl_expr::expr::parser::parse_expr_for_profile;
 
 // expr whitespace compression
 

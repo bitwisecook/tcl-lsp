@@ -179,6 +179,57 @@ fn record_known_winner<A>(
     }
 }
 
+// A math-function invocation's resolved name carries the fixed
+// `tcl::mathfunc` dispatch segment, never the calling namespace —
+// the generic one-hop `{ns}::{name}` strip just below assumes
+// `resolved` is exactly `{callingNamespace}::{name}`, which is
+// false here (it would misparse `::tcl::mathfunc::sin` as if
+// `::tcl::mathfunc` were the calling namespace, silently
+// mis-resolving to an unrelated global command that happens to
+// share the bare tail name — a same-file `proc sin {…}` would
+// hijack `expr {sin(x)}`). `is_mathfunc_call` — set once, at
+// record time, never re-derived by guessing at the resolved
+// string's shape — routes these through the real two-candidate
+// rule instead: the caller's own `tcl::mathfunc` (honouring its
+// `namespace path`, exactly like the VM's own
+// `resolve_command_fqn` does for every command lookup, math
+// functions included), else the global one — `known` plus, for
+// the global candidate only, genuine built-in membership (a
+// local slot is never a built-in; only the true global one
+// ever is).
+fn settle_math_function<A>(
+    inv: &mut tcl_binding::signature_scan::types::SignatureCommandInvocation,
+    resolved: String,
+    paths: &HashMap<String, Vec<String>>,
+    dialect: &'static tcl_dialect::DialectProfile,
+    known_ctx: &KnownPredicateCtx<'_, A>,
+) {
+    let global = tcl_registry::mathfunc::qualified_name(&inv.name);
+    let ns: String = match resolved.strip_suffix(global.as_str()) {
+        Some("") => "::".to_owned(),
+        Some(prefix) => prefix.to_owned(),
+        // The walk always produces this shape for a mathfunc
+        // invocation; treat an unrecognised one conservatively,
+        // matching the generic path's own fallback below.
+        None => {
+            inv.resolution_candidates = vec![resolved];
+            return;
+        }
+    };
+    let path: &[String] = paths.get(&ns).map_or(&[], Vec::as_slice);
+    let rel = tcl_syntax::naming::unroot_rooted_key(&global).unwrap_or(global.as_str());
+    let candidates = tcl_syntax::naming::command_resolution_candidates(&ns, path, rel);
+    inv.resolution_candidates.clone_from(&candidates);
+    let call_off = inv.range.start();
+    let winner = candidates.into_iter().find(|c| {
+        known_ctx.known(c, call_off)
+            || (*c == global && tcl_values::expr::is_known_mathfunc_in_dialect(&inv.name, dialect))
+    });
+    if let Some(w) = winner {
+        record_known_winner(inv, &resolved, &w, known_ctx, call_off);
+    }
+}
+
 impl Analyser {
     /// Compute the scope-resolved qualified name for a command
     /// invocation at `scope_path`.
@@ -627,50 +678,8 @@ impl Analyser {
             let Some(resolved) = inv.resolved_qualified_name.clone() else {
                 continue;
             };
-            // A math-function invocation's resolved name carries the fixed
-            // `tcl::mathfunc` dispatch segment, never the calling namespace —
-            // the generic one-hop `{ns}::{name}` strip just below assumes
-            // `resolved` is exactly `{callingNamespace}::{name}`, which is
-            // false here (it would misparse `::tcl::mathfunc::sin` as if
-            // `::tcl::mathfunc` were the calling namespace, silently
-            // mis-resolving to an unrelated global command that happens to
-            // share the bare tail name — a same-file `proc sin {…}` would
-            // hijack `expr {sin(x)}`). `is_mathfunc_call` — set once, at
-            // record time, never re-derived by guessing at the resolved
-            // string's shape — routes these through the real two-candidate
-            // rule instead: the caller's own `tcl::mathfunc` (honouring its
-            // `namespace path`, exactly like the VM's own
-            // `resolve_command_fqn` does for every command lookup, math
-            // functions included), else the global one — `known` plus, for
-            // the global candidate only, genuine built-in membership (a
-            // local slot is never a built-in; only the true global one
-            // ever is).
             if inv.is_mathfunc_call {
-                let global = tcl_registry::mathfunc::qualified_name(&inv.name);
-                let ns: String = match resolved.strip_suffix(global.as_str()) {
-                    Some("") => "::".to_owned(),
-                    Some(prefix) => prefix.to_owned(),
-                    // The walk always produces this shape for a mathfunc
-                    // invocation; treat an unrecognised one conservatively,
-                    // matching the generic path's own fallback below.
-                    None => {
-                        inv.resolution_candidates = vec![resolved];
-                        continue;
-                    }
-                };
-                let path: &[String] = paths.get(&ns).map_or(&[], Vec::as_slice);
-                let rel = tcl_syntax::naming::unroot_rooted_key(&global).unwrap_or(global.as_str());
-                let candidates = tcl_syntax::naming::command_resolution_candidates(&ns, path, rel);
-                inv.resolution_candidates.clone_from(&candidates);
-                let call_off = inv.range.start();
-                let winner = candidates.into_iter().find(|c| {
-                    known_ctx.known(c, call_off)
-                        || (*c == global
-                            && tcl_values::expr::is_known_mathfunc_in_dialect(&inv.name, dialect))
-                });
-                if let Some(w) = winner {
-                    record_known_winner(inv, &resolved, &w, &known_ctx, call_off);
-                }
+                settle_math_function(inv, resolved, &paths, dialect, &known_ctx);
                 continue;
             }
             // The walk stored the local-first candidate (`{ns}::{name}`);

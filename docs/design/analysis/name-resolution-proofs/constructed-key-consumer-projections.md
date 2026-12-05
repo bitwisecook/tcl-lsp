@@ -110,7 +110,7 @@ External bigip execution is not applicable to these analytical metadata projecti
 - [rust/tcl-compiler](../../../../rust/tcl-compiler)
 - [rust/tcl-syntax](../../../../rust/tcl-syntax)
 - [rust/tcl-syntax/src](../../../../rust/tcl-syntax/src)
-- [rust/tcl-compiler/src](../../../../rust/tcl-compiler/src)
+- [rust/tcl-unit/src](../../../../rust/tcl-unit/src)
 - [rust](../../../../rust)
 - [rust/tcl-lsp-server](../../../../rust/tcl-lsp-server)
 - [rust/tcl-registry](../../../../rust/tcl-registry)

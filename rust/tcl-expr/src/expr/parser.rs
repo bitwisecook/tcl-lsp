@@ -1604,7 +1604,7 @@ mod tests {
     #[test]
     fn smoke_cst_round_trip() {
         // `tcl-syntax` has no whole-script concrete syntax tree of its own
-        // (the red-green CST lives in `tcl-compiler::parsing::syntax`,
+        // (the red-green CST lives in `tcl-unit::parsing::syntax`,
         // consumed by the segmenter — see `docs/design/compiler/syntax-tree.md`);
         // this crate's own lossless parse-then-render contract is the `expr`
         // AST, so that's what this smoke test exercises: parse a canonical

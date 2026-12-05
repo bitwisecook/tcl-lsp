@@ -50,7 +50,6 @@ crate-type = ["cdylib"]
 # VM's browser host then reports the epoch instead, which is what it did before
 # there was a clock to choose at all. `tcl-vm-it/tests/it_2/wasm_coro_e2e.rs` guards it.
 tcl-vm = { path = "../tcl-vm", default-features = false }
-tcl-compiler = { path = "../tcl-compiler" }
 tcl-compile = { path = "../tcl-compile" }
 tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }

@@ -27,7 +27,6 @@ use std::path::Path;
 use std::sync::Arc;
 
 use tcl_binding::declarations::ClassDef;
-use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_diagnostics::analyser::{Analyser, build_class_hierarchy};
 use tcl_ide_names::method_symbol;
 use tcl_ide_tokens::legend_token_types;
@@ -36,6 +35,7 @@ use tcl_lexer::{LexerConfig, LineIndex, TokenType};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;
+use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
 
 #[derive(Default, Clone, Copy)]
 struct Counts {

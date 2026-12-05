@@ -806,7 +806,7 @@ pub struct BuiltinFoldInputs<'a> {
     pub defining_class: Option<&'a str>,
     /// Whether the registry `const_fold` engine may run after the resolved
     /// head's declared route declines. The shared per-unit lattice
-    /// (`tcl_compiler::compilation_unit::FunctionUnit`) supplies the trust fact
+    /// (`tcl_unit::compilation_unit::FunctionUnit`) supplies the trust fact
     /// with the engine off, which gates its declared routes without widening
     /// what it folds; the optimiser's own re-run turns it on. It never gates
     /// a declared route.

@@ -76,7 +76,7 @@ pub fn license_banner(line_comment: &str) -> String {
 
 /// Whether `attribute` gates its item to test code: `#[cfg(test)]`, or
 /// `#[cfg(feature = "test-support")]`, under which a crate keeps the bodies
-/// of tests that another crate runs (`tcl-compiler-it` runs `tcl-compiler`'s
+/// of tests that another crate runs (`tcl-compiler-it` runs `tcl-unit`'s
 /// tests that need `tcl-spectcl`).
 pub fn is_test_gate(attribute: &str) -> bool {
     let attribute = attribute.trim_start();
@@ -311,7 +311,7 @@ pub fn is_safe_command_name(name: &str) -> bool {
 pub const ANALYSIS_TIER_ROOTS: &[&str] = &[
     "rust/tcl-source/src",
     "rust/tcl-source-store/src",
-    "rust/tcl-compiler/src",
+    "rust/tcl-unit/src",
     "rust/tcl-diagnostics/src",
     "rust/tcl-ir/src",
     "rust/tcl-binding/src",

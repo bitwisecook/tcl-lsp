@@ -121,7 +121,7 @@ fn t102_suppressed_with_terminator() {
 
 #[test]
 fn t102_uses_ensemble_subcommand_label_and_t103_for_regexp() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     for (release, registry) in release_registries() {
         // `file delete $u` → T102 labelled "file delete" (ensemble
@@ -170,7 +170,7 @@ fn t102_uses_ensemble_subcommand_label_and_t103_for_regexp() {
 
 #[test]
 fn t102_suppressed_after_double_dash_terminator() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     // `file delete -- $u`: the `--` terminator protects the path
@@ -203,7 +203,7 @@ fn t102_suppressed_after_double_dash_terminator() {
 /// skipping the (dominant, in real Tcl) `set x [cmd ...]` idiom.
 #[test]
 fn t102_fires_for_assign_value_wrapped_call() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
@@ -237,7 +237,7 @@ fn t102_fires_for_assign_value_wrapped_call() {
 /// already does for the same position.
 #[test]
 fn t102_span_is_tight_around_the_tainted_argument_bare_call() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let src = "set pattern [gets stdin]\nregexp $pattern $haystack";
@@ -270,7 +270,7 @@ fn t102_span_is_tight_around_the_tainted_argument_bare_call() {
 /// same byte range as the bare-call case above.
 #[test]
 fn t102_span_is_tight_around_the_tainted_argument_assign_value() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
@@ -303,7 +303,7 @@ fn t102_span_is_tight_around_the_tainted_argument_assign_value() {
 /// the documented safe form (`regexp -- $pattern ...`).
 #[test]
 fn t102_carries_insert_terminator_fix_at_the_argument_start() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let src = "set pattern [gets stdin]\nregexp $pattern $haystack";
@@ -350,7 +350,7 @@ fn t102_carries_insert_terminator_fix_at_the_argument_start() {
 /// actually wrote.
 #[test]
 fn t102_fires_through_an_interp_alias() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let src =
@@ -395,7 +395,7 @@ fn t102_fires_through_an_interp_alias() {
 /// fire through a renamed command name, not just an `interp alias`.
 #[test]
 fn t102_fires_through_a_rename() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
     let src = "rename regexp myregexp\nset pattern [gets stdin]\nmyregexp $pattern $haystack";
@@ -439,9 +439,9 @@ fn native_source_option_warnings_keep_original_schema_and_terminator() {
         ("exec {*}$value", false),
     ] {
         let source = format!("proc run {{value}} {{{command}}}");
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
             &source,
-            tcl_compiler::compilation_unit::UnitBuildOptions {
+            tcl_unit::compilation_unit::UnitBuildOptions {
                 registry: registry.facts(),
                 defer_top_level: false,
                 config,

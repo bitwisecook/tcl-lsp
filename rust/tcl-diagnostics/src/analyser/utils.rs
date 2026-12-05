@@ -153,7 +153,7 @@ pub fn possible_paste_fingerprint(stmt: &Statement) -> Option<(String, String)> 
 /// Return argv tokens widened to each Tcl word's full token span.
 ///
 /// The segmenter already returns argv tokens with word-wide spans
-/// (see `rust/tcl-compiler/src/segmenter.rs`), so this is the
+/// (see `rust/tcl-unit/src/segmenter.rs`), so this is the
 /// identity function. The helper is kept as a transparent
 /// passthrough so the indirection layer at the call sites stays
 /// intact.

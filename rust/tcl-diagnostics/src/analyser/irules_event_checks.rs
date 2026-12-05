@@ -650,7 +650,7 @@ impl Analyser {
                     Some(std::str::from_utf8(bytes).ok()?.to_owned())
                 })
                 .collect::<Option<Vec<_>>>()?;
-            tcl_compiler::irules_checks::is_unnormalised_getter(
+            tcl_unit::irules_checks::is_unnormalised_getter(
                 &schema.semantics.options.keyword_table(),
                 &values,
             )
@@ -664,7 +664,7 @@ impl Analyser {
             .push(crate::analyser::types::Diagnostic::new(
                 DiagCode::Irule3102,
                 command_token.span,
-                tcl_compiler::irules_checks::format_message(original.command()),
+                tcl_unit::irules_checks::format_message(original.command()),
                 Severity::Warning,
             ));
     }
@@ -814,7 +814,7 @@ impl Analyser {
                         registry.facts(),
                         tcl_registry::TraceOperation::Read,
                     );
-                    if tcl_compiler::connection_scope::cell_from_place(&place)
+                    if tcl_unit::connection_scope::cell_from_place(&place)
                         .is_some_and(|cell| open || flags.contains(&cell))
                         || names_static_variable(&access.original_spelling)
                         || (!place.dynamic
@@ -846,7 +846,7 @@ impl Analyser {
                     registry.facts(),
                     tcl_registry::TraceOperation::Read,
                 );
-                tcl_compiler::connection_scope::cell_from_place(&place)
+                tcl_unit::connection_scope::cell_from_place(&place)
                     .is_some_and(|cell| open || flags.contains(&cell))
                     || names_static_variable(name)
                     || (!place.dynamic
@@ -912,7 +912,7 @@ impl Analyser {
     /// once per request — the debug flags a hot-event `log` can be gated on.
     /// Built once per source and memoised beside
     /// [`Self::irules_event_bodies`], which supplies its input.
-    fn irules_debug_flag_names(&mut self) -> &[tcl_compiler::connection_scope::EventCell] {
+    fn irules_debug_flag_names(&mut self) -> &[tcl_unit::connection_scope::EventCell] {
         if self.irules_debug_flags.is_none() {
             let (flags, open) =
                 self.registry
@@ -961,7 +961,7 @@ fn collect_debug_flag_names(
     resolver: &tcl_binding::realm::CommandBindingRealm,
     config: tcl_lexer::LexerConfig,
     metadata: &std::sync::Arc<tcl_registry::model::ContextRegistry>,
-) -> (Vec<tcl_compiler::connection_scope::EventCell>, bool) {
+) -> (Vec<tcl_unit::connection_scope::EventCell>, bool) {
     use tcl_registry::events::EventExecutionMultiplicity;
     let mut names = std::collections::HashSet::new();
     let mut open = false;
@@ -1041,7 +1041,7 @@ fn collect_debug_flag_names(
                     points.after_statement(block_id, index),
                     registry,
                 ) {
-                    if let Some(name) = tcl_compiler::connection_scope::cell_from_place(&place) {
+                    if let Some(name) = tcl_unit::connection_scope::cell_from_place(&place) {
                         names.insert(name);
                     }
                 }

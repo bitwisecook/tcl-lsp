@@ -28,9 +28,9 @@ use super::command_substitution_folds::{
 };
 use super::{StatementSource, is_value_safe_bare_word, render_propagation_word};
 use tcl_binding::command_binding::ir::CommandTokens;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_syntax::naming::whole_scalar_variable_reference_name;
+use tcl_unit::api::CompilationUnit;
 
 /// O100 (`AssignExpr` form): substitute SCCP-proved constants
 /// into ``set name [expr { … }]`` expressions.

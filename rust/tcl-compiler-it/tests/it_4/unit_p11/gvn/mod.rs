@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/gvn` (item 264a).
+//! Moved from `tcl-unit/src/gvn` (item 264a).
 
 mod function_level;
 mod loop_invariants;

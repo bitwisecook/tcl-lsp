@@ -21,7 +21,7 @@
 use super::*;
 
 pub(super) fn original_setter_definition_point(
-    function: &tcl_compiler::compilation_unit::FunctionUnit,
+    function: &tcl_unit::compilation_unit::FunctionUnit,
 ) -> (BlockId, usize, Symbol) {
     function
         .ssa

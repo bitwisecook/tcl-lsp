@@ -24,9 +24,9 @@
 //! or object deletion safety.
 
 use serde_json::{Value, json};
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_dialect::DialectProfile;
 use tcl_lexer::{LexerConfig, SourceMap};
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Cap on patterns collected per object type per rule body — a runaway-input
 /// backstop far above any real iRule.

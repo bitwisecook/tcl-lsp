@@ -22,12 +22,12 @@ mod tests {
 
         pub use tcl_binding::command_binding::ir::Statement;
 
-        pub use tcl_compiler::shimmer::commit::*;
+        pub use tcl_unit::shimmer::commit::*;
 
         pub use tcl_registry::TclType;
     }
-    use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_registry::CommandRegistry;
+    use tcl_unit::compilation_unit::CompilationUnit;
 
     /// The shipped catalogue projected for Tcl 8.6, the release these
     /// fixtures analyse.
@@ -93,14 +93,11 @@ mod tests {
         cu: &'a CompilationUnit,
         registry: &'a CommandRegistry,
         func: &str,
-    ) -> (
-        CommitFacts,
-        &'a tcl_compiler::compilation_unit::FunctionUnit,
-    ) {
+    ) -> (CommitFacts, &'a tcl_unit::compilation_unit::FunctionUnit) {
         let fu = cu.function(func).unwrap();
         let ctx = CommitCtx {
             registry: registry.facts(),
-            context: tcl_compiler::shimmer::ShimmerContext::standalone(registry.facts()),
+            context: tcl_unit::shimmer::ShimmerContext::standalone(registry.facts()),
             ssa: &fu.ssa,
             source: tcl_lowering::ssa::SsaSourceView::unpositioned(&fu.ssa),
             types: &fu.types,
@@ -127,7 +124,7 @@ mod tests {
         let (facts, fu) = facts_for(&cu, &r, "::top");
         let ctx = CommitCtx {
             registry: r.facts(),
-            context: tcl_compiler::shimmer::ShimmerContext::standalone(r.facts()),
+            context: tcl_unit::shimmer::ShimmerContext::standalone(r.facts()),
             ssa: &fu.ssa,
             source: tcl_lowering::ssa::SsaSourceView::unpositioned(&fu.ssa),
             types: &fu.types,
@@ -172,7 +169,7 @@ mod tests {
         let (facts, fu) = facts_for(&cu, r, "::f");
         let ctx = CommitCtx {
             registry: r.facts(),
-            context: tcl_compiler::shimmer::ShimmerContext::standalone(r.facts()),
+            context: tcl_unit::shimmer::ShimmerContext::standalone(r.facts()),
             ssa: &fu.ssa,
             source: tcl_lowering::ssa::SsaSourceView::unpositioned(&fu.ssa),
             types: &fu.types,
@@ -217,7 +214,7 @@ mod tests {
         // pays a conversion from that current integer representation.
         let src = "set x 0; incr x; llength $x";
         let cu = CompilationUnit::build_for_profile(src, r.facts(), false, profile);
-        let warnings = tcl_compiler::shimmer::find_shimmer_warnings_for_cu(&cu, r.facts());
+        let warnings = tcl_unit::shimmer::find_shimmer_warnings_for_cu(&cu, r.facts());
         let warning = warnings
             .iter()
             .find(|warning| warning.variable == "x" && warning.command == "llength")
@@ -239,7 +236,7 @@ mod tests {
             let (facts, function) = facts_for(&unit, registry, "::top");
             let context = CommitCtx {
                 registry: registry.facts(),
-                context: tcl_compiler::shimmer::ShimmerContext::standalone(registry.facts()),
+                context: tcl_unit::shimmer::ShimmerContext::standalone(registry.facts()),
                 ssa: &function.ssa,
                 source: tcl_lowering::ssa::SsaSourceView::unpositioned(&function.ssa),
                 types: &function.types,
@@ -290,7 +287,7 @@ mod tests {
         let src = "proc f {c} {\n set a [list 1 2]\n\
                    if {$c} {expr {$a + 1}} else {llength $a}\n llength $a\n}";
         let cu = CompilationUnit::build_for_profile(src, r.facts(), false, profile);
-        let warnings = tcl_compiler::shimmer::find_shimmer_warnings_for_cu(&cu, r.facts());
+        let warnings = tcl_unit::shimmer::find_shimmer_warnings_for_cu(&cu, r.facts());
         assert!(
             warnings
                 .iter()
@@ -309,7 +306,7 @@ mod tests {
         let (facts, fu) = facts_for(&cu, &r, "::top");
         let ctx = CommitCtx {
             registry: r.facts(),
-            context: tcl_compiler::shimmer::ShimmerContext::standalone(r.facts()),
+            context: tcl_unit::shimmer::ShimmerContext::standalone(r.facts()),
             ssa: &fu.ssa,
             source: tcl_lowering::ssa::SsaSourceView::unpositioned(&fu.ssa),
             types: &fu.types,
@@ -336,7 +333,7 @@ mod tests {
         let (facts, fu) = facts_for(&cu, &r, "::top");
         let ctx = CommitCtx {
             registry: r.facts(),
-            context: tcl_compiler::shimmer::ShimmerContext::standalone(r.facts()),
+            context: tcl_unit::shimmer::ShimmerContext::standalone(r.facts()),
             ssa: &fu.ssa,
             source: tcl_lowering::ssa::SsaSourceView::unpositioned(&fu.ssa),
             types: &fu.types,

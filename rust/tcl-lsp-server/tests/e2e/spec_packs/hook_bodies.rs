@@ -248,7 +248,7 @@ fn granting_trust_reloads_and_installs_the_bodies() {
 }
 
 /// The value-transfer page's executable example as a workspace pack
-/// (`rust/tcl-compiler/tests/fixtures/value_transfers/tenant.tclspec`, its
+/// (`rust/tcl-unit/tests/fixtures/value_transfers/tenant.tclspec`, its
 /// first declaration): `tenant::label NAME` answers `PREFIX` then the name,
 /// from a declared implementation the bounded host runs under the analysed
 /// release.

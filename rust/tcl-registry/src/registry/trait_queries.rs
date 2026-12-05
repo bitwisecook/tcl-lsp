@@ -200,7 +200,7 @@ impl CommandRegistry {
     /// import`) says another unit's script runs in this interpreter and can
     /// call back in.  Any of the three sinks the "every caller of this
     /// file's procs is in this file" assumption that
-    /// `tcl_compiler::unit_scope`'s interprocedural call-site seed rests on.
+    /// `tcl_unit::unit_scope`'s interprocedural call-site seed rests on.
     ///
     /// Resolved through [`Self::resolve_call`], so the subcommand word is
     /// honoured (`package provide` is a boundary, `package names` is not)

@@ -26,7 +26,7 @@ fn parameter_only_function_has_no_physical_store_warnings() {
     let source = "proc identity {value} {return $value}";
     let registry = tcl_registry::CommandRegistry::build_default();
     let unit =
-        tcl_compiler::compilation_unit::CompilationUnit::build_for(source, registry.facts(), false);
+        tcl_unit::compilation_unit::CompilationUnit::build_for(source, registry.facts(), false);
     let function = unit.function("::identity").expect("the procedure");
     assert!(
         function

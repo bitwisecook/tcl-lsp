@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Depth coverage for the `tcl-compiler` codegen *lowering* modules that the
+//! Depth coverage for the `tcl-unit` codegen *lowering* modules that the
 //! existing `tests/codegen.rs` leaves thin:
 //!
 //! - `src/codegen/backend.rs` — the agnostic `Backend` trait + the
@@ -48,7 +48,7 @@
 //! Opcode-shape and block-structure assertions are **compiler-internal** —
 //! they describe how the emitter lays out bytecode, not a Tcl runtime value —
 //! and are asserted structurally (this is the bulk of the file; the `tcl-vm`
-//! crate is not a `tcl-compiler` dependency, so no VM execution is available
+//! crate is not a `tcl-unit` dependency, so no VM execution is available
 //! here and the emitted shape is the thing under test).
 //!
 //! Where a snippet computes an **observable value** that the emitter folds at
@@ -60,7 +60,7 @@
 //! functions; this one covers the *lowering branches* those tests skip, and the
 //! `Backend`-trait entry points they never touch.
 
-#[path = "../../tcl-compiler/tests/support/body_identity.rs"]
+#[path = "../../tcl-unit/tests/support/body_identity.rs"]
 mod body_identity;
 use body_identity::{fixture_id, fixture_id_if_present};
 
@@ -560,7 +560,7 @@ fn catch_body_empty_pushes_empty() {
 fn detect_const_expr_error_modulo_by_zero() {
     // detect_const_expr_error covers `%` by a constant zero as well as `/`.
     use tcl_codegen::codegen::control_flow::detect_const_expr_error;
-    use tcl_compiler::expr_ast::{BinOp, ExprNode};
+    use tcl_expr::ast::{BinOp, ExprNode};
     crate::install_surfaces();
     let node = ExprNode::Binary {
         op: BinOp::Mod,
@@ -586,7 +586,7 @@ fn detect_const_expr_error_modulo_by_zero() {
 fn detect_const_expr_error_non_constant_divisor() {
     // A non-literal divisor (a variable) is not a compile-time error.
     use tcl_codegen::codegen::control_flow::detect_const_expr_error;
-    use tcl_compiler::expr_ast::{BinOp, ExprNode};
+    use tcl_expr::ast::{BinOp, ExprNode};
     crate::install_surfaces();
     let node = ExprNode::Binary {
         op: BinOp::Div,

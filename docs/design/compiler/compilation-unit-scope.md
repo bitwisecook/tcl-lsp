@@ -3,7 +3,7 @@
 > One contract: when may an interprocedural fact derived from the call sites
 > a single file contains be trusted as a fact about *every* caller?
 
-Source: [`rust/tcl-compiler/src/unit_scope.rs`](../../../rust/tcl-compiler/src/unit_scope.rs).
+Source: [`rust/tcl-unit/src/unit_scope.rs`](../../../rust/tcl-unit/src/unit_scope.rs).
 
 ## The problem
 

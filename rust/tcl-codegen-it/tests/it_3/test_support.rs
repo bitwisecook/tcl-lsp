@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Test fixtures that hold a live VM, which `tcl-compiler` cannot depend on:
+//! Test fixtures that hold a live VM, which `tcl-unit` cannot depend on:
 //! copies of `tcl_model::environment_ingress`'s own test fixtures, for the
 //! emitter tests that moved here with `codegen`.
 
@@ -239,4 +239,4 @@ impl<T> std::ops::DerefMut for RetainedNativeFixture<T> {
 }
 
 pub(crate) type RetainedNativeUnit =
-    RetainedNativeFixture<tcl_compiler::compilation_unit::CompilationUnit>;
+    RetainedNativeFixture<tcl_unit::compilation_unit::CompilationUnit>;

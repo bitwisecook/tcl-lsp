@@ -37,10 +37,10 @@
 
 use std::fmt::Write as _;
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_diagnostics::analyser::Analyser;
 use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 const D: &str = "tcl8.6";
 

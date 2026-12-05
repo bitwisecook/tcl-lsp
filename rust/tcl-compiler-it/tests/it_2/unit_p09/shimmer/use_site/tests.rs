@@ -19,17 +19,17 @@
 use self::src_scope::*;
 mod src_scope {
 
-    pub use tcl_compiler::shimmer::ShimmerWarning;
+    pub use tcl_unit::shimmer::ShimmerWarning;
 
     pub use tcl_core_types::DiagCode;
 
     pub use tcl_registry::TclType;
 }
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn captured_read_summary(
-    function: &tcl_compiler::compilation_unit::FunctionUnit,
+    function: &tcl_unit::compilation_unit::FunctionUnit,
     registry: &CommandRegistry,
 ) -> Vec<String> {
     let mut summary = Vec::new();
@@ -130,7 +130,7 @@ fn reselected_alias_reads_use_the_actual_statement_cell() {
             if word
                 .sole_variable_substitution()
                 .is_none_or(|(spelling, _)| {
-                    tcl_compiler::naming::normalise_var_name(spelling) != "view"
+                    tcl_syntax::naming::normalise_var_name(spelling) != "view"
                 })
             {
                 continue;
@@ -200,7 +200,7 @@ fn selected_length_cost_distinguishes_conversion_from_preserved_numeric_cache() 
 /// The use-site shimmers the whole public shimmer pass reports for `cu`
 /// (neither the `<phi>` merges nor the `expr:` operand sites).
 fn use_site_shimmers(cu: &CompilationUnit, registry: &CommandRegistry) -> Vec<ShimmerWarning> {
-    tcl_compiler::shimmer::find_shimmer_warnings_for_cu(cu, registry.facts())
+    tcl_unit::shimmer::find_shimmer_warnings_for_cu(cu, registry.facts())
         .into_iter()
         .filter(|warning| warning.command != "<phi>" && !warning.command.starts_with("expr:"))
         .collect()
@@ -479,7 +479,7 @@ fn an_unknown_or_replaced_constructor_cannot_donate_native_range_representation(
     };
     let unknown = CompilationUnit::build_with_source_entry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::default(),

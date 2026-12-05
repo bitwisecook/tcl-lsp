@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/interval_bounds/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/interval_bounds/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_diagnostics::analyser::Analyser;
@@ -27,7 +27,7 @@ fn divzero(src: &str) -> Vec<&'static str> {
 }
 
 fn divzero_for(src: &str, dialect: &str) -> Vec<&'static str> {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     let context = tcl_registry::model::ingress::static_context_for(dialect);
     let profile = context.commands().profile().expect("actual C9 profile");
     let cu = CompilationUnit::build_for_profile(src, context.commands().facts(), false, profile);

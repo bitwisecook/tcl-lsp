@@ -122,7 +122,7 @@ pub type ScriptTimingResolver =
 /// (`in_event_body`) rather than a general context bag — extend the
 /// signature if a second context-sensitive command needs a different
 /// fact. Takes plain data rather than any analyser-internal type since
-/// this crate has no dependency on `tcl-compiler` and can't reference
+/// this crate has no dependency on `tcl-unit` and can't reference
 /// `Analyser`/`scope_path` directly.
 pub type ContextGate =
     fn(args: crate::InvocationArguments<'_>, in_event_body: bool) -> Option<&'static str>;
@@ -948,7 +948,7 @@ pub struct CommandSpec {
 
     // Granular taint / security metadata
     //
-    // The consumer (`tcl_compiler::taint`) reads these to drive the
+    // The consumer (`tcl_unit::taint`) reads these to drive the
     // W102/W103/W300/W301/W303/W309/W310/W312 + T106 + W313 emitters.
     //
     /// Output-sink diagnostic code emitted when tainted data reaches
@@ -984,7 +984,7 @@ pub struct CommandSpec {
     /// `eval`/`uplevel`/`subst`/`exec` "whole tail is one script" shape.
     /// Set this only when a specific slot, not the entire argument tail,
     /// carries the code-execution hazard. `Some(&[])` imposes no filter
-    /// (behaves like `None`). Consumed by `tcl_compiler::taint`'s
+    /// (behaves like `None`). Consumed by `tcl_unit::taint`'s
     /// position-aware T100 sink filter.
     pub taint_code_sink_args: Option<&'static [u8]>,
 
@@ -1078,7 +1078,7 @@ pub struct CommandSpec {
 
     /// Setter-form argument constraints (IRULE3101). Empty = none.
     /// The registry-driven replacement for the hardcoded
-    /// `SETTER_CONSTRAINTS` table in `tcl_compiler::taint`.
+    /// `SETTER_CONSTRAINTS` table in `tcl_unit::taint`.
     pub setter_constraints: &'static [SetterConstraint],
 
     // Structured spec fields

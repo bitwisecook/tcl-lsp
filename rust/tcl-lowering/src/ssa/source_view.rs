@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `SsaSourceView`: the positioned queries over a built function (definitions, reaching bindings, reads and their contents). The original-source selectors at a built unit are `tcl_compiler::ssa_source_view`'s.
+//! `SsaSourceView`: the positioned queries over a built function (definitions, reaching bindings, reads and their contents). The original-source selectors at a built unit are `tcl_unit::ssa_source_view`'s.
 
 use super::{SsaFunction, Symbol};
 use std::collections::HashMap;

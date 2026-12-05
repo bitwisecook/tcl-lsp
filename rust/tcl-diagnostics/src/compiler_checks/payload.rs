@@ -83,7 +83,7 @@ pub enum CheckPayload {
     },
     /// IRULE1005–IRULE1008, IRULE1201, IRULE1202, IRULE3102, IRULE4002,
     /// IRULE4004, IRULE5002, IRULE5004.
-    Irules(tcl_compiler::irules_checks::IrulesCheckPayload),
+    Irules(tcl_unit::irules_checks::IrulesCheckPayload),
 }
 
 impl CheckPayload {
@@ -127,7 +127,7 @@ impl CheckPayload {
     /// Payload family, without its fields.
     #[must_use]
     pub fn kind(&self) -> CheckPayloadKind {
-        use tcl_compiler::irules_checks::IrulesCheckPayload as I;
+        use tcl_unit::irules_checks::IrulesCheckPayload as I;
         match self {
             Self::ConstantBranch { .. } => CheckPayloadKind::ConstantBranch,
             Self::Redundancy { .. } => CheckPayloadKind::Redundancy,
@@ -176,27 +176,27 @@ pub enum CheckPayloadKind {
     Taint,
     /// [`CheckPayload::PathConcatenation`].
     PathConcatenation,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::UnnormalisedGetter`].
+    /// [`tcl_unit::irules_checks::IrulesCheckPayload::UnnormalisedGetter`].
     UnnormalisedGetter,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::UnguardedDrop`].
+    /// [`tcl_unit::irules_checks::IrulesCheckPayload::UnguardedDrop`].
     UnguardedDrop,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::UnguardedDnsReturn`].
+    /// [`tcl_unit::irules_checks::IrulesCheckPayload::UnguardedDnsReturn`].
     UnguardedDnsReturn,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::EventWithoutCollect`].
+    /// [`tcl_unit::irules_checks::IrulesCheckPayload::EventWithoutCollect`].
     EventWithoutCollect,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::PayloadWithoutCollect`].
+    /// [`tcl_unit::irules_checks::IrulesCheckPayload::PayloadWithoutCollect`].
     PayloadWithoutCollect,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::CollectWithoutRelease`].
+    /// [`tcl_unit::irules_checks::IrulesCheckPayload::CollectWithoutRelease`].
     CollectWithoutRelease,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::ReleaseWithoutCollect`].
+    /// [`tcl_unit::irules_checks::IrulesCheckPayload::ReleaseWithoutCollect`].
     ReleaseWithoutCollect,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::ContextAfterResponse`].
+    /// [`tcl_unit::irules_checks::IrulesCheckPayload::ContextAfterResponse`].
     ContextAfterResponse,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::RepeatedResponse`].
+    /// [`tcl_unit::irules_checks::IrulesCheckPayload::RepeatedResponse`].
     RepeatedResponse,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::GenericStaticName`].
+    /// [`tcl_unit::irules_checks::IrulesCheckPayload::GenericStaticName`].
     GenericStaticName,
-    /// [`tcl_compiler::irules_checks::IrulesCheckPayload::HoistableAssignment`].
+    /// [`tcl_unit::irules_checks::IrulesCheckPayload::HoistableAssignment`].
     HoistableAssignment,
 }
 

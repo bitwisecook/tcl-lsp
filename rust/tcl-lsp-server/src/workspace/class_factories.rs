@@ -48,7 +48,7 @@ pub(in super::super) async fn reindex_unopened_factory_consumers(
     }
     let keys: HashSet<&str> = affected_factory_names
         .iter()
-        .map(|k| tcl_compiler::naming::unroot_rooted_key(k).unwrap_or(k))
+        .map(|k| tcl_syntax::naming::unroot_rooted_key(k).unwrap_or(k))
         .collect();
     let candidates = handles
         .workspace_index

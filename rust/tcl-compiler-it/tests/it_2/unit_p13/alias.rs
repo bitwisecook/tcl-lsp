@@ -18,7 +18,7 @@
 
 //! The command-table facts a source call establishes, read through the public
 //! analysis (`renamed_commands`, `command_aliases`), with the shipped surfaces
-//! installed. Moved from `tcl-compiler/src/alias.rs` (item 264a) and rewritten
+//! installed. Moved from `tcl-unit/src/alias.rs` (item 264a) and rewritten
 //! off the retired `command_table_transitions` bridge (item 499).
 
 use tcl_diagnostics::analyser::Analyser;

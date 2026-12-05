@@ -67,7 +67,7 @@ fn quiet_logical_scalar_mutation_withdraws_prior_literal_contents() {
 /// non-synthetic statements that start where `needle` first occurs in
 /// `source`.
 fn reads_at(
-    unit: &tcl_compiler::compilation_unit::CompilationUnit,
+    unit: &tcl_unit::compilation_unit::CompilationUnit,
     source: &str,
     needle: &str,
 ) -> BTreeSet<String> {
@@ -88,7 +88,7 @@ fn reads_at(
 /// Every name the built top-level SSA defines at the non-synthetic statements
 /// that start where `needle` first occurs in `source`.
 fn defs_at(
-    unit: &tcl_compiler::compilation_unit::CompilationUnit,
+    unit: &tcl_unit::compilation_unit::CompilationUnit,
     source: &str,
     needle: &str,
 ) -> BTreeSet<String> {
@@ -283,7 +283,7 @@ fn original_literal_empty_reads_and_mutations_keep_name_data() {
 /// `source` is followed by the caller-frame-opaque marker: the built SSA's
 /// record that the command's variable lookups can no longer be resolved.
 fn caller_frame_opaque_at(
-    unit: &tcl_compiler::compilation_unit::CompilationUnit,
+    unit: &tcl_unit::compilation_unit::CompilationUnit,
     source: &str,
     needle: &str,
 ) -> bool {

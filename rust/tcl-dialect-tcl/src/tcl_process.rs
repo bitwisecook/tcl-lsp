@@ -45,7 +45,7 @@ const SIDE_EFFECTS: &[SideEffect] = &[SideEffect {
     // them), never a Tcl variable or generic interpreter state — see
     // each `SubCommand`'s own, more precise `side_effects` entry below,
     // which `dialect_side_effect_hints`
-    // (`tcl-compiler/src/side_effects.rs`) prefers over this
+    // (`tcl-unit/src/side_effects.rs`) prefers over this
     // command-level fallback whenever the subcommand is known.
     target: SideEffectTarget::Process,
     reads: true,

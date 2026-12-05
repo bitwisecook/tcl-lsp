@@ -98,7 +98,7 @@ const SUBCOMMANDS: &[SubCommand] = &[SubCommand {
 /// and `nextto.rs` document the identical situation for the same reason:
 /// none of the three carry `Traits::EVALUATES_CODE` or
 /// `Traits::CREATES_BARRIER`, so without a declared entry here
-/// `classify_side_effects` (`tcl-compiler/src/side_effects.rs`) would
+/// `classify_side_effects` (`tcl-unit/src/side_effects.rs`) would
 /// reach `my` only via the conservative unknown-write *fallback* at the
 /// very end of that function — stated explicitly instead, matching
 /// `next`/`nextto` (and `timerate`, pinned to the same explicit-entry shape

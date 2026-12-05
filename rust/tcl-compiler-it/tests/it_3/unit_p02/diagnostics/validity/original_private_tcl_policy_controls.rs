@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/validity/original_private_tcl_policy_controls.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/validity/original_private_tcl_policy_controls.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_core_types::DiagCode;

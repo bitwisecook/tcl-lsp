@@ -39,9 +39,9 @@ fn native_existence_unit(
         },
         ..tcl_binding::command_binding::SourceAnalysisEntry::default()
     };
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_source_entry(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_source_entry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
@@ -154,7 +154,7 @@ fn upframe_body_models_upvar_alias_unset_in_the_caller_frame() {
     // carries a real caller-frame mutation, not merely a control-flow
     // wrapper, and is a separate vector from the nested local-frame test.
     let registry = CommandRegistry::build_default();
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc f {} { uplevel 1 { upvar 0 caller_value alias; unset alias } }",
         registry.facts(),
         false,
@@ -184,9 +184,9 @@ fn existence_folding_requires_actual_entry_and_selected_query() {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let registry = CommandRegistry::build_default().project_for_profile(profile);
     let declaration = "proc f {local} {if {[info exists local]} {return yes} else {return no}}";
-    let missing_entry = tcl_compiler::compilation_unit::CompilationUnit::build_with_source_entry(
+    let missing_entry = tcl_unit::compilation_unit::CompilationUnit::build_with_source_entry(
         &format!("{declaration}; f VALUE"),
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),

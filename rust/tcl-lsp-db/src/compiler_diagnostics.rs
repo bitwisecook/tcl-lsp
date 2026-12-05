@@ -23,11 +23,11 @@ use super::compilation_units::{compilation_unit_for_config, lexer_cfg_key};
 use super::document_analysis::walked_document_input;
 use super::{AnalyserConfig, SourceFile, TclDb};
 use std::sync::Arc;
-use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_diagnostics::compiler_checks::Diagnostic as CompilerCheck;
 use tcl_optimiser::Optimisation;
 use tcl_registry::facts::FactView;
+use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
+use tcl_unit::unit_scope::CallSiteEvidence;
 
 /// [`abstain`] for the checks-and-optimisations pass: no findings, and no
 /// rewrites.
@@ -35,7 +35,7 @@ pub(super) fn abstain_diagnostics() -> Arc<CompilerDiagnostics> {
     Arc::new(CompilerDiagnostics {
         checks: Vec::new(),
         optimisations: Vec::new(),
-        taint_replays: tcl_compiler::taint::TaintReplayAnalysis::unavailable(),
+        taint_replays: tcl_unit::taint::TaintReplayAnalysis::unavailable(),
     })
 }
 
@@ -54,7 +54,7 @@ pub struct CompilerDiagnostics {
     pub optimisations: Vec<Optimisation>,
     /// Command-head replay availability for compiler checks, independent of warning count.
     /// Stored callbacks belong to the separate whole-unit taint report.
-    pub taint_replays: tcl_compiler::taint::TaintReplayAnalysis,
+    pub taint_replays: tcl_unit::taint::TaintReplayAnalysis,
 }
 
 impl PartialEq for CompilerDiagnostics {
@@ -306,7 +306,7 @@ pub fn compiler_check_diagnostics_uncached_from_analysis(
         return CompilerDiagnostics {
             checks: Vec::new(),
             optimisations: Vec::new(),
-            taint_replays: tcl_compiler::taint::TaintReplayAnalysis::unavailable(),
+            taint_replays: tcl_unit::taint::TaintReplayAnalysis::unavailable(),
         };
     };
     let profile = analysis

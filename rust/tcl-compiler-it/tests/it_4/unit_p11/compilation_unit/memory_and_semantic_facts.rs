@@ -17,13 +17,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::support::*;
 use std::sync::Arc;
-use tcl_compiler::compilation_unit::*;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_registry::model::SemanticContext;
+use tcl_unit::compilation_unit::*;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
 
-fn semantic_bundle_has_source_metadata(
-    unit: &tcl_compiler::compilation_unit::FunctionUnit,
-) -> bool {
+fn semantic_bundle_has_source_metadata(unit: &tcl_unit::compilation_unit::FunctionUnit) -> bool {
     unit.semantic_facts
         .conditional_source_metadata()
         .invocations()

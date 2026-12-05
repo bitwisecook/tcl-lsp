@@ -814,9 +814,9 @@ dependencies = [
  "tcl-binding",
  "tcl-bytecode",
  "tcl-cmd-core",
- "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-expr",
  "tcl-lexer",
  "tcl-lowering",
  "tcl-model",
@@ -827,6 +827,7 @@ dependencies = [
  "tcl-runtime-api",
  "tcl-source",
  "tcl-syntax",
+ "tcl-unit",
  "tcl-values",
 ]
 
@@ -838,9 +839,9 @@ dependencies = [
  "tcl-binding",
  "tcl-bytecode",
  "tcl-codegen",
- "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-expr",
  "tcl-ir",
  "tcl-lexer",
  "tcl-lowering",
@@ -852,39 +853,7 @@ dependencies = [
  "tcl-runtime-api",
  "tcl-source",
  "tcl-syntax",
-]
-
-[[package]]
-name = "tcl-compiler"
-version = "0.1.0"
-dependencies = [
- "bitflags",
- "imbl",
- "num-bigint",
- "num-integer",
- "num-traits",
- "regex",
- "rustc-hash",
- "tcl-analysis",
- "tcl-binding",
- "tcl-bytecode-tables",
- "tcl-cmd-core",
- "tcl-core-types",
- "tcl-dialect",
- "tcl-expr",
- "tcl-ir",
- "tcl-lexer",
- "tcl-lowering",
- "tcl-model",
- "tcl-names",
- "tcl-native-model",
- "tcl-regex",
- "tcl-registry",
- "tcl-runtime-api",
- "tcl-source",
- "tcl-syntax",
- "tcl-values",
- "thiserror",
+ "tcl-unit",
 ]
 
 [[package]]
@@ -2728,7 +2697,6 @@ dependencies = [
  "tcl-analysis",
  "tcl-binding",
  "tcl-bytecode-tables",
- "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
@@ -2740,6 +2708,7 @@ dependencies = [
  "tcl-runtime-api",
  "tcl-source",
  "tcl-syntax",
+ "tcl-unit",
  "tcl-values",
 ]
 
@@ -2827,6 +2796,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-unit"
+version = "0.1.0"
+dependencies = [
+ "bitflags",
+ "imbl",
+ "num-bigint",
+ "num-integer",
+ "num-traits",
+ "regex",
+ "rustc-hash",
+ "tcl-analysis",
+ "tcl-binding",
+ "tcl-cmd-core",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-ir",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
+ "thiserror",
+]
+
+[[package]]
 name = "tcl-value-syntax"
 version = "0.1.0"
 dependencies = [
@@ -2883,7 +2884,6 @@ dependencies = [
  "tcl-bytecode",
  "tcl-catalogue",
  "tcl-compile",
- "tcl-compiler",
  "tcl-dialect",
  "tcl-lexer",
  "tcl-registry",

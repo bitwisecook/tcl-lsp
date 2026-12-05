@@ -32,28 +32,28 @@ use tcl_registry::facts::FactView;
 
 use crate::issued::Issued;
 use tcl_analysis::sccp::{BranchFactKind, ConstantBranch};
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::gvn::{
+use tcl_model::diagnostic::{Category, CodeFix, FixSafety, Producer};
+use tcl_unit::api::{CompilationUnit, FunctionUnit};
+use tcl_unit::gvn::{
     find_loop_invariants_for_function, find_partial_redundancies_for_function,
     find_redundancies_for_function,
 };
-use tcl_compiler::irules_checks::{
+use tcl_unit::irules_checks::{
     IrulesCheckWarning, find_conditional_collection_source_pairing_advice,
     find_generic_static_name_warnings, find_hoistable_set_warnings,
 };
-use tcl_compiler::path_concat::PathConcatWarning;
-use tcl_compiler::shimmer::{
+use tcl_unit::path_concat::PathConcatWarning;
+use tcl_unit::shimmer::{
     SharingWarning, ShimmerWarning, ThunkingWarning, find_byte_array_warnings_with_context,
     find_sharing_warnings_with_context, find_shimmer_warnings_with_context,
     find_thunking_warnings_with_context,
 };
-use tcl_compiler::taint::{
+use tcl_unit::taint::{
     TaintWarning, find_destructive_file_warnings_for_module_function,
     find_path_concat_warnings_for_module_function,
     find_setter_constraint_warnings_for_module_function, is_irules_dialect,
 };
-use tcl_compiler::uri_split::find_uri_split_suggestions;
-use tcl_model::diagnostic::{Category, CodeFix, FixSafety, Producer};
+use tcl_unit::uri_split::find_uri_split_suggestions;
 
 mod payload;
 #[cfg(test)]
@@ -167,7 +167,7 @@ impl DiagnosticSourceContext {
 pub struct TaintDiagnosticSubject {
     variable: String,
     sink_command: String,
-    source_sink: Option<tcl_compiler::taint::TaintSinkSource>,
+    source_sink: Option<tcl_unit::taint::TaintSinkSource>,
 }
 
 impl TaintDiagnosticSubject {
@@ -188,7 +188,7 @@ impl TaintDiagnosticSubject {
     }
     /// Original source invocation retained by the actual warning producer.
     #[must_use]
-    pub fn source_sink(&self) -> Option<&tcl_compiler::taint::TaintSinkSource> {
+    pub fn source_sink(&self) -> Option<&tcl_unit::taint::TaintSinkSource> {
         self.source_sink.as_ref()
     }
     /// Sink selected by the producer; never extracted from diagnostic prose.
@@ -359,8 +359,8 @@ impl Diagnostic {
     }
 
     fn from_conditional_collection_source_pairing(
-        advice: &tcl_compiler::irules_checks::ConditionalCollectionSourcePairingAdvice<'_>,
-        pairing: &tcl_compiler::irules_checks::ConditionalCollectionSourcePairing,
+        advice: &tcl_unit::irules_checks::ConditionalCollectionSourcePairingAdvice<'_>,
+        pairing: &tcl_unit::irules_checks::ConditionalCollectionSourcePairing,
     ) -> Option<Self> {
         let (unit, registry) = advice.diagnostic_source_owner_for(pairing)?;
         let mut diagnostic = Self::from_conditional_irule_source(
@@ -381,8 +381,8 @@ impl Diagnostic {
     }
 
     fn from_conditional_irule_source_flow(
-        advice: &tcl_compiler::irules_checks::ConditionalIruleSourceFlowAdvice<'_>,
-        finding: &tcl_compiler::irules_checks::ConditionalIruleSourceFlowFinding,
+        advice: &tcl_unit::irules_checks::ConditionalIruleSourceFlowAdvice<'_>,
+        finding: &tcl_unit::irules_checks::ConditionalIruleSourceFlowFinding,
     ) -> Option<Self> {
         let (unit, registry) = advice.diagnostic_source_owner_for(finding)?;
         Self::from_conditional_irule_source(
@@ -401,7 +401,7 @@ impl Diagnostic {
         span: Span,
         code: DiagCode,
         message: &str,
-        payload: &tcl_compiler::irules_checks::IrulesCheckPayload,
+        payload: &tcl_unit::irules_checks::IrulesCheckPayload,
     ) -> Option<Self> {
         let mut context = DiagnosticSourceContext::for_unit(unit, registry)?;
         context.authoring_purpose = DiagnosticSourceAuthoringPurpose::ConditionalSourceNoAction;
@@ -441,7 +441,7 @@ impl Diagnostic {
         .issue()
     }
 
-    fn from_redundant(r: &tcl_compiler::gvn::RedundantComputation) -> Self {
+    fn from_redundant(r: &tcl_unit::gvn::RedundantComputation) -> Self {
         CheckFields {
             span: r.span,
             code: r.code,
@@ -515,7 +515,7 @@ pub struct CompilerCheckReport {
     /// Diagnostics produced by the requested checks.
     pub diagnostics: Vec<Diagnostic>,
     /// Command-head replay status for the checked functions; stored callbacks are a separate whole-unit query.
-    pub taint_replays: tcl_compiler::taint::TaintReplayAnalysis,
+    pub taint_replays: tcl_unit::taint::TaintReplayAnalysis,
 }
 
 /// Run every check against a compilation unit and return a
@@ -544,7 +544,7 @@ pub fn run_all_checks_with_generic_patterns(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     generic_patterns: Option<&[String]>,
 ) -> Vec<Diagnostic> {
-    let solved = tcl_compiler::taint_interproc::solve_interprocedural_taints(cu, registry, dialect);
+    let solved = tcl_unit::taint_interproc::solve_interprocedural_taints(cu, registry, dialect);
     run_all_checks_with_solved_and_patterns(cu, registry, dialect, &solved, generic_patterns)
 }
 
@@ -556,7 +556,7 @@ pub fn compiler_check_report_with_generic_patterns(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     generic_patterns: Option<&[String]>,
 ) -> CompilerCheckReport {
-    let solved = tcl_compiler::taint_interproc::solve_interprocedural_taints(cu, registry, dialect);
+    let solved = tcl_unit::taint_interproc::solve_interprocedural_taints(cu, registry, dialect);
     compiler_check_report_with_solved_and_patterns(cu, registry, dialect, &solved, generic_patterns)
 }
 
@@ -568,7 +568,7 @@ pub fn run_all_checks_with_solved(
     cu: &CompilationUnit,
     registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
-    solved: &tcl_compiler::taint_interproc::InterprocTaintResult,
+    solved: &tcl_unit::taint_interproc::InterprocTaintResult,
 ) -> Vec<Diagnostic> {
     run_all_checks_with_solved_and_patterns(cu, registry, dialect, solved, None)
 }
@@ -580,7 +580,7 @@ pub fn run_all_checks_with_solved_and_patterns(
     cu: &CompilationUnit,
     registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
-    solved: &tcl_compiler::taint_interproc::InterprocTaintResult,
+    solved: &tcl_unit::taint_interproc::InterprocTaintResult,
     generic_patterns: Option<&[String]>,
 ) -> Vec<Diagnostic> {
     compiler_check_report_with_solved_and_patterns(cu, registry, dialect, solved, generic_patterns)
@@ -593,7 +593,7 @@ pub fn compiler_check_report_with_solved_and_patterns(
     cu: &CompilationUnit,
     registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
-    solved: &tcl_compiler::taint_interproc::InterprocTaintResult,
+    solved: &tcl_unit::taint_interproc::InterprocTaintResult,
     generic_patterns: Option<&[String]>,
 ) -> CompilerCheckReport {
     let mut out: Vec<Diagnostic> = Vec::new();
@@ -693,31 +693,17 @@ pub fn shimmer_family_checks<S: std::hash::BuildHasher>(
     _dialect: Option<&'static tcl_dialect::DialectProfile>,
     instance_vars: Option<&std::collections::HashSet<String, S>>,
 ) -> Vec<Diagnostic> {
-    let Some(context) = tcl_compiler::shimmer::ShimmerContext::for_function(fu, registry) else {
+    let Some(context) = tcl_unit::shimmer::ShimmerContext::for_function(fu, registry) else {
         return Vec::new();
     };
     let mut out: Vec<Diagnostic> = Vec::new();
-    for w in find_shimmer_warnings_with_context(&fu.cfg, &fu.ssa, &fu.types, &fu.sccp, context) {
+    for w in find_shimmer_warnings_with_context(fu, context) {
         out.push(Diagnostic::from_shimmer(&w));
     }
-    for w in find_thunking_warnings_with_context(
-        &fu.cfg,
-        &fu.ssa,
-        &fu.types,
-        &fu.sccp.executable_blocks,
-        context,
-        instance_vars,
-    ) {
+    for w in find_thunking_warnings_with_context(fu, context, instance_vars) {
         out.push(Diagnostic::from_thunking(&w));
     }
-    for w in find_sharing_warnings_with_context(
-        &fu.cfg,
-        &fu.ssa,
-        &fu.def_use,
-        &fu.sccp.executable_blocks,
-        context,
-        instance_vars,
-    ) {
+    for w in find_sharing_warnings_with_context(fu, context, instance_vars) {
         out.push(Diagnostic::from_sharing(&w));
     }
     let payload_layouts = if is_irules_dialect(
@@ -744,13 +730,13 @@ pub fn push_taint_and_module_checks(
     cu: &CompilationUnit,
     registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
-    solved: &tcl_compiler::taint_interproc::InterprocTaintResult,
+    solved: &tcl_unit::taint_interproc::InterprocTaintResult,
     generic_patterns: Option<&[String]>,
     out: &mut Vec<Diagnostic>,
-) -> tcl_compiler::taint::TaintReplayAnalysis {
+) -> tcl_unit::taint::TaintReplayAnalysis {
     let first = out.len();
     push_conditional_source_representations(cu, registry, out);
-    let mut taint_replays = tcl_compiler::taint::TaintReplayAnalysis::Analysed {
+    let mut taint_replays = tcl_unit::taint::TaintReplayAnalysis::Analysed {
         unavailable: Vec::new(),
     };
     // The interprocedural solve produces colour-aware return summaries and
@@ -771,15 +757,15 @@ pub fn push_taint_and_module_checks(
     // inside a TclOO method body — or an `apply` lambda / `namespace eval`
     // body — is still checked; see its doc comment.
     for fu in cu.analysable_body_function_units() {
-        let taints = tcl_compiler::taint::apply_module_variable_traces(
+        let taints = tcl_unit::taint::apply_module_variable_traces(
             solved.taints_for_function(cu, fu).clone(),
             &fu.ssa,
             module_traces,
         );
         if let Some(shadowed) =
-            tcl_compiler::taint::shadowed_builtin_names_for_module_function(fu, cu, registry)
+            tcl_unit::taint::shadowed_builtin_names_for_module_function(fu, cu, registry)
         {
-            let report = tcl_compiler::taint::taint_warning_report_for_module_function(
+            let report = tcl_unit::taint::taint_warning_report_for_module_function(
                 fu,
                 &taints,
                 &fu.sccp.executable_blocks,
@@ -793,7 +779,7 @@ pub fn push_taint_and_module_checks(
                 out.push(shift(fu, Diagnostic::from_taint(&warning)));
             }
         } else {
-            taint_replays.merge(tcl_compiler::taint::TaintReplayAnalysis::unavailable());
+            taint_replays.merge(tcl_unit::taint::TaintReplayAnalysis::unavailable());
         }
         // Conditional setter metadata follows the actual source owner.
         for w in find_setter_constraint_warnings_for_module_function(
@@ -840,10 +826,10 @@ fn push_conditional_source_representations(
     registry: FactView<'_>,
     out: &mut Vec<Diagnostic>,
 ) {
-    for warning in tcl_compiler::shimmer::conditional_source_shimmer_warnings(cu, registry) {
+    for warning in tcl_unit::shimmer::conditional_source_shimmer_warnings(cu, registry) {
         append_conditional_source_diagnostic(cu, registry, out, Diagnostic::from_shimmer(&warning));
     }
-    for warning in tcl_compiler::shimmer::conditional_source_thunking_warnings(cu, registry) {
+    for warning in tcl_unit::shimmer::conditional_source_thunking_warnings(cu, registry) {
         append_conditional_source_diagnostic(
             cu,
             registry,
@@ -1018,7 +1004,7 @@ mod tests {
 
     #[test]
     fn diagnostic_from_redundant_preserves_code() {
-        let r = tcl_compiler::gvn::RedundantComputation::new(
+        let r = tcl_unit::gvn::RedundantComputation::new(
             Span::new(0, 5),
             Span::new(10, 15),
             "llength $x",

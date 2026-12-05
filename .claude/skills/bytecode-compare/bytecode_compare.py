@@ -60,7 +60,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent.parent
 # `rust/tcl-codegen/tests/it_2/codegen_golden.rs`. So the goldens ARE our current
 # output whenever that test passes.
 SNIPPETS_DIR = (
-    REPO_ROOT / "rust" / "tcl-compiler" / "tests" / "fixtures" / "codegen" / "matching"
+    REPO_ROOT / "rust" / "tcl-unit" / "tests" / "fixtures" / "codegen" / "matching"
 )
 
 # tclsh reference disassembly, captured by `scripts/capture/bytecode.sh` into

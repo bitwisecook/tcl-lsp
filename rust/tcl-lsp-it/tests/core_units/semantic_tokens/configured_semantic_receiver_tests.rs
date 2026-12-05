@@ -17,9 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_ide_tokens::SemanticTokens;
 use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
+use tcl_unit::compilation_unit::CompilationUnit;
 fn token_kind(name: &str) -> u32 {
     u32::try_from(
         legend_token_types()
@@ -49,7 +49,7 @@ fn source_compilation_unit(
     source: &str,
     analysis: &tcl_diagnostics::analyser::AnalysisResult,
     registry: tcl_registry::facts::FactView<'_>,
-) -> Option<tcl_compiler::compilation_unit::CompilationUnit> {
+) -> Option<tcl_unit::compilation_unit::CompilationUnit> {
     let (_image, config) =
         tcl_binding::command_binding::body_report::current_analysis(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
@@ -71,9 +71,9 @@ fn source_compilation_unit(
         Some(input.unit_profile()),
     );
     Some(
-        tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+        tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
             source,
-            tcl_compiler::compilation_unit::UnitBuildOptions {
+            tcl_unit::compilation_unit::UnitBuildOptions {
                 registry: registry.facts(),
                 defer_top_level: false,
                 config,

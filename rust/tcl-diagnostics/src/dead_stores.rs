@@ -49,10 +49,10 @@ use tcl_binding::ir_helpers::expr_has_command;
 use tcl_binding::place_bridge::{
     build_point_resolve_contexts, def_places, element_writes_observed_with_contexts,
 };
-use tcl_compiler::compilation_unit::FunctionUnit;
 use tcl_lowering::def_use::DefKind;
 use tcl_model::analyses::DeadStore;
 use tcl_names::place::{LOCAL_NS, Place, PlaceKind};
+use tcl_unit::api::FunctionUnit;
 
 /// A def *place* a dead-store check may report: a plain proc-local scalar or
 /// array — not a global/namespace var (`ns != LOCAL_NS`), `upvar` alias or

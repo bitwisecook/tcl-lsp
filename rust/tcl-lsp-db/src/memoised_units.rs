@@ -27,14 +27,12 @@ use super::{TclDb, evaluator_epoch};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tcl_binding::command_binding::ir::Script;
-use tcl_compiler::body_analysis_capsule::{BodyLatticeCommandBindings, BodyLatticeInputs};
-use tcl_compiler::compilation_unit::{
-    CompilationUnit, FunctionUnit, LatticeRequest, UnitBuildOptions,
-};
 use tcl_lowering::cfg_builder::OriginalProcedureSummaryOwners;
 use tcl_lowering::cfg_builder::global_write_info::GlobalWriteInfo;
 use tcl_lowering::cfg_builder::upvar_info::UpvarInfo;
 use tcl_registry::facts::FactView;
+use tcl_unit::body_analysis_capsule::{BodyLatticeCommandBindings, BodyLatticeInputs};
+use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit, LatticeRequest, UnitBuildOptions};
 
 /// Interned identity of one top-level `proc`'s **offset-0** static body source
 /// (incremental per-item IR *lowering*).  A `proc`
@@ -113,7 +111,7 @@ pub struct SourceProcBodyKey<'db> {
 #[salsa::interned]
 pub struct ModuleLoweringKey<'db> {
     #[returns(ref)]
-    pub inputs: tcl_compiler::compilation_unit::ModuleLoweringInputs,
+    pub inputs: tcl_unit::compilation_unit::ModuleLoweringInputs,
 }
 
 /// One document's lowered module under one set of lowering inputs, shared by
@@ -134,7 +132,7 @@ pub fn lowered_document_module<'db>(
     db: &'db dyn TclDb,
     file: crate::SourceFile,
     key: ModuleLoweringKey<'db>,
-) -> Option<Arc<tcl_compiler::compilation_unit::LoweredModule>> {
+) -> Option<Arc<tcl_unit::compilation_unit::LoweredModule>> {
     let inputs = key.inputs(db).with_source(file.text(db));
     let retained = RetainedModules::try_get(db).map(|modules| Arc::clone(modules.table(db)));
     let retained_key = (salsa::plumbing::AsId::as_id(&file), key.inputs(db).clone());
@@ -152,12 +150,9 @@ pub fn lowered_document_module<'db>(
         inputs.registry(),
         inputs.config().normalized(),
     );
-    let module = tcl_compiler::compilation_unit::LoweredModule::lower(
-        &inputs,
-        &body_memo,
-        &source_body_memo,
-    )
-    .map(Arc::new)?;
+    let module =
+        tcl_unit::compilation_unit::LoweredModule::lower(&inputs, &body_memo, &source_body_memo)
+            .map(Arc::new)?;
     if let Some(table) = retained {
         table
             .lock()
@@ -167,10 +162,7 @@ pub fn lowered_document_module<'db>(
     Some(module)
 }
 
-type RetainedModuleKey = (
-    salsa::Id,
-    tcl_compiler::compilation_unit::ModuleLoweringInputs,
-);
+type RetainedModuleKey = (salsa::Id, tcl_unit::compilation_unit::ModuleLoweringInputs);
 
 /// The memo's own capacity: one entry per live (document, configuration).
 const RETAINED_MODULE_CAPACITY: usize = 512;
@@ -188,7 +180,7 @@ const RETAINED_MODULE_CAPACITY: usize = 512;
 /// one entry at a time rather than all at once.
 #[derive(Default)]
 pub struct RetainedModuleTable {
-    entries: HashMap<RetainedModuleKey, (u64, Arc<tcl_compiler::compilation_unit::LoweredModule>)>,
+    entries: HashMap<RetainedModuleKey, (u64, Arc<tcl_unit::compilation_unit::LoweredModule>)>,
     clock: u64,
 }
 
@@ -196,8 +188,8 @@ impl RetainedModuleTable {
     fn get(
         &mut self,
         key: &RetainedModuleKey,
-        inputs: &tcl_compiler::compilation_unit::ModuleLoweringInputs,
-    ) -> Option<Arc<tcl_compiler::compilation_unit::LoweredModule>> {
+        inputs: &tcl_unit::compilation_unit::ModuleLoweringInputs,
+    ) -> Option<Arc<tcl_unit::compilation_unit::LoweredModule>> {
         self.clock += 1;
         let clock = self.clock;
         let (used, module) = self.entries.get_mut(key)?;
@@ -210,7 +202,7 @@ impl RetainedModuleTable {
     fn insert(
         &mut self,
         key: RetainedModuleKey,
-        module: Arc<tcl_compiler::compilation_unit::LoweredModule>,
+        module: Arc<tcl_unit::compilation_unit::LoweredModule>,
     ) {
         self.clock += 1;
         if self.entries.len() >= RETAINED_MODULE_CAPACITY
@@ -386,7 +378,7 @@ fn build_lattice_memo_candidate<'db>(
         }
     }
     if let Some(inputs) =
-        tcl_compiler::body_analysis_capsule::BodyLatticeInputs::retain(req, registry.facts())
+        tcl_unit::body_analysis_capsule::BodyLatticeInputs::retain(req, registry.facts())
         && let Some(bindings) = inputs.command_bindings()
     {
         let analytical_context = CfgContext::new(
@@ -534,7 +526,7 @@ pub(super) fn build_unit_with_keys_and_input<'db>(
         // genuine pre-lowering request below.
         let (body_memo, source_body_memo) =
             lowering_body_memos(db, dialect, &registry_snapshot, body_config);
-        let module_memo = |inputs: &tcl_compiler::compilation_unit::ModuleLoweringInputs| {
+        let module_memo = |inputs: &tcl_unit::compilation_unit::ModuleLoweringInputs| {
             let file = document.filter(|file| file.text(db).as_str() == inputs.source())?;
             lowered_document_module(
                 db,
@@ -576,7 +568,7 @@ pub(super) fn build_unit_with_keys_and_input<'db>(
     let unit = cu.with_original_interprocedural_memoized(
         registry,
         dialect_opt,
-        &mut |request: &tcl_compiler::compilation_unit::OriginalInterproceduralTaintRequest,
+        &mut |request: &tcl_unit::compilation_unit::OriginalInterproceduralTaintRequest,
               body_id: tcl_binding::command_binding::ir::ProcedureId,
               _display: &str| {
             memo_key(db, &lattice_keys, Some(body_id))?;
@@ -598,7 +590,7 @@ pub(super) fn build_unit_with_keys_and_input<'db>(
 pub(super) fn lattice_request_key<'db>(
     db: &'db dyn TclDb,
     req: &LatticeRequest<'_>,
-    body: tcl_compiler::body_analysis_capsule::BodyLatticeInputs,
+    body: tcl_unit::body_analysis_capsule::BodyLatticeInputs,
     context: CfgContext<'db>,
     registry: &tcl_registry::RegistrySnapshot,
     epoch: u64,

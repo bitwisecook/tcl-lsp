@@ -509,7 +509,7 @@ pub static GRAPHEME_CURSOR: MayWriteSemantics = MayWriteSemantics {
 
 /// `foreachLine varName filename body`: the same loop shape `foreach`
 /// declares, over the file `filename` names rather than a Tcl list — a
-/// source no route reads (TIP 670). The structured lowering (`tcl-compiler`'s
+/// source no route reads (TIP 670). The structured lowering (`tcl-unit`'s
 /// `lower_foreach_line`) already turns every statically-bodied call into a
 /// plain `Statement::Foreach`, so this plan is read only for the dynamic-body
 /// fallback call the registry still resolves by name.

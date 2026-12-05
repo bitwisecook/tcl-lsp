@@ -91,8 +91,8 @@ fn taint_source_word_requires_its_actual_retained_owner_and_span() {
 /// tainted variable: `set out "prefix_${x}_suffix"` where `$x` is tainted.
 #[test]
 fn interpolated_string_word_propagates_taint() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_registry::CommandRegistry;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
 
     let registry = CommandRegistry::build_default();

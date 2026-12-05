@@ -25,7 +25,7 @@ use tcl_core_types::DiagCode;
 impl Analyser {
     fn abstract_source_instantiation_diagnostic(
         &self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
         input: &tcl_model::input::ResolvedAnalysisInput,
         tokens: &tcl_binding::command_binding::ir::CommandTokens,
@@ -120,7 +120,7 @@ impl Analyser {
     /// stale source owners and uncertain mutation refuse this projection.
     pub(in super::super) fn emit_abstract_instantiation_diagnostics(
         &mut self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
     ) {
         if self.disabled_diagnostics.contains("W250") {
             return;

@@ -387,7 +387,7 @@ mod tests {
         tcl-dialect-tcl\tsurface\n\
         tcl-lib-irules\tsurface\n\
         tcl-catalogue\tcatalogue\n\
-        tcl-compiler\tgeneric\n\
+        tcl-unit\tgeneric\n\
         tcl-codegen\tgeneric\n\
         tcl-cli\tentry\n";
 
@@ -404,8 +404,8 @@ mod tests {
             {{"name":"tcl-dialect-tcl","dependencies":[{{"name":"tcl-registry"}}]}},
             {{"name":"tcl-lib-irules","dependencies":[{{"name":"tcl-registry"}}]}},
             {{"name":"tcl-catalogue","dependencies":[{{"name":"tcl-dialect-tcl"}},{{"name":"tcl-lib-irules"}}]}},
-            {{"name":"tcl-compiler","dependencies":[{{"name":"tcl-registry"}}{compiler}]}},
-            {{"name":"tcl-codegen","dependencies":[{{"name":"tcl-compiler"}}{codegen}]}},
+            {{"name":"tcl-unit","dependencies":[{{"name":"tcl-registry"}}{compiler}]}},
+            {{"name":"tcl-codegen","dependencies":[{{"name":"tcl-unit"}}{codegen}]}},
             {{"name":"tcl-cli","dependencies":[{{"name":"tcl-catalogue"}},{{"name":"tcl-codegen"}}]}}
         ]}}"#
         )
@@ -421,7 +421,7 @@ mod tests {
         assert_eq!(
             problems(&base(r#",{"name":"tcl-lib-irules"}"#, ""), ""),
             [
-                "tcl-compiler -> tcl-lib-irules (normal): a generic crate takes a surface only as a dev-dependency"
+                "tcl-unit -> tcl-lib-irules (normal): a generic crate takes a surface only as a dev-dependency"
             ]
         );
     }
@@ -457,12 +457,12 @@ mod tests {
     fn a_surface_crate_with_an_edge_to_a_generic_crate_fails() {
         let json = base("", "").replace(
             r#"{"name":"tcl-lib-irules","dependencies":[{"name":"tcl-registry"}]}"#,
-            r#"{"name":"tcl-lib-irules","dependencies":[{"name":"tcl-registry"},{"name":"tcl-compiler"}]}"#,
+            r#"{"name":"tcl-lib-irules","dependencies":[{"name":"tcl-registry"},{"name":"tcl-unit"}]}"#,
         );
         assert_eq!(
             problems(&json, ""),
             [
-                "tcl-lib-irules -> tcl-compiler (normal): a surface crate depends only on the core, data and foundation crates and the surfaces it borrows from"
+                "tcl-lib-irules -> tcl-unit (normal): a surface crate depends only on the core, data and foundation crates and the surfaces it borrows from"
             ]
         );
     }
@@ -542,7 +542,7 @@ mod tests {
         assert_eq!(stale_block(&deny, &report.wrappers).unwrap(), None);
         let parsed: toml::Value = toml::from_str(&deny).unwrap();
         assert_eq!(parsed["bans"]["deny"].as_array().unwrap().len(), 4);
-        let stale = deny.replace("\"tcl-catalogue\"]", "\"tcl-catalogue\", \"tcl-compiler\"]");
+        let stale = deny.replace("\"tcl-catalogue\"]", "\"tcl-catalogue\", \"tcl-unit\"]");
         assert!(stale_block(&stale, &report.wrappers).unwrap().is_some());
         assert_eq!(rewrite(&stale, &report.wrappers).unwrap(), deny);
         assert!(stale_block("[bans]\ndeny = []\n", &report.wrappers).is_err());

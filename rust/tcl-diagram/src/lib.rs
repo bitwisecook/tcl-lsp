@@ -18,7 +18,7 @@
 
 //! iRule (Tcl) structural analysis for reports, the CLI, and the MCP.
 //!
-//! [`diagram_data`] projects a parsed script's [`tcl_compiler`] IR into a
+//! [`diagram_data`] projects a parsed script's [`tcl_unit`] IR into a
 //! frontend-agnostic `{events, procedures}` structure (decision / action /
 //! assign / return / switch / loop nodes). [`irule_flowchart_graph`] turns
 //! that into a deterministic graph (`{nodes, edges}` JSON) — an offline,

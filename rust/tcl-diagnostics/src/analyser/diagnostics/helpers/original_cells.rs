@@ -105,7 +105,7 @@ pub(in super::super) fn original_read_is_live_array_scalar(
 /// Every retained occurrence at the span reads defined contents or sees a
 /// live array root through a scalar read. Neither is an undefined read.
 pub(in super::super) fn original_read_cannot_be_undefined_at_span(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     span: tcl_lexer::Span,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
@@ -145,7 +145,7 @@ fn original_read_has_defined_contents(
 /// Undefined versions remain diagnosable without a completed value receipt.
 /// Conflicting source sites or physical cells cannot borrow a display label.
 pub(in super::super) fn original_read_occurrence_at_span(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     span: tcl_lexer::Span,
 ) -> Option<tcl_lowering::def_use::StorageValueKey> {
     let mut selected = None;
@@ -195,7 +195,7 @@ pub(in super::super) fn original_read_cells_at(
 /// A selected root definition at an original diagnostic source occurrence.
 /// A declaration-only name without an actual definition supplies no effect.
 pub(in super::super) fn special_variable_definition_at_span(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     span: tcl_lexer::Span,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<String> {
@@ -247,7 +247,7 @@ pub(in super::super) fn special_variable_definition_at_span(
 /// Namespace writes retain their selected cell and physical lifetime.
 /// Written command names and displayed paths cannot donate a definition.
 pub(in super::super) fn globals_written_by_procs(
-    cu: &tcl_compiler::compilation_unit::CompilationUnit,
+    cu: &tcl_unit::api::CompilationUnit,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> HashSet<tcl_names::variable::VariableCellKey> {
     cu.procedures
@@ -277,7 +277,7 @@ pub(in super::super) fn globals_written_by_procs(
 
 /// Whether the exact original definition is visible to a retained external read.
 pub(in super::super) fn definition_has_cell_fact(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     definition: &tcl_lowering::def_use::DefSite,
     value_cell: &tcl_names::variable::VariableCellKey,
     facts: &HashSet<tcl_names::variable::VariableCellKey>,
@@ -302,7 +302,7 @@ pub(in super::super) fn definition_has_cell_fact(
 /// Every captured read of this represented value must have defined contents
 /// or select an advised physical cell.
 pub(in super::super) fn read_has_cell_fact(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     point: (BlockId, usize),
     value_cell: &tcl_names::variable::VariableCellKey,
     facts: &HashSet<tcl_names::variable::VariableCellKey>,
@@ -333,7 +333,7 @@ pub(in super::super) fn read_has_cell_fact(
 /// SSA keeps a name dependency across argument evaluation for liveness. The
 /// original continuation and read inventory determine whether it is a read.
 pub(in super::super) fn original_argument_use_has_no_read(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     statement: &tcl_binding::command_binding::ir::Statement,
     point: (BlockId, usize),
     cell: &tcl_names::variable::VariableCellKey,
@@ -362,7 +362,7 @@ pub(in super::super) fn original_argument_use_has_no_read(
 /// Original namespace reads retain exact table, cell and lifetime identity.
 /// The consumer compares these keys before projecting diagnostic labels.
 pub(in super::super) fn globals_read_by_procs(
-    cu: &tcl_compiler::compilation_unit::CompilationUnit,
+    cu: &tcl_unit::api::CompilationUnit,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> HashSet<tcl_names::variable::VariableCellKey> {
     let mut cells = HashSet::new();

@@ -89,7 +89,7 @@ fn original_dispatch_site(
 
 /// Named command outputs and synthetic spans do not identify unused assignments.
 fn unused_variable_definition_span(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     definition: &tcl_lowering::def_use::DefSite,
 ) -> Option<tcl_lexer::Span> {
     let block = fu.cfg.block_by_name(&definition.block)?;
@@ -143,7 +143,7 @@ impl Analyser {
     /// matching against the function's defined-variable set.
     pub(in super::super) fn emit_unused_variable_diagnostics(
         &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         defined_vars: &HashSet<String>,
         scope_aliases: &HashSet<String>,
         textually_referenced: &HashSet<String>,
@@ -302,7 +302,7 @@ impl Analyser {
     /// Original parameter name geometry for this body, without a label join.
     fn param_name_sources_for(
         &self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         ir_proc: &tcl_binding::command_binding::ir::Procedure,
         module: Option<&tcl_binding::command_binding::ir::Module>,
     ) -> Vec<tcl_binding::signature_scan::formal_parameters::OriginalSourceFormalName> {
@@ -323,7 +323,7 @@ impl Analyser {
             if declarations.next().is_some() {
                 return None;
             }
-            let (id, body) = tcl_compiler::source_graph::procedure_body_for_declaration(
+            let (id, body) = tcl_unit::source_graph::procedure_body_for_declaration(
                 &self.source,
                 &self.result,
                 module?,
@@ -347,7 +347,7 @@ impl Analyser {
 
     fn param_reference_candidates_for(
         &self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         procedure: &tcl_binding::command_binding::ir::Procedure,
         module: Option<&tcl_binding::command_binding::ir::Module>,
     ) -> Option<std::collections::BTreeSet<String>> {
@@ -364,7 +364,7 @@ impl Analyser {
         if declarations.next().is_some() {
             return None;
         }
-        let (id, original) = tcl_compiler::source_graph::procedure_body_for_declaration(
+        let (id, original) = tcl_unit::source_graph::procedure_body_for_declaration(
             &self.source,
             &self.result,
             module?,
@@ -408,7 +408,7 @@ impl Analyser {
     /// gets its own tight squiggle instead of stacking on the whole proc.
     pub(in super::super) fn emit_unused_param_diagnostics(
         &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         ir_proc: &tcl_binding::command_binding::ir::Procedure,
         module: Option<&tcl_binding::command_binding::ir::Module>,
     ) {
@@ -516,7 +516,7 @@ impl Analyser {
             return peers;
         }
         for declaration in self.result.original_procedure_declarations() {
-            let Some((id, body)) = tcl_compiler::source_graph::procedure_body_for_declaration(
+            let Some((id, body)) = tcl_unit::source_graph::procedure_body_for_declaration(
                 &self.source,
                 &self.result,
                 module,
@@ -629,9 +629,7 @@ impl Analyser {
 /// The names some version of which a call to a command the module cannot see
 /// holds where it runs: that code may read the name at any version it holds
 /// there, so such a name is never unused.
-fn names_observed_by_unseen_calls(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
-) -> HashSet<&str> {
+fn names_observed_by_unseen_calls(fu: &tcl_unit::api::FunctionUnit) -> HashSet<&str> {
     fu.def_use
         .chains
         .keys()

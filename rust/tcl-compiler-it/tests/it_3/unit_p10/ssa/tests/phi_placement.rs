@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Rewritten from `tcl-compiler/src/ssa/tests/phi_placement.rs` (item 264a).
+//! Rewritten from `tcl-unit/src/ssa/tests/phi_placement.rs` (item 264a).
 //! The originals called the private `compute_idom`,
 //! `compute_dominance_frontier` and `compute_phi_vars`; these read where
 //! the public `build_ssa` places phis.

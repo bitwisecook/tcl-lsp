@@ -34,7 +34,7 @@ mod w313_destructive_file {
         crate::install_surfaces();
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         let ws = channel_of_code("set p [read $fd]\nfile delete $p", D, "W313");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert_eq!(ws[0].variable, "p");
         assert_eq!(ws[0].sink_command, "file delete");
     }
@@ -44,7 +44,7 @@ mod w313_destructive_file {
         crate::install_surfaces();
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         let ws = channel_of_code("set p [read $fd]\nfile mkdir $p", D, "W313");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert_eq!(ws[0].sink_command, "file mkdir");
     }
 
@@ -54,7 +54,7 @@ mod w313_destructive_file {
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         // tclsh: `file rename` is a destructive (mutating) op.
         let ws = channel_of_code("set p [read $fd]\nfile rename $p /dest", D, "W313");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert_eq!(ws[0].sink_command, "file rename");
     }
 
@@ -74,7 +74,7 @@ mod w313_destructive_file {
         // tclsh: a literal path cannot carry user content → no W313.
         assert_eq!(
             of_code("file delete /tmp/known", D, "W313"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -87,7 +87,7 @@ mod w313_destructive_file {
         // The channel is bound first: tclsh errors on reading an unset variable.
         let src = "set fd stdin\nset p [read $fd]\nfile delete $p";
         let ws = of_code(src, D, "W313");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         let expected = src.rfind("$p").unwrap();
         assert_eq!(
             (ws[0].span.start() as usize, ws[0].span.end() as usize),
@@ -124,7 +124,7 @@ mod w313_destructive_file {
         // The channel is bound first: tclsh errors on reading an unset variable.
         let src = "set fd stdin\nset p [read $fd]\nfile delete -force $p";
         let ws = of_code(src, D, "W313");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         let expected = src.rfind("$p").unwrap();
         assert_eq!(
             (ws[0].span.start() as usize, ws[0].span.end() as usize),
@@ -174,7 +174,7 @@ mod w313_destructive_file {
         let src = "set raw [read $fd]\nset p [file normalize $raw]\nif {[string match \"/safe/*\" $p]} {\n  file delete $p\n}";
         assert_eq!(
             channel_of_code(src, D, "W313"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
         let control = format!("{src}\nfile delete $p");
         assert!(
@@ -207,7 +207,7 @@ mod w313_destructive_file {
         let source = "set p [read $fd]\nfile exists $p";
         assert_eq!(
             channel_of_code(source, D, "W313"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
         let control = format!("{source}\nfile delete $p");
         assert!(
@@ -237,7 +237,7 @@ mod transform_propagation {
             D,
             "T100",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -265,7 +265,7 @@ mod transform_propagation {
                 IR,
                 "T106",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -420,7 +420,7 @@ mod dialect_gating {
                 IR,
                 "IRULE3001",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -472,7 +472,7 @@ mod interproc_depth {
             "proc wrap {x} { return $x }\nset uri [HTTP::uri]\nset w [wrap $uri]\nregexp $w test";
         assert_ne!(
             of_code(src, IR, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -488,7 +488,7 @@ mod interproc_depth {
         let src = "proc len {x} { return [string length $x] }\nset raw [read $fd]\nset n [len $raw]\nputs $n";
         assert_eq!(
             channel_of_code(src, D, "T101"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
         let control = "proc len {x} { return [string length $x] }\nset raw [read $fd]\nset n [len $raw]\nputs $raw";
         let warnings = channel_of_code(control, D, "T101");

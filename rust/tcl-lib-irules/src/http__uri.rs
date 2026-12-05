@@ -23,7 +23,7 @@ use tcl_registry::taint::SetterConstraint;
 
 /// The setter form of `HTTP::uri` requires its value to start
 /// with `/` (IRULE3101). Registry-driven replacement for the hardcoded
-/// `SETTER_CONSTRAINTS` table in `tcl_compiler::taint`.
+/// `SETTER_CONSTRAINTS` table in `tcl_unit::taint`.
 const SETTER_CONSTRAINTS: &[SetterConstraint] = &[SetterConstraint {
     arg_index: 0,
     required_prefix: "/",

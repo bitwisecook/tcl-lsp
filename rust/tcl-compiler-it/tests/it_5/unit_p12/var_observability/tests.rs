@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/var_observability.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/var_observability.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_lowering::var_observability::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::StateTransition;
 use tcl_registry::VariableAliasTarget;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn registry() -> std::sync::Arc<CommandRegistry> {
     tcl_registry::model::ingress::static_context_for("tcl8.6")
@@ -335,9 +335,9 @@ fn module_global_advice_withholds_stale_profile_and_lexer_input() {
         std::sync::Arc::clone(&current),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         "proc writer {} {global shared; set shared VALUE}",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: current.commands().facts(),
             defer_top_level: false,
             config: input.lexer_config(),

@@ -17,9 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::interprocedural::test_body_identity::fixture_proc;
-use tcl_compiler::interprocedural::*;
-use tcl_model::side_effects::EffectRegion; // p10-parent-use
+use tcl_model::side_effects::EffectRegion;
+use tcl_unit::interprocedural::test_body_identity::fixture_proc;
+use tcl_unit::interprocedural::*; // p10-parent-use
 // p10-parent-use
 // p10-parent-use
 use tcl_registry::CommandRegistry;
@@ -34,7 +34,7 @@ fn irules_registry() -> std::sync::Arc<CommandRegistry> {
 
 fn analyse_irules(source: &str, registry: &CommandRegistry) -> InterproceduralAnalysis {
     let profile = registry.profile().expect("selected F5 provider profile");
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         source,
         registry.facts(),
         false,

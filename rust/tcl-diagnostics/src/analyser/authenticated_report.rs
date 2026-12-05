@@ -24,15 +24,15 @@
 mod field_comparison;
 
 use std::sync::{Arc, Mutex};
-use tcl_compiler::report_correspondence::{ReportBodyCorrespondence, ReportBodyInventory};
 use tcl_registry::facts::FactView;
+use tcl_unit::report_correspondence::{ReportBodyCorrespondence, ReportBodyInventory};
 
 use super::{Analyser, AnalysisResult};
 use tcl_binding::command_binding::{OriginalSourceAnalysisOwner, RetainedSourceModuleBindings};
-use tcl_compiler::compilation_unit::{CompilationUnit, OriginalOptimiserSourceOrigin};
 use tcl_lexer::SourceImage;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::RegistrySnapshot;
+use tcl_unit::compilation_unit::{CompilationUnit, OriginalOptimiserSourceOrigin};
 
 /// Result of a complete, explicitly requested reporting comparison.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -288,7 +288,7 @@ struct ActualReportCapture {
     realm_owner: Arc<OriginalSourceAnalysisOwner>,
     module_owner: Arc<OriginalSourceAnalysisOwner>,
     positioned: Arc<RetainedSourceModuleBindings>,
-    facts: tcl_compiler::object_types::ObjectHandleFacts,
+    facts: tcl_unit::object_types::ObjectHandleFacts,
     bodies: ReportBodyInventory,
 }
 

@@ -466,18 +466,16 @@ impl<'r> CodegenCtx<'r> {
     /// syntax for a dialect-less compile. The one entry point codegen uses,
     /// so its re-parsed numerals cannot diverge from the ones it emits.
     #[must_use]
-    pub fn parse_compile_expr(&self, source: &str) -> tcl_compiler::expr_ast::ExprNode {
+    pub fn parse_compile_expr(&self, source: &str) -> tcl_expr::ast::ExprNode {
         match (&self.expr_grammar, self.dialect) {
-            (Some(grammar), _) => {
-                tcl_compiler::expr_parser::parse_expr_with_grammar(source, grammar)
-            }
+            (Some(grammar), _) => tcl_expr::expr::parser::parse_expr_with_grammar(source, grammar),
             // A context built from a profile alone (tests, and hosts that do
             // not come through `codegen_module`) parses under that profile.
             (None, Some(profile)) => {
-                tcl_compiler::expr_parser::parse_expr_for_profile(source, Some(profile))
+                tcl_expr::expr::parser::parse_expr_for_profile(source, Some(profile))
             }
             // The dialect-less compile: the ambient runtime syntax.
-            (None, None) => tcl_compiler::expr_parser::parse_expr_for_profile(source, None),
+            (None, None) => tcl_expr::expr::parser::parse_expr_for_profile(source, None),
         }
     }
 

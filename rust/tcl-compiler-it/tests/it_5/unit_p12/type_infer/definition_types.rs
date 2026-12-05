@@ -25,13 +25,9 @@ use super::*;
 /// distinct from its return type.
 #[test]
 fn var_write_typing_shapes_destructure_target_types() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     // Helper: does any version of `name` carry a KNOWN type `t`?
-    fn any_known(
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
-        name: &str,
-        t: TclType,
-    ) -> bool {
+    fn any_known(fu: &tcl_unit::compilation_unit::FunctionUnit, name: &str, t: TclType) -> bool {
         fu.types.iter().any(|((sym, _), lat)| {
             fu.ssa.var_name(*sym) == name
                 && lat.kind() == TypeKind::Known
@@ -39,7 +35,7 @@ fn var_write_typing_shapes_destructure_target_types() {
         })
     }
     // Helper: is every version of `name` non-Known (OVERDEFINED/UNKNOWN)?
-    fn none_known(fu: &tcl_compiler::compilation_unit::FunctionUnit, name: &str) -> bool {
+    fn none_known(fu: &tcl_unit::compilation_unit::FunctionUnit, name: &str) -> bool {
         fu.types
             .iter()
             .filter(|((sym, _), _)| fu.ssa.var_name(*sym) == name)
@@ -141,7 +137,7 @@ fn var_write_typing_shapes_destructure_target_types() {
 /// `AssignValue` with a pure variable reference inherits the source type.
 #[test]
 fn assign_value_pure_var_ref_inherits_type() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let cu = CompilationUnit::build_for("set x 42\nset y $x", registry().facts(), false);
     let fu = cu.function("::top").unwrap();
@@ -164,7 +160,7 @@ fn assign_value_pure_var_ref_inherits_type() {
 /// as `set x 5` would, rather than an opaque OVERDEFINED `Call`.
 #[test]
 fn aliased_set_call_types_def_from_value() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let cu = CompilationUnit::build_for(
         "interp alias {} myset {} set\nproc ::g {} { myset x 5\n return $x }",
@@ -189,7 +185,7 @@ fn aliased_set_call_types_def_from_value() {
 /// `AssignValue` with a command substitution uses the command's return type.
 #[test]
 fn assign_value_command_sub_uses_return_type() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     // `llength` returns Int per the registry.
     let cu = CompilationUnit::build_for(
@@ -207,7 +203,7 @@ fn assign_value_command_sub_uses_return_type() {
 
 #[test]
 fn normal_result_representation_does_not_require_an_opcode() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry =
         CommandRegistry::build_default().project_for_profile(tcl_dialect::DialectProfile::irules());
@@ -247,7 +243,7 @@ fn normal_result_representation_does_not_require_an_opcode() {
 /// hold is OVERDEFINED, as in the propagation pass.
 fn last_def_type(body: &str, name: &str) -> TypeLattice {
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
         &format!("proc f {{pipe}} {{{body}}}"),
         registry.facts(),
         false,

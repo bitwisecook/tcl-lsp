@@ -52,7 +52,7 @@
 // lrepeat) already matches the 8.6+ shape — count alone is legal,
 // negative errors, 0 is fine — consistent with
 // `command_version_gates_fire_w123` in
-// tcl-compiler/src/analyser/diagnostics/tests.rs, which asserts
+// tcl-unit/src/analyser/diagnostics/tests.rs, which asserts
 // `lrepeat 3 x` is unknown (W123) under tcl8.4 and known under
 // tcl8.5.
 //

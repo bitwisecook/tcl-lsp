@@ -17,9 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::sync::Arc;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::compilation_unit::*;
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::*;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
 
 fn assert_original_taint_owner_withdrawals(
     unit: &CompilationUnit,

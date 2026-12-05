@@ -26,8 +26,8 @@ use super::constant_substitution::visit_call_tokens;
 use super::return_folds::original_return_value_replacement;
 use super::{render_propagation_word, sccp_constants_from};
 use tcl_binding::command_binding::ir::{CommandTokens, Script, Statement};
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_core_types::DiagCode;
+use tcl_unit::api::CompilationUnit;
 use tcl_values::expr::FoldPolicy;
 
 /// Original declaring-class report, separate from method display metadata.
@@ -193,13 +193,13 @@ pub(super) fn run_oo_method_folds(ctx: &mut PassContext<'_>, cu: &CompilationUni
     };
     // The PER-METHOD dispatch barrier: a method is barred
     // only when its dispatches can actually reach a caller-frame-reaching
-    // (or unreadable) method — see `tcl_compiler::method_barrier`. The registry is
+    // (or unreadable) method — see `tcl_unit::method_barrier`. The registry is
     // present (checked above), so unwrap-by-default to an all-barred
     // stance is unreachable; a bare context without one folds nothing
     // anyway.
     let barrier = ctx
         .registry
-        .map(|registry| tcl_compiler::method_barrier::compute(&cu.ir_module, registry));
+        .map(|registry| tcl_unit::method_barrier::compute(&cu.ir_module, registry));
     // Sorted so the emitted rewrite order is deterministic across runs
     // (`ir_module.methods` is a `HashMap`).
     let mut qnames: Vec<&tcl_binding::command_binding::ir::ProcedureId> =

@@ -30,7 +30,7 @@ fn w313_warnings(source: &str) -> Vec<TaintWarning> {
     let (_owner, unit) = retained_warning_unit(source, &context);
     let unit = unit.with_interprocedural(registry.facts(), None);
     let solved =
-        tcl_compiler::taint_interproc::solve_interprocedural_taints(&unit, registry.facts(), None);
+        tcl_unit::taint_interproc::solve_interprocedural_taints(&unit, registry.facts(), None);
     find_destructive_file_warnings(
         &unit.top_level.cfg,
         &unit.top_level.ssa,

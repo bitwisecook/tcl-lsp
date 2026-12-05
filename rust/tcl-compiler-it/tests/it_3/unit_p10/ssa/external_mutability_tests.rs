@@ -40,7 +40,7 @@ use tcl_binding::var_resolve::canonical_variable_key;
 fn named_external_dependencies_use_actual_point_bindings_and_ignore_display_labels() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc p {} {set dictionary [dict create k 1]; upvar 0 dictionary view; set dictionary [dict create k 2]}",
         registry.facts(),
         false,

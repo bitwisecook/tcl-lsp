@@ -1041,7 +1041,7 @@ pub struct Analyser {
     /// true; the `static::` half needs no index.  Built lazily from
     /// [`Self::irules_event_bodies`] and cleared with it at the top of each
     /// analysis run.
-    pub(super) irules_debug_flags: Option<Vec<tcl_compiler::connection_scope::EventCell>>,
+    pub(super) irules_debug_flags: Option<Vec<tcl_unit::connection_scope::EventCell>>,
     /// Whether a setup-event body holds a statement whose effects the index
     /// cannot see (an unlowered body or a barrier): the index is then open
     /// and cannot prove that no event assigns a gate variable.

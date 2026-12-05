@@ -22,7 +22,7 @@
 //! retained inputs. Explorer reviews every published inventory name as a view
 //! or an explicit exclusion. The inventory exposes names, not mutable inputs.
 
-pub use tcl_compiler::durable_inventory::{
+pub use tcl_unit::durable_inventory::{
     COMPILATION_UNIT_FIELDS, FUNCTION_UNIT_FIELDS, assert_durable_field_inventory,
 };
 

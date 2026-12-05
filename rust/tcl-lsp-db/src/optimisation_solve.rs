@@ -24,9 +24,9 @@ use super::TclDb;
 use super::function_lattices::{FnLatticeKey, function_lattice};
 use std::collections::HashMap;
 use std::sync::Arc;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_optimiser::Optimisation;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Hashable normalisation of a callee's `ConstantReturn` (`f64` isn't `Hash`/`Eq`)
 /// for the interned [`OptDepsKey`].
@@ -59,7 +59,7 @@ pub struct OptCalleeSummary {
     pub return_depends_on_params: Vec<String>,
     /// Per-parameter traits (`upvar` / call-by-name / passthrough / …), sorted —
     /// the `call_by_name` O109/O126 suppression reads a callee's by-name params.
-    pub param_traits: Vec<(String, Vec<tcl_compiler::interprocedural::ProcArgTrait>)>,
+    pub param_traits: Vec<(String, Vec<tcl_unit::interprocedural::ProcArgTrait>)>,
     /// Each parameter's default, sorted by parameter — the same suppression
     /// reads the place an omitted by-name argument's default names.
     pub param_defaults: Vec<(String, String)>,
@@ -77,7 +77,7 @@ pub struct OptCalleeSummary {
 #[cfg(test)]
 pub(super) fn opt_callee_from_summary(s: &ProcSummary) -> OptCalleeSummary {
     use tcl_registry::value_transfer::NumericValue;
-    let mut param_traits: Vec<(String, Vec<tcl_compiler::interprocedural::ProcArgTrait>)> = s
+    let mut param_traits: Vec<(String, Vec<tcl_unit::interprocedural::ProcArgTrait>)> = s
         .param_traits
         .iter()
         .map(|(p, traits)| {
@@ -122,7 +122,7 @@ pub(super) fn opt_callee_from_summary(s: &ProcSummary) -> OptCalleeSummary {
 
 #[cfg(test)]
 pub(super) fn opt_callee_to_summary(o: &OptCalleeSummary) -> ProcSummary {
-    use tcl_compiler::interprocedural::ConstantReturn;
+    use tcl_unit::interprocedural::ConstantReturn;
     let mut s = ProcSummary::unknown(&o.qname);
     s.params.clone_from(&o.params);
     s.can_fold_static_calls = o.can_fold_static_calls;
@@ -156,7 +156,7 @@ pub(super) fn opt_callee_to_summary(o: &OptCalleeSummary) -> ProcSummary {
 #[salsa::interned]
 pub struct OptDepsKey<'db> {
     #[returns(ref)]
-    pub capsule: tcl_compiler::body_analysis_capsule::BodyAnalysisCapsule,
+    pub capsule: tcl_unit::body_analysis_capsule::BodyAnalysisCapsule,
     /// The actual worker argument; None cannot be replaced by a module label.
     #[returns(copy)]
     pub effective_dialect: Option<tcl_dialect::DialectProfileKey>,
@@ -259,7 +259,7 @@ pub(super) fn solve_optimisations<'db>(
     let capsules: Option<HashMap<_, _>> = source_bodies
         .iter()
         .map(|id| {
-            tcl_compiler::body_analysis_capsule::BodyAnalysisCapsule::retain(
+            tcl_unit::body_analysis_capsule::BodyAnalysisCapsule::retain(
                 Arc::clone(&retained),
                 *id,
                 registry.facts(),
@@ -278,7 +278,7 @@ pub(super) fn solve_optimisations<'db>(
         || module_has_trace_facts(&cu.ir_module);
     if world_hazards
         && (capsules.is_empty()
-            || !capsules.values().all(tcl_compiler::body_analysis_capsule::BodyAnalysisCapsule::has_closed_readonly_source_correspondence))
+            || !capsules.values().all(tcl_unit::body_analysis_capsule::BodyAnalysisCapsule::has_closed_readonly_source_correspondence))
     {
         return tcl_optimiser::optimise_unit(cu, registry.facts(), dialect_opt);
     }

@@ -29,7 +29,7 @@
 //! fuzzer's randomised programs: a generated program that makes the canonical
 //! `compile_wasm` pipeline panic, emits a module that `wasmtime` rejects, or traps
 //! at run time, is a real codegen bug. We satisfy the module's `tcl_*` imports
-//! with the same tiny host stub the `tcl-compiler` end-to-end execution test
+//! with the same tiny host stub the `tcl-unit` end-to-end execution test
 //! uses (`tcl_expr_bool` returns `0`, so control flow terminates), invoke
 //! `::top`, and treat a clean exit as a pass.
 //!
@@ -43,8 +43,8 @@ use std::process::Command;
 use tcl_codegen::codegen::wasm::{
     ValType, WasmCompileOptions, WasmFunction, WasmInstruction, WasmModule, WasmOp, compile_wasm,
 };
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// The outcome of running one generated program through the WASM arm.
 #[derive(Debug, Clone, PartialEq, Eq)]

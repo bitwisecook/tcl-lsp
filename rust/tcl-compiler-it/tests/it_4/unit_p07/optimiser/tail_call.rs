@@ -19,14 +19,14 @@
 //! Moved from `tcl-optimiser/src/tail_call.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_core_types::DiagCode; // p07-parent-use // p07-parent-use
+use tcl_core_types::DiagCode;
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use // p07-parent-use
 // p07-parent-use
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
 use tcl_optimiser::Optimisation; // p07-parent-use
 use tcl_optimiser::PassContext; // p07-parent-use
 use tcl_optimiser::tail_call::*;
 use tcl_registry::CommandRegistry;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
 
 fn registry() -> &'static CommandRegistry {
     tcl_registry::model::ingress::static_context_for("tcl8.6")

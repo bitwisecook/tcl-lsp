@@ -25,7 +25,7 @@
 use tcl_registry::expr_surface::{MathFunctionCallTarget, RuntimeExprSurface};
 
 use super::{CodegenCtx, Op, Operand, bytecode_imm};
-use tcl_compiler::expr_ast::{BinOp, ExprNode, render_expr};
+use tcl_expr::ast::{BinOp, ExprNode, render_expr};
 use tcl_source::limits::MAX_EXPR_NODE_DEPTH;
 use tcl_values::expr::{Env, FoldPolicy, TclValue, eval_tcl_expr_with_math_bindings};
 

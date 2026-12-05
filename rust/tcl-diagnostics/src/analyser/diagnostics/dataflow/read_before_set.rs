@@ -28,18 +28,18 @@ use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
 use std::collections::HashSet;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::compilation_unit::ExistencePoint;
 use tcl_core_types::DiagCode;
 use tcl_registry::value_transfer::{Existence, FactView};
+use tcl_unit::compilation_unit::ExistencePoint;
 
 /// The existence fact the read at `index` of `block` finds at `var`'s place:
 /// the statement's own read, or — for the terminator, `index` -1
 /// — the block's exit, as the unit's typed view
-/// ([`tcl_compiler::compilation_unit::FunctionUnit::existence`]): `Pending`
+/// ([`tcl_unit::api::FunctionUnit::existence`]): `Pending`
 /// where the run never reached it, and `Unavailable` below the deep tier or
 /// past the complexity ceiling, neither of which is bound or unbound.
 fn place_fact(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     block: &str,
     index: i32,
     cell: &tcl_names::variable::VariableCellKey,
@@ -57,7 +57,7 @@ fn place_fact(
 /// Destruction at an original normal transfer, selected under the actual
 /// function metadata. A spelling or reporting name cannot select this policy.
 fn destroys_variable(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     site: &tcl_lowering::def_use::UseSite,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<tcl_binding::registry_invocation::NormalTransferInvocation> {
@@ -124,7 +124,7 @@ impl Analyser {
     ///   suggestion.
     pub(in super::super) fn emit_read_before_set_diagnostics(
         &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         ir_proc: Option<&tcl_binding::command_binding::ir::Procedure>,
         ctx: &ReadBeforeSetCtx<'_>,
     ) -> HashSet<String> {
@@ -228,7 +228,7 @@ impl Analyser {
 
     fn collect_declared_chain_read_spans<'a, 'b>(
         &mut self,
-        fu: &'a tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &'a tcl_unit::api::FunctionUnit,
         ir_proc: Option<&'b tcl_binding::command_binding::ir::Procedure>,
         ctx: &ReadBeforeSetCtx<'_>,
         exists_guards: &[super::super::helpers::ExistenceGuard],
@@ -260,7 +260,7 @@ impl Analyser {
 
     fn collect_chain_read_before_set_spans(
         &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         ctx: &ReadBeforeSetCtx<'_>,
         params: &HashSet<&str>,
         exists_guards: &[super::super::helpers::ExistenceGuard],
@@ -440,7 +440,7 @@ impl Analyser {
     #[allow(clippy::too_many_lines)] // one pass keeps W210's ordered exemptions and evidence together
     fn record_chain_w210_uses(
         &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
         chain: &tcl_lowering::def_use::DefUseChain,
         ctx: &W210ChainCtx<'_>,
         declaration: W210DeclarationReads<'_>,
@@ -892,7 +892,7 @@ impl Analyser {
 /// local-absence warning. Known physical unset versions still report; runtime
 /// zero-trip/callback alternatives and all variable/SSA state remain unchanged.
 fn suppress_declared_read_warnings(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     ctx: &ReadBeforeSetCtx<'_>,
     report: Option<&tcl_binding::command_binding::DeclarationFlowReport>,
     reads: &mut std::collections::HashMap<String, tcl_lexer::Span>,
@@ -1091,7 +1091,7 @@ fn expression_existence_cells(
 fn substitution_unbinds(
     stmt: &tcl_binding::command_binding::ir::Statement,
     var: &str,
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     let (Some(tokens), Some(metadata)) = (stmt.tokens(), fu.invocation_metadata_context(registry))
@@ -1126,7 +1126,7 @@ fn is_existence_query_word(
     stmt_opt: Option<&tcl_binding::command_binding::ir::Statement>,
     cell: &tcl_names::variable::VariableCellKey,
     exists_guards: &[super::super::helpers::ExistenceGuard],
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     use_site: &tcl_lowering::def_use::UseSite,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
@@ -1170,7 +1170,7 @@ fn is_existence_query_word(
 /// target (which initialises an unset var to 0 in Tcl 8.5+).
 fn use_site_safe_initialises(
     stmt: Option<&tcl_binding::command_binding::ir::Statement>,
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     use_site: &tcl_lowering::def_use::UseSite,
     cell: &tcl_names::variable::VariableCellKey,
     registry: tcl_registry::facts::FactView<'_>,
@@ -1205,7 +1205,7 @@ fn use_site_safe_initialises(
 /// inserts ` -nocomplain` immediately after the `unset` command word — a
 /// zero-width insertion — turning `unset x` into `unset -nocomplain x`.
 fn w213_span_and_fix(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     tokens: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     var: &str,
     span: tcl_lexer::Span,

@@ -25,12 +25,12 @@
 //! [`with_rules`](crate::analyser::Analyser::with_rules). A rule reports
 //! [`Diagnostic`]s; the analyser issues them with its own.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_lexer::Token;
 use tcl_model::diagnostic::Diagnostic;
 use tcl_model::host_event::HostEventContext;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::facts::FactView;
+use tcl_unit::api::CompilationUnit;
 
 /// Names the rule group a [`UnitRule`] belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

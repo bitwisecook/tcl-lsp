@@ -35,7 +35,7 @@
 use tcl_core_types::DiagCode;
 use tcl_registry::facts::FactView;
 
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_unit::api::CompilationUnit;
 
 use super::elimination::DeadStore;
 use super::helpers::select::select_non_overlapping;
@@ -150,7 +150,7 @@ pub(crate) fn build_pass_context<'a>(
     ctx.cross_event_vars = cu
         .connection_scope
         .as_ref()
-        .map_or_default(tcl_compiler::connection_scope::ConnectionScope::source_names);
+        .map_or_default(tcl_unit::connection_scope::ConnectionScope::source_names);
     ctx
 }
 
@@ -508,7 +508,7 @@ fn couple_propagated_const_dead_stores(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     selected: &mut Vec<Optimisation>,
 ) {
-    if tcl_compiler::taint::is_irules_dialect(dialect) {
+    if tcl_unit::taint::is_irules_dialect(dialect) {
         return;
     }
     // Whole-module variable-trace facts: a dynamic trace
@@ -518,7 +518,7 @@ fn couple_propagated_const_dead_stores(
         return;
     }
     let source = &cu.source;
-    let mut functions: Vec<&tcl_compiler::compilation_unit::FunctionUnit> = vec![&cu.top_level];
+    let mut functions: Vec<&tcl_unit::api::FunctionUnit> = vec![&cu.top_level];
     functions.extend(cu.procedures.values());
     functions.extend(cu.methods.values());
 
@@ -533,7 +533,7 @@ fn couple_propagated_const_dead_stores_once(
     cu: &CompilationUnit,
     registry: FactView<'_>,
     source: &str,
-    functions: &[&tcl_compiler::compilation_unit::FunctionUnit],
+    functions: &[&tcl_unit::api::FunctionUnit],
     selected: &mut Vec<Optimisation>,
 ) -> bool {
     let mut removals: Vec<Optimisation> = Vec::new();
@@ -592,7 +592,7 @@ fn couple_propagated_const_dead_stores_once(
 /// Per-function read-only state for the const-dead-store coupling check,
 /// borrowed across each def-use chain.
 struct CoupleCtx<'a> {
-    fu: &'a tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &'a tcl_unit::api::FunctionUnit,
     module: &'a tcl_binding::command_binding::ir::Module,
     registry: FactView<'a>,
     source: &'a str,
@@ -608,7 +608,7 @@ struct CoupleCtx<'a> {
 }
 
 fn couple_const_dead_stores_in_function(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     module: &tcl_binding::command_binding::ir::Module,
     registry: FactView<'_>,
     source: &str,
@@ -649,7 +649,7 @@ fn couple_const_dead_stores_in_function(
             registry,
             Some(metadata),
         ),
-        rmw_hidden: tcl_compiler::source_reads::collect_rmw_hidden_reads_outside(
+        rmw_hidden: tcl_unit::source_reads::collect_rmw_hidden_reads_outside(
             fu, registry, &deleted,
         ),
         deleted,
@@ -669,7 +669,7 @@ fn couple_const_dead_stores_in_function(
 /// The runtime consumes the store even when every script read was
 /// propagated (`tcl_precision` on 8.x formats later doubles).
 fn store_is_externally_read(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     chain: &tcl_lowering::def_use::DefUseChain,
     symbol: tcl_lowering::ssa::Symbol,
     registry: tcl_registry::facts::FactView<'_>,
@@ -824,7 +824,7 @@ fn couple_const_dead_store_chain(
 }
 
 fn use_is_deleted(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     site: &tcl_lowering::def_use::UseSite,
     deleted: &[tcl_lexer::Span],
 ) -> bool {
@@ -846,7 +846,7 @@ fn use_is_deleted(
 }
 
 fn coupled_constant_value(
-    function: &tcl_compiler::compilation_unit::FunctionUnit,
+    function: &tcl_unit::api::FunctionUnit,
     statement: &tcl_binding::command_binding::ir::Statement,
     value: (tcl_lowering::ssa::Symbol, u32),
     registry: FactView<'_>,
@@ -878,7 +878,7 @@ fn coupled_constant_value(
 /// consumed, so the counts diverge and the def is kept — conservative and
 /// safe. Extracted from [`couple_const_dead_store_chain`].
 fn every_reference_propagated(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     source: &str,
     selected: &[Optimisation],
     var: &str,
@@ -933,7 +933,7 @@ fn every_reference_propagated(
 
 /// Source byte range spanning every statement of `fu` (for textual reference
 /// counting). Falls back to an empty range when the function has no spans.
-fn function_source_span(fu: &tcl_compiler::compilation_unit::FunctionUnit) -> (usize, usize) {
+fn function_source_span(fu: &tcl_unit::api::FunctionUnit) -> (usize, usize) {
     let mut lo = u32::MAX;
     let mut hi = 0u32;
     for block in fu.cfg.blocks.values() {
@@ -1294,7 +1294,7 @@ where
                 file_path,
                 input.analyser_profile().name,
             );
-            let options = tcl_compiler::compilation_unit::UnitBuildOptions {
+            let options = tcl_unit::api::UnitBuildOptions {
                 registry,
                 defer_top_level: false,
                 config: input.lexer_config(),

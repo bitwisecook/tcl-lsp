@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `tcl-compiler` unit tests that read the command registry and stayed in `src`
+//! `tcl-unit` unit tests that read the command registry and stayed in `src`
 //! after item 264a, moved here under item 499 (handover 252).
 
 mod analyser_class_hierarchy_constructed_projection_tests;

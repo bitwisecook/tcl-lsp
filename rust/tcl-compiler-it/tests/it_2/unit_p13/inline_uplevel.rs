@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/inline_uplevel.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/inline_uplevel.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::ir::{Module, Script, Statement};
-use tcl_compiler::inline_uplevel::*;
 use tcl_lowering::lowering::Lowerer;
 use tcl_lowering::lowering::lower_to_ir_with;
 use tcl_registry::CommandRegistry;
+use tcl_unit::inline_uplevel::*;
 
 fn reg() -> CommandRegistry {
     CommandRegistry::build_default().project_for_profile(

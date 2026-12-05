@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/registry_invocation/source_structure/project_class_cards.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/registry_invocation/source_structure/project_class_cards.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_diagnostics::analyser::types::AnalysisResult; // p07-parent-use
@@ -29,8 +29,8 @@ use tcl_diagnostics::analyser::types::AnalysisResult; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 use tcl_binding::registry_invocation::source_structure::*;
-use tcl_compiler::object_types::original_project_receiver_class_in_unit;
 use tcl_diagnostics::analyser::state::Analyser;
+use tcl_unit::object_types::original_project_receiver_class_in_unit;
 
 fn receiver(
     source: &str,
@@ -57,9 +57,9 @@ fn collection_receiver(
 ) -> Option<OriginalProjectReceiverClass> {
     let analysis = Analyser::new().analyse(source, dialect);
     let input = analysis.resolved_input.as_ref()?;
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: analysis.resolved_registry()?,
             defer_top_level: false,
             config: input.lexer_config(),

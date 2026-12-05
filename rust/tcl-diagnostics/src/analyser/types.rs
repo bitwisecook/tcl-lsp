@@ -102,7 +102,7 @@ impl ScopedBodyRegion {
 #[derive(Debug, Clone, Default)]
 pub struct AnalysisResult {
     pub(super) optimiser_source_origin:
-        Option<tcl_compiler::compilation_unit::OriginalOptimiserSourceOrigin>,
+        Option<tcl_unit::compilation_unit::OriginalOptimiserSourceOrigin>,
     /// The requested command generation is unavailable. No source walk was
     /// performed; an empty diagnostic set therefore does not indicate success.
     pub analysis_context_unavailable: Option<tcl_registry::model::OverlayMiss>,
@@ -479,7 +479,7 @@ pub struct AnalysisResult {
     /// shape the W308 emitter already uses.
     pub instance_classes: HashMap<String, String>,
     /// Owner-attributed object-handle provenance from the compilation unit's
-    /// VTA-lite lattice ([`tcl_compiler::object_types::object_handle_facts`]) — the
+    /// VTA-lite lattice ([`tcl_unit::object_types::object_handle_facts`]) — the
     /// carrier the object-handle unification is built on.
     ///
     /// **Contract.** Best-effort, exactly like [`Self::instance_classes`]: an
@@ -498,7 +498,7 @@ pub struct AnalysisResult {
     /// CFG/SSA diagnostics ride on (`analyser/diagnostics.rs`); no other
     /// producer writes it and the per-item incremental path inherits it from
     /// the shell, so there is nothing to merge per grafted body.
-    pub object_handle_facts: tcl_compiler::object_types::ObjectHandleFacts,
+    pub object_handle_facts: tcl_unit::object_types::ObjectHandleFacts,
     /// Simple names of instance commands created by a `CLASS create NAME …`
     /// construct — both when `CLASS` is a known user class *and* when it is an
     /// unresolved (external-package) command whose `create NAME` idiom clearly

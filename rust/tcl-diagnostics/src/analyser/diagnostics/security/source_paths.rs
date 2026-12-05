@@ -80,7 +80,7 @@ fn path_arguments(
 /// The literal value assigned to `$name` that reaches the read at `offset`,
 /// and where that value starts in the source.
 fn reaching_path_assignment<'a>(
-    cu: &'a tcl_compiler::compilation_unit::CompilationUnit,
+    cu: &'a tcl_unit::api::CompilationUnit,
     source: &str,
     word: &str,
     offset: u32,
@@ -268,7 +268,7 @@ impl Analyser {
     /// cannot start with the `|` that selects a pipeline open.
     pub(in crate::analyser) fn refine_w103_paths(
         &mut self,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
     ) {
         // Tcl 8.4 tilde expansion can carry the home directory's leading
@@ -295,7 +295,7 @@ impl Analyser {
     fn normalised_channel_path(
         &self,
         finding: &Diagnostic,
-        cu: &tcl_compiler::compilation_unit::CompilationUnit,
+        cu: &tcl_unit::api::CompilationUnit,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> bool {
         let Some(DiagnosticSubject::RegistrySource(subject)) = finding.subject() else {

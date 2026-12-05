@@ -181,11 +181,11 @@ The dialect-agnostic binary sources (`binary format`, `binary decode`,
 
 ## Pointers
 
-- `rust/tcl-compiler/src/shimmer/byte_array.rs` — `find_byte_array_warnings`,
+- `rust/tcl-unit/src/shimmer/byte_array.rs` — `find_byte_array_warnings`,
   the `ByteProv` / `ByteProvInfo` lattice, `join_prov`, `resolve_cmd_effect`,
   `is_payload_getter`, `arg_byte_prov`, and the `track_assign_value` /
   `track_assign_expr` / `track_call` transfer functions
-- `rust/tcl-compiler/src/shimmer/mod.rs` — `find_byte_array_warnings` (per-function)
+- `rust/tcl-unit/src/shimmer/mod.rs` — `find_byte_array_warnings` (per-function)
   and `find_byte_array_warnings_for_cu` (whole compilation unit)
 - `rust/tcl-registry/src/byte_array_effect.rs` — `ByteArrayEffect` and
   `BytePayloadSpec`'s `replace_data_arg` / `is_getter_call`

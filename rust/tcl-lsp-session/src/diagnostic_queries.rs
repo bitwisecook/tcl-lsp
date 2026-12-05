@@ -112,7 +112,7 @@ pub fn unavailable_compiler_diagnostics() -> Arc<CompilerDiagnostics> {
     Arc::new(CompilerDiagnostics {
         checks: Vec::new(),
         optimisations: Vec::new(),
-        taint_replays: tcl_compiler::taint::TaintReplayAnalysis::unavailable(),
+        taint_replays: tcl_unit::taint::TaintReplayAnalysis::unavailable(),
     })
 }
 

@@ -29,10 +29,7 @@ use tcl_core_types::DiagCode;
 /// The solver's decision at the loop header whose condition word spans
 /// `span` in `fu`, from its `Applied` branch fact: `None` where the unit did
 /// not decide it (the header is not reached, or its condition varies).
-fn header_fact(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
-    span: tcl_lexer::Span,
-) -> Option<HeaderFact> {
+fn header_fact(fu: &tcl_unit::api::FunctionUnit, span: tcl_lexer::Span) -> Option<HeaderFact> {
     let (_, node) = held_loop(fu, span)?;
     let tcl_binding::command_binding::cfg::Terminator::Goto { target, .. } =
         fu.cfg.blocks.get(&node.start)?.terminator.as_ref()?
@@ -60,7 +57,7 @@ fn header_fact(
 /// The loop `fu` holds whose condition word spans `span`, with the block it
 /// leaves to.
 fn held_loop(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     span: tcl_lexer::Span,
 ) -> Option<(
     tcl_binding::command_binding::cfg::BlockId,
@@ -85,7 +82,7 @@ fn held_loop(
 /// may reach, and what follows it, is counted, which only adds to what may
 /// write.
 fn loop_blocks(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     start: tcl_binding::command_binding::cfg::BlockId,
     end: tcl_binding::command_binding::cfg::BlockId,
 ) -> HashSet<tcl_binding::command_binding::cfg::BlockId> {
@@ -103,7 +100,7 @@ fn loop_blocks(
 /// its bare spelling is found through the reads the loop itself proves, its
 /// header condition first.
 fn loop_symbol(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     blocks: &HashSet<tcl_binding::command_binding::cfg::BlockId>,
     var: &str,
 ) -> Option<tcl_lowering::ssa::Symbol> {
@@ -129,7 +126,7 @@ fn loop_symbol(
 /// name in the function ([`tcl_binding::dynamic_names::DynamicNameBarrier`]), and
 /// a callback script or variable trace of the module that names it.
 fn loop_writes(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     blocks: &HashSet<tcl_binding::command_binding::cfg::BlockId>,
     var: &str,
     module: &crate::analyser::bounds_checks::ModuleUnseenWrites,
@@ -158,7 +155,7 @@ fn loop_writes(
 /// ([`tcl_binding::command_binding::cfg::LoopNode::start`]) — when the unit's solver proves it
 /// there, on a path that reaches the loop.
 fn loop_start_integer(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     node: &tcl_binding::command_binding::cfg::LoopNode,
     blocks: &HashSet<tcl_binding::command_binding::cfg::BlockId>,
     var: &str,
@@ -187,11 +184,7 @@ fn loop_start_integer(
 /// header's own false edge is never taken, the branch being decided), or a
 /// block of the loop ends the procedure — a `return`, `error`, `exit` or
 /// `throw`. A block the graph cannot name is taken to exit.
-fn loop_exit_is_executable(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
-    body: &str,
-    end: &str,
-) -> bool {
+fn loop_exit_is_executable(fu: &tcl_unit::api::FunctionUnit, body: &str, end: &str) -> bool {
     let (Some(start), Some(end)) = (fu.cfg.block_id(body), fu.cfg.block_id(end)) else {
         return true;
     };
@@ -230,7 +223,7 @@ fn loop_exit_is_executable(
 /// `arm`, as the source spells it, less a leading `::`, and capitalised to
 /// open a message: `Switch`, or `Case` for the statement a `case` spells.
 fn case_list_command(
-    fu: &tcl_compiler::compilation_unit::FunctionUnit,
+    fu: &tcl_unit::api::FunctionUnit,
     arm: &tcl_analysis::sccp::ConstantBranch,
 ) -> String {
     let command = arm
@@ -280,7 +273,7 @@ impl Analyser {
     /// the closest non-actionable level.
     pub(in super::super) fn emit_constant_branch_diagnostics(
         &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
     ) {
         // The advisory facts, then the execution solver's: what it decides
         // for erasure (an existence query on the rung) is decided for advice
@@ -428,10 +421,7 @@ impl Analyser {
     /// integer its counter starts at ([`loop_start_integer`]). It stays
     /// queued, as one the unit does not hold does, for another unit or for
     /// [`Self::flush_loop_terminations`].
-    pub(in super::super) fn resolve_loop_terminations(
-        &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
-    ) {
+    pub(in super::super) fn resolve_loop_terminations(&mut self, fu: &tcl_unit::api::FunctionUnit) {
         for mut candidate in std::mem::take(&mut self.loop_candidates) {
             if let Some(header) = header_fact(fu, candidate.condition_span) {
                 self.result
@@ -467,7 +457,7 @@ impl Analyser {
     /// never be the one selected is reported, at its span.
     pub(in super::super) fn emit_selected_arm_diagnostics(
         &mut self,
-        fu: &tcl_compiler::compilation_unit::FunctionUnit,
+        fu: &tcl_unit::api::FunctionUnit,
     ) {
         for arm in fu
             .diagnostic_value_facts()

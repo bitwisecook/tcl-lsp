@@ -26,7 +26,7 @@ impl AnalysisResult {
     #[must_use]
     pub fn matches_optimiser_source_origin(
         &self,
-        origin: &tcl_compiler::compilation_unit::OriginalOptimiserSourceOrigin,
+        origin: &tcl_unit::compilation_unit::OriginalOptimiserSourceOrigin,
     ) -> bool {
         self.optimiser_source_origin.as_ref() == Some(origin)
             && origin.is_current_analysis_context()
@@ -39,7 +39,7 @@ impl AnalysisResult {
         &self,
         source: &str,
         registry: tcl_registry::facts::FactView<'_>,
-    ) -> Option<&tcl_compiler::compilation_unit::OriginalOptimiserSourceOrigin> {
+    ) -> Option<&tcl_unit::compilation_unit::OriginalOptimiserSourceOrigin> {
         if self.analysis_context_unavailable.is_some() {
             return None;
         }
@@ -59,8 +59,8 @@ impl AnalysisResult {
         &self,
         source: &str,
         registry: tcl_registry::facts::FactView<'_>,
-        external: Option<&tcl_compiler::unit_scope::CallSiteEvidence>,
-    ) -> Option<tcl_compiler::compilation_unit::CompilationUnit> {
+        external: Option<&tcl_unit::unit_scope::CallSiteEvidence>,
+    ) -> Option<tcl_unit::api::CompilationUnit> {
         if self.analysis_context_unavailable.is_some() {
             return None;
         }
@@ -78,7 +78,7 @@ impl AnalysisResult {
         &self,
         source: &str,
         registry: tcl_registry::facts::FactView<'_>,
-        external: Option<&tcl_compiler::unit_scope::CallSiteEvidence>,
+        external: Option<&tcl_unit::unit_scope::CallSiteEvidence>,
     ) -> Option<std::sync::Arc<tcl_binding::command_binding::SourceAnalysisEntry>> {
         if self.analysis_context_unavailable.is_some() {
             return None;
