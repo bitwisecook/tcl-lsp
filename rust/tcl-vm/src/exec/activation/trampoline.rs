@@ -227,10 +227,7 @@ impl Vm {
                 lambda_registration,
                 usage,
             } => {
-                let scope = self.enter_native_usage_scope(&usage);
-                let entered = self.enter_proc(&proc.proc, &proc.body, &invoked, &argv);
-                self.leave_native_usage_scope(scope);
-                match entered {
+                match self.enter_proc_with_usage(&usage, &proc.proc, &proc.body, &invoked, &argv) {
                     Ok(()) => {
                         self.install_native_procedure_binding(proc.declaration_binding);
                         let mut frame = Frame::new(proc.body, true);

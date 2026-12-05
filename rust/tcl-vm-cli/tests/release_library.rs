@@ -199,7 +199,17 @@ fn the_pinned_library_is_the_releases_own() {
             assert_eq!(
                 (run.stdout, run.stderr, run.status),
                 (
-                    format!("{}\n{}\n0\n", directory.display(), version.patchlevel()),
+                    format!(
+                        "{}\n{}\n{}\n",
+                        directory.display(),
+                        version.patchlevel(),
+                        // 8.6's init.tcl leaves autoloading stubs for the library clock.
+                        if version.version_string() == "8.6" {
+                            3
+                        } else {
+                            0
+                        }
+                    ),
                     String::new(),
                     0
                 ),

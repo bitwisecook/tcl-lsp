@@ -35,7 +35,8 @@ pub(crate) fn register(vm: &mut Vm) {
     vm.register_stock_builtin(
         "::tcl::unsupported::clock::configure",
         |_vm, args| match args {
-            [option] if &*option.to_str() == "-init-complete" => ok(Value::empty()),
+            [option] if CONFIGURE_OPTIONS.contains(&&*option.to_str()) => ok(Value::empty()),
+            [option, value] if CONFIGURE_OPTIONS.contains(&&*option.to_str()) => ok(value.clone()),
             _ => err("unsupported clock configuration option"),
         },
     );
@@ -147,8 +148,49 @@ const CLOCK_SUBS: &[&str] = &[
     "seconds",
 ];
 
+/// The `configure` options C 9's `clock.tcl` sets; the native clock keeps no
+/// state behind them.
+const CONFIGURE_OPTIONS: &[&str] = &[
+    "-init-complete",
+    "-clear",
+    "-current-locale",
+    "-default-locale",
+    "-system-tz",
+    "-setup-tz",
+];
+
+/// The zones `clock.tcl`'s `InitTZData` holds once C 9 has set one up, which
+/// it does on the first `format`, `scan` or `add`.
+const INITIAL_ZONES: &[(&str, &str)] = &[
+    (":Etc/GMT", "\n\t    {-9223372036854775808 0 0 GMT}\n\t"),
+    (":GMT", "\n\t    {-9223372036854775808 0 0 GMT}\n\t"),
+    (":Etc/UTC", "\n\t    {-9223372036854775808 0 0 UTC}\n\t"),
+    (":UTC", "\n\t    {-9223372036854775808 0 0 UTC}\n\t"),
+    (":localtime", ""),
+];
+
+fn initialise_zone_table(vm: &mut Vm) {
+    if vm.get_var("::tcl::clock::TZData(:localtime)").is_some() {
+        return;
+    }
+    for (zone, table) in INITIAL_ZONES {
+        let _ = vm.set_var(
+            &format!("::tcl::clock::TZData({zone})"),
+            Value::string(*table),
+        );
+    }
+}
+
 /// Dispatch an `::tcl::clock::<sub>` ensemble member by prepending `sub`.
 fn member(vm: &mut Vm, sub: &str, a: &[Value]) -> Completion<Value> {
+    if matches!(sub, "add" | "format" | "scan")
+        && !vm
+            .actual_native_invocation_dialect()
+            .clock_native_workers()
+            .is_empty()
+    {
+        initialise_zone_table(vm);
+    }
     let mut args = Vec::with_capacity(a.len() + 1);
     args.push(Value::string(sub));
     args.extend_from_slice(a);
