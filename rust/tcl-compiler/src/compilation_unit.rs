@@ -2683,7 +2683,7 @@ impl CompilationUnit {
 /// heads share) so the overwhelmingly common non-OO source skips the scan
 /// entirely.  A false-positive probe just runs the (still fast) scan; the probe
 /// can never miss a real definition because both heads contain `class`.
-fn collect_known_classes(source: &str, registry: &CommandRegistry) -> HashSet<String> {
+pub(crate) fn collect_known_classes(source: &str, registry: &CommandRegistry) -> HashSet<String> {
     // Cheap gate before the full signature scan.  A class is created by
     // `oo::class` / `itcl::class` (both contain "class") **or** by another stock
     // `TclOO` metaclass — `oo::configurable` / `oo::abstract` / `oo::singleton`,
@@ -3111,8 +3111,15 @@ mod tests {
 
     #[test]
     fn runtime_selected_method_commands_guard_deep_cfg_analysis() {
+        // #2607: an unresolved head or an alias no longer refuses the module
+        // rule on its own, so the computed `proc` below supplies the shadow
+        // risk these guards exist for: it may define `set` in any object's
+        // namespace (tclsh 8.6.18 / 9.0.4: `[C new] relative` then runs the
+        // shadow). Without that line `relative` is admitted — see
+        // `a_module_without_shadow_risk_admits_relative_heads`.
         let cu = CompilationUnit::build_for(
             "interp alias {} e {} expr\n\
+             proc [info object namespace [C new]]::set args {}\n\
              oo::class create C {\n\
                  method relative {} {set x 1}\n\
                  method absolute {} {::set x 1}\n\
@@ -3152,6 +3159,21 @@ mod tests {
             cu.methods["::C::nested_alias"].complexity_guarded,
             "a relative nested binding consumed by typed lowering remains runtime-selected"
         );
+    }
+
+    /// #2607: with no way for a command to reach an object's namespace or
+    /// `::oo::Helpers` out of sight of the per-head check, a relative head
+    /// resolves as the global namespace does (tclsh 8.6.18 / 9.0.4: `[C new]
+    /// relative` sets `x` through the builtin `set`), so the body keeps the
+    /// deep pipeline.
+    #[test]
+    fn a_module_without_shadow_risk_admits_relative_heads() {
+        let cu = CompilationUnit::build_for(
+            "interp alias {} e {} expr\noo::class create C {\n    method relative {} {set x 1}\n}",
+            &registry(),
+            false,
+        );
+        assert!(!cu.methods["::C::relative"].complexity_guarded);
     }
 
     #[test]

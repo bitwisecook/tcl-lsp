@@ -1544,6 +1544,16 @@ impl DefinerFamily {
         matches!(self, Self::JimClass)
     }
 
+    /// Whether a definer of this family also takes one member as trailing
+    /// words instead of a definition script: `oo::define C method m {} {…}`
+    /// and `oo::objdefine o method m args {…}` define exactly what the braced
+    /// forms do (tclsh 8.6.18 and 9.0.4; the `oo::define` manual page). A
+    /// metaclass's `create` still takes only a script.
+    #[must_use]
+    pub const fn accepts_single_member_form(self) -> bool {
+        matches!(self, Self::TclOo)
+    }
+
     /// Registry-owned current-namespace policy for executable member bodies.
     ///
     /// `JimClass` reports [`MemberCurrentNamespace::DefinedEntity`] although

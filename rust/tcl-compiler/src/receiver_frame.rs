@@ -35,15 +35,29 @@
 //! and admits the body to the ordinary deep pipeline only then. The rule,
 //! every clause of which must hold:
 //!
-//! 1. **No computed or frame-relative command-table change.** The module's
-//!    command-mutation summary is not [`dynamic`]: no `proc` / `rename` /
-//!    `interp alias` / delete with a computed name, no command-binding or
-//!    namespace effect inside a receiver- or caller-selected frame (a method
-//!    body, `uplevel 1`, `namespace inscope`, a `namespace code` script, a
-//!    `namespace eval` of a computed namespace), no `eval` / `uplevel` of a
-//!    computed script, no unresolved command head, no `source` /
-//!    `package require`, no redefined procedure, no unlowered definition
-//!    body.
+//! 1. **No command created out of sight of clause 4.** Clause 4 sees every
+//!    definition whose subject it can name; this clause refuses the ways a
+//!    command reaches an object's namespace or `::oo::Helpers` unnamed:
+//!    a `proc` / `rename` / `interp alias` / delete whose subject is computed
+//!    ([`ModuleCommandMutations::has_unnameable_rebinding_subject`]); any
+//!    command-binding or namespace effect written in a receiver- or
+//!    caller-selected frame (a method body, the body of `uplevel 1` or of a
+//!    `namespace eval` of a computed namespace), where a relative subject
+//!    lands in a namespace this scan cannot spell; a script computed at run
+//!    time anywhere (`eval $s`, `uplevel 1 $s`, a callback built from
+//!    substitutions), which may spell such a definition; and an `uplevel` to
+//!    a caller's frame that analysis lowering did not inline.
+//!
+//!    Deliberately *not* refused, because a plain procedure's unqualified
+//!    heads carry exactly the same risk and its body is analysed regardless:
+//!    `package require`, `source`, an unresolved command head and a
+//!    redefined procedure. Code the module cannot see may define
+//!    `::oo::Helpers::string` as readily as `::string`; neither is a
+//!    method-specific hazard, and refusing on them silenced W210 in every
+//!    method of every file that loads a package. A redefined procedure's
+//!    earlier body is not retained, so a caller-frame definition in it is
+//!    invisible here, exactly as its caller-frame writes are to the
+//!    procedure family.
 //! 2. **No namespace resolution change.** No `namespace path`, `import`,
 //!    `forget`, `unknown`, `ensemble` or namespace delete anywhere: any of
 //!    them could add a namespace an object searches, or import into one.
@@ -63,20 +77,22 @@
 //! Known gaps, shared with the module-wide command-trust gate (#2164): a
 //! command or method name computed at run time (`$p ::ns::set …` with
 //! `p = proc`, `my $m {…}` with `m = eval`) is not treated as a definition;
-//! and a command created in another file, a package, or a namespace a
+//! a definition inside a command substitution in a selected frame is seen
+//! only when its head is registry-declared to define a procedure or run
+//! code; and a command created in another file, a package, or a namespace a
 //! script outside this module selects is invisible to a single-file proof,
 //! exactly as it is for a procedure in a named namespace.
 //!
-//! [`dynamic`]: ModuleCommandMutations::has_dynamic_mutation
 //! [`DefinerFamily::receiver_namespace_script_methods`]: tcl_registry::definer::DefinerFamily::receiver_namespace_script_methods
 
 use std::collections::HashSet;
 
-use tcl_registry::CommandRegistry;
 use tcl_registry::definer::{DefinerFamily, MemberCurrentNamespace};
+use tcl_registry::frame_effect::FrameArgLayout;
+use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
 use crate::command_binding::ModuleCommandMutations;
-use crate::ir::{Module, Script, Statement};
+use crate::ir::{ExecutionNamespace, Module, Script, Statement};
 use crate::ir_helpers::CommandWord;
 
 /// The module-wide half of the #2607 rule, computed once per compilation
@@ -97,12 +113,13 @@ impl<'a> ReceiverFrameProof<'a> {
         trust: &'a ModuleCommandMutations,
         known_classes: &'a HashSet<String>,
     ) -> Self {
-        let module_closed = !trust.has_dynamic_mutation()
+        let module_closed = !trust.has_unnameable_rebinding_subject()
             && !trust.changes_command_resolution()
             && !module.oo_evidence.unretained_executable_roots
             && !module.oo_evidence.dynamic_target
             && !module.oo_evidence.receiver_namespace_script_reachable
-            && !module_reaches_receiver_namespace_script(module, registry);
+            && !module_reaches_receiver_namespace_script(module, registry)
+            && !module_defines_commands_out_of_sight(module, registry);
         Self {
             module,
             registry,
@@ -217,4 +234,189 @@ fn words_name_method<'w>(
                 && !(index == 0 && spec.is_some_and(|spec| spec.subcommand(word).is_some()))
         })
     })
+}
+
+/// Clause 1 over every executable IR root: whether some body creates a
+/// command where clause 4's name check cannot see it — a binding effect in a
+/// receiver- or caller-selected frame, a script computed at run time, or a
+/// caller-frame `uplevel` left unlowered.
+///
+/// `selected` follows the frame a body runs in: a runtime-selected root, and
+/// everything an `uplevel` lowered with a non-zero shift (relative, or
+/// absolute past the global frame) runs. An inline `eval` body inherits its
+/// host's frame. Exhausting the walk budget answers `true`.
+fn module_defines_commands_out_of_sight(module: &Module, registry: &CommandRegistry) -> bool {
+    let mut pending: Vec<(&Script, bool)> = module
+        .executable_script_roots()
+        .into_iter()
+        .map(|(script, namespace)| {
+            (
+                script,
+                matches!(namespace, ExecutionNamespace::RuntimeSelected),
+            )
+        })
+        .collect();
+    let mut budget = 1usize << 20;
+    while let Some((script, selected)) = pending.pop() {
+        for stmt in &script.statements {
+            budget = budget.saturating_sub(1);
+            if budget == 0 || statement_defines_out_of_sight(stmt, selected, registry) {
+                return true;
+            }
+            let inner = selected || upframe_selects_another_frame(stmt);
+            pending.extend(
+                crate::ir_helpers::nested_bodies(stmt)
+                    .into_iter()
+                    .map(|body| (body, inner)),
+            );
+        }
+    }
+    false
+}
+
+/// Whether a lowered `uplevel` body runs in a frame other than the current
+/// one or the global one.
+const fn upframe_selects_another_frame(stmt: &Statement) -> bool {
+    matches!(stmt, Statement::UpFrame { frame_shift, .. } if *frame_shift != 0)
+}
+
+/// The single-statement half of [`module_defines_commands_out_of_sight`],
+/// command substitutions included.
+fn statement_defines_out_of_sight(
+    stmt: &Statement,
+    selected: bool,
+    registry: &CommandRegistry,
+) -> bool {
+    if selected && crate::command_binding::statement_declares_command_binding_effect(stmt, registry)
+    {
+        return true;
+    }
+    if let Statement::Call {
+        command,
+        args,
+        tokens,
+        ..
+    }
+    | Statement::Barrier {
+        command,
+        args,
+        tokens,
+        ..
+    } = stmt
+    {
+        let words: Vec<ScriptWord<'_>> = args
+            .iter()
+            .enumerate()
+            .map(|(index, text)| ScriptWord {
+                text,
+                substituted: !tokens
+                    .as_ref()
+                    .is_some_and(|tokens| tokens.arg_is_braced_literal(index))
+                    && (text.contains('$') || text.contains('[')),
+            })
+            .collect();
+        if command_runs_unseen_script(command, &words, registry)
+            || runs_script_in_unnamed_namespace(command, &words, selected, registry)
+        {
+            return true;
+        }
+    }
+    let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+    embedded.opaque
+        || embedded.all_commands().any(|words| {
+            let Some((head, rest)) = words.split_first() else {
+                return false;
+            };
+            let Some(head) = head.literal() else {
+                return false;
+            };
+            let rest: Vec<ScriptWord<'_>> = rest
+                .iter()
+                .map(|word| ScriptWord {
+                    text: &word.text,
+                    substituted: word.substituted || word.expanded,
+                })
+                .collect();
+            command_runs_unseen_script(head, &rest, registry)
+                || (selected
+                    && registry.get(head).is_some_and(|spec| {
+                        spec.traits.contains(Traits::DEFINES_PROCEDURE)
+                            || spec.traits.contains(Traits::EVALUATES_CODE)
+                    }))
+        })
+}
+
+/// Whether `command args…` runs a script with a namespace current that this
+/// scan cannot name — `namespace inscope [namespace current] {…}` in a method
+/// runs in the object's namespace — so a relative definition in the script
+/// lands where clause 4 cannot look. The namespace word is the registry's
+/// [`ArgRole::NamespaceName`]; it is unnamed when substituted, or relative
+/// in a selected frame.
+fn runs_script_in_unnamed_namespace(
+    command: &str,
+    words: &[ScriptWord<'_>],
+    selected: bool,
+    registry: &CommandRegistry,
+) -> bool {
+    let texts: Vec<&str> = words.iter().map(|word| word.text).collect();
+    let unnamed = registry
+        .arg_indices_for_role(command, &texts, ArgRole::NamespaceName)
+        .into_iter()
+        .filter_map(|index| words.get(index))
+        .any(|word| word.substituted || (selected && !word.text.starts_with("::")));
+    unnamed
+        && (0..words.len()).any(|index| {
+            registry
+                .script_timing(command, &texts, index, registry.own_surface_query())
+                .is_some()
+        })
+}
+
+/// One argument word as [`command_runs_unseen_script`] reads it.
+struct ScriptWord<'a> {
+    text: &'a str,
+    /// The word's value is not its source text (`$`, `[…]`, `{*}`).
+    substituted: bool,
+}
+
+/// Whether `command args…` runs a script this analysis cannot read — some
+/// script word (the registry's executable positions, every word after the
+/// first of them when the command concatenates its script words) is
+/// substituted — or runs a script in a caller's frame without analysis
+/// lowering having inlined it.
+fn command_runs_unseen_script(
+    command: &str,
+    words: &[ScriptWord<'_>],
+    registry: &CommandRegistry,
+) -> bool {
+    let Some(spec) = registry.get(command) else {
+        return false;
+    };
+    let texts: Vec<&str> = words.iter().map(|word| word.text).collect();
+    if let Some(frame) = spec.frame_effect
+        && frame.layout == FrameArgLayout::ScriptInSelectedFrame
+    {
+        let (level, _) = frame.resolve_in(&texts, registry);
+        if !level.is_current_frame() && !level.is_global_frame() {
+            return true;
+        }
+    }
+    if !words.iter().any(|word| word.substituted) {
+        return false;
+    }
+    let surface = registry.own_surface_query();
+    let mut scripts = (0..words.len()).filter(|&index| {
+        registry
+            .script_timing(command, &texts, index, surface)
+            .is_some()
+    });
+    let Some(first) = scripts.next() else {
+        return false;
+    };
+    if spec.traits.contains(Traits::SCRIPT_CONCATENATES_ARGS) {
+        return words[first..].iter().any(|word| word.substituted);
+    }
+    std::iter::once(first)
+        .chain(scripts)
+        .any(|index| words[index].substituted)
 }

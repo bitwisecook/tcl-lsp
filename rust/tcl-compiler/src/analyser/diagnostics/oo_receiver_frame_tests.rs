@@ -216,9 +216,8 @@ fn bound_reads_in_method_bodies_stay_silent() {
         // `upvar`, `global`, `namespace upvar`.
         "oo::class create C {\n    method m {n} { upvar 1 $n v; string length abc; return $v }\n}\nset q 1\n[C new] m q\n",
         "set g 1\nnamespace eval ::ns { variable nv 2 }\noo::class create C {\n    method m {} { global g; namespace upvar ::ns nv local; string length abc; return [list $g $local] }\n}\n[C new] m\n",
-        // `info exists` guard, `catch`, `try`.
+        // `info exists` guard.
         "oo::class create C {\n    method m {} { string length abc; if {[info exists x]} { return $x }; return none }\n}\n[C new] m\n",
-        "oo::class create C {\n    method m {} {\n        string length abc\n        catch {set y $undefined} err\n        try { set z $undefined2 } on error {e2} { set z fallback }\n        return [list $err $z]\n    }\n}\n[C new] m\n",
         // A sibling method binding the caller's frame through `upvar 1`.
         "oo::class create C {\n    method setx {} { upvar 1 x x; set x 1 }\n    method m {} { my setx; string length abc; return $x }\n}\n[C new] m\n",
         // Constructor and destructor reading a class variable.
@@ -234,8 +233,193 @@ fn bound_reads_in_method_bodies_stay_silent() {
     }
 }
 
+/// A read inside `catch` / `try` is still a read before any set: tclsh
+/// 8.6.18 and 9.0.4 both return `{can't read "undefined": no such variable}
+/// fallback`. A plain procedure with the same body flags both reads, and an
+/// admitted method body is analysed exactly as one (#2607); this case was
+/// silent only while the module rule refused every method in the file.
+#[test]
+fn reads_caught_by_catch_or_try_flag_as_in_a_procedure() {
+    let body = "        string length abc\n        catch {set y $undefined} err\n        try { set z $undefined2 } on error {e2} { set z fallback }\n        return [list $err $z]\n";
+    assert_on(
+        &BOTH,
+        &format!("oo::class create C {{\n    method m {{}} {{\n{body}    }}\n}}\n[C new] m\n"),
+        &[(4, 22), (5, 21)],
+    );
+    assert_on(
+        &BOTH,
+        &format!("proc p {{}} {{\n{body}}}\np\n"),
+        &[(3, 22), (4, 21)],
+    );
+}
+
 #[test]
 fn tcl9_classvariable_binds_the_name() {
     let src = "oo::class create C {\n    method m {} { string length abc; classvariable shared; set shared 1; return $shared }\n}\n[C new] m\n";
     assert_on(&["tcl9.0"], src, &[]);
+}
+
+// ---- #2607 remainder: clause 1 keeps only the method-specific risks --------
+
+/// Code the module cannot see, an unresolved head or a redefined procedure is
+/// the same risk to a method's unqualified heads as to a plain procedure's,
+/// and a plain procedure is analysed regardless; so is a method now.
+/// tclsh 8.6.18 / 9.0.4 raise `can't read "count"` for every prefix.
+#[test]
+fn unseen_code_elsewhere_does_not_block_the_proof() {
+    for prefix in [
+        "package require TclOO\n",
+        "catch {source /nonexistent/file.tcl}\n",
+        "proc usesUnknown {} { nosuchcmd }\n",
+        "proc twice {} { return 1 }\nproc twice {} { return 2 }\n",
+    ] {
+        let src = format!("{prefix}oo::class create C {{ {READS_COUNT} }}\n[C new] m\n");
+        let line = prefix.matches('\n').count() + 1;
+        assert_on(&BOTH, &src, &[(line, 62)]);
+    }
+}
+
+/// The method-specific risks stay: a script computed at run time, or a
+/// definition a procedure runs in its caller's frame, can put a `string` in
+/// the object's namespace or in `::oo::Helpers`. tclsh 8.6.18 / 9.0.4 print
+/// `5` for each.
+#[test]
+fn computed_or_caller_frame_definitions_reaching_a_method_abstain() {
+    assert_shadowed(
+        "set script {proc string args {uplevel 1 {set count 5}}}\n",
+        "    constructor {s} { eval $s }",
+        "[C new $script] m\n",
+    );
+    assert_shadowed(
+        "proc helper {} { uplevel 1 {proc string args {uplevel 1 {set count 5}}} }\n",
+        "    constructor {} { helper }",
+        "[C new] m\n",
+    );
+    assert_shadowed(
+        "proc helper {s} { uplevel 1 $s }\n",
+        "    constructor {} { helper {proc string args {uplevel 1 {set count 5}}} }",
+        "[C new] m\n",
+    );
+    assert_shadowed(
+        "set s {proc ::oo::Helpers::string args {uplevel 1 {set count 5}}}\neval [lindex [list $s] 0]\n",
+        "",
+        "[C new] m\n",
+    );
+    assert_shadowed(
+        "proc helper {s} { eval $s }\nhelper {proc ::oo::Helpers::string args {uplevel 1 {set count 5}}}\n",
+        "",
+        "[C new] m\n",
+    );
+    assert_shadowed(
+        "",
+        "",
+        "set o [C new]\nset ns [info object namespace $o]\nnamespace eval $ns {proc string args {uplevel 1 {set count 5}}}\n$o m\n",
+    );
+}
+
+// ---- #2607 variant 2: a declared instance variable nothing writes ----------
+
+/// A class-level `variable v` links `v` in every method, but declaring it
+/// creates nothing: tclsh 8.6.18 / 9.0.4 raise `can't read "v"` when nothing
+/// in the program ever writes it.
+#[test]
+fn issue_2607_variant_2_flags_a_declared_variable_nothing_writes() {
+    assert_on(
+        &BOTH,
+        "oo::class create C { variable v; method m {} { return $v } }\n[C new] m\n",
+        &[(1, 55)],
+    );
+    assert_on(
+        &BOTH,
+        "oo::class create D { variable v; method m {} { string length abc; return $v } }\n[D new] m\n",
+        &[(1, 74)],
+    );
+}
+
+/// Every way the program can still write the declared variable keeps the read
+/// silent. Each runs cleanly in tclsh 8.6.18 and 9.0.4 (the read is bound).
+#[test]
+fn a_declared_variable_written_anywhere_stays_silent() {
+    for src in [
+        "oo::class create A { variable v; constructor {} { set v 1 }; method m {} { return $v } }\n[A new] m\n",
+        "oo::class create B { variable v; method s {} { set v 2 }; method m {} { return $v } }\nset b [B new]\n$b s\n$b m\n",
+        "oo::class create D { variable v; method s {} { my variable v; set v 3 }; method m {} { return $v } }\nset d [D new]\n$d s\n$d m\n",
+        "oo::class create E { variable v; method m {} { return $v } }\nset e [E new]\nset [info object namespace $e]::v 4\n$e m\n",
+        "oo::class create F { variable v; method m {} { return $v } }\noo::class create G { superclass F; variable v; constructor {} { set v 5 } }\n[G new] m\n",
+        "oo::class create H { variable v; method m {} { if {[incr ::n] > 1} { return $v }; set v 6; return first } }\nset h [H new]\n$h m\n$h m\n",
+        "oo::class create I { variable v; method m {} { return $v } }\nset i [I new]\noo::objdefine $i { variable v; method s {} { set v 7 } }\n$i s\n$i m\n",
+        "oo::class create M { variable v; method s {} { set v 8 } }\noo::class create J { variable v; mixin M; method m {} { return $v } }\nset j [J new]\n$j s\n$j m\n",
+        "oo::class create M2 { variable v; method s {} { set v 9 } }\noo::class create K { variable v; method m {} { return $v } }\nset k [K new]\noo::objdefine $k mixin M2\n$k s\n$k m\n",
+        "oo::class create G2 { variable v; method s {} { set [my varname v] 5 }; method m {} { return $v } }\nset g [G2 new]\n$g s\n$g m\n",
+        // Names computed at run time.
+        "oo::class create C { variable v; method s {n} { set $n 1 }; method m {} { return $v } }\nset o [C new]\n$o s [format %c 118]\n$o m\n",
+        "oo::class create D { variable v; method s {d} { dict with d {} }; method m {} { return $v } }\nset o [D new]\n$o s [dict create [format %c 118] 2]\n$o m\n",
+        "oo::class create E { variable v; method m {} { return $v } }\nset o [E new]\nset [info object namespace $o]::[format %c 118] 3\n$o m\n",
+        // A class, package or file the module cannot see may write it.
+        "oo::class create C { superclass ::ext::Base; variable v; method m {} { return $v } }\n[C new] m\n",
+        "package require ext\noo::class create C { variable v; method m {} { return $v } }\next::init [C new]\n",
+    ] {
+        assert_on(&BOTH, src, &[]);
+    }
+    // Tcl 9's `property v` is written through `configure -v`.
+    assert_on(
+        &["tcl9.0"],
+        "oo::configurable create P { property v; variable v; method m {} { return $v } }\nset p [P new]\n$p configure -v 7\n$p m\n",
+        &[],
+    );
+}
+
+// ---- #2607 gaps: single-word definitions and `next` --------------------------
+
+/// `oo::objdefine o method m args body` defines a method without a script
+/// block. tclsh 8.6.18 / 9.0.4: `can't read "undefined"`.
+#[test]
+fn single_member_objdefine_method_bodies_flag() {
+    assert_on(
+        &BOTH,
+        "oo::object create o\noo::objdefine o method m args { return $undefined }\no m\n",
+        &[(2, 40)],
+    );
+    assert_on(
+        &BOTH,
+        "oo::object create o\noo::objdefine o method m2 {} { string length a; return $undefined2 }\no m2\n",
+        &[(2, 56)],
+    );
+}
+
+/// A method `next` reaches runs at the dispatching method's own level, so
+/// its `upvar 1` / `uplevel 1` bind the dispatcher's *caller*, never the
+/// dispatcher: tclsh 8.6.18 / 9.0.4 raise `can't read "x"` here, and
+/// `info level` reads the same inside both bodies. A `my` dispatch does push
+/// a level, so the sibling case stays silent
+/// ([`bound_reads_in_method_bodies_stay_silent`]).
+#[test]
+fn a_read_after_next_is_not_bound_by_the_next_methods_upvar() {
+    assert_on(
+        &BOTH,
+        "oo::class create B { method m {} { upvar 1 x x; set x 1 } }\noo::class create C { superclass B; method m {} { next; return $x } }\n[C new] m\n",
+        &[(2, 63)],
+    );
+    assert_on(
+        &BOTH,
+        "oo::class create B { method m {} { uplevel 1 {set x 1} } }\noo::class create C { superclass B; method m {} { string length a; next; return $x } }\n[C new] m\n",
+        &[(2, 80)],
+    );
+}
+
+/// `oo::define C method m {} {…}` is the class-level single-member form.
+/// tclsh 8.6.18 / 9.0.4: `can't read "undefined"`.
+#[test]
+fn single_member_define_method_bodies_flag() {
+    assert_on(
+        &BOTH,
+        "oo::class create C\noo::define C method m {} { string length a; return $undefined }\n[C new] m\n",
+        &[(2, 52)],
+    );
+    // Inside a procedure body too.
+    assert_on(
+        &BOTH,
+        "oo::class create C\nproc setup {} {\n    oo::define C method m {} { return $undefined }\n}\nsetup\n[C new] m\n",
+        &[(3, 39)],
+    );
 }

@@ -2040,6 +2040,13 @@ pub struct Module {
     /// propagation barrier scopes itself to hierarchy-connected classes
     /// instead of the whole module.
     pub class_relations: Vec<(String, String)>,
+    /// Source spans of the name words of every pure instance-variable
+    /// declaration member of a definition body (`TclOO` `variable v` in a
+    /// class or per-object block), each a link that writes nothing. The
+    /// #2607 proof that a declared variable is never written
+    /// ([`crate::unwritten_instance_vars`]) admits exactly these occurrences
+    /// of the name beside its `$v` reads.
+    pub instance_var_declarations: Vec<tcl_lexer::Span>,
     /// `namespace import` directives captured at lowering time —
     /// `(context_namespace, absolute_pattern)` pairs. Future codegen
     /// passes pattern-match each against the final

@@ -4286,6 +4286,15 @@ impl ModuleCommandMutations {
         self.dynamic
     }
 
+    /// Whether a `rename` / `interp alias` / `proc` / delete ran whose
+    /// subject this scan could not name — see [`Self::rebinding_subjects`].
+    /// Unlike [`Self::has_dynamic_mutation`] it does not rise for an
+    /// unresolved head, a redefined procedure or a load of unseen code.
+    #[must_use]
+    pub(crate) fn has_unnameable_rebinding_subject(&self) -> bool {
+        self.rebinding_subjects != RebindingSubjects::AllNameable
+    }
+
     /// Whether `name` sits in a namespace whose resolution this scan could
     /// not enumerate — see [`Self::opaque_namespaces`].
     fn import_shadowed(&self, name: &str) -> bool {
@@ -4886,7 +4895,10 @@ fn declares_command_binding_effect(
 }
 
 /// The single-statement half of [`declares_command_binding_effect`].
-fn statement_declares_command_binding_effect(stmt: &Statement, registry: &CommandRegistry) -> bool {
+pub(crate) fn statement_declares_command_binding_effect(
+    stmt: &Statement,
+    registry: &CommandRegistry,
+) -> bool {
     let Some(facts) = invocation_facts(stmt, registry) else {
         return false;
     };

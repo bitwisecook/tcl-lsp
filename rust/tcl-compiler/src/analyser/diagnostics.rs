@@ -671,6 +671,18 @@ impl Analyser {
             &crate::interprocedural::ModuleProcedures<'_>,
         ),
     ) {
+        // #2607: a declared instance variable nothing in the program writes
+        // is not bound at entry; its read errors in tclsh.
+        let foreign_classes = self
+            .workspace_class_defs
+            .as_ref()
+            .is_some_and(|defs| !defs.is_empty())
+            || self
+                .workspace_subclass_methods
+                .as_ref()
+                .is_some_and(|methods| !methods.is_empty());
+        let unwritten =
+            crate::unwritten_instance_vars::unwritten_instance_vars(cu, registry, foreign_classes);
         for (qname, fu) in &cu.methods {
             let method_ir = cu.ir_module.methods.get(qname);
             // Known-bound-at-entry names for this method: its own params
@@ -709,6 +721,13 @@ impl Analyser {
                 crate::compilation_unit::MethodBodyFacts::known_bound_at_entry,
             );
             let mut cross_event_vars = known_bound.clone();
+            if let Some(facts) = fu.method_facts.as_deref()
+                && crate::unwritten_instance_vars::runs_in_receiver_namespace(cu, qname)
+            {
+                known_bound.retain(|name| {
+                    !unwritten.contains(name) || facts.params.iter().any(|param| param == name)
+                });
+            }
             known_bound.extend(crate::interprocedural::collect_opaque_callee_name_args(
                 &fu.cfg,
                 &|cmd: &str| unit_commands.resolves(cmd),

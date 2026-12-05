@@ -786,13 +786,12 @@ impl<'a> CfgBuilder<'a> {
             // TclOO self/next dispatch has no statically named method target.
             // The method-barrier pass enables this capability only for a
             // method whose reachable dispatch surface can mutate its caller.
-            let is_oo_dispatch = matches!(
-                self.registry.method_dispatch_keyword(command),
-                Some(
-                    tcl_registry::MethodDispatchKind::SelfDispatch
-                        | tcl_registry::MethodDispatchKind::NextChain
-                )
-            );
+            // A `next` chain runs its method at this body's own level, so that
+            // method's caller-frame effects bypass this frame (#2607).
+            let is_oo_dispatch = self
+                .registry
+                .method_dispatch_keyword(command)
+                .is_some_and(tcl_registry::MethodDispatchKind::callee_level_one_is_dispatcher);
             if self.widen_oo_dispatch && is_oo_dispatch {
                 combined.has_unresolvable_target = true;
                 combined.frame_barrier =
