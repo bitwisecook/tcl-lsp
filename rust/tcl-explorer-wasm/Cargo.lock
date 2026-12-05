@@ -990,6 +990,7 @@ dependencies = [
  "tcl-names",
  "tcl-native-model",
  "tcl-native-plan",
+ "tcl-optimiser",
  "tcl-registry",
  "tcl-source",
  "tcl-spectcl",
@@ -2820,6 +2821,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-optimiser"
+version = "0.1.0"
+dependencies = [
+ "tcl-analysis",
+ "tcl-binding",
+ "tcl-cmd-core",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-ir",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
+]
+
+[[package]]
 name = "tcl-pkg-model"
 version = "0.1.0"
 dependencies = [
@@ -2910,6 +2935,7 @@ dependencies = [
  "tcl-lexer",
  "tcl-lowering",
  "tcl-native-model",
+ "tcl-optimiser",
  "tcl-pkg-model",
  "tcl-registry",
  "tcl-runtime-api",

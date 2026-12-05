@@ -2091,6 +2091,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-engine-api",
  "tcl-native-model",
+ "tcl-optimiser",
  "tcl-platform",
  "tcl-registry",
  "tcl-runtime-api",
@@ -2117,6 +2118,7 @@ dependencies = [
  "tcl-names",
  "tcl-native-model",
  "tcl-native-plan",
+ "tcl-optimiser",
  "tcl-registry",
  "tcl-source",
  "tcl-spectcl",
@@ -2195,6 +2197,7 @@ dependencies = [
  "tcl-ide-model",
  "tcl-lexer",
  "tcl-model",
+ "tcl-optimiser",
  "tcl-registry",
  "tcl-source",
  "tcl-source-store",
@@ -2221,6 +2224,7 @@ dependencies = [
  "tcl-lowering",
  "tcl-model",
  "tcl-names",
+ "tcl-optimiser",
  "tcl-registry",
  "tcl-source",
  "tcl-syntax",
@@ -4205,6 +4209,7 @@ dependencies = [
  "tcl-ide-views",
  "tcl-lexer",
  "tcl-model",
+ "tcl-optimiser",
  "tcl-registry",
 ]
 
@@ -4226,6 +4231,7 @@ dependencies = [
  "tcl-lexer",
  "tcl-lowering",
  "tcl-model",
+ "tcl-optimiser",
  "tcl-registry",
  "tcl-syntax",
 ]
@@ -4252,6 +4258,7 @@ dependencies = [
  "tcl-lsp-session",
  "tcl-lsp-workspace",
  "tcl-native-model",
+ "tcl-optimiser",
  "tcl-registry",
  "tcl-source-store",
  "tcl-spectcl",
@@ -4342,6 +4349,7 @@ dependencies = [
  "tcl-model",
  "tcl-names",
  "tcl-native-model",
+ "tcl-optimiser",
  "tcl-registry",
  "tcl-session",
  "tcl-source",
@@ -4393,6 +4401,7 @@ dependencies = [
  "tcl-lexer",
  "tcl-lsp-db",
  "tcl-model",
+ "tcl-optimiser",
  "tcl-registry",
  "tcl-session",
  "tcl-source-store",
@@ -4498,6 +4507,30 @@ dependencies = [
  "num-traits",
  "tcl-core-types",
  "tcl-dialect",
+]
+
+[[package]]
+name = "tcl-optimiser"
+version = "0.1.0"
+dependencies = [
+ "tcl-analysis",
+ "tcl-binding",
+ "tcl-cmd-core",
+ "tcl-compiler",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-ir",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
 ]
 
 [[package]]
@@ -4615,6 +4648,7 @@ dependencies = [
  "tcl-lexer",
  "tcl-lowering",
  "tcl-native-model",
+ "tcl-optimiser",
  "tcl-pkg-model",
  "tcl-registry",
  "tcl-runtime-api",

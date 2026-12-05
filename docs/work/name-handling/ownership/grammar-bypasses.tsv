@@ -161,7 +161,7 @@ rust/tcl-optimiser/src/helpers/expr_simplify/constant_folding.rs	scripts	try_fol
 rust/tcl-optimiser/src/helpers/expr_simplify/constant_folding.rs	scripts	try_fold_expr_with_constants:trim	-	1
 rust/tcl-optimiser/src/helpers/expr_simplify/constant_folding.rs	scripts	try_unwrap_expr_in_expr:trim	-	5
 rust/tcl-optimiser/src/helpers/expr_simplify/constant_folding.rs	scripts	try_unwrap_expr_in_expr:trim_start	-	1
-rust/tcl-optimiser/src/helpers/expr_simplify/numeric_proofs.rs	scripts	strip_literal_delims:trim	-	2
+rust/tcl-analysis/src/literal_numbers.rs	scripts	strip_literal_delims:trim	-	2
 rust/tcl-optimiser/src/helpers/expr_simplify/strength_reduction.rs	scripts	is_boolean_expr:trim	-	1
 rust/tcl-optimiser/src/helpers/expr_simplify/strength_reduction.rs	scripts	try_strength_reduce_expr_typed:trim	-	1
 rust/tcl-optimiser/src/helpers/expr_simplify/string_comparisons.rs	scripts	is_numeric_or_boolean_string:trim	-	2
