@@ -674,5 +674,6 @@ def test_newest_source_ignores_test_dirs(tmp_path, monkeypatch):
     later = src.stat().st_mtime + 100
     os.utime(snap, (later, later))
     monkeypatch.setattr(tp, "SOURCE_ROOTS", ["rust"])
-    name, _ = tp.newest_source(tmp_path)
-    assert name.endswith("lib.rs")
+    newest = tp.newest_source(tmp_path)
+    assert newest is not None
+    assert newest[0].endswith("lib.rs")
