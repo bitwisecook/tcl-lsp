@@ -106,7 +106,9 @@ def manifest(patchlevel: str, commit: str, tree: Path) -> dict:
 def vendor(root: Path, patchlevel: str, commit: str) -> str:
     tree = root / "tmp" / f"tcl{patchlevel}"
     if not (tree / "library" / "init.tcl").is_file():
-        raise SystemExit(f"{tree}: no Tcl {patchlevel} source tree (run fetch-tcl-source)")
+        raise SystemExit(
+            f"{tree}: no Tcl {patchlevel} source tree (run fetch-tcl-source)"
+        )
     target = root / VENDOR / f"tcl{patchlevel}"
     shutil.rmtree(target, ignore_errors=True)
     data = manifest(patchlevel, commit, tree)
@@ -120,7 +122,9 @@ def vendor(root: Path, patchlevel: str, commit: str) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
+    parser.add_argument(
+        "--root", type=Path, default=Path(__file__).resolve().parents[2]
+    )
     parser.add_argument("releases", nargs="*", default=list(RELEASES))
     args = parser.parse_args(argv)
     for patchlevel in args.releases:

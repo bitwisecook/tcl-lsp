@@ -675,7 +675,8 @@ deny = [
     { name = "tcl-pkg-model", wrappers = ["tcl-pkg", "tcl-spectcl", "tcl-spectcl-it"] },
     { name = "tcl-platform", wrappers = [
         "tcl-bigip-io", "tcl-cmd-core", "tcl-engine-tclvm", "tcl-host-c-abi", "tcl-host-native",
-        "tcl-lsp-it", "tcl-runtime", "tcl-source-store", "tcl-test-support", "tcl-vm", "tcl-vm-it"
+        "tcl-lsp-it", "tcl-runtime", "tcl-runtime-api", "tcl-source-store", "tcl-test-support",
+        "tcl-vm", "tcl-vm-cli", "tcl-vm-it", "xtask"
     ] },
     { name = "tcl-regex", wrappers = [
         "tcl-binding", "tcl-diagnostics", "tcl-dialect-tcl", "tcl-ide-assist", "tcl-ide-model",
@@ -855,7 +856,7 @@ deny = [
         "tcl-lsp-it", "tcl-lsp-server", "tcl-lsp-session", "tcl-mcp", "tcl-native-plan",
         "tcl-optimiser", "tcl-spec-studio", "tcl-spectcl", "tcl-spectcl-it", "xtask"
     ] },
-    { name = "tcl-userdirs", wrappers = ["tcl-pkg", "tcl-spectcl"] },
+    { name = "tcl-userdirs", wrappers = ["tcl-pkg", "tcl-spectcl", "tcl-vm-cli"] },
     { name = "tcl-value-syntax", wrappers = ["tcl-runtime", "tcl-syntax", "tcl-vm"] },
     { name = "tcl-values", wrappers = [
         "tcl-analysis", "tcl-binding", "tcl-codegen", "tcl-codegen-it", "tcl-compiler-it",
