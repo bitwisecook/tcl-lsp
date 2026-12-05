@@ -56,7 +56,7 @@ fn an_entry_procedure_frame_holds_the_loader_locals_and_global_links() {
         } else {
             input
         };
-        tcl_compiler::analyser::Analyser::new()
+        tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(input)
             .analyse(source, profile.name)
             .diagnostics

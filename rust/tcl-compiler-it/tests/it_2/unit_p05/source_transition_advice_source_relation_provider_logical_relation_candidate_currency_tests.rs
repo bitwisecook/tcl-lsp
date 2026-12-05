@@ -21,8 +21,8 @@
 
 use tcl_binding::command_binding::LogicalSourceClassRelationCandidates;
 use tcl_binding::command_binding::LogicalSourceClassRelationTarget;
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 
 fn retained() -> (AnalysisResult, LogicalSourceClassRelationCandidates) {
     let source = "oo::class create Base {method work {} {}}; oo::class create Child {superclass Base; method run {} {}}";

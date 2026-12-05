@@ -18,8 +18,8 @@
 
 use std::collections::HashSet;
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_diagram::diagram_data_for_analysis;
 use tcl_model::input::ResolvedAnalysisInput;
 

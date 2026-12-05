@@ -51,7 +51,7 @@ fn decode_semantic(st: &SemanticTokens) -> Vec<(u32, u32, u32, u32, u32)> {
     }
     out
 }
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn original_procedure_colours_map_formal_roles_to_their_actual_expansion_children() {

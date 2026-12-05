@@ -19,10 +19,10 @@
 //! Scoped readonly receiver suggestions retain their original analysis owner.
 
 use super::{ObjectFactOwner, ObjectHandleFacts, OwnerSpan};
-use tcl_binding::command_binding::BodyReport;
 use crate::compilation_unit::CompilationUnit;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use tcl_binding::command_binding::BodyReport;
 use tcl_binding::command_binding::ModuleDefinitionScripts;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_core_types::BodyFrameId;
@@ -188,7 +188,9 @@ pub(super) fn logical_source_unit_input<'a>(
 }
 
 impl ObjectHandleFacts {
-    pub(crate) fn retain_logical_source_candidates(
+    /// Retain the scoped receiver candidates under `analysis`'s source owner, or
+    /// none when the unit is not that report's.
+    pub fn retain_logical_source_candidates(
         &mut self,
         analysis: &dyn BodyReport,
         unit: &CompilationUnit,

@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/analyser/diagnostics/usage/original_w110_operator_geometry_controls.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 #[test]
 fn actual_selected_whole_braced_expression_owns_every_operator_edit() {
     crate::install_surfaces();

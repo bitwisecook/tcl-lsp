@@ -40,7 +40,7 @@
 //! * Partial commands use the segmenter's recovery span; an unfinished edit
 //!   may therefore have a wider command link until its closer is written.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LineIndex, Span};
 
 use tcl_ide_model::positions::{LspRange, byte_offset_at, utf16_len};

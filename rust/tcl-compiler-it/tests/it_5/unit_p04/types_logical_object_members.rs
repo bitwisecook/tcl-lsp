@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/types/logical_object_members.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn logical_object_names_and_masks_require_the_current_selected_state() {

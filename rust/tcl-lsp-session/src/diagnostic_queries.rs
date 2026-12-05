@@ -20,7 +20,7 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::analyser::{AnalysisResult, Diagnostic};
+use tcl_diagnostics::analyser::{AnalysisResult, Diagnostic};
 use tcl_lsp_db::{CompilerDiagnostics, Project};
 use tcl_registry::{CommandRegistry, model::OverlayMiss};
 

@@ -1208,7 +1208,8 @@ fn store_is_externally_read(
         .symbol(&fu.ssa, chain.key.0)
         .and_then(|symbol| fu.ssa.cell_key(symbol))
         .is_some_and(|cell| {
-            fu.writes_externally_read_special_variable(&chain.definition,
+            fu.writes_externally_read_special_variable(
+                &chain.definition,
                 cell,
                 unit.ir_module.resolved_registry(),
                 ctx.dialect.map(tcl_dialect::DialectProfile::surface_query),
@@ -1980,7 +1981,7 @@ fn emit_adce_reports(
 }
 
 /// Possible source reads using actual function grammar and original targets.
-pub(crate) fn collect_textual_var_references(
+pub fn collect_textual_var_references(
     source: &str,
     function: &FunctionUnit,
     registry: FactView<'_>,
@@ -1990,7 +1991,7 @@ pub(crate) fn collect_textual_var_references(
 
 /// By-name/expression reads hidden in genuine nested source invocations.
 /// Missing owners retain unknown reads rather than donating catalogue roles.
-pub(crate) fn collect_rmw_hidden_reads(
+pub fn collect_rmw_hidden_reads(
     function: &FunctionUnit,
     registry: FactView<'_>,
 ) -> HashSet<String> {
@@ -2015,7 +2016,7 @@ pub(crate) fn collect_rmw_hidden_reads_outside(
 /// Literal source aliases that name the interpreter's root startup variable.
 /// A qualified target in another namespace does not inherit a root binding.
 /// These are analytical source names; Native storage identity remains separate.
-pub(crate) fn scan_global_scope_aliases_with_metadata_context(
+pub fn scan_global_scope_aliases_with_metadata_context(
     cfg: &CfgFunction,
     registry: FactView<'_>,
     context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
@@ -2053,7 +2054,7 @@ pub(crate) fn scan_global_scope_aliases_with_metadata_context(
 
 /// Namespace-qualified write-trace hazards under supplied source availability.
 /// Missing metadata does not certify an empty physical trace table.
-pub(crate) fn scan_module_traced_globals_with_metadata_context(
+pub fn scan_module_traced_globals_with_metadata_context(
     cu: &crate::compilation_unit::CompilationUnit,
     registry: FactView<'_>,
     context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,

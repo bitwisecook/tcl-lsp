@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/interval_bounds/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 /// The `op` of every W233 divide-by-zero finding for `src`'s top level.
 fn divzero(src: &str) -> Vec<&'static str> {

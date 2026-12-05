@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/registry_invocation/source_structure/project_class_cards.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use
+use tcl_diagnostics::analyser::types::AnalysisResult; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
@@ -29,8 +29,8 @@ use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 use tcl_binding::registry_invocation::source_structure::*;
-use tcl_compiler::analyser::state::Analyser;
 use tcl_compiler::object_types::original_project_receiver_class_in_unit;
+use tcl_diagnostics::analyser::state::Analyser;
 
 fn receiver(
     source: &str,

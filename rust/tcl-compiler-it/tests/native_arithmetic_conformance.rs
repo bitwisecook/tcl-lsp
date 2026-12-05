@@ -18,8 +18,8 @@
 
 //! Expression folds compared with independent native interpreters.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_dialect::{DialectProfile, TclVersion};
 use tcl_native_model::InvocationDialect;
 use tcl_test_support::expressions::MEMBERSHIP_PRECEDENCE_CASES;

@@ -27,7 +27,7 @@
 //! The server validates every participating document before combining shared
 //! plans; an empty result and an explicit safety refusal remain distinct.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::{CurrentSourceContext, CurrentSourcePosition};
 use tcl_ide_model::positions::find_word_span_at_position;
 use tcl_ide_model::positions::{LspRange, byte_offset_at, span_to_range};

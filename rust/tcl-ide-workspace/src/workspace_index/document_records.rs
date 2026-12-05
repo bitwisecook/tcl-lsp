@@ -28,7 +28,7 @@ use super::{
     WorkspaceSource, WorkspaceVariable, WorkspaceVariableRef,
 };
 use std::sync::Arc;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_names::workspace_classes::{sorted_by_span, workspace_classes};
 use tcl_ide_names::workspace_invocations::workspace_invocations;
 
@@ -394,7 +394,9 @@ impl DocumentRecords {
                 continue;
             }
             if let Some(original) =
-                tcl_compiler::analyser::SourceTargetInterpreterLoad::interpreter_source_load(target)
+                tcl_diagnostics::analyser::SourceTargetInterpreterLoad::interpreter_source_load(
+                    target,
+                )
                 && !original.matches_analysis(analysis)
             {
                 continue;
@@ -406,11 +408,11 @@ impl DocumentRecords {
                     .as_ref()
                     .map(|load| std::sync::Arc::new(load.frontier(analysis))),
                 original_path_expression:
-                    tcl_compiler::auto_path_eval::capture_source_target_path_expression(
+                    tcl_diagnostics::auto_path_eval::capture_source_target_path_expression(
                         analysis, target,
                     ),
                 original_interpreter_source_load:
-                    tcl_compiler::analyser::SourceTargetInterpreterLoad::interpreter_source_load_arc(
+                    tcl_diagnostics::analyser::SourceTargetInterpreterLoad::interpreter_source_load_arc(
                         target,
                     ),
                 uri: uri.to_owned(),
@@ -530,7 +532,7 @@ impl DocumentRecords {
     }
 
     /// Lift a document's namespace-name occurrences
-    /// ([`tcl_compiler::analyser::AnalysisResult::namespace_refs`]) into the
+    /// ([`tcl_diagnostics::analyser::AnalysisResult::namespace_refs`]) into the
     /// workspace table, so `namespace children ::tomato` in one file reaches
     /// the `namespace eval ::tomato { … }` in another.
     ///

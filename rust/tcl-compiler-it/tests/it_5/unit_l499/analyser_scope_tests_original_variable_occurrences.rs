@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/scope/tests/original_variable_occurrences.rs` (item 499): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 // Implementation contract: naming.variable.byte-cell-correspondence

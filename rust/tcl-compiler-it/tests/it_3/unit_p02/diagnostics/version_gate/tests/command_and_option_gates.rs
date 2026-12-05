@@ -22,7 +22,7 @@
 //! W135 and W136: a command, option, subcommand or argument value below the required floor, and its lifecycle.
 
 use super::{count, fires, version_diags, version_diags_for};
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 #[test]
 fn original_lifecycle_gates_keep_alias_operands_and_typed_source_subjects() {
     crate::install_surfaces();
@@ -48,7 +48,7 @@ fn original_lifecycle_gates_keep_alias_operands_and_typed_source_subjects() {
             .expect("typed Registry lifecycle ownership");
         assert_eq!(
             subject.kind(),
-            tcl_compiler::analyser::RegistrySourceDiagnosticKind::Lifecycle
+            tcl_diagnostics::analyser::RegistrySourceDiagnosticKind::Lifecycle
         );
         assert_eq!(subject.argument(), Some(1));
         assert_eq!(&source[subject.span().as_range()], "-placeholder");

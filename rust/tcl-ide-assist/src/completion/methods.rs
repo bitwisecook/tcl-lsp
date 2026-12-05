@@ -23,7 +23,7 @@ use super::{
     filter_candidates, insertable_source_word,
 };
 use rustc_hash::FxHashSet;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::document_floor::DocumentFloor;
 use tcl_ide_names::method_receivers::MethodBucket;
 use tcl_ide_names::original_oo;
@@ -134,13 +134,13 @@ pub(super) fn self_dispatch_method_items(
     line: u32,
     partial: &str,
 ) -> Vec<CompletionItem> {
-    use tcl_compiler::analyser::class_hierarchy::SourceMemberKind;
+    use tcl_diagnostics::analyser::class_hierarchy::SourceMemberKind;
     use tcl_model::class_members::MemberSide;
     let Some(input) = analysis.resolved_input.as_ref() else {
         return Vec::new();
     };
     let Some((class, member, _)) =
-        tcl_compiler::analyser::class_hierarchy::original_source_member_at(
+        tcl_diagnostics::analyser::class_hierarchy::original_source_member_at(
             analysis,
             &tcl_lexer::SourceImage::document(source),
             input.lexer_config(),
@@ -432,7 +432,7 @@ pub(super) fn method_completions(
     class_q: &str,
     bucket: MethodBucket,
     partial: &str,
-    object_state: Option<&tcl_compiler::analyser::ObjectMemberState>,
+    object_state: Option<&tcl_diagnostics::analyser::ObjectMemberState>,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Option<Vec<CompletionItem>> {
     let all = method_items(
@@ -458,7 +458,7 @@ pub(super) fn method_items(
     registry: Option<FactView<'_>>,
     class_q: &str,
     bucket: MethodBucket,
-    object_state: Option<&tcl_compiler::analyser::ObjectMemberState>,
+    object_state: Option<&tcl_diagnostics::analyser::ObjectMemberState>,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Option<Vec<CompletionItem>> {
     let object_members = if bucket == MethodBucket::Instance {
@@ -479,12 +479,12 @@ pub(super) fn method_items(
     let exports = object_members
         .as_ref()
         .into_iter()
-        .flat_map(tcl_compiler::analyser::LogicalSourceObjectMembers::export_names)
+        .flat_map(tcl_diagnostics::analyser::LogicalSourceObjectMembers::export_names)
         .collect::<FxHashSet<_>>();
     let unexports = object_members
         .as_ref()
         .into_iter()
-        .flat_map(tcl_compiler::analyser::LogicalSourceObjectMembers::unexport_names)
+        .flat_map(tcl_diagnostics::analyser::LogicalSourceObjectMembers::unexport_names)
         .collect::<FxHashSet<_>>();
     let hierarchy = analysis.class_hierarchy();
     let mro = hierarchy
@@ -563,8 +563,8 @@ pub(super) fn method_items(
 
 /// Own names and visibility masks require the same current original source state.
 fn layer_per_object_members(
-    state: &tcl_compiler::analyser::ObjectMemberState,
-    members: &tcl_compiler::analyser::LogicalSourceObjectMembers<'_>,
+    state: &tcl_diagnostics::analyser::ObjectMemberState,
+    members: &tcl_diagnostics::analyser::LogicalSourceObjectMembers<'_>,
     seen: &mut FxHashSet<String>,
     items: &mut Vec<CompletionItem>,
 ) -> Option<()> {

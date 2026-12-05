@@ -69,7 +69,7 @@ fn original_definition_body_projection_keeps_bom_geometry_and_parent_config_sepa
     // naming.source.original-configured-script-completeness
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Local syntax shared by validation/publication, never a member or Native admission receipt.
-    let mut prepared = tcl_compiler::analyser::Analyser::new();
+    let mut prepared = tcl_diagnostics::analyser::Analyser::new();
     let input = prepared.prepare_analysis_input("tcl9.1").unwrap();
     let body = "\u{feff}method hidden {} {}; method shown {} {}";
     for bom in [tcl_lexer::LeadingBom::Skip, tcl_lexer::LeadingBom::Content] {

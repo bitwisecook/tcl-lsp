@@ -33,7 +33,7 @@ mod brace_expr {
         }
     }
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::{RefactorEdit, Refactoring, brace_expr};
     use tcl_lexer::LineIndex;
 
@@ -130,10 +130,10 @@ mod brace_expr {
 }
 
 mod expression_parens {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::{parenthesise_expression, remove_redundant_parens};
 
-    fn analysis(source: &str, dialect: &str) -> tcl_compiler::analyser::AnalysisResult {
+    fn analysis(source: &str, dialect: &str) -> tcl_diagnostics::analyser::AnalysisResult {
         Analyser::new().analyse(source, dialect)
     }
 
@@ -181,7 +181,7 @@ mod expression_parens {
 }
 
 mod source_command {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_model::source_command::find_original_command_at;
 
     #[test]
@@ -255,7 +255,7 @@ mod switch_to_dict;
 mod extract_variable;
 
 mod switch_to_dict_additional {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::{Refactoring, switch_to_dict};
     use tcl_lexer::LineIndex;
 
@@ -569,7 +569,7 @@ mod datagroup_schema {
 }
 
 mod if_to_switch_source_contracts {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::{Refactoring, if_to_switch};
     use tcl_lexer::LineIndex;
 
@@ -651,7 +651,7 @@ mod inline_variable;
 mod inline_proc;
 
 mod inline_proc_original_source {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::{Refactoring, inline_proc};
 
     fn action(source: &str, call: &str, clear_reports: bool) -> Option<Refactoring> {
@@ -750,7 +750,7 @@ mod inline_variable_source_behavior;
 mod extraction_availability;
 
 mod member_formals {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn member_formals_keep_the_selected_original_paramlist_word() {
@@ -771,7 +771,7 @@ mod member_formals {
     }
 }
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::LexerConfig;
 use tcl_registry::CommandRegistry;
 
@@ -779,13 +779,13 @@ fn logical_analysis(
     source: &str,
     environment: &str,
     registry: std::sync::Arc<CommandRegistry>,
-) -> tcl_compiler::analyser::AnalysisResult {
+) -> tcl_diagnostics::analyser::AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let config = LexerConfig::from_grammar(profile.grammar);
     let context = std::sync::Arc::new(
         tcl_registry::model::ingress::static_context_for(environment).with_command_store(registry),
     );
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
             profile, profile, context, config,
         ))
@@ -809,7 +809,7 @@ fn lexical_analysis(source: &str, registry: &tcl_registry::CommandRegistry) -> A
         std::sync::Arc::new(context),
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
     );
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name);
     assert!(analysis.allows_lexical_declaration_advice());
@@ -869,7 +869,7 @@ mod authored_clause_plan {
                 original.context_registry(),
                 config,
             );
-            tcl_compiler::analyser::Analyser::new()
+            tcl_diagnostics::analyser::Analyser::new()
                 .with_resolved_input(input)
                 .analyse(source, original.analyser_profile().name)
         };
@@ -988,7 +988,7 @@ mod standalone_body_roles {
 }
 
 mod original_extraction_permissions {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::extract_proc;
 
     fn run(
@@ -1027,7 +1027,7 @@ mod original_extraction_permissions {
 
 mod deeply_nested_scopes {
     use std::fmt::Write as _;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::refactor::inline_variable;
     use tcl_lexer::LineIndex;
 

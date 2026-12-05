@@ -22,7 +22,7 @@ use std::sync::Arc;
 use tcl_binding::declarations::ProcDef;
 use tcl_binding::signature_scan::types::SignatureCommandInvocation;
 use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_edit::variable_rename::original_variable_rename_edits;
 use tcl_ide_format::minify::{
     self, MinifyHost, MinifyOptions, MinifyResult, MinifyTier, SymbolMap,

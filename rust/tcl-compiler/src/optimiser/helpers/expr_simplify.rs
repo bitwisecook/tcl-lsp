@@ -88,7 +88,7 @@ use strength_reduction::strength_reduce_node;
 #[cfg(test)]
 pub use strength_reduction::try_strength_reduce_expr;
 pub use strength_reduction::try_strength_reduce_expr_typed;
-pub(crate) use string_comparisons::eq_ne_compares_as_strings;
+pub use string_comparisons::eq_ne_compares_as_strings;
 use string_comparisons::streq_promote_node;
 pub use string_comparisons::{try_eq_ne_string_compare_simplify_expr, try_strlen_simplify_expr};
 pub use structural_equivalence::{

@@ -34,7 +34,7 @@ use tcl_cli_support::{
     OutputTarget, combine_sources, combined_effective_dialect, ensure_ascii, registry_for_dialect,
     write_text_output,
 };
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_lexer::LineIndex;
 
 use crate::cli::InputArgs;

@@ -19,7 +19,7 @@
 use tcl_binding::registry_invocation::InvocationWordOrigin;
 use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
 use tcl_binding::registry_invocation::source_structure::source_registry_words;
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 
 fn last_words(
     source: &str,
@@ -483,7 +483,7 @@ fn original_logical_unicode_transitions_keep_exact_alias_and_move_inputs() {
             "::λ::é",
         ),
     ] {
-        let syntax = tcl_compiler::analyser::registry_context::capture(source, input.clone());
+        let syntax = tcl_diagnostics::analyser::registry_context::capture(source, input.clone());
         let commands = tcl_source::segment::segment_commands_with_offset_and_config(
             source,
             0,
@@ -523,7 +523,7 @@ fn original_logical_unicode_transitions_keep_exact_alias_and_move_inputs() {
         "interp alias {} café {} $target; café value",
         "interp alias {} café {} puts; proc café {args} {}; café value",
     ] {
-        let syntax = tcl_compiler::analyser::registry_context::capture(source, input.clone());
+        let syntax = tcl_diagnostics::analyser::registry_context::capture(source, input.clone());
         let commands = tcl_source::segment::segment_commands_with_offset_and_config(
             source,
             0,
@@ -541,7 +541,7 @@ fn original_logical_nested_expression_keeps_bom_head_and_parent_configuration() 
     // Original expression child source schema; no entered matcher or output value.
     let input = original_unicode_source_input();
     let source = "\u{feff}interp alias {} \u{feff}match {} regexp\nif {![\u{feff}match λ λ out]} {puts $out}";
-    let syntax = tcl_compiler::analyser::registry_context::capture(source, input.clone());
+    let syntax = tcl_diagnostics::analyser::registry_context::capture(source, input.clone());
     let start = u32::try_from(source.find("\u{feff}match λ").unwrap()).unwrap();
     let end = u32::try_from(source.find("]}").unwrap()).unwrap();
     let commands = tcl_source::segment::segment_commands_with_offset_and_config(
@@ -598,7 +598,7 @@ fn authored_logical_source_advice_keeps_its_explicit_input_and_original_operands
         "pick subject {default {puts before}}; rename switch pick; pick subject {default {puts after}}",
         "::N::pick subject {default {puts before}}; namespace eval N {}; interp alias {} ::N::pick {} ::switch; ::N::pick subject {default {puts after}}",
     ] {
-        let syntax = tcl_compiler::analyser::registry_context::capture(source, input.clone());
+        let syntax = tcl_diagnostics::analyser::registry_context::capture(source, input.clone());
         let commands =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
         assert!(syntax.words(&commands[0]).is_none());
@@ -658,7 +658,7 @@ fn authored_logical_source_advice_keeps_its_explicit_input_and_original_operands
         "opaque; interp alias {} pick {} switch; unknown; pick subject {default {puts changed}}",
         "opaque; interp alias {} pick {} $target; pick subject {default {puts dynamic}}",
     ] {
-        let syntax = tcl_compiler::analyser::registry_context::capture(source, input.clone());
+        let syntax = tcl_diagnostics::analyser::registry_context::capture(source, input.clone());
         let commands =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
         assert!(syntax.words(commands.last().unwrap()).is_none(), "{source}");

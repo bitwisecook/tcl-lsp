@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/object_types/logical_source_candidates.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 use tcl_lexer::NativeWord;
 
 fn original_head(analysis: &AnalysisResult, offset: u32) -> NativeWord {

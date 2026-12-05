@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/analyser/diagnostics/dataflow/original_matcher_admission_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 /// Whether `name` is an output the last command of `source` leaves unset on
 /// its no-match branch: a read of it there is reported as read-before-set.
 fn unset_on_no_match(source: &str, dialect: &str, name: &str) -> bool {

@@ -32,8 +32,8 @@
 #![allow(clippy::cast_possible_truncation)]
 
 use crate::token_host::full;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_nav::references::references;
 use tcl_ide_tokens::legend_token_types;

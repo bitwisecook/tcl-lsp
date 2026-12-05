@@ -30,7 +30,7 @@ fn emit_cfg_ssa_diagnostics_runs_without_panicking_on_empty_source() {
     a.emit_document_cfg_ssa_diagnostics_for_test("");
     assert_eq!(
         a.result.diagnostics,
-        [] as [tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
 }
 /// A memoised `CompilationUnit` (built via `build_for_memoized`
@@ -169,7 +169,7 @@ fn analyse_memo_diagnostic_unit(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
     cache: &mut MemoDiagnosticWorkerCache,
-) -> tcl_compiler::analyser::AnalysisResult {
+) -> tcl_diagnostics::analyser::AnalysisResult {
     let mut analyser = Analyser::new().with_resolved_input(input.clone());
     let settings = analyser.source_compilation_settings();
     let unit = memo_diagnostic_unit(source, input, &settings, cache);

@@ -23,7 +23,7 @@ use super::super::configuration::ResourceAnalyserInputs;
 use super::super::documents::DocumentSourceResult;
 use std::collections::HashSet;
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tower_lsp_server::ls_types::Uri;
 
 /// One memoised workspace-class-oracle analysis — see

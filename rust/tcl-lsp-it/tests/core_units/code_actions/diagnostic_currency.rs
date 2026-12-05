@@ -17,10 +17,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::collections::{HashMap, HashSet};
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::{AnalysisResult, Diagnostic};
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::{AnalysisResult, Diagnostic};
+use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_ide_edit::ActionKind;
 use tcl_ide_edit::code_actions::DiagnosticEditSource;
 use tcl_ide_edit::code_actions::{check_diagnostic_actions, code_actions};
@@ -278,7 +278,7 @@ incr x
     assert!(
         checks
             .iter()
-            .any(|row| row.code == tcl_compiler::compiler_checks::DiagCode::S100)
+            .any(|row| row.code == tcl_diagnostics::compiler_checks::DiagCode::S100)
     );
     let guard = DiagnosticEditSource::for_analysis(source, &current).unwrap();
     let disabled = HashSet::new();
@@ -356,7 +356,7 @@ fn original_check_currency_refuses_same_store_changed_availability_and_missing_i
     assert!(
         checks
             .iter()
-            .any(|row| row.code == tcl_compiler::compiler_checks::DiagCode::S100)
+            .any(|row| row.code == tcl_diagnostics::compiler_checks::DiagCode::S100)
     );
     let guard = DiagnosticEditSource::for_analysis(source, &current).unwrap();
     let disabled = HashSet::new();
@@ -386,7 +386,7 @@ fn original_check_currency_refuses_same_store_changed_availability_and_missing_i
     let mut missing_unit = unit.clone();
     missing_unit.ir_module.source_metadata_input = None;
     let mut missing = checks.clone();
-    tcl_compiler::compiler_checks::retain_diagnostic_source_context(
+    tcl_diagnostics::compiler_checks::retain_diagnostic_source_context(
         &missing_unit,
         registry.facts(),
         &mut missing,

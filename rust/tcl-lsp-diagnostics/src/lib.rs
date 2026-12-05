@@ -33,7 +33,7 @@ pub mod scheduling;
 pub mod workspace_diagnostic_sources;
 
 use serde::Serialize;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
 use tcl_lsp_session::diagnostic_read_cancellation::{DiagnosticReadCancellations, terminal};
 use tcl_lsp_session::positions::lift_span;
@@ -171,7 +171,7 @@ pub fn lift_report(
 /// order — a conversion, nothing more.
 #[must_use]
 pub fn analyser_findings(
-    diagnostics: &[tcl_compiler::analyser::Diagnostic],
+    diagnostics: &[tcl_diagnostics::analyser::Diagnostic],
 ) -> Vec<core_policy::Finding> {
     diagnostics
         .iter()
@@ -183,7 +183,7 @@ pub fn analyser_findings(
 /// The compiler-checks pipeline's findings and the optimiser's, in the
 /// order the lifts always published them: checks first, then rewrites.
 fn compiler_findings(
-    checks: &[tcl_compiler::compiler_checks::Diagnostic],
+    checks: &[tcl_diagnostics::compiler_checks::Diagnostic],
     optimisations: &[tcl_compiler::optimiser::Optimisation],
 ) -> Vec<core_policy::Finding> {
     checks
@@ -203,8 +203,8 @@ fn compiler_findings(
 /// optional findings supplied by the caller's selected domain producer.
 #[must_use]
 pub fn published_findings(
-    analyser_diags: &[tcl_compiler::analyser::Diagnostic],
-    compiler_checks: &[tcl_compiler::compiler_checks::Diagnostic],
+    analyser_diags: &[tcl_diagnostics::analyser::Diagnostic],
+    compiler_checks: &[tcl_diagnostics::compiler_checks::Diagnostic],
     optimisations: &[tcl_compiler::optimiser::Optimisation],
     domain_findings: Vec<core_policy::Finding>,
 ) -> Vec<core_policy::Finding> {

@@ -325,6 +325,16 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("value_transfer::proven_return_word_value"),
     anywhere("value_transfer::return_command_tokens"),
     anywhere("value_transfer::substitution_calls"),
+    // Item 257: the analyser and the compiler checks live in the
+    // `tcl-diagnostics` crate and are named `tcl_diagnostics::<module>`.
+    anywhere("tcl_compiler::analyser"),
+    anywhere("tcl_compiler::auto_path_eval"),
+    anywhere("tcl_compiler::compiler_checks"),
+    anywhere("tcl_compiler::dead_stores"),
+    anywhere("tcl_compiler::issued"),
+    anywhere("tcl_compiler::regex_source"),
+    anywhere("tcl_compiler::script_arg"),
+    anywhere("tcl_compiler::source_command_observation"),
     // Item 256: the native plan lives in the `tcl-native-plan` crate and
     // names `tcl_native_plan::<module>`; the target contract is `tcl_model`'s.
     anywhere("tcl_compiler::backend_registry"),
@@ -357,57 +367,10 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("object_types::OriginalCollectionElementSource"),
     anywhere("object_types::OriginalCollectionReceiverPath"),
     anywhere("object_types::OriginalObjectCollectionSourceCandidates"),
-    anywhere("tcl_compiler::analyser::ProcDef"),
-    anywhere("tcl_compiler::analyser::ClassDef"),
-    anywhere("tcl_compiler::analyser::MethodDef"),
-    anywhere("tcl_compiler::analyser::ObjectMethodDef"),
-    anywhere("tcl_compiler::analyser::DefinedSymbol"),
-    anywhere("tcl_compiler::analyser::QualifiedVarRef"),
-    anywhere("tcl_compiler::analyser::ResolvedAnalysisInput"),
-    anywhere("tcl_compiler::analyser::EntryProcedureFrame"),
-    anywhere("tcl_compiler::analyser::input"),
-    anywhere("tcl_compiler::analyser::OriginalAnalyserSourceSettings"),
     anywhere("tcl_compiler::command_binding::TrustedSourceModuleLoader"),
-    anywhere("tcl_compiler::analyser::ClassFactory"),
-    anywhere("tcl_compiler::analyser::ClassFactoryIndex"),
-    anywhere("tcl_compiler::analyser::SubclassProvidedMethods"),
-    anywhere("tcl_compiler::analyser::ManufacturerSpec"),
-    anywhere("tcl_compiler::analyser::FactoryMember"),
-    anywhere("tcl_compiler::analyser::FactoryWord"),
-    anywhere("tcl_compiler::analyser::ProcArgTrait"),
-    anywhere("tcl_compiler::analyser::ScriptParameter"),
-    anywhere("tcl_compiler::analyser::ScriptParameterFrame"),
-    anywhere("tcl_compiler::analyser::ScriptParameterTiming"),
-    anywhere("tcl_compiler::analyser::types::ProcArgTrait"),
     anywhere("tcl_compiler::signature_scan::types::ParamDef"),
     anywhere("tcl_compiler::signature_scan::formal_count::SourceFormalCountProjection"),
     anywhere("tcl_compiler::signature_scan::formal_count::SourceFormalCountOrigin"),
-    anywhere("tcl_compiler::analyser::MetaclassProvenance"),
-    anywhere("tcl_compiler::analyser::SourceNameAmbiguity"),
-    anywhere("tcl_compiler::analyser::ClassCommandFallback"),
-    anywhere("tcl_compiler::analyser::PropertyDef"),
-    anywhere("tcl_compiler::analyser::MemberSide"),
-    anywhere("tcl_compiler::analyser::DefinitionAbort"),
-    anywhere("tcl_compiler::analyser::DefinitionAbortKind"),
-    anywhere("tcl_compiler::analyser::MemberRetractionRecord"),
-    anywhere("tcl_compiler::analyser::RenamedMember"),
-    anywhere("tcl_compiler::analyser::class_member_key"),
-    anywhere("tcl_compiler::analyser::class_property_key"),
-    anywhere("tcl_compiler::analyser::class_constructor_key"),
-    anywhere("tcl_compiler::analyser::class_destructor_key"),
-    anywhere("tcl_compiler::analyser::types::MetaclassProvenance"),
-    anywhere("tcl_compiler::analyser::types::SourceNameAmbiguity"),
-    anywhere("tcl_compiler::analyser::types::ClassCommandFallback"),
-    anywhere("tcl_compiler::analyser::types::PropertyDef"),
-    anywhere("tcl_compiler::analyser::types::MemberSide"),
-    anywhere("tcl_compiler::analyser::types::DefinitionAbort"),
-    anywhere("tcl_compiler::analyser::types::DefinitionAbortKind"),
-    anywhere("tcl_compiler::analyser::types::MemberRetractionRecord"),
-    anywhere("tcl_compiler::analyser::types::RenamedMember"),
-    anywhere("tcl_compiler::analyser::types::class_member_key"),
-    anywhere("tcl_compiler::analyser::types::class_property_key"),
-    anywhere("tcl_compiler::analyser::types::class_constructor_key"),
-    anywhere("tcl_compiler::analyser::types::class_destructor_key"),
     anywhere("tcl_compiler::analyses::ConstantBranch"),
     anywhere("tcl_compiler::analyses::DeadStore"),
     anywhere("tcl_compiler::analyses::ReadBeforeSet"),
@@ -417,16 +380,8 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("tcl_compiler::signature_scan::types::SignatureNamespaceForget"),
     anywhere("tcl_compiler::signature_scan::types::SignatureNamespaceExport"),
     anywhere("tcl_compiler::signature_scan::types::SignaturePackagePrefer"),
-    anywhere("tcl_compiler::analyser::ScopeKind"),
-    anywhere("tcl_compiler::analyser::VarDef"),
-    anywhere("tcl_compiler::analyser::types::ScopeKind"),
-    anywhere("tcl_compiler::analyser::types::VarDef"),
     anywhere("tcl_compiler::irules_checks::CodeFix"),
     anywhere("tcl_compiler::irules_checks::FixSafety"),
-    anywhere("tcl_compiler::analyser::CodeFix"),
-    anywhere("tcl_compiler::analyser::FixSafety"),
-    anywhere("tcl_compiler::analyser::types::CodeFix"),
-    anywhere("tcl_compiler::analyser::types::FixSafety"),
     // The one reported diagnostic and its producer are `tcl_model::diagnostic`'s.
     anywhere("tcl_ide_diagnostics::diagnostic_policy::Producer"),
     anywhere("tcl_ide_diagnostics::diagnostic_policy::Fix"),
@@ -1009,7 +964,7 @@ mod tests {
             "use tcl_binding::command_binding::source_word_plans::SourceWord;",
             "use tcl_model::commit_state::CommitState;",
             "let hit = tcl_binding::place_bridge::is_clobber(place, other);",
-            "use tcl_compiler::analyser::AnalysisResult;",
+            "use tcl_diagnostics::analyser::AnalysisResult;",
             "use tcl_compiler::realm_report::Report;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");
@@ -1084,6 +1039,24 @@ mod tests {
             "use tcl_analysis::trace_facts::ModuleTraceFacts;",
             "use tcl_compiler::value_queries::OriginalDiagnosticValues;",
             "use tcl_native_plan::mixed_region_plan::MixedRegionPlanAvailability;",
+        ] {
+            assert!(super::scan(line, false).is_empty(), "{line}");
+        }
+    }
+
+    #[test]
+    fn diagnostics_paths_cannot_return_to_the_compiler() {
+        for line in [
+            "use tcl_compiler::analyser::{Analyser, AnalysisResult};",
+            "let checks = tcl_compiler::compiler_checks::run_all_checks(&cu, registry);",
+            "use tcl_compiler::auto_path_eval::PathConstantAssignments;",
+        ] {
+            assert_eq!(super::scan(line, false).len(), 1, "{line}");
+        }
+        for line in [
+            "use tcl_diagnostics::analyser::{Analyser, AnalysisResult};",
+            "let checks = tcl_diagnostics::compiler_checks::run_all_checks(&cu, registry);",
+            "use tcl_binding::stubs::document_declared_surface;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");
         }

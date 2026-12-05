@@ -18,8 +18,8 @@
 
 use std::collections::HashMap;
 use tcl_binding::command_binding::SourceCommandBindings;
-use tcl_compiler::auto_path_eval::PathConstantLookup;
-use tcl_compiler::auto_path_eval::{
+use tcl_diagnostics::auto_path_eval::PathConstantLookup;
+use tcl_diagnostics::auto_path_eval::{
     constant_path_assignments, fold_constant_assignments, fold_constant_assignments_with_imports,
 };
 use tcl_dialect::TclVersion;

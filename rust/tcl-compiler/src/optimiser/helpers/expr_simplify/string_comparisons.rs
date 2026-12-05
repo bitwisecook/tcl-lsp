@@ -152,7 +152,7 @@ pub(super) fn streq_promote_node(node: &ExprNode) -> Option<ExprNode> {
 /// (`expr {"true" == 1}` is `0` on tclsh 8.4.20 through 9.1b0), while `nan`,
 /// ` 1`, `0x10`, `08` (9.0) and `1_0` (9.0) are numbers. A substituting
 /// operand proves nothing: `"$x" == 1` is numeric when `x` is `1.0`.
-pub(crate) fn eq_ne_compares_as_strings(left: &ExprNode, right: &ExprNode) -> bool {
+pub fn eq_ne_compares_as_strings(left: &ExprNode, right: &ExprNode) -> bool {
     let fixed_non_numeric = |node: &ExprNode| {
         matches!(node, ExprNode::String { text, .. }
             if fixed_operand_text(text).is_some_and(|value| !is_numeric_string_in_any_release(value)))

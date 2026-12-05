@@ -19,7 +19,7 @@
 //! Hover on an expression operator or parenthesis: the parse as a tree.
 
 use super::Hover;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::expr_context;
 
 /// The precedence tree of the braced expression operand under the cursor,

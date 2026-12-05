@@ -32,6 +32,7 @@ tcl-binding = { path = "../tcl-binding" }
 ls-types = "0.0.6"
 serde_json = "1"
 tcl-compiler = { path = "../tcl-compiler" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-ide-assist = { path = "../tcl-ide-assist" }
 tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }

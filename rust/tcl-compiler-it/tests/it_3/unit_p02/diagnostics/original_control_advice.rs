@@ -21,8 +21,8 @@
 
 //! Observable source advice under the genuinely selected control descriptor.
 
-use tcl_compiler::analyser::{Analyser, DiagnosticSubject, RegistrySourceDiagnosticKind};
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::{Analyser, DiagnosticSubject, RegistrySourceDiagnosticKind};
 
 #[test]
 fn original_control_shape_keeps_unknown_payload_and_selected_alias() {

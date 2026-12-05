@@ -21,8 +21,8 @@
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex, OnceLock};
 
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::compiler_checks::Diagnostic;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::compiler_checks::Diagnostic;
 use tcl_ide_model::positions::{LspRange, span_to_range};
 use tcl_lexer::{LineIndex, SourceImage};
 use tcl_registry::facts::FactView;
@@ -73,7 +73,9 @@ impl ContextDiagnosticData {
     #[must_use]
     pub fn from_compiler_diagnostic(diagnostic: &Diagnostic) -> Option<Self> {
         let context = diagnostic.evidence.source_context.as_ref()?;
-        if context.context_action_tier() == tcl_compiler::compiler_checks::ContextActionTier::None {
+        if context.context_action_tier()
+            == tcl_diagnostics::compiler_checks::ContextActionTier::None
+        {
             return None;
         }
         if diagnostic.span.start() > diagnostic.span.end()

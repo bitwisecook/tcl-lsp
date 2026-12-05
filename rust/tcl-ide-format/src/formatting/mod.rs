@@ -64,7 +64,7 @@ pub use docstring::{
 };
 pub use engine::{format_tcl, format_tcl_with_input};
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::{LspRange, TextEdit};
 use tcl_lexer::LineIndex;
 use tcl_model::input::ResolvedAnalysisInput;

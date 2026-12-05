@@ -48,12 +48,12 @@
 //! soundly less aggressive in a way that looks like a shortcoming are omitted
 //! rather than `#[ignore]`-d.
 
-use tcl_compiler::analyser::{Analyser, Severity};
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
 use tcl_compiler::optimiser::manager::{
     apply_optimisations, optimise_source_multipass, optimise_with_dialect,
 };
+use tcl_diagnostics::analyser::{Analyser, Severity};
+use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_registry::model::ingress::static_context_for;
 
 mod code_motion;

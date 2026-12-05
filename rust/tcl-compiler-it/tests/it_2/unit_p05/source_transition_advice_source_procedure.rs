@@ -20,13 +20,13 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::registry_invocation::source_structure::source_registered_instance_words_at;
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 
 #[test]
 fn source_procedure_calls_retain_actual_horizon_and_unentered_caller_body() {
     crate::install_surfaces();
     let source = "proc target {} {}; proc owner {} {target}; owner; rename target held";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let offset = u32::try_from(source.find("{target}").unwrap() + 1).unwrap();
     let call =
         tcl_binding::registry_invocation::source_structure::source_original_procedure_call_at(
@@ -58,10 +58,10 @@ fn source_procedure_calls_retain_actual_horizon_and_unentered_caller_body() {
         )
         .is_none()
     );
-    let independent = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let independent = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     assert!(call.declaration(&independent).is_none());
     assert!(call.caller_declaration(&independent).is_none());
-    let foreign = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl9.0");
+    let foreign = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl9.0");
     assert!(call.declaration(&foreign).is_none());
 }
 

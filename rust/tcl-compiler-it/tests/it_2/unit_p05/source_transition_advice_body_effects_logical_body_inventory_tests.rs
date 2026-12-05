@@ -20,7 +20,7 @@ use tcl_binding::command_binding::SourceCommandTransitionObligation;
 use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
 use tcl_binding::registry_invocation::source_structure::source_registry_words;
 
-fn analyse(source: &str) -> tcl_compiler::analyser::AnalysisResult {
+fn analyse(source: &str) -> tcl_diagnostics::analyser::AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
@@ -28,7 +28,7 @@ fn analyse(source: &str) -> tcl_compiler::analyser::AnalysisResult {
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name)
 }
@@ -120,7 +120,7 @@ fn logical_immediate_body_schema_keeps_child_mutations_and_foreign_owners_termin
         ..config
     });
     assert!(source_registry_words(source, &analysis, &segment).is_none());
-    let native = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl9.1");
+    let native = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl9.1");
     if let Some(words) = source_registry_words(source, &native, &segment)
         && let OriginalRegistrySource::SourceTransitions(advice) = words.source()
     {

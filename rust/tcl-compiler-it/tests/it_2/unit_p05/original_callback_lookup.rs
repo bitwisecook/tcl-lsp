@@ -50,7 +50,7 @@ fn bindings(
 fn original_callback_invocation_rows_retain_readonly_scope_lookup() {
     crate::install_surfaces();
     // Implementation contract: naming.callback.lookup-scope-owner (docs/design/analysis/name-resolution-proofs/callback-lookup-scope-owner.md).
-    let result = tcl_compiler::analyser::Analyser::new()
+    let result = tcl_diagnostics::analyser::Analyser::new()
         .analyse("lsort -command {::cmp fixed} {b a}", "tcl8.6");
     let callback = result
         .command_invocations

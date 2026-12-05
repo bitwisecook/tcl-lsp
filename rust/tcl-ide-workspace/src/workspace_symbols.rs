@@ -178,7 +178,7 @@ pub struct IndexedWorkspaceSymbol {
 pub fn original_symbols(
     uri: &str,
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     context: &WorkspaceDiagnosticSourceContext,
     declarations: impl FnOnce() -> Vec<OriginalDeclarationIdentity>,
 ) -> Vec<IndexedWorkspaceSymbol> {
@@ -273,7 +273,7 @@ pub fn original_symbols(
 fn append_vendor_workspace_symbols(
     uri: &str,
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     context: &WorkspaceDiagnosticSourceContext,
     symbols: &mut Vec<IndexedWorkspaceSymbol>,
 ) -> bool {

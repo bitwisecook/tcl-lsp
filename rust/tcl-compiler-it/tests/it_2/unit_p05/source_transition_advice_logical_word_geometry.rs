@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/command_binding/source_transition_advice/logical_word_geometry.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-fn analyse(source: &str) -> tcl_compiler::analyser::AnalysisResult {
+fn analyse(source: &str) -> tcl_diagnostics::analyser::AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
@@ -27,7 +27,7 @@ fn analyse(source: &str) -> tcl_compiler::analyser::AnalysisResult {
         tcl_registry::model::ingress::resolve_environment("tcl9.1").default_context_registry(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name)
 }

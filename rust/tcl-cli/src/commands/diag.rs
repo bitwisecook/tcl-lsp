@@ -28,8 +28,8 @@ use std::collections::HashSet;
 use serde::Serialize;
 use tcl_cli_support::diagnostics::{StandaloneDocument, standalone_findings};
 use tcl_cli_support::{InputDocument, OutputTarget, registry_for_dialect, write_text_output};
-use tcl_compiler::analyser::Severity;
 use tcl_compiler::unit_scope::CallSiteEvidence;
+use tcl_diagnostics::analyser::Severity;
 use tcl_ide_diagnostics::diagnostic_policy::{Directives, Policy, PolicyBuilder, Reason, Report};
 use tcl_ide_diagnostics::diagnostic_report::{
     DocumentSource, SourcePass, document_report_with_sources,

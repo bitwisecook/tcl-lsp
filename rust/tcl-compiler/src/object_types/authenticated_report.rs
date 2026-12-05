@@ -187,7 +187,7 @@ impl ObjectHandleFacts {
     }
 
     /// Ordinary Eq, old eligibility and physical result/read facets stay exact.
-    pub(crate) fn authenticated_full_report_eq(
+    pub fn authenticated_full_report_eq(
         &self,
         other: &Self,
         map: &ReportBodyCorrespondence<'_>,

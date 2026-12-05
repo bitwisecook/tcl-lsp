@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/object_types/report_comparison.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 
 #[test]
 fn independent_analyses_of_a_class_with_an_unretained_definition_script_compare_equal() {

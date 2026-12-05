@@ -35,7 +35,7 @@ use super::original;
 use super::regex_subtokens::{mark_regex_source_words, push_regex_subtokens};
 use super::variable_name_roles::VarNameArgRoles;
 use rustc_hash::{FxHashMap, FxHashSet};
-use tcl_compiler::analyser::{AnalysisResult, ClassHierarchy};
+use tcl_diagnostics::analyser::{AnalysisResult, ClassHierarchy};
 use tcl_dialect::NumberSyntax;
 use tcl_lexer::{LineIndex, Span, Token, TokenType};
 use tcl_registry::definer::DefinitionBodyGrammar;

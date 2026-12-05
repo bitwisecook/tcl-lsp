@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::collections::{HashMap, HashSet};
-use tcl_compiler::analyser::{Analyser, AnalysisResult, Diagnostic};
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult, Diagnostic};
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_ide_diagnostics::diagnostic_policy::{
     Directives, Finding, Policy, PolicyBuilder, PolicyLayer, apply,
 };
@@ -572,7 +572,7 @@ fn check_actions_honour_disabled_codes() {
     // must not offer its quick-fix — otherwise the lightbulb re-surfaces a
     // diagnostic the user turned off.
     use tcl_compiler::compilation_unit::CompilationUnit;
-    use tcl_compiler::compiler_checks::run_all_checks;
+    use tcl_diagnostics::compiler_checks::run_all_checks;
     use tcl_lexer::LexerConfig;
     crate::install_surfaces();
 
@@ -618,7 +618,7 @@ fn check_actions_honour_disabled_codes() {
 #[test]
 fn check_actions_shimmer_noqa_suppress_honours_disabled_codes() {
     use tcl_compiler::compilation_unit::CompilationUnit;
-    use tcl_compiler::compiler_checks::run_all_checks;
+    use tcl_diagnostics::compiler_checks::run_all_checks;
     crate::install_surfaces();
 
     let registry = tcl_registry::CommandRegistry::build_default();
@@ -653,7 +653,7 @@ fn check_actions_shimmer_noqa_suppress_honours_disabled_codes() {
 #[test]
 fn check_actions_shimmer_noqa_suppress_matches_indentation() {
     use tcl_compiler::compilation_unit::CompilationUnit;
-    use tcl_compiler::compiler_checks::run_all_checks;
+    use tcl_diagnostics::compiler_checks::run_all_checks;
     crate::install_surfaces();
 
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
@@ -692,9 +692,9 @@ fn check_actions_shimmer_noqa_suppress_matches_indentation() {
 /// quick-fix nor a suppress action for a line that is already suppressed.
 #[test]
 fn check_actions_skip_a_diagnostic_a_noqa_already_silences() {
-    use tcl_compiler::analyser::Analyser;
     use tcl_compiler::compilation_unit::CompilationUnit;
-    use tcl_compiler::compiler_checks::run_all_checks;
+    use tcl_diagnostics::analyser::Analyser;
+    use tcl_diagnostics::compiler_checks::run_all_checks;
     crate::install_surfaces();
 
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
@@ -740,7 +740,7 @@ fn check_actions_surface_irule5002_flow_fix() {
     // pass (not the analyser's `AnalysisResult.diagnostics`), carrying an
     // "insert event disable all + return" fix.  The provider must lift it.
     use tcl_compiler::compilation_unit::CompilationUnit;
-    use tcl_compiler::compiler_checks::run_all_checks;
+    use tcl_diagnostics::compiler_checks::run_all_checks;
     use tcl_lexer::LexerConfig;
     crate::install_surfaces();
 
@@ -801,7 +801,7 @@ fn check_actions_surface_irule5002_flow_fix() {
 #[test]
 fn check_actions_surface_shimmer_noqa_suppress_action() {
     use tcl_compiler::compilation_unit::CompilationUnit;
-    use tcl_compiler::compiler_checks::run_all_checks;
+    use tcl_diagnostics::compiler_checks::run_all_checks;
     crate::install_surfaces();
 
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
@@ -871,7 +871,7 @@ fn empty_description_falls_back_to_diagnostic_message() {
             DiagCode::W210,
             Span::new(0, 5),
             "Variable read before set".to_string(),
-            tcl_compiler::analyser::Severity::Warning,
+            tcl_diagnostics::analyser::Severity::Warning,
         )
         .with_fixes(vec![CodeFix {
             span: Span::new(0, 5),
@@ -964,7 +964,7 @@ fn fix_attached_to_diagnostic_surfaces_as_action() {
             DiagCode::W210,
             Span::new(0, 5),
             "Variable read before set".to_string(),
-            tcl_compiler::analyser::Severity::Warning,
+            tcl_diagnostics::analyser::Severity::Warning,
         )
         .with_fixes(vec![CodeFix {
             span: Span::new(0, 5),
@@ -1161,7 +1161,7 @@ fn multiple_fixes_on_one_diagnostic_each_become_an_action() {
             DiagCode::W210,
             Span::new(0, 5),
             "msg".to_string(),
-            tcl_compiler::analyser::Severity::Warning,
+            tcl_diagnostics::analyser::Severity::Warning,
         )
         .with_fixes(vec![
             CodeFix {
@@ -1204,7 +1204,7 @@ fn no_action_when_range_outside_diagnostic() {
             DiagCode::W210,
             Span::new(0, 5),
             "msg".to_string(),
-            tcl_compiler::analyser::Severity::Warning,
+            tcl_diagnostics::analyser::Severity::Warning,
         )
         .with_fixes(vec![CodeFix {
             span: Span::new(0, 5),

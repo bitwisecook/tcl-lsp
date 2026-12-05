@@ -19,7 +19,7 @@
 //! Completion from original effective argv or independent hosted source schema.
 
 use super::{CompletionItem, package_version_floor};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_names::original_oo;
 use tcl_registry::{CommandSpec, Traits};

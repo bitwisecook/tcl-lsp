@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_nav::call_hierarchy::{outgoing_calls, prepare, unresolved_outgoing_calls};
 use tcl_model::input::ResolvedAnalysisInput;
 

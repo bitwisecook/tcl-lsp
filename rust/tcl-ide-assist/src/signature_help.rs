@@ -38,7 +38,7 @@
 //! rendering is not done — the summary is surfaced verbatim.
 
 use tcl_binding::declarations::ProcDef;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_names::call_resolution::{
     CallResolution, program_forced_import_abstains, resolve_called_proc,
 };

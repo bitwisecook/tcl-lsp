@@ -31,7 +31,7 @@ fn original_logical_extraction_keeps_current_read_only_edit_and_withdraws_missin
     let source = "set x 5
 puts $x
 puts done";
-    let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let mut analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
     let registry = CommandRegistry::build_default();
     let start = u32::try_from(source.find("puts $x").unwrap()).unwrap();
     let selection = (start, start + 7);
@@ -68,7 +68,7 @@ fn logical_extraction_scalar_proposals_keep_selected_grammar_and_refuse_unwritab
         };
         let input =
             tcl_model::input::ResolvedAnalysisInput::new(profile, profile, driver.clone(), config);
-        let analysis = tcl_compiler::analyser::Analyser::new()
+        let analysis = tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(input)
             .analyse(&source, "reporting label");
         assert!(analysis.allows_lexical_declaration_advice());
@@ -130,7 +130,7 @@ fn original_extraction_uses_retained_brace_grammar_and_withdraws_changed_owners(
         };
         let input =
             tcl_model::input::ResolvedAnalysisInput::new(profile, profile, driver.clone(), config);
-        let analysis = tcl_compiler::analyser::Analyser::new()
+        let analysis = tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(input.clone())
             .analyse(source, "reporting label");
         assert!(analysis.allows_lexical_declaration_advice());
@@ -185,7 +185,7 @@ fn original_extraction_uses_retained_brace_grammar_and_withdraws_changed_owners(
 fn generated_rename_uses_genuine_afterimage_header_and_utf16_with_original_input() {
     crate::install_surfaces();
     let source = "# 😀\r\nputs café\r\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
     let insertion = u32::try_from(source.find("puts").unwrap()).unwrap();
     let refactoring = Refactoring {
         title: "fixture".to_owned(),
@@ -261,7 +261,7 @@ fn generated_rename_uses_genuine_afterimage_header_and_utf16_with_original_input
 fn generated_rename_does_not_select_rendered_comment_or_nonheader_names() {
     crate::install_surfaces();
     let source = "puts ok\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
     let mut refactoring = Refactoring {
         title: "fixture".to_owned(),
         edits: vec![RefactorEdit {

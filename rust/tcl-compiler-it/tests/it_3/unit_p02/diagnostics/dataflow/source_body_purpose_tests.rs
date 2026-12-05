@@ -64,7 +64,7 @@ fn original_reference_only_body_cannot_supply_local_store_suppression() {
         ("run-script {set x 1; puts $x}", false),
     ] {
         let source = format!("proc f {{}} {{{source}}}");
-        let result = tcl_compiler::analyser::Analyser::new()
+        let result = tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(input.clone())
             .analyse(&source, "tcl");
         assert_eq!(

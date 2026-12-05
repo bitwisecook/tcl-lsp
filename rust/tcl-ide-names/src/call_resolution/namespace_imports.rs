@@ -24,7 +24,7 @@ use super::import_slot_events::{
 };
 use super::{CallResolution, ProgramExports, namespace_context_at};
 use crate::namespace_import::ExportVerdict;
-use tcl_compiler::analyser::{AnalysisResult, indirection};
+use tcl_diagnostics::analyser::{AnalysisResult, indirection};
 
 /// Resolve a bareword `word` (`namespace` context, honouring `namespace
 /// path` exactly like `proc_visible_from_namespace`) through an

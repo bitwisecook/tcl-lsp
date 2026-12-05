@@ -43,7 +43,7 @@ fn main() {
     let cfg = AnalyserConfig::new(
         &db,
         Vec::new(),
-        tcl_compiler::analyser::NonAsciiMode::Default,
+        tcl_diagnostics::analyser::NonAsciiMode::Default,
         Vec::new(),
         None,
         None,
@@ -55,7 +55,8 @@ fn main() {
     let reg = db.registry(&dialect);
     let fresh = compiler_check_diagnostics_uncached(&src, reg.facts(), &dialect, None, None);
 
-    let ck = |d: &tcl_compiler::compiler_checks::Diagnostic| (d.span.start(), d.span.end(), d.code);
+    let ck =
+        |d: &tcl_diagnostics::compiler_checks::Diagnostic| (d.span.start(), d.span.end(), d.code);
     let ms: BTreeSet<_> = memo.checks.iter().map(ck).collect();
     let fs: BTreeSet<_> = fresh.checks.iter().map(ck).collect();
     println!(

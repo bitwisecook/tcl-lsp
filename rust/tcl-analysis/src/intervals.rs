@@ -21,7 +21,7 @@
 //! A *parallel, non-perturbing* numeric analysis: it runs **after** SCCP and
 //! reads its constant lattice, but does not feed back into the SCCP lattice or
 //! any existing consumer.  Downstream checks (the dynamic index-bounds pass in
-//! `tcl_compiler::analyser`) consult it for the *dynamic* (`$var`) cases the purely
+//! `tcl_diagnostics::analyser`) consult it for the *dynamic* (`$var`) cases the purely
 //! syntactic bounds checks skip.
 //!
 //! Each SSA value `(name, version)` maps to an [`Interval`] `[lo, hi]` over the

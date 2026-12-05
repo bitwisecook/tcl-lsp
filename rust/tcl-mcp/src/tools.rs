@@ -23,7 +23,7 @@
 
 use serde_json::{Value, json};
 use tcl_cli_support::diagnostics::{StandaloneDocument, StandaloneFindings, standalone_findings};
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::DialectProfile;
 use tcl_ide_diagnostics::diagnostic_policy::{
     Directives, Finding, Policy, PolicyBuilder, PolicyLayer, Report,

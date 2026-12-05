@@ -45,9 +45,9 @@ impl tcl_ide_workspace::package_resolver::LoaderIndexAnalysis for LoaderIndexAna
         source: &str,
         input: tcl_model::input::ResolvedAnalysisInput,
         structure_only: bool,
-    ) -> tcl_compiler::analyser::AnalysisResult {
+    ) -> tcl_diagnostics::analyser::AnalysisResult {
         let profile = input.analyser_profile();
-        let analyser = tcl_compiler::analyser::Analyser::new().with_resolved_input(input);
+        let analyser = tcl_diagnostics::analyser::Analyser::new().with_resolved_input(input);
         let mut analyser = if structure_only {
             analyser.structure_only()
         } else {

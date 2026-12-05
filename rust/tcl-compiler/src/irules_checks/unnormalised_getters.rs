@@ -38,7 +38,7 @@ pub(super) fn is_getter_form(args: &[String]) -> bool {
 }
 
 /// Format the IRULE3102 message for `cmd`.
-pub(crate) fn format_message(cmd: &str) -> String {
+pub fn format_message(cmd: &str) -> String {
     format!(
         "Use '{cmd} -normalized' for canonicalized request data; \
          non-normalized values may allow URL evasion patterns."
@@ -47,7 +47,7 @@ pub(crate) fn format_message(cmd: &str) -> String {
 
 /// A selected option vocabulary declares normalization but its exact original
 /// flag-form operands do not select that option.
-pub(crate) fn is_unnormalised_getter(
+pub fn is_unnormalised_getter(
     options: &tcl_registry::abbrev::KeywordTable<'_>,
     args: &[String],
 ) -> bool {

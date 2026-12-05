@@ -958,7 +958,7 @@ mod tests {
     #[test]
     fn w308_documents_the_tcloo_unknown_method_check() {
         // W308 is the TclOO unknown-method diagnostic (emitted by
-        // `tcl_compiler::analyser::diagnostics::var_command`). A historical
+        // `tcl_diagnostics::analyser::diagnostics::var_command`). A historical
         // mislabel described it as a `subst`-without-`-nocommands` *security*
         // warning — a check no emitter ever produced (that hazard is covered by
         // W102 / the T100 taint sink gate). Pin the catalogue to the check the

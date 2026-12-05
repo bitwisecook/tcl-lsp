@@ -17,10 +17,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_binding::command_binding::SourceAnalysisEntry;
-use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_compiler::shimmer::{ShimmerWarning, find_shimmer_warnings_for_cu};
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_registry::TclType;
 
 fn warnings(source: &str) -> Vec<ShimmerWarning> {
@@ -111,7 +111,7 @@ fn compiler_checks_preserve_conditional_shimmer_without_action_authority() {
         // conversion stays conditional advice.
         with_unit_entered(source, "tcl8.6", true, |unit, registry, profile| {
             let warnings = find_shimmer_warnings_for_cu(unit, registry.facts());
-            let checks = tcl_compiler::compiler_checks::run_all_checks(
+            let checks = tcl_diagnostics::compiler_checks::run_all_checks(
                 unit,
                 registry.facts(),
                 Some(profile),
@@ -344,7 +344,7 @@ fn fixed_count_dependent_increment_and_list_index_report_thunking() {
                     (TclType::Int, TclType::List)
                 );
                 assert_eq!(warning.span.start() as usize, source.rfind("$x").unwrap());
-                let checks = tcl_compiler::compiler_checks::run_all_checks(
+                let checks = tcl_diagnostics::compiler_checks::run_all_checks(
                     unit,
                     registry.facts(),
                     Some(profile),
@@ -456,7 +456,7 @@ fn reported_conditional_list_accumulators_remain_quiet() {
                     .any(|warning| warning.code == DiagCode::S102),
                 "{source}: {warnings:?}"
             );
-            let diagnostics = tcl_compiler::compiler_checks::run_all_checks(
+            let diagnostics = tcl_diagnostics::compiler_checks::run_all_checks(
                 unit,
                 registry.facts(),
                 Some(profile),

@@ -39,7 +39,7 @@ mod registration;
 /// whole state is "has a raise already run at this point", and the answer
 /// needs no fold over an ordered log — just one existence test.
 ///
-/// Ordering is [`tcl_compiler::analyser::indirection::in_effect`], the rule
+/// Ordering is [`tcl_diagnostics::analyser::indirection::in_effect`], the rule
 /// every other "had this statement already run?" question in the resolver
 /// family uses: a top-level raise counts for a `package require` written
 /// anywhere in a proc body of the same file (the file loads before any body
@@ -70,7 +70,7 @@ mod registration;
 /// (`docs/design/analysis/import-order-source-graph.md`).
 #[must_use]
 pub fn package_prefer_at(
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     at: u32,
     default: PackagePrefer,
 ) -> PackagePrefer {
@@ -81,7 +81,7 @@ pub fn package_prefer_at(
     }
     let raised = analysis.package_prefer_latest.iter().any(|p| {
         !p.conditional
-            && tcl_compiler::analyser::indirection::in_effect(analysis, p.range.start(), at)
+            && tcl_diagnostics::analyser::indirection::in_effect(analysis, p.range.start(), at)
     });
     if raised {
         PackagePrefer::Latest

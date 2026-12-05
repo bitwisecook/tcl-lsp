@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_names::itcl_class_procs::itcl_class_proc_target_at;
 use tcl_lib_itcl::ITCL_GRAMMAR;
 use tcl_model::input::ResolvedAnalysisInput;

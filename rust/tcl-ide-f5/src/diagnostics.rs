@@ -83,7 +83,7 @@ pub fn bigip_config_findings(text: &str) -> Vec<Finding> {
 
 /// Complete signed data-group findings with typed workspace configuration keys.
 pub fn refine_signed_data_group_diagnostics<'a>(
-    diagnostics: &mut [tcl_compiler::analyser::Diagnostic],
+    diagnostics: &mut [tcl_diagnostics::analyser::Diagnostic],
     configuration_texts: impl Iterator<Item = &'a str>,
 ) {
     use std::fmt::Write as _;
@@ -111,7 +111,7 @@ pub fn refine_signed_data_group_diagnostics<'a>(
         ) else {
             continue;
         };
-        diagnostic.severity = tcl_compiler::analyser::Severity::Warning;
+        diagnostic.severity = tcl_diagnostics::analyser::Severity::Warning;
         let _ = write!(
             diagnostic.message,
             " Configured key {key} is outside the item's signed range."

@@ -21,7 +21,7 @@
 
 use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource; // p07-parent-use
 // p07-parent-use
-use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use
+use tcl_diagnostics::analyser::types::AnalysisResult; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
@@ -41,7 +41,7 @@ use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use
 use tcl_binding::registry_invocation::*;
 
 fn analyse(source: &str) -> AnalysisResult {
-    tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules")
+    tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules")
 }
 
 #[test]
@@ -72,7 +72,7 @@ fn vendor_source_effect_summary_keeps_native_dialect_unavailable() {
     let stale = source.replace(" p e", " q e");
     assert!(!calls[0].matches_source_analysis(&stale, &analysis));
     assert!(source_remote_first_operand_associations(&stale, &analysis).is_none());
-    let plain = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let plain = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     assert!(!calls[0].matches_source_analysis(source, &plain));
     assert!(source_remote_first_operand_associations(source, &plain).is_none());
     let mut mixed = analysis.clone();

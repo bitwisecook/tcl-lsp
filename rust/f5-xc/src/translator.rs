@@ -30,9 +30,9 @@ use tcl_registry::facts::FactView;
 use tcl_binding::command_binding::ir::Module;
 #[cfg(test)]
 use tcl_binding::registry_invocation::source_structure::original_single_source_command_substitution;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 #[cfg(test)]
 use tcl_lexer::SourceImage;
 use tcl_lexer::Span;

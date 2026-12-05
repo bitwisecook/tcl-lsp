@@ -178,7 +178,7 @@ fn semantic_tokens_match_direct() {
 /// [`CompilationUnit`] and SSA/SCCP-derived constant-string facts) retags
 /// the `.*abc` literal at its originating `set` as regex source, because
 /// `regexp $my_re` provably reads that constant — see
-/// [`tcl_compiler::regex_source`]. The cheap coarse tier
+/// [`tcl_diagnostics::regex_source`]. The cheap coarse tier
 /// (standalone source structure, no `CompilationUnit`) has no
 /// SSA facts to do this with, so the two streams differ — proving the
 /// enrichment `semantic_tokens` performs over the coarse walk is real,

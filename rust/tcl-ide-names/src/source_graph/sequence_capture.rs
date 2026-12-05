@@ -96,7 +96,7 @@ impl RegistryWordsSlot {
 
 /// Inputs shared by every step of [`DocumentSequence::capture`].
 struct SequenceCapture<'a> {
-    analysis: &'a tcl_compiler::analyser::AnalysisResult,
+    analysis: &'a tcl_diagnostics::analyser::AnalysisResult,
     pub(super) input: &'a tcl_model::input::ResolvedAnalysisInput,
     pub(super) image: &'a tcl_lexer::SourceImage,
     structure: &'a tcl_ide_model::source_structure::SourceStructure,
@@ -365,7 +365,7 @@ impl SequenceCapture<'_> {
 impl DocumentSequence {
     pub(super) fn capture(
         source: &str,
-        analysis: &tcl_compiler::analyser::AnalysisResult,
+        analysis: &tcl_diagnostics::analyser::AnalysisResult,
         input: &tcl_model::input::ResolvedAnalysisInput,
         image: &tcl_lexer::SourceImage,
         structure: &tcl_ide_model::source_structure::SourceStructure,
@@ -453,7 +453,7 @@ impl DocumentSequence {
     }
 
     pub(super) fn definition_bodies(
-        analysis: &tcl_compiler::analyser::AnalysisResult,
+        analysis: &tcl_diagnostics::analyser::AnalysisResult,
     ) -> Vec<(tcl_lexer::Span, u32)> {
         let mut bodies = analysis
             .original_procedure_declarations()

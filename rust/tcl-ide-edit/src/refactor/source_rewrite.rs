@@ -20,7 +20,7 @@
 //! evaluation, control-flow and inserted-store permissions of a rewrite.
 
 use super::Refactoring;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_command::MAX_COMMAND_SEARCH_DEPTH;
 use tcl_ide_model::source_walk::FrameWalk;
 use tcl_registry::hooks::LoweringHookId;

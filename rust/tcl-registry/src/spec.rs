@@ -703,7 +703,7 @@ pub struct CommandSpec {
 
     /// Analyser handler-family hook ID — picks the per-command
     /// handler in the analyser's central dispatch
-    /// (`tcl_compiler::analyser`). `None` means the analyser has no
+    /// (`tcl_diagnostics::analyser`). `None` means the analyser has no
     /// command-specific handler for this command; only the generic,
     /// registry-role-driven walks apply.
     pub analyser_hook: Option<AnalyserHookId>,

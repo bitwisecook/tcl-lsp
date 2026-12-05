@@ -36,7 +36,7 @@ source_catalogue_enum! {
 /// Typed identifier for an analyser per-command handler family.
 ///
 /// The analyser's central dispatch
-/// (`tcl_compiler::analyser` — `dispatch_command_handlers`) used to
+/// (`tcl_diagnostics::analyser` — `dispatch_command_handlers`) used to
 /// chain ~28 `handle_*` methods, each re-checking the command-name
 /// literal it owned.  The registry now stamps which handler family
 /// owns a command form — a subcommand-level stamp (`namespace eval`

@@ -23,7 +23,7 @@
 fn original_namespace_unknown_operands_remain_coverage_obligations() {
     crate::install_surfaces();
     let source = "namespace eval ::old {}\nproc mk {ns} {namespace eval $ns {}; namespace eval ::other::$ns {}}";
-    let mut analyser = tcl_compiler::analyser::Analyser::new();
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new();
     let analysis = analyser.analyse(source, "tcl8.6");
     let spellings = analysis
         .namespace_name_unknowns

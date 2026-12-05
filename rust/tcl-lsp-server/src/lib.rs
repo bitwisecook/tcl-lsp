@@ -83,9 +83,9 @@ use std::str::FromStr;
 use std::sync::Arc;
 use std::task::Poll;
 #[cfg(test)]
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::compiler_checks::DiagCode;
 
-use tcl_compiler::analyser::{AnalysisResult, NonAsciiMode};
+use tcl_diagnostics::analyser::{AnalysisResult, NonAsciiMode};
 use tcl_ide_assist::completion as core_completion;
 use tcl_ide_assist::hover as core_hover;
 use tcl_ide_assist::inlay_hints as core_inlay_hints;

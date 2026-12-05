@@ -19,7 +19,7 @@
 //! Readonly source references to one declaration, and the report of how completely they were covered.
 
 use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};
 use tcl_ide_names::declarations::{
     OriginalDeclarationDocument, invocation_targets_declaration,
@@ -150,7 +150,7 @@ pub fn reference_spans(
             })
             .collect(),
         OriginalDeclarationRole::Property(_) => {
-            tcl_compiler::analyser::class_hierarchy::original_metadata::
+            tcl_diagnostics::analyser::class_hierarchy::original_metadata::
                 original_source_self_property_references(source, analysis)
                 .into_iter()
                 .flatten()
@@ -277,9 +277,9 @@ fn complete_property_source_occurrences(
     identity: &OriginalDeclarationIdentity,
     source: &str,
     analysis: &AnalysisResult,
-    properties: &[tcl_compiler::analyser::class_hierarchy::original_metadata::OriginalSourceSelfPropertyReference],
+    properties: &[tcl_diagnostics::analyser::class_hierarchy::original_metadata::OriginalSourceSelfPropertyReference],
 ) -> Option<Vec<Span>> {
-    let methods = tcl_compiler::analyser::class_hierarchy::original_metadata::
+    let methods = tcl_diagnostics::analyser::class_hierarchy::original_metadata::
         original_source_self_method_references(source, analysis)?;
     complete_member_source_census(identity, source, analysis, &methods, properties).then_some(())?;
     Some(
@@ -337,11 +337,11 @@ pub fn readonly_reference_report(
     {
         return Some(report);
     }
-    let references = tcl_compiler::analyser::class_hierarchy::original_metadata::
+    let references = tcl_diagnostics::analyser::class_hierarchy::original_metadata::
         original_source_self_method_references(source, analysis);
     match references {
         Some(references) => {
-            let complete = tcl_compiler::analyser::class_hierarchy::original_metadata::
+            let complete = tcl_diagnostics::analyser::class_hierarchy::original_metadata::
                 original_source_self_property_references(source, analysis)
                 .is_some_and(|properties| {
                     complete_member_source_census(
@@ -401,7 +401,7 @@ fn add_property_reference_occurrences(
     source: &str,
     analysis: &AnalysisResult,
 ) {
-    match tcl_compiler::analyser::class_hierarchy::original_metadata::
+    match tcl_diagnostics::analyser::class_hierarchy::original_metadata::
         original_source_self_property_references(source, analysis)
     {
         Some(references) => {

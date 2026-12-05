@@ -69,10 +69,10 @@ use body_identity::fixture_id_if_present;
 
 use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_binding::ir_helpers::{defs_from_expr, defs_from_ir_script, expr_has_command};
-use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::{CompilationUnit, decode_param_constants};
 use tcl_compiler::expr_ast::ExprNode;
 use tcl_compiler::expr_parser::parse_expr;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;

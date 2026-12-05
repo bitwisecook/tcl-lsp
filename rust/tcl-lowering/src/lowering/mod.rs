@@ -602,7 +602,7 @@ impl WordSpace {
 /// `lower_command` are mutually recursive with one Rust frame group per
 /// braced-body nesting level). Matches
 /// [`crate::cfg_builder::MAX_LOWER_DEPTH`] and
-/// `tcl_compiler::analyser::commands::MAX_BODY_DEPTH` — all three
+/// `tcl_diagnostics::analyser::commands::MAX_BODY_DEPTH` — all three
 /// independently-recursive walkers over the same source cap at the same
 /// depth, so no consumer of this crate depends on one pass reaching a
 /// deeper nesting level than another. All three read that depth from

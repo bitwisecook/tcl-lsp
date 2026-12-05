@@ -20,7 +20,7 @@ mod editor_actions;
 
 #[test]
 fn extract_proc_action_uses_the_hosts_analysis_of_the_exact_generated_source() {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_diagnostics::diagnostic_policy::Report;
     use tcl_ide_edit::ActionKind;
     use tcl_ide_edit::code_actions::{code_actions, code_actions_in_program};
@@ -97,8 +97,8 @@ fn extract_proc_action_uses_the_hosts_analysis_of_the_exact_generated_source() {
 }
 
 mod docstrings {
-    use tcl_compiler::analyser::Analyser;
-    use tcl_compiler::analyser::AnalysisResult;
+    use tcl_diagnostics::analyser::Analyser;
+    use tcl_diagnostics::analyser::AnalysisResult;
     use tcl_ide_diagnostics::diagnostic_policy::Report;
     use tcl_ide_edit::CodeAction;
     use tcl_ide_edit::code_actions::code_actions_in_program;
@@ -223,8 +223,8 @@ mod docstrings {
 }
 
 mod expression_actions {
-    use tcl_compiler::analyser::Analyser;
-    use tcl_compiler::analyser::AnalysisResult;
+    use tcl_diagnostics::analyser::Analyser;
+    use tcl_diagnostics::analyser::AnalysisResult;
     use tcl_ide_diagnostics::diagnostic_policy::Report;
     use tcl_ide_edit::CodeAction;
     use tcl_ide_edit::code_actions::code_actions;
@@ -347,7 +347,7 @@ mod expression_actions {
 }
 
 mod retained_refactor_context {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_diagnostics::diagnostic_policy::Report;
     use tcl_ide_edit::code_actions::code_actions;
     use tcl_ide_model::positions::LspRange;
@@ -440,8 +440,8 @@ mod retained_refactor_context {
 }
 
 mod package_authoring_source {
-    use tcl_compiler::analyser::Analyser;
-    use tcl_compiler::analyser::AnalysisResult;
+    use tcl_diagnostics::analyser::Analyser;
+    use tcl_diagnostics::analyser::AnalysisResult;
     use tcl_ide_edit::code_actions::package_require_source;
     use tcl_model::input::ResolvedAnalysisInput;
 
@@ -564,7 +564,7 @@ mod diagnostic_currency;
 mod original_package_suggestions;
 
 mod package_presence {
-    use tcl_compiler::analyser::{Analyser, AnalysisResult};
+    use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
     use tcl_ide_edit::code_actions::{package_require_actions, package_require_source};
     use tcl_ide_model::positions::LspRange;
     use tcl_registry::{Arity, CommandSpec};
@@ -695,7 +695,7 @@ mod package_presence {
 mod issued_optimiser_rewrites;
 
 mod spec_notice_subjects {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_edit::code_actions::{
         ContextDiagnostic, ContextDiagnosticData, SPEC_PACK_DIAGNOSTIC_CODE,
     };

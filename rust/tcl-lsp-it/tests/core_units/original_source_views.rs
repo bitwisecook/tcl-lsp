@@ -27,7 +27,7 @@ use tcl_lexer::Span;
 
 mod nested_procedure_navigation_tests {
     use super::*;
-    use tcl_compiler::analyser::{Analyser, AnalysisResult};
+    use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 
     fn select(
         source: &str,
@@ -131,7 +131,7 @@ mod nested_procedure_navigation_tests {
 mod region_call_cursor_tests {
     use super::*;
     use tcl_binding::command_binding::OriginalSourceConditionalRegion;
-    use tcl_compiler::analyser::{Analyser, AnalysisResult};
+    use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
     use tcl_ide_assist::source_view_hover::{
         documentation_hover, hover_publications, procedure_hover,
     };
@@ -566,7 +566,7 @@ mod region_call_cursor_tests {
 
 mod conditional_external_autoload_tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_source_store::SourceStore as _;
 
     const SOURCE: &str = "source lib/helpers.tcl\n\nproc run {} {\n    puts [greet_helper world]\n    puts [mypkg_autoloaded]\n}\n";

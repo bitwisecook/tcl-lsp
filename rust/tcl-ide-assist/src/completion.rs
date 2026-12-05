@@ -31,7 +31,7 @@
 //! The server owns caching and asynchronous scheduling; this provider performs
 //! synchronous computation over the supplied source and analysis.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::document_floor::DocumentFloor;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::positions::{byte_offset_at, utf16_col_to_char_col};

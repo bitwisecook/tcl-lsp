@@ -20,7 +20,7 @@
 
 use super::{analyse, analysis_source, arg_str, arg_u32, cursor, refused, resolve_dialect};
 use serde_json::{Value, json};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LineIndex, Utf16Col};
 
 fn refactoring_json(source: &str, r: &tcl_ide_edit::refactor::Refactoring) -> Value {

@@ -22,7 +22,7 @@ use super::{
     CompletionEdit, CompletionItem, CompletionKind, FilteredCandidates, decorate_fuzzy_items,
     filter_candidates, word_prefix_at_position,
 };
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::model::SpecSurface;
 
 pub(super) fn switch_partial_at_position(

@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_nav::type_hierarchy::*;
 use tcl_lexer::LineIndex;
 
 mod tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     fn analyse(source: &str) -> AnalysisResult {
         let mut a = Analyser::new();
@@ -172,7 +172,7 @@ mod tests {
 
 mod original_hierarchy_tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     fn cleared(source: &str) -> AnalysisResult {
         Analyser::new().analyse(source, "tcl8.6")
@@ -324,7 +324,7 @@ mod original_hierarchy_tests {
 
 mod logical_source_selection_tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     fn at(source: &str, offset: usize, analysis: &AnalysisResult) -> Vec<TypeHierarchyItem> {
         let position =
@@ -405,7 +405,7 @@ mod logical_source_selection_tests {
 
 mod original_lsp_geometry_tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn original_hierarchy_lifts_lone_cr_source_positions() {
@@ -431,7 +431,7 @@ mod original_lsp_geometry_tests {
 
 mod logical_workspace_hierarchy_tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     fn selected(
         uri: &str,
@@ -628,7 +628,7 @@ mod logical_workspace_hierarchy_tests {
 
 mod retained_hierarchy_applicability_tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn prepared_operand_identity_keeps_debt_and_revalidates_both_current_snapshots() {
@@ -665,7 +665,7 @@ mod retained_hierarchy_applicability_tests {
 
 mod conditional_public_tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     fn at(source: &str, needle: &str, analysis: &AnalysisResult) -> Vec<TypeHierarchyItem> {
         let offset = u32::try_from(source.rfind(needle).unwrap()).unwrap();

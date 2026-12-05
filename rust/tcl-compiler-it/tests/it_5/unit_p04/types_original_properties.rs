@@ -22,7 +22,7 @@
 mod producer_context_tests {}
 
 mod configuration_provenance_tests {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn logical_input_property_row_keeps_its_producer_context() {

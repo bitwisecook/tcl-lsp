@@ -20,7 +20,7 @@
 
 use std::collections::HashSet;
 
-use tcl_compiler::analyser::NonAsciiMode;
+use tcl_diagnostics::analyser::NonAsciiMode;
 use tcl_ide_format::formatting as core_formatting;
 use tower_lsp_server::ls_types::Uri;
 

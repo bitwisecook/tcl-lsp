@@ -152,7 +152,7 @@ impl Progress {
     }
 }
 
-use tcl_compiler::analyser::types::AnalysisResult;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 
 /// Describe one diverging `HashMap` field: keys only on one side, plus keys
 /// whose values differ.  Module-scope so both halves of the field sweep can
@@ -306,8 +306,8 @@ pub fn describe_analysis_divergence(
 /// diff cannot: its "first differing line" is whichever `HashMap` entry the
 /// hasher enumerated first, and differs every run.
 fn first_scope_diff(
-    got: &tcl_compiler::analyser::types::Scope,
-    want: &tcl_compiler::analyser::types::Scope,
+    got: &tcl_diagnostics::analyser::types::Scope,
+    want: &tcl_diagnostics::analyser::types::Scope,
     path: &str,
 ) -> String {
     use std::collections::BTreeMap;

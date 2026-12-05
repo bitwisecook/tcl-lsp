@@ -673,7 +673,8 @@ fn store_is_externally_read(
     registry: tcl_registry::facts::FactView<'_>,
 ) -> bool {
     fu.ssa.cell_key(symbol).is_some_and(|cell| {
-        fu.writes_externally_read_special_variable(&chain.definition,
+        fu.writes_externally_read_special_variable(
+            &chain.definition,
             cell,
             registry,
             registry

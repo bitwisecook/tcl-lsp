@@ -359,7 +359,7 @@ fn final_correctness_check(
     let db_final = db_handle.lock().expect("db mutex poisoned").clone();
     let final_text = edited(base_text, last_generation);
     let final_result = salsa::Cancelled::catch(|| semantic_tokens(&db_final, file, cfg));
-    let mut fresh_analyser = tcl_compiler::analyser::Analyser::new();
+    let mut fresh_analyser = tcl_diagnostics::analyser::Analyser::new();
     let fresh = fresh_analyser.analyse(&final_text, &params.dialect);
     let fresh_tokens =
         TokenHighlighter::default().full(&final_text, None, TokenAnalysis::Analysed(&fresh));
@@ -439,7 +439,7 @@ fn main() {
     let cfg = AnalyserConfig::new(
         &db,
         Vec::new(),
-        tcl_compiler::analyser::NonAsciiMode::Default,
+        tcl_diagnostics::analyser::NonAsciiMode::Default,
         Vec::new(),
         None,
         None,

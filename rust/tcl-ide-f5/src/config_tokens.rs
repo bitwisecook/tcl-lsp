@@ -19,7 +19,7 @@
 //! Tokens for BIG-IP configuration and APL documents.
 
 use crate::irules_tokens::IRULES_TOKEN_CONTRIBUTORS;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::DialectProfile;
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_tokens::SemanticTokens;

@@ -411,7 +411,7 @@ fn a_stub_that_states_its_frame_effect_is_a_named_head() {
         }
     }
     let barrier_of = |source: &str, head: &str| {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let registry = analysis
             .resolved_input
             .as_ref()

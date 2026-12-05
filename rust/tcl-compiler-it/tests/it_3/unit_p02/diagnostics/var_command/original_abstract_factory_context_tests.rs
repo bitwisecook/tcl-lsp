@@ -20,8 +20,8 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 
 fn input(
     actual: &str,
@@ -59,7 +59,7 @@ fn fixture(
     analyser
 }
 
-fn emitted(analyser: &Analyser) -> Vec<tcl_compiler::analyser::Diagnostic> {
+fn emitted(analyser: &Analyser) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
     analyser
         .result
         .diagnostics
@@ -116,7 +116,7 @@ fn original_abstract_factory_advice_refuses_changed_availability() {
     let unavailable = fixture(source, &older, &native);
     assert_eq!(
         emitted(&unavailable),
-        [] as [tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
 }
 

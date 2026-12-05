@@ -36,6 +36,7 @@ tcl-registry = { path = "../tcl-registry" }
 tcl-native-model = { path = "../tcl-native-model" }
 tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
 tcl-compiler = { path = "../tcl-compiler" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-ide-format = { path = "../tcl-ide-format" }
 tcl-ide-names = { path = "../tcl-ide-names" }
 tcl-lexer = { path = "../tcl-lexer" }

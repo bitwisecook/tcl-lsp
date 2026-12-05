@@ -20,8 +20,8 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 use tcl_model::input::ResolvedAnalysisInput;
 
 const TEMPLATE: &str = "proc helper {value} {string length $value}";

@@ -82,7 +82,7 @@ fn original_module(
         .expect("selected native structured-walk fixture");
     let registry =
         std::sync::Arc::new(CommandRegistry::build_default().project_for_profile(profile));
-    let mut prepared = tcl_compiler::analyser::Analyser::new();
+    let mut prepared = tcl_diagnostics::analyser::Analyser::new();
     let prepared_input = prepared.prepare_analysis_input(profile.name).unwrap();
     let context = std::sync::Arc::new(
         prepared_input

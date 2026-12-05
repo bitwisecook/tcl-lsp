@@ -41,7 +41,7 @@ pub fn build_proc_index_from_summaries(ia: &InterproceduralAnalysis) -> ProcInde
 
 /// Exact original call/formal/registry caller-link advice for diagnostics.
 /// This projection never publishes a runtime read or a store-removal licence.
-pub(crate) fn collect_positioned_call_by_name_reads(
+pub fn collect_positioned_call_by_name_reads(
     cfg: &tcl_binding::command_binding::cfg::Function,
     registry: tcl_registry::facts::FactView<'_>,
     identities: &tcl_binding::realm::CommandBindingRealm,

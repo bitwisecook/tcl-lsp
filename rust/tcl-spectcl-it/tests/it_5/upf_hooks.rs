@@ -247,7 +247,7 @@ fn the_analyser_enters_the_trailing_body_the_resolver_names() {
     let key = set.key;
     let _installed = tcl_spectcl::bundled::set_active(Some(std::sync::Arc::new(set)));
     let source = "define_power_model PM {\n    upf_body_plain_missing\n}\ndefine_power_model PM2 -for {MODEL} {\n    upf_body_option_missing\n}\ncreate_power_domain PD -elements {\n    upf_body_data_missing\n}\n";
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_pack_overlay(key)
         .analyse(source, "xilinx-eda-tcl");
     let unresolved: Vec<&str> = analysis

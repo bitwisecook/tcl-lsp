@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/types/original_namespace_pattern_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn original_namespace_patterns_retain_opaque_source_and_tail_without_ui_rows() {

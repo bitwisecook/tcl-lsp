@@ -15,12 +15,12 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::analyser::types::AnalysisResult; // p07-parent-use
+use tcl_diagnostics::analyser::types::AnalysisResult; // p07-parent-use
 // p07-parent-use
 use tcl_binding::command_binding::SourceCommandTransitionObligation;
 use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
 use tcl_binding::registry_invocation::source_structure::source_registry_words_at;
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 use tcl_model::input::ResolvedAnalysisInput;
 
 const PRIVATE: &str = include_str!(concat!(

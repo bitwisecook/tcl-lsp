@@ -24,7 +24,7 @@ use super::{
     retry_readonly_attempt, single_document_coverage,
 };
 use std::ops::ControlFlow;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 use tcl_ide_nav::references::ReadonlyReferenceCoverage;
 use tower_lsp_server::ls_types::{Location, Position, Range, Uri};

@@ -125,7 +125,7 @@ impl FunctionUnit {
     }
 
     /// Diagnostic knowledge keeps producers and never grants an executable replacement.
-    pub(crate) fn diagnostic_value_facts(&self) -> tcl_analysis::sccp::DiagnosticValueFacts<'_> {
+    pub fn diagnostic_value_facts(&self) -> tcl_analysis::sccp::DiagnosticValueFacts<'_> {
         self.semantic_values().map_or_else(
             || tcl_analysis::sccp::DiagnosticValueFacts::compatibility(&self.sccp),
             tcl_analysis::sccp::DiagnosticValueFacts::from_semantic,
@@ -367,12 +367,13 @@ impl FunctionUnit {
         self.original_definition_places(block, index, registry)
             .iter()
             .find_map(|place| {
-                (tcl_binding::var_resolve::canonical_binding_value_key(place).as_ref() == Some(cell))
-                    .then(|| {
-                        tcl_binding::var_resolve::root_namespace_variable_simple_name(place)
-                            .map(str::to_owned)
-                    })
-                    .flatten()
+                (tcl_binding::var_resolve::canonical_binding_value_key(place).as_ref()
+                    == Some(cell))
+                .then(|| {
+                    tcl_binding::var_resolve::root_namespace_variable_simple_name(place)
+                        .map(str::to_owned)
+                })
+                .flatten()
             })
     }
 

@@ -537,7 +537,7 @@ fn supplied_name_patterns_do_not_borrow_native_hosted_or_display_identity() {
     // naming.core.original-dynamic-name-value-purpose
     // docs/design/analysis/name-resolution-proofs/core-original-dynamic-name-value-purpose.md
     use tcl_binding::registry_invocation::InvocationMetadataContext;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_registry::model::semantic::SemanticContext;
     crate::install_surfaces();
     let purpose = SourceNamePatternPurpose::VariableRoot;
@@ -610,7 +610,7 @@ fn supplied_name_patterns_keep_variable_root_and_namespace_name_purposes() {
     // Conditional Logical source coordinates, independent of target/edit identity.
     use SourceNamePatternPurpose::{NamespaceName, VariableRoot};
     use tcl_binding::registry_invocation::InvocationMetadataContext;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     crate::install_surfaces();
     let analysis = Analyser::new().analyse("set value 1", "tcl");
     let input = analysis.resolved_input.as_ref().unwrap();

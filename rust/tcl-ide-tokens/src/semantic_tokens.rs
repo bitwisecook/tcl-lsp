@@ -88,8 +88,8 @@
 //! standalone `.irul`.
 
 use rustc_hash::FxHashMap;
-use tcl_compiler::analyser::{AnalysisResult, ClassHierarchy};
 use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_diagnostics::analyser::{AnalysisResult, ClassHierarchy};
 use tcl_ide_model::positions::LspRange;
 use tcl_lexer::{LineIndex, Span};
 use tcl_registry::facts::FactView;
@@ -279,7 +279,7 @@ fn collect_with_facts(
     // there is no analysis or no such flow. The compiler decides the spans
     // under the unit's own profile, so every profile reads them.
     let regex_sources: FxHashMap<u32, Span> = cu.map_or_else(FxHashMap::default, |cu| {
-        tcl_compiler::regex_source::regex_source_literal_spans(source, cu, registry, dialect)
+        tcl_diagnostics::regex_source::regex_source_literal_spans(source, cu, registry, dialect)
             .into_iter()
             .map(|span| (span.start(), span))
             .collect()

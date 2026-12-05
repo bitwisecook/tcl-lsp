@@ -20,8 +20,8 @@
 
 use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
 use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
-use tcl_compiler::analyser::AnalysisResult;
 use tcl_core_types::NameBytes;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LineIndex, SourceImage};
 
 use tcl_ide_model::positions::{TextEdit, span_to_range};
@@ -469,15 +469,15 @@ fn conditional_source_correspondence(
     let alpha_edits = edits
         .iter()
         .map(
-            |edit| tcl_compiler::analyser::logical_variable_alpha::ConditionalNameEdit {
+            |edit| tcl_diagnostics::analyser::logical_variable_alpha::ConditionalNameEdit {
                 span: edit.span(),
                 replacement: edit.text().as_bytes(),
             },
         )
         .collect::<Vec<_>>();
     let certificate =
-        tcl_compiler::analyser::logical_variable_alpha::conditional_source_plan_correspondence(
-            tcl_compiler::analyser::logical_variable_alpha::ConditionalSourcePlanRequest {
+        tcl_diagnostics::analyser::logical_variable_alpha::conditional_source_plan_correspondence(
+            tcl_diagnostics::analyser::logical_variable_alpha::ConditionalSourcePlanRequest {
                 before_source: source,
                 before_analysis: analysis,
                 before_symbol: symbol,

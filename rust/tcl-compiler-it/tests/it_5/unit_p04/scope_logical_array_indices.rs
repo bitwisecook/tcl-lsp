@@ -19,11 +19,11 @@
 //! Moved from `tcl-compiler/src/analyser/scope/logical_array_indices.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::scope::LogicalArrayIndexKind;
+use tcl_diagnostics::analyser::scope::LogicalArrayIndexKind;
 
 use tcl_lexer::Span;
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_lexer::SourceImage;
 
 #[test]

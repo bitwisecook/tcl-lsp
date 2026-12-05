@@ -39,11 +39,7 @@ fn sidecar_stubs_load_nearest_dialect_bundle() {
     assert_eq!(exprs.len(), 0);
     assert_eq!(commands.len(), 1);
     assert_eq!(commands[0].name, "db_eval");
-    assert!(
-        commands[0]
-            .flags
-            .contains(super::StubFlags::BARRIER)
-    );
+    assert!(commands[0].flags.contains(super::StubFlags::BARRIER));
     let _ = std::fs::remove_dir_all(root);
 }
 
@@ -159,10 +155,7 @@ fn parse_command_stub_all_flags() {
     assert!(stub.flags.contains(super::StubFlags::BARRIER));
     assert!(stub.flags.contains(super::StubFlags::UNSAFE));
     assert!(stub.flags.contains(super::StubFlags::MUTATOR));
-    assert!(
-        stub.flags
-            .contains(super::StubFlags::SCOPE_ALIAS)
-    );
+    assert!(stub.flags.contains(super::StubFlags::SCOPE_ALIAS));
     assert!(!stub.flags.contains(super::StubFlags::PURE));
     assert!(!stub.flags.contains(super::StubFlags::LOOP));
 }
@@ -197,23 +190,12 @@ fn stub_flags_reach_their_declared_command_fields() {
 #[test]
 fn parse_command_stub_extension_flag() {
     let stub = cmd_stub("# tcl-lsp: stub pkga_calc {sub args} -extension -pure").unwrap();
-    assert!(
-        stub.flags
-            .contains(super::StubFlags::EXTENSION)
-    );
+    assert!(stub.flags.contains(super::StubFlags::EXTENSION));
     assert!(stub.flags.contains(super::StubFlags::PURE));
     let plain = cmd_stub("# tcl-lsp: stub pkga_calc {sub args} -pure").unwrap();
-    assert!(
-        !plain
-            .flags
-            .contains(super::StubFlags::EXTENSION)
-    );
+    assert!(!plain.flags.contains(super::StubFlags::EXTENSION));
     let sidecar = cmd_stub("stub pkga_calc {sub args} -extension").unwrap();
-    assert!(
-        sidecar
-            .flags
-            .contains(super::StubFlags::EXTENSION)
-    );
+    assert!(sidecar.flags.contains(super::StubFlags::EXTENSION));
 }
 
 #[test]
@@ -300,7 +282,7 @@ fn multibyte_comment_before_keyword_length_does_not_panic() {
 #[test]
 fn parse_command_stub_empty_args() {
     let stub = cmd_stub("# tcl-lsp: stub no_args {} -pure").unwrap();
-    assert_eq!(stub.args, [] as [crate::analyser::types::StubArgDef; 0]);
+    assert_eq!(stub.args, [] as [super::StubArgDef; 0]);
     assert!(stub.flags.contains(super::StubFlags::PURE));
 }
 
@@ -367,7 +349,7 @@ fn scan_source_for_stubs_populates_args_and_flags() {
 proc foo {} {}
 ";
     let (cmds, exprs) = scan_source_for_stubs(src);
-    assert_eq!(exprs, [] as [crate::analyser::types::StubExprDef; 0]);
+    assert_eq!(exprs, [] as [super::StubExprDef; 0]);
     assert_eq!(cmds.len(), 2);
     let foreach = cmds
         .iter()
@@ -378,11 +360,7 @@ proc foo {} {}
     assert_eq!(foreach.args[0].role, "var");
     assert_eq!(foreach.args[2].role, "body");
     let myeval = cmds.iter().find(|c| c.name == "my_eval").unwrap();
-    assert!(
-        myeval
-            .flags
-            .contains(super::StubFlags::BARRIER)
-    );
+    assert!(myeval.flags.contains(super::StubFlags::BARRIER));
     assert!(!myeval.flags.contains(super::StubFlags::LOOP));
 }
 

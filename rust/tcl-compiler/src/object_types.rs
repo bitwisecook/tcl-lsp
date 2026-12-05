@@ -497,7 +497,7 @@ pub fn object_handle_facts(cu: &CompilationUnit, registry: FactView<'_>) -> Obje
 }
 
 /// Actual source interpretation supplies advisory constructor metadata only.
-pub(crate) fn object_handle_facts_for_analysis(
+pub fn object_handle_facts_for_analysis(
     cu: &CompilationUnit,
     registry: FactView<'_>,
     analysis: &dyn tcl_binding::command_binding::BodyReport,

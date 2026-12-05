@@ -19,7 +19,7 @@
 //! Current source declarations selected for Logical call hierarchy.
 
 use tcl_binding::declarations::{ClassDef, MethodDef, ProcDef};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::call_hierarchy::CallHierarchyItem;
 use tcl_ide_model::original_context::{CurrentSourceContext, WorkspaceDiagnosticSourceContext};
 use tcl_ide_model::positions::span_to_range;

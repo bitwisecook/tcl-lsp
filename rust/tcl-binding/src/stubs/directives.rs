@@ -110,10 +110,7 @@ fn parse_stub_name(body: &str) -> Option<&str> {
 #[must_use]
 pub fn scan_source_for_stubs(
     source: &str,
-) -> (
-    Vec<super::StubCommandDef>,
-    Vec<super::StubExprDef>,
-) {
+) -> (Vec<super::StubCommandDef>, Vec<super::StubExprDef>) {
     let (commands, expressions, _) =
         // dialect-drift-ok: sidecar stub declarations (and tests); a document's
         // stubs are scanned by `scan_source_for_stubs_with_outside` under its config
@@ -216,10 +213,7 @@ pub fn scan_sidecar_stubs(
     // configured. Canonicalising an alias here would stop finding a sidecar a
     // user named after it.
     dialect: &str,
-) -> (
-    Vec<super::StubCommandDef>,
-    Vec<super::StubExprDef>,
-) {
+) -> (Vec<super::StubCommandDef>, Vec<super::StubExprDef>) {
     let Some(file_path) = file_path else {
         return (Vec::new(), Vec::new());
     };
@@ -238,12 +232,7 @@ pub fn scan_sidecar_stubs(
 /// comment prefix or begin/end markers. It is adapted into the canonical
 /// scanner rather than maintaining a second parser; declaration spans are
 /// synthetic.
-fn scan_sidecar_lines(
-    content: &str,
-) -> (
-    Vec<super::StubCommandDef>,
-    Vec<super::StubExprDef>,
-) {
+fn scan_sidecar_lines(content: &str) -> (Vec<super::StubCommandDef>, Vec<super::StubExprDef>) {
     let mut adapted = String::from("# tcl-lsp: stubs-begin\n");
     for line in content.lines() {
         let trimmed = line.trim_start();
@@ -511,10 +500,7 @@ pub fn document_stub_declarations(
     source: &str,
     file_path: Option<&str>,
     dialect: &str,
-) -> (
-    Vec<super::StubCommandDef>,
-    Vec<super::StubExprDef>,
-) {
+) -> (Vec<super::StubCommandDef>, Vec<super::StubExprDef>) {
     let (commands, expressions, _) = document_stub_declarations_with_outside(
         source,
         file_path,

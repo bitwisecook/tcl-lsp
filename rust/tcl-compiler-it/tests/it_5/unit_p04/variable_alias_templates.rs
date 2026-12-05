@@ -19,13 +19,13 @@
 //! Moved from `tcl-compiler/src/analyser/variable_alias_templates.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 
 use tcl_lexer::LexerConfig;
 use tcl_lexer::SourceImage;
 
 use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSlot;
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn logical_alias_templates_keep_actual_procedure_and_namespace_source_frames() {

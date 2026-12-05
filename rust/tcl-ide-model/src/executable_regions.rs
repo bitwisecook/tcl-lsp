@@ -27,7 +27,7 @@
 use crate::original_invocation::schema_script_arguments;
 use tcl_binding::lambda_literal::{split_lambda_literal, split_original_lambda_literal};
 use tcl_binding::realm::CommandBindingRealm;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::{Lexer, LexerConfig, SourceMap, Token, TokenType, close_quote_offset_in};
 use tcl_registry::definer::DefinitionBodyGrammar;

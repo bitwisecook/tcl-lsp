@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/analyser/handlers/tests/written_variables.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::*;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::types::*;
 use tcl_lexer::Span;
 use tcl_lexer::Token;
 use tcl_lexer::TokenType;
@@ -159,7 +159,7 @@ fn analyse_top_level_repairs_stray_close_bracket() {
     // The recovery should rewrite the third argv entry into
     // a virtual ``CMD`` token before dispatch so the var
     // record is registered with the recovered shape.
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse("set x string]", "tcl");
     // ``x`` ends up in scope as a single-arg ``set`` (a var
     // read), not as a two-arg ``set`` with the broken text

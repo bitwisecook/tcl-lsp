@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/auto_path_eval/path_constants.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::auto_path_eval::*;
+use tcl_diagnostics::auto_path_eval::*;
 use tcl_dialect::DialectProfile;
 
 #[test]

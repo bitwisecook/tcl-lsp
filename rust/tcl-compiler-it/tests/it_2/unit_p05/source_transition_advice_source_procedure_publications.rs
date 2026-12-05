@@ -19,11 +19,11 @@
 //! Moved from `tcl-compiler/src/command_binding/source_transition_advice/source_procedure_publications.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::types::AnalysisResult;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 
 use tcl_binding::command_binding::*;
 use tcl_binding::registry_invocation::source_structure::source_procedure_publications;
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 
 #[test]
 fn original_procedure_publications_keep_current_slots_and_canonical_headers() {

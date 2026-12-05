@@ -104,7 +104,7 @@ fn file_decls_match_file_analysis() {
 
 #[test]
 fn item_sigs_track_signatures() {
-    use tcl_compiler::analyser::ItemKind;
+    use tcl_diagnostics::analyser::ItemKind;
     crate::common::install_surfaces();
     let db = TclDatabase::default();
     let file = SourceFile::new(
@@ -190,8 +190,7 @@ fn a_sibling_procedure_declared_to_the_caller_keeps_it_proved() {
     );
     let stubs = world_preserving_procedure_stubs(&db, lib);
     assert_eq!(*stubs, vec!["stub putz {a}".to_owned()]);
-    let surface =
-        tcl_binding::stubs::workspace_procedure_declarations(&stubs.join("\n"));
+    let surface = tcl_binding::stubs::workspace_procedure_declarations(&stubs.join("\n"));
     caller
         .set_workspace_declared_commands(&mut db)
         .to(Some(Arc::new(surface)));

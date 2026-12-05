@@ -76,7 +76,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use crate::workspace_symbols::IndexedWorkspaceSymbol;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 
 pub use tcl_ide_model::original_context::WorkspaceDiagnosticSourceContext;
 pub use tcl_ide_names::workspace_classes::WorkspaceClass;
@@ -234,7 +234,7 @@ struct DocumentRecords {
     /// own path standing in for `[info script]`) before resolving a computed
     /// `source` argument.  Raw here for the same reason as there: the fold
     /// depends on where the document lives, the index must not.
-    path_constant_assignments: tcl_compiler::auto_path_eval::PathConstantAssignments,
+    path_constant_assignments: tcl_diagnostics::auto_path_eval::PathConstantAssignments,
     package_requires: Vec<WorkspacePackageRequire>,
     package_provides: Vec<WorkspacePackageProvide>,
     package_ifneededs: Vec<WorkspacePackageIfneeded>,
@@ -328,7 +328,8 @@ pub struct WorkspaceIndex {
     /// Per-document **imported** path constants — values source-graph
     /// ancestors establish before the document runs — see
     /// [`WorkspaceIndex::imported_constants`].
-    imported_constants: Derived<HashMap<String, tcl_compiler::auto_path_eval::FoldedPathConstants>>,
+    imported_constants:
+        Derived<HashMap<String, tcl_diagnostics::auto_path_eval::FoldedPathConstants>>,
 }
 
 /// The host's `source`-path → document-URI resolver: `(sourcing document's
@@ -349,23 +350,23 @@ pub struct WorkspaceIndex {
 pub type SourceResolver = fn(
     &str,
     &str,
-    Option<&tcl_compiler::auto_path_eval::OriginalSourcePathExpression>,
+    Option<&tcl_diagnostics::auto_path_eval::OriginalSourcePathExpression>,
     u32,
-    &tcl_compiler::auto_path_eval::PathConstantAssignments,
-    &tcl_compiler::auto_path_eval::FoldedPathConstants,
+    &tcl_diagnostics::auto_path_eval::PathConstantAssignments,
+    &tcl_diagnostics::auto_path_eval::FoldedPathConstants,
 ) -> Option<String>;
 
 /// The host's constant folder: `(document URI, raw write facts, imported
 /// constants)` to the document's folded `name → value` view — the
-/// [`tcl_compiler::auto_path_eval::fold_constant_assignments_with_imports`]
+/// [`tcl_diagnostics::auto_path_eval::fold_constant_assignments_with_imports`]
 /// fold, with the URI's filesystem path (host knowledge) standing in for
 /// `[info script]`.  Installed with the resolver so the index can compute
 /// what one document *provides* to the documents it sources.
 pub type ConstantFolder = fn(
     &str,
-    &tcl_compiler::auto_path_eval::PathConstantAssignments,
-    &tcl_compiler::auto_path_eval::FoldedPathConstants,
-) -> tcl_compiler::auto_path_eval::FoldedPathConstants;
+    &tcl_diagnostics::auto_path_eval::PathConstantAssignments,
+    &tcl_diagnostics::auto_path_eval::FoldedPathConstants,
+) -> tcl_diagnostics::auto_path_eval::FoldedPathConstants;
 
 /// A whole-index **derived view**: a value that is a pure function of the
 /// index's contents, built at most once per [`WorkspaceIndex::generation`] and
@@ -374,7 +375,7 @@ pub type ConstantFolder = fn(
 /// The workspace-indexing contract's rule 5 in one type, so the reset/build
 /// boilerplate is written once rather than per view. Excluded
 /// from equality and dropped on clone — the same discipline
-/// `tcl_compiler::analyser::HierarchyCache` uses for the class hierarchy it
+/// `tcl_diagnostics::analyser::HierarchyCache` uses for the class hierarchy it
 /// derives from `all_classes`. `Arc` because a caller may hold the view while
 /// the index it came from is dropped or re-derived.
 #[derive(Debug)]

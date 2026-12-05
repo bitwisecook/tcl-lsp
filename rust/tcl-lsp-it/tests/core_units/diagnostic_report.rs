@@ -21,8 +21,8 @@ use std::sync::Arc;
 use tcl_cli_support::diagnostics::{StandaloneDocument, standalone_findings};
 use tcl_cli_support::optimise::optimise_under_policy;
 use tcl_cli_support::optimise::optimise_under_policy_from_analysis;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_core_types::{DiagCode, Severity};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::DialectProfile;
 use tcl_ide_diagnostics::diagnostic_policy::{
     Directives, Finding, OptimiserPolicy, Outcome, Policy, PolicyBuilder, PolicyLayer, Reason,

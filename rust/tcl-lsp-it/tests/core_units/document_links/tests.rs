@@ -187,14 +187,14 @@ pub(super) fn path_analysis(
     source: &str,
     profile: &'static tcl_dialect::DialectProfile,
     config: tcl_lexer::LexerConfig,
-) -> tcl_compiler::analyser::AnalysisResult {
+) -> tcl_diagnostics::analyser::AnalysisResult {
     let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         tcl_registry::model::ingress::context_for_profile(profile),
         config,
     );
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name)
 }
@@ -869,7 +869,7 @@ fn file_join_joins_literal_segments() {
     crate::install_surfaces();
     // `[file join lib core init.tcl]` → `lib/core/init.tcl`.
     assert_eq!(
-        tcl_compiler::auto_path_eval::evaluate_auto_path_expr(
+        tcl_diagnostics::auto_path_eval::evaluate_auto_path_expr(
             "[file join lib core init.tcl]",
             None
         ),
@@ -881,7 +881,7 @@ fn file_join_joins_literal_segments() {
 fn file_join_handles_quoted_and_braced_segments() {
     crate::install_surfaces();
     assert_eq!(
-        tcl_compiler::auto_path_eval::evaluate_auto_path_expr(
+        tcl_diagnostics::auto_path_eval::evaluate_auto_path_expr(
             r#"[file join "lib" {core} init.tcl]"#,
             None
         ),
@@ -895,7 +895,7 @@ fn file_join_absolute_segment_resets_accumulator() {
     // Per Tcl's `file join` semantics, an absolute path
     // resets the joined accumulator.
     assert_eq!(
-        tcl_compiler::auto_path_eval::evaluate_auto_path_expr(
+        tcl_diagnostics::auto_path_eval::evaluate_auto_path_expr(
             "[file join /etc /opt/foo bar]",
             None
         ),
@@ -907,11 +907,11 @@ fn file_join_absolute_segment_resets_accumulator() {
 fn file_join_returns_none_for_variable_segments() {
     crate::install_surfaces();
     assert!(
-        tcl_compiler::auto_path_eval::evaluate_auto_path_expr("[file join $dir foo]", None)
+        tcl_diagnostics::auto_path_eval::evaluate_auto_path_expr("[file join $dir foo]", None)
             .is_none()
     );
     assert!(
-        tcl_compiler::auto_path_eval::evaluate_auto_path_expr("[file join [pwd] foo]", None)
+        tcl_diagnostics::auto_path_eval::evaluate_auto_path_expr("[file join [pwd] foo]", None)
             .is_none()
     );
 }
@@ -919,9 +919,9 @@ fn file_join_returns_none_for_variable_segments() {
 #[test]
 fn file_join_returns_none_for_non_file_join_subst() {
     crate::install_surfaces();
-    assert!(tcl_compiler::auto_path_eval::evaluate_auto_path_expr("[exec ls]", None).is_none());
+    assert!(tcl_diagnostics::auto_path_eval::evaluate_auto_path_expr("[exec ls]", None).is_none());
     assert_eq!(
-        tcl_compiler::auto_path_eval::evaluate_auto_path_expr("[file dirname /foo]", None)
+        tcl_diagnostics::auto_path_eval::evaluate_auto_path_expr("[file dirname /foo]", None)
             .as_deref(),
         Some("/")
     );

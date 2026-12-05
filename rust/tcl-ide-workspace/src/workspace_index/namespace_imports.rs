@@ -276,7 +276,7 @@ impl WorkspaceIndex {
     /// middle hop is in no workspace proc/class table, so a single-hop walk
     /// finds nothing and go-to-definition silently abstains.
     ///
-    /// Bounded by [`tcl_compiler::analyser::indirection::MAX_COMMAND_NAME_HOPS`]
+    /// Bounded by [`tcl_diagnostics::analyser::indirection::MAX_COMMAND_NAME_HOPS`]
     /// — the same cap the `rename` / `interp alias` walk applies to the same
     /// kind of chain, so a mutually-importing pair cannot spin. The whole
     /// chain is judged at the *call's* offset: a forget anywhere along it
@@ -291,7 +291,7 @@ impl WorkspaceIndex {
         wci: &WildcardImportIndex<'i>,
     ) -> Option<ImportChainTarget<'i>> {
         let mut current = ns.to_owned();
-        for _ in 0..tcl_compiler::analyser::indirection::MAX_COMMAND_NAME_HOPS {
+        for _ in 0..tcl_diagnostics::analyser::indirection::MAX_COMMAND_NAME_HOPS {
             let row = self.import_hop(&current, word, call, wci)?;
             let import: &'i WorkspaceGlobImport = row.imp;
             let hop = &import.source_ns;
@@ -629,7 +629,7 @@ fn ns_eq(a: &str, b: &str) -> bool {
 /// The body span is what makes the workspace tier's ordering rule the *same*
 /// rule the same-document tier applies rather than a weaker offset compare —
 /// see [`WorkspaceGlobImport::enclosing_body`] and
-/// [`tcl_compiler::analyser::indirection::in_effect_within`]. Carried as one
+/// [`tcl_diagnostics::analyser::indirection::in_effect_within`]. Carried as one
 /// value so no caller can pass two of the three and silently drop the third.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct ImportSite<'a> {
@@ -669,7 +669,7 @@ impl<'a> ImportSite<'a> {
 /// are order-gated, which is why the span is required rather than optional.
 ///
 /// `None` means "top level" — the same encoding
-/// [`tcl_compiler::analyser::AnalysisResult::innermost_definition_body_span`]
+/// [`tcl_diagnostics::analyser::AnalysisResult::innermost_definition_body_span`]
 /// uses, which is where every producer gets it: directly for a caller holding
 /// the calling document's analysis, and from
 /// [`WorkspaceInvocation::enclosing_body`] for the index-driven sweep.

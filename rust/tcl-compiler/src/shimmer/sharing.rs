@@ -166,7 +166,9 @@ impl SharingCtx<'_> {
     }
 }
 
-pub(crate) fn find_sharing_warnings_with_context<S: std::hash::BuildHasher>(
+/// Shared-value warnings for one function under the caller's value facts.
+#[must_use]
+pub fn find_sharing_warnings_with_context<S: std::hash::BuildHasher>(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     def_use: &DefUseFacts,

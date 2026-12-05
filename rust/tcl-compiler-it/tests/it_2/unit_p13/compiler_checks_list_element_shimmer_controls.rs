@@ -20,8 +20,8 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_registry::CommandRegistry;
 
 fn shimmer_variables(src: &str, function: &str) -> Vec<(DiagCode, String)> {

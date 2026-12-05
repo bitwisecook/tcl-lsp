@@ -19,7 +19,7 @@
 //! Bounded readonly original command and body geometry for editor providers.
 
 use std::collections::{BTreeSet, VecDeque};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{ExecutablePart, LexerConfig, SourceImage, Span};
 use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::segment_commands_with_offset_and_config;

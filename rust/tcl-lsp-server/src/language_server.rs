@@ -20,7 +20,7 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lsp_navigation::document_features::formatting;
 use tcl_lsp_navigation::{document_features, document_ranges};
 use tcl_lsp_session::document_requests::{DocumentRequestHost, LocalDocumentSource};

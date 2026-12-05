@@ -462,7 +462,7 @@ impl tcl_ide_f5::ilx_navigation::OpenDocuments for OpenBuffers {
 struct AnalysedBuffer {
     path: PathBuf,
     text: Arc<str>,
-    analysis: Arc<tcl_compiler::analyser::AnalysisResult>,
+    analysis: Arc<tcl_diagnostics::analyser::AnalysisResult>,
 }
 
 impl tcl_ide_f5::ilx_navigation::OpenDocuments for AnalysedBuffer {
@@ -470,7 +470,7 @@ impl tcl_ide_f5::ilx_navigation::OpenDocuments for AnalysedBuffer {
         (self.path == path).then(|| Arc::clone(&self.text))
     }
 
-    fn analysis(&self, path: &Path) -> Option<Arc<tcl_compiler::analyser::AnalysisResult>> {
+    fn analysis(&self, path: &Path) -> Option<Arc<tcl_diagnostics::analyser::AnalysisResult>> {
         (self.path == path).then(|| Arc::clone(&self.analysis))
     }
 }
@@ -490,7 +490,7 @@ fn an_open_sibling_rule_is_scanned_under_its_own_analysis() {
             Arc::clone(&context),
             tcl_lexer::LexerConfig::for_profile(Some(profile)),
         );
-        tcl_compiler::analyser::Analyser::new()
+        tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(input)
             .analyse(source, profile.name)
     };
@@ -549,7 +549,7 @@ fn a_closed_sibling_rule_is_scanned_under_the_input_the_host_supplies() {
             Arc::clone(&context),
             tcl_lexer::LexerConfig::for_profile(Some(profile)),
         );
-        tcl_compiler::analyser::Analyser::new()
+        tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(input)
             .analyse(source, profile.name)
     };
@@ -729,7 +729,7 @@ fn original_ilx_navigation_does_not_join_unresolved_handles_by_method_labels() {
 fn hosted_constructor_candidates_revalidate_the_retained_analysis_owner() {
     super::install_surfaces();
     let source = "when HTTP_REQUEST {set h [ILX::init my_plugin my_extension]; ILX::call $h my_js_function; ILX::notify $h my_js_function}";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
     let store = workspace_store();
     let registry = analysis.resolved_registry().unwrap();
     let doc = IlxDocument {
@@ -752,7 +752,7 @@ fn hosted_constructor_candidates_revalidate_the_retained_analysis_owner() {
         1,
         "source candidates do not establish handle identity"
     );
-    let fresh = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules");
+    let fresh = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
     let foreign = IlxContext::new(fresh.resolved_registry().unwrap(), &store).with_analysis(&fresh);
     assert!(matches!(
         definition(doc, foreign, &call),
@@ -867,7 +867,7 @@ fn original_ilx_analysis_ingress_keeps_configuration_and_never_recaptures_stale_
             std::sync::Arc::clone(&context),
             config,
         );
-        tcl_compiler::analyser::Analyser::new()
+        tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(input)
             .analyse(source, profile.name)
     };

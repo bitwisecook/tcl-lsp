@@ -20,9 +20,9 @@
 
 use salsa::Setter as _;
 use std::sync::Arc;
-use tcl_compiler::analyser::NonAsciiMode;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::analyser::NonAsciiMode;
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_lsp_db::*;
 
 fn original_fixture_function(

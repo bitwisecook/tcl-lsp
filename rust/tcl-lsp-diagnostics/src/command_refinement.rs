@@ -21,8 +21,8 @@
 use std::sync::Arc;
 
 use crate::package_refinement::SourceInheritance;
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_lsp_documents::provider_source;
 use tcl_lsp_session::source_inputs::defined_original_commands_from_analysis;
 use tcl_lsp_session::workspace_state::PackageResolver;
@@ -64,12 +64,12 @@ use tokio::sync::RwLock;
 /// miss and a false "unknown command" on working code, the miss is the lesser
 /// error for a hint whose whole purpose is precision.
 fn refine_original_w123_diagnostics(
-    diags: Vec<tcl_compiler::analyser::Diagnostic>,
+    diags: Vec<tcl_diagnostics::analyser::Diagnostic>,
     available: &[tcl_ide_workspace::package_resolver::PackageRequirementAdvice],
     resolver: &PackageResolver,
     sources: &provider_source::ProviderSourceAccess<'_>,
     dialect: &'static tcl_dialect::DialectProfile,
-) -> Vec<tcl_compiler::analyser::Diagnostic> {
+) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
     use tcl_ide_workspace::package_resolver::{
         PackageRequirementAdvice as Requirement, PackageRequirementAdviceKey as Key,
     };
@@ -158,8 +158,8 @@ pub fn cross_file_arity_diagnostics(
     analysis: &AnalysisResult,
     calls: &CrossFileCalls,
     is_disabled: impl Fn(&str) -> bool,
-) -> Vec<tcl_compiler::analyser::Diagnostic> {
-    use tcl_compiler::analyser::types::Severity;
+) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
+    use tcl_diagnostics::analyser::types::Severity;
     if !analysis.allows_lexical_declaration_advice() {
         return Vec::new();
     }
@@ -212,7 +212,7 @@ pub fn cross_file_arity_diagnostics(
         if is_disabled(code.as_str()) {
             continue;
         }
-        out.push(tcl_compiler::analyser::Diagnostic::new(
+        out.push(tcl_diagnostics::analyser::Diagnostic::new(
             code,
             inv.range,
             message,
@@ -227,10 +227,10 @@ pub fn cross_file_arity_diagnostics(
 /// recreate source lookup or provider ownership.
 #[must_use]
 pub fn refine_workspace_index_w123(
-    diags: Vec<tcl_compiler::analyser::Diagnostic>,
+    diags: Vec<tcl_diagnostics::analyser::Diagnostic>,
     analysis: &AnalysisResult,
     settled: &CrossFileCalls,
-) -> Vec<tcl_compiler::analyser::Diagnostic> {
+) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
     if !analysis.allows_lexical_declaration_advice()
         || !diags.iter().any(|d| d.code == DiagCode::W123)
     {
@@ -259,13 +259,13 @@ pub fn refine_workspace_index_w123(
 ///
 /// The common case (no W123) skips the resolver lock and all filesystem work.
 pub async fn refine_workspace_w123(
-    analyser_diags: Vec<tcl_compiler::analyser::Diagnostic>,
+    analyser_diags: Vec<tcl_diagnostics::analyser::Diagnostic>,
     analysis: &AnalysisResult,
     inheritance: &SourceInheritance,
     package_resolver: &Arc<RwLock<PackageResolver>>,
     sources: &provider_source::ProviderSourceAccess<'_>,
     dialect: &'static tcl_dialect::DialectProfile,
-) -> Vec<tcl_compiler::analyser::Diagnostic> {
+) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
     if !analyser_diags.iter().any(|d| d.code == DiagCode::W123) {
         return analyser_diags;
     }

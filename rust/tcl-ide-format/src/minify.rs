@@ -25,7 +25,7 @@
 use tcl_binding::declarations::ProcDef;
 use tcl_binding::signature_scan::types::SignatureCommandInvocation;
 use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::DialectProfile;
 use tcl_ide_model::positions::TextEdit;
 use tcl_lexer::{Lexer, LexerConfig, SourceEdit, SourceMap, Span, Token, apply_edits};

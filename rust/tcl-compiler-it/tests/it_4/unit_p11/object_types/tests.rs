@@ -53,7 +53,7 @@ fn provided_unit(
 fn logical_object_class_unions_require_current_analysis_and_module_inputs() {
     crate::install_surfaces();
     let source = "oo::class create C {method m {} {}}\nset object [C new]\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
     let input = analysis.resolved_input.as_ref().unwrap();
     let registry = analysis.resolved_registry().unwrap();
     let unit = CompilationUnit::build_with_analysis_input(
@@ -81,7 +81,8 @@ fn logical_object_class_unions_require_current_analysis_and_module_inputs() {
     let mut changed = unit.clone();
     changed.source.push(' ');
     assert!(logical_source_object_handle_classes(&changed, registry, &analysis).is_none());
-    let foreign = tcl_compiler::analyser::Analyser::new().analyse("oo::class create D {}", "tcl");
+    let foreign =
+        tcl_diagnostics::analyser::Analyser::new().analyse("oo::class create D {}", "tcl");
     assert!(logical_source_object_handle_classes(&unit, registry, &foreign).is_none());
     let other = tcl_registry::model::ingress::static_context_for("jim");
     assert!(
@@ -499,7 +500,7 @@ fn registry_factory_operator_form_binds_nothing() {
             !object_handle_classes(&cu, registry.facts()).contains_key(op),
             "`struct::graph {op}` must not track `{op}` as an object handle"
         );
-        let r = tcl_compiler::analyser::Analyser::new().analyse(&src, "tcl9.0");
+        let r = tcl_diagnostics::analyser::Analyser::new().analyse(&src, "tcl9.0");
         assert!(
             !r.instance_classes.contains_key(op),
             "`struct::graph {op}` must not bind `{op}` in instance_classes"

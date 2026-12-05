@@ -21,7 +21,7 @@
 use super::member_references::collect_member_bodies;
 use super::self_dispatch_scan::{MyMethodScan, scan_method_sites_by_kind};
 use super::strip_var_decoration;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::dispatch_regions::{
     MAX_DISPATCH_SCAN_DEPTH, RetainedDispatchContext, nested_dispatch_regions,
     retained_dispatch_context, strip_outer_braces,

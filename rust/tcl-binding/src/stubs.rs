@@ -59,7 +59,6 @@ bitflags::bitflags! {
     }
 }
 
-
 /// One parameter declared inside a ``# tcl-lsp: stub NAME {ARGS}``
 /// brace block.
 #[derive(Debug, Clone, PartialEq, Eq)]

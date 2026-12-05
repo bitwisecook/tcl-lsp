@@ -84,7 +84,7 @@ mod tests {
         assert_eq!(warnings[0].variable, "a{b");
         assert_eq!(
             warnings[0].code,
-            tcl_compiler::compiler_checks::DiagCode::W313
+            tcl_diagnostics::compiler_checks::DiagCode::W313
         );
         assert_eq!(
             &source[warnings[0].span.start() as usize..warnings[0].span.end() as usize],
@@ -211,7 +211,7 @@ mod tests {
         let warnings = |unit: &CompilationUnit| {
             tcl_compiler::taint::find_taint_warnings_for_cu(unit, registry.facts(), None)
                 .into_iter()
-                .filter(|warning| warning.code == tcl_compiler::compiler_checks::DiagCode::W313)
+                .filter(|warning| warning.code == tcl_diagnostics::compiler_checks::DiagCode::W313)
                 .collect::<Vec<_>>()
         };
         assert_eq!(warnings(&standalone).len(), 1);
@@ -290,7 +290,7 @@ mod tests {
             if let Some(warning) = warnings.first() {
                 assert_eq!(
                     warning.code,
-                    tcl_compiler::compiler_checks::DiagCode::Irule3101
+                    tcl_diagnostics::compiler_checks::DiagCode::Irule3101
                 );
                 assert_eq!(warning.sink_command, "HTTP::path");
             }

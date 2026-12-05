@@ -23,7 +23,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use ls_types::{Diagnostic, Uri};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_edit::code_actions as core_code_actions;
 use tcl_lsp_documents::path_admission::{DocumentPathAdmission, canonical_file_uri};
 use tcl_lsp_workspace::studio_source::StudioSourceSnapshot;

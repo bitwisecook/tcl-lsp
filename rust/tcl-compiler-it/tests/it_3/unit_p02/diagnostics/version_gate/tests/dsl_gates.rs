@@ -22,7 +22,7 @@
 //! W137, W138, W200 and W202: `format`, `scan`, `binary` and `string is` forms gated by release.
 
 /// Version-gate + argument-DSL codes for `source` under `dialect`.
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 fn dsl_diags(source: &str, dialect: &str) -> Vec<(String, String)> {
     Analyser::new()
         .analyse(source, dialect)

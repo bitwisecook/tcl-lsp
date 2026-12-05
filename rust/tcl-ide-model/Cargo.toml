@@ -20,6 +20,7 @@ serde = { workspace = true }
 tcl-cmd-core = { path = "../tcl-cmd-core" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-compiler = { path = "../tcl-compiler" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-model = { path = "../tcl-model" }

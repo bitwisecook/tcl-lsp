@@ -473,7 +473,7 @@ fn point_metadata<'a>(
 /// Selected destruction at an authentic original operation. Unknown source,
 /// availability or member selection establishes neither destruction nor a
 /// preservation fact; independent physical cell proofs remain required.
-pub(crate) fn statement_destroys(
+pub fn statement_destroys(
     function: &FunctionUnit,
     block: tcl_binding::command_binding::cfg::BlockId,
     index: usize,
@@ -573,7 +573,9 @@ fn statement_clobbers(
     )
 }
 
-pub(crate) fn cell_from_place(place: &tcl_names::place::Place) -> Option<EventCell> {
+/// The event cell a static place names: a namespace cell or a connection-local one.
+#[must_use]
+pub fn cell_from_place(place: &tcl_names::place::Place) -> Option<EventCell> {
     if place.dynamic {
         return None;
     }

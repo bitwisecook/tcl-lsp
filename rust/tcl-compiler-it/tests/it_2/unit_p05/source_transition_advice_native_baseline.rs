@@ -22,12 +22,13 @@
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
 use tcl_binding::registry_invocation::source_structure::source_registry_words;
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 
 fn native_analysis(
     source: &str,
-) -> crate::unit_support::native_entry::RetainedNativeFixture<tcl_compiler::analyser::AnalysisResult>
-{
+) -> crate::unit_support::native_entry::RetainedNativeFixture<
+    tcl_diagnostics::analyser::AnalysisResult,
+> {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     let (owner, entry) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);

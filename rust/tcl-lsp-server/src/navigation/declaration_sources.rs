@@ -23,7 +23,7 @@ use std::path::Path;
 use std::str::FromStr;
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
 use tower_lsp_server::ls_types::{Location, Position, Range, Uri};
 

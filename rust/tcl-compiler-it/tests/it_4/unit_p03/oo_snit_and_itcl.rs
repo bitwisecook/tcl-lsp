@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/oo/tests/snit_and_itcl.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 // snit (tcllib) type / widget support.  Verified against real
 // `tclsh8.6` + tcllib.

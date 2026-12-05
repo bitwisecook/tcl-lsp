@@ -267,8 +267,7 @@ fn run_pipeline_with_inputs(
     // word lowers to a barrier carrying a script, a `var` word to a def. The
     // explorer holds source text, not a path, so the sidecar half of the
     // surface is out of reach here.
-    let declared =
-        tcl_binding::stubs::document_declared_surface(source, None, profile.name);
+    let declared = tcl_binding::stubs::document_declared_surface(source, None, profile.name);
     let options = tcl_compiler::compilation_unit::UnitBuildOptions {
         registry: registry.facts(),
         defer_top_level: false,

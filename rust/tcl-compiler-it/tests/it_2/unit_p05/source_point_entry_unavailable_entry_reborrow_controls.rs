@@ -25,13 +25,13 @@ use std::sync::Arc;
 fn source_entry_reborrow_refuses_unavailable_ordinary_and_unknown_history() {
     crate::install_surfaces();
     let source = "proc sample {} {puts VALUE}\n";
-    let ordinary = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let ordinary = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let input = ordinary.resolved_input.as_ref().unwrap().clone();
     let registry = input.borrowed_context_registry().commands();
     let unknown_entry = Arc::from(
         tcl_binding::command_binding::SourceAnalysisEntry::unknown_history_for_test(&input),
     );
-    let unknown = tcl_compiler::analyser::Analyser::new()
+    let unknown = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input.clone())
         .with_source_analysis_entry(unknown_entry)
         .analyse(source, "tcl8.6");

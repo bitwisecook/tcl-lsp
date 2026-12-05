@@ -54,7 +54,8 @@ pub(super) enum OriginalSourceBuildIngress {
 }
 
 #[derive(Debug, Clone)]
-pub(crate) struct OriginalOptimiserPreparedUnit(Arc<PreparedState>);
+/// A prepared compilation unit, retained with the exact request it was built for.
+pub struct OriginalOptimiserPreparedUnit(Arc<PreparedState>);
 #[derive(Debug)]
 struct PreparedState {
     // This owned clone has no producer receipt, preventing recursive state.
@@ -271,7 +272,7 @@ impl CompilationUnit {
     }
     /// Retain this exact whole production snapshot for report-only owners.
     /// This neither rebuilds a unit nor changes runtime or host eligibility.
-    pub(crate) fn original_full_report_prepared_unit(
+    pub fn original_full_report_prepared_unit(
         &self,
         registry: FactView<'_>,
     ) -> Option<OriginalOptimiserPreparedUnit> {
@@ -286,9 +287,9 @@ impl CompilationUnit {
             .cloned()
     }
 
-    pub(crate) fn original_optimiser_source_origin(
-        &self,
-    ) -> Option<&OriginalOptimiserSourceOrigin> {
+    /// The source origin of the prepared request, when it still belongs to this unit.
+    #[must_use]
+    pub fn original_optimiser_source_origin(&self) -> Option<&OriginalOptimiserSourceOrigin> {
         self.optimiser_source_owner
             .as_ref()
             .filter(|owner| owner.matches_unit(self))
@@ -360,21 +361,21 @@ impl OriginalInterproceduralTaintRequest {
 impl OriginalOptimiserSourceOrigin {
     /// Same retained source-build issuer, separate from value equality of the
     /// immutable request and from the rebuilt CU's own token attachment.
-    pub(crate) fn same_request_allocation(&self, other: &Self) -> bool {
+    pub fn same_request_allocation(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.0, &other.0)
     }
 
     /// This request's allocation identity, for binding's same-request check.
-    pub(crate) fn request_identity(
-        &self,
-    ) -> tcl_binding::command_binding::OriginalSourceRequestIdentity {
+    pub fn request_identity(&self) -> tcl_binding::command_binding::OriginalSourceRequestIdentity {
         tcl_binding::command_binding::OriginalSourceRequestIdentity::of_allocation(self.0.clone())
     }
 
     pub(crate) fn analysis_context(&self) -> &tcl_analysis::value_transfer::AnalysisContextKey {
         &self.0.analysis_context
     }
-    pub(crate) fn is_current_analysis_context(&self) -> bool {
+    /// Whether the prepared analysis context is the current evaluator's.
+    #[must_use]
+    pub fn is_current_analysis_context(&self) -> bool {
         self.0.analysis_context.evaluator_revision
             == u64::from(
                 tcl_registry::facts::HookDispatch::thread()
@@ -382,7 +383,9 @@ impl OriginalOptimiserSourceOrigin {
                     .0,
             )
     }
-    pub(crate) fn source_analysis_entry_for_current_analysis(
+    /// The retained source entry, when the request matches and its context is current.
+    #[must_use]
+    pub fn source_analysis_entry_for_current_analysis(
         &self,
         source: &str,
         registry: FactView<'_>,
@@ -405,7 +408,10 @@ impl OriginalOptimiserSourceOrigin {
             && self.0.external_call_sites.as_ref() == external
             && self.is_current_analysis_context()
     }
-    pub(crate) fn rebuild_for_current_analysis(
+    /// Rebuild the unit from the retained inputs, when the request matches and its
+    /// context is current.
+    #[must_use]
+    pub fn rebuild_for_current_analysis(
         &self,
         source: &str,
         registry: FactView<'_>,

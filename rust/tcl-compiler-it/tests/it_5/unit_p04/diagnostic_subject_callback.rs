@@ -21,11 +21,11 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::analyser::*;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::*;
 use tcl_lexer::Span;
 
-use tcl_compiler::analyser::{Analyser, ItemTree};
+use tcl_diagnostics::analyser::{Analyser, ItemTree};
 
 #[test]
 fn package_callback_source_counts_follow_selected_positional_and_instance_grammar() {
@@ -67,7 +67,7 @@ fn package_callback_source_counts_follow_selected_positional_and_instance_gramma
             .iter()
             .find_map(|invocation| {
                 let selected =
-                    tcl_compiler::analyser::InvocationCallbackSignature::callback_signature_lookup_arc(
+                    tcl_diagnostics::analyser::InvocationCallbackSignature::callback_signature_lookup_arc(
                         invocation,
                     )?;
                 (selected.prefix().name_input().bytes() == b"::cb").then_some(selected)
@@ -212,17 +212,18 @@ fn original_callback_subject_withdraws_unknown_counts_and_missing_frame() {
     }
 }
 fn sorting_signature_lookup(
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
 ) -> Arc<SourceCallbackSignatureLookup> {
     analysis
         .command_invocations
         .iter()
         .find_map(|row| {
-            tcl_compiler::analyser::InvocationCallbackSignature::callback_signature_lookup_arc(row)
-                .filter(|selection| {
-                    selection.prefix().appended_arity()
-                        == Some(tcl_registry::AppendedArity::Exactly(2))
-                })
+            tcl_diagnostics::analyser::InvocationCallbackSignature::callback_signature_lookup_arc(
+                row,
+            )
+            .filter(|selection| {
+                selection.prefix().appended_arity() == Some(tcl_registry::AppendedArity::Exactly(2))
+            })
         })
         .expect("authentic sorting callback source lookup")
 }

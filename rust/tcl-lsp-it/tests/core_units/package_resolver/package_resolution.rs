@@ -770,7 +770,7 @@ fn prefer_latest_selects_the_prerelease() {
 /// `package require` that asks.
 #[test]
 fn package_prefer_state_is_ordered_against_the_require() {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     crate::install_surfaces();
     let analyse = |src: &str| Analyser::new().analyse(src, "tcl");
     let at = |src: &str, needle: &str| {
@@ -841,7 +841,7 @@ fn package_prefer_state_is_ordered_against_the_require() {
 /// `package prefer` is a conditional one the gate otherwise ignores.
 #[test]
 fn a_latest_default_holds_at_every_position() {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     crate::install_surfaces();
     let analyse = |src: &str| Analyser::new().analyse(src, "tcl");
     let at = |src: &str, needle: &str| {

@@ -23,9 +23,9 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tcl_compiler::compiler_checks::{CheckPayload, CheckPayloadKind, Diagnostic};
 use tcl_compiler::irules_checks::IrulesCheckPayload;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::compiler_checks::{CheckPayload, CheckPayloadKind, Diagnostic};
 use tcl_registry::types::TclType;
 
 const VERSION: u32 = 1;

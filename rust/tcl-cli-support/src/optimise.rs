@@ -116,7 +116,7 @@ pub fn optimise_under_policy_at(
 pub fn optimise_under_policy_from_analysis(
     source: &str,
     registry: FactView<'_>,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     max_iterations: usize,
     policy: &Policy,
 ) -> OptimisedSource {

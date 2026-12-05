@@ -35,10 +35,10 @@
 //! Columns are UTF-16 code-unit offsets, matching the LSP `Position`
 //! contract.
 //!
-//! [`AnalysisResult`]: tcl_compiler::analyser::AnalysisResult
+//! [`AnalysisResult`]: tcl_diagnostics::analyser::AnalysisResult
 
 use tcl_binding::declarations::{ClassDef, MethodDef, ProcDef};
-use tcl_compiler::analyser::{AnalysisResult, Scope};
+use tcl_diagnostics::analyser::{AnalysisResult, Scope};
 use tcl_lexer::{LineIndex, Span};
 use tcl_model::class_members::PropertyDef;
 use tcl_model::procedure::ParamDef;
@@ -296,7 +296,7 @@ impl RecoveredTail<'_> {
     /// recovered after its cut, or, where the script ends in an unterminated
     /// brace word, the script inside that word.
     fn collect(&self, base: u32, depth: u32, past_cut: bool, out: &mut Vec<DocumentSymbol>) {
-        use tcl_compiler::analyser::utils::{SharedNameSet, recovery_known_commands};
+        use tcl_diagnostics::analyser::utils::{SharedNameSet, recovery_known_commands};
         let Some(text) = self.source.get(base as usize..) else {
             return;
         };

@@ -97,8 +97,7 @@ impl ReportBodyInventory {
             bindings.source_origin(),
             "bodies.source-origin",
         )?);
-        let input =
-            trace_capture_option(module.source_metadata_input.as_ref(), "bodies.input")?;
+        let input = trace_capture_option(module.source_metadata_input.as_ref(), "bodies.input")?;
         // Hosted source is a separate actual-entry domain, never inferred from
         // a dialect label and never promoted to Native execution eligibility.
         #[cfg(test)]
@@ -333,8 +332,7 @@ impl ReportBodyInventory {
                 bodies.iter_mut().find(|row| row.id == *id),
                 "bodies.event-row",
             )?;
-            if trace_capture_gate(row.original_word.is_some(), "bodies.event-duplicate-word")
-            {
+            if trace_capture_gate(row.original_word.is_some(), "bodies.event-duplicate-word") {
                 return None;
             }
             row.original_word = Some(
@@ -694,10 +692,7 @@ pub struct ReportBodyCorrespondence<'a> {
 impl<'a> ReportBodyCorrespondence<'a> {
     /// The complete bijection between two inventories, or none.
     #[must_use]
-    pub fn capture(
-        left: &'a ReportBodyInventory,
-        right: &'a ReportBodyInventory,
-    ) -> Option<Self> {
+    pub fn capture(left: &'a ReportBodyInventory, right: &'a ReportBodyInventory) -> Option<Self> {
         if left.bodies.len() != right.bodies.len()
             || left.root.kind() != right.root.kind()
             || left.entry != right.entry

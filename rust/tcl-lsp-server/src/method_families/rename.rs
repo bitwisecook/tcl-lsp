@@ -25,7 +25,7 @@ use super::consumer_scans::ConsumerCoverage;
 use super::family::{DefinerSpans, family_spans_in_document};
 use super::{ConsumerTarget, FamilyClasses, FamilySpanScan};
 use std::str::FromStr;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_edit::{rename as core_rename, rename_safety as core_rename_safety};
 use tower_lsp_server::ls_types::{Position, TextEdit, Uri};
 

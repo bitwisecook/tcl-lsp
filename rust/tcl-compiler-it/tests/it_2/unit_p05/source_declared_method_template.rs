@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/command_binding/source_declared_method_template.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::types::AnalysisResult;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 // p05-parent-use
 // p05-parent-use
 // p05-parent-use
@@ -30,7 +30,7 @@ use std::sync::Arc;
 // p05-parent-use
 // p05-parent-use
 use tcl_binding::command_binding::*;
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 fn context_registry(
     template: &OriginalDeclaredSelfMethodTemplate,
 ) -> Arc<tcl_registry::model::ContextRegistry> {
@@ -142,7 +142,7 @@ oo::class create C {mixin M; constructor {} {my pick name; puts $name}}";
         let registry = context_registry(&template);
         let script = template.callee_body().source();
         let realm = analysis.retained_command_realm().unwrap();
-        let env = tcl_compiler::analyser::param_traits::TraitScanEnv {
+        let env = tcl_diagnostics::analyser::param_traits::TraitScanEnv {
             surface: tcl_registry::model::DocumentCommandSurface::new(
                 registry.commands().facts(),
                 None,
@@ -154,18 +154,22 @@ oo::class create C {mixin M; constructor {} {my pick name; puts $name}}";
         };
         let body = script.try_text().unwrap();
         assert_eq!(
-            tcl_compiler::analyser::param_traits::caller_frame_literal_targets(body, env)
+            tcl_diagnostics::analyser::param_traits::caller_frame_literal_targets(body, env)
                 .get("name"),
             Some(&true),
             "{dialect}"
         );
         assert!(
-            tcl_compiler::analyser::param_traits::caller_frame_upvar_params(&["input"], body, env)
-                .contains("input"),
+            tcl_diagnostics::analyser::param_traits::caller_frame_upvar_params(
+                &["input"],
+                body,
+                env
+            )
+            .contains("input"),
             "{dialect}"
         );
         let traits =
-            tcl_compiler::analyser::param_traits::infer_param_traits(&["input"], body, env);
+            tcl_diagnostics::analyser::param_traits::infer_param_traits(&["input"], body, env);
         assert!(
             traits["input"].contains(&tcl_model::procedure::ProcArgTrait::VarWrite),
             "{dialect}"
@@ -198,7 +202,7 @@ fn original_declared_receiver_traits_refuse_shadowed_and_foreign_layouts() {
         if let Some(template) = query(&source, &analysis) {
             let registry = context_registry(&template);
             let script = template.callee_body().source();
-            let env = tcl_compiler::analyser::param_traits::TraitScanEnv {
+            let env = tcl_diagnostics::analyser::param_traits::TraitScanEnv {
                 surface: tcl_registry::model::DocumentCommandSurface::new(
                     registry.commands().facts(),
                     None,
@@ -209,7 +213,7 @@ fn original_declared_receiver_traits_refuse_shadowed_and_foreign_layouts() {
                 original_logical_body: None,
             };
             assert!(
-                tcl_compiler::analyser::param_traits::caller_frame_literal_targets(
+                tcl_diagnostics::analyser::param_traits::caller_frame_literal_targets(
                     script.try_text().unwrap(),
                     env
                 )
@@ -217,7 +221,7 @@ fn original_declared_receiver_traits_refuse_shadowed_and_foreign_layouts() {
                 "{prelude}"
             );
             assert!(
-                tcl_compiler::analyser::param_traits::caller_frame_literal_targets(
+                tcl_diagnostics::analyser::param_traits::caller_frame_literal_targets(
                     "upvar other local",
                     env
                 )

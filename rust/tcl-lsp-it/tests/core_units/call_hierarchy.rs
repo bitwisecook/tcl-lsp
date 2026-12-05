@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_nav::call_hierarchy::*;
 
@@ -30,7 +30,7 @@ fn analyse(source: &str) -> AnalysisResult {
 fn native_unresolved_source_heads_keep_actual_body_and_ignore_report_mutation() {
     super::install_surfaces();
     let source = "proc owner {} {remote V; remote W; set data {inert COMMAND}}";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let item = prepare(source, 0, 5, &analysis)
         .pop()
         .expect("original owner header");
@@ -1045,8 +1045,8 @@ mod original_source_context_tests;
 mod logical_workspace_occurrence_tests;
 
 mod logical_source_tests {
-    use tcl_compiler::analyser::Analyser;
-    use tcl_compiler::analyser::AnalysisResult;
+    use tcl_diagnostics::analyser::Analyser;
+    use tcl_diagnostics::analyser::AnalysisResult;
     use tcl_ide_names::declarations::OriginalDeclarationDocument;
     use tcl_ide_nav::call_hierarchy::*;
     use tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry;

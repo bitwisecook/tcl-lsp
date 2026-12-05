@@ -34,7 +34,7 @@
 //! a catalogued command answers alone — nearest wins.
 
 use tcl_cli_support::graphs;
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_registry::CommandRegistry;
 
 const DIALECT: &str = "tcl8.6";

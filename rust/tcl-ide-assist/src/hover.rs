@@ -44,7 +44,7 @@
 //! `tcl-lsp-server::Backend::hover`; this module is the pure-CPU
 //! computation, no I/O, no async.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 pub use tcl_ide_model::hover::{Hover, HoverKind};
 use tcl_ide_model::original_context::CurrentSourcePosition;
 use tcl_ide_model::positions::byte_offset_at;
@@ -311,7 +311,7 @@ pub fn qualified_variable_hover(
     qualified: &str,
 ) -> Option<Hover> {
     let (qualified, var_def) =
-        tcl_compiler::analyser::namespace_variables(&defining_analysis.global_scope)
+        tcl_diagnostics::analyser::namespace_variables(&defining_analysis.global_scope)
             .into_iter()
             .find(|(q, _)| q == qualified)?;
     // The qualified name, not the tail: the cursor is in a *different*

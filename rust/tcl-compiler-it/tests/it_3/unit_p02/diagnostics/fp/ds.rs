@@ -449,7 +449,7 @@ proc demo {} {
 ";
 
 fn computed_head_liveness_diagnostics(source: &str) -> Vec<(String, tcl_lexer::Span, String)> {
-    let mut diagnostics = tcl_compiler::analyser::Analyser::new()
+    let mut diagnostics = tcl_diagnostics::analyser::Analyser::new()
         .analyse(source, D)
         .diagnostics
         .into_iter()
@@ -470,7 +470,7 @@ fn computed_head_liveness_diagnostics(source: &str) -> Vec<(String, tcl_lexer::S
         profile,
     );
     diagnostics.extend(
-        tcl_compiler::compiler_checks::run_all_checks(&unit, registry.facts(), Some(profile))
+        tcl_diagnostics::compiler_checks::run_all_checks(&unit, registry.facts(), Some(profile))
             .into_iter()
             .map(|diagnostic| {
                 (

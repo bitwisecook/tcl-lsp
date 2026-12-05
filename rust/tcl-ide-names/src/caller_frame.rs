@@ -101,7 +101,7 @@
 //! abstaining answer rather than a wrong one; the compiler-side dispatch
 //! widening keeps the diagnostics honest for them.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::{
     dispatch_regions::{MAX_DISPATCH_SCAN_DEPTH, nested_dispatch_regions},
     executable_regions::visit_analysis_executable_commands,
@@ -197,12 +197,12 @@ pub fn caller_frame_hover_text(name: &str, binding: &CallerFrameBinding) -> Stri
 /// A caller-frame binding is created by a call in the *same frame* as the
 /// read, so the search never crosses a proc/method body boundary.
 fn enclosing_frame_region(
-    global: &tcl_compiler::analyser::Scope,
+    global: &tcl_diagnostics::analyser::Scope,
     off: u32,
     source: &str,
 ) -> (usize, usize, bool) {
     fn walk(
-        scope: &tcl_compiler::analyser::Scope,
+        scope: &tcl_diagnostics::analyser::Scope,
         off: u32,
         best: &mut Option<Span>,
     ) -> Option<()> {
@@ -608,7 +608,7 @@ fn scan_self_method_body<'a>(
     literal_argument: impl Fn(usize) -> Option<(usize, &'a str)>,
     out: &mut Vec<CallerFrameBinding>,
 ) {
-    use tcl_compiler::analyser::param_traits::{
+    use tcl_diagnostics::analyser::param_traits::{
         ShallowProcedureTraits, TraitScanEnv, infer_param_traits_with_caller_frame,
     };
     let Some(head) = cmd.argv.first() else {

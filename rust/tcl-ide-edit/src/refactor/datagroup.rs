@@ -24,7 +24,7 @@ use std::net::{Ipv4Addr, Ipv6Addr};
 use tcl_ide_model::source_command::{configured_command_span_offsets, configured_command_words};
 use tcl_registry::facts::FactView;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, LineIndex};
 use tcl_registry::ArgRole;
 use tcl_source::segment::SegmentedCommand;

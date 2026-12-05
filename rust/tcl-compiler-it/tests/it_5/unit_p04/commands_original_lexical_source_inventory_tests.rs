@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/commands/original_lexical_source_inventory_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn original_lexical_inventory_retains_brackets_without_parent_execution() {

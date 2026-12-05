@@ -56,7 +56,7 @@ fn contains_barrier_reason(script: &Script, needle: &str) -> bool {
 
 /// `lower_script` / `lower_body` recurse one Rust frame group per `if`
 /// nesting level, so they need the same depth cap as `analyse_body`
-/// (`tcl_compiler::analyser::commands::MAX_BODY_DEPTH`) and
+/// (`tcl_diagnostics::analyser::commands::MAX_BODY_DEPTH`) and
 /// `cfg_builder::lower_script` (`MAX_LOWER_DEPTH`). A document whose IR
 /// lowering runs unguarded defeats the CFG builder's own guard
 /// downstream — the crash happens one stage earlier. Lowering 2000

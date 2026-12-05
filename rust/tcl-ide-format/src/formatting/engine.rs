@@ -27,7 +27,7 @@
 //! The entry point is [`format_tcl`]; everything else is the
 //! private machinery [`format_tcl`] drives.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{Lexer, SourceMap, Token};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::facts::FactView;

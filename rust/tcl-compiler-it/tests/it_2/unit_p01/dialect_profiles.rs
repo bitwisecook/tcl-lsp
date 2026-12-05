@@ -371,14 +371,14 @@ fn w003_bpf_accepts_both_tips_on_its_tcl_9_runtime() {
         w003_hits("expr {2 in {1 2 3}}", "bpf"),
         [] as [(
             std::string::String,
-            tcl_compiler::analyser::types::Diagnostic
+            tcl_diagnostics::analyser::types::Diagnostic
         ); 0]
     );
     assert_eq!(
         w003_hits("if {$x lt $y} { puts hi }", "bpf"),
         [] as [(
             std::string::String,
-            tcl_compiler::analyser::types::Diagnostic
+            tcl_diagnostics::analyser::types::Diagnostic
         ); 0]
     );
 }
@@ -450,7 +450,7 @@ fn w003_fires_on_irules_word_operator_in_unbraced_multiword_expr() {
         w003_hits("expr $a contains $b", "f5-irules"),
         [] as [(
             std::string::String,
-            tcl_compiler::analyser::types::Diagnostic
+            tcl_diagnostics::analyser::types::Diagnostic
         ); 0]
     );
 }

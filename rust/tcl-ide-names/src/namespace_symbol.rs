@@ -96,7 +96,7 @@
 //!   interpreters).
 
 use std::ops::ControlFlow;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::Span;
 
 /// One exact namespace geometry selected from an authentic original operand.

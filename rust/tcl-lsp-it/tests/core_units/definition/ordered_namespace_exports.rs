@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::import_slot_lifecycle::imported_name_at;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_nav::definition::definition;
 
 fn analyse(source: &str) -> AnalysisResult {

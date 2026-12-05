@@ -26,8 +26,8 @@ use std::sync::Arc;
 
 use tcl_binding::command_binding::{SourceInvocationBinding, SourceRuntimeReachability};
 use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::TclVersion;
 use tcl_lexer::{LexerConfig, LineIndex};
 use tcl_model::input::ResolvedAnalysisInput;

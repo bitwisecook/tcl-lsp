@@ -688,7 +688,7 @@ fn a_guard_under_and_narrows_the_read() {
 fn w210_reads_after_lassign_and_dict_with_are_set_2501_2502() {
     crate::install_surfaces();
     let w210 = |source: &str| {
-        tcl_compiler::analyser::Analyser::new()
+        tcl_diagnostics::analyser::Analyser::new()
             .analyse(source, "tcl8.6")
             .diagnostics
             .into_iter()

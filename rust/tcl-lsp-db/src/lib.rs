@@ -206,18 +206,18 @@ use std::collections::{HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::Diagnostic as CompilerCheck;
 #[cfg(test)]
 use tcl_compiler::interprocedural::ProcSummary;
 use tcl_compiler::optimiser::Optimisation;
 use tcl_compiler::unit_scope::CallSiteEvidence;
+use tcl_diagnostics::compiler_checks::Diagnostic as CompilerCheck;
 // The compiler's per-proc return-taint summary (the colour-aware transfer
 // function the interprocedural fixpoint converges) — aliased to avoid clashing
 // with this crate's `ProcTaintSummary` (the *interproc-analysis* projection in
 // `TaintSummaryKey`).  Used to memoise the summary fixpoint per procedure.
 use tcl_compiler::taint_interproc::InterprocTaintResult;
 
-use tcl_compiler::analyser::{
+use tcl_diagnostics::analyser::{
     AnalysisResult, ClassHierarchy, FileDecls, ItemSig, ItemTree, NonAsciiMode,
 };
 use tcl_ide_tokens::SemanticTokens;

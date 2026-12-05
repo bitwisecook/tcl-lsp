@@ -20,7 +20,7 @@
 
 use super::{PrepareRename, RenameAnalysis, TextEdit, is_safe_symbol_name, span_to_range};
 use crate::RenameRefusal;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::positions::byte_offset_at;
 use tcl_ide_names::{namespace_symbol, variable_queries, variable_symbol};

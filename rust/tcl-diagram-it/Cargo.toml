@@ -31,6 +31,7 @@ authors.workspace = true
 tcl-binding = { path = "../tcl-binding" }
 tcl-model = { path = "../tcl-model" }
 tcl-compiler = { path = "../tcl-compiler" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-irules = { path = "../tcl-irules" }
 tcl-diagram = { path = "../tcl-diagram" }

@@ -64,11 +64,11 @@ use std::sync::Arc;
 
 use anyhow::{Context, Result, bail};
 use tcl_cli_support::{InputDocument, read_input_documents};
-use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::compiler_checks::run_all_checks;
 use tcl_compiler::optimiser::optimise_unit;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_ide_diagnostics::source_style::{
     DEFAULT_LINE_ENDING, DEFAULT_LINE_LENGTH, style_facts_from_analysis,
 };
@@ -555,7 +555,7 @@ fn sweep_document(doc: &SweepDocument, wanted: &[DiagCode], out: &mut Vec<Firing
 
 fn append_style_firings(
     doc: &SweepDocument,
-    result: &tcl_compiler::analyser::types::AnalysisResult,
+    result: &tcl_diagnostics::analyser::types::AnalysisResult,
     dialect: &str,
     wanted: &[DiagCode],
     out: &mut Vec<Firing>,

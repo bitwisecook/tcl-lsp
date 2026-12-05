@@ -393,7 +393,7 @@ fn no_value_list_append_preserves_existing_cells_and_initialises_missing_cells()
 fn a_startup_variable_read_at_file_level_reaches_what_follows() {
     crate::install_surfaces();
     let unresolved = |source: &str, release: &str| {
-        tcl_compiler::analyser::Analyser::new()
+        tcl_diagnostics::analyser::Analyser::new()
             .analyse(source, release)
             .diagnostics
             .iter()

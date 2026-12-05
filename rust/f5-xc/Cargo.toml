@@ -36,6 +36,7 @@ tcl-lexer = { path = "../tcl-lexer" }
 tcl-syntax = { path = "../tcl-syntax" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-compiler = { path = "../tcl-compiler" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 # The `Finding` conversion (`diagnostic_policy`) — the shared crate stays
 # below this one, so the XC conversion lives here.
 tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }

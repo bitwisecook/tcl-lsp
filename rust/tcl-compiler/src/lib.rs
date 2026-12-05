@@ -69,15 +69,9 @@ macro_rules! eprintln {
     };
 }
 
-pub mod analyser;
-pub mod auto_path_eval;
 pub mod body_analysis_capsule;
 pub mod compilation_unit;
-pub mod compiler_checks;
 pub mod connection_scope;
-pub mod dead_stores;
-#[cfg(test)]
-mod test_oo_grammar;
 
 #[cfg(test)]
 mod depth_guard;
@@ -93,7 +87,6 @@ mod increment_rewrite;
 pub mod inline_uplevel;
 pub mod interprocedural;
 pub mod irules_checks;
-pub mod issued;
 pub(crate) mod lattice_rebase;
 pub mod object_types;
 // Name normalisation lives in the shared `tcl-syntax` crate; re-exported so
@@ -102,15 +95,11 @@ pub use tcl_syntax::naming;
 pub mod optimiser;
 pub mod path_concat;
 pub(crate) mod read_schedule;
-pub mod regex_source;
-pub mod report_correspondence;
 pub mod rendered_properties;
-pub mod script_arg;
+pub mod report_correspondence;
 pub mod shimmer;
-pub mod source_command_observation;
 pub mod source_graph;
 pub mod ssa_source_view;
-mod table_value_provenance;
 pub mod taint;
 pub mod taint_interproc;
 pub mod unit_scope;

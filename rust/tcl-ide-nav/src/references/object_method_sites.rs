@@ -19,7 +19,7 @@
 //! External `$obj method` and class-command call sites, matched through their receivers.
 
 use rustc_hash::{FxHashMap, FxHashSet};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::dispatch_regions::{
     MAX_DISPATCH_SCAN_DEPTH, frame_shifted_dispatch_regions, nested_dispatch_regions,
     strip_outer_braces,

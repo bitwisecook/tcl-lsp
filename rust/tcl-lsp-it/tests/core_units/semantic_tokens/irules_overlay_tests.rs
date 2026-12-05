@@ -114,7 +114,7 @@ fn fixtures() -> Vec<(&'static str, &'static str)> {
 fn irules_document(
     source: &str,
 ) -> (
-    tcl_compiler::analyser::AnalysisResult,
+    tcl_diagnostics::analyser::AnalysisResult,
     CompilationUnit,
     &'static tcl_dialect::DialectProfile,
 ) {
@@ -140,7 +140,7 @@ fn irules_document(
         None,
         Arc::clone(&context),
     );
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name);
     (analysis, unit, profile)

@@ -20,7 +20,7 @@
 
 use crate::call_resolution::{namespace_context_at, resolved_command_name};
 use crate::workspace_classes::{class_definition_grammar, class_family_registry};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::CurrentSourcePosition;
 use tcl_registry::facts::FactView;
 

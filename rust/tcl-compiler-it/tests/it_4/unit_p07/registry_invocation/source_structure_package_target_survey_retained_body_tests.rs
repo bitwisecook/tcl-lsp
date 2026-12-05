@@ -36,7 +36,7 @@ fn capture(
 ) {
     let config =
         tcl_lexer::LexerConfig::for_profile(Some(tcl_dialect::DialectProfile::plain_tcl()));
-    let survey = tcl_compiler::analyser::registry_context::capture_package_index_survey(
+    let survey = tcl_diagnostics::analyser::registry_context::capture_package_index_survey(
         source,
         CommandRegistry::build_default().facts(),
         config,
