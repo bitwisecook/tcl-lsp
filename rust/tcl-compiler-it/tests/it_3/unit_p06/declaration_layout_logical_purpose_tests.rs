@@ -18,7 +18,7 @@
 use tcl_binding::command_binding::SourceAnalysisOptions;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::registry_invocation::source_structure::source_class_declaration_at;
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 use tcl_model::input::ResolvedAnalysisInput;
 //
 //

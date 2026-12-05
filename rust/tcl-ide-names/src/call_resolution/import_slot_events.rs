@@ -23,7 +23,7 @@ use super::called_procedure::same_namespace;
 use super::namespace_imports::{ImportQuery, export_verdict, export_verdict_for_slot_in};
 use crate::namespace_import::ExportVerdict;
 use crate::source_graph::{RunOrder, RunPoint};
-use tcl_compiler::analyser::{AnalysisResult, indirection};
+use tcl_diagnostics::analyser::{AnalysisResult, indirection};
 
 /// One ordered event on an importing namespace's `word` slot, as the
 /// same-document tier sees it.

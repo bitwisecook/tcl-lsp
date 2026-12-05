@@ -96,7 +96,7 @@ pub fn try_lower_expr(cmd: &LoweringCommand<'_>) -> Option<Statement> {
         .with_namespace_context(
             cmd.tokens
                 .as_ref()
-                .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
+                .and_then(tcl_binding::native::compiled_namespace_context),
         ),
         expr,
         expr_base,
@@ -250,9 +250,9 @@ fn lower_return_value(
                             canonical_cmd,
                         )
                         .with_namespace_context(
-                            cmd.tokens.as_ref().and_then(
-                                tcl_binding::registry_invocation::compiled_namespace_context,
-                            ),
+                            cmd.tokens
+                                .as_ref()
+                                .and_then(tcl_binding::native::compiled_namespace_context),
                         ),
                     );
                 }

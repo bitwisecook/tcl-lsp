@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/fp/opt.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/fp/opt.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 //! OPT family — optimisation / codegen quick-fix false-positive catalogue.
@@ -24,10 +24,10 @@
 //! Covers codes O106, O109, O110, O114, O116, O120, O126 (and related analyser
 //! codes W211/W220 where they overlap with the optimiser surface).
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
-use tcl_compiler::optimiser::manager::{apply_optimisations, optimise_with_dialect};
+use tcl_diagnostics::compiler_checks::run_all_checks;
+use tcl_optimiser::manager::{apply_optimisations, optimise_with_dialect};
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 use super::D;
 

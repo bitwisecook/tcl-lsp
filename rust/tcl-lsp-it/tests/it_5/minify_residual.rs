@@ -934,6 +934,31 @@ fn native_word_operators_remove_safe_gaps_without_changing_tokens_or_data() {
     }
 }
 
+/// The gap pass removes the blanks around `eq` but never touches a braced
+/// operand's data: every release prints `1` before and after (#2628).
+#[test]
+fn expression_gaps_keep_braced_operand_spacing_2628() {
+    crate::common::install_surfaces();
+    let source = "puts [expr {\"a  b\" eq {a  b}}]\n";
+    for (dialect, version) in [
+        ("tcl8.4", Some(tcl_dialect::TclVersion::V8_4)),
+        ("tcl8.5", Some(tcl_dialect::TclVersion::V8_5)),
+        ("tcl8.6", Some(tcl_dialect::TclVersion::V8_6)),
+        ("tcl9.0", Some(tcl_dialect::TclVersion::V9_0)),
+        ("tcl9.1", Some(tcl_dialect::TclVersion::V9_1)),
+        ("jim", None),
+    ] {
+        let output = min_dialect(source, dialect);
+        assert_eq!(output, "puts [expr {\"a  b\"eq{a  b}}]", "{dialect}");
+        if let Some(oracle) = version.and_then(tcl_test_support::witness_tclsh) {
+            let after = tcl_test_support::run_script(&oracle.path, output.as_bytes())
+                .expect("minified script");
+            assert!(after.success(), "{dialect}");
+            assert_eq!(after.stdout, b"1\n", "{dialect}");
+        }
+    }
+}
+
 #[test]
 fn source_expression_gaps_use_the_actual_eager_compiler_for_each_supported_release() {
     crate::common::install_surfaces();
@@ -954,7 +979,7 @@ fn source_expression_gaps_use_the_actual_eager_compiler_for_each_supported_relea
             "proc callback args {}; trace add execution expr enter callback; ",
         ] {
             let observed = format!("{prefix}{source}");
-            let analysis = tcl_compiler::analyser::Analyser::new().analyse(&observed, dialect);
+            let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(&observed, dialect);
             assert!(
                 analysis
                     .original_procedure_declarations()

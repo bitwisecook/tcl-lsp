@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/var_observability.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/var_observability.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_lowering::var_observability::*;
 use tcl_registry::CommandRegistry;
 use tcl_registry::StateTransition;
 use tcl_registry::VariableAliasTarget;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn registry() -> std::sync::Arc<CommandRegistry> {
     tcl_registry::model::ingress::static_context_for("tcl8.6")
@@ -335,9 +335,9 @@ fn module_global_advice_withholds_stale_profile_and_lexer_input() {
         std::sync::Arc::clone(&current),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         "proc writer {} {global shared; set shared VALUE}",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: current.commands().facts(),
             defer_top_level: false,
             config: input.lexer_config(),
@@ -432,11 +432,8 @@ fn global_frame_noop_declaration_does_not_invent_a_local_alias() {
     // Native global is inactive in the selected global frame. The actual
     // outward store is tracked by the canonical cell owner independently.
     assert!(scan_module_global_names(&unit.ir_module, registry().facts()).is_empty());
-    let folds = tcl_compiler::optimiser::optimise_raw_for_profile(
-        source,
-        registry().facts(),
-        registry().profile(),
-    );
+    let folds =
+        tcl_optimiser::optimise_raw_for_profile(source, registry().facts(), registry().profile());
     assert!(!folds.iter().any(|edit| edit.replacement.contains("puts 4")));
 }
 
@@ -655,15 +652,12 @@ fn propagation_does_not_fold_a_registry_declared_alias_target() {
         tcl_dialect::model::SpecSurface::ALL_TCL,
     );
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile();
-    let folds: Vec<_> = tcl_compiler::optimiser::optimise_raw_for_profile(
-        OVERLAY_SOURCE,
-        reg.facts(),
-        Some(profile),
-    )
-    .into_iter()
-    .filter(|o| matches!(o.code.as_str(), "O100" | "O102"))
-    .map(|o| (o.code.to_string(), o.span.start(), o.replacement))
-    .collect();
+    let folds: Vec<_> =
+        tcl_optimiser::optimise_raw_for_profile(OVERLAY_SOURCE, reg.facts(), Some(profile))
+            .into_iter()
+            .filter(|o| matches!(o.code.as_str(), "O100" | "O102"))
+            .map(|o| (o.code.to_string(), o.span.start(), o.replacement))
+            .collect();
     assert!(
         folds.is_empty(),
         "`g` may be reassigned through the registry-declared alias, so the \
@@ -675,7 +669,7 @@ fn propagation_does_not_fold_a_registry_declared_alias_target() {
     // assertion above is about the registry, not about propagation
     // happening to be silent here.
     let baseline = tcl_registry::model::ingress::static_context_for("tcl9.0").commands();
-    let baseline_folds: Vec<_> = tcl_compiler::optimiser::optimise_raw_for_profile(
+    let baseline_folds: Vec<_> = tcl_optimiser::optimise_raw_for_profile(
         "set g 4; puts $g",
         baseline.facts(),
         Some(profile),

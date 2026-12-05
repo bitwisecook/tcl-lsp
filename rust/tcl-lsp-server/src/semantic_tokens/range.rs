@@ -21,21 +21,22 @@
 use super::super::diagnostics::is_apl_source;
 use super::super::dialects::{IAPPS_DIALECT, IRULES_DIALECT};
 use super::super::{Backend, DocumentState};
-use super::refresh::{ConvergenceGuard, SemanticTokensRefreshReason, refresh_if_coalesced};
 use super::{
-    RangeConvergencePending, SEMANTIC_TOKENS_FAST_PATH_BUDGET, SemanticTokensRefreshCtx,
-    rearm_semantic_tokens_test_seam, semantic_tokens_test_seam_enabled,
-    take_force_semantic_tokens_coarse,
+    RangeConvergencePending, SEMANTIC_TOKENS_FAST_PATH_BUDGET, rearm_semantic_tokens_test_seam,
+    semantic_tokens_test_seam_enabled, take_force_semantic_tokens_coarse,
 };
-use crate::client_sink::ClientSink;
 use crate::semantic_tokens::IRULES_TOKENS;
 use ls_types::{MessageType, Range, Uri};
 use std::sync::Arc;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_ide_tokens as core_semantic_tokens;
 use tcl_ide_tokens::semantic_tokens::TokenAnalysis;
+use tcl_lsp_session::client_sink::ClientSink;
 use tcl_lsp_session::db_state::retained_source_unit;
+use tcl_lsp_session::token_refresh::{
+    ConvergenceGuard, SemanticTokensRefreshReason, refresh_if_coalesced,
+};
 use tcl_registry::CommandRegistry;
 
 /// The document-side inputs `spawn_range_convergence` needs to recompute the
@@ -98,7 +99,7 @@ impl Backend {
         range: CoreLspRange,
     ) -> Option<core_semantic_tokens::SemanticTokens> {
         if is_apl_source(uri, &doc.language_id) {
-            let registry = self.registry_for_dialect(IAPPS_DIALECT).await;
+            let registry = crate::registry_for_dialect(&self.session.packs, IAPPS_DIALECT).await;
             return Some(tcl_ide_f5::config_tokens::apl_range(
                 &doc.text,
                 range,
@@ -107,7 +108,7 @@ impl Backend {
             ));
         }
         if Self::is_bigip_dialect(&doc.dialect) {
-            let registry = self.registry_for_dialect(IRULES_DIALECT).await;
+            let registry = crate::registry_for_dialect(&self.session.packs, IRULES_DIALECT).await;
             return Some(tcl_ide_f5::config_tokens::bigip_conf_range(
                 &doc.text,
                 range,
@@ -137,8 +138,8 @@ impl Backend {
         &self,
         uri: &Uri,
     ) -> (
-        Option<Arc<tcl_compiler::compilation_unit::CompilationUnit>>,
-        Option<Arc<tcl_compiler::analyser::AnalysisResult>>,
+        Option<Arc<tcl_unit::compilation_unit::CompilationUnit>>,
+        Option<Arc<tcl_diagnostics::analyser::AnalysisResult>>,
         Option<RangeConvergencePending>,
         bool,
     ) {
@@ -150,8 +151,8 @@ impl Backend {
         // (`pending = None`) and the orphaned read detaches but self-cancels on the
         // same `Project`-input bump.
         let handles = match (
-            self.db_compilation_unit_handle(uri).await,
-            self.db_file_analysis_handle(uri).await,
+            self.session.db_compilation_unit_handle(uri).await,
+            self.session.db_file_analysis_handle(uri).await,
         ) {
             (Some(cu), Some(analysis)) => Some((cu, analysis)),
             _ => None,
@@ -170,11 +171,11 @@ impl Backend {
                 // and then lost when the timeout drops the race future, and its spent
                 // handle re-awaited in the continuation (a re-poll of a completed
                 // `JoinHandle`) — losing the enrichment and the convergence refresh.
-                let mut cu_slot: Option<
-                    Option<Arc<tcl_compiler::compilation_unit::CompilationUnit>>,
-                > = None;
-                let mut analysis_slot: Option<Option<Arc<tcl_compiler::analyser::AnalysisResult>>> =
+                let mut cu_slot: Option<Option<Arc<tcl_unit::compilation_unit::CompilationUnit>>> =
                     None;
+                let mut analysis_slot: Option<
+                    Option<Arc<tcl_diagnostics::analyser::AnalysisResult>>,
+                > = None;
                 let both_ready = if take_force_semantic_tokens_coarse() {
                     false
                 } else if semantic_tokens_test_seam_enabled() {
@@ -247,13 +248,8 @@ impl Backend {
         let mut guard = guard;
         // `uri` here is the log-line string; the claim carries the typed URI the
         // repeat-ask bound is keyed by.
-        let claim_uri = guard.uri.clone();
-        let refresh_ctx = SemanticTokensRefreshCtx {
-            client: self.session.client.clone(),
-            last_semantic_tokens: Arc::clone(&self.session.tokens.last_semantic_tokens),
-            refresh_pending: Arc::clone(&self.session.tokens.semantic_tokens_refresh_pending),
-            refresh_asked: Arc::clone(&self.session.tokens.semantic_tokens_refresh_asked),
-        };
+        let claim_uri = guard.uri().clone();
+        let refresh_ctx = self.session.tokens.refresh_context(&self.session.client);
         crate::rt::spawn(async move {
             // Reuse a result that already landed within the budget; otherwise await
             // the still-running read. A `None` slot means the handle was never
@@ -326,8 +322,7 @@ impl Backend {
             // would stay coarse until an unrelated re-request.  The refresh is
             // workspace-scoped, so one covers every one of them.
             let refreshed = refresh_if_coalesced(&refresh_ctx, &mut guard, refreshed);
-            log_range_convergence_settled(refresh_ctx.client.as_ref(), &uri, refreshed, outcome)
-                .await;
+            log_range_convergence_settled(refresh_ctx.client(), &uri, refreshed, outcome).await;
         });
     }
 
@@ -335,13 +330,10 @@ impl Backend {
         &self,
         reason: SemanticTokensRefreshReason,
     ) {
-        SemanticTokensRefreshCtx {
-            client: self.session.client.clone(),
-            last_semantic_tokens: Arc::clone(&self.session.tokens.last_semantic_tokens),
-            refresh_pending: Arc::clone(&self.session.tokens.semantic_tokens_refresh_pending),
-            refresh_asked: Arc::clone(&self.session.tokens.semantic_tokens_refresh_asked),
-        }
-        .request_refresh_coalesced(reason);
+        self.session
+            .tokens
+            .refresh_context(&self.session.client)
+            .request_refresh_coalesced(reason);
     }
 
     pub(in super::super) fn retry_cancelled_range(&self, outcome: RangeSettleOutcome) -> bool {
@@ -480,7 +472,7 @@ pub(in super::super) fn range_token_data(
     core_range: CoreLspRange,
     dialect: &str,
     registry: &CommandRegistry,
-    cu: Option<&tcl_compiler::compilation_unit::CompilationUnit>,
+    cu: Option<&tcl_unit::compilation_unit::CompilationUnit>,
 ) -> Vec<u32> {
     if !had_analysis_handles {
         return analysis.map_or_else(Vec::new, |analysis| {
@@ -504,7 +496,7 @@ pub(in super::super) fn range_token_data(
         context,
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    let shell = tcl_compiler::analyser::Analyser::new()
+    let shell = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .source_shell()
         .analyse(text, profile.name);

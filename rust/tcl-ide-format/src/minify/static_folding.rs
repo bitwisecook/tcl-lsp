@@ -20,12 +20,12 @@
 
 use super::{MinifyHost, SourceEdit, apply_edits};
 use std::collections::BTreeMap;
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::ssa_source_view::original_analysis_words_for_statement;
-use tcl_compiler::taint::TaintColour;
 use tcl_lexer::LexerConfig;
 use tcl_registry::facts::FactView;
 use tcl_registry::value_transfer::NumericValue;
+use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_unit::ssa_source_view::original_analysis_words_for_statement;
+use tcl_unit::taint::TaintColour;
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
 // Static-substring folding: the aggressive tier's pass between the
@@ -166,7 +166,7 @@ fn fold_original_word_parts(
             tcl_source::words::WordPart::Variable { spelling, source } => {
                 let physical = view.replaceable_read_at(source, spelling, registry)?;
                 let version = physical.version?;
-                let original = tcl_compiler::ssa_source_view::original_source_read_at_unit(
+                let original = tcl_unit::ssa_source_view::original_source_read_at_unit(
                     unit,
                     function.abs_span(source.span),
                     registry,

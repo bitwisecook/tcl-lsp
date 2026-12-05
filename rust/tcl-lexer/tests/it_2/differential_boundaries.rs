@@ -32,7 +32,7 @@
 //!
 //! Two surfaces means the answers must be shown to agree, and until now
 //! they were cross-checked only by a seven-string non-straddling assertion
-//! in `tcl-compiler`'s segmenter (`command_boundaries_agree_with_segmenter`,
+//! in `tcl-unit`'s segmenter (`command_boundaries_agree_with_segmenter`,
 //! removed by this file). This harness replaces it with a corpus
 //! differential against the owner itself, over the corpora the other
 //! `#1786` differentials use. Agreement with the *compiler segmenter*

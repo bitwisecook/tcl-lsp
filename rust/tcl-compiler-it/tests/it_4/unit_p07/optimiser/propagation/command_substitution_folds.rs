@@ -125,7 +125,7 @@ fn o115_collapses_redundant_nested_expr_in_value_positions() {
     // and return value positions (O115 otherwise fires only on a
     // standalone `expr` statement).
     let collapsed = |src: &str| -> Vec<String> {
-        tcl_compiler::optimiser::optimise_raw(src, registry().facts(), None)
+        tcl_optimiser::optimise_raw(src, registry().facts(), None)
             .into_iter()
             .filter(|o| o.code == DiagCode::O115)
             .map(|o| o.replacement)
@@ -151,7 +151,7 @@ fn o115_value_position_is_sound() {
     // `[expr {[other]}]` whose inner is not itself `expr` is not
     // value-equivalent for non-numeric results.
     let has_o115 = |src: &str| -> bool {
-        tcl_compiler::optimiser::optimise_raw(src, registry().facts(), None)
+        tcl_optimiser::optimise_raw(src, registry().facts(), None)
             .iter()
             .any(|o| o.code == DiagCode::O115)
     };
@@ -165,7 +165,7 @@ fn profiled_registry() -> &'static CommandRegistry {
 }
 
 fn fold_code(src: &str, code: &str) -> Vec<String> {
-    tcl_compiler::optimiser::optimise_raw(src, registry().facts(), None)
+    tcl_optimiser::optimise_raw(src, registry().facts(), None)
         .into_iter()
         .filter(|o| o.code.as_str() == code)
         .map(|o| o.replacement)
@@ -181,7 +181,7 @@ fn o129_declines_a_string_subcommand_the_release_lacks() {
     let folds = |release: &str, src: &str| -> Vec<String> {
         let context = tcl_registry::model::ingress::static_context_for(release);
         let profile = tcl_registry::model::ingress::resolve_environment(release).analyser_profile();
-        tcl_compiler::optimiser::manager::optimise_with_dialect(
+        tcl_optimiser::manager::optimise_with_dialect(
             src,
             context.commands().facts(),
             Some(profile),
@@ -244,7 +244,7 @@ fn o129_folds_pure_builtin_cmd_subst() {
     // list (`if 1 $x` ranges nothing; the braced literal ranges `abc`).
     let hazard = "set x [list string range abc 0 end-2147483649]\nif 1 $x";
     let o116 = |dialect| {
-        tcl_compiler::optimiser::optimise_raw(hazard, registry().facts(), Some(dialect))
+        tcl_optimiser::optimise_raw(hazard, registry().facts(), Some(dialect))
             .into_iter()
             .filter(|o| o.code.as_str() == "O116")
             .count()
@@ -274,7 +274,7 @@ fn o129_folds_pure_builtin_cmd_subst() {
         "puts [string is wideinteger 42]",
     ] {
         assert!(
-            tcl_compiler::optimiser::optimise_raw_for_profile(
+            tcl_optimiser::optimise_raw_for_profile(
                 source,
                 legacy.commands().facts(),
                 Some(
@@ -335,7 +335,7 @@ fn o129_folds_pure_builtin_cmd_subst() {
 fn o129_interpolation_fold_replaces_the_whole_quoted_word() {
     crate::install_surfaces();
     let src = "puts \"a[string toupper \"b\"]c\"\n";
-    let opts = tcl_compiler::optimiser::optimise_raw(src, registry().facts(), None);
+    let opts = tcl_optimiser::optimise_raw(src, registry().facts(), None);
     let fold = opts
         .iter()
         .find(|o| o.code == DiagCode::O129 && !o.hint_only)
@@ -352,7 +352,7 @@ fn o129_interpolation_fold_replaces_the_whole_quoted_word() {
 fn retained_const_subst_accepts_only_closed_literal_templates() {
     crate::install_surfaces();
     let literal = "puts [string toupper \"a\\tb\"]";
-    let findings = tcl_compiler::optimiser::optimise_raw(literal, registry().facts(), None);
+    let findings = tcl_optimiser::optimise_raw(literal, registry().facts(), None);
     let fold = findings
         .iter()
         .find(|finding| finding.code == DiagCode::O129 && !finding.hint_only)
@@ -366,7 +366,7 @@ fn retained_const_subst_accepts_only_closed_literal_templates() {
         "puts [string toupper \"[operation]\"]",
     ] {
         assert!(
-            tcl_compiler::optimiser::optimise_raw(source, registry().facts(), None)
+            tcl_optimiser::optimise_raw(source, registry().facts(), None)
                 .iter()
                 .all(|finding| finding.code != DiagCode::O129 || finding.hint_only),
             "{source}"
@@ -386,7 +386,7 @@ fn retained_const_subst_accepts_only_closed_literal_templates() {
 fn o129_fold_preserves_comment_hidden_closer() {
     crate::install_surfaces();
     let src = "puts \"x[string length abc]a[\n\\\n# ] comment\nset y \"b\"\n]c\"\n";
-    let opts = tcl_compiler::optimiser::optimise_raw(src, registry().facts(), None);
+    let opts = tcl_optimiser::optimise_raw(src, registry().facts(), None);
     let rewrites = opts
         .iter()
         .filter(|o| o.code == DiagCode::O129 && !o.hint_only)
@@ -416,12 +416,11 @@ fn o129_concat_preserves_native_trailing_backslash_space_bytes() {
         ("puts [concat {b\\ }]", "b\\ "),
         ("puts [concat a {b\\\\   } c]", "a b\\\\  c"),
     ] {
-        let replacements =
-            tcl_compiler::optimiser::optimise_raw(source, profiled_registry().facts(), None)
-                .into_iter()
-                .filter(|finding| finding.code == DiagCode::O129 && !finding.hint_only)
-                .map(|finding| finding.replacement)
-                .collect::<Vec<_>>();
+        let replacements = tcl_optimiser::optimise_raw(source, profiled_registry().facts(), None)
+            .into_iter()
+            .filter(|finding| finding.code == DiagCode::O129 && !finding.hint_only)
+            .map(|finding| finding.replacement)
+            .collect::<Vec<_>>();
         assert_eq!(replacements.len(), 1, "{source}");
         assert_eq!(
             tcl_syntax::list::split_list(&replacements[0]).unwrap(),
@@ -439,7 +438,7 @@ fn o129_resolves_constant_var_args_b2() {
     // cmd-sub is resolved (whole-function-constant → sound) before
     // folding; a multi-word value stays a single argument.
     let fold = |src: &str| -> Vec<String> {
-        tcl_compiler::optimiser::optimise_raw(src, profiled_registry().facts(), None)
+        tcl_optimiser::optimise_raw(src, profiled_registry().facts(), None)
             .into_iter()
             .filter(|o| o.code == DiagCode::O129)
             .map(|o| o.replacement)
@@ -472,7 +471,7 @@ fn o129_folds_embedded_cmd_subst_in_interpolation() {
     // A pure-builtin cmd-sub embedded inside
     // an interpolation string folds, splicing the raw result.
     let fold = |src: &str| -> Vec<String> {
-        tcl_compiler::optimiser::optimise_raw(src, registry().facts(), None)
+        tcl_optimiser::optimise_raw(src, registry().facts(), None)
             .into_iter()
             .filter(|o| o.code == DiagCode::O129)
             .map(|o| o.replacement)
@@ -504,7 +503,7 @@ fn o129_uses_the_actual_binding_before_and_after_a_rebinder() {
     crate::install_surfaces();
     // Profiled registry: a dialect-less standalone unit stays fail-closed.
     let fold = |src: &str| -> Vec<String> {
-        tcl_compiler::optimiser::optimise_raw(src, profiled_registry().facts(), None)
+        tcl_optimiser::optimise_raw(src, profiled_registry().facts(), None)
             .into_iter()
             .filter(|o| o.code == DiagCode::O129)
             .map(|o| o.replacement)

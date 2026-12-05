@@ -23,7 +23,7 @@ use super::legend::TokenKind;
 use super::receiver_source;
 use super::script_walk::ScriptCtx;
 use rustc_hash::FxHashMap;
-use tcl_compiler::analyser::{AnalysisResult, ClassHierarchy};
+use tcl_diagnostics::analyser::{AnalysisResult, ClassHierarchy};
 use tcl_lexer::{Token, TokenType};
 use tcl_registry::facts::FactView;
 use tcl_source::segment::segment_commands_with_offset_and_config;
@@ -32,7 +32,7 @@ use tcl_source::segment::segment_commands_with_offset_and_config;
 /// handle text a `$var method` dispatch presents (minus the leading `$`) —
 /// a scalar (`chart`) or array element (`arr(key)`).  Built once per document
 /// from the [`CompilationUnit`] by
-/// [`tcl_compiler::object_types::object_handle_classes`].
+/// [`tcl_unit::object_types::object_handle_classes`].
 pub(super) type ObjectClassMap =
     std::collections::HashMap<String, std::collections::HashSet<String>>;
 
@@ -143,7 +143,7 @@ impl NamedInstanceMap {
 /// Precise `$obj method …` highlighting via the registry's object-class model.
 ///
 /// When the command head is an object handle whose class is known — a `$var`
-/// bound by `set var [Class new]` (tracked by [`tcl_compiler::object_types`]),
+/// bound by `set var [Class new]` (tracked by [`tcl_unit::object_types`]),
 /// or a direct `[Class new] method …` dispatch — and the class declares
 /// `method`, the method word is highlighted as a function and the method's
 /// declared options / option values are coloured exactly like a built-in's
@@ -488,7 +488,7 @@ pub(super) fn object_handle_name(head_text: &str, config: tcl_lexer::LexerConfig
 /// `hierarchy` through retained root source receipts. Missing or ambiguous
 /// byte geometry withdraws the class identity.
 pub(super) fn resolve_class_in_hierarchy(hierarchy: &ClassHierarchy, name: &str) -> Option<String> {
-    tcl_compiler::analyser::class_hierarchy::resolve_written_class_name(name, &hierarchy.classes)
+    tcl_diagnostics::analyser::class_hierarchy::resolve_written_class_name(name, &hierarchy.classes)
 }
 
 /// Resolve a self-call inside a class body against the enclosing class's MRO:

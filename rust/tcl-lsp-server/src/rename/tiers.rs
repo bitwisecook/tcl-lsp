@@ -21,12 +21,12 @@
 use tcl_session::rename::{CursorRenameGate, GuardedRenameTier, RenameTier, RenameTierDecision};
 
 use super::{RenameContext, WorkspaceRenameCaller, WorkspaceSourcePlanToken, rename_refusal_error};
-use crate::uri_norm::DocumentPath as _;
 use crate::{
     AnalysisResult, Arc, Backend, CommandRegistry, ControlFlow, DocumentSourceResult,
     DocumentState, Position, RenameParams, TextEdit, Uri, WorkspaceEdit, core_rename,
     core_rename_safety, jsonrpc, lift_lsp_range, vfs,
 };
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 impl Backend {
     /// The in-document rename tiers, run on the blocking pool with the
@@ -60,7 +60,7 @@ impl Backend {
         let dialect = doc.dialect.clone();
         let analysis_for_worker = analysis.clone();
         let new_name_worker = new_name.to_owned();
-        let exports = self.export_snapshot().await;
+        let exports = self.session.workspace.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
         // The worker owns a clone of the handle: it outlives this frame, and
         // the generation it names must outlive the worker.
@@ -292,7 +292,7 @@ impl Backend {
         };
         // Per-dialect cached registry for safety gating — proc renames
         // refuse to overwrite built-in command names.
-        let registry = self.registry_for_dialect(&doc.dialect).await;
+        let registry = crate::registry_for_dialect(&self.session.packs, &doc.dialect).await;
         let analysis = self
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await?;

@@ -633,7 +633,7 @@ impl<'a> WildcardImportIndex<'a> {
     /// alias — the same direction every other cross-file event takes here.
     ///
     /// Within one document the comparison is
-    /// [`tcl_compiler::analyser::indirection::in_effect_within`] — the
+    /// [`tcl_diagnostics::analyser::indirection::in_effect_within`] — the
     /// *identical* rule the same-document tier applies — stated over the
     /// call's own offset and enclosing body span ([`CallSite`]). A plain
     /// offset test is not good enough in either direction: it would leave a
@@ -709,7 +709,7 @@ impl<'a> WildcardImportIndex<'a> {
     /// the program never reaches.
     ///
     /// It is deliberately **not**
-    /// [`tcl_compiler::analyser::indirection::in_effect_within`], the
+    /// [`tcl_diagnostics::analyser::indirection::in_effect_within`], the
     /// primitive the lifecycle check below runs on: that one is lenient about
     /// events in bodies that may never run, which is the safe direction for a
     /// *removal* and the unsafe one for a conflict — applied here it makes the

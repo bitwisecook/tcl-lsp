@@ -49,13 +49,14 @@ tcl-dialect = { path = "../tcl-dialect" }
 tcl-version = { path = "../tcl-version" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-syntax = { path = "../tcl-syntax" }
-tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-native-model = { path = "../tcl-native-model" }
 # SpecTcl runtime spec packs: discovery, load, and workspace-scope insertion
 # into the per-profile cached registry (docs/design/registry/spec-packs.md).
 tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-unit = { path = "../tcl-unit" }
+tcl-optimiser = { path = "../tcl-optimiser" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-ide-f5 = { path = "../tcl-ide-f5" }
 tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-ide-sslictcl = { path = "../tcl-ide-sslictcl" }
@@ -106,6 +107,7 @@ tower = { version = "0.5", features = ["util"] }
 # `runtime-agnostic`. No workspace member can turn on the wrong one, because
 # no cargo feature selects it.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
+tcl-catalogue = { path = "../tcl-catalogue" }
 tokio = { version = "1", features = ["io-std", "io-util", "rt-multi-thread", "sync", "macros", "time"] }
 tower-lsp-server = "0.23"
 
@@ -153,6 +155,11 @@ tcl-test-support = { path = "../tcl-test-support" }
 temp-env = "0.3"
 tcl-ide-diagnostics-fixtures = { path = "../tcl-ide-diagnostics-fixtures" }
 tokio = { version = "1", features = ["io-util", "macros", "rt-multi-thread", "time", "sync", "test-util"] }
+
+[target.'cfg(target_family = "wasm")'.dev-dependencies]
+# The browser and WASI entry points install surfaces for their own tests.
+# Tests that instantiate the transport directly need the same fixture on Wasm.
+tcl-catalogue = { path = "../tcl-catalogue" }
 
 [lints]
 workspace = true

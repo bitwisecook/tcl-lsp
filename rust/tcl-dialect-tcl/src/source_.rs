@@ -183,7 +183,7 @@ pub fn spec() -> CommandSpec {
             | Traits::SOURCES_FILE
             // Evaluates another file's script in this interpreter, so that
             // file's commands can call back into whatever this one defines
-            // — the signal `tcl_compiler::unit_scope` needs to stop
+            // — the signal `tcl_unit::unit_scope` needs to stop
             // treating this file's own call sites as the complete caller
             // set.
             | Traits::LOADS_EXTERNAL_UNIT
@@ -202,7 +202,7 @@ pub fn spec() -> CommandSpec {
             // `EVALUATES_CODE` — see `apply.rs`'s comment on that exact
             // distinction, which also keeps `source` off the
             // `eval`/`uplevel`-style hardcoded dynamic-barrier shortcut
-            // in `tcl_compiler::side_effects::classify_side_effects` (it
+            // in `tcl_analysis::side_effects::classify_side_effects` (it
             // keys on `EVALUATES_CODE`, not `TAINT_SINK`), so this
             // spec's own `SIDE_EFFECTS` above is the operative
             // classification there.

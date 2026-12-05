@@ -34,27 +34,69 @@ const MAX_SOURCE_COMPILER_LOCALS: usize = 4096;
 /// Anonymous entries retain slot order. Named entries keep counted primary
 /// bytes even when the selected compiler compares through an embedded NUL.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[doc(hidden)]
 pub struct SourceCompilerLocalInventory {
-    #[doc(hidden)]
     pub chunk: CommandAllocationSite,
     end: u32,
-    #[doc(hidden)]
     pub config: tcl_lexer::LexerConfig,
-    #[doc(hidden)]
     pub frame: tcl_names::variable::VariableExecutionFrame,
-    #[doc(hidden)]
     pub compilation: NativeCompilationContext,
-    #[doc(hidden)]
     pub protocol: NativeCompiledVariableProtocol,
-    #[doc(hidden)]
     pub formals: SourceCompilerFormalOwner,
-    #[doc(hidden)]
     pub locals: Vec<Option<NameBytes>>,
 }
 
+impl SourceCompilerLocalInventory {
+    /// The compiled command site whose procedure compilation this is.
+    #[inline]
+    #[must_use]
+    pub const fn chunk(&self) -> &CommandAllocationSite {
+        &self.chunk
+    }
+
+    /// The lexer configuration the compilation read its source under.
+    #[inline]
+    #[must_use]
+    pub const fn config(&self) -> tcl_lexer::LexerConfig {
+        self.config
+    }
+
+    /// The variable frame the compilation ran in.
+    #[inline]
+    #[must_use]
+    pub const fn frame(&self) -> &tcl_names::variable::VariableExecutionFrame {
+        &self.frame
+    }
+
+    /// The native compilation context of the traversal.
+    #[inline]
+    #[must_use]
+    pub const fn compilation(&self) -> NativeCompilationContext {
+        self.compilation
+    }
+
+    /// The compiled-variable protocol the locals were named under.
+    #[inline]
+    #[must_use]
+    pub const fn protocol(&self) -> NativeCompiledVariableProtocol {
+        self.protocol
+    }
+
+    /// The owner of the formal parameters that open the local table.
+    #[inline]
+    #[must_use]
+    pub const fn formals(&self) -> &SourceCompilerFormalOwner {
+        &self.formals
+    }
+
+    /// The compiled locals in slot order; an anonymous slot is `None`.
+    #[inline]
+    #[must_use]
+    pub fn locals(&self) -> &[Option<NameBytes>] {
+        &self.locals
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[doc(hidden)]
 pub enum SourceCompilerFormalOwner {
     Authored(Arc<OriginalFormalTopology>),
     Native(Arc<crate::command_binding::OriginalNativeCompilerFormalScope>),
@@ -147,7 +189,6 @@ impl SourceCompilerLocalInventory {
 
     /// Preserve only already-issued Native slots for a complete arithmetic
     /// program. This issues no new local, runtime read, value or effect fact.
-    #[doc(hidden)]
     #[must_use]
     pub fn retains_existing_expression(
         &self,
@@ -244,7 +285,6 @@ impl SourceCompilerLocalInventory {
 
     /// Match the retained source owner before exposing its first compiler
     /// primary. Runtime local-cache comparison and physical layouts differ.
-    #[doc(hidden)]
     #[must_use]
     pub fn owns(
         &self,
@@ -268,7 +308,6 @@ impl SourceCompilerLocalInventory {
     /// The first counted compiler entry, with the selected engine comparison.
     /// Only the small-index prefix is exposed; larger slots require the
     /// selected instruction's independent large-index fallback recipe.
-    #[doc(hidden)]
     #[must_use]
     pub fn primary_for(
         &self,

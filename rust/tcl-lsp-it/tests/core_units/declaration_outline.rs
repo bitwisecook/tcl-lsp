@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_catalogue::{profile_for_dialect, registry_for_dialect_profile};
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::DialectProfile;
 use tcl_ide_names::declaration_outline::{
     BlockDeclaration, declarations, declarations_from_analysis,

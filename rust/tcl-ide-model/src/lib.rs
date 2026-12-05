@@ -39,7 +39,7 @@ pub mod source_walk;
 pub mod wire_session;
 pub use source_structure::{SourceSyntaxCoverage, SourceSyntaxCoverageApplicability};
 
-/// Cap on [`tcl_compiler::analyser::Scope`]-tree walking depth shared by
+/// Cap on [`tcl_diagnostics::analyser::Scope`]-tree walking depth shared by
 /// every LSP feature provider that recurses over `scope.children`
 /// (document symbols, go-to-definition, the symbol graph, inlay hints,
 /// the inline-variable refactor). Mirrors the compiler analyser's own
@@ -59,7 +59,7 @@ use tcl_registry::model::ingress::{profile_for_dialect, registry_for_dialect};
 /// carry no editing input. A display label cannot replace an actual profile.
 #[must_use]
 pub fn profile_for_analysis(
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
 ) -> &'static tcl_dialect::DialectProfile {
     analysis
         .resolved_profile()
@@ -70,7 +70,7 @@ pub fn profile_for_analysis(
 /// Native handler and execution proofs remain separate queries.
 #[must_use]
 pub fn registry_for_analysis(
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
 ) -> tcl_registry::facts::FactView<'_> {
     analysis
         .resolved_registry()

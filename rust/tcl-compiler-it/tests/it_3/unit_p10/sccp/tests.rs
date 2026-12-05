@@ -21,18 +21,18 @@ use std::collections::HashSet; // p10-parent-use
 use tcl_values::lattice::ConstValue; // p10-parent-use
 use tcl_values::lattice::LatticeValue; // p10-parent-use
 // p10-parent-use
+use tcl_analysis::sccp::*;
 use tcl_binding::command_binding::cfg::BlockId; // p10-parent-use
 use tcl_binding::command_binding::cfg::Function as CfgFunction; // p10-parent-use
 use tcl_binding::command_binding::cfg::Terminator; // p10-parent-use
-use tcl_compiler::expr_ast::ExprNode; // p10-parent-use
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::sccp::*;
+use tcl_expr::ast::ExprNode; // p10-parent-use
 use tcl_lowering::ssa::SsaBlock; // p10-parent-use
 use tcl_lowering::ssa::SsaFunction; // p10-parent-use
 use tcl_lowering::ssa::Symbol; // p10-parent-use
 use tcl_lowering::ssa::ValueKey; // p10-parent-use
 use tcl_registry::CommandRegistry; // p10-parent-use
-use tcl_registry::value_transfer::BindingKind; // p10-parent-use
+use tcl_registry::value_transfer::BindingKind;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present; // p10-parent-use
 // p10-parent-use
 use tcl_registry::value_transfer::DomainFact; // p10-parent-use
 use tcl_registry::value_transfer::ExactValue; // p10-parent-use
@@ -117,7 +117,7 @@ fn literal(text: &str) -> ExprNode {
 
 /// The existence facts each `puts` reading `name` finds, in source
 /// order.
-fn puts_reads(f: &tcl_compiler::compilation_unit::FunctionUnit, name: &str) -> Vec<Existence> {
+fn puts_reads(f: &tcl_unit::compilation_unit::FunctionUnit, name: &str) -> Vec<Existence> {
     let symbol = f.ssa.var_symbol(name).expect("the place is an SSA symbol");
     let mut reads: Vec<(u32, Existence)> = f
         .sccp
@@ -240,12 +240,12 @@ fn assign_value_stmt(ssa: &mut SsaFunction, name: &str, value: &str, ver: u32) -
     }
 }
 
-fn cu(src: &str) -> tcl_compiler::compilation_unit::CompilationUnit {
-    tcl_compiler::compilation_unit::CompilationUnit::build_for(src, registry().facts(), false)
+fn cu(src: &str) -> tcl_unit::compilation_unit::CompilationUnit {
+    tcl_unit::compilation_unit::CompilationUnit::build_for(src, registry().facts(), false)
 }
 
 /// The value the solver gives the last definition of `name` in `f`.
-fn last_value(f: &tcl_compiler::compilation_unit::FunctionUnit, name: &str) -> LatticeValue {
+fn last_value(f: &tcl_unit::compilation_unit::FunctionUnit, name: &str) -> LatticeValue {
     let symbol = f
         .ssa
         .var_symbol(name)
@@ -266,7 +266,7 @@ fn last_value(f: &tcl_compiler::compilation_unit::FunctionUnit, name: &str) -> L
 /// metadata, so these read the value a real unit settles.
 fn settled(dialect: &str, source: &str, name: &str) -> LatticeValue {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         source,
         registry.facts(),
         false,
@@ -279,7 +279,7 @@ fn settled(dialect: &str, source: &str, name: &str) -> LatticeValue {
 /// under `dialect`, for a name a later arm or merge defines again.
 fn settled_at(dialect: &str, source: &str, name: &str, version: u32) -> LatticeValue {
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         source,
         registry.facts(),
         false,
@@ -306,7 +306,7 @@ fn settled_body(dialect: &str, body: &str, name: &str) -> LatticeValue {
     }
     let source = format!("when RULE_INIT {{{body}}}");
     let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         &source,
         registry.facts(),
         false,

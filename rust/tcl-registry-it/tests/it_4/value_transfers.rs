@@ -29,6 +29,7 @@
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 
+use tcl_analysis::value_transfer::{LiftedAnswer, evaluate_lifted};
 use tcl_registry::forms::CommandForm;
 use tcl_registry::invocation_words::{InvocationWord, InvocationWords};
 use tcl_registry::native_lowering::{CellUpdate, NativeLowering};
@@ -38,10 +39,10 @@ use tcl_registry::value_transfer::{
     AnalysisContext, AnalysisInputs, Axis, BodyRegion, Budget, CommandSemantics, CompletionOutcome,
     ConstOps, ConstValue, DeclarationScope, DeclineReason, DerivedSemantics, EvalAnswer, EvalRoute,
     EvaluationState, EvaluatorOwner, ExactValue, ExactValueOrUnavailable, FactDomain, FactView,
-    InvocationLayout, LiftedAnswer, NativeEvalId, Needs, NoRouteReason, NumericValue, OperandId,
-    OperandView, ParameterDefault, PlaceRef, PlanAnswer, ResolvedInvocationView, ResolvedSemantics,
+    InvocationLayout, NativeEvalId, Needs, NoRouteReason, NumericValue, OperandId, OperandView,
+    ParameterDefault, PlaceRef, PlanAnswer, ResolvedInvocationView, ResolvedSemantics,
     SemanticsDeclaration, SemanticsOrigin, StoreOutcome, TargetId, TransferAnswer, ValueIdentity,
-    WordPart, WordStructure, evaluate_lifted, resolve_semantics,
+    WordPart, WordStructure, resolve_semantics,
 };
 use tcl_registry::value_transfer::{
     BindingIdentity, BindingKind, DependencyEvidence, DomainFact, Existence, ExistenceOutcome,

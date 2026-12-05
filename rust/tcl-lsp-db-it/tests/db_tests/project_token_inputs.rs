@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use salsa::Setter as _;
-use tcl_compiler::analyser::NonAsciiMode;
+use tcl_diagnostics::analyser::NonAsciiMode;
 use tcl_ide_tokens::SemanticTokens;
 use tcl_lsp_db::*;
 

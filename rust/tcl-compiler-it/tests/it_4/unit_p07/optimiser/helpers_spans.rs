@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser/helpers/spans.rs` (item 264a): these tests read the
+//! Moved from `tcl-optimiser/src/helpers/spans.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_lexer::Span; // p07-parent-use
@@ -26,21 +26,21 @@ fn retained_original_interpolation_extent_requires_same_source_config_and_inside
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "puts \"a[format %s b]$value\"";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_standalone_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_standalone_for(
         source,
         registry.facts(),
         false,
     );
-    let mut ctx = tcl_compiler::optimiser::PassContext::new(
+    let mut ctx = tcl_optimiser::PassContext::new(
         source,
-        tcl_compiler::interprocedural::InterproceduralAnalysis::default(),
+        tcl_unit::interprocedural::InterproceduralAnalysis::default(),
     );
     ctx.registry = Some(registry.facts());
     ctx.ir_module = Some(&unit.ir_module);
     let start = u32::try_from(source.find('"').unwrap()).unwrap();
     let span = Span::new(start, u32::try_from(source.len()).unwrap());
     assert_eq!(
-        tcl_compiler::optimiser::helpers::spans::original_quoted_word_rewrite_span(
+        tcl_optimiser::helpers::spans::original_quoted_word_rewrite_span(
             &ctx,
             span,
             "a[format %s b]$value"
@@ -48,7 +48,7 @@ fn retained_original_interpolation_extent_requires_same_source_config_and_inside
         Some(Span::new(start, u32::try_from(source.len()).unwrap()))
     );
     assert!(
-        tcl_compiler::optimiser::helpers::spans::original_quoted_word_rewrite_span(
+        tcl_optimiser::helpers::spans::original_quoted_word_rewrite_span(
             &ctx,
             span,
             "a[format %s b]"
@@ -57,7 +57,7 @@ fn retained_original_interpolation_extent_requires_same_source_config_and_inside
     );
     ctx.source = "puts \"a[format %s b]$other\"";
     assert!(
-        tcl_compiler::optimiser::helpers::spans::original_quoted_word_rewrite_span(
+        tcl_optimiser::helpers::spans::original_quoted_word_rewrite_span(
             &ctx,
             span,
             "a[format %s b]$value"
@@ -69,7 +69,7 @@ fn retained_original_interpolation_extent_requires_same_source_config_and_inside
     config.expand_syntax = !config.expand_syntax;
     ctx.source_lexer_config = Some(config);
     assert!(
-        tcl_compiler::optimiser::helpers::spans::original_quoted_word_rewrite_span(
+        tcl_optimiser::helpers::spans::original_quoted_word_rewrite_span(
             &ctx,
             span,
             "a[format %s b]$value"
@@ -86,24 +86,21 @@ fn original_statement_extent_reborrows_actual_complete_command_and_refuses_forei
         "set value [format %s {[literal]}]",
         "return [format %s {]}]",
     ] {
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+        let unit =
+            tcl_unit::compilation_unit::CompilationUnit::build_for(source, registry.facts(), false);
+        let mut ctx = tcl_optimiser::PassContext::new(
             source,
-            registry.facts(),
-            false,
-        );
-        let mut ctx = tcl_compiler::optimiser::PassContext::new(
-            source,
-            tcl_compiler::interprocedural::InterproceduralAnalysis::default(),
+            tcl_unit::interprocedural::InterproceduralAnalysis::default(),
         );
         ctx.registry = Some(registry.facts());
         ctx.ir_module = Some(&unit.ir_module);
         let span = unit.ir_module.top_level.statements[0].span();
         assert_eq!(
-            tcl_compiler::optimiser::helpers::spans::original_statement_rewrite_span(&ctx, span),
+            tcl_optimiser::helpers::spans::original_statement_rewrite_span(&ctx, span),
             Some(Span::new(0, u32::try_from(source.len()).unwrap()))
         );
         assert!(
-            tcl_compiler::optimiser::helpers::spans::original_statement_rewrite_span(
+            tcl_optimiser::helpers::spans::original_statement_rewrite_span(
                 &ctx,
                 Span::new(1, span.end())
             )
@@ -111,16 +108,14 @@ fn original_statement_extent_reborrows_actual_complete_command_and_refuses_forei
         );
         ctx.source = "set value FOREIGN";
         assert!(
-            tcl_compiler::optimiser::helpers::spans::original_statement_rewrite_span(&ctx, span)
-                .is_none()
+            tcl_optimiser::helpers::spans::original_statement_rewrite_span(&ctx, span).is_none()
         );
         ctx.source = source;
         let mut config = ctx.lexer_config();
         config.strict_quoting = !config.strict_quoting;
         ctx.source_lexer_config = Some(config);
         assert!(
-            tcl_compiler::optimiser::helpers::spans::original_statement_rewrite_span(&ctx, span)
-                .is_none()
+            tcl_optimiser::helpers::spans::original_statement_rewrite_span(&ctx, span).is_none()
         );
     }
 }
@@ -130,25 +125,22 @@ fn original_statement_extent_keeps_single_word_nested_command_vector() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     for (source, child) in [("proc f {} {f}", 11_u32), ("puts [f]", 6_u32)] {
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+        let unit =
+            tcl_unit::compilation_unit::CompilationUnit::build_for(source, registry.facts(), false);
+        let mut ctx = tcl_optimiser::PassContext::new(
             source,
-            registry.facts(),
-            false,
-        );
-        let mut ctx = tcl_compiler::optimiser::PassContext::new(
-            source,
-            tcl_compiler::interprocedural::InterproceduralAnalysis::default(),
+            tcl_unit::interprocedural::InterproceduralAnalysis::default(),
         );
         ctx.registry = Some(registry.facts());
         ctx.ir_module = Some(&unit.ir_module);
         let span = Span::new(child, child + 1);
         assert_eq!(
-            tcl_compiler::optimiser::helpers::spans::original_statement_rewrite_span(&ctx, span),
+            tcl_optimiser::helpers::spans::original_statement_rewrite_span(&ctx, span),
             Some(span)
         );
         assert_eq!(&source[span.as_range()], "f");
         assert!(
-            tcl_compiler::optimiser::helpers::spans::original_statement_rewrite_span(
+            tcl_optimiser::helpers::spans::original_statement_rewrite_span(
                 &ctx,
                 Span::new(child, child + 2)
             )
@@ -163,26 +155,20 @@ fn original_statement_extent_accepts_clipped_ir_end_within_same_complete_vector(
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "set value [format %s {[literal]}]";
     let unit =
-        tcl_compiler::compilation_unit::CompilationUnit::build_for(source, registry.facts(), false);
-    let mut ctx = tcl_compiler::optimiser::PassContext::new(
+        tcl_unit::compilation_unit::CompilationUnit::build_for(source, registry.facts(), false);
+    let mut ctx = tcl_optimiser::PassContext::new(
         source,
-        tcl_compiler::interprocedural::InterproceduralAnalysis::default(),
+        tcl_unit::interprocedural::InterproceduralAnalysis::default(),
     );
     ctx.registry = Some(registry.facts());
     ctx.ir_module = Some(&unit.ir_module);
     let end = u32::try_from(source.len()).unwrap();
     assert_eq!(
-        tcl_compiler::optimiser::helpers::spans::original_statement_rewrite_span(
-            &ctx,
-            Span::new(0, end - 2)
-        ),
+        tcl_optimiser::helpers::spans::original_statement_rewrite_span(&ctx, Span::new(0, end - 2)),
         Some(Span::new(0, end))
     );
     assert!(
-        tcl_compiler::optimiser::helpers::spans::original_statement_rewrite_span(
-            &ctx,
-            Span::new(0, end + 1)
-        )
-        .is_none()
+        tcl_optimiser::helpers::spans::original_statement_rewrite_span(&ctx, Span::new(0, end + 1))
+            .is_none()
     );
 }

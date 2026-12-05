@@ -25,7 +25,7 @@
 //! dispatch, the completion codes, the `clientData` and the delete procedure are
 //! exercised without a C compiler. On `wasm32` the same procedure pointer is an
 //! index into the shared function table, which `wasm_real_link.rs` in
-//! `tcl-compiler` runs against the real runtime.
+//! `tcl-unit` runs against the real runtime.
 
 use core::ffi::{c_char, c_int, c_void};
 use std::sync::atomic::{AtomicUsize, Ordering};

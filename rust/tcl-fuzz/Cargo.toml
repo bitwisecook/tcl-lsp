@@ -54,8 +54,9 @@ serde_json = { version = "1", features = ["preserve_order"] }
 # arm embeds wasmtime in-process with a `tcl-vm`-backed host. Needs the codegen,
 # registry, bytecode, and the VM as the eval host.
 tcl-bytecode = { path = "../tcl-bytecode" }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-unit = { path = "../tcl-unit" }
 tcl-codegen = { path = "../tcl-codegen" }
+tcl-compile = { path = "../tcl-compile" }
 tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-registry = { path = "../tcl-registry" }
 # Typed WASM import identity/signatures and completion transport layout.

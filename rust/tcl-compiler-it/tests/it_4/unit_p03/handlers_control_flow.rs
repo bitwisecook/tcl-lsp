@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/handlers/tests/control_flow.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/handlers/tests/control_flow.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::*;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::types::*;
 use tcl_lexer::Span;
 use tcl_lexer::Token;
 use tcl_lexer::TokenType;
@@ -363,7 +363,7 @@ fn jim_alias_in_a_literal_foreach_defines_every_name() {
 #[test]
 fn for_start_runs_at_the_enclosing_depth_and_next_and_body_per_iteration() {
     crate::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let depths: Vec<(bool, bool)> = a
         .analyse(
             "for {package require A} {$i < 3} {package require B} {package require C}\n\
@@ -389,7 +389,7 @@ fn uplevel_nonzero_isolates_body_vars_from_proc() {
     // proc's — its `x` must not merge into the proc's locals (they are
     // different variables), and it lands in an isolated `Uplevel` child
     // scope tagged with the level word.
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
         "proc f {} {\n    uplevel 1 {set x 5}\n    set y 1\n}\n",
         "tcl8.6",
@@ -420,7 +420,7 @@ fn uplevel_zero_still_resets_to_global_frame() {
     // `uplevel #0` keeps the global-frame tag so variable resolution
     // resolves outward to the global namespace (not the caller-frame
     // abstention a non-`#0` level uses).
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse("proc g {} {\n    uplevel #0 {set z 5}\n}\n", "tcl8.6");
     let g_scope = r
         .global_scope

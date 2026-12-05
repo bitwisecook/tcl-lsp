@@ -21,7 +21,7 @@
 use super::{retained_explorer_source, snapshot_body_key};
 use crate::ExplorerResult;
 use serde_json::{Value, json};
-use tcl_compiler::dataflow_graph::extract_function_dataflow;
+use tcl_analysis::dataflow_graph::extract_function_dataflow;
 use tcl_lowering::memory_ssa::{MemoryLocationKind, MemoryOpKind, MemorySsaFunction};
 
 /// Serialise def-use/liveness evidence without re-deriving it in the
@@ -71,7 +71,7 @@ pub fn serialise_liveness(result: &ExplorerResult) -> Value {
                     })
                     .collect();
                 let dead_stores: Vec<Value> =
-                    tcl_compiler::dead_stores::liveness_dead_stores(snap.unit, registry.facts())
+                    tcl_diagnostics::dead_stores::liveness_dead_stores(snap.unit, registry.facts())
                         .iter()
                         .map(|dead| {
                             json!({
@@ -160,7 +160,7 @@ pub fn serialise_dataflow(result: &ExplorerResult) -> Value {
 fn serialise_dataflow_function(
     result: &ExplorerResult,
     snap: &crate::FunctionSnapshot<'_>,
-    f: &tcl_compiler::dataflow_graph::FunctionDataFlowGraph,
+    f: &tcl_analysis::dataflow_graph::FunctionDataFlowGraph,
 ) -> Value {
     let memory = snap
         .unit

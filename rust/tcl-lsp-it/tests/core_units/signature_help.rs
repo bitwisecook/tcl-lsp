@@ -17,13 +17,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 mod tests {
-    use tcl_compiler::analyser::AnalysisResult;
+    use tcl_diagnostics::analyser::AnalysisResult;
     use tcl_ide_assist::signature_help::{
         SignatureHelpOptions, signature_help, signature_help_in_program_with_options,
     };
     use tcl_registry::CommandRegistry;
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     fn analyse(source: &str) -> AnalysisResult {
         let mut a = Analyser::new();
@@ -784,10 +784,10 @@ mod tests {
 }
 
 mod original_schema_tests {
-    use tcl_compiler::analyser::AnalysisResult;
+    use tcl_diagnostics::analyser::AnalysisResult;
     use tcl_ide_assist::signature_help::{SignatureHelp, signature_help};
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_model::input::ResolvedAnalysisInput;
 
     fn help(source: &str, analysis: &AnalysisResult, cursor: usize) -> Option<SignatureHelp> {
@@ -915,10 +915,10 @@ mod original_schema_tests {
 }
 
 mod original_logical_query_tests {
-    use tcl_compiler::analyser::AnalysisResult;
+    use tcl_diagnostics::analyser::AnalysisResult;
     use tcl_ide_assist::signature_help::{SignatureHelp, signature_help};
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_model::input::ResolvedAnalysisInput;
     fn analyse(source: &str) -> AnalysisResult {
         let profile = tcl_dialect::DialectProfile::plain_tcl();

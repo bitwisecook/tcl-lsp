@@ -20,11 +20,14 @@
 
 use tcl_lsp_session::db_state::DatabaseRevision;
 
-use super::{Backend, DocumentPathAdmission, DocumentSourceResult, LibraryPublicationSource};
+use super::{Backend, DocumentPathAdmission, DocumentSourceResult};
+use crate::LibraryPublicationSource;
 use std::ops::ControlFlow;
 use std::sync::Arc;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_nav::references::ReadonlyReferenceCoverage;
+use tcl_lsp_documents::fresh_analysis::FreshAnalysisSeed;
+use tcl_lsp_session::live_publication::UriGenerations;
 use tcl_model::input::ResolvedAnalysisInput;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
@@ -36,7 +39,7 @@ struct OriginalReadonlyReferenceDocument {
     config: tcl_lsp_db::AnalyserConfig,
     configuration: tcl_lsp_db::DiagnosticConfigurationSnapshot,
     input: Arc<ResolvedAnalysisInput>,
-    external_call_sites: Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
+    external_call_sites: Option<Arc<tcl_unit::unit_scope::CallSiteEvidence>>,
     admission: Arc<DocumentPathAdmission>,
     publication: LibraryPublicationSource,
     database_revision: DatabaseRevision,
@@ -50,7 +53,7 @@ pub(super) struct ReadonlySourceDocument {
     /// Configuration values read under the same database lock as `input`.
     configuration: tcl_lsp_db::DiagnosticConfigurationSnapshot,
     input: Arc<ResolvedAnalysisInput>,
-    external_call_sites: Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
+    external_call_sites: Option<Arc<tcl_unit::unit_scope::CallSiteEvidence>>,
     admission: Arc<DocumentPathAdmission>,
     publication: LibraryPublicationSource,
     database_revision: DatabaseRevision,
@@ -172,7 +175,7 @@ struct WorkspaceSymbolFreshInput {
     uri: Uri,
     snapshot: super::DocumentState,
     was_open: bool,
-    seed: super::FreshAnalysisSeed,
+    seed: FreshAnalysisSeed,
     input: Arc<ResolvedAnalysisInput>,
     config: tcl_lsp_db::AnalyserConfig,
     configuration: tcl_lsp_db::DiagnosticConfigurationSnapshot,
@@ -187,7 +190,7 @@ struct ReadonlySourceState<'a> {
     db: &'a tcl_lsp_db::TclDatabase,
     files: &'a std::collections::HashMap<Uri, tcl_lsp_db::SourceFile>,
     published: &'a std::collections::HashMap<Uri, super::PublishedSourcePath>,
-    uri_generations: &'a std::collections::HashMap<Uri, u64>,
+    uri_generations: &'a UriGenerations<'a>,
 }
 
 struct WorkspaceSymbolPublication<'a> {

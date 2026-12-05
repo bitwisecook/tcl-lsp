@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/original_script_purpose_tests.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/original_script_purpose_tests.rs` (item 264a, package P08).
 
 use super::*;
 
@@ -34,7 +34,7 @@ fn original_whole_and_zero_base_body_parsers_keep_distinct_bom_purposes() {
     // naming.source.original-configured-script-completeness
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Parser purpose and retained source ancestry; no Native entry or Normal store.
-    let mut prepared = tcl_compiler::analyser::Analyser::new();
+    let mut prepared = tcl_diagnostics::analyser::Analyser::new();
     let input = prepared.prepare_analysis_input("tcl9.1").unwrap();
     let context = input.context_registry();
     let registry = context.commands();
@@ -101,7 +101,7 @@ fn original_definer_targets_keep_literal_data_distinct_from_scalar_references() 
         ("{[obj]}", "::@objdefine@::[obj]"),
     ] {
         let source = format!("oo::objdefine {target} {{method m {{}} {{return VALUE}}}}");
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(&source, "tcl");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(&source, "tcl");
         let input = analysis.resolved_input.as_ref().unwrap();
         let module = lower_to_ir_with(
             Lowerer::with_config(
@@ -127,7 +127,7 @@ fn original_definer_targets_keep_literal_data_distinct_from_scalar_references() 
         "{nul\0receiver}",
     ] {
         let source = format!("oo::objdefine {target} {{method m {{}} {{return VALUE}}}}");
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(&source, "tcl");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(&source, "tcl");
         let input = analysis.resolved_input.as_ref().unwrap();
         let module = lower_to_ir_with(
             Lowerer::with_config(

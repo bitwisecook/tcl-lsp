@@ -77,6 +77,11 @@ being dropped as a flag.  Known limit: an unrecognised leading `-op` word
 aborts the whole definition in real Tcl; the fold conservatively leaves the
 slot unchanged rather than modelling the abort.
 
+Planned (plan item 622): the definer grammar has no arity and no unknown
+keyword, so a malformed `method` or a misspelt keyword is silent (#2606).
+Definition bodies become ordinary scripts in `::oo::define` and
+`::oo::objdefine`, whose members are registry commands.
+
 ### Manufactured-class visibility
 
 A registered metaclass command's `CommandSpec::manufacturer_methods` describes
@@ -181,6 +186,11 @@ registry data throughout: the *slot* is an `ArgRole::Body` or
 `BUILDS_COMMAND_PREFIX` (`list`), and the *wrapper* carries
 `WRAPS_COMMAND_PREFIX` (`namespace code`). No consumer names a command.
 
+The method lens counts through `readonly_reference_report`, a second owner
+that sees only `my M`, so a lens and Find References disagree on these
+prefixes (#2589). Plan item 607 makes one command-prefix value, resolved once,
+that both read.
+
 Three conditions bound it, and each abstains rather than guessing:
 
 - **A sole substitution.** A compound outer word changes the prefix after the
@@ -234,7 +244,7 @@ The exact HTTPD corpus assertion requires the original server header and
 The current validation status remains in the
 [provider audit](../../LSP_RELEASE_PROVIDERS.md).
 
-### LSP analysis layer (`rust/tcl-compiler/src/analyser/`)
+### LSP analysis layer (`rust/tcl-diagnostics/src/analyser/`)
 
 The analyser (`oo.rs`, `class_hierarchy.rs`) recognises `oo::class create` /
 `oo::define` / `oo::objdefine` during static analysis, building `ClassDef`
@@ -289,6 +299,11 @@ lives in `tcl-syntax` so the analyser and the bytecode VM share one
 implementation without the VM depending on the compiler.
 
 ### Export state vs. implementation (`ClassHierarchy::spine_map`)
+
+Planned (plan item 623): one receiver surface answers which methods a
+receiver can call, with reach, provider, visibility and arity. Today the
+instance inventory, `validate_method_on_class`, completion and `tcl-lsp-db`
+each answer it, and they disagree (#2602–#2605, #2613).
 
 External dispatch reads **two independent facts** off the linearisation, and
 `TclOO` sources them from different classes:
@@ -462,9 +477,9 @@ Reference results captured from real tclsh 8.4–9.0 are queryable via the
 | `rust/tcl-syntax/src/mro.rs` | MRO linearisation (shared analyser ↔ VM; also each mixin-free branch spine) |
 | `rust/tcl-lsp-core/src/oo_dispatch.rs` | In-document dispatch entry + effective export state |
 | `rust/tcl-ide-workspace/src/workspace_index.rs` | Cross-file dispatch chain (same fold, workspace records) |
-| `rust/tcl-compiler/src/analyser/oo.rs` | Static OO analysis (class/method extraction) |
-| `rust/tcl-compiler/src/analyser/provider_definition.rs` | Draft provider source inventory, without installation or receiver entry |
-| `rust/tcl-compiler/src/analyser/class_hierarchy.rs` | Owner-aware hierarchy index + one-hop class resolution |
+| `rust/tcl-diagnostics/src/analyser/oo.rs` | Static OO analysis (class/method extraction) |
+| `rust/tcl-diagnostics/src/analyser/provider_definition.rs` | Draft provider source inventory, without installation or receiver entry |
+| `rust/tcl-diagnostics/src/analyser/class_hierarchy.rs` | Owner-aware hierarchy index + one-hop class resolution |
 | `rust/tcl-registry/src/definer.rs` | Definer body grammars (TclOO / snit / itcl and the Clay draft as data) |
 | `rust/tcl-lsp-core/src/oo_body.rs` | Shared member walker (folding, semantic tokens) |
 

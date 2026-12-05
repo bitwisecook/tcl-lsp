@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/validity/configured_proposal_controls.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/validity/configured_proposal_controls.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn input() -> ResolvedAnalysisInput {

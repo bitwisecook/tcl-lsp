@@ -702,6 +702,9 @@ Every abstention is tagged, so a consumer reports *why* rather than guessing:
 | `cross-file-miss` | the class *name* is known but has no `ClassDef` in the index |
 | `unknown` | bare parameter / global / `upvar` — no local evidence at all |
 
+Planned (plan items 606 and 7): `oo::copy` gives its result a class edge on
+the source's command identity instead of abstaining (#2585, #2609).
+
 A bare class name resolves through Tcl's own candidate order and is **never**
 matched to a same-tailed class in an unrelated namespace, so cross-file
 resolution cannot manufacture a confident false resolution from a namespace
@@ -981,13 +984,13 @@ Two known asymmetries worth naming because they look like bugs and are not:
 | Written-name canonicalisers, key helpers, candidate order, conformance vectors | `rust/tcl-syntax/src/naming.rs` |
 | MRO linearisation | `rust/tcl-syntax/src/mro.rs` |
 | Expr-function name/version table | `rust/tcl-expr/src/expr/mathfunc.rs` |
-| Scope tree, settlement, `command_resolution_namespace` | `rust/tcl-compiler/src/analyser/scope.rs` |
-| Declaration handlers, interp domains, links | `rust/tcl-compiler/src/analyser/handlers.rs` |
-| Invocation recording, reference roles, const dispatch | `rust/tcl-compiler/src/analyser/commands.rs` |
-| TclOO members, export state, per-object methods | `rust/tcl-compiler/src/analyser/oo.rs` |
-| Class hierarchy, MRO map, method providers | `rust/tcl-compiler/src/analyser/class_hierarchy.rs` |
-| Object→class lattice, ⊤ taxonomy | `rust/tcl-compiler/src/analyser/class_lattice.rs` |
-| Flow-sensitive constant provenance | `rust/tcl-compiler/src/value_provenance.rs` |
+| Scope tree, settlement, `command_resolution_namespace` | `rust/tcl-diagnostics/src/analyser/scope.rs` |
+| Declaration handlers, interp domains, links | `rust/tcl-diagnostics/src/analyser/handlers.rs` |
+| Invocation recording, reference roles, const dispatch | `rust/tcl-diagnostics/src/analyser/commands.rs` |
+| TclOO members, export state, per-object methods | `rust/tcl-diagnostics/src/analyser/oo.rs` |
+| Class hierarchy, MRO map, method providers | `rust/tcl-diagnostics/src/analyser/class_hierarchy.rs` |
+| Object→class lattice, ⊤ taxonomy | `rust/tcl-diagnostics/src/analyser/class_lattice.rs` |
+| Flow-sensitive constant provenance | `rust/tcl-unit/src/value_provenance.rs` |
 | Compiler place/alias layer | `rust/tcl-binding/src/var_resolve.rs` |
 | Target selection for every provider | `rust/tcl-lsp-core/src/definition.rs` |
 | Original source/schema selection and complete operand correspondence | `rust/tcl-binding/src/registry_invocation/source_structure.rs`, `conditional_metadata.rs`, `conditional_vendor_metadata.rs` |

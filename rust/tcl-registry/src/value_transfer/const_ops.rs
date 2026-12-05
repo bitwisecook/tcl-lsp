@@ -262,7 +262,9 @@ impl ConstValue {
         self.0.as_str().ok()
     }
 
-    pub(super) fn as_bytes(&self) -> &[u8] {
+    /// The value's bytes.
+    #[must_use]
+    pub fn as_bytes(&self) -> &[u8] {
         &self.0.bytes
     }
 
@@ -849,7 +851,7 @@ impl<'ctx> ConstOps<'ctx> {
     /// Compute logical string contents through the shared portable owner.
     /// Binary octets outside ASCII need their independent string-value conversion;
     /// their physical encoding is not an authored Unicode string.
-    pub(super) fn logical_append(
+    pub fn logical_append(
         &mut self,
         current: Option<ConstValue>,
         values: &[ConstValue],

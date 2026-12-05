@@ -20,15 +20,15 @@ mod tests {
     use self::src_scope::*;
     mod src_scope {
 
-        pub use tcl_compiler::shimmer::SharingWarning;
+        pub use tcl_unit::shimmer::SharingWarning;
 
         pub use tcl_core_types::DiagCode;
         pub use tcl_lexer::Span;
         pub use tcl_registry::CommandRegistry;
     }
-    use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_registry::side_effects::{SideEffect, SideEffectTarget};
     use tcl_registry::{ArgRole, Arity, CommandSpec, RepresentationEffect, Traits};
+    use tcl_unit::compilation_unit::CompilationUnit;
 
     /// The shipped catalogue projected for Tcl 8.6, the release these
     /// fixtures analyse.
@@ -44,7 +44,7 @@ mod tests {
     ) -> Vec<SharingWarning> {
         let cu = CompilationUnit::build_for(src, registry.facts(), false);
         assert!(cu.function(name).is_some(), "{name}");
-        tcl_compiler::shimmer::find_sharing_warnings_for_cu(&cu, registry.facts())
+        tcl_unit::shimmer::find_sharing_warnings_for_cu(&cu, registry.facts())
     }
 
     fn warnings_for_fn(src: &str, name: &str) -> Vec<SharingWarning> {
@@ -69,8 +69,7 @@ mod tests {
                 "proc p {{}} {{set source [list 1 2 3]; set {operand} $source; lappend {operand} y; llength $source}}"
             );
             let unit = CompilationUnit::build_for(&source, registry.facts(), false);
-            let warnings =
-                tcl_compiler::shimmer::find_sharing_warnings_for_cu(&unit, registry.facts());
+            let warnings = tcl_unit::shimmer::find_sharing_warnings_for_cu(&unit, registry.facts());
             assert_eq!(
                 warnings
                     .iter()
@@ -86,8 +85,8 @@ mod tests {
             false,
         );
         assert_eq!(
-            tcl_compiler::shimmer::find_sharing_warnings_for_cu(&unit, registry.facts()),
-            [] as [tcl_compiler::shimmer::SharingWarning; 0]
+            tcl_unit::shimmer::find_sharing_warnings_for_cu(&unit, registry.facts()),
+            [] as [tcl_unit::shimmer::SharingWarning; 0]
         );
     }
 
@@ -246,7 +245,7 @@ mod tests {
             registry.facts(),
             false,
         );
-        let warnings = tcl_compiler::shimmer::find_sharing_warnings_for_cu(&unit, registry.facts());
+        let warnings = tcl_unit::shimmer::find_sharing_warnings_for_cu(&unit, registry.facts());
         assert!(
             warnings.is_empty(),
             "dead source must be silent: {warnings:?}"

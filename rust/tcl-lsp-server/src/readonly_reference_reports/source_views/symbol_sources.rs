@@ -243,7 +243,7 @@ impl Backend {
                 table: None,
             });
         }
-        let rehoming = self.rehoming_gate.try_lock().ok()?;
+        let rehoming = self.session.workspace.rehoming_gate.try_lock().ok()?;
         let table = self.original_source_views.try_lock().ok()?;
         Some(WorkspaceSymbolViewGuards {
             _rehoming: Some(rehoming),

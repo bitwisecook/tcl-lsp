@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/var_escape/slot_resolution.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/var_escape/slot_resolution.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p10-parent-use
@@ -25,9 +25,9 @@ use tcl_binding::command_binding::ir::Script;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::var_escape::slot_resolution::*;
-use tcl_compiler::var_escape::types::ProcEscapeSummary; // p10-parent-use
 use tcl_lexer::Span;
+use tcl_unit::var_escape::slot_resolution::*;
+use tcl_unit::var_escape::types::ProcEscapeSummary; // p10-parent-use
 
 fn assign_const(name: &str, value: &str) -> Statement {
     Statement::AssignConst {

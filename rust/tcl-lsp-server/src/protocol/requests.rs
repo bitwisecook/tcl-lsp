@@ -26,7 +26,7 @@ use crate::{
     client_supports_show_document, jsonrpc, negotiate_position_encoding,
 };
 
-use crate::client_sink::{Refresh, bounded_client_request};
+use tcl_lsp_session::client_sink::{Refresh, bounded_client_request};
 
 impl Backend {
     pub(crate) async fn serve_initialize(

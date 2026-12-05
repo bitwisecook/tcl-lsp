@@ -20,19 +20,19 @@
 
 use super::*;
 
-fn seeded_parameter_result(source: &str) -> tcl_compiler::sccp::SccpResult {
+fn seeded_parameter_result(source: &str) -> tcl_analysis::sccp::SccpResult {
     use std::collections::{BTreeSet, HashMap};
     use tcl_values::lattice::{ConstValue, LatticeValue};
     let registry = reg();
     let cu = CompilationUnit::build_for(source, registry.facts(), false);
     let fu = cu.fixture_function("::p").expect("procedure");
     let seeds = HashMap::from([(("x".to_owned(), 0), LatticeValue::Const(ConstValue::int(5)))]);
-    tcl_compiler::sccp::sccp(
+    tcl_analysis::sccp::sccp(
         &fu.cfg,
         &fu.ssa,
         Some(&seeds),
         tcl_values::expr::FoldPolicy::default(),
-        tcl_compiler::sccp::TraceInputs {
+        tcl_analysis::sccp::TraceInputs {
             registry: registry.facts(),
             source_metadata_input: fu.source_metadata_input(),
             traced_variables: &BTreeSet::new(),
@@ -54,7 +54,7 @@ fn registry_handler_widens_seeded_parameter() {
     );
     assert_eq!(
         result.constant_branches,
-        [] as [tcl_compiler::sccp::ConstantBranch; 0]
+        [] as [tcl_analysis::sccp::ConstantBranch; 0]
     );
 }
 
@@ -66,7 +66,7 @@ fn conditional_registry_handler_widens_seeded_parameter() {
     );
     assert_eq!(
         result.constant_branches,
-        [] as [tcl_compiler::sccp::ConstantBranch; 0]
+        [] as [tcl_analysis::sccp::ConstantBranch; 0]
     );
 }
 
@@ -152,7 +152,7 @@ fn registry_handler_widens_array_element_read_by_terminator() {
         }
         assert_eq!(
             fu.sccp.constant_branches,
-            [] as [tcl_compiler::sccp::ConstantBranch; 0]
+            [] as [tcl_analysis::sccp::ConstantBranch; 0]
         );
     }
     let control = CompilationUnit::build_for(
@@ -187,7 +187,7 @@ fn brace_expression_handler_barrier_blocks_following_scalar_fold() {
         let cu = CompilationUnit::build_for(&source, reg().facts(), false);
         assert_eq!(
             cu.fixture_function("::p").unwrap().sccp.constant_branches,
-            [] as [tcl_compiler::sccp::ConstantBranch; 0]
+            [] as [tcl_analysis::sccp::ConstantBranch; 0]
         );
     }
     let safe = CompilationUnit::build_for(
@@ -448,7 +448,7 @@ fn catch_header_handler_widens_seeded_parameter_on_both_dispatch_paths() {
         );
         assert_eq!(
             seeded_parameter_result(&source).constant_branches,
-            [] as [tcl_compiler::sccp::ConstantBranch; 0]
+            [] as [tcl_analysis::sccp::ConstantBranch; 0]
         );
         let cu = CompilationUnit::build_for(&source, registry.facts(), false);
         for cfg in [
@@ -515,7 +515,7 @@ fn constructor_effects_and_redefinitions_withdraw_collection_type_precision() {
             .filter(|((symbol, _), _)| *symbol == x)
             .map(|(_, ty)| ty)
             .collect();
-        assert_ne!(inferred, [] as [&tcl_compiler::types::TypeLattice; 0]);
+        assert_ne!(inferred, [] as [&tcl_model::types::TypeLattice; 0]);
         assert!(
             inferred.iter().all(|ty| ty.class_name().is_none()),
             "{source}: {inferred:?}"

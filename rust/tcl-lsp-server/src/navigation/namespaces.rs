@@ -21,7 +21,7 @@
 use std::collections::HashSet;
 use std::str::FromStr;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_assist::hover as core_hover;
 use tcl_ide_assist::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
 use tcl_ide_names::namespace_symbol as core_namespace_symbol;
@@ -31,7 +31,7 @@ use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::Backend;
 use crate::documents::DocumentSourceResult;
-use crate::protocol::line_col_to_byte_offset;
+use tcl_lsp_session::positions::line_col_to_byte_offset;
 
 use super::dedup_span_targets;
 

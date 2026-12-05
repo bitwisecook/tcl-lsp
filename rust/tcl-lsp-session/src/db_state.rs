@@ -53,8 +53,28 @@ impl std::fmt::Debug for DatabaseRevision {
 }
 
 /// The tracked source handle selected for an analysis input read.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct TrackedSourceReceipt(tcl_lsp_db::SourceFile);
+
+impl From<tcl_lsp_db::SourceFile> for TrackedSourceReceipt {
+    fn from(file: tcl_lsp_db::SourceFile) -> Self {
+        Self(file)
+    }
+}
+
+impl TrackedSourceReceipt {
+    /// Whether this receipt still names the supplied live handle.
+    #[must_use]
+    pub fn matches_file(self, file: tcl_lsp_db::SourceFile) -> bool {
+        self.0 == file
+    }
+
+    /// Recover the handle for host code that already works with database inputs.
+    #[must_use]
+    pub fn into_db_file(self) -> tcl_lsp_db::SourceFile {
+        self.0
+    }
+}
 
 /// Database inputs share one session and retain their original lock boundaries.
 pub struct DbState {
@@ -126,9 +146,33 @@ pub struct DbState {
 }
 
 impl DbState {
-    /// Install the initial database and its default configuration.
+    /// Start the session database with the host's semantic-token contributors
+    /// and default diagnostic skip.
     #[must_use]
-    pub fn new(db: tcl_lsp_db::TclDatabase, config: tcl_lsp_db::AnalyserConfig) -> Self {
+    pub fn with_token_highlighter(
+        highlighter: tcl_ide_tokens::semantic_tokens::TokenHighlighter<'static>,
+        disabled_diagnostics: Vec<String>,
+    ) -> Self {
+        Self::new(
+            tcl_lsp_db::TclDatabase::with_token_highlighter(highlighter),
+            disabled_diagnostics,
+        )
+    }
+
+    /// Install the supplied database and initialise its analyser inputs.
+    #[must_use]
+    pub fn new(db: tcl_lsp_db::TclDatabase, disabled_diagnostics: Vec<String>) -> Self {
+        let config = tcl_lsp_db::AnalyserConfig::new(
+            &db,
+            disabled_diagnostics,
+            tcl_diagnostics::analyser::NonAsciiMode::Default,
+            Vec::new(),
+            None,
+            None,
+            0,
+            Vec::new(),
+            Vec::new(),
+        );
         Self {
             folder_db_configs: Arc::new(Mutex::new(Vec::new())),
             folder_db_config_tombstones: Arc::new(Mutex::new(HashMap::new())),
@@ -203,8 +247,8 @@ pub async fn sync_evaluator_epoch(db: &TrackedMutex<tcl_lsp_db::TclDatabase>) {
 #[must_use]
 pub fn retained_source_unit(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
-) -> Option<tcl_compiler::compilation_unit::CompilationUnit> {
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
+) -> Option<tcl_unit::compilation_unit::CompilationUnit> {
     let registry = analysis.resolved_registry()?;
     tcl_lsp_db::compilation_unit_uncached_from_analysis(source, registry, analysis, None)
 }

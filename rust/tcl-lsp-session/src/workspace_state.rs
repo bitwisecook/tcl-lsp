@@ -23,7 +23,7 @@ use std::sync::{Arc, OnceLock};
 
 use ls_types::Uri;
 use tcl_ide_workspace::tcl_install;
-use tcl_ide_workspace::workspace_index::WorkspaceIndex;
+use tcl_ide_workspace::workspace_index::{NamespaceExportSnapshot, WorkspaceIndex};
 use tokio::sync::Mutex;
 
 use crate::tracked_locks::TrackedRwLock;
@@ -45,9 +45,9 @@ impl tcl_ide_workspace::package_resolver::LoaderIndexAnalysis for LoaderIndexAna
         source: &str,
         input: tcl_model::input::ResolvedAnalysisInput,
         structure_only: bool,
-    ) -> tcl_compiler::analyser::AnalysisResult {
+    ) -> tcl_diagnostics::analyser::AnalysisResult {
         let profile = input.analyser_profile();
-        let analyser = tcl_compiler::analyser::Analyser::new().with_resolved_input(input);
+        let analyser = tcl_diagnostics::analyser::Analyser::new().with_resolved_input(input);
         let mut analyser = if structure_only {
             analyser.structure_only()
         } else {
@@ -102,6 +102,10 @@ pub struct WorkspaceState {
     /// `workspace_scan_gate` alone cannot cover.  See
     /// [`WorkspaceScanReadiness`].
     pub workspace_scan_ready: Arc<WorkspaceScanReadiness>,
+    /// Serialises source rehoming with the publication and query paths that
+    /// consume the rehomed namespace views. Concurrent requests share a
+    /// reconciliation pass instead of each performing its own source walk.
+    pub rehoming_gate: Arc<Mutex<()>>,
     /// Library files the autoload tier has merged into the workspace
     /// index on demand, so references / rename keep reaching them.  Cleared
     /// (and their index entries dropped) whenever the package database is
@@ -138,10 +142,17 @@ impl WorkspaceState {
             workspace_scan_max_files: Mutex::new(WORKSPACE_SCAN_FILE_CAP),
             workspace_scan_gate: Mutex::new(()),
             workspace_scan_ready: Arc::new(WorkspaceScanReadiness::default()),
+            rehoming_gate: Arc::new(Mutex::new(())),
             class_factory_generation: Arc::new(tokio::sync::RwLock::new(0)),
             autoloaded_library_uris: Arc::new(Mutex::new(HashSet::new())),
             rehomed_source_seeds: Arc::new(Mutex::new(HashMap::new())),
         }
+    }
+
+    /// Retain the current workspace namespace exports for a provider to use
+    /// after releasing the index lock.
+    pub async fn export_snapshot(&self) -> Arc<NamespaceExportSnapshot> {
+        self.workspace_index.read().await.export_snapshot()
     }
 }
 

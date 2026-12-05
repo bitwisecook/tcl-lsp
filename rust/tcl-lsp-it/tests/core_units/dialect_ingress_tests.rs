@@ -42,7 +42,7 @@ fn the_tk_ingress_keeps_its_dialect_through_a_provider_analysis() {
     );
 
     let src = "frame .top\npack .top.a\ngrid .top.b\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(src, profile.name);
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(src, profile.name);
     assert!(
         analysis
             .diagnostics

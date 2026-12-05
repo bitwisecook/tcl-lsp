@@ -18,8 +18,8 @@
 
 use std::collections::HashMap;
 use tcl_binding::command_binding::SourceCommandBindings;
-use tcl_compiler::auto_path_eval::PathConstantLookup;
-use tcl_compiler::auto_path_eval::{
+use tcl_diagnostics::auto_path_eval::PathConstantLookup;
+use tcl_diagnostics::auto_path_eval::{
     constant_path_assignments, fold_constant_assignments, fold_constant_assignments_with_imports,
 };
 use tcl_dialect::TclVersion;
@@ -89,7 +89,7 @@ fn alias_selection_obeys_command_order_before_inspecting_aliases() {
         };
         let result = tcl_test_support::run_script(
             &tclsh.path,
-            include_bytes!("../../../tcl-compiler/tests/data/name-consumers/aliases.tcl"),
+            include_bytes!("../../../tcl-unit/tests/data/name-consumers/aliases.tcl"),
         )
         .expect("run C Tcl alias oracle")
         .strict_text()
@@ -153,7 +153,7 @@ namespace eval : {
         };
         let result = tcl_test_support::run_script(
             &tclsh.path,
-            include_bytes!("../../../tcl-compiler/tests/data/name-consumers/variables.tcl"),
+            include_bytes!("../../../tcl-unit/tests/data/name-consumers/variables.tcl"),
         )
         .expect("run C Tcl variable oracle")
         .strict_text()

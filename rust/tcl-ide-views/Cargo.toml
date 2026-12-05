@@ -18,7 +18,9 @@ tcl-lowering = { path = "../tcl-lowering" }
 tcl-binding = { path = "../tcl-binding" }
 serde = { workspace = true }
 serde_json = "1"
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-analysis = { path = "../tcl-analysis" }
+tcl-unit = { path = "../tcl-unit" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-ide-model = { path = "../tcl-ide-model" }

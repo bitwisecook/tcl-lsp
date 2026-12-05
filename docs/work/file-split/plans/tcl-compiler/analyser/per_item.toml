@@ -2,7 +2,7 @@
 # (`PerItemFallback`, `DeferredBody`, `BodyFragment`,
 # `CapturedBodyGlobalRead`), the entry points `analyse_per_item` and
 # `analyse_per_item_with`, and the shell-pass set-up.
-file = "rust/tcl-compiler/src/analyser/per_item.rs"
+file = "rust/tcl-diagnostics/src/analyser/per_item.rs"
 
 [[module]]
 name = "body_pass"

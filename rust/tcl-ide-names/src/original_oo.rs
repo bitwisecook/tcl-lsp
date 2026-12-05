@@ -26,7 +26,7 @@ use tcl_binding::declarations::ClassDef;
 use tcl_binding::declarations::OriginalSourceMethodMetadata;
 use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
 use tcl_binding::signature_scan::types::SignatureCommandInvocation;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{SourceImage, Span};
 use tcl_model::class_members::MemberSide;
 
@@ -36,7 +36,7 @@ pub fn counted_class_for_invocation<'a>(
     source: &str,
     analysis: &'a AnalysisResult,
     invocation: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
-) -> Option<&'a SourceDeclarationMetadata<tcl_compiler::analyser::types::OriginalCountedClass>> {
+) -> Option<&'a SourceDeclarationMetadata<tcl_diagnostics::analyser::types::OriginalCountedClass>> {
     let input = invocation.original_name_input.as_ref()?;
     let config = analysis.body_lexer_config?;
     let image = SourceImage::document(source);

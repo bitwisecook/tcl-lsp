@@ -33,20 +33,22 @@
 // Long linear fail-closed guard chains and scenario tests; splitting them is
 // tracked as follow-up debt (Luna-41 notes) rather than done mid-merge.
 
-use tcl_lsp_session::client_sink;
+use tcl_lsp_diagnostics::DiagnosticUnavailable;
+use tcl_lsp_diagnostics::closed_badges::ClosedDiagnosticBadges;
+use tcl_lsp_diagnostics::workspace_diagnostic_sources as diagnostic_sources;
 use tcl_lsp_session::db_state::DbState;
 use tcl_lsp_session::environment_notice;
-use tcl_lsp_session::token_state::TokenState;
+use tcl_lsp_session::positions::{lift_lsp_range, line_col_to_byte_offset};
+use tcl_lsp_workspace::studio_source::StudioSources;
 use tcl_session::config_ini;
 mod current_diagnostics;
+#[cfg(test)]
 mod diagnostic_read_cancellation;
-mod workspace_diagnostic_sources;
-use workspace_diagnostic_sources::WorkspaceDiagnosticSources;
 mod document_transform;
 mod package_source;
 mod rewrite_wire;
 mod studio_source;
-use current_diagnostics::{DiagnosticPass, DiagnosticUnavailable};
+use current_diagnostics::DiagnosticPass;
 /// The exit watchdog that backstops `Server::serve` returning promptly once
 /// the session is over. Native only: it wraps `tokio::io::Stdin` and hard
 /// exits the process, neither of which apply to a browser worker.
@@ -56,10 +58,9 @@ pub mod exit_watchdog;
 mod original_document_metadata_tests;
 #[cfg(test)]
 mod original_document_path_admission_tests;
-mod provider_source;
 mod readonly_reference_reports;
-mod recovery_source;
-use recovery_source::{RecoveryNameCache, RecoveryWidenCtx};
+use diagnostics::RecoveryWidenCtx;
+use tcl_lsp_session::recovery_source::{RecoveryNameCache, SalsaAnalysisCtx};
 pub use tcl_lsp_session::{analysis_cooperation, path_glob, rt};
 pub mod service;
 /// The stdout decoupling pump the native binary serves through. Native only:
@@ -75,17 +76,16 @@ pub mod vfs;
 mod policy_truth_table;
 
 use sha2::{Digest, Sha256};
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, HashSet};
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::Arc;
 use std::task::Poll;
 #[cfg(test)]
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::compiler_checks::DiagCode;
 
-use crate::client_sink::ClientSink;
-use tcl_compiler::analyser::{AnalysisResult, NonAsciiMode};
+use tcl_diagnostics::analyser::{AnalysisResult, NonAsciiMode};
 use tcl_ide_assist::completion as core_completion;
 use tcl_ide_assist::hover as core_hover;
 use tcl_ide_assist::inlay_hints as core_inlay_hints;
@@ -98,7 +98,6 @@ use tcl_ide_edit::file_ops as core_file_ops;
 use tcl_ide_edit::namespace_rename as core_namespace_rename;
 use tcl_ide_edit::rename as core_rename;
 use tcl_ide_edit::rename_safety as core_rename_safety;
-use tcl_ide_f5::bigip as core_bigip;
 use tcl_ide_format::formatting as core_formatting;
 use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_ide_names::namespace_symbol as core_namespace_symbol;
@@ -107,21 +106,14 @@ use tcl_ide_nav::code_lens as core_code_lens;
 use tcl_ide_nav::declaration as core_declaration;
 use tcl_ide_nav::document_links as core_document_links;
 use tcl_ide_nav::implementation as core_implementation;
-use tcl_ide_nav::linked_editing_range as core_linked_editing_range;
 use tcl_ide_nav::references as core_references;
 use tcl_ide_nav::type_definition as core_type_definition;
 use tcl_ide_nav::type_hierarchy as core_type_hierarchy;
-use tcl_ide_symbols::document_symbols as core_symbols;
-#[cfg(test)]
-use tcl_ide_symbols::document_symbols::SymbolKind as CoreSymbolKind;
-#[cfg(test)]
-use tcl_ide_symbols::folding::FoldKind;
-use tcl_ide_symbols::selection_range as core_selection_range;
 use tcl_ide_workspace::tcl_install as core_tcl_install;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
-use tcl_lsp_session::workspace_state::PackageResolver;
+use tcl_lsp_session::client_sink::ClientSink;
 use tcl_registry::CommandRegistry;
-use tokio::sync::{Mutex, RwLock};
+use tokio::sync::Mutex;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::request::{
     GotoDeclarationParams, GotoDeclarationResponse, GotoImplementationParams,
@@ -134,38 +126,37 @@ use tower_lsp_server::ls_types::{
     CompletionParams, CompletionResponse, DidChangeConfigurationParams,
     DidChangeTextDocumentParams, DidChangeWatchedFilesParams, DidChangeWorkspaceFoldersParams,
     DidCloseTextDocumentParams, DidOpenTextDocumentParams, DocumentChanges,
-    DocumentDiagnosticParams, DocumentDiagnosticReport, DocumentDiagnosticReportResult,
-    DocumentFormattingParams, DocumentHighlight, DocumentHighlightKind, DocumentHighlightParams,
-    DocumentLink, DocumentLinkParams, DocumentRangeFormattingParams, DocumentSymbol,
-    DocumentSymbolParams, DocumentSymbolResponse, ExecuteCommandParams, FoldingRange,
-    FoldingRangeParams, FullDocumentDiagnosticReport, GotoDefinitionParams, GotoDefinitionResponse,
-    Hover, HoverParams, InitializeParams, InitializeResult, InitializedParams, InlayHint,
-    InlayHintKind, InlayHintLabel, InlayHintParams, LinkedEditingRangeParams, LinkedEditingRanges,
-    Location, MessageType, OneOf, OptionalVersionedTextDocumentIdentifier, Position,
-    PrepareRenameResponse, Range, ReferenceParams, RelatedFullDocumentDiagnosticReport,
-    RelatedUnchangedDocumentDiagnosticReport, RenameFilesParams, RenameParams, SelectionRange,
-    SelectionRangeParams, SemanticTokens as LspSemanticTokens, SemanticTokensDeltaParams,
-    SemanticTokensFullDeltaResult, SemanticTokensParams, SemanticTokensRangeParams,
-    SemanticTokensRangeResult, SemanticTokensResult, ServerInfo, SignatureHelp,
-    SignatureHelpParams, TextDocumentEdit, TextDocumentPositionParams, TextEdit, TypeHierarchyItem,
-    TypeHierarchyPrepareParams, TypeHierarchySubtypesParams, TypeHierarchySupertypesParams,
-    UnchangedDocumentDiagnosticReport, Uri, WillSaveTextDocumentParams, WorkspaceDiagnosticParams,
-    WorkspaceDiagnosticReport, WorkspaceDiagnosticReportResult, WorkspaceDocumentDiagnosticReport,
-    WorkspaceEdit, WorkspaceFullDocumentDiagnosticReport, WorkspaceSymbolParams,
-    WorkspaceSymbolResponse, WorkspaceUnchangedDocumentDiagnosticReport,
+    DocumentDiagnosticParams, DocumentDiagnosticReportResult, DocumentFormattingParams,
+    DocumentHighlight, DocumentHighlightKind, DocumentHighlightParams, DocumentLink,
+    DocumentLinkParams, DocumentRangeFormattingParams, DocumentSymbolParams,
+    DocumentSymbolResponse, ExecuteCommandParams, FoldingRange, FoldingRangeParams,
+    GotoDefinitionParams, GotoDefinitionResponse, Hover, HoverParams, InitializeParams,
+    InitializeResult, InitializedParams, InlayHint, InlayHintKind, InlayHintLabel, InlayHintParams,
+    LinkedEditingRangeParams, LinkedEditingRanges, Location, MessageType, OneOf,
+    OptionalVersionedTextDocumentIdentifier, Position, PrepareRenameResponse, Range,
+    ReferenceParams, RenameFilesParams, RenameParams, SelectionRange, SelectionRangeParams,
+    SemanticTokens as LspSemanticTokens, SemanticTokensDeltaParams, SemanticTokensFullDeltaResult,
+    SemanticTokensParams, SemanticTokensRangeParams, SemanticTokensRangeResult,
+    SemanticTokensResult, ServerInfo, SignatureHelp, SignatureHelpParams, TextDocumentEdit,
+    TextDocumentPositionParams, TextEdit, TypeHierarchyItem, TypeHierarchyPrepareParams,
+    TypeHierarchySubtypesParams, TypeHierarchySupertypesParams, Uri, WillSaveTextDocumentParams,
+    WorkspaceDiagnosticParams, WorkspaceDiagnosticReportResult, WorkspaceEdit,
+    WorkspaceSymbolParams, WorkspaceSymbolResponse,
 };
 #[cfg(test)]
 use tower_lsp_server::ls_types::{
     DidChangeWatchedFilesRegistrationOptions, FileChangeType, FileEvent, FileSystemWatcher,
-    GlobPattern, SymbolKind, WatchKind,
+    GlobPattern, WatchKind,
 };
 #[cfg(test)]
-use tower_lsp_server::ls_types::{
-    FoldingRangeKind, PositionEncodingKind, SemanticTokensFullOptions,
-};
+use tower_lsp_server::ls_types::{PositionEncodingKind, SemanticTokensFullOptions};
 use tower_lsp_server::{Client, LanguageServer};
 
 type DocumentState = tcl_lsp_documents::document_state::DocumentState<OrphanCommandDependencies>;
+type LibraryPublicationSource =
+    tcl_lsp_documents::provider_source::LibraryPublicationSource<OrphanCommandDependencies>;
+type WorkspaceDiagnosticSources =
+    diagnostic_sources::WorkspaceDiagnosticSources<OrphanCommandDependencies>;
 
 mod analysis;
 mod code_actions;
@@ -185,14 +176,11 @@ mod source_publication;
 mod spec_packs;
 mod workspace;
 
-use analysis::{FreshAnalysisDriver, FreshAnalysisSeed, default_analyser_config};
+use tcl_lsp_documents::fresh_analysis::{FreshAnalysisDriver, FreshAnalysisSeed};
 type SessionAnalysisCache = tcl_lsp_session::fresh_analysis_cache::FreshAnalysisCache<
     DocumentPathAdmission,
     FreshAnalysisSeed,
 >;
-#[cfg(test)]
-use code_actions::action_command_to_lsp;
-use code_actions::lift_versioned_code_actions;
 use commands::sha256_digest_hex;
 #[cfg(test)]
 use commands::{
@@ -201,28 +189,23 @@ use commands::{
 };
 #[cfg(test)]
 use configuration::resolve_ilx_specs;
-use configuration::{
-    FeatureToggles, FolderConfig, ResourceAnalyserInputs, apply_formatting_object,
-    formatter_config_from, longest_folder_match,
-};
 #[cfg(test)]
-use configuration::{FolderGenericPatterns, IlxPluginSpec, parse_folder_config};
-pub use diagnostics::SourceInheritance;
+use configuration::{FolderConfig, FolderGenericPatterns, IlxPluginSpec, parse_folder_config};
+use configuration::{
+    ResourceAnalyserInputs, apply_formatting_object, formatter_config_from, longest_folder_match,
+};
 use diagnostics::{
     AnalyserPathInputs, DeliveryCtx, DiagCurrency, DiagInputs, DiagJob, DiagSlot,
-    DiagnosticPublisher, F5ReportInputs, LiftInputs, OrphanCommandDependencies, PackNoticeContext,
-    PreparedCompletenessInput, ProducedDiagnosticReport, PullDiagEntry, SalsaAnalysisCtx,
-    WorkspaceCommandQueries, compute_base_analysis, compute_base_analysis_with_read_cancellations,
-    compute_deep_diagnostic_report, compute_deep_diagnostic_report_with_read_cancellations,
-    defined_original_commands_from_analysis, f5_model_document_report, is_apl_source,
-    next_pull_diag_result_id, report_analysis_worker_panic,
+    DiagnosticPublisher, F5ReportInputs, LiftInputs, OrphanCommandDependencies,
+    ProducedDiagnosticReport, PullDiagEntry, compute_base_analysis,
+    compute_base_analysis_with_read_cancellations, compute_deep_diagnostic_report,
+    compute_deep_diagnostic_report_with_read_cancellations, f5_model_document_report,
+    is_apl_source,
 };
 #[cfg(test)]
-use diagnostics::{CLOSED_DIAG_BADGE_CAP, DiagnosticPublishOutcome, deep_provider_completion};
+use diagnostics::{DiagnosticPublishOutcome, deep_provider_completion};
 #[cfg(test)]
-use diagnostics::{
-    FastTierGate, is_fast_tier, lift_report, overlay_miss_message, refine_w120_diagnostics,
-};
+use diagnostics::{FastTierGate, is_fast_tier, lift_report};
 #[cfg(test)]
 use dialects::{
     DEFAULT_SESSION_DIALECT, LanguageDialect, folder_dialect_for, unknown_dialect_error,
@@ -239,7 +222,7 @@ use documents::{
 };
 use documents::{
     DocumentPathAdmission, DocumentPublication, DocumentSourceResult, DocumentSourceUnavailable,
-    DocumentsGuard, SavedSourceBytes,
+    SavedSourceBytes,
 };
 #[cfg(not(target_family = "wasm"))]
 #[cfg(test)]
@@ -253,58 +236,50 @@ use navigation::{
 };
 #[cfg(test)]
 use protocol::rename_file_operation_options;
+#[cfg(test)]
+use protocol::semantic_tokens_capability;
 use protocol::{
     build_server_capabilities, client_lacks_utf16_support, client_supports_message_action_items,
     client_supports_pull_diagnostics, client_supports_relative_watch_patterns,
-    client_supports_show_document, lift_completion_item, lift_document_symbol, lift_folding_range,
-    lift_hover, lift_lsp_range, lift_signature_help, line_col_to_byte_offset,
-    materialise_selection_range, negotiate_position_encoding, position_within_line,
+    client_supports_show_document, negotiate_position_encoding,
 };
-#[cfg(test)]
-use protocol::{lift_symbol_kind, semantic_tokens_capability};
 use rename::{OriginalDocumentSnapshot, client_supports_conditional_rename};
 #[cfg(test)]
 use rename::{
     annotated_conditional_variable_edit, coalesce_conditional_variable_edits,
     describe_variable_collision,
 };
-use semantic_tokens::{
-    ConvergenceGuard, EnrichedRefreshAsked, RangeConvergenceInputs, RangeSettleOutcome,
-    SemanticTokensCache, coarse_semantic_source_changed, core_semantic_range,
-    log_range_convergence_settled, range_token_data,
-};
 #[cfg(test)]
+use semantic_tokens::FullSettleOutcome;
 use semantic_tokens::{
-    EnrichedDelivery, FullSettleOutcome, SEMANTIC_TOKENS_REFRESH_DEBOUNCE,
-    describe_refresh_reasons, refresh_if_coalesced,
+    RangeConvergenceInputs, RangeSettleOutcome, coarse_semantic_source_changed,
+    core_semantic_range, log_range_convergence_settled, range_token_data,
 };
-#[cfg(test)]
-use semantic_tokens::{SemanticTokensRefreshCtx, SemanticTokensRefreshReason};
 use source_publication::{
     AdmittedDiskBatch, DiskRemovalPolicy, PublishedSourcePath, PublishedSourcePaths,
 };
 #[cfg(test)]
-use source_publication::{LivePublicationRetry, LivePublicationWait, LiveSourceContents};
-#[cfg(test)]
-use spec_packs::whole_line_range;
-use spec_packs::{PackConfigurationPublication, ReloadTrigger};
+use source_publication::{LivePublicationRetry, LivePublicationWait};
+use spec_packs::ReloadTrigger;
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
+#[cfg(test)]
+use tcl_lsp_documents::live_source_publication::LiveSourceContents;
 use tcl_lsp_session::setting_parsers::default_optimiser_profile;
 #[cfg(test)]
 use tcl_lsp_session::setting_parsers::{
     BigipVersionSetting, collapse_inlay_alias, normalize_config_payload, parse_bigip_version,
     read_ini_layer, settings_environment_kind_enabled, settings_non_ascii_mode,
 };
+use tcl_lsp_session::token_state::{EnrichedRefreshAsked, SemanticTokensCache};
 use tcl_lsp_session::tracked_locks;
 use tcl_lsp_session::{Session, positions::lift_span};
+use tcl_lsp_workspace::pack_configuration::registry_for_dialect;
+use tcl_lsp_workspace::pack_publication::PackConfigurationPublication;
 use tcl_lsp_workspace::source_graph::new_workspace_index;
 use tracked_locks::{TrackedMutex, TrackedRwLock};
 #[cfg(test)]
 use workspace::tcl_source_glob;
-use workspace::{
-    CrossFileEvidenceSnapshot, EvidenceHandles, LibraryPublicationSource, RehomingDocumentSnapshot,
-    capture_cross_file_evidence_snapshot,
-};
+use workspace::{EvidenceHandles, RehomingDocumentSnapshot, capture_cross_file_evidence_snapshot};
 #[cfg(test)]
 use workspace::{
     PACKAGE_LOCKFILE_GLOB, PROJECT_CONFIG_GLOB, ScanAnalysisInputs, collect_tcl_files,
@@ -359,12 +334,6 @@ pub struct BackendState {
     /// reload that reschedules every open document queues them instead of
     /// running them all side by side on the blocking pool.
     diagnostics_admission: Arc<tcl_lsp_diagnostics::admission::AnalysisAdmission>,
-    /// Per-folder editor configuration overrides (diagnostics, optimiser,
-    /// formatting, feature toggles), keyed by folder URI and resolved by
-    /// longest prefix at read time.  Populated by the per-folder
-    /// `workspace/configuration` pull.  Empty in a single-root workspace, where
-    /// every read falls back to the process-global fields below.
-    folder_configs: Arc<Mutex<Vec<(Uri, FolderConfig)>>>,
     /// W108 non-ASCII detection mode (`tclLsp.style.nonAscii`).
     /// [`NonAsciiMode::Default`] until an editor configures it via
     /// `initializationOptions` or `workspace/didChangeConfiguration`.
@@ -378,39 +347,16 @@ pub struct BackendState {
     /// (`tclLsp.diagnostics.exclude`), matched against the
     /// workspace-folder-relative path (or the file name alone for `/`-less
     /// patterns).  The process-global fallback; a folder whose merged config
-    /// sets the key overrides it via [`FolderConfig::diagnostics_exclude`].
+    /// sets the key overrides it via [`configuration::FolderConfig::diagnostics_exclude`].
     diagnostics_exclude: Mutex<Vec<String>>,
     /// The session's configuration layers — the global `config.ini`, the
     /// editor's `tclLsp` settings and the primary root's `.tcl-lsp.ini` —
     /// that a document's diagnostic policy is built from when its folder has
-    /// no layers of its own ([`FolderConfig::policy_layers`]).
+    /// no layers of its own ([`configuration::FolderConfig::policy_layers`]).
     policy_layers: Mutex<PolicyLayers>,
     /// Bounded readonly source declaration locators for editor wire round trips.
     original_declaration_registry:
         Mutex<tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry>,
-    /// The malformed-document recognition memo shares workspace/index labels
-    /// across edits. Its package layer additionally retains the complete caller
-    /// input, typed requirements/preferences and each captured provider's source,
-    /// configuration or unavailable status. Recognition grants no binding.
-    recovery_names: Arc<Mutex<RecoveryNameCache>>,
-    /// Serialises [`Backend::refresh_source_rehoming`] passes.
-    ///
-    /// A dozen request handlers (references, definition, hover, rename, …)
-    /// each call `refresh_source_rehoming` at their own entry, and
-    /// `scan_workspace_folders` calls it again after every merge. Without
-    /// this gate, concurrent callers each run the full (up to 4-round)
-    /// convergence loop independently — on a `source`-heavy workspace, every
-    /// one of them re-reads and re-analyses the same re-homed documents and
-    /// takes its own turn on `workspace_index`'s write lock, so N concurrent
-    /// requests pay N times the real reconciliation cost, serialise against
-    /// each other on that lock, and head-of-line-block unrelated requests for
-    /// as long as it takes. With the gate, a caller that lands while a pass is
-    /// already
-    /// running simply waits for it — `refresh_source_rehoming`'s own
-    /// early-return ("nothing left to reconcile") then answers instantly for
-    /// every waiter but the one that did the real work. Same "wait out the
-    /// in-flight pass" idiom as [`Self::workspace_scan_gate`].
-    rehoming_gate: Arc<tokio::sync::Mutex<()>>,
     /// Serialises source-view construction, never held by final publication.
     original_source_view_build_gate: Arc<tokio::sync::Mutex<()>>,
     /// Source-only view ownership; URI invalidation retires descendants synchronously.
@@ -443,10 +389,6 @@ pub struct BackendState {
     /// known by the unknown-command (W123) check; mirrored onto the salsa
     /// `AnalyserConfig`.
     extra_commands: Mutex<Vec<String>>,
-    /// Built-in command names whose automatic signature help is suppressed
-    /// (`tclLsp.signatureHelp.disabledCommands`). User-defined proc signatures
-    /// are deliberately unaffected.
-    signature_help_disabled_commands: Mutex<Vec<String>>,
     /// `tclLsp.specPacks` — extra `.tclspec` files or directories to load as
     /// `SpecTcl` packs, on top of the ones discovery finds by convention.
     spec_pack_paths: Mutex<Vec<String>>,
@@ -482,7 +424,7 @@ pub struct BackendState {
     /// nothing on the common path: reloads are workspace-scoped, not per-edit.
     spec_pack_reload: Arc<Mutex<Option<PackConfigurationPublication>>>,
     /// Active Studio publications belong to this Backend, never to a directory.
-    studio_sources: Mutex<studio_source::StudioSources>,
+    studio_sources: Mutex<StudioSources>,
     /// `tclLsp.bigipVersion` — the session's target BIG-IP release for the
     /// keyed library-version axis (`None` = the oldest-supported default).
     bigip_version: Mutex<Option<String>>,
@@ -494,15 +436,6 @@ pub struct BackendState {
     /// default set; `Some(list)` replaces it (an empty list disables the check).
     /// Mirrored onto the salsa `AnalyserConfig`.
     generic_variable_patterns: Mutex<Option<Vec<String>>>,
-    /// Resolved `tclLsp.formatting` settings object (the whole section), used
-    /// to build the formatter `FormatterConfig` for the document-formatting
-    /// handlers. `Null`/absent keys keep the formatter defaults.
-    formatting_settings: Mutex<serde_json::Value>,
-    /// Per-feature provider toggles (`tclLsp.features.*`).  Absent
-    /// keys default to enabled, so a config that names only some
-    /// features leaves the rest on.  Consulted by each provider
-    /// entry point and surfaced by `getEffectiveConfig`.
-    feature_toggles: Mutex<FeatureToggles>,
     /// Optimiser master switch (`tclLsp.optimiser.enabled`).  When
     /// `false`, the `tcl-lsp.optimiseDocument` command yields no
     /// rewrites.  Default on.
@@ -521,17 +454,9 @@ pub struct BackendState {
     edit_barrier_stall_reported: std::sync::atomic::AtomicU64,
     /// Optimisation profile (`tclLsp.optimiser.profile`) controlling which
     /// O-code categories surface as diagnostics. Default
-    /// [`tcl_compiler::optimiser::profiles::DEFAULT_EDITOR_PROFILE`]
+    /// [`tcl_optimiser::profiles::DEFAULT_EDITOR_PROFILE`]
     /// (`readability`).
-    optimiser_profile: Mutex<tcl_compiler::optimiser::profiles::OptimisationProfile>,
-    /// Resolved formatter line length (`tclLsp.formatting.lineLength`).
-    /// Surfaced by `getEffectiveConfig`; default 80.
-    line_length: Mutex<u32>,
-    /// Resolved source-style line length (`tclLsp.style.lineLength`) — the W111
-    /// "line too long" threshold, distinct from the formatter width above.
-    /// Default 120, matching
-    /// [`tcl_ide_diagnostics::source_style::DEFAULT_LINE_LENGTH`].
-    style_line_length: Mutex<u32>,
+    optimiser_profile: Mutex<tcl_optimiser::profiles::OptimisationProfile>,
     /// Original provider receipt paired with the actual published `SourceFile`.
     source_path_admissions: Arc<PublishedSourcePaths>,
     /// Last-published diagnostics per open document, keyed by URI, for the
@@ -539,15 +464,8 @@ pub struct BackendState {
     /// `textDocument/diagnostic` / `workspace/diagnostic` handlers; evicted on
     /// `did_close`.
     pull_diag_cache: Arc<Mutex<HashMap<Uri, PullDiagEntry>>>,
-    /// Monotonic per-URI generation for **closed**-file diagnostics runs,
-    /// so overlapping close / watched-change refreshes cannot let an older run
-    /// publish stale diagnostics over a newer one — see [`DiagInputs::closed_diag_gen`].
-    closed_diag_gen: Arc<Mutex<HashMap<Uri, u64>>>,
-    /// Publish order of the **closed** files that currently hold a badge record,
-    /// oldest first — the recency list backing [`CLOSED_DIAG_BADGE_CAP`].
-    /// Only [`Backend::record_closed_diag_badge`] touches it, so an open
-    /// document's cache entry is never queued and never evicted.
-    closed_diag_order: Arc<Mutex<VecDeque<Uri>>>,
+    /// Currency and recency of closed-file diagnostic badges.
+    closed_diagnostic_badges: Arc<ClosedDiagnosticBadges>,
     /// Whether the client advertised pull-diagnostic support
     /// (`textDocument.diagnostic` client capability) at `initialize`.
     ///
@@ -559,8 +477,8 @@ pub struct BackendState {
     /// collections and renders every diagnostic twice.  Editors that
     /// only understand push (no pull capability) keep receiving the push.
     client_supports_pull_diagnostics: std::sync::atomic::AtomicBool,
-    /// Snapshot of [`client_supports_relative_watch_patterns`], read by
-    /// [`Backend::refresh_external_pack_watchers`] long after `initialize`.
+    /// Snapshot of [`client_supports_relative_watch_patterns`] used when
+    /// refreshing external pack watchers after `initialize`.
     client_supports_relative_watch_patterns: std::sync::atomic::AtomicBool,
     conditional_variable_rename_supported: std::sync::atomic::AtomicBool,
     /// Per-URI memo of [`Backend::analyse_with_workspace_classes`] — the
@@ -593,25 +511,6 @@ pub struct BackendState {
     /// publish before an older captured replacement resumes and overwrites it;
     /// this gate is disk-only and never delays editor-buffer publication.
     disk_publication_gate: Mutex<()>,
-    /// Wakes requests waiting for either tier of the matching open document's
-    /// deferred publication. `DocumentState::publication` is the condition;
-    /// this notify supplies only the race-free wakeup edge.
-    live_publication_advanced: Arc<tokio::sync::Notify>,
-    /// Cancels a deferred publisher's periodic wait in a contended lock queue
-    /// when any authoritative live-document identity changes. The generation
-    /// distinguishes a publisher's own preceding invalidation from a newer
-    /// one; the notify supplies the wakeup edge only.
-    live_publication_invalidated: Arc<tokio::sync::Notify>,
-    live_publication_generation: Arc<std::sync::atomic::AtomicU64>,
-    /// Per-URI invalidation generations let a publisher distinguish its own
-    /// obsolescence from an unrelated global wake without acquiring the
-    /// contended document map it may currently be queued behind.
-    live_publication_uri_generations: std::sync::Mutex<HashMap<Uri, u64>>,
-    /// Serialises the deferred source/index commits after document-sync turns
-    /// have been released. This preserves edit order without making the gate a
-    /// request barrier or retaining the document map while Salsa cancels old
-    /// snapshots.
-    live_publication_gate: Arc<Mutex<()>>,
 }
 
 impl std::fmt::Debug for Backend {
@@ -621,17 +520,17 @@ impl std::fmt::Debug for Backend {
 }
 
 struct BackendInitialState {
-    db: tcl_lsp_db::TclDatabase,
-    db_config: tcl_lsp_db::AnalyserConfig,
+    database: DbState,
     diagnostic_publisher: Arc<DiagnosticPublisher>,
     environment_notice: Arc<environment_notice::EnvironmentNotice>,
 }
 
 impl BackendInitialState {
     fn new(client: &Arc<dyn ClientSink>, store: &dyn vfs::SourceStore) -> Self {
-        let db =
-            tcl_lsp_db::TclDatabase::with_token_highlighter(crate::semantic_tokens::IRULES_TOKENS);
-        let db_config = default_analyser_config(&db);
+        let database = DbState::with_token_highlighter(
+            crate::semantic_tokens::IRULES_TOKENS,
+            PolicyLayers::default().sorted_production_skip(),
+        );
         let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(Arc::clone(client)));
         // What the user asked not to be told again is read once, here.
         let environment_notice = Arc::new(environment_notice::EnvironmentNotice::load(
@@ -639,8 +538,7 @@ impl BackendInitialState {
             core_tcl_install::user_notices_dir(),
         ));
         Self {
-            db,
-            db_config,
+            database,
             diagnostic_publisher,
             environment_notice,
         }
@@ -701,7 +599,7 @@ impl Backend {
             session: Session::new(
                 client,
                 store,
-                DbState::new(initial.db, initial.db_config),
+                initial.database,
                 new_workspace_index(),
                 initial.environment_notice,
             ),
@@ -711,7 +609,6 @@ impl Backend {
             ),
             diag_slots: Arc::new(Mutex::new(HashMap::new())),
             diagnostics_admission: tcl_lsp_diagnostics::admission::AnalysisAdmission::shared(),
-            folder_configs: Arc::new(Mutex::new(Vec::new())),
             non_ascii_mode: Mutex::new(NonAsciiMode::Default),
             disabled_diagnostics: Mutex::new(PolicyLayers::default().production_skip()),
             diagnostics_exclude: Mutex::new(Vec::new()),
@@ -719,8 +616,6 @@ impl Backend {
             original_declaration_registry: Mutex::new(
                 tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry::default(),
             ),
-            recovery_names: Arc::new(Mutex::new(RecoveryNameCache::default())),
-            rehoming_gate: Arc::new(tokio::sync::Mutex::new(())),
             original_source_view_build_gate: Arc::new(tokio::sync::Mutex::new(())),
             original_source_views: Arc::new(std::sync::Mutex::new(
                 readonly_reference_reports::source_views::OriginalSourceViewTable::default(),
@@ -729,27 +624,21 @@ impl Backend {
             package_provides: Mutex::new(Vec::new()),
             script_encoding: std::sync::RwLock::default(),
             extra_commands: Mutex::new(Vec::new()),
-            signature_help_disabled_commands: Mutex::new(Vec::new()),
             spec_pack_paths: Mutex::new(Vec::new()),
             workspace_trust: Mutex::new(tcl_dialect::model::WorkspaceTrust::default()),
             view_only_schemes: std::sync::Mutex::new(Vec::new()),
             spec_pack_reload: Arc::new(Mutex::new(None)),
-            studio_sources: Mutex::new(studio_source::StudioSources::default()),
+            studio_sources: Mutex::new(StudioSources::default()),
             bigip_version: Mutex::new(None),
             declared_targets: Mutex::new(Vec::new()),
             generic_variable_patterns: Mutex::new(None),
-            formatting_settings: Mutex::new(serde_json::Value::Null),
-            feature_toggles: Mutex::new(FeatureToggles::default()),
             optimiser_enabled: Mutex::new(true),
             diag_inputs_epoch: Arc::new(std::sync::atomic::AtomicU64::new(0)),
             edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),
             optimiser_profile: Mutex::new(default_optimiser_profile()),
-            line_length: Mutex::new(80),
-            style_line_length: Mutex::new(120),
             source_path_admissions: Arc::new(std::sync::Mutex::new(HashMap::new())),
             pull_diag_cache: Arc::new(Mutex::new(HashMap::new())),
-            closed_diag_gen: Arc::new(Mutex::new(HashMap::new())),
-            closed_diag_order: Arc::new(Mutex::new(VecDeque::new())),
+            closed_diagnostic_badges: Arc::new(ClosedDiagnosticBadges::default()),
             client_supports_pull_diagnostics: std::sync::atomic::AtomicBool::new(false),
             client_supports_relative_watch_patterns: std::sync::atomic::AtomicBool::new(false),
             conditional_variable_rename_supported: std::sync::atomic::AtomicBool::new(false),
@@ -757,11 +646,6 @@ impl Backend {
             warm_task: std::sync::Mutex::new(None),
             watched_file_change_gate: Arc::new(Mutex::new(())),
             disk_publication_gate: Mutex::new(()),
-            live_publication_advanced: Arc::new(tokio::sync::Notify::new()),
-            live_publication_invalidated: Arc::new(tokio::sync::Notify::new()),
-            live_publication_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
-            live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
-            live_publication_gate: Arc::new(Mutex::new(())),
         })
     }
 }

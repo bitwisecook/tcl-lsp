@@ -23,18 +23,15 @@ use std::sync::Arc;
 
 pub(super) type PublishedPackSet =
     tcl_lsp_session::pack_state::PublishedPackSet<tcl_spectcl::PackSet>;
+use tcl_lsp_workspace::studio_source::StudioSourceSnapshot;
 use tcl_registry::CommandRegistry;
 
-use crate::{Backend, studio_source};
+use crate::Backend;
 
 mod notices;
 mod registrations;
 mod reload;
 mod reports;
-
-pub(super) use notices::pack_notice_diagnostic;
-#[cfg(test)]
-pub(super) use notices::whole_line_range;
 
 /// Which event asked for a `SpecTcl` pack reload.
 ///
@@ -62,7 +59,7 @@ pub(super) enum ReloadTrigger {
 #[derive(Clone, Copy)]
 struct PackReloadSourceViews<'a> {
     loader_inputs: &'a tcl_spectcl::pack::LoadedSourceInputs,
-    studio_snapshot: &'a studio_source::StudioSourceSnapshot,
+    studio_snapshot: &'a StudioSourceSnapshot,
     pub(super) overlays: &'a [(&'static tcl_dialect::DialectProfile, Arc<CommandRegistry>)],
     read: PackFilesRead<'a>,
 }
@@ -78,61 +75,11 @@ struct PackFilesRead<'a> {
 /// the discovered files it read them from.
 struct LoadedPackConfiguration {
     loaded: tcl_spectcl::PackSet,
-    studio_snapshot: studio_source::StudioSourceSnapshot,
+    studio_snapshot: StudioSourceSnapshot,
     options: tcl_spectcl::DiscoveryOptions,
     configured_sources: Vec<Vec<PathBuf>>,
     loader_inputs: tcl_spectcl::pack::LoadedSourceInputs,
     files: Vec<tcl_spectcl::PackFile>,
-}
-
-/// A successfully settled pack generation and its actual discovery input.
-pub(super) struct PackConfigurationPublication {
-    pub(super) options: tcl_spectcl::DiscoveryOptions,
-    pub(super) configured_sources: Vec<Vec<PathBuf>>,
-    pub(super) seq: u64,
-    pub(super) packs: Arc<tcl_spectcl::PackSet>,
-    pub(super) studio_snapshot: studio_source::StudioSourceSnapshot,
-    pub(super) loader_inputs: tcl_spectcl::pack::LoadedSourceInputs,
-    pub(super) overlays: Vec<(&'static tcl_dialect::DialectProfile, Arc<CommandRegistry>)>,
-}
-
-impl PackConfigurationPublication {
-    fn overlays_current(&self) -> bool {
-        !self.overlays.is_empty()
-            && self.overlays.iter().all(|(profile, installed)| {
-                tcl_registry::model::ingress::resolve_environment(profile.name)
-                    .context_registry(
-                        &tcl_registry::model::KeyedVersions::default(),
-                        self.packs.key,
-                    )
-                    .is_ok_and(|context| Arc::ptr_eq(context.commands(), installed))
-            })
-    }
-
-    pub(super) fn matches_installed(
-        &self,
-        options: &tcl_spectcl::DiscoveryOptions,
-        published: &PublishedPackSet,
-    ) -> bool {
-        options == &self.options
-            && published.seq == self.seq
-            && Arc::ptr_eq(&published.packs, &self.packs)
-            && self.has_configured_contributions()
-    }
-
-    pub(super) fn has_configured_contributions(&self) -> bool {
-        self.configured_sources.len() == self.options.configured.len()
-            && self.packs.load_errors.is_empty()
-            && self.configured_sources.iter().all(|sources| {
-                !sources.is_empty()
-                    && sources.iter().all(|source| {
-                        self.packs
-                            .packs
-                            .iter()
-                            .any(|pack| pack.files.contains(source))
-                    })
-            })
-    }
 }
 
 impl Backend {

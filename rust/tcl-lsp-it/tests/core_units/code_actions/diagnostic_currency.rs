@@ -17,10 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::collections::{HashMap, HashSet};
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::{AnalysisResult, Diagnostic};
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::{AnalysisResult, Diagnostic};
+use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_ide_edit::ActionKind;
 use tcl_ide_edit::code_actions::DiagnosticEditSource;
 use tcl_ide_edit::code_actions::{check_diagnostic_actions, code_actions};
@@ -29,6 +28,7 @@ use tcl_lexer::LexerConfig;
 use tcl_lexer::{SourceImage, Span};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn analysis(source: &str, registry: &CommandRegistry, config: LexerConfig) -> AnalysisResult {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
@@ -72,11 +72,10 @@ fn optimiser_groups_keep_producer_settings_and_refuse_foreign_settings() {
         .original_optimiser_source_unit(source, registry.facts(), None)
         .unwrap()
         .with_interprocedural(registry.facts(), Some(input.unit_profile()));
-    let rewrite =
-        tcl_compiler::optimiser::optimise_unit(&unit, registry.facts(), Some(input.unit_profile()))
-            .into_iter()
-            .find(|row| row.code == tcl_core_types::DiagCode::O101)
-            .expect("actual constant-fold worker result");
+    let rewrite = tcl_optimiser::optimise_unit(&unit, registry.facts(), Some(input.unit_profile()))
+        .into_iter()
+        .find(|row| row.code == tcl_core_types::DiagCode::O101)
+        .expect("actual constant-fold worker result");
     assert_eq!(rewrite.replacement, "set x 3");
     let issuer = rewrite
         .original_rewrite_batch()
@@ -249,7 +248,7 @@ fn logical_check_issuer(
         .analyse(source, profile.name);
     let unit = CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config,
@@ -278,7 +277,7 @@ incr x
     assert!(
         checks
             .iter()
-            .any(|row| row.code == tcl_compiler::compiler_checks::DiagCode::S100)
+            .any(|row| row.code == tcl_diagnostics::compiler_checks::DiagCode::S100)
     );
     let guard = DiagnosticEditSource::for_analysis(source, &current).unwrap();
     let disabled = HashSet::new();
@@ -356,7 +355,7 @@ fn original_check_currency_refuses_same_store_changed_availability_and_missing_i
     assert!(
         checks
             .iter()
-            .any(|row| row.code == tcl_compiler::compiler_checks::DiagCode::S100)
+            .any(|row| row.code == tcl_diagnostics::compiler_checks::DiagCode::S100)
     );
     let guard = DiagnosticEditSource::for_analysis(source, &current).unwrap();
     let disabled = HashSet::new();
@@ -386,7 +385,7 @@ fn original_check_currency_refuses_same_store_changed_availability_and_missing_i
     let mut missing_unit = unit.clone();
     missing_unit.ir_module.source_metadata_input = None;
     let mut missing = checks.clone();
-    tcl_compiler::compiler_checks::retain_diagnostic_source_context(
+    tcl_diagnostics::compiler_checks::retain_diagnostic_source_context(
         &missing_unit,
         registry.facts(),
         &mut missing,

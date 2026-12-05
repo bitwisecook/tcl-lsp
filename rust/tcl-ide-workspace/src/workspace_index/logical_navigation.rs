@@ -20,7 +20,7 @@
 
 use super::WorkspaceDiagnosticSourceContext;
 use super::{WorkspaceClass, WorkspaceIndex, WorkspaceLogicalCommandCall};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::Span;
 
 /// Readonly location of a conditional Logical workspace declaration candidate.
@@ -770,7 +770,7 @@ impl WorkspaceIndex {
     pub fn logical_math_source_candidates(
         &self,
         occurrence: &tcl_binding::command_binding::OriginalLogicalMathFunctionOccurrence,
-        caller_analysis: &tcl_compiler::analyser::AnalysisResult,
+        caller_analysis: &tcl_diagnostics::analyser::AnalysisResult,
         exclude_uri: &str,
     ) -> Option<
         Vec<(
@@ -796,7 +796,7 @@ impl WorkspaceIndex {
     pub fn logical_math_source_cards(
         &self,
         occurrence: &tcl_binding::command_binding::OriginalLogicalMathFunctionOccurrence,
-        caller_analysis: &tcl_compiler::analyser::AnalysisResult,
+        caller_analysis: &tcl_diagnostics::analyser::AnalysisResult,
         exclude_uri: &str,
     ) -> Option<Vec<LogicalWorkspaceCommandCandidate>> {
         let image = occurrence.original_word().image();

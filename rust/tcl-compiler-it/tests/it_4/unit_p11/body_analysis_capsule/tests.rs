@@ -17,9 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use crate::unit_support::builders::logical_completion_unit;
 use std::sync::Arc;
-use tcl_compiler::body_analysis_capsule::*;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;
+use tcl_unit::body_analysis_capsule::*;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn current_source_unit(
     source: &str,
@@ -29,7 +29,7 @@ fn current_source_unit(
     Arc::from(
         CompilationUnit::build_with_analysis_input(
             source,
-            tcl_compiler::compilation_unit::UnitBuildOptions {
+            tcl_unit::compilation_unit::UnitBuildOptions {
                 registry: registry.facts(),
                 defer_top_level: false,
                 config: input.lexer_config(),

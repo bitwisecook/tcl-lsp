@@ -20,7 +20,7 @@
 fn unknown_helper_reports_unknown_lookup_without_reconstructing_selection() {
     super::install_surfaces();
     let source = "::tcl::clock::GetSystemTimeZone";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let diagnostic = analysis
         .diagnostics
         .iter()

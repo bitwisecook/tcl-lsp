@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/execution_region.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/execution_region.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::executable_ir::ExecutableInstruction;
-use tcl_compiler::executable_ir::ExecutableTerminator;
-use tcl_compiler::executable_ir::evaluated_region_test_fixture;
+use tcl_analysis::executable_ir::ExecutableInstruction;
+use tcl_analysis::executable_ir::ExecutableTerminator;
+use tcl_analysis::executable_ir::evaluated_region_test_fixture;
 
 #[test]
 fn executable_graph_captures_phase_return_and_preserves_one_wrapper_boundary() {

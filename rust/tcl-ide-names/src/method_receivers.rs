@@ -18,7 +18,7 @@
 
 //! Readonly class and method receiver queries over retained document analysis.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::CurrentSourcePosition;
 use tcl_ide_model::source_structure::original_method_site_at;
 
@@ -89,10 +89,10 @@ pub enum MethodBucket {
 /// member body the written scope resolves it.
 #[must_use]
 pub fn canonicalise_class(analysis: &AnalysisResult, at: u32, name: &str) -> Option<String> {
-    use tcl_compiler::analyser::class_hierarchy::{
+    use tcl_diagnostics::analyser::class_hierarchy::{
         resolve_written_class_name, resolve_written_class_name_in_scope, source_namespace_at,
     };
-    let path = tcl_compiler::analyser::scope::implicit_command_namespace_path_at(
+    let path = tcl_diagnostics::analyser::scope::implicit_command_namespace_path_at(
         &analysis.global_scope,
         at,
     );
@@ -152,7 +152,7 @@ pub fn logical_receiver_candidate_at<'a>(
     {
         return Some((class, MethodBucket::Instance));
     }
-    let qualified = tcl_compiler::analyser::class_hierarchy::resolve_written_class_name(
+    let qualified = tcl_diagnostics::analyser::class_hierarchy::resolve_written_class_name(
         receiver,
         &analysis.all_classes,
     )?;

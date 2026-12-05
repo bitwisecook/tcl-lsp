@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/scope/original_parent_purpose_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/scope/original_parent_purpose_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 
 #[test]
 fn original_variable_frames_and_aliases_keep_the_whole_parent_config() {

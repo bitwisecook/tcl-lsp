@@ -115,6 +115,7 @@ impl SsaFunction {
             array_root_refresh_symbols: HashSet::new(),
             array_root_refresh_versions: HashSet::new(),
             unseen_call_versions: HashSet::new(),
+            clobber_bindings: FxHashMap::default(),
         }
     }
 
@@ -138,19 +139,11 @@ impl SsaFunction {
     /// Executable version behind analysis-only scalar clobbers. Binding and
     /// provenance domains use this lineage; scalar values use the fresh key.
     #[must_use]
-    pub fn binding_version(&self, symbol: Symbol, mut version: Version) -> Version {
-        loop {
-            let prior = self
-                .value_clobbers
-                .values()
-                .flat_map(|markers| markers.values())
-                .filter_map(|versions| versions.get(&symbol))
-                .find_map(|&(prior, fresh)| (fresh == version).then_some(prior));
-            let Some(prior) = prior else {
-                return version;
-            };
-            version = prior;
-        }
+    pub fn binding_version(&self, symbol: Symbol, version: Version) -> Version {
+        self.clobber_bindings
+            .get(&(symbol, version))
+            .copied()
+            .unwrap_or(version)
     }
 
     /// Whether this symbol is a synthetic distinct-array root refresh.

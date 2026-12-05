@@ -89,7 +89,7 @@ const FORMS: &[FormSpec] = &[
 /// `puts_.rs`, the channel is mandatory in every `read` form, so no
 /// argument-count gate is needed beyond "a word is actually there").
 /// Declaring the channel position lets the taint sink's position-aware
-/// filter (`sink_var_position_safe` in `tcl_compiler::taint`) recognise
+/// filter (`sink_var_position_safe` in `tcl_unit::taint`) recognise
 /// a tainted channel handle as a non-dangerous argument generically,
 /// with no `read`-by-name check in the compiler.
 fn read_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {

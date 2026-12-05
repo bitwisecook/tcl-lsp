@@ -19,7 +19,7 @@
 //! Cards for classes: hierarchy details, properties and counted class sources.
 
 use super::Hover;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};
 use tcl_ide_names::declarations::select_at_offset;
 use tcl_ide_names::original_oo;

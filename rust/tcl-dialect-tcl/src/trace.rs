@@ -158,7 +158,7 @@ fn validate_legacy_trace_operations(
 
 // Command-level fallback for call sites where the actual subcommand can't
 // be resolved statically (`dialect_side_effect_hints` in
-// `tcl-compiler/src/side_effects.rs` prefers a resolved subcommand's own
+// `tcl-unit/src/side_effects.rs` prefers a resolved subcommand's own
 // `side_effects` over this one, so this only fires as the conservative
 // default). Declares the union of what any subcommand can do: `info`,
 // `vinfo`, `remove`, and `vdelete` read the existing trace table, while
@@ -1196,7 +1196,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         variable_receivers: Some(&[(1, VariableReceiverOperandForm::TraceSubject)]),
         arg_role_layout_resolver: Some(trace_mutation_layout_roles),
         arg_role_resolver_roles: &[ArgRole::VarWrite, ArgRole::CommandName],
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::builtins::TRACE),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::TRACE),
         command_prefix_resolver: Some(trace_add_command_prefixes),
         script_timing_resolver: Some(trace_add_script_timing),
         arg_values: &[(0, TRACE_TYPE_VALUES), (2, TRACE_OPS_VALUES)],
@@ -1265,7 +1265,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         variable_receivers: Some(&[(1, VariableReceiverOperandForm::TraceSubject)]),
         arg_role_layout_resolver: Some(trace_mutation_layout_roles),
         arg_role_resolver_roles: &[ArgRole::VarWrite, ArgRole::CommandName],
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::builtins::TRACE),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::TRACE),
         command_prefix_resolver: Some(trace_remove_command_prefixes),
         script_timing_resolver: Some(trace_remove_script_timing),
         arg_values: &[(0, TRACE_TYPE_VALUES), (2, TRACE_OPS_VALUES)],
@@ -1297,7 +1297,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         variable_receivers: Some(&[(0, VariableReceiverOperandForm::TraceSubject)]),
         arg_role_count_resolver: Some(trace_legacy_count_roles),
         arg_role_resolver_roles: &[ArgRole::VarWrite],
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::builtins::TRACE),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::TRACE),
         command_prefix_resolver: Some(trace_variable_command_prefixes),
         script_timing_resolver: Some(trace_variable_script_timing),
         arg_values: &[(1, TRACE_LEGACY_OPS_VALUES)],
@@ -1340,7 +1340,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         variable_receivers: Some(&[(0, VariableReceiverOperandForm::TraceSubject)]),
         arg_role_count_resolver: Some(trace_legacy_count_roles),
         arg_role_resolver_roles: &[ArgRole::VarWrite],
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::builtins::TRACE),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::TRACE),
         command_prefix_resolver: Some(trace_vdelete_command_prefixes),
         script_timing_resolver: Some(trace_vdelete_script_timing),
         arg_values: &[(1, TRACE_LEGACY_OPS_VALUES)],

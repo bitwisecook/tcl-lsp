@@ -19,7 +19,7 @@
 //! Markdown cards from retained procedure and class declarations.
 
 use tcl_binding::declarations::{ClassDef, ProcDef};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 
 /// Render a procedure declaration and its harvested documentation.
 #[must_use]

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/fp/sh.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/fp/sh.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 //! SH family — shimmer (S100/S101/S102) FP/TP catalogue.
@@ -411,7 +411,7 @@ fn fp_sh_08_add_still_fires() {
 /// visible `set` literals alone — the trace callback can rewrite the value
 /// (and therefore its intrep) after every write, so the compiler cannot
 /// prove the two literal types are what the variable actually holds at loop
-/// re-entry.  [`tcl_compiler::type_infer::propagate_types`] forces every def
+/// re-entry.  [`tcl_analysis::type_infer::propagate_types`] forces every def
 /// of a traced name to OVERDEFINED via the module-wide
 /// `var_observability::ModuleVariableTraces` fact — the same one SCCP's own
 /// (separate) constant-folding lattice already consumes.
@@ -1634,8 +1634,8 @@ fn fp_sh_23_three_way_same_type_merge_silent() {
 /// The second expression's conversion still belongs to its original producer.
 #[test]
 fn fp_sh_23_bignum_folds_are_exact() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
     use tcl_registry::CommandRegistry;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     let registry = CommandRegistry::build_default()
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());

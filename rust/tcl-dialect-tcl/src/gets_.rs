@@ -83,7 +83,7 @@ pub fn spec() -> CommandSpec {
         traits: Traits::BYTE_COMPILED | Traits::TAINT_SOURCE | Traits::UNCONDITIONAL_VARIABLE_WRITE,
         arity: Arity::new(1, 2),
         arg_roles: &[(0, ArgRole::Channel), (1, ArgRole::VarWrite)],
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::builtins::GETS),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::GETS),
         assigns_variable_at: Some(1),
         // `gets` has no single "the" return type: without `varName` the
         // result is the line itself (a String); with `varName` the
@@ -95,7 +95,7 @@ pub fn spec() -> CommandSpec {
         // the more idiomatic `while {[gets $chan line] >= 0} {...}`
         // usage) — reverted after it broke real taint propagation
         // through the equally-realistic one-arg `set x [gets $chan]`
-        // pattern (`tcl-compiler`'s `t100_fires_for_open_tainted_filename`
+        // pattern (`tcl-unit`'s `t100_fires_for_open_tainted_filename`
         // and 50+ other taint tests, all of which read `gets`'s own
         // result as a string). Until `return_type` gains a per-form
         // axis, String is the safer of the two imprecise choices here.

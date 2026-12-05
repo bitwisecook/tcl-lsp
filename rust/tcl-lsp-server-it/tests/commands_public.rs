@@ -64,7 +64,7 @@ async fn tk_preview_checks_version_and_raw_document_fingerprint() {
 
     for (args, code, message) in [
         (
-            serde_json::json!([{ "uri": uri, "version": 2147483648_i64 }]),
+            serde_json::json!([{ "uri": uri, "version": 2_147_483_648_i64 }]),
             -32602,
             "Tk preview version must be a 32-bit integer",
         ),

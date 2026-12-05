@@ -36,8 +36,8 @@
 //! there are no back-edges to detect, no reconvergence joins to compute, and
 //! the backend retains the active loop targets for actual completion codes.
 
-pub(crate) use tcl_compiler::codegen_helpers::command_text;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
+pub(crate) use tcl_native_plan::codegen_helpers::command_text;
 
 use crate::codegen::emit::Emit;
 use tcl_binding::command_binding::ir::{IfClause, Script, Statement};
@@ -550,7 +550,7 @@ mod original_configured_span_tests {
             command_text(source, span, &SourceImage::document("foreign"), config),
             "puts \"x"
         );
-        let jim = tcl_model::environment_ingress::resolve_environment("jim");
+        let jim = tcl_registry::model::ingress::resolve_environment("jim");
         let unavailable = LexerConfig {
             braced_var: tcl_lexer::BracedVarStyle::Tcl9Nesting,
             ..LexerConfig::for_file_grammar(jim.grammar())

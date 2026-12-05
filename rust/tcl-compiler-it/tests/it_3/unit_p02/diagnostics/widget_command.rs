@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/widget_command.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/widget_command.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 // Each fixture runs with Tk loaded: without `package require Tk`,
 // tclsh 8.6.18, 9.0.4 and 9.1.0 answer `invalid command name

@@ -1,6 +1,6 @@
 # Object-type lattice — the object-handle → class carrier
 
-The contract for `rust/tcl-compiler/src/object_types.rs` and the
+The contract for `rust/tcl-unit/src/object_types.rs` and the
 `AnalysisResult::object_handle_facts` carrier it fills. This is the fact
 behind every "`$obj method …` resolves to class `C`" answer the LSP gives:
 semantic tokens, go-to-definition, find-references, rename safety, the
@@ -182,7 +182,11 @@ measures what the gate saves.
 
 - It does not replace `instance_classes`. Literal replacement destroys the
   ambiguity signal (`ambiguous_instance_names`), changes W307 / W308 / W123,
-  and breaks the per-item `extend` merge.
+  and breaks the per-item `extend` merge. Plan item 606 replaces it
+  differently: an instance is a command, its class is a fact on its
+  `CommandRef`, and the ambiguity signal becomes a possible-answer set on that
+  command. A bare-name table misses `::`-qualified and cross-file instances and
+  renamed or copied classes (#2585, #2588).
 - It is not consulted per-consumer with per-consumer precedence rules. Five
   independent precedence rules drift; the carrier exists so all five
   dispatch sites read **one** fact through **one** accessor.

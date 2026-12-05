@@ -18,7 +18,7 @@
 
 //! End-to-end coverage of the builtin command library: list/string/dict/array,
 //! namespace, `info`, regexp/regsub, expr, binary/scan, channels, traces, and
-//! friends — each compiled as real Tcl via `tcl-compiler` and run through
+//! friends — each compiled as real Tcl via `tcl-unit` and run through
 //! `tcl-vm`, asserting observable behaviour.
 
 use std::cell::RefCell;
@@ -27,7 +27,7 @@ use std::io::Write;
 use std::rc::Rc;
 
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_lowering::cfg_builder::build_cfg_codegen;
 use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;

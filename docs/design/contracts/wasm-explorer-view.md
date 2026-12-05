@@ -206,7 +206,7 @@ nothing. Selecting them:
   reaches the compile the flag would configure.
 
 `--codegen-passes` is not `tcl dis --optimise`: that flag runs the
-*source-rewrite* optimiser (`tcl_compiler::optimiser`, the `O1xx` codes),
+*source-rewrite* optimiser (`tcl_optimiser`, the `O1xx` codes),
 which is a different axis from these target-neutral semantic/AOT passes.
 
 ## Function entry

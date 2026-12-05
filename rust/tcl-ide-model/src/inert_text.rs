@@ -35,7 +35,7 @@
 //! their independent original naming receipts. Explicit lexical declaration
 //! advice uses this query to reject literal text consistently across providers.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{NativeWord, Span, WordKind};
 use tcl_registry::ArgRole;
 
@@ -181,7 +181,7 @@ pub fn offset_in_physical_comment_in_analysis(
     // docs/design/analysis/name-resolution-proofs/core-original-comment-source-context.md
     source.get(..usize::try_from(off).ok()?)?;
     let facts =
-        tcl_compiler::analyser::utils::script_comment_facts_from_analysis(source, analysis)?;
+        tcl_diagnostics::analyser::utils::script_comment_facts_from_analysis(source, analysis)?;
     Some(facts.iter().any(|fact| contains(fact.span, off)))
 }
 

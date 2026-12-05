@@ -76,7 +76,7 @@ pub fn registry_for_dialect(
 }
 
 /// The discovered loadables' content identity, for
-/// [`Analyser::with_pack_overlay`](tcl_compiler::analyser::Analyser::with_pack_overlay).
+/// [`Analyser::with_pack_overlay`](tcl_diagnostics::analyser::Analyser::with_pack_overlay).
 ///
 /// The analyser resolves its own registry from its `DialectProfile`, so it
 /// needs this number to reach the same pack-carrying entry

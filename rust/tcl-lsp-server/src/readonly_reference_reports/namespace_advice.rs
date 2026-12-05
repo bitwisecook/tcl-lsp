@@ -76,10 +76,7 @@ impl Backend {
             .source_path_admissions
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let uri_generations = self
-            .live_publication_uri_generations
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let uri_generations = self.session.live_publication.uri_generations();
         if self.diag_inputs_epoch() != inputs_epoch
             || *generation != factory_generation
             || !advice.matches_index(&index)

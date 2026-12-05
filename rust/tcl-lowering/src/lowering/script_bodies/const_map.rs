@@ -162,7 +162,7 @@ impl Lowerer<'_> {
             &tokens,
             self.invocation_metadata_context()?,
             self.registry,
-        )? == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Execution)
+        )? == tcl_binding::native::OriginalInvocationSourcePurpose::Execution)
             .then_some(())?;
         binding
             .evaluated_written_argument_value(argument)

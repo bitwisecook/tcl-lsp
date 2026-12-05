@@ -34,7 +34,7 @@
 //!   * whole-callee `uplevel`-passthrough inlining (`detect_*` recognition +
 //!     the `inline_uplevel_passthrough` rewrite).
 //!
-//! ## Rust API used (all public from `tcl_compiler`)
+//! ## Rust API used (all public from `tcl_unit`)
 //!
 //!   * `inlining::{count_statements, inlining_profitability, classify_proc,
 //!     inline_module, InliningProfitability, InlineDecision,
@@ -82,31 +82,31 @@
 //! proof: a caller variable and a callee local that share a name must stay
 //! distinct after inlining, and tclsh shows the two values never collide.
 
-#[path = "../../../tcl-codegen/tests/support/native_compiled_fixture.rs"]
+#[path = "../../../tcl-compile/tests/support/native_compiled_fixture.rs"]
 mod native_compiled_fixture;
 
 use crate::body_identity;
 use body_identity::{fixture_id, fixture_id_if_present};
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
-#[path = "../../../tcl-compiler/tests/support/analysis_body_identity.rs"]
+#[path = "../../../tcl-unit/tests/support/analysis_body_identity.rs"]
 mod analysis_body_identity;
 use analysis_body_identity::original_body_for_analysis;
 
 use tcl_binding::command_binding::ir::{Module, Statement};
-use tcl_codegen::inlining::{
+use tcl_compile::inlining::{
     InlineDecision, InliningProfitability, SMALL_BODY_THRESHOLD, classify_proc, count_statements,
     inline_module, inlining_profitability,
 };
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::inline_uplevel::{
+use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::inline_uplevel::{
     PassthroughShape, body_has_frame_reach, detect_passthrough_candidates,
     detect_static_passthrough, inline_uplevel_passthrough,
 };
-use tcl_compiler::var_escape::{
+use tcl_unit::var_escape::{
     ProcEscapeSummary, analyse_var_escape, analyse_var_escape_with_registry,
 };
-use tcl_registry::CommandRegistry;
 
 // Shared helpers
 

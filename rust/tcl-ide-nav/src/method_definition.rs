@@ -18,7 +18,7 @@
 
 //! Go-to-definition for an instance-method call.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::CurrentSourcePosition;
 use tcl_ide_model::positions::{LspRange, span_to_range};
 use tcl_ide_names::object_dispatch::declared_self_dispatch_at;

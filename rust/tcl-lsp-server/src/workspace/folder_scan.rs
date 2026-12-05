@@ -25,11 +25,11 @@ use std::str::FromStr;
 use std::sync::Arc;
 
 use tcl_lsp_session::workspace_state::{PackageResolver, discover_tcl_installations};
-use tcl_lsp_workspace::package_database::{
-    build_package_resolver, extend_resolver_with_document_auto_paths,
-};
+use tcl_lsp_workspace::package_database::build_package_resolver;
 use tcl_lsp_workspace::workspace_scan_trace;
-use tcl_lsp_workspace::{WorkspaceScanTaskWindow, collect_tcl_files};
+use tcl_lsp_workspace::{
+    WorkspaceScanCandidate, WorkspaceScanTaskWindow, WorkspaceScanWorker, collect_tcl_files,
+};
 use tokio::sync::Semaphore;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{MessageType, Uri};
@@ -39,17 +39,13 @@ use super::project_inputs::{
     sync_workspace_declared_commands, sync_workspace_source_modules,
     sync_workspace_subclass_methods,
 };
-use super::scan_batches::WorkspaceScanCandidate;
 use super::source_files::WORKSPACE_SCAN_DIR_CAP;
-use super::{
-    ClassFactorySync, EvidenceHandles, PublishedWorkspaceScanBatch, ScanAnalysisInputs,
-    WorkspaceScanWorker,
-};
+use super::{ClassFactorySync, EvidenceHandles, ScanAnalysisInputs};
 use crate::documents::{
     DocumentPathAdmission, DocumentSourceResult, DocumentSourceUnavailable, constructed_file_uri,
 };
-use crate::uri_norm::DocumentPath as _;
 use crate::{Backend, vfs};
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 /// Ceiling on how many workspace files [`Backend::scan_workspace_folders`] and
 /// the [`Backend::did_change_watched_files`] batch reindex analyse concurrently
@@ -66,7 +62,7 @@ pub(super) const WORKSPACE_ANALYSIS_MAX_CONCURRENCY: usize = 16;
 /// large tree, while still running the *analysis* itself across the full
 /// [`WORKSPACE_ANALYSIS_MAX_CONCURRENCY`]-wide pool without waiting on a batch
 /// boundary.
-const SCAN_MERGE_BATCH_SIZE: usize = 200;
+const SCAN_MERGE_BATCH_SIZE: usize = 32;
 
 impl Backend {
     /// Wait for the workspace index to reflect a completed folder
@@ -288,7 +284,7 @@ impl Backend {
         let workspace = &self.session.workspace;
         let mut editor_library_paths = workspace.editor_library_paths.lock().await.clone();
         {
-            let folder_configs = self.folder_configs.lock().await;
+            let folder_configs = self.session.folder_configs.lock().await;
             for (_, fc) in folder_configs.iter() {
                 if let Some(paths) = &fc.library_paths {
                     for p in paths {
@@ -476,7 +472,11 @@ impl Backend {
                     continue;
                 };
                 let uri = constructed.uri().clone();
-                let admission = Arc::new(constructed.admission(self.session.store.as_ref())?);
+                let admission = Arc::new(
+                    constructed
+                        .admission(self.session.store.as_ref())
+                        .map_err(DocumentSourceUnavailable::Admission)?,
+                );
                 let driver = self.fresh_analysis_driver(admission).await;
                 let Ok(permit) = Arc::clone(&permits).acquire_owned().await else {
                     coverage_complete = false;
@@ -488,10 +488,9 @@ impl Backend {
                 let folder_dialects = Arc::clone(&folder_dialects);
                 let default_dialect = default_dialect.clone();
                 let store = Arc::clone(&self.session.store);
-                Self::enqueue_workspace_scan_candidate(
-                    &mut tasks,
+                tasks.enqueue_workspace_scan_candidate(
+                    permit,
                     WorkspaceScanWorker {
-                        permit,
                         open,
                         uri,
                         driver,
@@ -503,50 +502,37 @@ impl Backend {
                         folder_dialects,
                         default_dialect,
                     },
+                    Self::dialect_for_closed_sync,
                 );
             }
             let Some(result) = tasks.join_next().await else {
                 break;
             };
-            let item = result.unwrap_or_else(|error| Self::unavailable_scan_worker(&error));
-            if !Self::append_workspace_scan_candidate(item, &mut batch, &mut coverage_complete) {
+            if !WorkspaceScanCandidate::append_workspace_scan_candidate(
+                result,
+                &mut batch,
+                &mut coverage_complete,
+            ) {
                 continue;
             }
             if batch.len() >= SCAN_MERGE_BATCH_SIZE {
-                let PublishedWorkspaceScanBatch {
-                    batch: _published_batch,
-                    published: _published,
-                    rows: published_rows,
-                } = self
-                    .publish_workspace_scan_batch(
+                let (updated, added) = self
+                    .merge_scanned_auto_paths(
                         std::mem::take(&mut batch),
                         &mut coverage_complete,
+                        resolver,
                     )
                     .await?;
-                files_count += published_rows.len();
-                // Only source rows that passed the final currentness commit
-                // may contribute their `auto_path` mutations to the resolver.
-                resolver = extend_resolver_with_document_auto_paths(
-                    self.session.store.as_ref(),
-                    resolver,
-                    &published_rows,
-                );
+                files_count += added;
+                resolver = updated;
             }
         }
         if !batch.is_empty() {
-            let PublishedWorkspaceScanBatch {
-                batch: _published_batch,
-                published: _published,
-                rows: published_rows,
-            } = self
-                .publish_workspace_scan_batch(batch, &mut coverage_complete)
+            let (updated, added) = self
+                .merge_scanned_auto_paths(batch, &mut coverage_complete, resolver)
                 .await?;
-            files_count += published_rows.len();
-            resolver = extend_resolver_with_document_auto_paths(
-                self.session.store.as_ref(),
-                resolver,
-                &published_rows,
-            );
+            files_count += added;
+            resolver = updated;
         }
         let inputs_current = self.workspace_scan_inputs_are_current(
             scan_analyser_inputs_epoch,
@@ -596,7 +582,7 @@ impl Backend {
             })
             .collect::<DocumentSourceResult<Vec<_>>>()?;
         if !stale_library_uris.is_empty() {
-            let _rehoming_guard = self.rehoming_gate.lock().await;
+            let _rehoming_guard = self.session.workspace.rehoming_gate.lock().await;
             let mut index = self.session.workspace.workspace_index.write().await;
             let mut seeds = self.session.workspace.rehomed_source_seeds.lock().await;
             let mut autoloaded = self.session.workspace.autoloaded_library_uris.lock().await;
@@ -625,8 +611,8 @@ impl Backend {
             db_project: Arc::clone(&self.session.database.db_project),
             workspace_index: Arc::clone(&self.session.workspace.workspace_index),
             documents: Arc::clone(&self.session.documents),
-            rehoming_gate: Arc::clone(&self.rehoming_gate),
-            live_publication_gate: Arc::clone(&self.live_publication_gate),
+            rehoming_gate: Arc::clone(&self.session.workspace.rehoming_gate),
+            live_publication_gate: self.session.live_publication.shared_gate(),
             class_factory_generation: Arc::clone(&self.session.workspace.class_factory_generation),
         }
     }
@@ -635,6 +621,23 @@ impl Backend {
         handles: &EvidenceHandles,
         scan_started: crate::rt::Instant,
     ) -> ClassFactorySync {
+        // The index-derived views first: every structure walk the factory
+        // fixpoint makes reads them, so publishing them afterwards would leave
+        // each walk stale for the first project-wide read to repeat. They are
+        // in place before readiness, so the first document opened is analysed
+        // with the workspace's evidence. No peers to wake: nothing has
+        // published diagnostics yet.
+        workspace_scan_trace!(
+            "scan.subclass.begin elapsed_ms={}",
+            scan_started.elapsed().as_millis()
+        );
+        sync_workspace_subclass_methods(handles).await;
+        sync_workspace_declared_commands(handles).await;
+        sync_workspace_source_modules(handles).await;
+        workspace_scan_trace!(
+            "scan.subclass.end elapsed_ms={}",
+            scan_started.elapsed().as_millis()
+        );
         workspace_scan_trace!(
             "scan.factory.begin elapsed_ms={}",
             scan_started.elapsed().as_millis()
@@ -659,21 +662,12 @@ impl Backend {
             "scan.factory_reindex.end elapsed_ms={}",
             scan_started.elapsed().as_millis()
         );
-        // The subclass-provided-method view, published once the
-        // scan's index is complete so the first document opened is analysed
-        // with the workspace's subclass evidence already in place.  No peers
-        // to wake: nothing has published diagnostics yet.
-        workspace_scan_trace!(
-            "scan.subclass.begin elapsed_ms={}",
-            scan_started.elapsed().as_millis()
-        );
-        sync_workspace_subclass_methods(handles).await;
-        sync_workspace_declared_commands(handles).await;
-        sync_workspace_source_modules(handles).await;
-        workspace_scan_trace!(
-            "scan.subclass.end elapsed_ms={}",
-            scan_started.elapsed().as_millis()
-        );
+        // A re-indexed consumer can hold classes only the oracle manufactures;
+        // the declared commands read no factory and stay as published.
+        if !factory_sync.affected_names.is_empty() {
+            sync_workspace_subclass_methods(handles).await;
+            sync_workspace_source_modules(handles).await;
+        }
         factory_sync
     }
 

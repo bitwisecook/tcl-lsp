@@ -18,7 +18,7 @@
 
 use tcl_catalogue::{profile_for_dialect, registry_for_dialect_profile};
 use tcl_cli_support::tk_preview::analyse_tk_ui;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_views::tk_preview::{
     MAX_TK_UI_UNCERTAINTIES, MAX_TK_UI_WIDGETS, TK_UI_SCHEMA_VERSION, TkFactCertainty, TkUiModel,
     TkUncertaintyKind, TkWidget, analyse_tk_ui_with_analysis,

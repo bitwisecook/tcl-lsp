@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 fn analyser() -> Analyser {
     tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)

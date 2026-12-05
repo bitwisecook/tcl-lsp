@@ -706,7 +706,10 @@ impl<'g> FactView<'g> {
         name: &'w str,
         args: &'w [&'w str],
         dialect: Option<SurfaceQuery<'w>>,
-    ) -> Option<ResolvedInvocation<'g, 'w>> {
+    ) -> Option<ResolvedInvocation<'g, 'w>>
+    where
+        'g: 'w,
+    {
         self.registry.resolve_invocation(name, args, dialect)
     }
 

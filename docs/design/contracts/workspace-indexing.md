@@ -36,7 +36,7 @@ cannot disagree about what an import site sees.
 Ordering within a document is **not** a plain offset comparison. A
 `glob_imports` row also stores the innermost proc/class body containing the
 import (`enclosing_body`), so the tier applies
-`tcl_compiler::analyser::indirection::in_effect_within` — the same rule
+`tcl_diagnostics::analyser::indirection::in_effect_within` — the same rule
 `in_effect` applies same-file: an import inside a body observes every
 *top-level* statement of its own file, wherever written, because the whole
 file loads before any body runs, while a statement of that same body stays
@@ -202,7 +202,7 @@ silent no-op).
 
 Resolution follows **import chains**: when the hop's source namespace does not
 itself define the name, the walk continues from there, bounded by
-`tcl_compiler::analyser::indirection::MAX_COMMAND_NAME_HOPS`, so `::A`
+`tcl_diagnostics::analyser::indirection::MAX_COMMAND_NAME_HOPS`, so `::A`
 importing `::B::*` where `::B` imported `::C::*` resolves to `::C::p` instead
 of abstaining.
 
@@ -216,7 +216,7 @@ indexed at all, and an unqualified occurrence never consults the index —
 widening it would be a guess, not a resolution.
 
 The `variable_refs` rows come from `qualified_var_refs`, which the analyser
-(`tcl_compiler::analyser::QualifiedVarRef`) records whether or not the named
+(`tcl_diagnostics::analyser::QualifiedVarRef`) records whether or not the named
 cell resolves in the recording document: the cross-file case is precisely
 the one where it does not.
 
@@ -233,7 +233,7 @@ answers with and a word find-references reports.
 This tier needs **no** qualified-only bound, unlike the variable one.  A
 namespace word roots against the command-resolution namespace in force where
 it is written, and that is a lexical fact the recording document already
-knows, so `tcl_compiler::analyser::NamespaceRef` stores the rooted name and
+knows, so `tcl_diagnostics::analyser::NamespaceRef` stores the rooted name and
 every indexed row names one namespace absolutely.  Two consequences the
 providers rely on: a relative `inner` inside `namespace eval ::outer` is
 indexed as `::outer::inner` and matches a sibling document's
@@ -352,19 +352,20 @@ accumulates (it does not replace): the source-rehoming pass indexes one
 analysis per source-site namespace, and those views are several runtime
 identities of one physical file.
 
-Three writers reach the index, and each installs only the analysis of a
-revision the buffer actually holds.
-
 `publish_diagnostics_result` holds the `documents` lock across its
-`replace_document`, behind `is_current`.  The closed-file transaction
-(`sync_disk_index`) is the same shape for files no buffer owns.
+`replace_document`, behind `is_current`. For disk publication, the server
+classifies candidates under `documents` and releases that lock before calling
+`tcl_lsp_documents::disk_publication::apply_disk_publication`. The disk and
+live publication gates still serialize commits. One current path lease spans
+the source map and project updates, the index changes, and retirement of the
+affected source-site seeds.
 
 The two live *seed* publishers — `publish_open_index_if_current` on `didOpen`
-and `publish_live_index_if_current` on `didChange` — cannot: holding
-`documents` while an index reader drains deadlocks the open path.  They take
-the index lock alone, keep the revision `replace_document_with_revision`
-returns, re-check currency under `documents`, and on a miss undo themselves
-with `remove_document_if_revision`.  The compare-and-remove is what makes an
+and `publish_live_index_if_current` on `didChange` — release the
+`documents` lock before the index write. Holding it while an index reader drains
+deadlocks the open path. They take the index lock alone, keep the revision
+`replace_document_with_revision` returns, re-check currency under `documents`,
+and on a miss undo themselves with `remove_document_if_revision`.  The compare-and-remove is what makes an
 obsolete seed retract *its own* records and never a newer writer's
 replacement of the same URI.  A seed fills the slot until the diagnostics
 worker refines it.
@@ -500,7 +501,7 @@ change another file's answer retains the necessary whole-workspace cost.
   `build_package_db_and_candidates`, `collect_tcl_files`,
   `is_tcl_source` / `TCL_SOURCE_EXTENSIONS`, `build_package_resolver`,
   `extend_resolver_with_document_auto_paths`, `ensure_library_indexed`)
-- `rust/tcl-compiler/src/analyser/scope.rs` (`namespace_variables`,
+- `rust/tcl-diagnostics/src/analyser/scope.rs` (`namespace_variables`,
   `attach_qualified_var_references`)
 - `rust/tcl-lsp-core/src/rename.rs` (`namespace_variable_rename_edits`)
 - `rust/tcl-lsp-core/src/rename_safety.rs`
@@ -537,7 +538,7 @@ change another file's answer retains the necessary whole-workspace cost.
   `a_versioned_require_indexes_the_release_it_asks_for`)
 - `rust/tcl-ide-workspace/src/workspace_index.rs`
   (`command_names_are_cached_until_the_index_changes`)
-- `rust/tcl-compiler/src/auto_path_eval.rs` (`mod tests`)
+- `rust/tcl-diagnostics/src/auto_path_eval.rs` (`mod tests`)
 
 ## Discoverability
 

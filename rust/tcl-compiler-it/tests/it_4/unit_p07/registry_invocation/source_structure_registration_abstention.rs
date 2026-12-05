@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/registry_invocation/source_structure/registration_abstention.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/registry_invocation/source_structure/registration_abstention.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::registry_invocation::source_structure::OriginalSourceRegistryContext; // p07-parent-use
@@ -30,7 +30,7 @@ use tcl_binding::registry_invocation::source_structure::OriginalSourceRegistryCo
 // p07-parent-use
 use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
 use tcl_binding::registry_invocation::source_structure::*;
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 use tcl_model::input::ResolvedAnalysisInput;
 
 const TWO_ROWS: &str = "set auto_index(a) [list source [file join $dir a.tcl]]\nset auto_index(b) [list source [file join $dir b.tcl]]\n";
@@ -47,7 +47,7 @@ fn context(source: &str, version: tcl_dialect::TclVersion) -> OriginalSourceRegi
         ),
         config,
     );
-    tcl_compiler::analyser::registry_context::capture_standalone_structure(source, input)
+    tcl_diagnostics::analyser::registry_context::capture_standalone_structure(source, input)
 }
 
 #[test]
@@ -179,7 +179,7 @@ fn standalone_abstention_rejects_body_directive_shadow_and_malformed_inputs() {
     crate::install_surfaces();
     let version = tcl_dialect::TclVersion::V8_6;
     let prepared = context(TWO_ROWS, version);
-    let general = tcl_compiler::analyser::registry_context::capture(
+    let general = tcl_diagnostics::analyser::registry_context::capture(
         TWO_ROWS,
         prepared.editing_input().clone(),
     );

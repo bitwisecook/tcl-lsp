@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/usage/original_reference_atom_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/usage/original_reference_atom_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 #[test]
 fn nested_expression_fix_retains_current_whole_word_geometry_and_configuration() {
     crate::install_surfaces();

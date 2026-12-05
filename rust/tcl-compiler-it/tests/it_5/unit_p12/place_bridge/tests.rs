@@ -22,7 +22,6 @@ use tcl_binding::place_bridge::*;
 use tcl_binding::var_resolve::ResolveContext;
 use tcl_binding::var_resolve::resolve_place;
 use tcl_binding::variable_bindings::build_point_resolve_contexts;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_names::place::Index;
 use tcl_names::place::LOCAL_NS;
 use tcl_names::place::Place;
@@ -32,6 +31,7 @@ use tcl_names::place::overlap;
 use tcl_names::place::scalar;
 use tcl_registry::CommandRegistry;
 use tcl_source::segment::segment_commands_with_offset_and_config;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default()
@@ -119,7 +119,7 @@ fn element_observers_follow_original_renamed_and_aliased_array_reads() {
             let source = format!("set a(k) OLD; {setup}set out [{head} get a]");
             let unit = CompilationUnit::build_with_source_entry(
                 &source,
-                tcl_compiler::compilation_unit::UnitBuildOptions {
+                tcl_unit::compilation_unit::UnitBuildOptions {
                     registry: registry.facts(),
                     defer_top_level: false,
                     config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),

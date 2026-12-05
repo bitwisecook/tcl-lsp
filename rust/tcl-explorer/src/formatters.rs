@@ -26,14 +26,14 @@
 use serde_json::{Value, json};
 
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::interprocedural::{ConstantReturn, ProcSummary};
-use tcl_compiler::optimiser::helpers::literals::format_constant;
-use tcl_compiler::shimmer::type_name;
-use tcl_compiler::taint::{TaintColour, TaintLattice};
-use tcl_compiler::types::{TypeKind, TypeLattice};
 use tcl_lexer::{ByteCol, LineIndex, SourcePosition, Span};
+use tcl_model::types::type_name;
+use tcl_model::types::{TypeKind, TypeLattice};
+use tcl_optimiser::helpers::literals::format_constant;
 use tcl_registry::value_transfer::NumericValue;
 use tcl_syntax::expr::ast::render_expr;
+use tcl_unit::interprocedural::{ConstantReturn, ProcSummary};
+use tcl_unit::taint::{TaintColour, TaintLattice};
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
 /// Escape and truncate text for display.
@@ -323,7 +323,7 @@ pub fn format_type(tl: &TypeLattice) -> String {
             Some(shape)
                 if !matches!(
                     tl.elements(),
-                    None | Some(tcl_compiler::types::Elements::Unknown)
+                    None | Some(tcl_model::types::Elements::Unknown)
                 ) =>
             {
                 shape.to_string()

@@ -187,7 +187,7 @@ fn walk_statement(
             ..
         } => {
             let selected = tokens.as_ref().and_then(|tokens| {
-                tcl_compiler::source_graph::registry_words_for_original_call(
+                tcl_unit::source_graph::registry_words_for_original_call(
                     ctx.source,
                     ctx.analysis,
                     ctx.module,

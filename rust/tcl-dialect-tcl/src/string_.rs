@@ -360,7 +360,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         ),
         return_type: Some(TclType::Int),
         const_fold: Some(fold_first),
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::builtins::STRING_FIRST),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STRING_FIRST),
         arg_types: &[
             (
                 0,
@@ -571,7 +571,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         // static spec can't see whether a given call uses it — the same
         // shape as `encoding convertfrom`/`convertto`'s `-failindex`,
         // resolved there the same way (see `commands/tcl/encoding_.rs`).
-        // `classify_side_effects` (`tcl-compiler/src/side_effects.rs`)
+        // `classify_side_effects` (`tcl-unit/src/side_effects.rs`)
         // trusts a subcommand's pure flag unconditionally and never even
         // looks at `side_effects` when it's set, so marking this pure
         // would let dead-code-elimination/CSE silently drop or reorder a
@@ -739,7 +739,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         ),
         return_type: Some(TclType::Int),
         const_fold: Some(fold_length),
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::builtins::STRING_LENGTH),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STRING_LENGTH),
         // `Tcl_GetCharLength` installs the `tclStringType` intrep
         // (`SetStringFromAny`), replacing a List/Dict/Int/… rep —
         // tclsh-verified (`set i 5; incr i; string length $i` leaves `i` a
@@ -890,7 +890,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         inline_codegen_hook: Some(tcl_registry::hooks::InlineCodegenHookId::StringMatch),
         const_fold: Some(fold_match),
         const_fold_versioned: Some(fold_match_versioned),
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::builtins::STRING_MATCH),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STRING_MATCH),
         return_type: Some(TclType::Boolean),
         options: MATCH_OPTIONS,
         arg_role_layout_resolver: Some(match_arg_roles),
@@ -936,7 +936,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
             ]),
         ),
         return_type: Some(TclType::String),
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::builtins::STRING_RANGE),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STRING_RANGE),
         const_fold: Some(fold_range_unanimous),
         const_fold_versioned: Some(fold_range),
         arg_types: &[

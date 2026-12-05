@@ -20,7 +20,7 @@
 
 use super::member_references::collect_member_bodies_scoped;
 use super::self_dispatch_scan::scan_method_sites_by_kind;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 
 /// Read-only callback selectors written in member bodies the analysis never
 /// entered: the declaring class's bodies and those of subclasses whose source

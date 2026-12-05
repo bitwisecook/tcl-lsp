@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_nav::definition::definition;
 
 #[test]
@@ -79,14 +79,14 @@ mod namespace_imports;
 mod object_dispatch;
 
 mod logical_class_navigation {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_nav::definition::definition;
     use tcl_lexer::LineIndex;
 
     fn query(
         source: &str,
         offset: usize,
-        analysis: &tcl_compiler::analyser::AnalysisResult,
+        analysis: &tcl_diagnostics::analyser::AnalysisResult,
     ) -> Vec<tcl_ide_model::positions::LspRange> {
         let position =
             LineIndex::new(source).position_at_utf16(u32::try_from(offset).unwrap(), source);
@@ -154,10 +154,43 @@ mod logical_class_navigation {
             [] as [tcl_ide_model::positions::LspRange; 0]
         );
     }
+
+    #[test]
+    fn relation_operands_navigate_to_the_named_class_2601() {
+        crate::install_surfaces();
+        let source = concat!(
+            "oo::class create M {\n    method mm {} { return 1 }\n}\n",
+            "oo::class create N {}\n",
+            "oo::class create C {\n    mixin M\n    method go {} { my mm }\n}\n",
+            "oo::class create B {}\n",
+            "oo::class create D {\n    superclass B\n}\n",
+            "oo::define D mixin M\n",
+            "oo::class create E {\n    mixin M N\n}\n",
+        );
+        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        for (written, word, target_line) in [
+            ("mixin M\n    method", "M", 0),
+            ("superclass B", "B", 8),
+            ("D mixin M", "M", 0),
+            ("mixin M N", "M", 0),
+            ("mixin M N", "N", 3),
+        ] {
+            let cursor = source.find(written).unwrap() + written.rfind(word).unwrap();
+            let locations = query(source, cursor, &analysis);
+            assert_eq!(
+                locations
+                    .iter()
+                    .map(|location| location.start_line)
+                    .collect::<Vec<_>>(),
+                [target_line],
+                "{written} at {word}: {locations:?}"
+            );
+        }
+    }
 }
 
 mod source_position_contracts {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_nav::definition::definition;
 
     #[test]
@@ -207,7 +240,7 @@ mod source_position_contracts {
 mod method_receivers;
 
 mod source_advice {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_nav::declaration::declaration;
     use tcl_ide_nav::definition::definition;
 
@@ -263,7 +296,7 @@ mod source_advice {
 }
 
 mod configured_receiver_navigation {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_nav::definition::definition;
 
     #[test]
@@ -305,7 +338,7 @@ mod configured_receiver_navigation {
 mod retained_procedure_definitions;
 
 mod counted_class_navigation {
-    use tcl_compiler::analyser::{Analyser, AnalysisResult};
+    use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
     use tcl_ide_model::positions::{LspRange, span_to_range};
     use tcl_ide_nav::definition::definition;
     use tcl_lexer::LineIndex;
@@ -406,7 +439,7 @@ mod variable_navigation;
 
 mod next_dispatch_context {
     use std::sync::Arc;
-    use tcl_compiler::analyser::{Analyser, AnalysisResult};
+    use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
     use tcl_ide_model::positions::{LspRange, span_to_range};
     use tcl_ide_nav::definition::definition;
     use tcl_lexer::LineIndex;
@@ -481,7 +514,7 @@ mod next_dispatch_context {
 mod object_visibility;
 
 mod command_head_navigation {
-    use tcl_compiler::analyser::{Analyser, AnalysisResult};
+    use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
     use tcl_ide_nav::definition::definition;
 
     fn analyse(source: &str) -> AnalysisResult {
@@ -569,7 +602,7 @@ mod namespace_export_snapshots;
 mod variable_scope_navigation;
 
 mod class_export_navigation {
-    use tcl_compiler::analyser::{Analyser, AnalysisResult};
+    use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
     use tcl_ide_nav::definition::definition;
 
     fn analyse(source: &str) -> AnalysisResult {
@@ -609,7 +642,7 @@ mod itcl_family_navigation;
 mod retained_command_heads;
 
 mod constructed_namespace {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_names::call_resolution::command_head_and_namespace_at;
     use tcl_lexer::LineIndex;
 
@@ -631,7 +664,7 @@ mod procedure_navigation;
 
 mod nested_namespace_navigation {
     use std::fmt::Write as _;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_nav::definition::definition;
 
     #[test]

@@ -17,9 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
+use tcl_lsp_diagnostics::pull::next_pull_diag_result_id;
 
 mod analysis;
-mod code_actions;
 mod commands;
 mod configuration;
 mod diagnostics;
@@ -89,27 +89,25 @@ fn test_backend_over(db: tcl_lsp_db::TclDatabase) -> Backend {
     let (service, _socket) = tower_lsp_server::LspService::new(|client| {
         let client: Arc<dyn ClientSink> = Arc::new(crate::service::client::TowerClientSink(client));
         let diagnostic_publisher = Arc::new(DiagnosticPublisher::new(Arc::clone(&client)));
-        let db_config = default_analyser_config(&db);
+        let database = DbState::new(db, PolicyLayers::default().sorted_production_skip());
         Backend::from_state(test_backend_state_over(
-            db,
+            database,
             client,
             diagnostic_publisher,
-            db_config,
         ))
     });
     service.inner().clone()
 }
 
 fn test_backend_state_over(
-    db: tcl_lsp_db::TclDatabase,
+    database: DbState,
     client: Arc<dyn ClientSink>,
     diagnostic_publisher: Arc<DiagnosticPublisher>,
-    db_config: tcl_lsp_db::AnalyserConfig,
 ) -> BackendState {
     let session = Session::new(
         client,
         Arc::new(vfs::NativeStore),
-        DbState::new(db, db_config),
+        database,
         new_workspace_index(),
         Arc::new(environment_notice::EnvironmentNotice::load(
             &vfs::NativeStore,
@@ -128,7 +126,6 @@ fn test_backend_state_over(
         document_transforms: std::sync::Mutex::new(document_transform::TransformLedger::default()),
         diag_slots: Arc::new(Mutex::new(HashMap::new())),
         diagnostics_admission: tcl_lsp_diagnostics::admission::AnalysisAdmission::shared(),
-        folder_configs: Arc::new(Mutex::new(Vec::new())),
         non_ascii_mode: Mutex::new(NonAsciiMode::Default),
         disabled_diagnostics: Mutex::new(PolicyLayers::default().production_skip()),
         diagnostics_exclude: Mutex::new(Vec::new()),
@@ -136,8 +133,6 @@ fn test_backend_state_over(
         original_declaration_registry: Mutex::new(
             tcl_ide_nav::declaration_registry::OriginalDeclarationRegistry::default(),
         ),
-        recovery_names: Arc::new(Mutex::new(RecoveryNameCache::default())),
-        rehoming_gate: Arc::new(tokio::sync::Mutex::new(())),
         original_source_view_build_gate: Arc::new(tokio::sync::Mutex::new(())),
         original_source_views: Arc::new(std::sync::Mutex::new(
             readonly_reference_reports::source_views::OriginalSourceViewTable::default(),
@@ -146,27 +141,21 @@ fn test_backend_state_over(
         package_provides: Mutex::new(Vec::new()),
         script_encoding: std::sync::RwLock::new(tcl_cmd_core::encoding::ScriptEncoding::Auto),
         extra_commands: Mutex::new(Vec::new()),
-        signature_help_disabled_commands: Mutex::new(Vec::new()),
         spec_pack_paths: Mutex::new(Vec::new()),
         workspace_trust: Mutex::new(tcl_dialect::model::WorkspaceTrust::default()),
         view_only_schemes: std::sync::Mutex::new(Vec::new()),
         spec_pack_reload: Arc::new(Mutex::new(None)),
-        studio_sources: Mutex::new(studio_source::StudioSources::default()),
+        studio_sources: Mutex::new(StudioSources::default()),
         bigip_version: Mutex::new(None),
         declared_targets: Mutex::new(Vec::new()),
         generic_variable_patterns: Mutex::new(None),
-        formatting_settings: Mutex::new(serde_json::Value::Null),
-        feature_toggles: Mutex::new(FeatureToggles::default()),
         optimiser_enabled: Mutex::new(true),
         diag_inputs_epoch: Arc::new(std::sync::atomic::AtomicU64::new(0)),
         edit_barrier_stall_reported: std::sync::atomic::AtomicU64::new(u64::MAX),
         optimiser_profile: Mutex::new(default_optimiser_profile()),
-        line_length: Mutex::new(80),
-        style_line_length: Mutex::new(120),
         source_path_admissions: Arc::new(std::sync::Mutex::new(HashMap::new())),
         pull_diag_cache: Arc::new(Mutex::new(HashMap::new())),
-        closed_diag_gen: Arc::new(Mutex::new(HashMap::new())),
-        closed_diag_order: Arc::new(Mutex::new(VecDeque::new())),
+        closed_diagnostic_badges: Arc::new(ClosedDiagnosticBadges::default()),
         client_supports_pull_diagnostics: std::sync::atomic::AtomicBool::new(false),
         client_supports_relative_watch_patterns: std::sync::atomic::AtomicBool::new(false),
         conditional_variable_rename_supported: std::sync::atomic::AtomicBool::new(false),
@@ -174,11 +163,6 @@ fn test_backend_state_over(
         warm_task: std::sync::Mutex::new(None),
         watched_file_change_gate: Arc::new(Mutex::new(())),
         disk_publication_gate: Mutex::new(()),
-        live_publication_advanced: Arc::new(tokio::sync::Notify::new()),
-        live_publication_invalidated: Arc::new(tokio::sync::Notify::new()),
-        live_publication_generation: Arc::new(std::sync::atomic::AtomicU64::new(0)),
-        live_publication_uri_generations: std::sync::Mutex::new(HashMap::new()),
-        live_publication_gate: Arc::new(Mutex::new(())),
     }
 }
 

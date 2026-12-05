@@ -32,8 +32,8 @@ This reporting/provenance invariant is a Rust implementation contract. No C Tcl,
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/analyser/diagnostic_subject.rs](../../../../rust/tcl-compiler/src/analyser/diagnostic_subject.rs), `SourceUnresolvedCommandSubject`: Retains the genuine emitting source invocation and original lexical name input independently of presentation.
-- [rust/tcl-compiler/src/analyser/diagnostic_subject.rs](../../../../rust/tcl-compiler/src/analyser/diagnostic_subject.rs), `DiagnosticSubject`: Carries a typed required-package key or original unresolved command subject.
+- [rust/tcl-diagnostics/src/analyser/diagnostic_subject.rs](../../../../rust/tcl-diagnostics/src/analyser/diagnostic_subject.rs), `SourceUnresolvedCommandSubject`: Retains the genuine emitting source invocation and original lexical name input independently of presentation.
+- [rust/tcl-diagnostics/src/analyser/diagnostic_subject.rs](../../../../rust/tcl-diagnostics/src/analyser/diagnostic_subject.rs), `DiagnosticSubject`: Carries a typed required-package key or original unresolved command subject.
 - [rust/tcl-ide-diagnostics/src/diagnostic_subject.rs](../../../../rust/tcl-ide-diagnostics/src/diagnostic_subject.rs), `DiagnosticSubjectData`: Readonly versioned reporting description; decoding supplies no naming issuer or edit grant.
 - [rust/tcl-ide-diagnostics/src/diagnostic_subject.rs](../../../../rust/tcl-ide-diagnostics/src/diagnostic_subject.rs), `diagnostic_subject_data`: Shared protocol projection preserves the emitting typed subject.
 - [rust/tcl-ide-diagnostics/src/diagnostic_subject.rs](../../../../rust/tcl-ide-diagnostics/src/diagnostic_subject.rs), `tests::package_transport_ignores_message_and_fixes_but_retains_opaque_bytes` (linked): Changing message/fix presentation preserves the serialized counted package bytes; distinct opaque keys remain distinct.
@@ -53,5 +53,5 @@ No assertion outcome is attached to these source bindings; software outcomes ret
 
 ## Evidence
 
-- [rust/tcl-compiler/src/analyser/diagnostic_subject.rs](../../../../rust/tcl-compiler/src/analyser/diagnostic_subject.rs)
+- [rust/tcl-diagnostics/src/analyser/diagnostic_subject.rs](../../../../rust/tcl-diagnostics/src/analyser/diagnostic_subject.rs)
 - [rust/tcl-ide-diagnostics/src/diagnostic_subject.rs](../../../../rust/tcl-ide-diagnostics/src/diagnostic_subject.rs)

@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/source_integrity.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/source_integrity.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::HashSet;
-use tcl_compiler::analyser::source_integrity::*;
+use tcl_diagnostics::analyser::source_integrity::*;
 
 #[test]
 fn nested_switch_arm_noqa_suppresses_the_following_source_diagnostic() {

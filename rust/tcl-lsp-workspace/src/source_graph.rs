@@ -53,15 +53,15 @@ pub fn new_workspace_index() -> core_workspace_index::WorkspaceIndex {
 /// names none.
 fn fold_document_constants(
     uri: &str,
-    writes: &tcl_compiler::auto_path_eval::PathConstantAssignments,
-    imported: &tcl_compiler::auto_path_eval::FoldedPathConstants,
-) -> tcl_compiler::auto_path_eval::FoldedPathConstants {
+    writes: &tcl_diagnostics::auto_path_eval::PathConstantAssignments,
+    imported: &tcl_diagnostics::auto_path_eval::FoldedPathConstants,
+) -> tcl_diagnostics::auto_path_eval::FoldedPathConstants {
     let parsed = Uri::from_str(uri).ok();
     let path = parsed
         .as_ref()
         .filter(|uri| uri.scheme().as_str().eq_ignore_ascii_case("file"))
         .and_then(Uri::to_file_path);
-    tcl_compiler::auto_path_eval::fold_constant_assignments_with_imports(
+    tcl_diagnostics::auto_path_eval::fold_constant_assignments_with_imports(
         writes,
         path.as_deref().and_then(std::path::Path::to_str),
         imported,
@@ -76,10 +76,10 @@ fn fold_document_constants(
 pub fn resolve_source_edge(
     parent_uri: &str,
     _raw_path: &str,
-    expression: Option<&tcl_compiler::auto_path_eval::OriginalSourcePathExpression>,
+    expression: Option<&tcl_diagnostics::auto_path_eval::OriginalSourcePathExpression>,
     source_offset: u32,
-    raw_constants: &tcl_compiler::auto_path_eval::PathConstantAssignments,
-    imported: &tcl_compiler::auto_path_eval::FoldedPathConstants,
+    raw_constants: &tcl_diagnostics::auto_path_eval::PathConstantAssignments,
+    imported: &tcl_diagnostics::auto_path_eval::FoldedPathConstants,
 ) -> Option<String> {
     let expression = expression?;
     if !expression.matches_assignments(raw_constants)
@@ -90,13 +90,13 @@ pub fn resolve_source_edge(
     }
     let parent = Uri::from_str(parent_uri).ok()?;
     let parent_path = parent.document_path()?;
-    let constants = tcl_compiler::auto_path_eval::fold_constant_assignments_with_imports(
+    let constants = tcl_diagnostics::auto_path_eval::fold_constant_assignments_with_imports(
         raw_constants,
         parent_path.to_str(),
         imported,
     );
     let folded = expression.evaluate(parent_path.to_str(), &|name| {
-        tcl_compiler::auto_path_eval::PathConstantLookup::path_constant(
+        tcl_diagnostics::auto_path_eval::PathConstantLookup::path_constant(
             &constants.at(source_offset),
             name,
         )

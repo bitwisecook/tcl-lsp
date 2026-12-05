@@ -20,7 +20,7 @@
 //!
 //! This crate owns the `clap` command tree (the verb registry) plus the
 //! dispatch that drives each verb into the underlying Rust engine crates
-//! (`tcl-compiler`, `tcl-lsp-core`, `tcl-registry`, and the `tcl-cli-*`
+//! (`tcl-unit`, `tcl-lsp-core`, `tcl-registry`, and the `tcl-cli-*`
 //! support crates).
 //!
 //! The command surface (verb names, aliases, flags) defines the stable CLI
@@ -75,7 +75,7 @@ where
 /// Matches `WORKER_STACK_SIZE` in `tcl-lsp-server`/`tcl-mcp`'s `main.rs` —
 /// see the doc comment there for the full rationale. Short version: the
 /// analyser's and CFG builder's depth-capped recursions
-/// (`tcl_compiler::analyser::commands::MAX_BODY_DEPTH` /
+/// (`tcl_diagnostics::analyser::commands::MAX_BODY_DEPTH` /
 /// `tcl_lowering::cfg_builder::MAX_LOWER_DEPTH`, both 256) bound the number
 /// of stack frames but not how much stack those frames need, and the
 /// OS-provided main-thread stack this binary would otherwise inherit is

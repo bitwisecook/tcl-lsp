@@ -145,7 +145,7 @@ mod retained_source;
 pub use retained_source::RetainedSourceModuleBindings;
 pub use retained_source::source_analysis_frame;
 pub use retained_source::{FreshNativeSourceAnalysis, SuppliedSourceAnalysisIssuance};
-mod shared_inventory;
+pub(crate) mod shared_inventory;
 pub use operand_layout::SourceNativeOperandLayoutProof;
 use shared_inventory::SharedSourceInventory;
 mod conditional_body;
@@ -255,19 +255,15 @@ pub use original_math_function::OriginalMathFunctionOccurrence;
 pub(crate) use original_math_function::OriginalMathFunctionWordMemo;
 mod math_occurrence;
 pub use math_occurrence::{SourceConditionalMathInvocation, SourceMathInvocation};
-#[doc(hidden)]
-pub mod formal_topology;
+pub(crate) mod formal_topology;
 mod native_compiler_formals;
 pub(crate) use native_compiler_formals::OriginalNativeCompilerFormalScope;
 pub use native_compiler_formals::OriginalNativeCompilerFormals;
 mod formal_value;
-mod origin_inventory;
-#[doc(hidden)]
-pub use origin_inventory::OriginalInvocationSourcePurpose;
-mod retained_body_inventory;
-#[doc(hidden)]
-pub use retained_body_inventory::RetainedSourceBodyInventory;
+pub(crate) mod origin_inventory;
+pub(crate) use origin_inventory::OriginalInvocationSourcePurpose;
 mod original_body_namespace;
+pub(crate) mod retained_body_inventory;
 pub(crate) use conditional_body::SourceConditionalBodyEntry;
 pub use conditional_body::{SourceCallerFrameInvocationTemplate, SourceDeclaredReceiverBodyEntry};
 pub use original_body_namespace::original_logical_frame_body_namespace_for_module;
@@ -319,10 +315,8 @@ pub use command_presence::SourceCommandSlotPresence;
 pub use generated_procedures::{
     OriginalNativeProcedureBody, SourceInstalledProcedureBody, SourceProcedureImplementationBody,
 };
-#[doc(hidden)]
-pub mod compiled_preflight;
-#[doc(hidden)]
-pub mod compiler_inventory;
+pub(crate) mod compiled_preflight;
+pub(crate) mod compiler_inventory;
 pub(crate) use compiler_inventory::OriginalCompilerArgumentSyntax;
 mod variable_access_owners;
 mod variable_observers;
@@ -382,7 +376,7 @@ mod conditional_source;
 pub(crate) use conditional_source::OriginalSourceFiniteCut;
 mod availability_report;
 mod source_analysis_cache;
-mod source_analysis_entry;
+pub(crate) mod source_analysis_entry;
 mod source_execution_control;
 mod source_point_entry;
 pub use conditional_source::{
@@ -412,8 +406,7 @@ use namespace_context::{
     CommandKeyQuery, SourceCommandTable, SourceNamespaceMap, SourceNamespaceSet,
 };
 mod native_variable_tables;
-#[doc(hidden)]
-pub mod runtime_entry;
+pub(crate) mod runtime_entry;
 mod snit_definition;
 pub mod trace_registrations;
 pub use compiled_invocation::{
@@ -437,7 +430,6 @@ pub struct Binding {
 /// resolver. `prepended` contains every literal argument contributed by an
 /// `interp alias` chain, in invocation order.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[doc(hidden)]
 pub struct ResolvedCommandTarget {
     pub command: String,
     pub prepended: Vec<crate::registry_invocation::EffectiveInvocationWord>,
@@ -485,8 +477,7 @@ impl<O, M: Default> AllocationMemoTable<O, M> {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[doc(hidden)]
-pub enum MayBinding {
+pub(crate) enum MayBinding {
     Target(ResolvedCommandTarget),
     Imported(ImportedCommandBinding),
     /// The binding is absent on this path, so Tcl falls back from a local name
@@ -498,8 +489,7 @@ pub enum MayBinding {
 
 /// Callable origin and independently retained compiler token of an import.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[doc(hidden)]
-pub struct ImportedCommandBinding {
+pub(crate) struct ImportedCommandBinding {
     origin: CommandToken,
     compiler: Option<CommandToken>,
 }
@@ -677,7 +667,6 @@ pub struct SourceInvocationBinding {
     /// Whether a member body of the document may have published commands
     /// into a runtime receiver's private namespace, ahead of every lookup.
     receiver_namespace: ReceiverNamespaceContents,
-    #[doc(hidden)]
     pub lookup_namespace: String,
     pub lookup_namespace_key: SourceNamespaceKey,
     pub(crate) lookup_word: Option<String>,
@@ -779,11 +768,9 @@ pub struct OriginalCompilationLookupAdvice {
 /// immutable shared fields to use their existing structural equality.
 /// A reached state join invalidates the memo on its detached snapshot only.
 #[derive(Debug, Clone)]
-#[doc(hidden)]
-pub struct SourceLookupSnapshot {
+pub(crate) struct SourceLookupSnapshot {
     realm: tcl_dialect::model::InvocationRealm,
-    #[doc(hidden)]
-    pub state: ModuleCommandBindings,
+    pub(crate) state: ModuleCommandBindings,
     fingerprint: OnceLock<u64>,
     compiler_name_effects: original_compiler_effects::SourceCompilerNameEffectsCache,
     layout_projections: layout_projection_memo::LayoutProjectionMemo,
@@ -804,7 +791,7 @@ mod deferred_entries;
 mod invocation_binding;
 mod layout_projection_memo;
 mod module_bindings;
-mod mutation_summary;
+pub(crate) mod mutation_summary;
 mod site_queries;
 mod source_analysis_driver;
 mod source_bindings_equality;
@@ -980,14 +967,15 @@ pub struct SourceVariableAccess {
     /// Shared place-resolution context at the actual read.
     pub variable_context: Arc<crate::var_resolve::ResolveContext>,
     context_alternatives: Vec<Arc<crate::var_resolve::ResolveContext>>,
-    context_fingerprint: u64,
+    context_fingerprint: variable_access::LazyContextFingerprint,
     object_instance: Option<Arc<SourceObjectInstanceProof>>,
     selected_places: Vec<SelectedSourceVariablePlace>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 struct SelectedSourceVariablePlace {
     context: Arc<crate::var_resolve::ResolveContext>,
+    context_fingerprint: variable_access::LazyContextFingerprint,
     place: Option<Arc<tcl_names::place::Place>>,
 }
 
@@ -1051,6 +1039,12 @@ struct OriginalSourceAnalysisMemo {
 /// where 4,096 took minutes.
 const MAX_FINITE_SOURCE_UNROLLING: usize = 256;
 
+/// Walks of one procedure body, in one analysis, that bind the call's actual
+/// arguments. Later calls bind each single-word argument unknown and share one
+/// activation, so a file calling a procedure many times stops adding a distinct
+/// calling context, and a state to join, for each call.
+const MAX_PRECISE_CALL_WALKS: usize = 16;
+
 /// Retained source-point command and substitution proofs for one analysed script.
 #[derive(Debug, Clone, Default)]
 pub struct SourceCommandBindings {
@@ -1096,6 +1090,7 @@ pub struct SourceCommandBindings {
     declaration_flow_cache: declaration_flow::SourceDeclarationFlowCache,
     derived_indexes: shared_inventory::DerivedIndexes,
     module_projection_memo: retained_source::ModuleProjectionMemo,
+    dispatch_join_memo: site_queries::DispatchJoinMemo,
     deferred_namespace_index: deferred_namespace_index::DeferredNamespaceIndexCache,
     deferred_body_index: deferred_body_index::DeferredBodyIndexCache,
     root_origin: Option<Arc<SourceOriginId>>,
@@ -1154,6 +1149,10 @@ pub struct SourceCommandBindings {
     deferred_outcomes: SharedSourceInventory<Vec<SourceDeferredOutcome>>,
     future_bodies: SharedSourceInventory<Vec<SourceFutureBodyInventory>>,
     active_calls: BTreeSet<DeferredImplementationId>,
+    /// Per procedure body, its walks so far and the call site whose activation
+    /// the walks past [`MAX_PRECISE_CALL_WALKS`] share. Walk-time budget,
+    /// outside equality.
+    called_body_walks: BTreeMap<DeferredImplementationId, (usize, u32)>,
     /// Formals of the entered activations bound from a caller's braced
     /// literal, innermost last. Walk-time state, outside equality.
     script_formal_sources: Vec<source_walk::ScriptFormalSource>,
@@ -1192,8 +1191,7 @@ pub struct SourceCommandBindings {
             Vec<compiled_preflight::expression_syntax::SourceExpressionSyntaxChild>,
         >,
     >,
-    #[doc(hidden)]
-    pub compiler_invocations: SharedSourceInventory<
+    pub(crate) compiler_invocations: SharedSourceInventory<
         BTreeMap<CommandAllocationSite, Vec<compiler_inventory::SourceCompilerInvocation>>,
     >,
     runtime_coverage: SharedSourceInventory<BTreeMap<CommandAllocationSite, (usize, bool)>>,
@@ -1206,8 +1204,7 @@ struct SourceIndexView<'a> {
 }
 
 #[derive(Clone, Copy)]
-#[doc(hidden)]
-pub struct SourceExecutionContext<'a> {
+pub(crate) struct SourceExecutionContext<'a> {
     control: source_execution_control::SourceExecutionControl,
     original_logical_body:
         Option<&'a declaration_preview::logical_body_entry::OriginalLogicalBodyEntry>,
@@ -1425,8 +1422,7 @@ pub struct ModuleCommandBindings {
     tainted_object_dispatch: Arc<BTreeSet<String>>,
     tainted_provider_state: Arc<BTreeSet<String>>,
     command_observers: Arc<command_observers::SourceCommandObservers>,
-    #[doc(hidden)]
-    pub source_variables: Arc<crate::var_resolve::ResolveContext>,
+    pub(crate) source_variables: Arc<crate::var_resolve::ResolveContext>,
     variable_frame: tcl_names::variable::VariableExecutionFrame,
     /// Sparse flow-sensitive binding state. Analysis forks this state for
     /// every executable root, while most roots leave the command table

@@ -52,7 +52,7 @@ fn o107_dead_code_elimination_of_unreachable_branch() {
     // `else` body (once O112 stops collapsing the `if` structure itself)
     // and deletes its *contents* on a later pass would silently lose the
     // same trace-firing behaviour through a different code path. SCCP's
-    // own dataflow (`rust/tcl-compiler/src/sccp.rs`) must instead treat a
+    // own dataflow (`rust/tcl-analysis/src/sccp.rs`) must instead treat a
     // read of a traced/aliased variable as `Overdefined` — via the
     // whole-module `Module::traced_variables` fact, which also catches a
     // trace installed by a *called* proc like this — so every consumer

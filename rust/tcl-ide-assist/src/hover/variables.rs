@@ -20,10 +20,7 @@
 
 use super::Hover;
 use super::embedded_operands::registry_pattern_format_hover;
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::compilation_unit::FunctionUnit;
-use tcl_compiler::taint::{TaintColour, TaintLattice};
-use tcl_compiler::types::{TclType, TypeKind};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::model::{SpecSurface, SurfaceQuery, surface_admits};
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::original_invocation::source_compilation_unit;
@@ -38,7 +35,10 @@ use tcl_ide_names::variable_queries::{
 };
 use tcl_ide_names::variable_symbol::{NavigationVariable, declaration_spans};
 use tcl_model::scope::VarDef;
+use tcl_model::types::{TclType, TypeKind};
 use tcl_registry::facts::FactView;
+use tcl_unit::compilation_unit::FunctionUnit;
+use tcl_unit::taint::{TaintColour, TaintLattice};
 
 /// Variable hover at the cursor: a `$`-prefixed read first (surfacing the
 /// [`VarDef`] — or, absent a user definition, a dialect-aware
@@ -51,7 +51,7 @@ use tcl_registry::facts::FactView;
 ///
 /// `profile` carries the document's dialect through to the type/taint
 /// inference below: the intrep lattice is read off a freshly-built
-/// [`tcl_compiler::compilation_unit::CompilationUnit`], and building that with the default (plain-Tcl) lexer
+/// [`tcl_unit::compilation_unit::CompilationUnit`], and building that with the default (plain-Tcl) lexer
 /// config mis-tokenises a dialect-specific construct — an iRules word
 /// operator, `{*}` under 8.4 — which skews or drops the inferred type.
 pub(super) fn variable_hover(
@@ -420,7 +420,7 @@ fn infer_var_type_and_taint(
     let selected = if let Some(reference) =
         source_structure::original_variable_reference_at(source, analysis, cursor)
     {
-        tcl_compiler::ssa_source_view::original_source_read_at_unit(
+        tcl_unit::ssa_source_view::original_source_read_at_unit(
             &unit,
             reference.whole_span(),
             registry,
@@ -437,9 +437,7 @@ fn infer_var_type_and_taint(
             });
         declaration
             .and_then(|span| {
-                tcl_compiler::ssa_source_view::original_source_definition_at_unit(
-                    &unit, span, registry,
-                )
+                tcl_unit::ssa_source_view::original_source_definition_at_unit(&unit, span, registry)
             })
             .map(|definition| {
                 (
@@ -451,8 +449,7 @@ fn infer_var_type_and_taint(
     let Some((function, value)) = selected else {
         return (None, None);
     };
-    let first_use =
-        tcl_compiler::shimmer::first_use_value_commitments_for_function(function, registry);
+    let first_use = tcl_unit::shimmer::first_use_value_commitments_for_function(function, registry);
     (
         infer_var_type(function, value, first_use.get(&value).copied()),
         infer_var_taint(function, value),

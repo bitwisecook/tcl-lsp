@@ -77,7 +77,7 @@ fn rust_disasm(source: &str) -> String {
 
 /// Repo root — two directories above `CARGO_MANIFEST_DIR`.
 fn repo_root() -> PathBuf {
-    Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../tcl-compiler"))
+    Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../tcl-unit"))
         .join("..")
         .join("..")
 }
@@ -278,7 +278,7 @@ fn brief_diff(rust: &str, py: &str, context: usize) -> String {
 // Fixture discovery
 
 fn fixture_dir(subdir: &str) -> PathBuf {
-    Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../tcl-compiler"))
+    Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../tcl-unit"))
         .join("tests")
         .join("fixtures")
         .join("codegen")

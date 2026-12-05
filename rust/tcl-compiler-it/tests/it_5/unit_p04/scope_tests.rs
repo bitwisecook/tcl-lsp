@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/scope/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/scope/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 mod command_resolution;
@@ -26,12 +26,12 @@ mod original_variable_occurrences;
 mod scope_diagnostics;
 mod scope_tree;
 
-use tcl_compiler::analyser::scope::*;
+use tcl_diagnostics::analyser::scope::*;
 use tcl_lexer::Span;
 use tcl_model::scope::ScopeKind;
 
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::Scope;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::Scope;
 
 use tcl_lexer::TokenType;
 

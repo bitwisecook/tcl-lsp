@@ -19,11 +19,11 @@
 //! The uncached document compiler path borrows its real analysis owner.
 
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_lsp_db::*;
 use tcl_model::input::ResolvedAnalysisInput;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn source_input(context: Arc<tcl_registry::model::ContextRegistry>) -> ResolvedAnalysisInput {
     let profile = tcl_dialect::DialectProfile::plain_tcl();

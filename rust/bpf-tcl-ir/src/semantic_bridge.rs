@@ -37,10 +37,10 @@
 //! access, transition, or callback means the source is not a no-runtime eBPF
 //! region and must be declined.
 
+use tcl_analysis::executable_ir::InvocationResolution;
+use tcl_analysis::semantic_analysis::{ExecutableAnalysisAvailability, SemanticAnalysisBundle};
 use tcl_binding::registry_invocation::OwnedInvocationResolutionUnresolved;
-use tcl_compiler::executable_ir::InvocationResolution;
-use tcl_compiler::semantic_analysis::{ExecutableAnalysisAvailability, SemanticAnalysisBundle};
-use tcl_compiler::target_contract::{
+use tcl_model::target_contract::{
     LegalisationDecision, LegalisationFailure, LegalisationRequirements, LegalisationStrategy,
     MemoryFeature, OperationLegalisation, SemanticOperationKey, TargetCapabilities, TargetContract,
     TargetFamily, ValueFeature,
@@ -104,10 +104,8 @@ pub enum EbpfOperationKindDecline {
 
 /// An immutable, target-independent auditor for candidate BPF-Tcl regions.
 ///
-/// It owns an eBPF target contract only.  There is intentionally no
-/// [`tcl_compiler::BackendRegistry`] here: this adapter does not construct a
-/// backend plan or invoke an emitter, and registering `Invoke` as a direct
-/// eBPF operation would be unsound.
+/// It owns the eBPF target contract. Direct eBPF operations must be safe
+/// to emit without a native invocation plan.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EbpfSemanticBridge {
     target: TargetContract<EbpfOperationKey>,
@@ -199,7 +197,7 @@ impl EbpfSemanticBridge {
         let mut invocation_index = 0;
         for block in &executable.blocks {
             for instruction in &block.instructions {
-                let tcl_compiler::executable_ir::ExecutableInstruction::Invoke(invoke) =
+                let tcl_analysis::executable_ir::ExecutableInstruction::Invoke(invoke) =
                     instruction
                 else {
                     continue;
@@ -224,7 +222,7 @@ impl EbpfSemanticBridge {
     fn assess_invocation(
         &self,
         registry: &CommandRegistry,
-        invoke: &tcl_compiler::executable_ir::GenericInvoke,
+        invoke: &tcl_analysis::executable_ir::GenericInvoke,
         index: usize,
     ) -> Result<SealedEbpfInvocation, EbpfInvocationDecline> {
         let facts = match &invoke.resolution {
@@ -282,9 +280,9 @@ impl EbpfSemanticBridge {
 }
 
 fn audit_executable_shape(
-    function: &tcl_compiler::executable_ir::ExecutableFunction,
+    function: &tcl_analysis::executable_ir::ExecutableFunction,
 ) -> Vec<EbpfExecutableShapeDecline> {
-    use tcl_compiler::executable_ir::{ExecutableInstruction, ExecutableTerminator};
+    use tcl_analysis::executable_ir::{ExecutableInstruction, ExecutableTerminator};
 
     let mut declines = Vec::new();
     let mut invocations = 0;
@@ -437,9 +435,9 @@ pub enum EbpfRegionDecline {
     /// The supplied store does not match the retained invocation catalogue.
     RegistryUnavailable,
     /// The source was outside the current executable semantic subset.
-    SourceDeclined(tcl_compiler::executable_ir::SourceCompatibilityDecline),
+    SourceDeclined(tcl_analysis::executable_ir::SourceCompatibilityDecline),
     /// Common world-state SSA could not be built for the executable function.
-    WorldStateDeclined(tcl_compiler::world_state_ssa::WorldStateSsaDecline),
+    WorldStateDeclined(tcl_analysis::world_state_ssa::WorldStateSsaDecline),
     /// The interactive bundle retained invocation facts but did not request
     /// the world-state proof graph required by this whole-region auditor.
     WorldStateNotRequested,
@@ -533,7 +531,7 @@ mod tests {
 
     #[test]
     fn available_zero_invocation_function_cannot_be_sealed() {
-        use tcl_compiler::executable_ir::{
+        use tcl_analysis::executable_ir::{
             CompletionId, ExecutableBlock, ExecutableBlockId, ExecutableFunction,
             ExecutableFunctionId, ExecutableInstruction, ExecutableTerminator, ExecutableValueId,
         };

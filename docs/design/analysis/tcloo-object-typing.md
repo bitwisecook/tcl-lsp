@@ -78,8 +78,8 @@ Two layers exist today, and they answer different questions.
 highlight-only resolver:
 
 - The SSA type lattice carries scalar `OBJECT(class)` and container
-  `List/Dict<OBJECT(class)>` (`rust/tcl-compiler/src/type_infer.rs`).
-- `rust/tcl-compiler/src/object_types.rs` owns the document-level union maps
+  `List/Dict<OBJECT(class)>` (`rust/tcl-analysis/src/type_infer.rs`).
+- `rust/tcl-unit/src/object_types.rs` owns the document-level union maps
   — `object_handle_classes`, `object_collection_classes` — plus
   `propagate_object_flow`, a VTA-lite name-keyed union-join fixpoint over
   assignment (aliasing), proc-return, proc-parameter, and
@@ -102,7 +102,7 @@ acceptable for colour, wrong for diagnostics, and does not compose. It is
 why the shipping layer drives highlighting, hover, and completion but not
 receiver-dependent diagnostics.
 
-**The prototype layer** is `rust/tcl-compiler/src/analyser/class_lattice.rs`
+**The prototype layer** is `rust/tcl-diagnostics/src/analyser/class_lattice.rs`
 — the class-set lattice plus a precomputed per-class MRO graph, described
 above. It is explicitly not wired into any diagnostic; nothing under
 `analyser/diagnostics/` calls into it. It exists to measure whether
@@ -142,7 +142,9 @@ The categories still open, in corpus-impact order:
    named-object commands.
 2. **Cross-file object provenance** — a workspace union of the handle and
    collection maps, mirroring `project_class_index`, for the cross-file
-   half of `param` / `unbound`.
+   half of `param` / `unbound`. Superseded for named instances by plan item
+   606: a named instance is a command, so the workspace command owner already
+   carries it across files.
 3. **Method return-type summaries** — `set x [$typed m]` / `[my m]` where
    `m` returns an object.
 4. **Signature stubs and explicit abstention** — deflating the

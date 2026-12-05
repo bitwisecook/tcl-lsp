@@ -19,7 +19,7 @@
 //! The checked inventory of selected script syntax, how complete it is and the package census read from it.
 
 use super::{CapturePurpose, SourceStructure};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{SourceImage, Span};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_source::segment::SegmentedCommand;

@@ -29,12 +29,12 @@ use tcl_cli_support::{
     OutputTarget, combine_sources, combine_texts, combined_effective_dialect, registry_for_dialect,
     write_highlighted_output, write_text_output,
 };
-use tcl_compiler::optimiser::profiles::OptimisationProfile;
 use tcl_ide_format::formatting::{FormatterConfig, IndentStyle};
 use tcl_ide_format::minify::{
     MinifyOptions as CoreMinifyOptions, MinifyTier as CoreMinifyTier, SymbolMap,
     remap_line_references, unminify_error,
 };
+use tcl_optimiser::profiles::OptimisationProfile;
 
 use crate::cli::{ColourArgs, InputArgs};
 use crate::commands::policy::{ConfigLayers, invocation_layer};

@@ -797,7 +797,6 @@ pub struct SourceExpressionPreparation {
     pub script_compilation: Option<Arc<SourceExpressionScriptCompilation>>,
     /// Original operand pieces captured by the actual expression walker.
     /// This is independent of the derived expression's parser coordinates.
-    #[doc(hidden)]
     pub executed_expression: Option<Arc<super::ExecutedExpressionSource>>,
 }
 

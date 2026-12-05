@@ -49,17 +49,17 @@ use std::fmt::Write as _;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::value_transfer::RouteTally;
+use tcl_analysis::value_transfer::RouteTally;
 use tcl_registry::CommandRegistry;
 use tcl_registry::value_transfer::{
     Budget, EvalAnswer, LiteralInputs, evaluate_literal, resolve_semantics,
 };
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// The design's executable example, a workspace pack whose `tenant::label`
 /// is a declared implementation.
 const TENANT_PACK: &str =
-    include_str!("../../tcl-compiler/tests/fixtures/value_transfers/tenant.tclspec");
+    include_str!("../../tcl-unit/tests/fixtures/value_transfers/tenant.tclspec");
 
 /// The dialect every workload is analysed under.
 const DIALECT: &str = "tcl9.0";
@@ -137,12 +137,8 @@ fn large_literals(sizes: &[usize]) {
             drop(unit);
         });
         let ((), optimiser) = timed(|| {
-            let (text, _) = tcl_compiler::optimiser::optimise_source_multipass(
-                &source,
-                registry.facts(),
-                profile,
-                8,
-            );
+            let (text, _) =
+                tcl_optimiser::optimise_source_multipass(&source, registry.facts(), profile, 8);
             drop(text);
         });
         let trusts = |_: &str| true;

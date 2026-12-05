@@ -18,10 +18,10 @@
 
 //! Inline emitters that carry native argument lists: `error`, `yield`, `yieldto`, expanded native calls, procedure no-ops and named invocations.
 
-use super::super::helpers::parse_subst_template;
 use super::super::{CodegenCtx, Op, Operand, bytecode_imm};
 use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
+use tcl_native_plan::codegen_helpers::parse_subst_template;
 use tcl_registry::hooks::InlineCodegenHookId;
 use tcl_source::words::WordExpr;
 
@@ -384,7 +384,7 @@ impl CodegenCtx<'_> {
             let end = self.emit_native_compiler_selection(
                 &source,
                 &tokens.source_binding().unwrap().lookup_namespace,
-                tcl_binding::registry_invocation::compiled_namespace_context(tokens),
+                tcl_binding::native::compiled_namespace_context(tokens),
                 tcl_runtime_api::native_compilation::NativeCompilerSelectionPrerequisite::from_command_registration(
                     std::sync::Arc::clone(required),
                 ),

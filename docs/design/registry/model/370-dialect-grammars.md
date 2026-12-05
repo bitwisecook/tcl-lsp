@@ -371,7 +371,9 @@ and item 378 turns any difference into a portability diagnostic.
 
 **The tools.** A tool that writes Tcl writes through the writer owner (item
 39), which takes the profile and re-lexes its own output under it. An edit
-whose words differ from the intended words is refused with a reason. The
+whose words differ from the intended words is refused with a reason. The check reads the whole emitted document from its start: a word checked
+alone can hide a moved boundary, as a bare `]` inside a substitution did
+(#2624, plan item 422). The
 per-axis rules:
 
 | Axis value | The writer must not | Measured today |

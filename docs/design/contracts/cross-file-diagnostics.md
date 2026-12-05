@@ -23,8 +23,11 @@ declaration while an unresolved-call diagnostic remains valid.
 compatibility domain. Its shared input classifier also recognises retained
 hosted policies and contexts when the occurrence inventory is empty; changing
 a reporting label cannot enable the Logical branch. In that branch,
-`settle_call_against_workspace` (`tcl-lsp-server/src/lib.rs`) is the common
-report-index settlement used by workspace diagnostic and navigation helpers.
+`tcl-lsp-session::source_inputs` checks the retained reporting context
+for both surfaces. Navigation uses `workspace_calls::settle_call_against_workspace` to select
+its reporting candidate. The diagnostics path uses the settled source
+candidates from Workspace to refine W123 and arity diagnostics in
+`tcl-lsp-diagnostics::command_refinement`.
 Original declaration navigation uses current source/URI/configuration/Registry
 owners separately. Reporting arity and candidate sets cannot replace an absent
 Original callable receipt.
@@ -136,7 +139,7 @@ puts [package present msgcat]                                ;# 1.7.1 — presen
 
 So a `winfo` written *above* the `source` still draws W120, and one written
 below it does not. Order-gating uses
-`tcl_compiler::analyser::indirection::in_effect_within`, the same primitive
+`tcl_diagnostics::analyser::indirection::in_effect_within`, the same primitive
 the single-document tiers use, which also gets the proc-body case right: a
 load-level `source` contributes advice for a call written inside a proc body
 under the reporting model that the module loads before those bodies run. A future source header or a

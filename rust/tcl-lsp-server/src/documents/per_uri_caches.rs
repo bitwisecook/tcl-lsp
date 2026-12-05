@@ -38,9 +38,9 @@ struct PerUriCaches<'a> {
     pub(in super::super) autoloaded_library_uris: &'a Arc<Mutex<HashSet<String>>>,
     /// [`tcl_lsp_session::workspace_state::WorkspaceState::rehomed_source_seeds`] — keyed by `uri.as_str()`.
     pub(in super::super) rehomed_source_seeds: &'a Arc<Mutex<HashMap<String, Vec<String>>>>,
-    /// [`crate::TokenState::last_semantic_tokens`].
+    /// [`tcl_lsp_session::token_state::TokenState::last_semantic_tokens`].
     pub(in super::super) last_semantic_tokens: &'a SemanticTokensCache,
-    /// [`crate::TokenState::semantic_tokens_refresh_asked`].
+    /// [`tcl_lsp_session::token_state::TokenState::semantic_tokens_refresh_asked`].
     pub(in super::super) semantic_tokens_refresh_asked: &'a EnrichedRefreshAsked,
     /// [`crate::BackendState::workspace_class_analyses`].
     pub(in super::super) workspace_class_analyses:
@@ -137,8 +137,8 @@ impl Backend {
     ///   ([`Self::evict_diag_slot`] — a slot a worker is draining is that
     ///   worker's liveness record and must survive), `db_files` /
     ///   `db_tombstones` / `db_project_members` ([`Self::db_remove_source`] retires the salsa handle
-    ///   rather than dropping it), `pull_diag_cache` / `closed_diag_gen` /
-    ///   `closed_diag_order` ([`Self::clear_closed_diagnostics`], which must also
+    ///   rather than dropping it), `pull_diag_cache` / `closed_diagnostic_badges`
+    ///   ([`Self::clear_closed_diagnostics`], which must also
     ///   publish the empty diagnostic set), `semantic_tokens_convergence` (a
     ///   claim released by [`ConvergenceGuard`] on drop), and `workspace_index`
     ///   (URI-keyed, but the cross-document index — removed under its own write
@@ -153,17 +153,19 @@ impl Backend {
     ///   inputs, and workspace-wide caches: everything else.
     fn per_uri_caches(&self) -> PerUriCaches<'_> {
         Self::classify_per_uri_caches(self.state.as_ref());
+        let (last_semantic_tokens, semantic_tokens_refresh_asked) =
+            self.state.session.tokens.retirement_caches();
         PerUriCaches {
             autoloaded_library_uris: &self.state.session.workspace.autoloaded_library_uris,
             rehomed_source_seeds: &self.state.session.workspace.rehomed_source_seeds,
-            last_semantic_tokens: &self.state.session.tokens.last_semantic_tokens,
-            semantic_tokens_refresh_asked: &self.state.session.tokens.semantic_tokens_refresh_asked,
+            last_semantic_tokens,
+            semantic_tokens_refresh_asked,
             workspace_class_analyses: &self.state.workspace_class_analyses,
         }
     }
 
     fn classify_per_uri_caches(state: &BackendState) {
-        Self::classify_session(&state.session);
+        state.session.classify_per_uri_caches();
         let BackendState {
             // The group.
             session: _,
@@ -173,14 +175,11 @@ impl Backend {
             original_declaration_registry: _,
             source_path_admissions: _,
             pull_diag_cache: _,
-            closed_diag_gen: _,
-            closed_diag_order: _,
+            closed_diagnostic_badges: _,
             // Owned by the SpecTcl reload path: watch registrations track the
             // configured pack roots, not any document's lifetime.
             // Owned by the SpecTcl reload path too: the claimed-extension
             // snapshot tracks the pack set, not any document's lifetime.
-            // Keyed by folder URI.
-            folder_configs: _,
             // Not keyed by a URI.
             diagnostics_admission: _,
             diagnostic_publisher: _,
@@ -189,15 +188,12 @@ impl Backend {
             disabled_diagnostics: _,
             diagnostics_exclude: _,
             policy_layers: _,
-            recovery_names: _,
-            rehoming_gate: _,
             original_source_view_build_gate: _,
             original_source_views: _,
             package_prefer_latest_default: _,
             package_provides: _,
             script_encoding: _,
             extra_commands: _,
-            signature_help_disabled_commands: _,
             spec_pack_paths: _,
             workspace_trust: _,
             view_only_schemes: _,
@@ -206,91 +202,17 @@ impl Backend {
             bigip_version: _,
             declared_targets: _,
             generic_variable_patterns: _,
-            formatting_settings: _,
-            feature_toggles: _,
             optimiser_enabled: _,
             diag_inputs_epoch: _,
             edit_barrier_stall_reported: _,
             optimiser_profile: _,
-            line_length: _,
-            style_line_length: _,
             client_supports_pull_diagnostics: _,
             client_supports_relative_watch_patterns: _,
             conditional_variable_rename_supported: _,
             warm_task: _,
             watched_file_change_gate: _,
             disk_publication_gate: _,
-            live_publication_advanced: _,
-            live_publication_invalidated: _,
-            live_publication_generation: _,
-            live_publication_uri_generations: _,
-            live_publication_gate: _,
         } = state;
-    }
-
-    fn classify_session<P>(
-        session: &crate::Session<crate::DocumentState, P, crate::SessionAnalysisCache>,
-    ) {
-        let crate::Session {
-            workspace:
-                tcl_lsp_session::workspace_state::WorkspaceState {
-                    autoloaded_library_uris: _,
-                    rehomed_source_seeds: _,
-                    workspace_index: _,
-                    package_resolver: _,
-                    discovered_tcl: _,
-                    editor_library_paths: _,
-                    workspace_scan_max_files: _,
-                    workspace_folders: _,
-                    workspace_scan_gate: _,
-                    workspace_scan_ready: _,
-                    class_factory_generation: _,
-                },
-            tokens:
-                crate::TokenState {
-                    last_semantic_tokens: _,
-                    semantic_tokens_refresh_asked: _,
-                    semantic_tokens_convergence: _,
-                    semantic_tokens_refresh_pending: _,
-                },
-            database:
-                crate::DbState {
-                    // Retired by the database's publication path.
-                    db_files: _,
-                    db_tombstones: _,
-                    db_project_members: _,
-                    // Keyed by folder URI.
-                    folder_db_configs: _,
-                    folder_db_config_tombstones: _,
-                    // Session-wide inputs and guards.
-                    analyser_inputs_gate: _,
-                    db: _,
-                    db_project: _,
-                    db_config: _,
-                },
-            dialects:
-                tcl_lsp_session::dialect_state::DialectState {
-                    // Owned by the host session that installed it.
-                    document_dialect_overrides: _,
-                    // Keyed by folder URI.
-                    folder_dialects: _,
-                    // Session-wide settings and warning state.
-                    default_dialect: _,
-                    default_dialect_explicit: _,
-                    warned_session_dialect: _,
-                    session_dialect_override: _,
-                },
-            documents: _,
-            client: _,
-            edit_order: _,
-            environment_notice: _,
-            store: _,
-            packs: _,
-            configuration_reload: _,
-            // Every hit checks the document's full input revision. The LRU
-            // bounds entries that are no longer read.
-            fresh_analysis_cache: _,
-        } = session;
     }
 
     /// Forget every piece of per-URI state keyed on `uris` — the single entry
@@ -356,7 +278,7 @@ impl Backend {
         )
         .await?;
         {
-            let _rehoming_guard = self.rehoming_gate.lock().await;
+            let _rehoming_guard = self.session.workspace.rehoming_gate.lock().await;
             self.forget_uri_states(std::slice::from_ref(uri), std::slice::from_ref(&admission))
                 .await?;
         }

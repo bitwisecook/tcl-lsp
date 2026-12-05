@@ -18,7 +18,7 @@
 
 //! References across documents for commands, namespace variables and classes.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
 use tcl_ide_nav::references as core_references;
@@ -27,7 +27,7 @@ use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::DocumentState;
 use crate::documents::DocumentSourceResult;
-use crate::protocol::lift_lsp_range;
+use tcl_lsp_session::positions::lift_lsp_range;
 
 use super::{LogicalNamespaceLocationsPurpose, LogicalVariableLocationsPurpose, dedup_locations};
 use crate::Backend;
@@ -184,7 +184,7 @@ impl Backend {
             // namespace variable read inside `namespace eval`, a linked local,
             // a caller-frame read) is listed through the navigation selector,
             // as core find-references does.
-            let exports = self.export_snapshot().await;
+            let exports = self.session.workspace.export_snapshot().await;
             match tcl_ide_names::variable_symbol::navigation_reference_spans(
                 &doc.text,
                 analysis,
@@ -463,7 +463,7 @@ impl Backend {
         // single-document pass gets the same whole-program export view
         // go-to-definition uses — or the two contradict each other on one
         // cursor.
-        let exports = self.export_snapshot().await;
+        let exports = self.session.workspace.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
         let ranges = crate::rt::spawn_blocking(move || {
             core_references::references_in_program(

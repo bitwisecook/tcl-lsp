@@ -21,7 +21,7 @@
 //! [`OoFrame`] keeps helper-name resolution separate from method invocation
 //! callability and applies the registry's command-context requirements.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 
 /// What kind of `TclOO` frame a cursor sits in — the LSP-side half of the
 /// `oo::Helpers` scoping rule, and the one place the question is asked.
@@ -70,11 +70,11 @@ impl OoFrame {
     #[must_use]
     pub fn at(analysis: &AnalysisResult, byte_offset: u32) -> Self {
         Self {
-            resolves: tcl_compiler::analyser::innermost_scope_reaches_oo_helpers(
+            resolves: tcl_diagnostics::analyser::innermost_scope_reaches_oo_helpers(
                 &analysis.global_scope,
                 byte_offset,
             ),
-            method: tcl_compiler::analyser::innermost_scope_is_oo_method_frame(
+            method: tcl_diagnostics::analyser::innermost_scope_is_oo_method_frame(
                 &analysis.global_scope,
                 byte_offset,
             ),

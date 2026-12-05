@@ -26,10 +26,10 @@ mod tests;
 
 /// Taint report codes `find_taint_warnings_for_cu` gives for `unit`.
 pub(crate) fn taint_codes(
-    unit: &tcl_compiler::compilation_unit::CompilationUnit,
+    unit: &tcl_unit::compilation_unit::CompilationUnit,
     registry: &tcl_registry::CommandRegistry,
 ) -> Vec<tcl_core_types::DiagCode> {
-    tcl_compiler::taint::find_taint_warnings_for_cu(unit, registry.facts(), None)
+    tcl_unit::taint::find_taint_warnings_for_cu(unit, registry.facts(), None)
         .into_iter()
         .map(|warning| warning.code)
         .collect()

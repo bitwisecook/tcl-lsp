@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_transition_advice/logical_math.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_transition_advice/logical_math.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_core_types::ByteNamespacePath;
 
 use tcl_lexer::SourceImage;
 
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 
 #[test]
 fn logical_math_candidates_keep_original_tree_scope_and_distinct_headers() {

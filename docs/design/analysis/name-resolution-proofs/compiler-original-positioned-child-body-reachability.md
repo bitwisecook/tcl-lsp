@@ -28,13 +28,13 @@ This original-source implementation contract supplies no native process, reached
 
 ## Consumer bindings
 
-- [rust/tcl-compiler/src/interprocedural.rs](../../../../rust/tcl-compiler/src/interprocedural.rs), `scan_positioned_reachability`: Consume genuine positioned parent and each retained possible child invocation independently of purity/effects.
+- [rust/tcl-unit/src/interprocedural.rs](../../../../rust/tcl-unit/src/interprocedural.rs), `scan_positioned_reachability`: Consume genuine positioned parent and each retained possible child invocation independently of purity/effects.
 - [rust/tcl-binding/src/realm.rs](../../../../rust/tcl-binding/src/realm.rs), `CommandBindingRealm::possible_entered_body_invocations`: Project the retained original child dispatch inventory with source lookup context and ownership intact.
 - [rust/tcl-binding/src/command_binding/origin_inventory.rs](../../../../rust/tcl-binding/src/command_binding/origin_inventory.rs), `possible_entered_body_invocations`: Retain each genuine body child and selected source target rather than recapture decoded argument roles.
-- [rust/tcl-compiler/src/interprocedural.rs](../../../../rust/tcl-compiler/src/interprocedural.rs), `interprocedural::tests::original_positioned_child_bodies_preserve_replacements_and_aliases` (linked): Inside authentic time source, stock catch, its captured alias and original rename preserve a possible leaf edge; genuine catch replacement and nominal held procedure heads do not supply body vocabulary. Source-only reachability does not close runtime effects/purity/frame entry.
+- [rust/tcl-unit/src/interprocedural.rs](../../../../rust/tcl-unit/src/interprocedural.rs), `interprocedural::tests::original_positioned_child_bodies_preserve_replacements_and_aliases` (linked): Inside authentic time source, stock catch, its captured alias and original rename preserve a possible leaf edge; genuine catch replacement and nominal held procedure heads do not supply body vocabulary. Source-only reachability does not close runtime effects/purity/frame entry.
 
 ## Evidence
 
 - [rust/tcl-binding/src/command_binding/origin_inventory.rs](../../../../rust/tcl-binding/src/command_binding/origin_inventory.rs)
-- [rust/tcl-compiler/src/interprocedural.rs](../../../../rust/tcl-compiler/src/interprocedural.rs)
+- [rust/tcl-unit/src/interprocedural.rs](../../../../rust/tcl-unit/src/interprocedural.rs)
 - [rust/tcl-binding/src/realm.rs](../../../../rust/tcl-binding/src/realm.rs)

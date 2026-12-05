@@ -88,11 +88,11 @@
 //! standalone `.irul`.
 
 use rustc_hash::FxHashMap;
-use tcl_compiler::analyser::{AnalysisResult, ClassHierarchy};
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_diagnostics::analyser::{AnalysisResult, ClassHierarchy};
 use tcl_ide_model::positions::LspRange;
 use tcl_lexer::{LineIndex, Span};
 use tcl_registry::facts::FactView;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 mod original;
 mod receiver_source;
@@ -279,7 +279,7 @@ fn collect_with_facts(
     // there is no analysis or no such flow. The compiler decides the spans
     // under the unit's own profile, so every profile reads them.
     let regex_sources: FxHashMap<u32, Span> = cu.map_or_else(FxHashMap::default, |cu| {
-        tcl_compiler::regex_source::regex_source_literal_spans(source, cu, registry, dialect)
+        tcl_diagnostics::regex_source::regex_source_literal_spans(source, cu, registry, dialect)
             .into_iter()
             .map(|span| (span.start(), span))
             .collect()
@@ -304,7 +304,7 @@ fn collect_with_facts(
     let original_collections = cu
         .filter(|_| lexical || project_classes.is_some())
         .and_then(|unit| {
-            tcl_compiler::object_types::OriginalObjectCollectionSources::capture(
+            tcl_unit::object_types::OriginalObjectCollectionSources::capture(
                 source, analysis?, unit,
             )
         });
@@ -369,13 +369,11 @@ fn token_object_maps(
     let mut object_classes: ObjectClassMap = cu
         .and_then(|cu| {
             if lexical {
-                tcl_compiler::object_types::logical_source_object_handle_classes(
+                tcl_unit::object_types::logical_source_object_handle_classes(
                     cu, registry, analysis?,
                 )
             } else {
-                Some(tcl_compiler::object_types::object_handle_classes(
-                    cu, registry,
-                ))
+                Some(tcl_unit::object_types::object_handle_classes(cu, registry))
             }
         })
         .unwrap_or_default();
@@ -398,7 +396,7 @@ fn token_object_maps(
     // retrieval dispatch resolves the element's method.  Empty
     // without a `CompilationUnit`.
     let object_collections: ObjectClassMap = cu.map_or_else(ObjectClassMap::default, |cu| {
-        tcl_compiler::object_types::object_collection_classes(cu)
+        tcl_unit::object_types::object_collection_classes(cu)
     });
 
     // A loop that iterates an object collection binds its value variable to an

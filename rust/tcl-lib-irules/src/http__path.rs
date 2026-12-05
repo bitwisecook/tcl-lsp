@@ -23,7 +23,7 @@ use tcl_registry::taint::SetterConstraint;
 
 /// The setter form of `HTTP::path` requires its value to start
 /// with `/` (IRULE3101). Kept here as registry data, alongside the rest
-/// of the spec, rather than in `tcl_compiler::taint`'s own table, so the
+/// of the spec, rather than in `tcl_unit::taint`'s own table, so the
 /// constraint cannot drift from the spec it belongs to.
 const SETTER_CONSTRAINTS: &[SetterConstraint] = &[SetterConstraint {
     arg_index: 0,

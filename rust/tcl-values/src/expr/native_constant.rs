@@ -24,7 +24,6 @@ use super::{
 use tcl_registry::native_compilation::NativeCompilationFailure;
 use tcl_syntax::expr::errors::{self, NativeArithmeticFailure, OperandDesc, OperandSide};
 
-#[doc(hidden)]
 pub enum NativeConstantResult {
     Number(TclValue),
     Resident {
@@ -35,7 +34,6 @@ pub enum NativeConstantResult {
     Unavailable,
 }
 
-#[doc(hidden)]
 pub fn eval_native_constant(node: &ExprNode, policy: FoldPolicy) -> NativeConstantResult {
     if policy
         .invocation_dialect

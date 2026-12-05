@@ -20,8 +20,8 @@
 
 use crate::RenameRefusal;
 use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
-use tcl_compiler::analyser::AnalysisResult;
 use tcl_core_types::NameBytes;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::{TextEdit, span_to_range};
 use tcl_ide_model::{dispatch_regions, source_structure};
 use tcl_ide_names::namespace_symbol::OriginalNamespaceSymbol;

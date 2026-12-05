@@ -58,8 +58,8 @@ use tcl_registry::value_transfer::{DeclineReason, ExactValue, NumericValue};
 
 use tcl_expr::ast::{BinOp, ExprNode, UnaryOp};
 mod native_constant;
-#[doc(hidden)]
-pub use native_constant::{NativeConstantResult, eval_native_constant};
+pub use native_constant::NativeConstantResult;
+pub use native_constant::eval_native_constant;
 
 mod arithmetic;
 mod fold_ops;

@@ -77,3 +77,31 @@ pub fn lift_span(source: &str, line_index: &tcl_lexer::LineIndex, span: tcl_lexe
         },
     }
 }
+
+/// The protocol's reading of a position whose character lies beyond its
+/// line: the end of that line. A line beyond the document stays as sent.
+#[must_use]
+pub fn position_within_line(source: &str, position: Position) -> Position {
+    let index = tcl_lexer::LineIndex::new_lsp(source);
+    if position.line as usize >= index.line_count() {
+        return position;
+    }
+    let end = index.position_at_utf16(
+        index.offset_at_utf16(position.line, tcl_lexer::Utf16Col::new(u32::MAX), source),
+        source,
+    );
+    if end.line == position.line && position.character > end.character.get() {
+        Position::new(position.line, end.character.get())
+    } else {
+        position
+    }
+}
+
+/// [`position_within_line`] applied to both ends of `range`.
+#[must_use]
+pub fn range_within_lines(source: &str, range: Range) -> Range {
+    Range::new(
+        position_within_line(source, range.start),
+        position_within_line(source, range.end),
+    )
+}

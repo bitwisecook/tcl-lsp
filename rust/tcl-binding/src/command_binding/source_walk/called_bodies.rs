@@ -279,7 +279,7 @@ impl SourceCommandBindings {
             state.current_source_origin.as_ref(),
             target,
             body,
-            site,
+            selected.activation_site,
         );
         let frame = called_body_frame(body, identity, &holder, &namespace_key);
         let parent = Arc::clone(&state.source_variables);

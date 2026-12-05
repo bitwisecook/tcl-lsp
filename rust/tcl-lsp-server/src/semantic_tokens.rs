@@ -19,7 +19,6 @@
 //! Semantic tokens: the budgeted full and range requests, their convergence continuations and the refresh they ask for.
 
 use super::{Backend, readonly_reference_reports};
-use crate::client_sink::ClientSink;
 use ls_types::Uri;
 use std::sync::Arc;
 
@@ -31,22 +30,15 @@ pub(crate) const IRULES_TOKENS: tcl_ide_tokens::semantic_tokens::TokenHighlighte
 
 mod full;
 mod range;
-mod refresh;
 mod requests;
 
-#[cfg(test)]
-pub(super) use full::EnrichedDelivery;
 use full::log_full_convergence_settled;
 pub(super) use full::{FullSettleOutcome, coarse_semantic_source_changed};
 pub(super) use range::{
     RangeConvergenceInputs, RangeSettleOutcome, core_semantic_range, log_range_convergence_settled,
     range_token_data,
 };
-pub(super) use refresh::{ConvergenceGuard, SemanticTokensRefreshReason};
-#[cfg(test)]
-pub(super) use refresh::{
-    SEMANTIC_TOKENS_REFRESH_DEBOUNCE, describe_refresh_reasons, refresh_if_coalesced,
-};
+pub(super) use tcl_lsp_session::token_refresh::SemanticTokensRefreshReason;
 
 pub(super) struct SemanticTokenCoreData {
     pub(super) data: Vec<u32>,
@@ -110,15 +102,6 @@ fn rearm_semantic_tokens_test_seam() {
     }
 }
 
-pub(super) struct SemanticTokensRefreshCtx {
-    pub(super) client: Arc<dyn ClientSink>,
-    pub(super) last_semantic_tokens: SemanticTokensCache,
-    pub(super) refresh_pending: Arc<std::sync::atomic::AtomicU8>,
-    pub(super) refresh_asked: EnrichedRefreshAsked,
-}
-
-pub(super) use tcl_lsp_session::token_state::{EnrichedRefreshAsked, SemanticTokensCache};
-
 /// What a timed-out `semantic_tokens_range` request hands to its
 /// convergence continuation: the partial CU / analysis results plus their reads.
 /// Each `Option<Option<..>>` slot is `Some` iff that read landed within the
@@ -128,10 +111,10 @@ pub(super) use tcl_lsp_session::token_state::{EnrichedRefreshAsked, SemanticToke
 /// is what stops a CU that landed before the timeout from being lost (and its
 /// spent handle re-polled) when the analysis read is the one that overran.
 pub(super) type RangeConvergencePending = (
-    Option<Option<Arc<tcl_compiler::compilation_unit::CompilationUnit>>>,
-    Option<Option<Arc<tcl_compiler::analyser::AnalysisResult>>>,
-    crate::rt::JoinHandle<Option<Arc<tcl_compiler::compilation_unit::CompilationUnit>>>,
-    crate::rt::JoinHandle<Option<Arc<tcl_compiler::analyser::AnalysisResult>>>,
+    Option<Option<Arc<tcl_unit::compilation_unit::CompilationUnit>>>,
+    Option<Option<Arc<tcl_diagnostics::analyser::AnalysisResult>>>,
+    crate::rt::JoinHandle<Option<Arc<tcl_unit::compilation_unit::CompilationUnit>>>,
+    crate::rt::JoinHandle<Option<Arc<tcl_diagnostics::analyser::AnalysisResult>>>,
 );
 
 impl Backend {
@@ -150,7 +133,7 @@ impl Backend {
         // After the first forced-coarse response, make the refresh-driven
         // re-request await the genuine enriched arm without a timing race.
         if let Ok(Some(tokens)) = enriched.await {
-            self.rearm_enriched_refresh(uri).await;
+            self.session.tokens.rearm_enriched_refresh(uri).await;
             log_full_convergence_settled(
                 self.session.client.as_ref(),
                 uri,

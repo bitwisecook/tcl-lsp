@@ -22,12 +22,12 @@ use super::{snapshot_body_key, unproved_implementation_lookup};
 use crate::ExplorerResult;
 use crate::formatters::range_dict;
 use serde_json::{Value, json};
-use tcl_compiler::executable_ir::{
+use tcl_analysis::executable_ir::{
     ExecutableInstruction, ExecutableTerminator, InvocationResolution,
     OwnedInvocationResolutionUnresolved,
 };
-use tcl_compiler::semantic_analysis::ExecutableAnalysisAvailability;
-use tcl_compiler::world_state_ssa::WorldStateSsaDecline;
+use tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability;
+use tcl_analysis::world_state_ssa::WorldStateSsaDecline;
 use tcl_lexer::LineIndex;
 
 fn executable_instruction_kind(instruction: &ExecutableInstruction) -> &'static str {
@@ -75,20 +75,20 @@ fn lowering_hook_label(hook: tcl_registry::hooks::LoweringHookId) -> &'static st
 }
 
 pub(super) fn invocation_resolution_label(
-    resolution: &tcl_compiler::executable_ir::InvocationResolution,
+    resolution: &tcl_analysis::executable_ir::InvocationResolution,
 ) -> &'static str {
     match resolution {
-        tcl_compiler::executable_ir::InvocationResolution::Resolved(_) => "resolved",
-        tcl_compiler::executable_ir::InvocationResolution::Unresolved(
+        tcl_analysis::executable_ir::InvocationResolution::Resolved(_) => "resolved",
+        tcl_analysis::executable_ir::InvocationResolution::Unresolved(
             OwnedInvocationResolutionUnresolved::ComputedHead { .. },
         ) => "unresolved-computed-head",
-        tcl_compiler::executable_ir::InvocationResolution::Unresolved(
+        tcl_analysis::executable_ir::InvocationResolution::Unresolved(
             OwnedInvocationResolutionUnresolved::UnknownLiteralHead { .. },
         ) => "unresolved-unknown-literal-head",
-        tcl_compiler::executable_ir::InvocationResolution::Unresolved(
+        tcl_analysis::executable_ir::InvocationResolution::Unresolved(
             OwnedInvocationResolutionUnresolved::UnprovedBinding { .. },
         ) => "unresolved-unproved-binding",
-        tcl_compiler::executable_ir::InvocationResolution::Unresolved(
+        tcl_analysis::executable_ir::InvocationResolution::Unresolved(
             OwnedInvocationResolutionUnresolved::UnprovedNativeImplementationLookup { .. },
         ) => "unresolved-unproved-native-implementation-lookup",
     }
@@ -110,9 +110,9 @@ fn world_state_decline_label(decline: &WorldStateSsaDecline) -> &'static str {
 }
 
 fn source_decline_value(
-    decline: &tcl_compiler::executable_ir::SourceCompatibilityDecline,
+    decline: &tcl_analysis::executable_ir::SourceCompatibilityDecline,
 ) -> Value {
-    use tcl_compiler::executable_ir::SourceCompatibilityDecline;
+    use tcl_analysis::executable_ir::SourceCompatibilityDecline;
     match decline {
         SourceCompatibilityDecline::EmptyScript => json!({"kind": "empty-script"}),
         SourceCompatibilityDecline::UnsupportedStatement {

@@ -19,7 +19,7 @@
 //! The nested script regions a dispatch scan visits, and the census of them per command.
 
 use crate::original_invocation::schema_script_arguments;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 
 /// Strip a single layer of `{`/`}` delimiters from `span`'s source text, if
 /// present.  The analyser's body / member spans are inclusive of the braces,
@@ -44,7 +44,7 @@ pub fn strip_outer_braces(source: &str, span: tcl_lexer::Span) -> (usize, usize)
 }
 
 /// Recursion bound for [`nested_dispatch_regions`] — mirrors the analyser's
-/// own `MAX_BODY_DEPTH` (`tcl_compiler::analyser::commands`): a guard against
+/// own `MAX_BODY_DEPTH` (`tcl_diagnostics::analyser::commands`): a guard against
 /// a stack overflow on pathologically nested / generated / minified Tcl, not
 /// a limit any hand-written script should ever approach.
 pub const MAX_DISPATCH_SCAN_DEPTH: tcl_core_types::RecursionLimit =
@@ -290,7 +290,7 @@ impl DispatchRegionCensus {
 /// is every bit as unrewritable as one written beside it.
 pub fn dispatch_scan_regions(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     dialect: &'static tcl_dialect::DialectProfile,
     cmd: &tcl_source::segment::SegmentedCommand,
 ) -> Vec<(usize, usize)> {

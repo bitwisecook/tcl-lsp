@@ -30,4 +30,4 @@ If a rule in codegen would improve diagnostics or quick-fix quality, model it as
 
 - `rust/tcl-codegen/src/codegen/`
 - `rust/tcl-lowering/src/lowering/`
-- `rust/tcl-compiler/src/compilation_unit.rs`
+- `rust/tcl-unit/src/compilation_unit.rs`

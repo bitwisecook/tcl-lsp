@@ -20,8 +20,8 @@
 
 use super::{diagnostic_context, ranges_overlap};
 use crate::{ActionKind, CodeAction};
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_ide_diagnostics::source_advice::ContextDiagnostic;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::positions::{LspRange, TextEdit};
@@ -80,7 +80,7 @@ pub fn package_require_source(
     let word = tcl_syntax::word_rules::lexical_unicode_source_word(package, current.config())?;
     let command = format!("package require {word}\n");
     // This fresh proposed-source owner grants authoring metadata, not a Native entry.
-    let owner = tcl_compiler::analyser::registry_context::capture(
+    let owner = tcl_diagnostics::analyser::registry_context::capture(
         &command,
         analysis.resolved_input.as_ref()?.clone(),
     );

@@ -43,10 +43,10 @@ fn original_definition_parent(
     source: &str,
     dialect: &str,
 ) -> (
-    tcl_compiler::analyser::AnalysisResult,
+    tcl_diagnostics::analyser::AnalysisResult,
     OriginalSourceScriptBody,
 ) {
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, dialect);
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
     let config = analysis.body_lexer_config.unwrap();
     let context = analysis.resolved_input.as_ref().unwrap().context_registry();
     let command =
@@ -61,7 +61,7 @@ fn original_definition_parent(
 
 fn definition_child_at(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     parent: &OriginalSourceScriptBody,
     head: &str,
 ) -> OriginalSourceScriptBody {
@@ -179,7 +179,7 @@ fn mixed_lambda_roles_cannot_donate_immediate_caller_source_context() {
             config,
         );
         let source = "mixed-script {puts current} {{} {puts lambda}}";
-        let syntax = tcl_compiler::analyser::registry_context::capture(source, input);
+        let syntax = tcl_diagnostics::analyser::registry_context::capture(source, input);
         let command =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .remove(0);
@@ -259,7 +259,7 @@ fn original_definition_parent_uses_actual_plain_current_immediate_body_metadata(
             Arc::clone(&context),
             config,
         );
-        let analysis = tcl_compiler::analyser::Analyser::new()
+        let analysis = tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(input)
             .analyse(source, profile.name);
         let command =
@@ -565,7 +565,7 @@ fn original_member_disposition_keeps_nonmember_unavailable_and_complete_geometry
             D::Unavailable
         ));
     }
-    let foreign = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let foreign = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     assert!(matches!(
         region.script_body_disposition(
             &foreign.resolved_input.as_ref().unwrap().context_registry(),
@@ -725,7 +725,7 @@ fn original_expression_script_regions_use_actual_grammar_and_container() {
     // docs/design/analysis/name-resolution-proofs/core-original-comment-source-context.md
     for dialect in ["tcl8.6", "tcl9.0"] {
         let source = "expr {[format café]}";
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, dialect);
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
         let config = analysis.body_lexer_config.unwrap();
         let command =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
@@ -759,7 +759,7 @@ fn original_expression_script_regions_use_actual_grammar_and_container() {
         "expr {[format hidden]} + 1",
         r#"expr "\u005bformat hidden\u005d""#,
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let config = analysis.body_lexer_config.unwrap();
         let command =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
@@ -801,7 +801,7 @@ fn original_lambda_bodies_retain_actual_list_container_and_unchanged_source() {
             Arc::clone(&context),
             config,
         );
-        let syntax = tcl_compiler::analyser::registry_context::capture(source, input);
+        let syntax = tcl_diagnostics::analyser::registry_context::capture(source, input);
         let command =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
                 .remove(0);

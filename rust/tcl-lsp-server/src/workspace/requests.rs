@@ -26,6 +26,7 @@ use crate::{
 };
 use std::str::FromStr;
 
+use tcl_lsp_documents::file_rename_publication_custody::file_rename_input_snapshot;
 use tcl_lsp_workspace::watched_files::{WatchedFileChanges, partition_watched_file_changes};
 
 impl Backend {
@@ -278,10 +279,10 @@ impl Backend {
         // Workspace-wide query (no document URI): gate on the process-global
         // `workspaceSymbols` toggle.
         if !self
+            .session
             .feature_toggles
-            .lock()
-            .await
             .is_enabled("workspaceSymbols")
+            .await
         {
             diagnostic.record("endpoint.disabled", &[]);
             diagnostic.emit(self.session.client.as_ref(), "none").await;
@@ -321,7 +322,7 @@ impl Backend {
                 if attempt != 0 {
                     let _ = crate::rt::timeout(
                         readonly_reference_reports::source_views::SOURCE_VIEW_CONTENTION_BACKOFF,
-                        self.live_publication_advanced.notified(),
+                        self.session.live_publication.subscribe_progress(),
                     )
                     .await;
                 }
@@ -351,16 +352,17 @@ impl Backend {
         &self,
         params: RenameFilesParams,
     ) -> jsonrpc::Result<Option<WorkspaceEdit>> {
-        let Some(inputs) = self.file_rename_input_snapshot().await else {
+        let Some(inputs) = file_rename_input_snapshot(&self.session, &self.diag_inputs_epoch).await
+        else {
             return Ok(None);
         };
         // Workspace-wide file operation: gate on the process-global
         // `workspaceFileOps` toggle.
         if !self
+            .session
             .feature_toggles
-            .lock()
-            .await
             .is_enabled("workspaceFileOps")
+            .await
         {
             return Ok(None);
         }
@@ -455,10 +457,10 @@ impl Backend {
     pub(crate) async fn serve_did_rename_files(&self, params: RenameFilesParams) {
         // Same workspace-file-ops gate as `will_rename_files`.
         if !self
+            .session
             .feature_toggles
-            .lock()
-            .await
             .is_enabled("workspaceFileOps")
+            .await
         {
             return;
         }

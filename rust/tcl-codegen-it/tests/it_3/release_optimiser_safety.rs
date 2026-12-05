@@ -18,10 +18,10 @@
 
 //! Deterministic release regressions for source optimiser safety.
 
-use tcl_compiler::optimiser::manager::optimise_source_multipass_admitting_standalone_with_analysis_input;
+use tcl_optimiser::manager::optimise_source_multipass_admitting_standalone_with_analysis_input;
 use tcl_registry::model::ingress::resolve_environment;
 
-fn optimise(source: &str, dialect: &str) -> (String, Vec<tcl_compiler::optimiser::Optimisation>) {
+fn optimise(source: &str, dialect: &str) -> (String, Vec<tcl_optimiser::Optimisation>) {
     let environment = resolve_environment(dialect);
     let context = environment.default_context_registry();
     let registry = std::sync::Arc::clone(context.commands());
@@ -42,7 +42,7 @@ fn optimise(source: &str, dialect: &str) -> (String, Vec<tcl_compiler::optimiser
     (text, applied)
 }
 
-fn analyse(source: &str, dialect: &str) -> tcl_compiler::analyser::AnalysisResult {
+fn analyse(source: &str, dialect: &str) -> tcl_diagnostics::analyser::AnalysisResult {
     let environment = resolve_environment(dialect);
     let profile = environment.analyser_profile();
     let input = tcl_model::input::ResolvedAnalysisInput::new(
@@ -51,7 +51,7 @@ fn analyse(source: &str, dialect: &str) -> tcl_compiler::analyser::AnalysisResul
         environment.default_context_registry(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    let result = tcl_compiler::analyser::Analyser::new()
+    let result = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, dialect);
     assert!(result.analysis_context_unavailable.is_none());
@@ -60,7 +60,7 @@ fn analyse(source: &str, dialect: &str) -> tcl_compiler::analyser::AnalysisResul
 }
 
 fn diagnostic_summaries(
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
 ) -> Vec<(tcl_core_types::DiagCode, tcl_lexer::Span, &str)> {
     analysis
         .diagnostics
@@ -76,7 +76,7 @@ fn diagnostic_summaries(
 }
 
 fn observed(tclsh: &std::path::Path, source: &str) -> tcl_test_support::ScriptOutcome {
-    let word = tcl_codegen::codegen::helpers::tcl_list_element(source);
+    let word = tcl_native_plan::codegen_helpers::tcl_list_element(source);
     let script =
         format!("set completion [catch {word} message]\nputs [list $completion $message]\n");
     tcl_test_support::run_script(tclsh, script.as_bytes()).expect("the Tcl oracle runs")
@@ -744,7 +744,7 @@ fn issue_2417() {
         "set g 1\ntrace add variable g write {apply {{args} {}}}\nproc top {} {}\n",
     ] {
         for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-            let result = tcl_compiler::analyser::Analyser::new().analyse(source, dialect);
+            let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
             assert!(result.analysis_context_unavailable.is_none());
         }
     }
@@ -777,7 +777,7 @@ fn issue_2341() {
     crate::install_surfaces();
     for (condition, excluded) in [(0, "consequent"), (1, "alternate")] {
         let source = format!("set n {condition}\nif {{$n}} {{puts then}} else {{puts else}}\n");
-        let result = tcl_compiler::analyser::Analyser::new().analyse(&source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(&source, "tcl8.6");
         let messages: Vec<_> = result
             .diagnostics
             .iter()
@@ -980,7 +980,7 @@ fn issue_2384_loop_execution() {
 fn issue_2402() {
     crate::install_surfaces();
     let control =
-        tcl_compiler::analyser::Analyser::new().analyse("while 1 {puts running}\n", "tcl8.6");
+        tcl_diagnostics::analyser::Analyser::new().analyse("while 1 {puts running}\n", "tcl8.6");
     assert!(
         control
             .diagnostics
@@ -992,7 +992,7 @@ fn issue_2402() {
         "set body {break}\nwhile 1 $body\nputs after\n",
         "proc p {} {for {return 1} {1} {} {}; return none}\nputs [p]\n",
     ] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         assert!(
             result
                 .diagnostics
@@ -1041,7 +1041,7 @@ fn issue_2419() {
     let modules = std::path::Path::new(&tcllib).join("modules");
     let source = format!(
         "lappend auto_path {}\n{}",
-        tcl_codegen::codegen::helpers::tcl_list_element(&modules.to_string_lossy()),
+        tcl_native_plan::codegen_helpers::tcl_list_element(&modules.to_string_lossy()),
         r#"package require struct::set
 package require struct::list
 proc inc {} {set s {}; struct::set include s a; return $s}
@@ -1397,7 +1397,7 @@ fn item_153_audit_rewrites_preserve_file_execution() {
                 continue;
             }
             let original = std::fs::read_to_string(audit.join(area).join(fixture)).unwrap();
-            let (rewritten, edits) = tcl_compiler::optimiser::manager::optimise_source_multipass(
+            let (rewritten, edits) = tcl_optimiser::manager::optimise_source_multipass(
                 &original,
                 registry.facts(),
                 Some(profile),
@@ -1418,4 +1418,159 @@ fn item_153_audit_rewrites_preserve_file_execution() {
     }
     let _ = std::fs::remove_file(path);
     assert!(failures.is_empty(), "{}", failures.join("\n\n"));
+}
+
+fn rewrite_codes(source: &str) -> Vec<tcl_core_types::DiagCode> {
+    optimise(source, "tcl8.6")
+        .1
+        .iter()
+        .map(|rewrite| rewrite.code)
+        .collect()
+}
+
+#[test]
+fn issue_2618() {
+    crate::install_surfaces();
+    assert_eq!(
+        optimise("if {1} then \"puts YES\" else \"puts NO\"\n", "tcl8.6")
+            .0
+            .trim_end(),
+        "puts YES"
+    );
+    preserves("if {1} then \"puts YES\" else \"puts NO\"\n", "8.4");
+    preserves(
+        "proc p {} {if 0 then \"puts YES\" else \"puts \\\\\\\\\"}\np\n",
+        "8.4",
+    );
+}
+
+#[test]
+fn issue_2619() {
+    crate::install_surfaces();
+    assert_eq!(
+        rewrite_codes(
+            "proc p {} {set longname 4; set other 5; upvar 0 other alias; return $alias}\n"
+        ),
+        [tcl_core_types::DiagCode::O126]
+    );
+    let read_through_alias = "proc p {} {\n set x 1\n upvar 0 x y\n puts $y\n}\np\n";
+    preserves(
+        "proc p {} {set longname 4; upvar 0 longname alias; puts $alias}; p\n",
+        "8.4",
+    );
+    preserves(read_through_alias, "8.4");
+    let unused = |source| {
+        analyse(source, "tcl8.6")
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.code == tcl_core_types::DiagCode::W211)
+    };
+    assert!(unused(
+        "proc p {} {\n set x 1\n set w 2\n upvar 0 w y\n puts $y\n}\np\n"
+    ));
+    assert!(!unused(read_through_alias));
+}
+
+#[test]
+fn issue_2620() {
+    crate::install_surfaces();
+    for (source, codes) in [
+        (
+            "proc p {} {if {[clock seconds] > 0} {set x 0}; set y(k) 1; return ok}\n",
+            2,
+        ),
+        (
+            "proc p {} {if {[clock seconds] > 0} {set x(j) 1}; set y 1; return ok}\n",
+            2,
+        ),
+        ("proc p {} {set x(j) 0; set x(k) 1; return ok}\n", 2),
+        (
+            "proc p {} {if {[clock seconds] > 0} {set x 0}; set x(k) 1; return ok}\n",
+            0,
+        ),
+        (
+            "proc p {} {if {[clock seconds] > 0} {set x(j) 1}; set x 1; return ok}\n",
+            0,
+        ),
+    ] {
+        assert_eq!(rewrite_codes(source).len(), codes, "{source}");
+    }
+    for body in [
+        "set x 0; set x(k) 1; return ok",
+        "if {[clock seconds] > 0} {set x 0}; set x(k) 1; return ok",
+        "if {[clock seconds] > 0} {set x(j) 1}; set x 1; return ok",
+        "if {[clock seconds] > 0} {set x 0}; set x(k) 1; set x(k) 2; return ok",
+        "set x(j) 0; set x(k) 1; return ok",
+    ] {
+        preserves(
+            &format!("proc p {{}} {{{body}}}\nputs [catch p m]\nputs $m\n"),
+            "8.4",
+        );
+    }
+}
+
+#[test]
+fn a_dead_store_keeps_the_result_its_body_leaves() {
+    crate::install_surfaces();
+    for (source, codes) in [
+        ("proc p {} {set x 1; return 2}\n", 1),
+        ("proc p {} {try {set x 1; set z 3} finally {set y 2}}\n", 2),
+        ("proc p {c} {if {$c} {set x 1}; return 2}\n", 1),
+        ("proc p {} {set x 1}\n", 0),
+        ("proc p {} {try {set x 1} finally {set y 2}}\n", 1),
+        ("proc p {c} {if {$c} {set x 1} else {set y 2}}\n", 0),
+    ] {
+        assert_eq!(rewrite_codes(source).len(), codes, "{source}");
+    }
+    for source in [
+        "proc p {} {set x 1}\nputs [p]\nputs [p]\n",
+        "proc p {} {try {set x 1} finally {set y 2}}\nputs [p]\nputs [p]\n",
+        "proc p {c} {if {$c} {set x 1} else {set y 2}}\nputs [p 1]\nputs [p 0]\n",
+        "proc p {} {if 1 {set x 1}}\nputs [p]\nputs [p]\n",
+        "proc p {} {set x 0; puts $x; set x 1}\nputs [p]\nputs [p]\n",
+        "set x 0\nputs $x\nset x 1\n",
+    ] {
+        preserves(source, "8.4");
+    }
+}
+
+#[test]
+fn issue_2622() {
+    crate::install_surfaces();
+    assert_eq!(
+        rewrite_codes("if 1 {\n  foo  bar\n}\n"),
+        [tcl_core_types::DiagCode::O112]
+    );
+    for source in [
+        "rename if original_if; proc if {args} {puts [lindex $args 1]}; if 1 {\n  foo  bar\n}\n",
+        "proc p {} {if 1 {puts hi}}; rename if oif; proc if args {puts X}; p\n",
+        "rename while owhile; proc while args {puts X}; while 0 {puts hi}\n",
+        "rename for ofor; proc for args {puts X}; for {} 0 {} {puts hi}\n",
+        "rename switch oswitch; proc switch args {puts X}; switch a {a {puts hi}}\n",
+    ] {
+        preserves(source, "8.4");
+    }
+}
+
+#[test]
+fn issue_2623() {
+    crate::install_surfaces();
+    let (rewritten, rewrites) = optimise(
+        "proc p {} {set {a b} 7; lappend l ${a b}; set ::q Z; return $l$::q}\n",
+        "tcl8.6",
+    );
+    assert!(rewritten.contains("lappend l 7;"), "{rewritten}");
+    assert!(
+        rewrites
+            .iter()
+            .any(|rewrite| rewrite.code == tcl_core_types::DiagCode::O102)
+    );
+    for source in [
+        "proc p {} {set {a b} 7; puts ${a b}; set ::qualified Z; puts $::qualified}; p\n",
+        "proc p {} {set {a b} 7; lappend l ${a b}; set ::q Z; return $l$::q}; puts [p]\n",
+        "proc p {} {set {a b} 7; lappend l ${a b} \"${a b}\"; set ::q Z; return $l$::q}; puts [p]\n",
+        "proc p {} {set {a b} 7; return ${a b}}; puts [p]; set {a b} 7; puts ${a b}\n",
+    ] {
+        preserves(source, "8.4");
+    }
 }

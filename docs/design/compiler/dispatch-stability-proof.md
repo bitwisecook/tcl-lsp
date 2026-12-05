@@ -1,6 +1,6 @@
 # Dispatch-stability proofs — the world-state contents lattice behind stable-call CSE
 
-The contract for `rust/tcl-compiler/src/dispatch_proof.rs`: a forward dataflow
+The contract for `rust/tcl-analysis/src/dispatch_proof.rs`: a forward dataflow
 analysis over the executable semantic control-flow graph that decides, per
 invocation site, whether Tcl's mutable dispatch machinery can observe the call
 being executed. It is the fact that global value numbering
@@ -21,7 +21,7 @@ assumption; it does not authenticate a live Native interpreter world.
 
 ## §1 — Why result stability is not observational removability
 
-World-state SSA (`rust/tcl-compiler/src/world_state_ssa.rs`) versions the
+World-state SSA (`rust/tcl-analysis/src/world_state_ssa.rs`) versions the
 mutable interpreter world, but it deliberately does not model what any version
 *contains*. A registry-resolved call can therefore be referentially transparent
 with respect to its result and still be observable through Tcl's dispatch
@@ -354,7 +354,7 @@ fragment, and no variable read a live variable trace may observe — and decline
 expansion outright, because `{*}` changes the argv shape the registry facts
 were resolved for.
 
-`gvn_site_eligibility` (`rust/tcl-compiler/src/gvn.rs`) is the seam. A site is
+`gvn_site_eligibility` (`rust/tcl-unit/src/gvn.rs`) is the seam. A site is
 eligible only when all of the following hold:
 
 1. the static registry gates pass — the invocation is pure and carries
@@ -406,7 +406,7 @@ baseline for the selected dialect: registry command bindings are intact and no
 trace, alias, ensemble, or interpreter-policy observer is live.
 `UnknownWorld` starts every domain widened, so every site proof fails closed.
 
-Where each is chosen (`rust/tcl-compiler/src/compilation_unit.rs`, threaded
+Where each is chosen (`rust/tcl-unit/src/compilation_unit.rs`, threaded
 through `FunctionUnit::with_semantic_analysis` into
 `SemanticAnalysisBundle::dispatch_entry_assumption`):
 
@@ -516,21 +516,21 @@ inputs.
 
 | Surface | Location |
 |---|---|
-| the pass | `rust/tcl-compiler/src/dispatch_proof.rs` |
-| world versioning and the word-evaluation barrier | `rust/tcl-compiler/src/world_state_ssa.rs` |
-| the GVN seam | `rust/tcl-compiler/src/gvn.rs` (`GvnSemanticFacts::from_function`, `gvn_site_eligibility`) |
-| the entry contract's carrier | `rust/tcl-compiler/src/semantic_analysis.rs` |
-| where the assumption is chosen | `rust/tcl-compiler/src/compilation_unit.rs` |
+| the pass | `rust/tcl-analysis/src/dispatch_proof.rs` |
+| world versioning and the word-evaluation barrier | `rust/tcl-analysis/src/world_state_ssa.rs` |
+| the GVN seam | `rust/tcl-unit/src/gvn.rs` (`GvnSemanticFacts::from_function`, `gvn_site_eligibility`) |
+| the entry contract's carrier | `rust/tcl-analysis/src/semantic_analysis.rs` |
+| where the assumption is chosen | `rust/tcl-unit/src/compilation_unit.rs` |
 | dispatch dependencies | `rust/tcl-registry/src/dispatch_stability.rs` |
 | result stability | `rust/tcl-registry/src/result_stability.rs` |
 | transition vocabulary and commit contract | `rust/tcl-registry/src/state_transition.rs` |
 | the closed-command base | `rust/tcl-registry/src/spec.rs` (`CommandSpec::CLOSED_REFERENTIALLY_TRANSPARENT`) |
 
-Behavioural tests live in `rust/tcl-compiler/src/gvn.rs`, covering the pristine
+Behavioural tests live in `rust/tcl-unit/src/gvn.rs`, covering the pristine
 top-level proof, the live-execution-trace suppression, the dependency-coverage
 and operand-admissibility gates, volatile and versioned-world results, and the
 decline paths (no selected dialect, opaque structured source).
-`rust/tcl-compiler/src/compiler_checks.rs` pins the advisory tier — a
+`rust/tcl-diagnostics/src/compiler_checks.rs` pins the advisory tier — a
 proof-gated `O105` is a hint with no replacement and no fixes.
 `rust/tcl-spectcl-it/tests/it_5/registry_sweep.rs` sweeps the registry itself: a
 referentially transparent result claim must travel with closed world-effect and

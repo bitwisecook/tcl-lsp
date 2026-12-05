@@ -45,7 +45,7 @@
 //! 3. **A bare list split of document text** — `split_list(`,
 //!    `split_list_lenient(`, `split_list_jim(` or
 //!    `collapse_brace_continuations_str(` inside the document-processing
-//!    crates (`tcl-compiler`, `tcl-lsp-core`) outside `WordValueRules`, the
+//!    crates (`tcl-unit`, `tcl-lsp-core`) outside `WordValueRules`, the
 //!    owner keyed by the `brace_backslash_newline` and `list_parse` axes.
 //! 4. **A dialect-blind entry** — `segment_commands(`,
 //!    `segment_commands_with_recovery(`, `segment_commands_with_offset(`
@@ -100,8 +100,10 @@ const SEGMENTER_OWNER: &str = "rust/tcl-source/src/segment.rs";
 /// split of a word is a second list grammar (rule 3).
 const DOCUMENT_CRATES: &[&str] = &[
     "rust/tcl-source/src/",
-    "rust/tcl-compiler/src/",
+    "rust/tcl-unit/src/",
+    "rust/tcl-diagnostics/src/",
     "rust/tcl-codegen/src/",
+    "rust/tcl-compile/src/",
     "rust/tcl-ide-model/src/",
     "rust/tcl-ide-names/src/",
     "rust/tcl-ide-workspace/src/",
@@ -465,7 +467,7 @@ fn collect_rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
 mod tests {
     use super::*;
 
-    const REL: &str = "rust/tcl-compiler/src/anything.rs";
+    const REL: &str = "rust/tcl-unit/src/anything.rs";
 
     #[test]
     fn a_default_relex_is_flagged() {
@@ -649,13 +651,13 @@ mod tests {
     #[test]
     fn sanctioned_and_test_paths_are_exempt() {
         assert!(is_exempt_path("rust/tcl-lexer/src/lexer.rs"));
-        assert!(is_exempt_path("rust/tcl-compiler/tests/foo.rs"));
+        assert!(is_exempt_path("rust/tcl-unit/tests/foo.rs"));
         assert!(is_exempt_path(
-            "rust/tcl-compiler/src/a/native_context_tests.rs"
+            "rust/tcl-unit/src/a/native_context_tests.rs"
         ));
-        assert!(!is_exempt_path("rust/tcl-compiler/src/a/contests.rs"));
+        assert!(!is_exempt_path("rust/tcl-unit/src/a/contests.rs"));
         assert!(is_exempt_path(
-            "rust/tcl-compiler/src/analyser/diagnostics/tests.rs"
+            "rust/tcl-diagnostics/src/analyser/diagnostics/tests.rs"
         ));
         assert!(!is_exempt_path("rust/tcl-lowering/src/lowering/mod.rs"));
     }

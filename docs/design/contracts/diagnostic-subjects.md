@@ -4,7 +4,7 @@ Diagnostic messages and fix descriptions are presentation. Consumers obtain
 names from the emitting owner's typed subject; they do not parse quoted text,
 regular expressions, or replacement text to recover semantic information.
 
-`tcl_compiler::analyser::DiagnosticSubject` carries a required package key for
+`tcl_diagnostics::analyser::DiagnosticSubject` carries a required package key for
 W120 and an original unresolved command subject for W123. Package keys retain
 the selected package-name bytes and naming policy. Unresolved commands retain
 the original source word, lexical configuration, policy, source channel, and
@@ -28,7 +28,7 @@ or future-version descriptions remain unknown.
 
 ## Compiler-check payloads
 
-Every `tcl_compiler::compiler_checks::Diagnostic` carries one typed
+Every `tcl_diagnostics::compiler_checks::Diagnostic` carries one typed
 `CheckPayload`. `CheckPayloadKind::accepts` owns which family each code
 carries, and `CheckPayload::CODES` lists every code the pipeline emits. The
 message and fix descriptions are rendered from the producer's fields; no

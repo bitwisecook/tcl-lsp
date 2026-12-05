@@ -10,15 +10,15 @@ rendered (post-backslash-subst) string content.  `FunctionUnit::build` runs it
 **before taint propagation** (so the taint engine can colour values from the
 result without re-lexing).
 
-Source: `rust/tcl-compiler/src/rendered_properties.rs` —
+Source: `rust/tcl-unit/src/rendered_properties.rs` —
 `propagate_rendered_props` is the entry point.
 
 Consumers:
 
-- `rust/tcl-compiler/src/taint.rs` — `colour_from_rendered` stamps
+- `rust/tcl-unit/src/taint.rs` — `colour_from_rendered` stamps
   `TaintColour::PATH_PREFIXED` and `TaintColour::NON_DASH_PREFIXED` onto a
   value whose `must` bits carry `STARTS_WITH_SLASH`.
-- `rust/tcl-compiler/src/path_concat.rs` — `find_path_concat_warnings` (W201).
+- `rust/tcl-unit/src/path_concat.rs` — `find_path_concat_warnings` (W201).
 
 ### Lattice design
 
@@ -199,7 +199,7 @@ markup are not filesystem paths).
    semantics
 3. Set it in `analyse_literal` / `scan_value_text` (literal evidence) and/or
    `evaluate_value` / `evaluate_call` (registry evidence)
-4. Add unit tests in `rust/tcl-compiler/src/rendered_properties.rs`
+4. Add unit tests in `rust/tcl-unit/src/rendered_properties.rs`
 5. Consume it in the downstream pass
 
 ## Resolution

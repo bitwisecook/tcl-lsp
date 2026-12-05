@@ -36,7 +36,7 @@
 //!
 //! Inferred-interp / taint annotations on `$var` hovers: when a
 //! registry is supplied the provider builds a compiler
-//! [`tcl_compiler::compilation_unit::CompilationUnit`] and reads
+//! [`tcl_unit::compilation_unit::CompilationUnit`] and reads
 //! the per-variable type / taint lattices off it.
 //!
 //! Cache + debounce + `spawn_blocking` + `Ok(None)`-on-no-cached-
@@ -44,7 +44,7 @@
 //! `tcl-lsp-server::Backend::hover`; this module is the pure-CPU
 //! computation, no I/O, no async.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 pub use tcl_ide_model::hover::{Hover, HoverKind};
 use tcl_ide_model::original_context::CurrentSourcePosition;
 use tcl_ide_model::positions::byte_offset_at;
@@ -311,7 +311,7 @@ pub fn qualified_variable_hover(
     qualified: &str,
 ) -> Option<Hover> {
     let (qualified, var_def) =
-        tcl_compiler::analyser::namespace_variables(&defining_analysis.global_scope)
+        tcl_diagnostics::analyser::namespace_variables(&defining_analysis.global_scope)
             .into_iter()
             .find(|(q, _)| q == qualified)?;
     // The qualified name, not the tail: the cursor is in a *different*

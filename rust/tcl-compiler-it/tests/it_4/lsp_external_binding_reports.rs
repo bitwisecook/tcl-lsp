@@ -18,9 +18,9 @@
 
 //! Original external binding reports, with complete linked source snapshots.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::Diagnostic;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::types::Diagnostic;
 
 const DIALECTS: [&str; 5] = ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"];
 
@@ -85,12 +85,12 @@ fn binding_diagnostics_have_positive_controls() {
 fn issue_2286_tcltest_setup_body_and_cleanup() {
     crate::install_surfaces();
     let linked =
-        include_str!("../../../tcl-compiler/tests/data/lsp-external-bindings/2286-linked.test");
+        include_str!("../../../tcl-unit/tests/data/lsp-external-bindings/2286-linked.test");
     let snippets = [
-        include_str!("../../../tcl-compiler/tests/data/lsp-external-bindings/2286-issue-1.tcl"),
-        include_str!("../../../tcl-compiler/tests/data/lsp-external-bindings/2286-issue-2.tcl"),
-        include_str!("../../../tcl-compiler/tests/data/lsp-external-bindings/2286-issue-3.tcl"),
-        include_str!("../../../tcl-compiler/tests/data/lsp-external-bindings/2286-issue-4.tcl"),
+        include_str!("../../../tcl-unit/tests/data/lsp-external-bindings/2286-issue-1.tcl"),
+        include_str!("../../../tcl-unit/tests/data/lsp-external-bindings/2286-issue-2.tcl"),
+        include_str!("../../../tcl-unit/tests/data/lsp-external-bindings/2286-issue-3.tcl"),
+        include_str!("../../../tcl-unit/tests/data/lsp-external-bindings/2286-issue-4.tcl"),
     ];
     for dialect in DIALECTS {
         let diagnostics = findings("2286-linked.test", linked, dialect);
@@ -121,9 +121,9 @@ fn issue_2286_tcltest_setup_body_and_cleanup() {
 fn issue_2289_child_interpreter_created_in_new() {
     crate::install_surfaces();
     let linked =
-        include_str!("../../../tcl-compiler/tests/data/lsp-external-bindings/2289-linked.test");
+        include_str!("../../../tcl-unit/tests/data/lsp-external-bindings/2289-linked.test");
     let creator =
-        include_str!("../../../tcl-compiler/tests/data/lsp-external-bindings/2289-issue-1.tcl");
+        include_str!("../../../tcl-unit/tests/data/lsp-external-bindings/2289-issue-1.tcl");
     let called = format!("{creator}\nNew\ninterp eval vectorCoreChild {{set value VALUE}}\n");
     for dialect in DIALECTS {
         for (label, source) in [
@@ -145,8 +145,7 @@ fn issue_2289_child_interpreter_created_in_new() {
 #[test]
 fn issue_2290_current_complete_tclmeasure_source() {
     crate::install_surfaces();
-    let source =
-        include_str!("../../../tcl-compiler/tests/data/lsp-external-bindings/2290-linked.tcl");
+    let source = include_str!("../../../tcl-unit/tests/data/lsp-external-bindings/2290-linked.tcl");
     for dialect in DIALECTS {
         let diagnostics = findings("2290-linked.tcl", source, dialect);
         for name in ["'data'", "'type'"] {
@@ -164,8 +163,7 @@ fn issue_2290_current_complete_tclmeasure_source() {
 #[test]
 fn issue_2290_guard_controls_report_reachable_undefined_reads() {
     crate::install_surfaces();
-    let source =
-        include_str!("../../../tcl-compiler/tests/data/lsp-external-bindings/2290-guards.tcl");
+    let source = include_str!("../../../tcl-unit/tests/data/lsp-external-bindings/2290-guards.tcl");
     let controls = [
         (
             "2290-uncovered-type",
@@ -194,7 +192,7 @@ fn issue_2290_guard_controls_report_reachable_undefined_reads() {
 fn issue_2501_original_lassign_loop() {
     crate::install_surfaces();
     let source =
-        include_str!("../../../tcl-compiler/tests/data/lsp-external-bindings/2501-issue-1.tcl");
+        include_str!("../../../tcl-unit/tests/data/lsp-external-bindings/2501-issue-1.tcl");
     for dialect in DIALECTS {
         let diagnostics = findings("2501-issue-1.tcl", source, dialect);
         absent(
@@ -211,7 +209,7 @@ fn issue_2501_original_lassign_loop() {
 fn issue_2502_original_dictionary_unpack() {
     crate::install_surfaces();
     let source =
-        include_str!("../../../tcl-compiler/tests/data/lsp-external-bindings/2502-issue-1.tcl");
+        include_str!("../../../tcl-unit/tests/data/lsp-external-bindings/2502-issue-1.tcl");
     for dialect in DIALECTS {
         let diagnostics = findings("2502-issue-1.tcl", source, dialect);
         for name in ["'radius'", "'bg'"] {

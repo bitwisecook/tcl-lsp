@@ -10,12 +10,13 @@ name: Performance
 # (the pinned corpus), and it should be re-runnable on its own from the
 # Actions tab without dragging the whole release graph along.
 #
-# Not a gate: the suite reports and warns; it does not fail the build on a
-# slow check. Wall time on a shared runner is not comparable to the
+# The suite is not a gate: it reports and warns; it does not fail the build
+# on a slow check. Wall time on a shared runner is not comparable to the
 # maintainer laptop the committed `results/` were measured on, so a fixed
 # threshold would be arbitrary without an established baseline for this
 # runner. `bench.py --fail-on-failed-check` exists for that and is
-# commented out below.
+# commented out below. The `scan-budget` job is a gate: it budgets CPU-seconds
+# and peak RSS, with only a loose wall-time cap.
 
 on:
   push:
@@ -37,7 +38,8 @@ on:
   # corpus, no build and no network, it takes seconds, and what it catches — a
   # committed SVG that no longer matches the committed results — is a wrong
   # file sitting in the diff under review. Catching that after merge, or at
-  # tag time, is catching it too late.
+  # tag time, is catching it too late. `scan-budget` runs here for the same
+  # reason.
   schedule:
     # Nightly on the default line is the one regular trend sample.  This keeps
     # accumulating even through weeks where nothing touches `rust/`, while
@@ -169,6 +171,39 @@ jobs:
           cat "$RUNNER_TEMP/table.md"
           { echo "## Interpreter instructions per iteration"; echo; cat "$RUNNER_TEMP/table.md"; } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
+
+  # Cold workspace scan budget (#2559). CPU-seconds and peak RSS, unlike wall
+  # time, hold to within a small factor across runners, and the regression this
+  # guards is an order of magnitude and an OOM, so a fixed budget is a real
+  # gate here. The tool stops the server once a budget is certainly exceeded.
+  scan-budget:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Rust
+        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
+        with:
+          toolchain: stable
+          cache-key: perf-scan-budget
+
+      - name: Test the measurement tool
+        working-directory: scripts/perf
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pytest
+          "$RUNNER_TEMP/venv/bin/pytest" -q test_scan_budget.py
+
+      - name: Fetch the Tk 9.0.4 source
+        run: .claude/skills/fetch-tcl-source/fetch_tcl_source.sh tk90
+
+      - name: Build tcl-lsp-server (ci profile)
+        run: cargo build --locked -p tcl-lsp-server --profile ci
+
+      - name: Cold scan of Tk 9.0.4 within budget
+        run: make scan-budget-tk SCAN_BUDGET_SERVER="$GITHUB_WORKSPACE/target/ci/tcl-lsp-server"
 
   split-baseline-build:
     # Item 106a records measurements only; budget enforcement belongs to 106.

@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/input.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/input.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_model::input::*;
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 fn input() -> ResolvedAnalysisInput {
     let mut profile = tcl_registry::model::ingress::resolve_environment("tcl8.4")
@@ -39,7 +39,7 @@ fn input() -> ResolvedAnalysisInput {
 
 fn advice_entry_points(
     input: &ResolvedAnalysisInput,
-) -> Vec<tcl_compiler::analyser::AnalysisResult> {
+) -> Vec<tcl_diagnostics::analyser::AnalysisResult> {
     let source = "proc p {} {global x; puts $x}";
     let profile = input.analyser_profile();
     let commands = tcl_source::segment::segment_commands_with_offset_and_config(
@@ -83,7 +83,7 @@ fn logical_declaration_advice_uses_actual_input_at_each_analysis_entry() {
         assert_eq!(analysis.resolved_input.as_ref(), Some(&input));
     }
     assert!(
-        !tcl_compiler::analyser::AnalysisResult::default()
+        !tcl_diagnostics::analyser::AnalysisResult::default()
             .allows_retained_logical_declaration_advice()
     );
     for dialect in [

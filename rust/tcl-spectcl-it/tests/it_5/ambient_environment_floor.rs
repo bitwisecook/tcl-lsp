@@ -32,7 +32,7 @@
 //! process-global, and `publish_pack_set` in a sibling file retires what
 //! this one registers.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_dialect::model::Placement;
 use tcl_spectcl::registration::register_pack_environments;
 use tcl_spectcl::{Tier, evaluate_pack};

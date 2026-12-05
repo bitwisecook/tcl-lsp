@@ -38,7 +38,7 @@ fn main() {
     let cfg = AnalyserConfig::new(
         &db,
         Vec::new(),
-        tcl_compiler::analyser::NonAsciiMode::Default,
+        tcl_diagnostics::analyser::NonAsciiMode::Default,
         Vec::new(),
         None,
         None,
@@ -50,7 +50,7 @@ fn main() {
     let inc = file_analysis_incremental(&db, file, cfg);
     let full = file_analysis(&db, file, cfg);
 
-    let key = |d: &tcl_compiler::analyser::Diagnostic| {
+    let key = |d: &tcl_diagnostics::analyser::Diagnostic| {
         (d.span.start(), d.span.end(), d.code, d.message.clone())
     };
     let is: BTreeSet<_> = inc.diagnostics.iter().map(key).collect();

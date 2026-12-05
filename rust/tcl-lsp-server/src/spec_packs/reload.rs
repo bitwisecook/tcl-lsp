@@ -25,23 +25,28 @@ use tcl_lsp_session::db_state::sync_evaluator_epoch;
 use tcl_lsp_workspace::pack_configuration::{
     self, LoadedPackConfigurationInputs, install_pack_overlays,
 };
+use tcl_lsp_workspace::pack_publication::PackConfigurationPublication;
+use tcl_lsp_workspace::pack_registrations::{
+    refresh_external_pack_watchers, refresh_pack_extension_registrations,
+};
+use tcl_lsp_workspace::studio_source::{StudioSourceSnapshot, StudioSources};
 use tcl_registry::CommandRegistry;
 use tower_lsp_server::ls_types::MessageType;
 
+use super::registrations::external_pack_file_watcher;
 use super::{
-    LoadedPackConfiguration, PackConfigurationPublication, PackFilesRead, PackReloadSourceViews,
-    PublishedPackSet, ReloadTrigger,
+    LoadedPackConfiguration, PackFilesRead, PackReloadSourceViews, PublishedPackSet, ReloadTrigger,
 };
-use crate::client_sink::{Refresh, bounded_client_request};
-use crate::documents::DocumentSourceResult;
+use crate::documents::{DocumentSourceResult, DocumentSourceUnavailable};
 use crate::semantic_tokens::SemanticTokensRefreshReason;
-use crate::uri_norm::DocumentPath as _;
-use crate::{Backend, studio_source, vfs};
+use crate::{Backend, vfs};
+use tcl_lsp_session::client_sink::{Refresh, bounded_client_request};
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 impl Backend {
     fn load_pack_configuration(
         pack_store: &Arc<dyn vfs::SourceStore>,
-        mut studio_snapshot: studio_source::StudioSourceSnapshot,
+        mut studio_snapshot: StudioSourceSnapshot,
         options: tcl_spectcl::DiscoveryOptions,
         held_tx: Option<tokio::sync::oneshot::Sender<()>>,
         hold: std::time::Duration,
@@ -75,8 +80,8 @@ impl Backend {
 
     fn publish_pack_set_locked(
         guard: &mut PublishedPackSet,
-        studio_sources: &mut studio_source::StudioSources,
-        studio_snapshot: &studio_source::StudioSourceSnapshot,
+        studio_sources: &mut StudioSources,
+        studio_snapshot: &StudioSourceSnapshot,
         loaded: &Arc<tcl_spectcl::PackSet>,
         seq: u64,
         registration: &mut Option<tcl_spectcl::PackSetRegistration>,
@@ -124,6 +129,31 @@ impl Backend {
             }
         }
         changed
+    }
+
+    /// Recheck the saved Studio images while holding the pack publication lock.
+    async fn publish_pack_set_with_current_studio_sources(
+        &self,
+        studio_sources: &mut StudioSources,
+        studio_snapshot: &StudioSourceSnapshot,
+        loaded: &Arc<tcl_spectcl::PackSet>,
+        seq: u64,
+    ) -> DocumentSourceResult<(bool, Option<tcl_spectcl::PackSetRegistration>)> {
+        let mut registration = None;
+        let mut guard = self.session.packs.published.lock().await;
+        let changed = studio_snapshot
+            .with_current_saved_sources(self.session.store.as_ref(), || {
+                Self::publish_pack_set_locked(
+                    &mut guard,
+                    studio_sources,
+                    studio_snapshot,
+                    loaded,
+                    seq,
+                    &mut registration,
+                )
+            })
+            .map_err(DocumentSourceUnavailable::from)?;
+        Ok((changed, registration))
     }
 
     async fn install_reload_pack_overlays(
@@ -236,6 +266,7 @@ impl Backend {
         // Folder-scoped `tclLsp.specPacks`, each kept with the folder it was
         // pulled for so a relative entry resolves there and nowhere else.
         let folder_configured: Vec<(PathBuf, Vec<PathBuf>)> = self
+            .session
             .folder_configs
             .lock()
             .await
@@ -324,7 +355,17 @@ impl Backend {
         let options = self.spec_pack_discovery().await;
         // Before loading: the watch set follows the *configuration*, so it has
         // to be refreshed even when the discovered files turn out unchanged.
-        self.refresh_external_pack_watchers(&options).await;
+        refresh_external_pack_watchers(
+            pack_state,
+            self.session.client.as_ref(),
+            &options,
+            || {
+                self.client_supports_relative_watch_patterns
+                    .load(std::sync::atomic::Ordering::Relaxed)
+            },
+            external_pack_file_watcher,
+        )
+        .await;
 
         // Discovery and loading are blocking filesystem + parse work; keeping
         // them off the LSP event loop is the same courtesy every other scan
@@ -372,21 +413,15 @@ impl Backend {
         }
         // What publishing the set did to the live environment registry, when
         // it was published — `None` when this reload changed nothing.
-        let mut registration: Option<tcl_spectcl::PackSetRegistration> = None;
         let loaded = Arc::new(loaded);
-        let changed = {
-            let mut guard = pack_state.published.lock().await;
-            studio_snapshot.with_current_saved_sources(self.session.store.as_ref(), || {
-                Self::publish_pack_set_locked(
-                    &mut guard,
-                    &mut studio_sources,
-                    &studio_snapshot,
-                    &loaded,
-                    seq,
-                    &mut registration,
-                )
-            })?
-        };
+        let (changed, registration) = self
+            .publish_pack_set_with_current_studio_sources(
+                &mut studio_sources,
+                &studio_snapshot,
+                &loaded,
+                seq,
+            )
+            .await?;
 
         let packs = self.spec_packs().await;
         let std::ops::ControlFlow::Continue(overlays) =
@@ -428,7 +463,7 @@ impl Backend {
 
         self.settle_pack_reload(changed, trigger).await?;
 
-        *reload = Some(PackConfigurationPublication {
+        *reload = Some(PackConfigurationPublication::new(
             options,
             configured_sources,
             seq,
@@ -436,7 +471,7 @@ impl Backend {
             studio_snapshot,
             loader_inputs,
             overlays,
-        });
+        ));
         Ok(changed)
     }
 
@@ -566,7 +601,9 @@ impl Backend {
         // registered (a restarted client, a folder added). The refresh is a
         // no-op when the set has genuinely not moved, so this costs a vec
         // comparison.
-        let extensions_changed = self.refresh_pack_extension_registrations().await;
+        let extensions_changed =
+            refresh_pack_extension_registrations(&self.session.packs, self.session.client.as_ref())
+                .await;
         // Files already on disk under a newly-claimed extension are invisible
         // to the index until something walks them again — except at startup,
         // where `initialized` scans immediately after the reload returns and a

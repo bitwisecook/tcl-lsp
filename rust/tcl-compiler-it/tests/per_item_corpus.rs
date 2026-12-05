@@ -26,9 +26,9 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use rayon::prelude::*;
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
-#[path = "../../tcl-compiler/tests/common/mod.rs"]
+#[path = "../../tcl-unit/tests/common/mod.rs"]
 mod common;
 use common::{Progress, describe_analysis_divergence};
 

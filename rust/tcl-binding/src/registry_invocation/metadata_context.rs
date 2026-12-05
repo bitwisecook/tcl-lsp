@@ -27,14 +27,12 @@ use tcl_registry::model::{ContextRegistry, ResolvedContext, semantic::SemanticCo
 /// Borrowed metadata selection after its owner accepted the query. Refusal
 /// remains the outer `Option`; `Standalone` is explicit profileless compatibility.
 #[derive(Clone, Copy)]
-#[doc(hidden)]
 pub enum InvocationMetadataSelection<'a> {
     Standalone,
     Retained(InvocationMetadataContext<'a>),
 }
 
 impl<'a> InvocationMetadataSelection<'a> {
-    #[doc(hidden)]
     #[must_use]
     pub const fn context(self) -> Option<InvocationMetadataContext<'a>> {
         match self {
@@ -103,7 +101,6 @@ impl OwnedInvocationMetadataContext {
 
     /// Reborrow the same actual owner. The explicit standalone variant alone
     /// selects scalar compatibility; supplied refusal cannot reopen that path.
-    #[doc(hidden)]
     pub fn metadata_context<'a>(
         &'a self,
         registry: FactView<'_>,
@@ -262,7 +259,6 @@ impl<'a> InvocationMetadataContext<'a> {
         self.context
     }
     /// Exact retained source grammar/profile, independently of invocation entry.
-    #[doc(hidden)]
     #[must_use]
     pub const fn source_analysis_input(
         self,

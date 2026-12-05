@@ -17,13 +17,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_compiler::executable_ir::{CompletionId, ExecutableFunctionId};
-use tcl_compiler::native_lowering::ir::NativeOp;
-use tcl_compiler::native_lowering::ir::{NativeBlock, NativeStatement, NativeValue};
-use tcl_compiler::native_lowering::representation::Representation;
+use tcl_analysis::executable_ir::{CompletionId, ExecutableFunctionId};
 use tcl_native_model::native_boolean_truth::{
     NativeBooleanExpressionResultProduction as Production, NativeBooleanTruthPurpose as Purpose,
 };
+use tcl_native_plan::native_lowering::ir::NativeOp;
+use tcl_native_plan::native_lowering::ir::{NativeBlock, NativeStatement, NativeValue};
+use tcl_native_plan::native_lowering::representation::Representation;
 
 fn boolean_transport_function(completion: CompletionId) -> NativeFunction {
     NativeFunction {

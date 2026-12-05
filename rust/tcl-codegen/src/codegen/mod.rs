@@ -26,7 +26,6 @@
 //! bytecode VM can depend on them without pulling in the compiler.
 //!
 //! Submodules:
-//! - [`helpers`] — pure utility functions for compile-time folding
 //! - [`values`] — variable load/store and value emission
 //! - [`expressions`] — expression AST compilation
 //! - [`backend`] — the agnostic [`Backend`] trait + [`BytecodeBackend`]
@@ -37,15 +36,10 @@ pub mod control_flow;
 pub mod emit;
 pub mod emitter;
 pub mod expressions;
-/// Stateless emitter helpers; they live in `tcl-compiler`, whose constant
-/// folding shares them.
-pub mod helpers {
-    pub use tcl_compiler::codegen_helpers::*;
-}
 mod hook_operands;
 mod native_compiler_pass;
 mod native_failure;
-pub(crate) mod native_substitution;
+pub mod native_substitution;
 mod operand_width;
 pub mod peephole;
 pub mod statements;
@@ -472,18 +466,16 @@ impl<'r> CodegenCtx<'r> {
     /// syntax for a dialect-less compile. The one entry point codegen uses,
     /// so its re-parsed numerals cannot diverge from the ones it emits.
     #[must_use]
-    pub fn parse_compile_expr(&self, source: &str) -> tcl_compiler::expr_ast::ExprNode {
+    pub fn parse_compile_expr(&self, source: &str) -> tcl_expr::ast::ExprNode {
         match (&self.expr_grammar, self.dialect) {
-            (Some(grammar), _) => {
-                tcl_compiler::expr_parser::parse_expr_with_grammar(source, grammar)
-            }
+            (Some(grammar), _) => tcl_expr::expr::parser::parse_expr_with_grammar(source, grammar),
             // A context built from a profile alone (tests, and hosts that do
             // not come through `codegen_module`) parses under that profile.
             (None, Some(profile)) => {
-                tcl_compiler::expr_parser::parse_expr_for_profile(source, Some(profile))
+                tcl_expr::expr::parser::parse_expr_for_profile(source, Some(profile))
             }
             // The dialect-less compile: the ambient runtime syntax.
-            (None, None) => tcl_compiler::expr_parser::parse_expr_for_profile(source, None),
+            (None, None) => tcl_expr::expr::parser::parse_expr_for_profile(source, None),
         }
     }
 
@@ -740,11 +732,11 @@ impl<'r> CodegenCtx<'r> {
 /// A source procedure or prefixed alias needs its own compiler-header witness.
 fn expression_script_dependency(
     dependency: &tcl_binding::command_binding::SourceNativeCompilationDependency,
-) -> Option<tcl_binding::registry_invocation::NativeCompilationDependency> {
+) -> Option<tcl_binding::native::NativeCompilationDependency> {
     (dependency.guard == tcl_registry::native_compilation::NativeCompilationGuard::ChunkEntry
         && (dependency.compiler_prerequisite.is_some()
             || (dependency.target.registry_backed && dependency.target.prepended.is_empty())))
-    .then(|| tcl_binding::registry_invocation::native_compilation_dependency(dependency))
+    .then(|| tcl_binding::native::native_compilation_dependency(dependency))
 }
 
 /// A command binding a specialised site relies on, and the rung-2 claim that

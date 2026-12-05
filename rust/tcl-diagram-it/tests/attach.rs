@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_diagram::{
     AttachPattern, attach_reach, attach_reach_for_source_context, irule_attach_patterns,
     proc_call_refs, proc_call_refs_for_analysis,
 };
 use tcl_dialect::DialectProfile;
 use tcl_lexer::LexerConfig;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn globs(v: &[AttachPattern]) -> Vec<String> {
     v.iter().map(AttachPattern::glob).collect()
@@ -162,7 +162,7 @@ fn original_rule_references_require_guarded_metadata_and_current_owners() {
         context.clone(),
         LexerConfig::from_grammar(profile.grammar),
     );
-    let mut analyser = tcl_compiler::analyser::Analyser::new().with_resolved_input(input);
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new().with_resolved_input(input);
     analyser.set_owned_cu_override(unit);
     let mut analysis = analyser.analyse(source, profile.name);
     assert_eq!(

@@ -161,7 +161,7 @@ expression, and declared-implementation routes decide nothing here.
 >
 > A command a pack backs with a Tcl body has its definition inlined into the
 > code that calls it. `inline_reference_bodies`
-> (`rust/tcl-codegen/src/inlining/`) brings the definition the backing names
+> (`rust/tcl-compile/src/inlining/`) brings the definition the backing names
 > into a module, the procedures that call the command are rewritten, and
 > codegen records a `SiteClaim::ReferenceBody` beside the procedure binding
 > that holds the live command to the definition (`BackingKind`,
@@ -1010,7 +1010,7 @@ runs it, `::app::Dog helper 1` is a construction), which no other role
 says.
 
 **The walker.** `apply_oo_subcommand_in` in
-`rust/tcl-compiler/src/analyser/oo.rs` is one `match` on the row's landing
+`rust/tcl-diagnostics/src/analyser/oo.rs` is one `match` on the row's landing
 (`member_landing`, shared by the snit and itcl walkers): a `Relation` row
 folds through its `slot_op`, a `Callable` row lands in the table
 `MethodKind::from_effect` names from its `CallableRole` and
@@ -1515,7 +1515,7 @@ that every option with an `effect` names a declared family
 mentions only axes its options mention
 (`a_family_base_mentions_only_axes_its_options_mention`);
 `rust/tcl-registry-it/tests/it_5/tcl91_dialect.rs` pins the positive family's
-availability; and `rust/tcl-compiler/src/analyser/diagnostics/tests.rs`'s
+availability; and `rust/tcl-diagnostics/src/analyser/diagnostics/tests.rs`'s
 `w147_reports_mixed_subst_switch_families` pins the mixed-family error
 tclsh 9.1 raises.
 
@@ -1570,7 +1570,7 @@ tclsh 9.1 raises.
   empty, because a WASM site records no claim — a guarded fast path is
   checked against the live command on every call. The runtime exports
   `tcl_runtime_identity`, and the link harness
-  (`rust/tcl-compiler/tests/common/wasm_link.rs`) refuses a module whose ABI
+  (`rust/tcl-unit/tests/common/wasm_link.rs`) refuses a module whose ABI
   version or intrinsic-table hash disagrees with it, or that states no
   manifest, before anything is composed; the other fields are the VM's to
   check.
@@ -1598,7 +1598,7 @@ tclsh 9.1 raises.
   installed with an `OverlayMiss`, not the plain generation under another
   name, and each consumer answers it for itself.
   `BytecodeCompileService::for_profile_with_overlay`
-  (`rust/tcl-codegen/src/compile_service.rs`) looks the generation up for
+  (`rust/tcl-compile/src/compile_service.rs`) looks the generation up for
   every compile, and returns a `CompileError` naming the overlay once it is
   gone, or for a profile the packs are not installed for.
   `tcl_lsp_db::compilation_unit` answers `None` — no unit, and with it no
@@ -1649,7 +1649,7 @@ base domains survives an unrelated `proc`, `rename` and `interp alias`, and
 falls back once `string` is rebound
 (`guarded_intrinsic_guards_survive_unrelated_command_mutation`,
 `guarded_boxed_intrinsic_runs_and_falls_back_against_the_real_runtime` in
-`rust/tcl-codegen/tests/wasm_real_link.rs`). The three domains that
+`rust/tcl-compile/tests/wasm_real_link.rs`). The three domains that
 describe the lookup environment itself — `CommandEnvironment`, `Namespace` and
 `UnknownHandling` — move together, on namespace and interpreter events only,
 and never on a command's definition, rename, alias, import, hide or expose.
@@ -2455,7 +2455,7 @@ flowchart LR
 - `rust/tcl-registry/src/definer.rs` — `DefinitionBodyGrammar`, `MemberSpec`, `MemberKind`, `SlotSpec`, `MemberRetraction`, `MemberVisibility`, `DeclaredMemberVisibility`, `member_body_indices_in`
 - `rust/tcl-registry/src/model/declaration.rs`, `registration.rs`, `capability.rs` — `DeclaredCommand`, `DocumentCommandSurface`, the one `untrusted(…)` predicate, and `CodegenCapability` with its `for_tier` matrix
 - `rust/tcl-registry/src/traits.rs` — `CREATES_SCOPE_ALIAS`, `CREATES_DYNAMIC_BARRIER`, `HAS_LOOP_BODY`, `UNSAFE`, `SAFE_INTERP_HIDDEN`, `CLAUSE_KEYWORDS_WITHOUT_COMMAND_SPEC`, `CLAUSE_NOISE_KEYWORDS`
-- `rust/tcl-compiler/src/analyser/handlers.rs`, `oo.rs`, `commands.rs`, `dispatch.rs`, `param_traits.rs`, `utils.rs`, `types.rs` — the hook dispatch and its generic tail (`apply_state_transitions`, `handle_var_binding_command`, `dispatch_body_arguments`), `member_landing` and `apply_oo_subcommand_in`, `parse_stub_flags`, and `StubCommandDef::to_declared_command`
+- `rust/tcl-diagnostics/src/analyser/handlers.rs`, `oo.rs`, `commands.rs`, `dispatch.rs`, `param_traits.rs`, `utils.rs`, `types.rs` — the hook dispatch and its generic tail (`apply_state_transitions`, `handle_var_binding_command`, `dispatch_body_arguments`), `member_landing` and `apply_oo_subcommand_in`, `parse_stub_flags`, and `StubCommandDef::to_declared_command`
 - `rust/tcl-lowering/src/lowering/structured.rs`, `lowering/mod.rs`, `ir.rs`, `executable_ir.rs`, `cfg_builder/cfg_lower.rs`, `signature_scan/walker.rs` — `lower_if`, `lower_try`, `MethodKind::from_effect`, `TryHandler`, `IfClause`, and the clause-plan readers
 - `rust/tcl-binding/src/dynamic_names.rs`, `analyser/diagnostics/security.rs` — the substitution barrier and W102
 - `rust/tcl-codegen/src/codegen/emitter/bytecoded.rs`, `codegen/cmd_subst.rs`, `codegen/statements.rs`, `codegen/values.rs` — the typed hook dispatch and the residual by-name sites
@@ -2470,14 +2470,14 @@ flowchart LR
 - `rust/tcl-spec-hooks/src/sandbox.rs`, `pack_eval.rs`, `host.rs` — the hook whitelist, the pack evaluator, and the hook host with its per-pack engines, budgets, and context keys
 - `rust/tcl-registry/src/extension_default.rs`, `rust/tcl-registry/src/model/declaration.rs` — the conservative default for an extension command and the declared form that narrows it
 - `rust/tcl-spec-studio/src/infer/c_scan.rs`, `rust/tcl-spec-studio/src/infer/extension.rs`, `rust/tcl-cli/src/commands/spec_probe.rs`, `rust/tcl-cli-support/src/spec_import.rs` — the C scan, the rows it and the probe describe an extension with, the probe's script and report, and the pack they render as
-- `rust/tcl-codegen/src/inlining/reference.rs`, `rust/tcl-spectcl/src/package_sources.rs` — `inline_reference_bodies` and `ReferenceBodies`, and `provision`, which reads a `-package-source` body at load
+- `rust/tcl-compile/src/inlining/reference.rs`, `rust/tcl-spectcl/src/package_sources.rs` — `inline_reference_bodies` and `ReferenceBodies`, and `provision`, which reads a `-package-source` body at load
 - `rust/tcl-registry/src/value_transfer/reference_body.rs`, `rust/tcl-spectcl/src/loader/reference.rs`, `rust/tcl-spec-studio/src/infer.rs` — the scan of a reference body, the loader pass that derives its declared implementation, and `infer_from_body`
 - `rust/tcl-cli/src/commands/spec.rs`, `spec_test.rs` — `tcl spec test` and the probe it sends to the shell
 - `rust/tcl-spec-studio/src/render_spectcl.rs`, `render_rs.rs`, `coverage.rs`, `schema.rs`, `draft.rs`, `help.rs` — `GAPS`, `GapKind`, the `.rs` contribution export, and the four studio surfaces
 - `rust/tcl-vm/src/compiled.rs` — `CompiledUnit`, `CompilerProvenance`, and the generations and manifest a unit carries
 - `rust/tcl-engine-api/src/lib.rs`, `rust/tcl-engine-tclvm/src/lib.rs`, `rust/tcl-cshim/src/lib.rs`, `rust/tcl-cshim/src/load.rs`, `rust/tcl-cshim/src/ffi.rs`, `rust/tcl-cshim/src/obj.rs`, `runtime/rust/include/tcl.h`, `rust/tcl-cshim/tests/c/layout.c`, `rust/tcl-vm-cli/src/main.rs` — the engine interface, the VM's implementation (`TclVmEngine`, beside `runtime/rust/src/engine.rs`'s `RuntimeEngine` and `rust/tcl-engine-wasm`'s `WasmEngine`) and `register_host_command`, `Interp::load_static` and its `Loaded` report, `StaticExtensions` (the host's `load`), the 36 exported symbols, the authored header, the layout it declares and the probe that reports it, and `tclvm --static-extensions`
 - `scripts/check_c_extension_wasm.py`, `scripts/check_c_api_ownership.py`, `Makefile` (`check-c-extension-wasm`, `check-c-api-ownership`) — the header's legs held to the runtime's and the shim's exports and to the wasm32 compiles, and the runtime's exports held to their ownership rows
-- `rust/tcl-dialect/src/version.rs`, `profile.rs`, `rust/tcl-registry/src/model/ingress.rs`, `assembly.rs`, `runtime_context.rs`, `rust/tcl-codegen/src/compile_service.rs`, `rust/tcl-lsp-db/src/lib.rs` — the release, the pin and the `RuntimeContext` it resolves, the overlay ingress and its `OverlayMiss`, the compile service's overlay door, and the salsa registry queries
+- `rust/tcl-dialect/src/version.rs`, `profile.rs`, `rust/tcl-registry/src/model/ingress.rs`, `assembly.rs`, `runtime_context.rs`, `rust/tcl-compile/src/compile_service.rs`, `rust/tcl-lsp-db/src/lib.rs` — the release, the pin and the `RuntimeContext` it resolves, the overlay ingress and its `OverlayMiss`, the compile service's overlay door, and the salsa registry queries
 - `rust/tcl-pkg-model/src/manifest.rs`, `lockfile.rs`, `tier.rs`, `rust/tcl-pkg/src/docker.rs` — the package manager's data model and the derivation of a package's dependency tier, which the pack loader reads too, and the container generator
 - `rust/xtask-backing/src/command_backing.rs`, `gen_irule_test_data.rs`, `docs/generated/wasm-command-backing.md` — the backing gate and its one waiver list, the registry-generated iRules mocks, and the rendered report
 - `rust/tcl-irule-test/tcl/command_mocks.tcl`, `_mock_stubs.tcl` — the simulator's hand-written and generated command backing
@@ -2486,7 +2486,7 @@ flowchart LR
 
 - `rust/tcl-spectcl-it/tests/it_4/analyser_hooks.rs` — pins the analyser-hook stamps and, through `analyser_hook_stamps_are_disjoint_from_definer_families`, the member-axis separation
 - `runtime/rust/src/interp.rs`, `rust/tcl-vm/src/interp.rs` — `an_unrelated_mutation_keeps_the_guard_and_a_rebinding_drops_it`, the per-token guard contract in each runtime
-- `rust/tcl-codegen/tests/wasm_real_link.rs` — `guarded_boxed_intrinsic_runs_and_falls_back_against_the_real_runtime`, the guarded path against the real runtime, and `a_module_with_a_foreign_intrinsic_table_is_refused`, the link check against the runtime's own `tcl_runtime_identity`
+- `rust/tcl-compile/tests/wasm_real_link.rs` — `guarded_boxed_intrinsic_runs_and_falls_back_against_the_real_runtime`, the guarded path against the real runtime, and `a_module_with_a_foreign_intrinsic_table_is_refused`, the link check against the runtime's own `tcl_runtime_identity`
 - `rust/tcl-cshim-it/tests/it_5/sandbox_isolation.rs` — a pack program and a hook body cannot reach a shimmed command or `load`
 - `rust/tcl-spectcl-it/tests/spec_corpus.rs` — every shipped pack loaded, analysed, and run through the hook host at budget; a loading and containment gate, not a value oracle
 - `rust/tcl-spectcl/src/loader.rs` — `native_hook_tables_cover_their_catalogues`, the gate the argument-role hook body keeps
@@ -2504,7 +2504,7 @@ flowchart LR
 - `rust/tcl-vm-it/tests/it_5/command_mutation_deopt_e2e.rs` — `a_rung_zero_module_is_admitted_under_a_changed_pack_set`, the claims check's rung-0 floor, and the manifest's per-rung check: `a_manifest_disagreeing_on_packs_refuses_only_rung_one_sites`, `a_rung_zero_unit_is_admitted_under_a_changed_pack_set`, `a_manifest_for_another_world_refuses_the_whole_module`, `a_manifest_for_another_intrinsic_table_refuses_only_shipped_backing_sites`, `a_pin_to_other_package_floors_refuses_the_units_that_rest_on_packs` and `a_running_function_is_checked_against_its_manifest_when_the_pin_changes`
 - `rust/tcl-vm-it/tests/it_4/cross_version_command_surface_e2e.rs` — the pin: `the_profile_form_of_a_pin_is_the_context_the_profile_names`, `a_context_the_ingress_refuses_leaves_the_pin_unchanged`, and `the_trace_gate_reads_the_pinned_profile_not_the_release_name`
 - `runtime/rust/src/interp.rs`, `rust/tcl-vm/src/interp.rs`, `rust/xtask-backing/src/command_backing.rs` — the backing query and its gate: `identities_come_from_the_pinned_generation_never_an_overlay` and `the_sweep_attests_only_the_builtin_it_registered` in each runtime, `a_declared_builtin_the_runtime_lacks_is_drift_unless_waived` and `a_declared_none_the_runtime_registers_is_drift` in the gate
-- `rust/tcl-registry/src/model/ingress.rs`, `rust/tcl-codegen/src/compile_service.rs`, `rust/tcl-lsp-db/tests/it_2/overlay_generations.rs`, `dialect_seam.rs`, `rust/tcl-spectcl-it/tests/it_5/codegen_stamps.rs` — the overlay miss: `an_uninstalled_overlay_is_an_error_not_the_plain_generation`, the service's `a_service_for_the_packs_overlay_compiles_against_the_generation_they_installed`, the database's abstention, retry and retired-generation tests, and `the_compilation_unit_sees_the_packs_commands`
+- `rust/tcl-registry/src/model/ingress.rs`, `rust/tcl-compile/src/compile_service.rs`, `rust/tcl-lsp-db/tests/it_2/overlay_generations.rs`, `dialect_seam.rs`, `rust/tcl-spectcl-it/tests/it_5/codegen_stamps.rs` — the overlay miss: `an_uninstalled_overlay_is_an_error_not_the_plain_generation`, the service's `a_service_for_the_packs_overlay_compiles_against_the_generation_they_installed`, the database's abstention, retry and retired-generation tests, and `the_compilation_unit_sees_the_packs_commands`
 
 ## Related docs
 

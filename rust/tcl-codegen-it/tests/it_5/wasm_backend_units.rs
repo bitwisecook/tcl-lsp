@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::collections::HashSet;
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 use tcl_codegen::codegen::wasm::*;
 
@@ -48,7 +48,7 @@ fn native_source_unit_borrowed(
     };
     let unit = CompilationUnit::build_with_context_registry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config,
@@ -107,7 +107,7 @@ fn redefined_original_procedure_versions_have_distinct_physical_exports() {
         for options in [
                 WasmCompileOptions::standalone(true),
                 WasmCompileOptions::standalone(true).with_semantic_optimisation(
-                    tcl_compiler::semantic_optimisation::SemanticOptimisationPassId::LegacyAnalysisSpecialisation),
+                    tcl_model::semantic_optimisation::SemanticOptimisationPassId::LegacyAnalysisSpecialisation),
                 WasmCompileOptions::standalone(true).native_tier(),
             ] {
                 let mut module = tcl_codegen::codegen::wasm::compile_wasm(
@@ -117,7 +117,7 @@ fn redefined_original_procedure_versions_have_distinct_physical_exports() {
                     .map(|function| function.name.as_str()).collect::<Vec<_>>();
                 assert_eq!(exports.len(), exports.iter().copied().collect::<HashSet<_>>().len());
                 let versions = module.source_function_ids.values().filter(|owner|
-                    matches!(owner, tcl_compiler::native_lowering::NativeFunctionId::Procedure(_))).count();
+                    matches!(owner, tcl_native_plan::native_lowering::NativeFunctionId::Procedure(_))).count();
                 assert!(versions >= 2, "actual retained original procedure versions");
                 assert!(exports.contains(&"::top"));
                 assert!(exports.iter().any(|name| name.starts_with("__tcl_wasm_body_")),

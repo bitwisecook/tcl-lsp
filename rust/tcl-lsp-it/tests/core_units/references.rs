@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_nav::references::{HighlightKind, document_highlights, references};
 
@@ -1469,3 +1469,6 @@ mod logical_consumed_and_callback_reference_tests;
 
 #[path = "references/loaded_call_sites.rs"]
 mod loaded_call_sites;
+
+#[path = "references/object_own_methods.rs"]
+mod object_own_methods;

@@ -35,7 +35,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 
 use ls_types::Uri;
-use tcl_compiler::analyser::NonAsciiMode;
+use tcl_diagnostics::analyser::NonAsciiMode;
 
 use crate::Session;
 use crate::analyser_inputs::ResourceAnalyserInputs;
@@ -237,5 +237,14 @@ impl<D, P, A: PartialEq, S: Clone> Session<D, P, FreshAnalysisCache<A, S>> {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .revision()
+    }
+
+    /// Capture a sidecar revision whose inputs are available to database reads.
+    #[must_use]
+    pub fn published_sidecar_revision(&self) -> Option<Arc<SidecarRevision>> {
+        self.fresh_analysis_cache
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .published_revision()
     }
 }

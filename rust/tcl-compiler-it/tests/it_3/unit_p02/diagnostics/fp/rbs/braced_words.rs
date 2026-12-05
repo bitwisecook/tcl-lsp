@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/fp/rbs/braced_words.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/fp/rbs/braced_words.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 //! Issues 1078, 1142, 1237, 1260 and 1266: a braced word is a literal name or plain data, not a read.
@@ -73,7 +73,7 @@ emitted: {:?}",
         "#1078: the write is a genuine unused-variable hint; emitted: {:?}",
         codes(src, D)
     );
-    let unused: Vec<String> = tcl_compiler::analyser::Analyser::new()
+    let unused: Vec<String> = tcl_diagnostics::analyser::Analyser::new()
         .analyse(src, D)
         .diagnostics
         .iter()
@@ -100,7 +100,7 @@ fn issue_1078_braced_double_store_matches_the_plain_control() {
     let braced = "proc f {} { set {$n} 1; set {$n} 2; return [set {$n}] }\n";
     let plain = "proc f {} { set n 1; set n 2; return [set n] }\n";
     for src in [braced, plain] {
-        let dead_stores: Vec<u32> = tcl_compiler::analyser::Analyser::new()
+        let dead_stores: Vec<u32> = tcl_diagnostics::analyser::Analyser::new()
             .analyse(src, D)
             .diagnostics
             .iter()

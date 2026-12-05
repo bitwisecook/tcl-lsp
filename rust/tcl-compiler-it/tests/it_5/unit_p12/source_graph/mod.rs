@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/source_graph` (item 264a).
+//! Moved from `tcl-unit/src/source_graph` (item 264a).
 
 mod event_function_owner_tests;
 mod logical_declaration_body_tests;

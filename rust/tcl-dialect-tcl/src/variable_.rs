@@ -258,7 +258,7 @@ pub fn spec() -> CommandSpec {
         // and covers none of this.
         world_effects: tcl_registry::knowledge::Knowledge::Partial(VARIABLE_EFFECTS),
         state_transitions: tcl_registry::knowledge::Knowledge::Partial(VARIABLE_TRANSITIONS),
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::scope_alias::VARIABLE),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::scope_alias::VARIABLE),
         ..CommandSpec::DEFAULT
     }
 }

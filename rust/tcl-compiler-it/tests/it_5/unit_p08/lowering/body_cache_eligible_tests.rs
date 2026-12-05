@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/body_cache_eligible_tests.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/body_cache_eligible_tests.rs` (item 264a, package P08).
 
 use crate::body_identity::fixture_id;
 
@@ -26,7 +26,7 @@ use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 #[test]
 fn isolated_body_profile_keeps_the_original_standalone_source_purpose() {
     crate::install_surfaces();
-    let environment = tcl_model::environment_ingress::resolve_environment("tcl9.0");
+    let environment = tcl_registry::model::ingress::resolve_environment("tcl9.0");
     let context = environment.default_context_registry();
     let registry = context.commands();
     let profile = environment.unit_profile();
@@ -42,7 +42,7 @@ fn isolated_body_profile_keeps_the_original_standalone_source_purpose() {
     let metadata = tcl_registry::model::semantic::SemanticContext::for_profile(profile).into();
     assert_eq!(
         binding.original_source_advice_purpose(tokens, metadata, registry.facts()),
-        Some(tcl_binding::command_binding::OriginalInvocationSourcePurpose::Standalone)
+        Some(tcl_binding::native::OriginalInvocationSourcePurpose::Standalone)
     );
     let retained = body
         .executed_source

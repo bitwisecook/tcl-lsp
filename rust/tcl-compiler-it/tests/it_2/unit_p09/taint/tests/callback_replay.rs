@@ -32,10 +32,7 @@ const CALLBACK_REPLAY_PROC_BASE: &str = "__tcl_lsp_callback_replay";
 /// from the callback metadata queried by taint analysis.
 fn loaded_tk_callback_unit(
     source: &str,
-) -> (
-    tcl_compiler::compilation_unit::CompilationUnit,
-    CommandRegistry,
-) {
+) -> (tcl_unit::compilation_unit::CompilationUnit, CommandRegistry) {
     let registry = CommandRegistry::build_default().project_for_profile(
         tcl_dialect::DialectProfile::find("tcl8.6").expect("selected native profile"),
     );
@@ -70,9 +67,9 @@ fn loaded_tk_callback_unit(
             &input,
         ));
     let source = format!("package require Tk\n{source}");
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         &source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config,
@@ -112,7 +109,7 @@ fn command_substitution_callbacks_stop_before_replay_when_original_owner_is_refu
     for refused in vec![missing, changed].into_boxed_slice() {
         assert_eq!(
             find_taint_warnings_for_cu(&refused, registry.facts(), None),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }
@@ -207,7 +204,7 @@ fn unprovided_tk_callbacks_do_not_gain_replay_authority_from_catalogue() {
         tcl_dialect::DialectProfile::find("tcl8.6").expect("selected native profile"),
     );
     let source = "package require Tk; entry .one -validatecommand {eval %P}";
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_standalone_for(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_standalone_for(
         source,
         registry.facts(),
         false,
@@ -224,7 +221,7 @@ fn unprovided_tk_callbacks_do_not_gain_replay_authority_from_catalogue() {
 
 #[test]
 fn callback_free_units_skip_replay_name_search_and_solve() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
 
     let registry = CommandRegistry::build_default();

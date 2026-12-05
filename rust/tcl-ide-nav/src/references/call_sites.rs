@@ -18,7 +18,7 @@
 
 //! Which call sites reference a procedure or class definition: namespace resolution, indirection, imports and displaced definitions.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_names::{call_resolution, declarations};
 
@@ -354,8 +354,8 @@ fn forced_shadow_takes_the_call(
 fn indirect_names_reaching(
     analysis: &AnalysisResult,
     qualified: &str,
-) -> std::collections::HashMap<String, tcl_compiler::analyser::indirection::Reaching> {
-    tcl_compiler::analyser::indirection::names_reaching(
+) -> std::collections::HashMap<String, tcl_diagnostics::analyser::indirection::Reaching> {
+    tcl_diagnostics::analyser::indirection::names_reaching(
         analysis,
         qualified,
         &tcl_syntax::naming::normalise_qualified_name,
@@ -392,14 +392,14 @@ fn indirect_names_reaching(
 fn invocation_references_via_indirection(
     analysis: &AnalysisResult,
     inv: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
-    indirect: &std::collections::HashMap<String, tcl_compiler::analyser::indirection::Reaching>,
+    indirect: &std::collections::HashMap<String, tcl_diagnostics::analyser::indirection::Reaching>,
     target: Option<&tcl_binding::declarations::ProcDef>,
 ) -> bool {
     if indirect.is_empty() {
         return false;
     }
     let call_off = inv.range.start();
-    let captures_target = |reaching: &tcl_compiler::analyser::indirection::Reaching| {
+    let captures_target = |reaching: &tcl_diagnostics::analyser::indirection::Reaching| {
         let Some(def) = target else {
             return true;
         };
@@ -419,7 +419,7 @@ fn invocation_references_via_indirection(
         indirect
             .get(&tcl_syntax::naming::normalise_qualified_name(cand))
             .is_some_and(|reaching| {
-                tcl_compiler::analyser::indirection::in_effect(
+                tcl_diagnostics::analyser::indirection::in_effect(
                     analysis,
                     reaching.established,
                     call_off,
@@ -533,7 +533,7 @@ fn invocation_references_named(
     );
     // Readonly compatibility follows the shared implicit path for this scope.
     let call_reaches_target = call_ns == target_ns
-        || tcl_compiler::analyser::scope::implicit_command_namespace_path_at(
+        || tcl_diagnostics::analyser::scope::implicit_command_namespace_path_at(
             &analysis.global_scope,
             inv.range.start(),
         )
@@ -625,7 +625,7 @@ fn definition_displaced_from_its_name(
     call_off: u32,
 ) -> bool {
     let canonical = tcl_syntax::naming::normalise_qualified_name(def_qualified);
-    let Some(hop) = tcl_compiler::analyser::indirection::walk(
+    let Some(hop) = tcl_diagnostics::analyser::indirection::walk(
         analysis,
         &canonical,
         call_off,

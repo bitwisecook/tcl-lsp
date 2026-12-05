@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::model::{Family, SurfaceLayer};
 use tcl_ide_assist::completion::{CompletionItem, CompletionKind, completions};
 use tcl_ide_workspace::workspace_index::WorkspaceIndex;
@@ -399,7 +399,7 @@ mod original_document_grammar_tests {
                 std::sync::Arc::clone(&context),
                 config,
             );
-            tcl_compiler::analyser::Analyser::new()
+            tcl_diagnostics::analyser::Analyser::new()
                 .with_resolved_input(input)
                 .analyse(source, profile.name)
         };
@@ -745,7 +745,7 @@ mod original_proc_completion_tests {
     fn logical_proc_completion_inserts_original_headers_after_report_labels_change() {
         crate::install_surfaces();
         let source = "namespace eval N {proc helper {arg} {return $arg}}\nhel";
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
         let original = source_completions_at(source, 1, 3, &analysis);
         assert_eq!(original.len(), 1);
         assert_eq!(original[0].label, "helper");
@@ -986,7 +986,7 @@ mod original_scoped_completion_tests {
         // Implementation contract: naming.core.original-scoped-body-completion
         // docs/design/analysis/name-resolution-proofs/original-scoped-body-completion.md
         let source = "::report::defstyle st {} {\n    to\n}\n";
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let profile = analysis.resolved_profile().unwrap();
         let labels = completions(source, 1, 6, &analysis, None, None, profile)
             .into_iter()
@@ -1010,7 +1010,7 @@ mod original_scoped_completion_tests {
             "namespace eval ::report {}\nproc ::report::defstyle {args} {}\nrename ::report::defstyle {}\n",
         ] {
             let custom = format!("{prefix}{source}");
-            let blocked = tcl_compiler::analyser::Analyser::new().analyse(&custom, "tcl8.6");
+            let blocked = tcl_diagnostics::analyser::Analyser::new().analyse(&custom, "tcl8.6");
             let cursor = u32::try_from(custom.find("    to").unwrap() + 6).unwrap();
             let position =
                 tcl_lexer::LineIndex::new_lsp(&custom).position_at_utf16(cursor, &custom);
@@ -1231,8 +1231,8 @@ mod original_workspace {
         fn logical_workspace_insertion_uses_original_header_and_current_indexed_source() {
             crate::install_surfaces();
             let source = "namespace eval N {proc helper {arg} {return $arg}}";
-            let producer = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
-            let consumer = tcl_compiler::analyser::Analyser::new().analyse("hel\n", "tcl");
+            let producer = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
+            let consumer = tcl_diagnostics::analyser::Analyser::new().analyse("hel\n", "tcl");
             let index = WorkspaceIndex::from_documents([("file:///producer.tcl", &producer)]);
             let original = items("hel\n", 3, &consumer, &index, "hel");
             assert_eq!(original.len(), 1);
@@ -1381,7 +1381,7 @@ mod source_catalogue_word_tests {
 
     #[test]
     fn event_candidates_use_the_actual_configured_placement() {
-        use tcl_compiler::analyser::Analyser;
+        use tcl_diagnostics::analyser::Analyser;
         crate::install_surfaces();
         let source = "when ";
         let old = Analyser::new()
@@ -1411,3 +1411,58 @@ mod source_catalogue_word_tests {
     }
 }
 mod tests;
+
+mod self_dispatch_completion_tests {
+    use super::*;
+
+    fn labels_after(source: &str, written: &str) -> Vec<String> {
+        let analysis = analyse(source);
+        let offset = source.find(written).unwrap() + written.len();
+        let position = tcl_lexer::LineIndex::new(source)
+            .position_at_utf16(u32::try_from(offset).unwrap(), source);
+        let mut labels =
+            public_completions_at(source, position.line, position.character.get(), &analysis)
+                .into_iter()
+                .map(|item| item.label)
+                .collect::<Vec<_>>();
+        labels.sort();
+        labels
+    }
+
+    #[test]
+    fn my_offers_the_enclosing_class_methods_2602() {
+        crate::install_surfaces();
+        let source = concat!(
+            "oo::class create Mix {\n    method mixed {} {}\n}\n",
+            "oo::class create Shape {\n",
+            "    method area {} { return 0 }\n",
+            "    method Internal {} {}\n",
+            "    method go {} { my  }\n",
+            "}\n",
+            "oo::class create Sq {\n",
+            "    superclass Shape\n",
+            "    mixin Mix\n",
+            "    method side {} {\n        my \n    }\n",
+            "}\n",
+            "proc outside {} {\n    my \n}\n",
+        );
+        let shape = labels_after(source, "go {} { my ");
+        for method in ["Internal", "area", "go"] {
+            assert!(shape.contains(&method.to_owned()), "{method}: {shape:?}");
+        }
+        assert!(!shape.contains(&"side".to_owned()), "{shape:?}");
+        assert!(!shape.contains(&"puts".to_owned()), "{shape:?}");
+        let square = labels_after(source, "side {} {\n        my ");
+        for method in ["Internal", "area", "go", "mixed", "side"] {
+            assert!(square.contains(&method.to_owned()), "{method}: {square:?}");
+        }
+        assert!(!square.contains(&"puts".to_owned()), "{square:?}");
+        let outside = labels_after(source, "outside {} {\n    my ");
+        for method in ["Internal", "area", "go", "side"] {
+            assert!(
+                !outside.contains(&method.to_owned()),
+                "{method}: {outside:?}"
+            );
+        }
+    }
+}

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Interval analysis suites for `tcl-compiler`:
+//! Interval analysis suites for `tcl-unit`:
 //!   * Interval-driven dynamic bounds checks (W230 lindex / W231 lset / W232
 //!     string index / W233 divide-by-zero).
 //!   * The CFG-driven integer interval lattice (arithmetic, join/meet/widen,
@@ -95,13 +95,13 @@
 use crate::body_identity;
 use body_identity::fixture_id;
 
-use tcl_binding::command_binding::cfg::Terminator;
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::intervals::{
+use tcl_analysis::intervals::{
     Interval, compute_intervals_with, constant, numbers_for_dialect, refine_interval,
 };
+use tcl_binding::command_binding::cfg::Terminator;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit};
 
 /// Default dialect for the shared helpers below (8.6 and 9.0 agree on every
 /// Tcl fact they exercise). The numeral-grammar tests name their dialect
@@ -178,7 +178,7 @@ fn loop_body_block(fu: &FunctionUnit) -> tcl_binding::command_binding::cfg::Bloc
         .find_map(|b| match &b.terminator {
             Some(Terminator::Branch {
                 true_target,
-                condition: tcl_compiler::expr_ast::ExprNode::Binary { .. },
+                condition: tcl_expr::ast::ExprNode::Binary { .. },
                 ..
             }) => Some(*true_target),
             _ => None,
@@ -1093,7 +1093,7 @@ mod dialect_numerals {
         let body = fu.cfg.blocks.values().find_map(|b| match &b.terminator {
             Some(Terminator::Branch {
                 true_target,
-                condition: tcl_compiler::expr_ast::ExprNode::Binary { .. },
+                condition: tcl_expr::ast::ExprNode::Binary { .. },
                 ..
             }) => Some(*true_target),
             _ => None,

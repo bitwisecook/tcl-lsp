@@ -19,7 +19,7 @@
 //! Byte-array corruption vocabulary for the S110 check.
 //!
 //! Drives the S110 byte-array-corruption check
-//! (`tcl_compiler::shimmer::byte_array`). When a byte-array (binary) value —
+//! (`tcl_unit::shimmer::byte_array`). When a byte-array (binary) value —
 //! e.g. `binary format`/`binary decode` output, `encoding convertto` output,
 //! or an iRules `*::payload` getter — flows through one of these operations,
 //! the effect says whether the result still holds the byte-array internal

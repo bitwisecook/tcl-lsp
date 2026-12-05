@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/oo/tests/member_visibility.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/oo/tests/member_visibility.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_model::class_members::MemberSide;
 
 /// The `W315` messages an analysis produced, in emission order — the
 /// "this class definition cannot run" reports.
-fn w315_messages(r: &tcl_compiler::analyser::types::AnalysisResult) -> Vec<String> {
+fn w315_messages(r: &tcl_diagnostics::analyser::types::AnalysisResult) -> Vec<String> {
     r.diagnostics
         .iter()
         .filter(|d| d.code == tcl_core_types::DiagCode::W315)

@@ -164,7 +164,7 @@ fn w115_uses_lexer_comment_positions_not_braced_or_quoted_data() {
     );
 }
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 
 fn original_comment_registry() -> tcl_registry::CommandRegistry {
     fn reference_only(
@@ -200,7 +200,7 @@ fn original_comment_analysis(source: &str) -> AnalysisResult {
             .with_command_store(original_comment_registry().snapshot().shared_registry()),
     );
     let input = tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name)
 }
@@ -299,7 +299,7 @@ fn original_comment_facts_share_genuine_stub_body_source_geometry() {
     // naming.core.original-comment-source-context
     // docs/design/analysis/name-resolution-proofs/core-original-comment-source-context.md
     let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub hold {script:body}\n# tcl-lsp: stubs-end\nhold {\n    # café 😀 \\\n    puts hidden\n}\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let facts = comment_facts_from_analysis(source, &analysis).unwrap();
     let fact = facts.iter().find(|fact| fact.line == 4).unwrap();
     assert_eq!(source.get(fact.span.as_range()), Some(fact.text.as_str()));
@@ -314,7 +314,7 @@ fn original_comment_facts_share_genuine_stub_body_source_geometry() {
         let changed = format!(
             "# tcl-lsp: stubs-begin\n# tcl-lsp: stub hold {{script:body}}\n# tcl-lsp: stubs-end\n{suffix}"
         );
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(&changed, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(&changed, "tcl8.6");
         assert!(
             check_comment_continuation_from_analysis(&changed, &analysis).is_empty(),
             "{suffix}"

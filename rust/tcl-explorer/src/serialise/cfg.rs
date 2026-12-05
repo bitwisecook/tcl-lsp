@@ -176,11 +176,8 @@ pub fn serialise_cfg_pre_ssa(result: &ExplorerResult, li: &LineIndex, source: &s
 /// CFG view's `uses`/`defs` maps.
 fn ssa_value_detail(
     refs: &std::collections::HashMap<tcl_lowering::ssa::Symbol, tcl_lowering::ssa::Version>,
-    sccp: &tcl_compiler::sccp::SccpResult,
-    types: &std::collections::HashMap<
-        tcl_lowering::ssa::ValueKey,
-        tcl_compiler::types::TypeLattice,
-    >,
+    sccp: &tcl_analysis::sccp::SccpResult,
+    types: &std::collections::HashMap<tcl_lowering::ssa::ValueKey, tcl_model::types::TypeLattice>,
     ssa: &tcl_lowering::ssa::SsaFunction,
 ) -> Value {
     let mut keys: Vec<(&tcl_lowering::ssa::Symbol, &u32)> = refs.iter().collect();
@@ -197,7 +194,7 @@ fn ssa_value_detail(
             d.insert("lattice".to_owned(), json!(format_lattice(lat)));
         }
         if let Some(tl) = types.get(&(sym, ver))
-            && tl.kind() != tcl_compiler::types::TypeKind::Unknown
+            && tl.kind() != tcl_model::types::TypeKind::Unknown
         {
             d.insert("type".to_owned(), json!(format_type(tl)));
         }
@@ -211,7 +208,7 @@ fn ssa_value_detail(
 /// function-level `analysis` block.
 ///
 /// `analysis.deadStores` is the per-function liveness-based set
-/// ([`tcl_compiler::dead_stores::liveness_dead_stores`]). The lattice/type
+/// ([`tcl_diagnostics::dead_stores::liveness_dead_stores`]). The lattice/type
 /// detail comes from the Rust
 /// analyses; `constantBranches`/`unreachableBlocks`/`inferredTypes` come from
 /// SCCP + the type lattice.
@@ -374,7 +371,7 @@ pub fn serialise_dominators(result: &ExplorerResult) -> Value {
 /// The function-level `analysis` block of the post-SSA CFG view.
 ///
 /// `deadStores` is the per-function liveness-based set
-/// ([`tcl_compiler::dead_stores::liveness_dead_stores`]).
+/// ([`tcl_diagnostics::dead_stores::liveness_dead_stores`]).
 fn post_ssa_analysis(
     snap: &crate::FunctionSnapshot,
     registry: &tcl_registry::CommandRegistry,
@@ -413,7 +410,7 @@ fn post_ssa_analysis(
         let tl = &snap.unit.types[key];
         if matches!(
             tl.kind(),
-            tcl_compiler::types::TypeKind::Known | tcl_compiler::types::TypeKind::Shimmered
+            tcl_model::types::TypeKind::Known | tcl_model::types::TypeKind::Shimmered
         ) {
             inferred.insert(
                 format!("{}#{}", ssa.var_name(key.0), key.1),
@@ -425,7 +422,7 @@ fn post_ssa_analysis(
     // Liveness-based dead stores for this function, already in deterministic
     // block/statement order.
     let dead_store_values: Vec<Value> =
-        tcl_compiler::dead_stores::liveness_dead_stores(snap.unit, registry.facts())
+        tcl_diagnostics::dead_stores::liveness_dead_stores(snap.unit, registry.facts())
             .iter()
             .map(|d| {
                 json!({

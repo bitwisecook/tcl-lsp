@@ -24,7 +24,7 @@
 use tcl_binding::command_binding::ExecutedScriptWords;
 use tcl_lexer::Span;
 
-use tcl_compiler::expr_ast::{BinOp, ExprNode};
+use tcl_expr::ast::{BinOp, ExprNode};
 
 use super::values::is_qualified;
 use super::{CodegenCtx, Op};
@@ -115,7 +115,7 @@ impl ReleaseWord<'_> {
 /// `{{a b}}` errors at runtime instead of being miscompiled as two vars, and a
 /// spaced name like `{{a b} v}` keeps its runtime semantics.
 fn is_two_plain_names(vars_text: &str) -> Option<[String; 2]> {
-    let elems = super::helpers::split_list_simple(vars_text);
+    let elems = tcl_native_plan::codegen_helpers::split_list_simple(vars_text);
     let [a, b] = <[String; 2]>::try_from(elems).ok()?;
     for v in [&a, &b] {
         if v.is_empty() || is_qualified(v) || v.contains('(') || v.chars().any(char::is_whitespace)
@@ -161,7 +161,7 @@ impl CodegenCtx<'_> {
     /// after the complete prefix, inside the surrounding live exception range.
     fn emit_segmented_inline_body(&mut self, body: &str, emitter: InlineBodyEmitter) {
         let config = self.lexer_config().nested();
-        let Ok(segmented) = tcl_lowering::lowering::command_at_time_script_image(
+        let Ok(segmented) = tcl_lowering::native::command_at_time_script_image(
             &tcl_lexer::SourceImage::native(body.as_bytes()),
             config,
         ) else {

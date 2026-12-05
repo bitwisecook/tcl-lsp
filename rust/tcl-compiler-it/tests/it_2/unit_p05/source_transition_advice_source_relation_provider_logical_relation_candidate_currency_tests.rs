@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_transition_advice/source_relation_provider.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_transition_advice/source_relation_provider.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::LogicalSourceClassRelationCandidates;
 use tcl_binding::command_binding::LogicalSourceClassRelationTarget;
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 
 fn retained() -> (AnalysisResult, LogicalSourceClassRelationCandidates) {
     let source = "oo::class create Base {method work {} {}}; oo::class create Child {superclass Base; method run {} {}}";

@@ -24,7 +24,7 @@ use super::{
 use serde_json::{Value, json};
 use std::collections::HashSet;
 use tcl_cli_support::graphs;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LineIndex, Utf16Col};
 use tcl_registry::events::EventRegistry;
 use tcl_registry::facts::FactView;

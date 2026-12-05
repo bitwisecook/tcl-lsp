@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/unresolved.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/unresolved.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 mod require_ordering_tests {
-    use tcl_compiler::analyser::state::Analyser;
+    use tcl_diagnostics::analyser::state::Analyser;
 
     /// `(code, message)` for the two package-requirement codes only — H301
     /// and the W120 it must stay disjoint from.
@@ -107,7 +107,7 @@ mod require_ordering_tests {
         for release in ["tcl8.6", "tcl9.0", "tcl9.1"] {
             for operand in ["\"a b\"", "\"a\\tb $n\"", "{a b}"] {
                 let source = format!("set n 1\nset m [llength {operand}]\nnosuch\n");
-                let result = tcl_compiler::analyser::Analyser::new().analyse(&source, release);
+                let result = tcl_diagnostics::analyser::Analyser::new().analyse(&source, release);
                 assert_eq!(
                     result
                         .diagnostics
@@ -139,7 +139,7 @@ mod require_ordering_tests {
                 "proc p {} {clock seconds; nosuch}\np\n",
                 "proc p {} {clock clicks -mil; nosuch}\np\n",
             ] {
-                let result = tcl_compiler::analyser::Analyser::new().analyse(source, release);
+                let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, release);
                 assert_eq!(
                     result
                         .diagnostics
@@ -180,7 +180,7 @@ mod require_ordering_tests {
     fn a_braced_literal_script_keeps_the_command_world_and_a_computed_one_does_not() {
         crate::install_surfaces();
         let w123 = |source: &str, release: &str| {
-            tcl_compiler::analyser::Analyser::new()
+            tcl_diagnostics::analyser::Analyser::new()
                 .analyse(source, release)
                 .diagnostics
                 .iter()
@@ -230,7 +230,7 @@ mod require_ordering_tests {
                 "proc setter {} {upvar 1 caller_x x; set x 1}\nset foo [setter]\nnosuch\n",
                 "proc g {} {global gv; set gv 2}\ng\nnosuch\n",
             ] {
-                let result = tcl_compiler::analyser::Analyser::new().analyse(source, release);
+                let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, release);
                 assert_eq!(
                     result
                         .diagnostics
@@ -243,7 +243,7 @@ mod require_ordering_tests {
             }
             // A body that links a variable and then defines the command.
             let defines = "proc p {} {global g; proc nosuch {} {}}\np\nnosuch\n";
-            let result = tcl_compiler::analyser::Analyser::new().analyse(defines, release);
+            let result = tcl_diagnostics::analyser::Analyser::new().analyse(defines, release);
             assert!(
                 result
                     .diagnostics
@@ -270,7 +270,7 @@ mod require_ordering_tests {
                     "package require tcltest\nnamespace import ::tcltest::*\n\
                      {head} my-case-1 {{verifies}} -body {{ set x 1 }} -result 1\n"
                 );
-                let result = tcl_compiler::analyser::Analyser::new().analyse(&source, release);
+                let result = tcl_diagnostics::analyser::Analyser::new().analyse(&source, release);
                 assert_eq!(
                     result.original_symbol_declarations().count(),
                     1,
@@ -518,7 +518,7 @@ mod require_ordering_tests {
         assert_eq!(subject.required_package(), Some("csv"));
         assert_eq!(
             subject.kind(),
-            tcl_compiler::analyser::RegistrySourceDiagnosticKind::PackageRequirement
+            tcl_diagnostics::analyser::RegistrySourceDiagnosticKind::PackageRequirement
         );
         assert_eq!(diagnostic.required_package_key().unwrap().bytes(), b"csv");
         assert!(subject.words().matches_source(
@@ -587,7 +587,7 @@ mod require_ordering_tests {
 
 mod original_parent_subject_tests {
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     #[test]
     fn original_unresolved_subjects_keep_default_and_supplied_file_configuration() {
         crate::install_surfaces();
@@ -632,7 +632,7 @@ mod original_parent_subject_tests {
 
 mod diagnostic_presence_controls {
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     #[test]
     fn actual_presence_suppresses_absence_without_a_target_allocation() {
         crate::install_surfaces();

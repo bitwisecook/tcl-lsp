@@ -29,7 +29,7 @@
 //! (`docs/design/f5/sslictcl-vocabulary.md`, `docs/design/registry/spec-packs.md`) are the
 //! oracle, not C Tcl.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_assist::completion::completions;
 
 /// Completion labels at `line`/`character` under `dialect`.

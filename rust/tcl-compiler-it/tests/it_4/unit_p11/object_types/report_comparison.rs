@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/object_types/report_comparison.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/object_types/report_comparison.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 
 #[test]
 fn independent_analyses_of_a_class_with_an_unretained_definition_script_compare_equal() {
@@ -40,7 +40,7 @@ fn independent_analyses_of_a_class_with_an_unretained_definition_script_compare_
 #[test]
 fn current_native_alias_report_capture_control() {
     crate::install_surfaces();
-    let source = include_str!("../../../../../tcl-compiler/tests/data/name-consumers/aliases.tcl");
+    let source = include_str!("../../../../../tcl-unit/tests/data/name-consumers/aliases.tcl");
     let first = Analyser::new().analyse(source, "tcl8.6");
     let second = Analyser::new().analyse(source, "tcl8.6");
     assert!(

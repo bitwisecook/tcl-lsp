@@ -23,7 +23,7 @@ use tcl_binding::command_binding::ir::Module;
 use tcl_binding::registry_invocation::source_structure::{
     OriginalRegistryWords, original_single_source_command_substitution,
 };
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{NativeWord, Span, native_script_words_in};
 use tcl_registry::facts::FactView;
 use tcl_syntax::expr::ast::ExprNode;
@@ -97,7 +97,7 @@ impl<'a> SourceExpressionAdvice<'a> {
         &self,
         operand: &NativeWord,
     ) -> Option<OriginalRegistryWords> {
-        let selected = tcl_compiler::source_graph::registry_words_for_original_substitution(
+        let selected = tcl_unit::source_graph::registry_words_for_original_substitution(
             self.source,
             self.analysis,
             self.module,

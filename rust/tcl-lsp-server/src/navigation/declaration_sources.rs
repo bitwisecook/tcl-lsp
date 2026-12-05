@@ -23,14 +23,14 @@ use std::path::Path;
 use std::str::FromStr;
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
 use tower_lsp_server::ls_types::{Location, Position, Range, Uri};
 
+use crate::LibraryPublicationSource;
 use crate::documents::{DocumentPathAdmission, DocumentSourceResult};
-use crate::protocol::lift_lsp_range;
-use crate::workspace::LibraryPublicationSource;
 use crate::{Backend, DocumentState};
+use tcl_lsp_session::positions::lift_lsp_range;
 
 use super::{ReadonlyDeclarationLocation, ReadonlyDeclarationTarget, ReadonlySavedSource};
 
@@ -91,7 +91,7 @@ impl Backend {
             saved.push((Arc::clone(admission), bytes));
         }
         let _inputs = session.database.analyser_inputs_gate.read().await;
-        let _rehoming = self.rehoming_gate.lock().await;
+        let _rehoming = self.session.workspace.rehoming_gate.lock().await;
         let current = session
             .documents
             .lock("original_indexed_location_publish")
@@ -289,7 +289,7 @@ impl Backend {
             return Ok(Vec::new());
         };
         let _inputs = self.session.database.analyser_inputs_gate.read().await;
-        let _rehoming = self.rehoming_gate.lock().await;
+        let _rehoming = self.session.workspace.rehoming_gate.lock().await;
         let documents = self
             .session
             .documents

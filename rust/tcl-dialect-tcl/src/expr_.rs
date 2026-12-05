@@ -59,7 +59,7 @@ pub fn spec() -> CommandSpec {
             | Traits::EXPR_CONCATENATES_ARGS,
         arity: Arity::at_least(1),
         arg_roles: &[(0, ArgRole::Expr)],
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::builtins::EXPR),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::EXPR),
         return_type: Some(TclType::Numeric),
         representation_effect: Some(
             tcl_registry::representation::RepresentationEffect::CoerceExpressionValues {

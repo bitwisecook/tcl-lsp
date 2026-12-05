@@ -82,7 +82,7 @@ pub(super) fn file_project_source_facts(
                 })
                 .collect(),
         ),
-        declared: Arc::new(tcl_compiler::analyser::types::build_declared_surface(
+        declared: Arc::new(tcl_binding::stubs::build_declared_surface(
             &result.stub_commands,
         )),
     });
@@ -202,7 +202,7 @@ fn file_call_site_evidence_for_inputs(
         input.lexer_config(),
         Some(input.unit_profile()),
     );
-    let scanned = tcl_compiler::unit_scope::scan_source_call_sites_with_source_input(
+    let scanned = tcl_unit::unit_scope::scan_source_call_sites_with_source_input(
         file.text(db),
         Some(&structure.declared),
         &known,

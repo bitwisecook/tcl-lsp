@@ -22,7 +22,7 @@ use std::ops::ControlFlow;
 use std::str::FromStr;
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_assist::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
 use tcl_ide_f5::ilx_navigation as core_ilx;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
@@ -33,9 +33,10 @@ use super::LogicalIndexedDefinitionTargets;
 use super::symbol_resolution::{WorkspaceSymbolPurpose, WorkspaceSymbolSelection};
 use crate::core_hover;
 use crate::documents::DocumentSourceResult;
-use crate::protocol::{lift_hover, line_col_to_byte_offset_indexed};
-use crate::uri_norm::DocumentPath as _;
 use crate::{Backend, DocumentState};
+use tcl_lsp_navigation::responses::lift_hover;
+use tcl_lsp_session::document_path::DocumentPath as _;
+use tcl_lsp_session::positions::line_col_to_byte_offset_indexed;
 
 impl Backend {
     /// Rejoin every declaring source before presenting conditional factory syntax.

@@ -20,9 +20,9 @@
 
 use tcl_binding::command_binding::ir::SyntheticMarker;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
 
 #[test]
 fn declared_empty_loop_reads_keep_real_entry_and_unknown_writer_controls() {
@@ -238,13 +238,13 @@ fn opaque_callee_names_exclude_actual_loop_stages_and_keep_real_unknown_calls() 
         let mut residual_wrappers = 0;
         for function in unit.analysable_functions() {
             arguments.extend(
-                tcl_compiler::interprocedural::collect_positioned_opaque_callee_name_args(
+                tcl_unit::interprocedural::collect_positioned_opaque_callee_name_args(
                     &function.cfg,
                     &|_| false,
                 ),
             );
             unseen_arguments.extend(
-                tcl_compiler::interprocedural::collect_positioned_opaque_callee_name_args(
+                tcl_unit::interprocedural::collect_positioned_opaque_callee_name_args(
                     &function.cfg,
                     &|_| true,
                 ),

@@ -520,9 +520,8 @@ fn a_command_absent_from_a_branch_declared_package_still_fires_w123_923_idx42() 
 /// "requires `package require …`" diagnostics vanish, including ones about
 /// entirely unrelated packages.
 ///
-/// The two committed regression tests for this call `parse_pkg_index` /
-/// `refine_w120_diagnostics` directly; this drives the same fact through the
-/// real server, a real on-disk library scan and the pull-diagnostics path.
+/// The pull report checks both an unknown requirement and a registered
+/// package backed by a binary extension.
 #[test]
 fn a_load_only_package_does_not_suppress_unrelated_w120s_923_idx72() {
     use std::sync::atomic::Ordering;
@@ -552,6 +551,18 @@ fn a_load_only_package_does_not_suppress_unrelated_w120s_923_idx72() {
         "baseline: an `http::register` with no `package require http` must draw \
          W120, got: {:?}",
         codes(&baseline),
+    );
+
+    let unknown_uri = unique_uri("tcl");
+    lsp.open_ready(
+        &unknown_uri,
+        "package require UnknownPackageForW120\nhttp::register https 443 ::tls::socket\n",
+    );
+    let unknown = lsp.pull_diagnostics(&unknown_uri);
+    assert!(
+        has_code(&unknown, "W120"),
+        "an unknown requirement leaves the unrelated W120: {:?}",
+        codes(&unknown),
     );
 
     let uri = unique_uri("tcl");

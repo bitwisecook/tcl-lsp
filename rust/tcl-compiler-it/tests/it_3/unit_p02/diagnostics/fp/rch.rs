@@ -16,19 +16,19 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/fp/rch.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/fp/rch.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 //! RCH family — reachability (O107) + the read-before-set (W210) fallout of
 //! handler bodies that would otherwise be CFG islands.
 
 use super::{D, fires};
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
-use tcl_compiler::optimiser::manager::optimise_with_dialect;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::compiler_checks::run_all_checks;
+use tcl_optimiser::manager::optimise_with_dialect;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Full diagnostic codes for `src`, INCLUDING the optimiser's suggestions.
 /// `O107` (unreachable dead code) is produced by the optimiser pass, not by the

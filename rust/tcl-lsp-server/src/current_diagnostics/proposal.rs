@@ -18,7 +18,9 @@
 
 //! Diagnostics for proposed full source, analysed in an isolated project projection and revalidated against the live capture.
 
+use tcl_lsp_documents::provider_source;
 use tcl_lsp_session::db_state::DatabaseRevision;
+use tcl_lsp_session::workspace_evidence::CrossFileEvidenceSnapshot;
 
 use super::super::{
     AnalyserPathInputs, Arc, Backend, CommandRegistry, ControlFlow, DiagInputs, Digest,
@@ -27,7 +29,7 @@ use super::super::{
     RecoveryWidenCtx, SalsaAnalysisCtx, Sha256, TrackedMutex, TrackedRwLock, Uri,
     WorkspaceDiagnosticSources, capture_cross_file_evidence_snapshot, compute_base_analysis,
     compute_deep_diagnostic_report, core_workspace_index, is_apl_source, jsonrpc,
-    longest_folder_match, provider_source, rewrite_wire, sha256_digest_hex,
+    longest_folder_match, rewrite_wire, sha256_digest_hex,
 };
 use super::{DiagnosticSuppression, DiagnosticUnavailable};
 use serde::{Deserialize, Serialize};
@@ -123,7 +125,7 @@ struct ProposalDocumentCapture {
 }
 
 pub(super) struct ProposalWorkspaceCapture {
-    pub(super) captured: super::super::CrossFileEvidenceSnapshot,
+    pub(super) captured: CrossFileEvidenceSnapshot,
     original_index: core_workspace_index::WorkspaceIndex,
     index_generation: u64,
     pub(super) factory_generation: u64,
@@ -145,7 +147,7 @@ struct ProposalSourceRows {
 struct ProposalSourceRowContext<'a> {
     expected: &'a ProposalDiagnosticExpectation,
     document: &'a ProposalDocumentCapture,
-    pub(super) captured: &'a super::super::CrossFileEvidenceSnapshot,
+    pub(super) captured: &'a CrossFileEvidenceSnapshot,
     token_configurations: &'a [(tcl_lsp_db::SourceFile, tcl_lsp_db::AnalyserConfig)],
     folder_configs: &'a [(Uri, tcl_lsp_db::AnalyserConfig)],
     global_config: tcl_lsp_db::AnalyserConfig,
@@ -308,7 +310,7 @@ impl Backend {
         let rows = self.capture_proposal_source_rows(expected, &document, &workspace)?;
         let proposal_sources = provider_source::ProposalProviderSources::new(
             expected.uri.clone(),
-            rows.selected_original_file,
+            rows.selected_original_file.into(),
             Arc::clone(&document.admission),
         )
         .ok_or(DiagnosticUnavailable::Context)?;
@@ -791,10 +793,12 @@ impl Backend {
             package_resolver: &inputs.package_resolver,
             package_prefer: inputs.package_prefer,
             provider_capture: provider_source::ProviderCaptureInputs {
-                db: &inputs.db,
-                files: &inputs.db_files,
-                global: &inputs.db_config,
-                folders: &inputs.folder_db_configs,
+                database: tcl_lsp_session::provider_sources::ProviderDbSources {
+                    db: &inputs.db,
+                    files: &inputs.db_files,
+                    global: &inputs.db_config,
+                    folders: &inputs.folder_db_configs,
+                },
                 store: &inputs.store,
                 source_path_admissions: &inputs.source_path_admissions,
                 dialects: &inputs.provider_dialects,
@@ -1050,6 +1054,10 @@ impl Backend {
         }
         let mut admissions = Vec::with_capacity(currentness.source_receipts.len());
         extend_proposal_admissions(currentness.source_receipts, &published, &mut admissions)?;
+        let provider_admissions = provider_admissions
+            .into_iter()
+            .map(|(uri, receipt, admission)| (uri, receipt.into_db_file(), admission))
+            .collect::<Vec<_>>();
         extend_proposal_admissions(&provider_admissions, &published, &mut admissions)?;
         if !workspace_sources.matches(&documents, &index) {
             return Err(DiagnosticUnavailable::Stale);
@@ -1064,27 +1072,23 @@ impl Backend {
                 if self.diag_inputs_epoch() != currentness.inputs_epoch
                     || tcl_registry::pack_hooks::evaluator_epoch() != currentness.evaluator_epoch
                     || tcl_registry::overlay_epoch() != currentness.overlay_epoch
-                    || !provider_sources.proposal_is_current(&resolver, &db, &files, &published)
+                    || !provider_sources.proposal_is_current(
+                        &resolver,
+                        &published,
+                        |uri, receipt, text, dialect| {
+                            tcl_lsp_session::provider_sources::provider_source_is_current(
+                                &db, &files, uri, receipt, text, dialect,
+                            )
+                        },
+                    )
                 {
                     return Err(DiagnosticUnavailable::Stale);
                 }
-                outcome = Some(ProposalDiagnostics::Complete {
-                    uri: currentness.expected.uri.clone(),
-                    version: currentness.expected.version,
-                    source: currentness.expected.source.clone(),
-                    proposal: currentness.expected.proposal.clone(),
-                    // This outcome is built inside the same final store-currentness
-                    // closure as the diagnostics and their input epoch.
-                    dialect_id: currentness.dialect.to_owned(),
-                    revision: format!(
-                        "{:?}:{}",
-                        currentness.database_revision, currentness.document_revision
-                    ),
-                    inputs_epoch: currentness.inputs_epoch.to_string(),
-                    workspace_index_generation: currentness.index_generation.to_string(),
-                    result_id: result_id.clone(),
-                    diagnostics: diagnostics.take().ok_or(DiagnosticUnavailable::Context)?,
-                });
+                // The response retains the diagnostics and epoch under this lease.
+                outcome = Some(currentness.complete(
+                    result_id.clone(),
+                    diagnostics.take().ok_or(DiagnosticUnavailable::Context)?,
+                ));
                 Ok(())
             },
         )
@@ -1137,5 +1141,26 @@ impl Backend {
             },
         )
         .map_err(|_| DiagnosticUnavailable::Context)?
+    }
+}
+
+impl ProposalCurrentness<'_> {
+    fn complete(
+        &self,
+        result_id: String,
+        diagnostics: Vec<tower_lsp_server::ls_types::Diagnostic>,
+    ) -> ProposalDiagnostics {
+        ProposalDiagnostics::Complete {
+            uri: self.expected.uri.clone(),
+            version: self.expected.version,
+            source: self.expected.source.clone(),
+            proposal: self.expected.proposal.clone(),
+            dialect_id: self.dialect.to_owned(),
+            revision: format!("{:?}:{}", self.database_revision, self.document_revision),
+            inputs_epoch: self.inputs_epoch.to_string(),
+            workspace_index_generation: self.index_generation.to_string(),
+            result_id,
+            diagnostics,
+        }
     }
 }

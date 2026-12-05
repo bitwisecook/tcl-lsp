@@ -28,12 +28,13 @@ use tcl_registry::facts::FactView;
 use tcl_lexer::TokenType;
 use tcl_registry::events::IrulesExecutionContext;
 
+use tcl_binding::command_binding::TrustedPackageLoader;
 use tcl_binding::command_binding::ir::{
     CommandBindingSite, CommandTokens, Module, Procedure, Script, Statement,
 };
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_binding::command_binding::{RetainedSourceBodyInventory, TrustedPackageLoader};
+use tcl_binding::native::RetainedSourceBodyInventory;
 use tcl_model::alias::CommandAliasMap;
 use tcl_source::segment::SegmentedCommand;
 #[cfg(test)]
@@ -41,20 +42,15 @@ use tcl_syntax::word_rules::WordValueRules;
 
 mod authored_source_bodies;
 mod declared_frame_bodies;
-#[doc(hidden)]
-pub mod execution_regions;
+pub(crate) mod execution_regions;
 pub(crate) mod hooks;
 mod hosted_source_bodies;
 mod installed_bodies;
-#[doc(hidden)]
-pub mod source_body_syntax;
+pub(crate) mod source_body_syntax;
 pub use execution_regions::stock_body_provider_loader;
 pub use source_body_syntax::{
     SourceBodySyntaxCache, SourceBodySyntaxRequest, SourceBodySyntaxTemplate,
 };
-// `pub(crate)` for one item: `structured::parse_switch_options`, which the
-// dispatch chain's lowering asks where a `switch`'s options end, and whether
-// `--` closed them, rather than carrying a second copy of that rule.
 pub mod structured;
 
 mod body_cache;
@@ -606,7 +602,7 @@ impl WordSpace {
 /// `lower_command` are mutually recursive with one Rust frame group per
 /// braced-body nesting level). Matches
 /// [`crate::cfg_builder::MAX_LOWER_DEPTH`] and
-/// `tcl_compiler::analyser::commands::MAX_BODY_DEPTH` — all three
+/// `tcl_diagnostics::analyser::commands::MAX_BODY_DEPTH` — all three
 /// independently-recursive walkers over the same source cap at the same
 /// depth, so no consumer of this crate depends on one pass reaching a
 /// deeper nesting level than another. All three read that depth from
@@ -1032,7 +1028,7 @@ pub fn first_fatal_parse_error_with_config(
 /// know where the clean prefix ends. The message alone cannot say.
 ///
 /// This is a thin re-export of [`tcl_lexer::first_parse_cut`] — the shared
-/// owner — and exists so `tcl-compiler`'s consumers have one import for the
+/// owner — and exists so `tcl-unit`'s consumers have one import for the
 /// whole parse-error question rather than reaching past it into the lexer.
 /// The lexer's flat **warning stream** cannot answer it: filtering that
 /// stream by message and taking the lowest-offset hit disagrees with C
@@ -1049,7 +1045,6 @@ pub fn first_fatal_parse_cut(
 
 /// Segment `source` using `config`, retaining only complete commands before a
 /// fatal command and the original structured cut, including its kind and term.
-#[doc(hidden)]
 pub fn command_at_time_script_with_config(
     source: &str,
     config: tcl_lexer::LexerConfig,
@@ -1059,7 +1054,6 @@ pub fn command_at_time_script_with_config(
 
 /// Complete command prefix of an original source image. Unavailable lexical
 /// ownership remains distinct from an authentic malformed command tail.
-#[doc(hidden)]
 pub fn command_at_time_script_image(
     source: &tcl_lexer::SourceImage,
     config: tcl_lexer::LexerConfig,

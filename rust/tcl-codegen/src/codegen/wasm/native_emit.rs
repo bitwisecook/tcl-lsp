@@ -59,7 +59,7 @@ use tcl_runtime_api::codegen_abi::{
 
 use super::encoding::{leb128_signed, leb128_unsigned};
 use super::ir::{ValType, WasmData, WasmFunction, WasmInstruction, WasmModule, WasmOp};
-use tcl_compiler::native_lowering::ir::{
+use tcl_native_plan::native_lowering::ir::{
     EntryProtocol, NativeBlockId, NativeFunction, NativeTerminator, NativeType, NativeValueId,
 };
 
@@ -318,11 +318,11 @@ struct Emitter<'a, 'p> {
     /// The completions a `Return` terminator reads. Only these need their Tcl
     /// result materialised in a proc entry; every other completion is
     /// consumed by a completion switch, which reads only the code.
-    returned: HashSet<tcl_compiler::executable_ir::CompletionId>,
+    returned: HashSet<tcl_analysis::executable_ir::CompletionId>,
 }
 
 /// Emit one lowered function in the shape its
-/// [`EntryProtocol`](tcl_compiler::native_lowering::ir::EntryProtocol) prescribes.
+/// [`EntryProtocol`](tcl_native_plan::native_lowering::ir::EntryProtocol) prescribes.
 ///
 /// [`EntryProtocol::Script`] is `() -> ()` and opens with the compiled
 /// activation the module's entry point holds. [`EntryProtocol::ProcEntry`] is
@@ -558,7 +558,7 @@ impl Emitter<'_, '_> {
         self.function.value(value).ty
     }
 
-    fn code_local(&self, completion: tcl_compiler::executable_ir::CompletionId) -> u64 {
+    fn code_local(&self, completion: tcl_analysis::executable_ir::CompletionId) -> u64 {
         self.completion_base + 3 * u64::try_from(completion.index()).unwrap_or(u64::MAX)
     }
 
@@ -621,7 +621,7 @@ impl Emitter<'_, '_> {
         &mut self,
         place: &tcl_values::references::CellPlace,
         delta: NativeValueId,
-        candidate: &tcl_compiler::native_lowering::ir::CachedIntegerIncrement,
+        candidate: &tcl_native_plan::native_lowering::ir::CachedIntegerIncrement,
     ) {
         let boxed_delta = self.box_scratch(delta);
         self.text_pair(&place.spelling());

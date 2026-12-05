@@ -16,17 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/source_graph.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/source_graph.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compilation_unit::UnitBuildOptions;
-use tcl_compiler::source_graph::*;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 use tcl_lexer::LexerConfig;
 use tcl_model::input::ResolvedAnalysisInput;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::UnitBuildOptions;
+use tcl_unit::source_graph::*;
 
 const SOURCE: &str =
     "proc absent::f {n} {for {set i 0} {$i < $n} {incr i} {set copy $i}; return $n}";

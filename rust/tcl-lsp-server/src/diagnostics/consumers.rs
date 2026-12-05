@@ -21,15 +21,15 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
+use tcl_lsp_workspace::command_resolution::WorkspaceCommandQueries;
 use tcl_lsp_workspace::source_graph::{entry_point_uri, resolve_source_edge};
 use tokio::sync::Mutex;
 use tower_lsp_server::ls_types::Uri;
 
 use crate::{Backend, DocumentState};
 
-use super::package_refinement::workspace_source_edges;
 use super::{DiagSlot, IndexedDiagnosticChange};
 
 /// The workspace facts from one document that can change another open
@@ -57,7 +57,7 @@ pub(in super::super) struct IndexedDiagnosticFacts {
     /// values sourced children import — while the source rows themselves
     /// compare equal, so the constants are resolution-relevant exactly as
     /// the rows are.
-    pub(in super::super) path_constants: tcl_compiler::auto_path_eval::PathConstantAssignments,
+    pub(in super::super) path_constants: tcl_diagnostics::auto_path_eval::PathConstantAssignments,
     pub(in super::super) package_requires: Vec<core_workspace_index::WorkspacePackageRequire>,
     pub(in super::super) package_provides: Vec<core_workspace_index::WorkspacePackageProvide>,
     package_ifneededs: Vec<core_workspace_index::WorkspacePackageIfneeded>,
@@ -284,26 +284,6 @@ pub(in super::super) fn unindexed_open_documents(
         .collect()
 }
 
-/// Workspace command-header read horizon returned by the actual diagnostic
-/// producers. `NoRead` says only that those producers made no command-header
-/// query; it says nothing about executable bodies or runtime command absence.
-#[derive(Clone, Copy, Debug, Default)]
-pub(in super::super) enum WorkspaceCommandQueries {
-    #[default]
-    NoRead,
-    /// The producer consulted a roster or has no retained finite query receipt.
-    Broad,
-}
-
-impl WorkspaceCommandQueries {
-    pub(in super::super) fn join(self, other: Self) -> Self {
-        match (self, other) {
-            (Self::NoRead, Self::NoRead) => Self::NoRead,
-            _ => Self::Broad,
-        }
-    }
-}
-
 /// Read-only dependency currency of one complete configured diagnostic pass.
 /// Original analysis input/image/Registry remain retained, not reconstructed
 /// from a report name. There is deliberately no runtime-body census here.
@@ -423,7 +403,7 @@ pub(in super::super) fn orphaned_fact_consumers(
     let tails: Vec<&str> = change
         .command_names
         .iter()
-        .map(|name| tcl_compiler::naming::key_tail(name))
+        .map(|name| tcl_syntax::naming::key_tail(name))
         .filter(|tail| !tail.is_empty())
         .collect();
     docs.iter()
@@ -544,13 +524,13 @@ pub(in super::super) fn command_diagnostic_consumers(
     }
     let qualified: HashSet<&str> = changed_names
         .iter()
-        .map(|name| tcl_compiler::naming::unroot_rooted_key(name).unwrap_or(name))
+        .map(|name| tcl_syntax::naming::unroot_rooted_key(name).unwrap_or(name))
         .collect();
     // Constructed declaration keys and their bare tails are invalidation
     // dependencies. They supply no command binding or editable occurrence.
     let tails: HashSet<&str> = changed_names
         .iter()
-        .map(|name| tcl_compiler::naming::key_tail(name))
+        .map(|name| tcl_syntax::naming::key_tail(name))
         .collect();
     index
         .invocations()
@@ -558,7 +538,7 @@ pub(in super::super) fn command_diagnostic_consumers(
             tails.contains(invocation.name.as_str())
                 || invocation.resolution_candidates.iter().any(|candidate| {
                     qualified.contains(
-                        tcl_compiler::naming::unroot_rooted_key(candidate).unwrap_or(candidate),
+                        tcl_syntax::naming::unroot_rooted_key(candidate).unwrap_or(candidate),
                     )
                 })
         })
@@ -582,7 +562,7 @@ pub(in super::super) fn source_diagnostic_consumers(
 /// so the old facts travel together.
 pub(in super::super) struct ReplacedSources<'a> {
     pub(in super::super) rows: &'a [core_workspace_index::WorkspaceSource],
-    pub(in super::super) constants: &'a tcl_compiler::auto_path_eval::PathConstantAssignments,
+    pub(in super::super) constants: &'a tcl_diagnostics::auto_path_eval::PathConstantAssignments,
 }
 
 /// [`source_diagnostic_consumers`] with one document's source rows replaced.
@@ -621,7 +601,7 @@ pub(in super::super) fn source_diagnostic_consumers_with_sources(
         seen
     }
 
-    let mut edges = workspace_source_edges(index);
+    let mut edges = index.resolved_source_edges();
     if let Some(replaced) = replacement {
         edges.retain(|edge| edge.parent != changed_uri);
         edges.extend(replaced.rows.iter().filter_map(|source| {

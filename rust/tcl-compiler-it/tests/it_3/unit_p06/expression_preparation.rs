@@ -123,7 +123,7 @@ fn a_control_expression_retains_its_actual_original_operand_mapping() {
         &source[usize::try_from(base).unwrap()..][..proof.source.text.len()],
         proof.source.text.try_text().unwrap()
     );
-    let tcl_compiler::expr_ast::ExprNode::Binary { left, .. } = proof.witness.tree() else {
+    let tcl_expr::ast::ExprNode::Binary { left, .. } = proof.witness.tree() else {
         panic!("comparison preparation");
     };
     let (variable_origin, variable_site) = proof.original_variable_source(left).unwrap();

@@ -23,7 +23,7 @@ use super::super::configuration::ResourceAnalyserInputs;
 use super::super::documents::DocumentSourceResult;
 use std::collections::HashSet;
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tower_lsp_server::ls_types::Uri;
 
 /// One memoised workspace-class-oracle analysis — see
@@ -170,7 +170,7 @@ impl Backend {
         // without it this tier would not see a class the document
         // manufactures through a cross-file metaclass at all, and a method
         // lookup on one would miss where the cached tier resolves it.
-        let workspace_class_factories = self.class_factories_for(uri).await;
+        let workspace_class_factories = self.session.database.class_factories_for(uri).await;
         let fingerprint = workspace_class_analysis_fingerprint(
             source,
             dialect,

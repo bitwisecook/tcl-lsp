@@ -872,7 +872,7 @@ mod oo_helpers_scoping {
     /// method frame".
     #[test]
     fn init_body_is_not_a_method_frame_but_still_reaches_oo_helpers() {
-        use tcl_compiler::analyser::{
+        use tcl_diagnostics::analyser::{
             innermost_scope_is_oo_method_frame, innermost_scope_reaches_oo_helpers,
         };
         crate::install_surfaces();

@@ -110,6 +110,8 @@ const fn anywhere(needle: &'static str) -> RetiredPattern {
     }
 }
 
+const RETIRED_COMPILER: &str = "tcl_compiler";
+
 /// The retired spellings. Every entry names a mechanism the §3 ledger
 /// retired; the seam replacements are
 /// `tcl_registry::model::ingress::{resolve_environment,
@@ -123,81 +125,10 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("tcl_registry::commands::"),
     // The old feature facade and its SpecTcl edge were removed by 288 and 289.
     anywhere("tcl_lsp_core"),
+    // The unit crate replaced the compiler façade.
+    anywhere(RETIRED_COMPILER),
     anywhere("tcl_registry::value_transfer::ScriptEncoding"),
-    // Configured source syntax and geometry are owned by tcl-source.
-    anywhere("tcl_compiler::parsing"),
-    anywhere("tcl_compiler::segmenter"),
-    anywhere("tcl_compiler::text"),
-    anywhere("tcl_compiler::word_expr"),
-    anywhere("tcl_compiler::ir::WordExpr"),
-    anywhere("tcl_compiler::ir::WordPart"),
-    anywhere("tcl_compiler::ir::WordOpacity"),
-    anywhere("tcl_compiler::ir::SourceSite"),
-    anywhere("tcl_compiler::ir::Provenance"),
-    anywhere("tcl_compiler::ir::DerivedKind"),
-    anywhere("tcl_compiler::ir::NodeId"),
-    // Source-key descriptors are owned by tcl-names.
-    anywhere("tcl_compiler::place"),
-    anywhere("tcl_compiler::command_binding::SourceNamespaceKey"),
-    anywhere("tcl_compiler::command_binding::SourceCommandKey"),
-    anywhere("tcl_compiler::command_binding::CommandIdentity"),
-    anywhere("tcl_compiler::command_binding::RuntimeCommandTokenIdentity"),
-    anywhere("tcl_compiler::command_binding::CommandAllocationSite"),
-    anywhere("tcl_compiler::command_binding::CommandAllocation"),
-    anywhere("tcl_compiler::command_binding::AllocationIncarnation"),
-    anywhere("tcl_compiler::command_binding::CommandRefInterner"),
-    anywhere("tcl_compiler::command_binding::SourceOriginId"),
-    anywhere("tcl_compiler::command_binding::SourceOriginKind"),
-    anywhere("tcl_compiler::command_binding::MaterialisedSourceKind"),
-    anywhere("tcl_compiler::command_binding::OriginalSourcePointOrigin"),
-    anywhere("tcl_compiler::command_binding::ExecutedScriptSource"),
-    anywhere("tcl_compiler::command_binding::ExecutedScriptMapping"),
-    anywhere("tcl_compiler::command_binding::SourceObjectAllocation"),
-    anywhere("tcl_compiler::command_binding::BindingKind"),
-    anywhere("tcl_compiler::var_resolve::VariableExecutionFrame"),
-    anywhere("tcl_compiler::var_resolve::VariableCellKey"),
-    anywhere("tcl_compiler::var_resolve::VariableCellKeyQuery"),
-    anywhere("tcl_compiler::var_resolve::VariableCellSet"),
-    anywhere("tcl_compiler::var_resolve::VariableCellTable"),
-    anywhere("tcl_compiler::var_resolve::VariableNamespaceMembership"),
-    anywhere("tcl_compiler::var_resolve::VariableNamespaceQuery"),
-    anywhere("tcl_compiler::var_resolve::VariableNamespaceSet"),
-    anywhere("tcl_compiler::var_resolve::SharedSet"),
-    anywhere("tcl_compiler::var_resolve::namespace_contains"),
-    anywhere("tcl_compiler::raw_binding::RawBindingSlotId"),
-    anywhere("tcl_compiler::raw_binding::CallableStorageIdentity"),
-    anywhere("tcl_compiler::signature_scan::scope::SignatureNamespaceScope"),
-    anywhere("tcl_compiler::signature_scan::scope::SignatureSourceNameKey"),
-    anywhere("tcl_compiler::signature_scan::original_name::SignatureSourceNameKey"),
-    // The IR and CFG data types are owned by tcl-ir; the compiler keeps only
-    // the binding aliases under `command_binding::{ir, cfg}`.
-    anywhere("tcl_compiler::ir::"),
-    anywhere("tcl_compiler::cfg::"),
-    anywhere("tcl_compiler::{ir"),
-    anywhere("tcl_compiler::rebase_script"),
-    anywhere("tcl_compiler::{Module, Procedure, Script, Statement}"),
-    // The value kernel is owned by tcl-values.
-    anywhere("tcl_compiler::tcl_expr_eval"),
     anywhere("crate::tcl_expr_eval"),
-    anywhere("tcl_compiler::analyses::LatticeValue"),
-    anywhere("tcl_compiler::analyses::ConstValue"),
-    anywhere("tcl_compiler::analyses::LatticeKind"),
-    anywhere("tcl_compiler::analyses::LatticeText"),
-    anywhere("tcl_compiler::analyses::MAX_CONSTSET_SIZE"),
-    anywhere("tcl_compiler::TclValue"),
-    anywhere("tcl_compiler::EnvValue"),
-    anywhere("tcl_compiler::Env"),
-    anywhere("tcl_compiler::eval_tcl_expr"),
-    anywhere("tcl_compiler::format_tcl_value"),
-    anywhere("tcl_compiler::native_lowering::cells::CellPlace"),
-    anywhere("tcl_compiler::native_lowering::cells::variable_word_place"),
-    anywhere("tcl_compiler::native_lowering::cells::VariableWordDecline"),
-    // The analysis vocabulary is owned by tcl-model.
-    anywhere("tcl_compiler::bounded_set"),
-    anywhere("tcl_compiler::completion"),
-    anywhere("tcl_compiler::CompletionCodeLattice"),
-    anywhere("tcl_compiler::CompletionObligations"),
-    anywhere("tcl_compiler::MAX_EXACT_COMPLETION_CODES"),
     // Item 250: binding reads a finished report through `BodyReport` and never
     // names the analyser. Its report helpers, class metadata and current-image
     // check live under `command_binding`; the readonly realm captures live in
@@ -217,62 +148,7 @@ const RETIRED: &[RetiredPattern] = &[
     // Item 279: binding names no unit module. The unit-taking receiver class
     // query lives with the collection sources in `object_types`.
     anywhere("source_structure::original_project_receiver_class_in_unit"),
-    // Item 253: binding is its own crate. The modules that moved name
-    // `tcl_binding::<module>` (and `alias`, `environment_ingress` and
-    // `analysis_control` name `tcl_model`); the compiler keeps no path to them.
-    anywhere("tcl_compiler::command_binding"),
-    anywhere("tcl_compiler::registry_invocation"),
-    anywhere("tcl_compiler::realm"),
-    anywhere("tcl_compiler::raw_binding"),
-    anywhere("tcl_compiler::variable_bindings"),
-    anywhere("tcl_compiler::var_resolve"),
-    anywhere("tcl_compiler::signature_scan"),
-    anywhere("tcl_compiler::dynamic_names"),
-    anywhere("tcl_compiler::ir_helpers"),
-    anywhere("tcl_compiler::native_numeric"),
-    anywhere("tcl_compiler::place_bridge"),
-    anywhere("tcl_compiler::math_function_binding"),
-    anywhere("tcl_compiler::existence_query"),
-    anywhere("tcl_compiler::allocated_instance"),
-    anywhere("tcl_compiler::array_destruction"),
-    anywhere("tcl_compiler::lambda_literal"),
-    anywhere("tcl_compiler::literal_contents"),
-    anywhere("tcl_compiler::dictionary_bindings"),
-    anywhere("tcl_compiler::script_binds"),
-    anywhere("tcl_compiler::captured_cell"),
-    anywhere("tcl_compiler::var_refs"),
-    anywhere("tcl_compiler::execution_region"),
-    anywhere("tcl_compiler::native_compilation_admission"),
-    anywhere("tcl_compiler::site_claims"),
-    anywhere("tcl_compiler::var_scoping"),
-    anywhere("tcl_compiler::word_subst"),
-    anywhere("tcl_compiler::declared_frame_effects"),
-    anywhere("tcl_compiler::contents_source"),
-    anywhere("tcl_compiler::alias"),
-    anywhere("tcl_compiler::environment_ingress"),
-    anywhere("tcl_compiler::analysis_control"),
-    // Item 254: lowering, CFG building and the SSA family are the
-    // `tcl-lowering` crate and name `tcl_lowering::<module>`; the unit-reading
-    // source-view half is `tcl_compiler::ssa_source_view`, the word decoders
-    // `tcl_lowering::word_values` and `InstanceClassState` lives in `tcl_model`.
-    anywhere("tcl_compiler::cell_state_ssa"),
-    anywhere("tcl_compiler::cfg_builder"),
-    anywhere("tcl_compiler::cfg_layout"),
-    anywhere("tcl_compiler::const_subst"),
-    anywhere("tcl_compiler::def_use"),
-    anywhere("tcl_compiler::deferred_writes"),
-    anywhere("tcl_compiler::effect_ssa"),
-    anywhere("tcl_compiler::loops"),
-    anywhere("tcl_compiler::lowering"),
-    anywhere("tcl_compiler::lowering_hooks"),
-    anywhere("tcl_compiler::memory_ssa"),
-    anywhere("tcl_compiler::native_byte_compilation"),
-    anywhere("tcl_compiler::slot_allocation"),
-    anywhere("tcl_compiler::specialise_factories"),
-    anywhere("tcl_compiler::ssa"),
-    anywhere("tcl_compiler::state_ssa"),
-    anywhere("tcl_compiler::subst_nocommands"),
-    anywhere("tcl_compiler::var_observability"),
+    // Lowering and binding entries stay with their respective crates.
     anywhere("compilation_unit::function_source_entry"),
     anywhere("compilation_unit::conditional_function_source_entry"),
     anywhere("value_transfer::literal_token_value"),
@@ -288,6 +164,29 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("var_escape::helpers::invocation_facts_from_tokens"),
     anywhere("var_escape::helpers::original_substitution_invocations"),
     anywhere("var_escape::helpers::statement_needs_original_substitution_inventory"),
+    // Item 255: the per-function passes and executable IR live in the
+    // `tcl-analysis` crate and name `tcl_analysis::<module>`; the types and
+    // semantic-optimisation vocabulary is `tcl_model`'s, the list splitter and
+    // intrep predicates `tcl_values`'s, and the unit-tier proven-value reads
+    // `tcl_unit::value_queries`.
+    anywhere("compilation_unit::ModuleTraceFacts"),
+    anywhere("TypePropagationMetadata::for_function"),
+    anywhere("elimination::scan_scope_aliases_with_metadata_context"),
+    anywhere("gvn::resolved_invocation_is_gvn_candidate"),
+    anywhere("gvn::resolved_invocation_is_versioned_world_gvn_candidate"),
+    anywhere("codegen_helpers::split_list_values"),
+    anywhere("shimmer::hints::is_pure_intrep"),
+    anywhere("shimmer::type_name"),
+    anywhere("semantic_analysis::MixedRegionPlanAvailability"),
+    anywhere("value_transfer::OriginalDiagnosticValues"),
+    anywhere("value_transfer::StatementId"),
+    anywhere("value_transfer::SubstitutionHost"),
+    anywhere("value_transfer::proven_word_value"),
+    anywhere("value_transfer::proven_substituted_word_value"),
+    anywhere("value_transfer::proven_return_word_value"),
+    anywhere("value_transfer::return_command_tokens"),
+    anywhere("value_transfer::substitution_calls"),
+    // Original native-frame slot queries live in `tcl-native-plan`.
     anywhere("var_escape::original_slots::OriginalDeclaredProcedureArgumentSlots"),
     anywhere("var_escape::original_slots::OriginalScalarArgumentSlots"),
     anywhere("var_escape::original_slots::original_procedure_argument_slots"),
@@ -308,85 +207,6 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("object_types::OriginalCollectionElementSource"),
     anywhere("object_types::OriginalCollectionReceiverPath"),
     anywhere("object_types::OriginalObjectCollectionSourceCandidates"),
-    anywhere("tcl_compiler::analyser::ProcDef"),
-    anywhere("tcl_compiler::analyser::ClassDef"),
-    anywhere("tcl_compiler::analyser::MethodDef"),
-    anywhere("tcl_compiler::analyser::ObjectMethodDef"),
-    anywhere("tcl_compiler::analyser::DefinedSymbol"),
-    anywhere("tcl_compiler::analyser::QualifiedVarRef"),
-    anywhere("tcl_compiler::analyser::ResolvedAnalysisInput"),
-    anywhere("tcl_compiler::analyser::EntryProcedureFrame"),
-    anywhere("tcl_compiler::analyser::input"),
-    anywhere("tcl_compiler::analyser::OriginalAnalyserSourceSettings"),
-    anywhere("tcl_compiler::command_binding::TrustedSourceModuleLoader"),
-    anywhere("tcl_compiler::analyser::ClassFactory"),
-    anywhere("tcl_compiler::analyser::ClassFactoryIndex"),
-    anywhere("tcl_compiler::analyser::SubclassProvidedMethods"),
-    anywhere("tcl_compiler::analyser::ManufacturerSpec"),
-    anywhere("tcl_compiler::analyser::FactoryMember"),
-    anywhere("tcl_compiler::analyser::FactoryWord"),
-    anywhere("tcl_compiler::analyser::ProcArgTrait"),
-    anywhere("tcl_compiler::analyser::ScriptParameter"),
-    anywhere("tcl_compiler::analyser::ScriptParameterFrame"),
-    anywhere("tcl_compiler::analyser::ScriptParameterTiming"),
-    anywhere("tcl_compiler::analyser::types::ProcArgTrait"),
-    anywhere("tcl_compiler::signature_scan::types::ParamDef"),
-    anywhere("tcl_compiler::signature_scan::formal_count::SourceFormalCountProjection"),
-    anywhere("tcl_compiler::signature_scan::formal_count::SourceFormalCountOrigin"),
-    anywhere("tcl_compiler::analyser::MetaclassProvenance"),
-    anywhere("tcl_compiler::analyser::SourceNameAmbiguity"),
-    anywhere("tcl_compiler::analyser::ClassCommandFallback"),
-    anywhere("tcl_compiler::analyser::PropertyDef"),
-    anywhere("tcl_compiler::analyser::MemberSide"),
-    anywhere("tcl_compiler::analyser::DefinitionAbort"),
-    anywhere("tcl_compiler::analyser::DefinitionAbortKind"),
-    anywhere("tcl_compiler::analyser::MemberRetractionRecord"),
-    anywhere("tcl_compiler::analyser::RenamedMember"),
-    anywhere("tcl_compiler::analyser::class_member_key"),
-    anywhere("tcl_compiler::analyser::class_property_key"),
-    anywhere("tcl_compiler::analyser::class_constructor_key"),
-    anywhere("tcl_compiler::analyser::class_destructor_key"),
-    anywhere("tcl_compiler::analyser::types::MetaclassProvenance"),
-    anywhere("tcl_compiler::analyser::types::SourceNameAmbiguity"),
-    anywhere("tcl_compiler::analyser::types::ClassCommandFallback"),
-    anywhere("tcl_compiler::analyser::types::PropertyDef"),
-    anywhere("tcl_compiler::analyser::types::MemberSide"),
-    anywhere("tcl_compiler::analyser::types::DefinitionAbort"),
-    anywhere("tcl_compiler::analyser::types::DefinitionAbortKind"),
-    anywhere("tcl_compiler::analyser::types::MemberRetractionRecord"),
-    anywhere("tcl_compiler::analyser::types::RenamedMember"),
-    anywhere("tcl_compiler::analyser::types::class_member_key"),
-    anywhere("tcl_compiler::analyser::types::class_property_key"),
-    anywhere("tcl_compiler::analyser::types::class_constructor_key"),
-    anywhere("tcl_compiler::analyser::types::class_destructor_key"),
-    anywhere("tcl_compiler::analyses::ConstantBranch"),
-    anywhere("tcl_compiler::analyses::DeadStore"),
-    anywhere("tcl_compiler::analyses::ReadBeforeSet"),
-    anywhere("tcl_compiler::analyses::UnusedVariable"),
-    anywhere("tcl_compiler::side_effects::StorageType"),
-    anywhere("tcl_compiler::side_effects::StorageScope"),
-    anywhere("tcl_compiler::side_effects::ConnectionSide"),
-    anywhere("tcl_compiler::side_effects::EffectRegion"),
-    anywhere("tcl_compiler::side_effects::SideEffect"),
-    anywhere("tcl_compiler::side_effects::SideEffectTarget"),
-    anywhere("tcl_compiler::side_effects::CommandSideEffects"),
-    anywhere("tcl_compiler::side_effects::CalleeSummary"),
-    anywhere("tcl_compiler::side_effects::target_to_region"),
-    anywhere("tcl_compiler::signature_scan::types::SignatureNamespaceImport"),
-    anywhere("tcl_compiler::signature_scan::types::SignatureNamespaceImportSource"),
-    anywhere("tcl_compiler::signature_scan::types::SignatureNamespaceForget"),
-    anywhere("tcl_compiler::signature_scan::types::SignatureNamespaceExport"),
-    anywhere("tcl_compiler::signature_scan::types::SignaturePackagePrefer"),
-    anywhere("tcl_compiler::analyser::ScopeKind"),
-    anywhere("tcl_compiler::analyser::VarDef"),
-    anywhere("tcl_compiler::analyser::types::ScopeKind"),
-    anywhere("tcl_compiler::analyser::types::VarDef"),
-    anywhere("tcl_compiler::irules_checks::CodeFix"),
-    anywhere("tcl_compiler::irules_checks::FixSafety"),
-    anywhere("tcl_compiler::analyser::CodeFix"),
-    anywhere("tcl_compiler::analyser::FixSafety"),
-    anywhere("tcl_compiler::analyser::types::CodeFix"),
-    anywhere("tcl_compiler::analyser::types::FixSafety"),
     // The one reported diagnostic and its producer are `tcl_model::diagnostic`'s.
     anywhere("tcl_ide_diagnostics::diagnostic_policy::Producer"),
     anywhere("tcl_ide_diagnostics::diagnostic_policy::Fix"),
@@ -514,6 +334,28 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("module_observation_key"),
     anywhere("EscapeFlag::TRACED"),
     anywhere("is_traced"),
+    // Item 117b: the value-transfer driver lives in `tcl_analysis::value_transfer`
+    // and per-command specialisations in their surface crates.
+    anywhere("tcl_registry::value_transfer::lift"),
+    anywhere("tcl_registry::value_transfer::evaluate_lifted"),
+    anywhere("tcl_registry::value_transfer::validate_outcome"),
+    anywhere("tcl_registry::value_transfer::finite_inputs"),
+    anywhere("tcl_registry::value_transfer::LiftedAnswer"),
+    anywhere("tcl_registry::value_transfer::PinnedInputs"),
+    anywhere("tcl_registry::value_transfer::body"),
+    anywhere("tcl_registry::value_transfer::template"),
+    anywhere("tcl_registry::value_transfer::keyed_update"),
+    anywhere("tcl_registry::value_transfer::list_update"),
+    anywhere("tcl_registry::value_transfer::destructure"),
+    anywhere("tcl_registry::value_transfer::regex"),
+    anywhere("tcl_registry::value_transfer::selection"),
+    // Item 292: the drivers are `tcl-compile`'s; the semantic optimisation
+    // configuration is named from `tcl_model` directly.
+    anywhere("tcl_codegen::compile_service"),
+    anywhere("tcl_codegen::inlining"),
+    anywhere("codegen::wasm::SemanticOptimisationConfig"),
+    anywhere("codegen::wasm::SemanticOptimisationPassId"),
+    anywhere("codegen::helpers::"),
 ];
 
 /// One **owned** spelling: an answer the programme centralised, and the
@@ -536,19 +378,19 @@ const OWNED: &[OwnedPattern] = &[
     // the analyser; nothing else may assemble either.
     OwnedPattern {
         needle: "CommandExistenceOracle",
-        owners: &["rust/tcl-compiler/src/analyser/"],
+        owners: &["rust/tcl-diagnostics/src/analyser/"],
     },
     OwnedPattern {
         needle: "command_existence_oracle",
-        owners: &["rust/tcl-compiler/src/analyser/"],
+        owners: &["rust/tcl-diagnostics/src/analyser/"],
     },
     OwnedPattern {
         needle: "builtin_command_names",
-        owners: &["rust/tcl-compiler/src/analyser/"],
+        owners: &["rust/tcl-diagnostics/src/analyser/"],
     },
     OwnedPattern {
         needle: "w123_registry_known_names",
-        owners: &["rust/tcl-compiler/src/analyser/"],
+        owners: &["rust/tcl-diagnostics/src/analyser/"],
     },
     // **Is this command available in this dialect?** — the registry's own
     // profile-visible surface. The compiler's constant folder is the one
@@ -614,9 +456,11 @@ const OWNED: &[OwnedPattern] = &[
     OwnedPattern {
         needle: "command_table_transitions",
         owners: &[
-            "rust/tcl-compiler/src/",
+            "rust/tcl-unit/src/",
+            "rust/tcl-diagnostics/src/",
             "rust/tcl-model/src/alias.rs",
             "rust/tcl-codegen/src/",
+            "rust/tcl-compile/src/",
             "rust/tcl-ide-views/src/tk_preview.rs",
         ],
     },
@@ -677,17 +521,19 @@ const OWNED: &[OwnedPattern] = &[
             "rust/tcl-registry-it/tests/it_2/tcl_p13_model/mod.rs",
             "rust/tcl-binding/src/command_binding/source_analysis_entry.rs",
             "rust/tcl-binding/src/command_binding/retained_source.rs",
-            "rust/tcl-compiler/src/compilation_unit/optimiser_source_owner.rs",
+            "rust/tcl-unit/src/compilation_unit/optimiser_source_owner.rs",
             "rust/tcl-binding/src/declared_frame_effects.rs",
+            "rust/tcl-binding/src/stubs.rs",
+            "rust/tcl-binding/src/stubs/",
             "rust/tcl-lsp-session/src/fresh_analysis_cache.rs",
             "rust/tcl-lsp-session/src/proposal_diagnostics.rs",
-            "rust/tcl-compiler/src/analyser/",
+            "rust/tcl-diagnostics/src/analyser/",
             "rust/tcl-model/src/input/source_settings.rs",
-            "rust/tcl-compiler/src/compilation_unit.rs",
-            "rust/tcl-compiler/src/interprocedural.rs",
+            "rust/tcl-unit/src/compilation_unit.rs",
+            "rust/tcl-unit/src/interprocedural.rs",
             "rust/tcl-lowering/src/lowering/",
-            "rust/tcl-compiler/src/optimiser/branch_folding.rs",
-            "rust/tcl-compiler/src/unit_scope.rs",
+            "rust/tcl-optimiser/src/optimiser/branch_folding.rs",
+            "rust/tcl-unit/src/unit_scope.rs",
             "rust/tcl-lsp-db/src/",
             "rust/tcl-cli/src/commands/diag.rs",
         ],
@@ -822,12 +668,25 @@ fn scan(text: &str, inside_registry: bool) -> Vec<(usize, &'static str)> {
             if pattern.outside_registry_only && inside_registry {
                 continue;
             }
-            if find_needle(line, pattern.needle) {
+            if find_needle(line, pattern.needle, |start| {
+                !qualified_by_retired_compiler(&line[..start])
+            }) {
                 out.push((idx + 1, pattern.needle));
             }
         }
     }
     out
+}
+
+// The retired crate finding already covers a member reached through it.
+fn qualified_by_retired_compiler(prefix: &str) -> bool {
+    let Some(qualifier) = prefix.trim_end().strip_suffix("::") else {
+        return false;
+    };
+    let qualifier = qualifier.trim_end();
+    qualifier
+        .strip_suffix(RETIRED_COMPILER)
+        .is_some_and(|before| !identifier_precedes(qualifier, before.len()))
 }
 
 /// The waiver marker for a retired spelling.
@@ -862,7 +721,7 @@ fn scan_owned(text: &str, rel: impl AsRef<Path>) -> Vec<(usize, &'static str)> {
             if pattern.owners.iter().any(|owner| owner_covers(owner, rel)) {
                 continue;
             }
-            if find_needle(line, pattern.needle) {
+            if find_needle(line, pattern.needle, |_| true) {
                 out.push((idx + 1, pattern.needle));
             }
         }
@@ -879,7 +738,7 @@ fn scan_owned(text: &str, rel: impl AsRef<Path>) -> Vec<(usize, &'static str)> {
 /// — `availability_for_name(`, `command_table_effect(` — has its boundary
 /// in the needle, and demanding another one outside it would make the
 /// needle match nothing at all.
-fn find_needle(line: &str, needle: &str) -> bool {
+fn find_needle(line: &str, needle: &str, accepts_at: impl Fn(usize) -> bool) -> bool {
     let leading_boundary = needle
         .bytes()
         .next()
@@ -895,6 +754,7 @@ fn find_needle(line: &str, needle: &str) -> bool {
         from = end;
         if (leading_boundary && identifier_precedes(line, start))
             || (trailing_boundary && identifier_continues(line, end))
+            || !accepts_at(start)
         {
             continue;
         }
@@ -946,8 +806,7 @@ mod tests {
             "use tcl_binding::command_binding::source_word_plans::SourceWord;",
             "use tcl_model::commit_state::CommitState;",
             "let hit = tcl_binding::place_bridge::is_clobber(place, other);",
-            "use tcl_compiler::analyser::AnalysisResult;",
-            "use tcl_compiler::realm_report::Report;",
+            "use tcl_diagnostics::analyser::AnalysisResult;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");
         }
@@ -968,10 +827,114 @@ mod tests {
         for line in [
             "use tcl_lowering::lowering::lower_to_ir;",
             "use tcl_lowering::ssa::{SsaFunction, Symbol};",
-            "use tcl_compiler::ssa_source_view::UnitSourceView;",
-            "use tcl_compiler::world_state_ssa::WorldStateSsa;",
+            "use tcl_unit::ssa_source_view::UnitSourceView;",
+            "use tcl_analysis::world_state_ssa::WorldStateSsa;",
             "let entry = tcl_lowering::ssa::function_source_entry(cfg, None);",
             "use tcl_model::class_factories::InstanceClassState;",
+        ] {
+            assert!(super::scan(line, false).is_empty(), "{line}");
+        }
+    }
+
+    #[test]
+    fn driver_paths_cannot_return_to_the_emitters() {
+        for line in [
+            "use tcl_codegen::compile_service::BytecodeCompileService;",
+            "use tcl_codegen::inlining::inline_module;",
+            "use tcl_codegen::codegen::wasm::SemanticOptimisationPassId;",
+            "let word = tcl_codegen::codegen::helpers::tcl_list_element(source);",
+        ] {
+            assert_eq!(super::scan(line, false).len(), 1, "{line}");
+        }
+        for line in [
+            "use tcl_compile::compile_service::BytecodeCompileService;",
+            "use tcl_compile::inlining::inline_module;",
+            "use tcl_model::semantic_optimisation::SemanticOptimisationPassId;",
+            "use tcl_codegen::codegen::wasm::{WasmCompileOptions, compile_wasm};",
+        ] {
+            assert!(super::scan(line, false).is_empty(), "{line}");
+        }
+    }
+
+    #[test]
+    fn analysis_paths_cannot_return_to_the_compiler() {
+        for line in [
+            "use tcl_compiler::sccp::SccpResult;",
+            "use tcl_compiler::value_transfer::FoldedType;",
+            "use tcl_compiler::executable_ir::ExecutableFunction;",
+            "use tcl_compiler::semantic_analysis::SemanticAnalysisBundle;",
+            "use tcl_compiler::types::TclType;",
+            "use tcl_compiler::semantic_optimisation::SemanticOptimisationConfig;",
+            "use tcl_analysis::value_transfer::OriginalDiagnosticValues;",
+            "let t = crate::shimmer::type_name(ty);",
+            "let pure = crate::shimmer::hints::is_pure_intrep(current, value);",
+            "let facts = crate::compilation_unit::ModuleTraceFacts::of(unit);",
+        ] {
+            assert_eq!(super::scan(line, false).len(), 1, "{line}");
+        }
+        for line in [
+            "use tcl_analysis::sccp::SccpResult;",
+            "use tcl_analysis::semantic_analysis::SemanticAnalysisBundle;",
+            "use tcl_model::types::{TclType, type_name};",
+            "use tcl_values::lattice::is_pure_intrep;",
+            "use tcl_analysis::trace_facts::ModuleTraceFacts;",
+            "use tcl_unit::value_queries::OriginalDiagnosticValues;",
+            "use tcl_native_plan::mixed_region_plan::MixedRegionPlanAvailability;",
+        ] {
+            assert!(super::scan(line, false).is_empty(), "{line}");
+        }
+    }
+
+    #[test]
+    fn diagnostics_paths_cannot_return_to_the_compiler() {
+        for line in [
+            "use tcl_compiler::analyser::{Analyser, AnalysisResult};",
+            "let checks = tcl_compiler::compiler_checks::run_all_checks(&cu, registry);",
+            "use tcl_compiler::auto_path_eval::PathConstantAssignments;",
+        ] {
+            assert_eq!(super::scan(line, false).len(), 1, "{line}");
+        }
+        for line in [
+            "use tcl_diagnostics::analyser::{Analyser, AnalysisResult};",
+            "let checks = tcl_diagnostics::compiler_checks::run_all_checks(&cu, registry);",
+            "use tcl_binding::stubs::document_declared_surface;",
+        ] {
+            assert!(super::scan(line, false).is_empty(), "{line}");
+        }
+    }
+
+    #[test]
+    fn native_plan_paths_cannot_return_to_the_compiler() {
+        for line in [
+            "use tcl_compiler::common_aot_plan::CommonAotProofPlan;",
+            "use tcl_compiler::mixed_region_plan::MixedPlans;",
+            "use tcl_compiler::target_contract::TargetContract;",
+            "let p = tcl_compiler::backend_registry::BackendRegistry::default();",
+        ] {
+            assert_eq!(super::scan(line, false).len(), 1, "{line}");
+        }
+        for line in [
+            "use tcl_native_plan::common_aot_plan::CommonAotProofPlan;",
+            "use tcl_native_plan::mixed_region_plan::MixedPlans;",
+            "use tcl_model::target_contract::TargetContract;",
+        ] {
+            assert!(super::scan(line, false).is_empty(), "{line}");
+        }
+    }
+
+    #[test]
+    fn optimiser_paths_cannot_return_to_the_compiler() {
+        for line in [
+            "use tcl_compiler::optimiser::Optimisation;",
+            "let opts = tcl_compiler::optimiser::optimise_unit(&cu, registry, None);",
+            "use tcl_compiler::read_schedule::RepeatedReadContentsWitness;",
+        ] {
+            assert_eq!(super::scan(line, false).len(), 1, "{line}");
+        }
+        for line in [
+            "use tcl_optimiser::Optimisation;",
+            "use tcl_unit::source_reads::collect_rmw_hidden_reads;",
+            "use tcl_unit::compilation_unit::OriginalOptimiserPreparedUnit;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");
         }
@@ -991,7 +954,7 @@ mod tests {
         for line in [
             "use tcl_values::expr::{Env, FoldPolicy};",
             "use tcl_model::analyses::DeadStore;",
-            "use tcl_compiler::native_lowering::cells::ShadowState;",
+            "use tcl_native_plan::native_lowering::cells::ShadowState;",
         ] {
             assert!(super::scan(line, false).is_empty(), "{line}");
         }
@@ -1022,7 +985,7 @@ mod tests {
             "use tcl_binding::declarations::ProcDef;",
             "use tcl_binding::declarations::ClassDef;",
             "use tcl_model::class_members::MemberSide;",
-            "use tcl_compiler::side_effects::classify_side_effects;",
+            "use tcl_analysis::side_effects::classify_side_effects;",
             "use tcl_binding::declarations::DefinedSymbol;",
             "use tcl_ide_diagnostics::diagnostic_policy::FixSafety;",
             "use tcl_model::diagnostic::Producer;",
@@ -1088,6 +1051,11 @@ mod tests {
                 1,
             ),
             ("use tcl_compiler::head_identity::HeadWords;", 1),
+            ("use crate::head_identity::HeadWords;", 1),
+            (
+                "use tcl_compiler::head_identity::HeadWords; use other::head_identity::Map;",
+                2,
+            ),
             ("let map = HeadIdentityMap::none();", 1),
             ("let id = HeadIdentity::Rebound;", 1),
             (
@@ -1253,7 +1221,7 @@ mod tests {
         assert_eq!(
             scan_owned(
                 line,
-                Path::new("rust/tcl-compiler/src/analyser/diagnostics/unresolved.rs")
+                Path::new("rust/tcl-diagnostics/src/analyser/diagnostics/unresolved.rs")
             )
             .len(),
             0

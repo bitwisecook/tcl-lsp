@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::fmt::Write as _;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_assist::inlay_hints::{InlayHint, InlayHintKind, inlay_hints};
 use tcl_ide_model::positions::LspRange;
 use tcl_registry::CommandRegistry;

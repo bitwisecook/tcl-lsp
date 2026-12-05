@@ -22,7 +22,7 @@ use super::*;
 use tcl_binding::command_binding::ir::Statement;
 
 fn assert_source_may_identity(
-    function: &tcl_compiler::compilation_unit::FunctionUnit,
+    function: &tcl_unit::compilation_unit::FunctionUnit,
     symbol: Symbol,
     variable: &tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol,
 ) {
@@ -35,7 +35,7 @@ fn assert_source_may_identity(
     );
 }
 
-fn source_may_cfg_has_cycle(function: &tcl_compiler::compilation_unit::FunctionUnit) -> bool {
+fn source_may_cfg_has_cycle(function: &tcl_unit::compilation_unit::FunctionUnit) -> bool {
     let mut cyclic = false;
     for &start in function.cfg.blocks.keys() {
         let mut pending = function.cfg.block_successors(start);
@@ -119,7 +119,7 @@ fn original_source_may_definitions_keep_source_identity_separate_from_locations(
 }
 
 fn assert_source_may_stale_graphs(
-    function: &tcl_compiler::compilation_unit::FunctionUnit,
+    function: &tcl_unit::compilation_unit::FunctionUnit,
     symbol: Symbol,
     phis: &HashMap<Version, (BlockId, &Phi)>,
 ) {

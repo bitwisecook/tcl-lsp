@@ -159,7 +159,7 @@ const _: u32 = 1;
 |---|---|---|---|
 | `lexer` | `rust/tcl-syntax/src/glob.rs` | `tcl-syntax` | unchanged |
 | `registry` | `rust/tcl-registry/src/commands/irules/active_members.rs` (one iRules command spec, `const fn spec()`) | `tcl-registry` | `rust/tcl-lib-irules/src/…` after item 264 |
-| `analyser` | `rust/tcl-compiler/src/analyser/diagnostics/widget_command.rs` (one diagnostic rule, 11 tests) | `tcl-compiler` | `rust/tcl-diagnostics/src/…` after item 257 |
+| `analyser` | `rust/tcl-diagnostics/src/analyser/diagnostics/widget_command.rs` (one diagnostic rule, 11 tests) | `tcl-compiler` | `rust/tcl-diagnostics/src/…` after item 257 |
 | `lsp` | `rust/tcl-ide-symbols/src/folding.rs` (one LSP feature) | `tcl-lsp-core` | unchanged until item 289 |
 
 The table lives in the script as data, keyed by commit range. When a step moves

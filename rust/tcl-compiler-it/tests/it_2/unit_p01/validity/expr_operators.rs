@@ -209,7 +209,7 @@ fn w003_silent_on_ni_le_gt_ge_when_dialect_supports_them() {
         w003_hits("if {$x ni {a b c}} { puts hi }", "tcl8.5"),
         [] as [(
             std::string::String,
-            tcl_compiler::analyser::types::Diagnostic
+            tcl_diagnostics::analyser::types::Diagnostic
         ); 0]
     );
     for src in [
@@ -320,14 +320,14 @@ fn w003_silent_on_variable_named_like_a_gated_operator() {
         w003_hits("if {$in} { puts hi }", "tcl8.4"),
         [] as [(
             std::string::String,
-            tcl_compiler::analyser::types::Diagnostic
+            tcl_diagnostics::analyser::types::Diagnostic
         ); 0]
     );
     assert_eq!(
         w003_hits("if {$ni && $lt} { puts hi }", "tcl8.4"),
         [] as [(
             std::string::String,
-            tcl_compiler::analyser::types::Diagnostic
+            tcl_diagnostics::analyser::types::Diagnostic
         ); 0]
     );
 }
@@ -338,7 +338,7 @@ fn w003_silent_on_array_element_named_like_a_gated_operator() {
         w003_hits("if {$arr(in)} { puts hi }", "tcl8.4"),
         [] as [(
             std::string::String,
-            tcl_compiler::analyser::types::Diagnostic
+            tcl_diagnostics::analyser::types::Diagnostic
         ); 0]
     );
 }
@@ -358,7 +358,7 @@ fn w003_silent_on_malformed_expression() {
         w003_hits("if {$x lt} { puts hi }", "tcl8.4"),
         [] as [(
             std::string::String,
-            tcl_compiler::analyser::types::Diagnostic
+            tcl_diagnostics::analyser::types::Diagnostic
         ); 0]
     );
 }

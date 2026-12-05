@@ -27,7 +27,7 @@
 //! editor structure, not a runtime value, so the proof is structural: the
 //! nesting matches how Tcl parses the script into commands and braced blocks.)
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_symbols::selection_range::SelectionRange;
 

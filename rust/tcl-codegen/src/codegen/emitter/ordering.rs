@@ -25,8 +25,8 @@
 use std::collections::{HashMap, HashSet};
 
 use tcl_binding::command_binding::cfg::{Function as CfgFunction, Terminator};
-use tcl_compiler::expr_ast::ExprNode;
 use tcl_dialect::NumberSyntax;
+use tcl_expr::ast::ExprNode;
 use tcl_values::expr::{TclValue, parse_literal_in};
 
 // Block-name prefix constants
@@ -425,7 +425,7 @@ pub fn build_loop_context(cfg: &CfgFunction) -> HashMap<String, (Option<String>,
 mod tests {
     use super::*;
     use tcl_binding::command_binding::cfg::{Block, Function as CfgFunction, Terminator};
-    use tcl_compiler::expr_ast::{BinOp, ExprNode};
+    use tcl_expr::ast::{BinOp, ExprNode};
 
     fn lit(text: &str) -> ExprNode {
         ExprNode::Literal {

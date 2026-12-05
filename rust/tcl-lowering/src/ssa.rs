@@ -181,7 +181,7 @@ impl<'a> SsaInvocationContext<'a> {
             tokens,
             metadata,
             self.registry,
-        )? == tcl_binding::command_binding::OriginalInvocationSourcePurpose::Logical)
+        )? == tcl_binding::native::OriginalInvocationSourcePurpose::Logical)
             .then_some(())?;
         tcl_binding::registry_invocation::logical_structured_invocation_with_metadata_context(
             self.registry,
@@ -227,7 +227,7 @@ impl<'a> SsaInvocationContext<'a> {
         tokens: &CommandTokens,
     ) -> Option<tcl_binding::registry_invocation::RegistryInvocationResolution> {
         let metadata = self.token_metadata(tokens)?;
-        tcl_binding::registry_invocation::resolve_command_tokens_with_metadata_context(
+        tcl_binding::native::resolve_command_tokens_with_metadata_context(
             self.registry,
             Some(metadata),
             tokens,
@@ -468,6 +468,8 @@ pub struct SsaFunction {
     var_to_symbol: FxHashMap<String, Symbol>,
     /// Versions live at an authentic unseen-call effect marker.
     unseen_call_versions: HashSet<(Symbol, Version)>,
+    /// [`Self::binding_version`] of each clobber's fresh version, chains resolved.
+    clobber_bindings: FxHashMap<(Symbol, Version), Version>,
     cell_to_symbol: FxHashMap<VariableCellKey, Symbol>,
     point_symbols: HashMap<(BlockId, usize), HashMap<String, Symbol>>,
     /// Shared reaching frame and cell bindings used by scalar and memory consumers.
@@ -581,7 +583,7 @@ pub(crate) fn build_ssa_with_context_for_entry(
         .facts
         .metadata_context
         .metadata_context(registry)
-        .and_then(tcl_binding::registry_invocation::InvocationMetadataSelection::context);
+        .and_then(tcl_binding::native::InvocationMetadataSelection::context);
     build_ssa_with_context_for_entry_and_metadata(
         func,
         registry,
@@ -693,10 +695,22 @@ fn build_ssa_for_entry(
         shared_barrier_live_names(func, &initial, registry, config)
             .into_iter()
             .filter_map(|(block, markers)| {
+                let block_ssa = &initial.blocks[&block];
+                let statements = &block_ssa.statements;
+                // Sweep the block once in marker order, keeping each symbol's
+                // latest definition before the marker being considered.
+                let mut markers: Vec<_> = markers.into_iter().collect();
+                markers.sort_unstable_by_key(|&(index, _)| index);
+                let mut reaching: FxHashMap<Symbol, Version> = FxHashMap::default();
+                let mut swept = 0;
                 let markers: HashMap<_, _> = markers
                     .into_iter()
                     .filter_map(|(index, symbols)| {
-                        let statements = &initial.blocks[&block].statements;
+                        let end = index.min(statements.len());
+                        for stmt in statements.get(swept..end).unwrap_or_default() {
+                            reaching.extend(stmt.defs.iter().map(|(&s, &v)| (s, v)));
+                        }
+                        swept = swept.max(end);
                         let preceding_defs = index
                             .checked_sub(1)
                             .and_then(|prior| statements.get(prior))
@@ -709,18 +723,10 @@ fn build_ssa_for_entry(
                         let mut names: Vec<_> = symbols
                             .into_iter()
                             .filter(|symbol| {
-                                let preceding = if index == usize::MAX {
-                                    statements.as_slice()
-                                } else {
-                                    &statements[..index]
-                                };
-                                let version = preceding
-                                    .iter()
-                                    .rev()
-                                    .find_map(|stmt| stmt.defs.get(symbol).copied())
-                                    .or_else(|| {
-                                        initial.blocks[&block].entry_versions.get(symbol).copied()
-                                    })
+                                let version = reaching
+                                    .get(symbol)
+                                    .or_else(|| block_ssa.entry_versions.get(symbol))
+                                    .copied()
                                     .unwrap_or(0);
                                 preceding_defs.is_none_or(|defs| !defs.contains_key(symbol))
                                     && (unavailable_metadata
@@ -881,7 +887,6 @@ pub fn is_arm_writes_marker(stmt: &Statement) -> bool {
 /// it has: where code the module cannot see runs, or what the scripts it keeps
 /// inside itself write. It shares its host's span and is no command to run or
 /// plan.
-#[doc(hidden)]
 #[must_use]
 pub fn is_effect_marker(stmt: &Statement) -> bool {
     is_unseen_call_marker(stmt) || is_arm_writes_marker(stmt)

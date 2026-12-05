@@ -1,25 +1,22 @@
-# Second level of `lib.toml`. The facade keeps `FreshAnalysisSeed` and the project oracles an
-# analysis runs under (class factories, cross-file evidence, namespace exports).
+# Second level of `lib.toml`. The admitted-source driver and seed are in
+# rust/tcl-lsp-documents/src/fresh_analysis.rs. The host captures inputs,
+# schedules workers and checks publication currency.
+# The documents manifest adds tcl-binding for source-point and region inputs
+# and tcl-compiler for the analyser, unit and result. Integration refreshes the
+# root, browser and WASI lockfiles with Cargo and runs cargo xtask crate-layer --write.
 file = "rust/tcl-lsp-server/src/analysis.rs"
 
 [[module]]
-name = "queries"
-doc = "Memoised reads of one document from the query database."
-items = ["impl:Backend::db_document_symbols..impl:Backend::cached_analysis"]
-
-[[module]]
 name = "fresh"
-doc = "Analyses run outside the query database: the seed, the driver and their currency checks."
+doc = "Fresh analysis input capture, worker scheduling and cache currency checks."
 items = [
-    "struct:FreshAnalysisDriver..impl:FreshAnalysisDriver",
-    "impl:Backend::analysis_for..impl:Backend::fresh_index_seed_is_current",
+    "impl:Backend::analysis_for..impl:Backend::fresh_index_generation_is_current",
 ]
 
 [[module]]
 name = "analysers"
-doc = "The configured analyser, the dialect registry and the analyser configuration input."
+doc = "Synchronising editor analyser configuration with the database."
 items = [
     "impl:Backend::sync_db_config",
-    "impl:Backend::configured_analyser..impl:Backend::registry_for_dialect",
     "fn:default_analyser_config",
 ]

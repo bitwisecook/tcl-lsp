@@ -37,11 +37,11 @@ pub(super) fn may_advertise(content: &str, version: tcl_dialect::TclVersion) -> 
     // Those directives modify the full analyser's supplied source context.
     // This narrower entry does not reconstruct that modified owner.
     let (commands, expressions) =
-        tcl_compiler::analyser::utils::document_stub_declarations(content, None, profile.name);
+        tcl_binding::stubs::document_stub_declarations(content, None, profile.name);
     if !commands.is_empty()
         || !expressions.is_empty()
-        || !tcl_compiler::analyser::utils::parse_supports_directives(content).is_empty()
-        || !tcl_compiler::analyser::utils::parse_provides_directives(content).is_empty()
+        || !tcl_diagnostics::analyser::utils::parse_supports_directives(content).is_empty()
+        || !tcl_diagnostics::analyser::utils::parse_provides_directives(content).is_empty()
     {
         return true;
     }

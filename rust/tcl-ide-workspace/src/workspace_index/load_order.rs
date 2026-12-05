@@ -25,7 +25,7 @@ use super::{
 };
 use std::collections::HashMap;
 use std::sync::Arc;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 
 impl WorkspaceIndex {
     /// Install the host's retained-source-expression → document-URI resolver, so
@@ -70,7 +70,7 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn resolved_source_edges(&self) -> Vec<tcl_ide_names::source_graph::RunEdge> {
         let imports = self.imported_constants();
-        let empty = tcl_compiler::auto_path_eval::FoldedPathConstants::default();
+        let empty = tcl_diagnostics::auto_path_eval::FoldedPathConstants::default();
         self.source_resolver
             .into_iter()
             .flat_map(|resolve| {
@@ -206,15 +206,15 @@ impl WorkspaceIndex {
     /// own edges disagree with.
     pub(super) fn imported_constants(
         &self,
-    ) -> Arc<HashMap<String, tcl_compiler::auto_path_eval::FoldedPathConstants>> {
+    ) -> Arc<HashMap<String, tcl_diagnostics::auto_path_eval::FoldedPathConstants>> {
         const ROUND_CAP: usize = 5;
         self.imported_constants.get_or_build(|| {
             let (Some(resolve), Some(fold)) = (self.source_resolver, self.constant_folder) else {
                 return HashMap::new();
             };
-            let empty = tcl_compiler::auto_path_eval::FoldedPathConstants::default();
+            let empty = tcl_diagnostics::auto_path_eval::FoldedPathConstants::default();
             let rows: Vec<&WorkspaceSource> = self.sources().collect();
-            let mut imports: HashMap<String, tcl_compiler::auto_path_eval::FoldedPathConstants> =
+            let mut imports: HashMap<String, tcl_diagnostics::auto_path_eval::FoldedPathConstants> =
                 HashMap::new();
             for _round in 0..ROUND_CAP {
                 // Step 1: the round's edge set, from scratch.
@@ -236,12 +236,14 @@ impl WorkspaceIndex {
                 // Steps 2 + 3 to their own fixpoint over this fixed edge set.
                 // Each pass carries the constants one `source` hop further, so
                 // a chain needs as many passes as it has edges.
-                let mut next: HashMap<String, tcl_compiler::auto_path_eval::FoldedPathConstants> =
-                    HashMap::new();
+                let mut next: HashMap<
+                    String,
+                    tcl_diagnostics::auto_path_eval::FoldedPathConstants,
+                > = HashMap::new();
                 for _inner in 0..=edges.len() {
                     let mut candidates: HashMap<
                         &str,
-                        Vec<tcl_compiler::auto_path_eval::FoldedPathConstants>,
+                        Vec<tcl_diagnostics::auto_path_eval::FoldedPathConstants>,
                     > = HashMap::new();
                     for (s, child) in &edges {
                         // A `source` inside a proc or method body runs when
@@ -255,7 +257,7 @@ impl WorkspaceIndex {
                         // correctly drops every name for it.
                         if s.enclosing_body.is_some() {
                             candidates.entry(child.as_str()).or_default().push(
-                                tcl_compiler::auto_path_eval::FoldedPathConstants::empty(
+                                tcl_diagnostics::auto_path_eval::FoldedPathConstants::empty(
                                     self.path_constant_assignments(&s.uri).naming_policy(),
                                 ),
                             );
@@ -279,13 +281,15 @@ impl WorkspaceIndex {
                     }
                     let stepped: HashMap<
                         String,
-                        tcl_compiler::auto_path_eval::FoldedPathConstants,
+                        tcl_diagnostics::auto_path_eval::FoldedPathConstants,
                     > = candidates
                         .into_iter()
                         .map(|(child, maps)| {
                             (
                                 child.to_owned(),
-                                tcl_compiler::auto_path_eval::FoldedPathConstants::agreement(&maps),
+                                tcl_diagnostics::auto_path_eval::FoldedPathConstants::agreement(
+                                    &maps,
+                                ),
                             )
                         })
                         .collect();
@@ -312,7 +316,7 @@ impl WorkspaceIndex {
     pub fn imported_path_constants_for(
         &self,
         uri: &str,
-    ) -> tcl_compiler::auto_path_eval::FoldedPathConstants {
+    ) -> tcl_diagnostics::auto_path_eval::FoldedPathConstants {
         self.imported_constants()
             .get(uri)
             .cloned()
@@ -427,7 +431,7 @@ impl WorkspaceIndex {
         source: &WorkspaceSource,
     ) -> Option<(
         u64,
-        &tcl_compiler::auto_path_eval::OriginalSourcePathExpression,
+        &tcl_diagnostics::auto_path_eval::OriginalSourcePathExpression,
     )> {
         let document = self.docs.get(*self.slots.get(&source.uri)?)?;
         let source = document
@@ -449,7 +453,7 @@ impl WorkspaceIndex {
         &self,
         uri: &str,
         revision: u64,
-        original: &tcl_compiler::auto_path_eval::OriginalSourcePathExpression,
+        original: &tcl_diagnostics::auto_path_eval::OriginalSourcePathExpression,
         analysis: &AnalysisResult,
     ) -> bool {
         self.document_revision(uri) == Some(revision)
@@ -472,9 +476,9 @@ impl WorkspaceIndex {
     pub fn path_constant_assignments(
         &self,
         uri: &str,
-    ) -> &tcl_compiler::auto_path_eval::PathConstantAssignments {
+    ) -> &tcl_diagnostics::auto_path_eval::PathConstantAssignments {
         self.slots.get(uri).map_or(
-            tcl_compiler::auto_path_eval::PathConstantAssignments::unknown(),
+            tcl_diagnostics::auto_path_eval::PathConstantAssignments::unknown(),
             |&slot| &self.docs[slot].path_constant_assignments,
         )
     }
@@ -671,14 +675,14 @@ impl WorkspaceIndex {
         resolve: impl Fn(
             &str,
             &str,
-            Option<&tcl_compiler::auto_path_eval::OriginalSourcePathExpression>,
+            Option<&tcl_diagnostics::auto_path_eval::OriginalSourcePathExpression>,
             u32,
-            &tcl_compiler::auto_path_eval::PathConstantAssignments,
-            &tcl_compiler::auto_path_eval::FoldedPathConstants,
+            &tcl_diagnostics::auto_path_eval::PathConstantAssignments,
+            &tcl_diagnostics::auto_path_eval::FoldedPathConstants,
         ) -> Option<String>,
     ) -> std::collections::HashMap<String, std::collections::BTreeSet<String>> {
         let imports = self.imported_constants();
-        let empty = tcl_compiler::auto_path_eval::FoldedPathConstants::default();
+        let empty = tcl_diagnostics::auto_path_eval::FoldedPathConstants::default();
         let mut out: std::collections::HashMap<String, std::collections::BTreeSet<String>> =
             std::collections::HashMap::new();
         for src in self.sources() {

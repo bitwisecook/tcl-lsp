@@ -56,13 +56,13 @@
 //! self-subtraction/xor fold on a provably-numeric operand); the assertion
 //! asserts the corrected behaviour. No `#[ignore]`; every test passes.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::gvn::find_redundancies;
-use tcl_compiler::optimiser::manager::{
+use tcl_optimiser::manager::{
     apply_optimisations, optimise_source_multipass, optimise_with_dialect,
 };
-use tcl_compiler::shimmer::{find_shimmer_warnings_for_cu, find_thunking_warnings_for_cu};
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::gvn::find_redundancies;
+use tcl_unit::shimmer::{find_shimmer_warnings_for_cu, find_thunking_warnings_for_cu};
 
 mod code_motion;
 mod constant_folding;

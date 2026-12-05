@@ -35,7 +35,6 @@ use tcl_source::words::WordExpr;
 
 /// Complete original substitution inventory for effect consumers. A truncated
 /// or unsupported word walk must not establish absence of name effects.
-#[doc(hidden)]
 #[must_use]
 pub fn checked_lifted_calls(
     tokens: &CommandTokens,

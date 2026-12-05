@@ -22,6 +22,7 @@
 //! - [`expr`]: the compile-time expression evaluator over `tcl-expr`'s walker,
 //!   its [`expr::FoldPolicy`] (the one carrier of dialect numeric policy) and
 //!   the analysis services evaluation.
+//! - [`lists`]: a literal list split into its elements' values.
 //! - [`references`]: the lexical variable-reference projections the evaluator
 //!   and native lowering share.
 //!
@@ -31,4 +32,5 @@
 
 pub mod expr;
 pub mod lattice;
+pub mod lists;
 pub mod references;

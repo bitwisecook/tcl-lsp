@@ -3,7 +3,7 @@
 # `StartupReadFacts`, `StaticReadUseScope`), the helpers they share
 # (`reportable`, the span narrowing, the "did you mean" suggestion, the trace
 # hooks) and the small W128 renamed-command check.
-file = "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs"
+file = "rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs"
 
 [[module]]
 name = "dead_stores"

@@ -75,7 +75,7 @@ pub(super) fn with_editable_command_schema<T>(
 /// the transformation purpose; these readonly rows grant geometry only.
 pub(super) fn parameter_name_sources(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     procedure: &tcl_binding::declarations::ProcDef,
 ) -> Option<Vec<tcl_binding::signature_scan::formal_parameters::OriginalSourceFormalName>> {
     let input = analysis.resolved_input.as_ref()?;
@@ -136,7 +136,7 @@ pub(super) fn ascii_value(word: &NativeWord) -> Option<String> {
 /// Original selected source commands with independent completeness. Observed
 /// candidates are useful on partial input; absence/barrier users need complete.
 pub(super) struct CommandCensus<'a> {
-    analysis: &'a tcl_compiler::analyser::AnalysisResult,
+    analysis: &'a tcl_diagnostics::analyser::AnalysisResult,
     coverage: SourceSyntaxCoverage,
     commands: Vec<NativeScriptCommandWords>,
     original_vectors_complete: bool,
@@ -150,7 +150,7 @@ impl CommandCensus<'_> {
     pub(super) fn is_complete(
         &self,
         source: &str,
-        analysis: &tcl_compiler::analyser::AnalysisResult,
+        analysis: &tcl_diagnostics::analyser::AnalysisResult,
     ) -> bool {
         std::ptr::eq(self.analysis, analysis)
             && self.original_vectors_complete

@@ -20,7 +20,7 @@
 
 use super::method_receivers::{enclosing_class_at, original_instance_method_at_cursor};
 use crate::variable_queries::source_frame_extent;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::original_context::CurrentSourcePosition;
 use tcl_lexer::LineIndex;
@@ -35,7 +35,7 @@ pub fn lookup_class_member(
     word: &str,
     cursor_offset: u32,
 ) -> Option<tcl_lexer::Span> {
-    if let Some(linked) = tcl_compiler::analyser::types::original_source_linked_member_at(
+    if let Some(linked) = tcl_diagnostics::analyser::types::original_source_linked_member_at(
         analysis,
         source,
         cursor_offset,
@@ -75,7 +75,7 @@ pub fn lookup_class_member(
 }
 
 /// The folded per-object member state for the receiver binding at the call
-/// site: the [`tcl_compiler::analyser::ObjectMemberState`]
+/// site: the [`tcl_diagnostics::analyser::ObjectMemberState`]
 /// whose anchor resolves to the same variable binding as the call — the
 /// same lexical variable-scope extent used by the object-state summary. `None`
 /// when no `oo::objdefine` touched the receiver, or when the binding is
@@ -87,11 +87,11 @@ pub fn object_member_state_at<'a>(
     receiver: &str,
     line: u32,
     character: u32,
-) -> Option<&'a tcl_compiler::analyser::ObjectMemberState> {
+) -> Option<&'a tcl_diagnostics::analyser::ObjectMemberState> {
     let states = analysis.object_member_state.get(receiver)?;
     let call_offset = CurrentSourcePosition::capture(source, analysis, line, character)?.offset();
     let call_scope = source_frame_extent(analysis, call_offset);
-    let matched: Vec<&tcl_compiler::analyser::ObjectMemberState> = states
+    let matched: Vec<&tcl_diagnostics::analyser::ObjectMemberState> = states
         .iter()
         .filter(|st| source_frame_extent(analysis, st.anchor_offset) == call_scope)
         .collect();
@@ -360,6 +360,56 @@ fn original_internal_dispatch(
     }) == Some(true)
 }
 
+/// Whether `offset` is in the selector slot of a written self-dispatch
+/// (`my |`, `my na|`), read from the head's registry trait. Syntax only: it
+/// names no receiver.
+#[must_use]
+pub fn at_self_dispatch_selector(source: &str, analysis: &AnalysisResult, offset: u32) -> bool {
+    let Some(current) = CurrentSourceContext::capture(source, analysis) else {
+        return false;
+    };
+    find_self_dispatch_selector(source, analysis, &current, offset, true, |_, internal| {
+        internal.then_some(())
+    })
+    .is_some()
+}
+
+fn find_self_dispatch_selector<T>(
+    source: &str,
+    analysis: &AnalysisResult,
+    current: &CurrentSourceContext<'_>,
+    offset: u32,
+    allow_empty: bool,
+    mut select: impl FnMut(&tcl_source::segment::SegmentedCommand, bool) -> Option<T>,
+) -> Option<T> {
+    let mut found = None;
+    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
+        source,
+        analysis,
+        &mut |command, _, _| {
+            let at_selector = match command.argv.get(1) {
+                Some(word) => word.span.start() <= offset && offset <= word.span.end(),
+                None if allow_empty => command.argv.first().is_some_and(|head| {
+                    crate::original_oo::instance_completion::completion_gap(
+                        source,
+                        head.span.end(),
+                        offset,
+                        current.config(),
+                    )
+                }),
+                None => false,
+            };
+            if !at_selector {
+                return false;
+            }
+            let internal = original_internal_dispatch(source, analysis, command, current);
+            found = select(command, internal);
+            found.is_some()
+        },
+    );
+    found
+}
+
 /// The analysed class whose body holds `offset`, when its declared member set
 /// is complete. A definition vocabulary that may rewrite or add members (Clay)
 /// records an incomplete set, which answers no dispatch.
@@ -391,27 +441,20 @@ pub fn declared_self_dispatch_at<'a>(
 )> {
     let current = CurrentSourceContext::capture(source, analysis)?;
     let receiver = declared_class_at(analysis, offset)?;
-    let mut selector = None;
-    tcl_ide_model::executable_regions::visit_analysis_executable_commands(
+    let method = find_self_dispatch_selector(
         source,
         analysis,
-        &mut |command, _, _| {
-            if !command
-                .argv
-                .get(1)
-                .is_some_and(|word| word.span.start() <= offset && offset <= word.span.end())
-            {
-                return false;
+        &current,
+        offset,
+        false,
+        |command, internal| {
+            if internal || command_head_is_self_receiver(source, analysis, command, &current) {
+                command.texts.get(1).cloned()
+            } else {
+                None
             }
-            if original_internal_dispatch(source, analysis, command, &current)
-                || command_head_is_self_receiver(source, analysis, command, &current)
-            {
-                selector = command.texts.get(1).cloned();
-            }
-            selector.is_some()
         },
-    );
-    let method = selector?;
+    )?;
     let provider = analysis
         .class_hierarchy()
         .method_target(&receiver.qualified_name, &method)?;

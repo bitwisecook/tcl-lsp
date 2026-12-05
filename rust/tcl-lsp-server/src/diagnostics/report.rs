@@ -20,16 +20,16 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
-
-use crate::rewrite_wire;
-use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
-
-use super::command_refinement::{
+use tcl_lsp_diagnostics::command_refinement::{
     cross_file_arity_diagnostics, refine_workspace_index_w123, refine_workspace_w123,
 };
-use super::package_refinement::refine_workspace_w120;
+use tcl_lsp_diagnostics::package_refinement::refine_workspace_w120;
+use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
+
+use crate::rewrite_wire;
+
 use super::{LiftInputs, RefinementInputs};
 
 /// The policy one document's report is decided under: `layers` plus the
@@ -175,7 +175,7 @@ pub(in super::super) use tcl_lsp_diagnostics::analyser_findings;
 
 /// Assemble the configured report from the retained compiler outputs.
 pub(in super::super) fn published_findings(
-    analyser_diags: &[tcl_compiler::analyser::Diagnostic],
+    analyser_diags: &[tcl_diagnostics::analyser::Diagnostic],
     compiler_diags: &tcl_lsp_db::CompilerDiagnostics,
     xc_document: Option<&AnalysisResult>,
     analysis_text: &str,
@@ -201,7 +201,7 @@ pub(in super::super) fn published_findings(
 /// join result so the caller distinguishes a worker panic from a clean set.
 pub(super) async fn refine_and_lift_diagnostics(
     analysis: &Arc<AnalysisResult>,
-    analyser_diags: Vec<tcl_compiler::analyser::Diagnostic>,
+    analyser_diags: Vec<tcl_diagnostics::analyser::Diagnostic>,
     compiler_diags: &Arc<tcl_lsp_db::CompilerDiagnostics>,
     refinement: &RefinementInputs<'_>,
     inputs: &LiftInputs<'_>,
@@ -213,7 +213,7 @@ pub(super) async fn refine_and_lift_diagnostics(
         analyser_diags,
         analysis.as_ref(),
         refinement.inheritance,
-        refinement.package_resolver,
+        refinement.package_resolver.read(),
         refinement.provider_sources,
     )
     .await;

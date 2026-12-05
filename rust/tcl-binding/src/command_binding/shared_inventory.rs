@@ -23,7 +23,6 @@ use std::sync::{Arc, Mutex, Weak};
 
 /// Analysis writes detach a shared inventory; retained body selection shares it.
 #[derive(Debug, Clone, Default)]
-#[doc(hidden)]
 pub struct SharedSourceInventory<T>(Arc<T>);
 
 impl<T: PartialEq> PartialEq for SharedSourceInventory<T> {
@@ -164,6 +163,68 @@ impl<T, I> InventoryIndexCache<T, I> {
             index: None,
         });
         None
+    }
+}
+
+/// Values derived per key from two shared inventories, kept while neither has
+/// been written. Like [`InventoryIndexCache`] it holds weak handles, so a
+/// write moves the inventory and the values are never read again. A clone
+/// starts empty.
+pub(super) struct InventoryPairMemo<A, B, K, V>(Mutex<Option<InventoryPairSlot<A, B, K, V>>>);
+
+struct InventoryPairSlot<A, B, K, V> {
+    first: Weak<A>,
+    second: Weak<B>,
+    values: std::collections::HashMap<K, V>,
+}
+
+impl<A, B, K, V> Default for InventoryPairMemo<A, B, K, V> {
+    fn default() -> Self {
+        Self(Mutex::new(None))
+    }
+}
+
+impl<A, B, K, V> Clone for InventoryPairMemo<A, B, K, V> {
+    fn clone(&self) -> Self {
+        Self::default()
+    }
+}
+
+impl<A, B, K: std::hash::Hash + Eq, V: Clone> InventoryPairMemo<A, B, K, V> {
+    pub(super) fn get_or_insert(
+        &self,
+        first: &SharedSourceInventory<A>,
+        second: &SharedSourceInventory<B>,
+        key: K,
+        derive: impl FnOnce() -> V,
+    ) -> V {
+        let current = |slot: &InventoryPairSlot<A, B, K, V>| {
+            std::ptr::eq(slot.first.as_ptr(), Arc::as_ptr(&first.0))
+                && std::ptr::eq(slot.second.as_ptr(), Arc::as_ptr(&second.0))
+        };
+        if let Some(value) = self
+            .0
+            .lock()
+            .expect("inventory pair memo poisoned")
+            .as_ref()
+            .filter(|slot| current(slot))
+            .and_then(|slot| slot.values.get(&key))
+        {
+            return value.clone();
+        }
+        let value = derive();
+        let mut slot = self.0.lock().expect("inventory pair memo poisoned");
+        if !slot.as_ref().is_some_and(current) {
+            *slot = Some(InventoryPairSlot {
+                first: Arc::downgrade(&first.0),
+                second: Arc::downgrade(&second.0),
+                values: std::collections::HashMap::new(),
+            });
+        }
+        if let Some(slot) = slot.as_mut() {
+            slot.values.insert(key, value.clone());
+        }
+        value
     }
 }
 

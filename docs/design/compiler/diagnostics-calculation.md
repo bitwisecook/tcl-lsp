@@ -40,7 +40,7 @@ eval $cmd   ;# noqa: *     — suppress every code on this line
 ```
 
 The analyser builds the suppression map (`AnalysisResult::suppressed_lines:
-HashMap<i32, HashSet<String>>`, `rust/tcl-compiler/src/analyser/types.rs`) —
+HashMap<i32, HashSet<String>>`, `rust/tcl-diagnostics/src/analyser/types.rs`) —
 inline `# noqa` per line, a top-of-file `# tcl-lsp: disable=…` in the `-1`
 bucket — as a directive fact. `tcl_lsp_core::diagnostic_policy::apply`
 applies it, and every other suppression step besides it — the five

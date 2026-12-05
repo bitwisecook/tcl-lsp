@@ -182,7 +182,7 @@ interprocedural, SCCP, load-forwarding) still treats `Statement::Block`
 (eval-shape) and `Statement::UpFrame` as barriers. Codegen avoids a
 `tcl_eval` string round-trip by inlining the body directly.
 
-**`uplevel`-passthrough inlining** (`rust/tcl-compiler/src/inline_uplevel.rs`)
+**`uplevel`-passthrough inlining** (`rust/tcl-unit/src/inline_uplevel.rs`)
 splices a callee whose entire body is one `Statement::UpFrame` with a
 relative `frame_shift == 1` into each call site, collapsing the `UpFrame`
 into a shift-free `Statement::Block`: there is no frame boundary left to
@@ -210,7 +210,7 @@ runtime interpreter handles the full Tcl specification; the compiler only
 inlines what it can prove is safe.
 
 Functions that return `None` to signal "I cannot handle this" (e.g.
-`parse_subst_template` in `rust/tcl-compiler/src/codegen_helpers.rs`) are not
+`parse_subst_template` in `rust/tcl-native-plan/src/codegen_helpers.rs`) are not
 incomplete — they are conservative by design. Missing escape forms are an
 optimisation limitation, not a correctness bug.
 

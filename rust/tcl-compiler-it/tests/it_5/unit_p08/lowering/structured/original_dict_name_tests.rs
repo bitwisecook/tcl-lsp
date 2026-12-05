@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/structured/original_dict_name_tests.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/structured/original_dict_name_tests.rs` (item 264a, package P08).
 
 use tcl_binding::command_binding::ir::Statement;
 

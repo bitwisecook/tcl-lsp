@@ -22,7 +22,7 @@
 //! CLI (`tcl explore`), the
 //! TUI, and the Rust → WASM web GUI all share. It is a *thin aggregator*:
 //! the heavy lifting (lexing, lowering, CFG/SSA, the analyses) lives in
-//! `tcl-compiler`; this crate only assembles those artefacts into the
+//! `tcl-unit`; this crate only assembles those artefacts into the
 //! shape the explorer front-ends render, and serialises them to the
 //! `wasm-explorer-view.md` JSON contract.
 //!
@@ -51,13 +51,13 @@ pub use serialise::{
 };
 /// The semantic/AOT optimisation configuration the `wasm` views are built
 /// with, re-exported so a front end names passes through the explorer
-/// contract rather than reaching past it into `tcl-compiler`.
-pub use tcl_compiler::semantic_optimisation::{
+/// contract rather than reaching past it into `tcl-unit`.
+pub use tcl_model::semantic_optimisation::{
     PASS_GROUPS, SemanticOptimisationConfig, SemanticOptimisationPassId,
 };
 pub use view_tree::{ViewNode, build_view};
 
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_unit::compilation_unit::{CompilationUnit, FunctionUnit};
 // Bundled SpecTcl loadables share the registry used by source diagnostics.
 use tcl_spectcl::bundled::active_registry_for_dialect as registry_for_dialect;
 
@@ -267,9 +267,8 @@ fn run_pipeline_with_inputs(
     // word lowers to a barrier carrying a script, a `var` word to a def. The
     // explorer holds source text, not a path, so the sidecar half of the
     // surface is out of reach here.
-    let declared =
-        tcl_compiler::analyser::utils::document_declared_surface(source, None, profile.name);
-    let options = tcl_compiler::compilation_unit::UnitBuildOptions {
+    let declared = tcl_binding::stubs::document_declared_surface(source, None, profile.name);
+    let options = tcl_unit::compilation_unit::UnitBuildOptions {
         registry: registry.facts(),
         defer_top_level: false,
         config: lexer_config,

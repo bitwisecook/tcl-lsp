@@ -22,13 +22,11 @@ use super::super::diagnostics::is_apl_source;
 use super::super::dialects::{IAPPS_DIALECT, IRULES_DIALECT};
 use super::super::{Backend, DocumentState, readonly_reference_reports};
 use super::range::unindexed_semantic_tokens;
-use super::refresh::{ConvergenceGuard, refresh_if_coalesced};
 use super::{
-    SEMANTIC_TOKENS_FAST_PATH_BUDGET, SemanticTokenCoreData, SemanticTokensRefreshCtx,
-    next_semantic_tokens_id, rearm_semantic_tokens_test_seam, semantic_tokens_test_seam_enabled,
+    SEMANTIC_TOKENS_FAST_PATH_BUDGET, SemanticTokenCoreData, next_semantic_tokens_id,
+    rearm_semantic_tokens_test_seam, semantic_tokens_test_seam_enabled,
 };
 use crate::LspSemanticTokens;
-use crate::client_sink::ClientSink;
 use crate::semantic_tokens::IRULES_TOKENS;
 use ls_types::{
     MessageType, SemanticTokensDeltaParams, SemanticTokensEdit, SemanticTokensFullDeltaResult,
@@ -36,12 +34,14 @@ use ls_types::{
 };
 use std::ops::ControlFlow;
 use std::sync::Arc;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_tokens as core_semantic_tokens;
 use tcl_ide_tokens::semantic_tokens::TokenAnalysis;
 use tcl_lsp_navigation::semantic_tokens::{
     full_delta_response, full_response, lift_semantic_token_data, token_delta_edit,
 };
+use tcl_lsp_session::client_sink::ClientSink;
+use tcl_lsp_session::token_refresh::{EnrichedDelivery, refresh_if_coalesced};
 use tower_lsp_server::jsonrpc;
 
 pub(in super::super) fn configured_coarse_semantic_tokens(
@@ -64,19 +64,6 @@ pub(in super::super) fn coarse_semantic_source_changed() -> jsonrpc::Error {
         message: "Coarse semantic token source or configured input changed".into(),
         data: None,
     }
-}
-
-/// What comparing a detached enriched stream against the last served stream
-/// decided.  This stays separate from [`FullSettleOutcome`]: the latter also
-/// represents paths that never detached a comparison at all.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(in super::super) enum EnrichedDelivery {
-    /// The enriched bytes equal the response already served for this URI.
-    ComparedEqual,
-    /// The enriched bytes differ and scheduled a client re-request.
-    RefreshRequested,
-    /// The enriched bytes differ, but that exact stream was already asked for.
-    RefreshSuppressed,
 }
 
 /// Emit the settled marker for a `semanticTokens/full` request's convergence
@@ -182,7 +169,7 @@ impl Backend {
         // completeness is the whole value of the signal.
         if is_apl_source(uri, &doc.language_id) {
             // The iApps registry: an APL `[ … ]` bracket expression is iApp Tcl.
-            let registry = self.registry_for_dialect(IAPPS_DIALECT).await;
+            let registry = crate::registry_for_dialect(&self.session.packs, IAPPS_DIALECT).await;
             let data = tcl_ide_f5::config_tokens::apl_full(
                 &doc.text,
                 registry.facts(),
@@ -201,7 +188,7 @@ impl Backend {
         if Self::is_bigip_dialect(&doc.dialect) {
             // The iRules registry, not the BIG-IP one: a `ltm rule { … }` body is
             // iRules code embedded in the config, and is walked as such.
-            let registry = self.registry_for_dialect(IRULES_DIALECT).await;
+            let registry = crate::registry_for_dialect(&self.session.packs, IRULES_DIALECT).await;
             let data = tcl_ide_f5::config_tokens::bigip_conf_full(
                 &doc.text,
                 registry.facts(),
@@ -222,8 +209,9 @@ impl Backend {
         // query resolves its opaque `spec_pack_key`. The query database sits
         // below `tcl-spectcl`, so it can look up an installed overlay but must
         // never manufacture one without the pack contents.
-        let _registry_generation = self.registry_for_dialect(&doc.dialect).await;
-        let Some(mut enriched) = self.db_semantic_tokens(uri).await else {
+        let _registry_generation =
+            crate::registry_for_dialect(&self.session.packs, &doc.dialect).await;
+        let Some(mut enriched) = self.session.db_semantic_tokens(uri).await else {
             let analysis = self
                 .fresh_analysis_for(uri, Arc::clone(&doc.text), doc.dialect.clone())
                 .await?;
@@ -259,7 +247,7 @@ impl Backend {
                     if let Ok(Some(tokens)) = result {
                         // The enriched tier won the race and is being served as-is:
                         // settled, nothing to converge to.
-                        self.rearm_enriched_refresh(uri).await;
+                        self.session.tokens.rearm_enriched_refresh(uri).await;
                         log_full_convergence_settled(
                             self.session.client.as_ref(),
                             uri,
@@ -355,9 +343,7 @@ impl Backend {
         uri: &Uri,
         enriched: crate::rt::JoinHandle<Option<tcl_ide_tokens::SemanticTokens>>,
     ) {
-        let Some(guard) =
-            ConvergenceGuard::claim(&self.session.tokens.semantic_tokens_convergence, uri)
-        else {
+        let Some(guard) = self.session.tokens.claim_convergence(uri) else {
             log_full_convergence_settled(
                 self.session.client.as_ref(),
                 uri,
@@ -367,12 +353,7 @@ impl Backend {
             .await;
             return;
         };
-        let refresh_ctx = SemanticTokensRefreshCtx {
-            client: self.session.client.clone(),
-            last_semantic_tokens: Arc::clone(&self.session.tokens.last_semantic_tokens),
-            refresh_pending: Arc::clone(&self.session.tokens.semantic_tokens_refresh_pending),
-            refresh_asked: Arc::clone(&self.session.tokens.semantic_tokens_refresh_asked),
-        };
+        let refresh_ctx = self.session.tokens.refresh_context(&self.session.client);
         let uri = uri.clone();
         let mut guard = guard;
         crate::rt::spawn(async move {
@@ -405,9 +386,7 @@ impl Backend {
             } else {
                 outcome
             };
-            refresh_ctx
-                .log_full_convergence_settled(&uri, refreshed, outcome)
-                .await;
+            log_full_convergence_settled(refresh_ctx.client(), &uri, refreshed, outcome).await;
         });
     }
 }

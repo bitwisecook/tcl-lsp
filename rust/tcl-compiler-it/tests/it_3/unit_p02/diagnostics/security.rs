@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/security.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/security.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 mod original_capture_edit_tests {
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
-    use tcl_compiler::analyser::DiagnosticSubject;
     use tcl_core_types::DiagCode;
+    use tcl_diagnostics::analyser::DiagnosticSubject;
     use tcl_model::input::ResolvedAnalysisInput;
 
     fn input() -> ResolvedAnalysisInput {
@@ -132,7 +132,7 @@ mod original_capture_edit_tests {
 
 mod original_catch_child_purpose_tests {
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     use tcl_core_types::DiagCode;
     use tcl_model::input::ResolvedAnalysisInput;
@@ -153,8 +153,7 @@ mod original_catch_child_purpose_tests {
         let input = ResolvedAnalysisInput::new(
             profile,
             profile,
-            tcl_model::environment_ingress::resolve_environment("tcl8.6")
-                .default_context_registry(),
+            tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry(),
             config,
         );
         assert!(input.has_logical_source_name_context());
@@ -184,8 +183,8 @@ mod original_catch_child_purpose_tests {
 }
 
 mod original_command_value_prefix_controls {
-    use tcl_compiler::analyser::Analyser;
     use tcl_core_types::DiagCode;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn qualified_filter_literal_prefix_uses_its_selected_command_descriptor() {

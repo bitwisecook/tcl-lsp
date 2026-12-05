@@ -18,14 +18,14 @@
 
 //! Conditional cross-document declaration advice from the indexed source headers.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_assist::hover::{Hover as CoreHover, HoverKind as CoreHoverKind};
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::documents::DocumentSourceResult;
-use crate::protocol::{lift_lsp_range, line_col_to_byte_offset_indexed};
 use crate::{Backend, DocumentState};
+use tcl_lsp_session::positions::{lift_lsp_range, line_col_to_byte_offset_indexed};
 
 use super::{
     LogicalIndexedDefinitionTargets, LogicalMemberSourceCaller, LogicalNamespaceLocationsPurpose,

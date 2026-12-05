@@ -26,16 +26,17 @@ use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_registry::CommandRegistry;
 use tokio::sync::Mutex;
 
-use crate::client_sink::ClientSink;
-use crate::current_diagnostics::{DiagnosticCacheReceipt, DiagnosticPass, DiagnosticUnavailable};
+use crate::current_diagnostics::{DiagnosticCacheReceipt, DiagnosticPass};
 use crate::documents::DocumentStore;
 use crate::spec_packs::PublishedPackSet;
 use crate::tracked_locks::TrackedRwLock;
-use crate::workspace_diagnostic_sources::WorkspaceDiagnosticSources;
-use crate::{DocumentState, vfs};
+use crate::{DiagnosticUnavailable, DocumentState, WorkspaceDiagnosticSources, vfs};
+use tcl_lsp_diagnostics::closed_badges::ClosedDiagnosticBadges;
+use tcl_lsp_diagnostics::pack_notices::PackNoticeContext;
+use tcl_lsp_diagnostics::pull::next_pull_diag_result_id;
+use tcl_lsp_session::client_sink::ClientSink;
 
-use super::publisher::{DiagnosticPublishOutcome, DiagnosticPublisher, PackNoticeContext};
-use super::pull::next_pull_diag_result_id;
+use super::publisher::{DiagnosticPublishOutcome, DiagnosticPublisher};
 use super::{DiagCurrency, DiagInputs, DiagSlot, IssuedDiagnosticPublication, PullDiagEntry};
 
 /// The publish-side handles + per-edit identity shared by every settled
@@ -57,9 +58,9 @@ pub(in super::super) struct DeliveryCtx<'a> {
     pub(in super::super) store: &'a Arc<dyn vfs::SourceStore>,
     pub(in super::super) diag_slots: &'a Arc<Mutex<HashMap<Uri, DiagSlot>>>,
     pub(in super::super) pull_diag_cache: &'a Arc<Mutex<HashMap<Uri, PullDiagEntry>>>,
-    /// The closed-file generation map, consulted by the currency guard for a
+    /// The closed-file badge state, consulted by the currency guard for a
     /// [`DiagCurrency::ClosedFromDisk`] run.
-    pub(in super::super) closed_diag_gen: &'a Arc<Mutex<HashMap<Uri, u64>>>,
+    pub(in super::super) closed_diagnostic_badges: &'a ClosedDiagnosticBadges,
     /// The source and pack/registry publication consumed by this run.
     pub(in super::super) source: &'a str,
     pub(in super::super) pack_seq: u64,
@@ -138,9 +139,8 @@ impl DeliveryCtx<'_> {
     /// to the open path, and a superseding close / watched-change refresh drops
     /// this older run so it cannot publish stale diagnostics.
     ///
-    /// The `closed_diag_gen` lock is taken *inside* the held `documents` lock
-    /// (the `documents` → `closed_diag_gen` order; the generation is only ever
-    /// bumped without `documents` held), so the nesting is cycle-free.
+    /// The closed generation is checked inside the held `documents` lock.
+    /// Starting a new closed run bumps the generation without `documents`.
     pub(in super::super) async fn is_current(&self, docs: &HashMap<Uri, DocumentState>) -> bool {
         match self.currency {
             DiagCurrency::Open(revision) => docs
@@ -148,7 +148,10 @@ impl DeliveryCtx<'_> {
                 .is_some_and(|doc| doc.revision == revision),
             DiagCurrency::ClosedFromDisk(generation) => {
                 !docs.contains_key(self.uri)
-                    && self.closed_diag_gen.lock().await.get(self.uri) == Some(&generation)
+                    && self
+                        .closed_diagnostic_badges
+                        .is_current(self.uri, generation)
+                        .await
             }
         }
     }
@@ -170,27 +173,29 @@ impl DeliveryCtx<'_> {
         published: Option<&PublishedPackSet>,
         diagnostics: Vec<Diagnostic>,
         publish: impl FnOnce(Vec<Diagnostic>) -> R,
-    ) -> R {
+    ) -> Option<R> {
         let (Some(published), Some(packs), Some(registry)) =
             (published, self.pack_set, self.registry)
         else {
-            return publish(diagnostics);
+            return Some(publish(diagnostics));
         };
         if published.seq != self.pack_seq || !Arc::ptr_eq(&published.packs, packs) {
-            return publish(diagnostics);
+            return Some(publish(diagnostics));
         }
-        self.diagnostic_publisher.with_pack_notices_during(
-            PackNoticeContext {
-                uri: self.uri,
-                source: self.source,
-                pack_seq: self.pack_seq,
-                packs,
-                registry,
-                store: self.store.as_ref(),
-            },
-            diagnostics,
-            publish,
-        )
+        self.diagnostic_publisher
+            .pack_notices
+            .with_pack_notices_during(
+                PackNoticeContext {
+                    uri: self.uri,
+                    source: self.source,
+                    pack_seq: self.pack_seq,
+                    packs,
+                    registry,
+                    store: self.store.as_ref(),
+                },
+                diagnostics,
+                publish,
+            )
     }
 
     fn publish_with_required_sources<R>(
@@ -207,6 +212,7 @@ impl DeliveryCtx<'_> {
         {
             return self
                 .diagnostic_publisher
+                .pack_notices
                 .with_pack_notices_and_sources_during(
                     PackNoticeContext {
                         uri: self.uri,
@@ -217,7 +223,7 @@ impl DeliveryCtx<'_> {
                         store: self.store.as_ref(),
                     },
                     diagnostics,
-                    Some(required),
+                    required,
                     publish,
                 );
         }
@@ -234,37 +240,18 @@ impl DeliveryCtx<'_> {
     /// `documents` is held. Client I/O does not: this waits for the publisher's
     /// acknowledgement only after releasing the map. A close or newer edit
     /// therefore orders before or after this commit without a check/send race.
-    /// Production publishers complete their pass from the issued result id
-    /// ([`Self::delivered_current_report`]); this boolean form is the tests'.
-    #[cfg(test)]
-    pub(in super::super) async fn deliver_if_current(&self, diags: Vec<Diagnostic>) -> bool {
-        self.delivered_current_report(diags).await.is_some()
-    }
-
-    #[cfg(test)]
-    async fn delivered_current_report(&self, diags: Vec<Diagnostic>) -> Option<String> {
-        self.delivered_report_with_inputs(diags, true).await
-    }
-
     pub(in super::super) async fn delivered_non_tcl_report(
         &self,
         diags: Vec<Diagnostic>,
     ) -> Option<String> {
-        self.delivered_report_with_inputs(diags, false).await
-    }
-
-    async fn delivered_report_with_inputs(
-        &self,
-        diags: Vec<Diagnostic>,
-        sidecar_required: bool,
-    ) -> Option<String> {
         let publication = {
-            let _inputs = self.input_guard(sidecar_required).await?;
+            let _inputs = self.input_guard(false).await?;
             let docs = self.documents.lock("deliver_if_current").await;
             if !self.is_current(&docs).await {
                 return None;
             }
-            self.cache_and_enqueue(diags).await
+            self.cache_and_enqueue_with_sources(diags, None, None)
+                .await?
         };
         match publication.receipt.await {
             Ok(DiagnosticPublishOutcome::Delivered) => Some(publication.result_id),
@@ -275,8 +262,7 @@ impl DeliveryCtx<'_> {
     /// Deliver the progressive **fast tier** — push-only, and only to a
     /// push client — iff the document is still at this run's `revision`.
     ///
-    /// Deliberately *not* [`deliver_if_current`]: the fast tier must **never**
-    /// prime the pull-diagnostic cache.  The pull path
+    /// The fast tier must **never** prime the pull-diagnostic cache.  The pull path
     /// (`textDocument/diagnostic`) always serves or computes the *complete* deep
     /// set; a cache primed with the incomplete fast tier would let a pull in the
     /// window return a partial report.  A pull-capable client is skipped outright
@@ -304,17 +290,15 @@ impl DeliveryCtx<'_> {
             };
             // Do not wait: the deep future is pinned in this same task and must
             // keep progressing so its authoritative set can replace this one.
-            Some(
-                self.publish_with_pack_notices(published.as_deref(), diags, |diags| {
-                    self.diagnostic_publisher.enqueue_assembled(
-                        self.uri.clone(),
-                        diags,
-                        self.version,
-                        false,
-                        false,
-                    )
-                }),
-            )
+            self.publish_with_pack_notices(published.as_deref(), diags, |diags| {
+                self.diagnostic_publisher.enqueue_assembled(
+                    self.uri.clone(),
+                    diags,
+                    self.version,
+                    false,
+                    false,
+                )
+            })
         } else {
             None
         }
@@ -325,15 +309,6 @@ impl DeliveryCtx<'_> {
     /// Callers hold `documents`, making these one ordered commit relative to
     /// edits and closes. This performs no client I/O. The returned receipt must
     /// only be awaited after the document guard is released.
-    pub(in super::super) async fn cache_and_enqueue(
-        &self,
-        diags: Vec<Diagnostic>,
-    ) -> IssuedDiagnosticPublication {
-        self.cache_and_enqueue_with_sources(diags, None, None)
-            .await
-            .expect("no required source inputs cannot refuse base publication")
-    }
-
     pub(super) async fn cache_and_enqueue_with_sources(
         &self,
         diags: Vec<Diagnostic>,
@@ -385,10 +360,10 @@ impl DeliveryCtx<'_> {
         };
         let receipt = match workspace_sources {
             Some(sources) => {
-                self.publish_with_required_sources(published.as_deref(), diags, sources, commit)?
+                self.publish_with_required_sources(published.as_deref(), diags, sources, commit)
             }
             None => self.publish_with_pack_notices(published.as_deref(), diags, commit),
-        };
+        }?;
         drop(pull_cache);
         drop(published);
         Some(IssuedDiagnosticPublication { result_id, receipt })
@@ -417,7 +392,7 @@ impl DiagInputs {
             store: &self.store,
             diag_slots: &self.diag_slots,
             pull_diag_cache: &self.pull_diag_cache,
-            closed_diag_gen: &self.closed_diag_gen,
+            closed_diagnostic_badges: &self.closed_diagnostic_badges,
             source,
             pack_seq: self.pack_seq,
             pack_set: Some(&self.pack_set),

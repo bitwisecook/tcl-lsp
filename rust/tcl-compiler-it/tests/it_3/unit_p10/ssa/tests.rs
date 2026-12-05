@@ -27,7 +27,7 @@ use tcl_binding::command_binding::cfg::Terminator;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::var_refs::VarReferenceScanner; // p10-parent-use
 use tcl_binding::var_refs::VarScanOptions;
-use tcl_compiler::expr_ast::ExprNode;
+use tcl_expr::ast::ExprNode;
 use tcl_lowering::ssa::*; // p10-parent-use
 // p10-parent-use
 // p10-parent-use
@@ -53,7 +53,7 @@ mod word_scan;
 
 fn logical_role_metadata_fixture() -> (
     std::sync::Arc<tcl_registry::model::ContextRegistry>,
-    tcl_compiler::compilation_unit::CompilationUnit,
+    tcl_unit::compilation_unit::CompilationUnit,
 ) {
     logical_metadata_fixture("info exists selected")
 }
@@ -62,7 +62,7 @@ fn logical_metadata_fixture(
     source: &str,
 ) -> (
     std::sync::Arc<tcl_registry::model::ContextRegistry>,
-    tcl_compiler::compilation_unit::CompilationUnit,
+    tcl_unit::compilation_unit::CompilationUnit,
 ) {
     use std::sync::Arc;
     let baseline = tcl_registry::model::ingress::static_context_for("tcl8.6");
@@ -83,9 +83,9 @@ fn logical_metadata_fixture(
     );
     let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_logical_source(&input)
         .expect("genuine positive supplied Logical input");
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config,
@@ -119,9 +119,9 @@ fn original_operand_metadata_fixture() -> (
         native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_context_registry(
         "set selected VALUE",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             config: tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
             dialect: Some(profile),

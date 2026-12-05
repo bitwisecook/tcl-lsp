@@ -21,7 +21,7 @@
 //! A single memoised query graph replaces the server's
 //! hand-maintained caches.  Inputs ([`SourceFile`], [`AnalyserConfig`]) feed
 //! tracked queries that wrap the existing sync pure functions in
-//! `tcl-compiler` and the IDE providers; salsa owns memoisation and
+//! `tcl-unit` and the IDE providers; salsa owns memoisation and
 //! dependency-tracked invalidation, so there is no manual cache eviction.
 //!
 //! Priorities, in order: correctness (queries are pure deterministic
@@ -205,19 +205,19 @@
 use std::collections::{HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::Diagnostic as CompilerCheck;
+use tcl_diagnostics::compiler_checks::Diagnostic as CompilerCheck;
+use tcl_optimiser::Optimisation;
+use tcl_unit::compilation_unit::CompilationUnit;
 #[cfg(test)]
-use tcl_compiler::interprocedural::ProcSummary;
-use tcl_compiler::optimiser::Optimisation;
-use tcl_compiler::unit_scope::CallSiteEvidence;
+use tcl_unit::interprocedural::ProcSummary;
+use tcl_unit::unit_scope::CallSiteEvidence;
 // The compiler's per-proc return-taint summary (the colour-aware transfer
 // function the interprocedural fixpoint converges) — aliased to avoid clashing
 // with this crate's `ProcTaintSummary` (the *interproc-analysis* projection in
 // `TaintSummaryKey`).  Used to memoise the summary fixpoint per procedure.
-use tcl_compiler::taint_interproc::InterprocTaintResult;
+use tcl_unit::taint_interproc::InterprocTaintResult;
 
-use tcl_compiler::analyser::{
+use tcl_diagnostics::analyser::{
     AnalysisResult, ClassHierarchy, FileDecls, ItemSig, ItemTree, NonAsciiMode,
 };
 use tcl_ide_tokens::SemanticTokens;
@@ -275,7 +275,7 @@ pub use declarations::{
     project_proc_names,
 };
 pub use declared_commands::{
-    declared_command_surface, merged_workspace_procedure_declarations,
+    declared_command_surface, merged_workspace_procedure_declarations, procedure_stub_lines,
     world_preserving_procedure_declarations, world_preserving_procedure_stubs,
 };
 pub use display_queries::{

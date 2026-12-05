@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Shared support for `tcl-compiler`'s unit tests that moved out of `src`
+//! Shared support for `tcl-unit`'s unit tests that moved out of `src`
 //! (item 264a). Every harness that holds a `unit_pNN` package includes this
 //! module once:
 //!
@@ -26,7 +26,7 @@
 //! ```
 //!
 //! Use these before writing a local copy; add a builder here only when two
-//! packages need it. Everything goes through `tcl-compiler`'s public API.
+//! packages need it. Everything goes through `tcl-unit`'s public API.
 //! Surfaces are installed by the harness's own `crate::install_surfaces()`,
 //! which every moved test calls first.
 //!

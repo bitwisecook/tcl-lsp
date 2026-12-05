@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! End-to-end: compile real Tcl to bytecode (via `tcl-compiler`, dev-dep only)
+//! End-to-end: compile real Tcl to bytecode (via `tcl-unit`, dev-dep only)
 //! then run it through `tcl-vm`, asserting result + captured `puts` output.
 
 use std::cell::RefCell;
@@ -24,7 +24,7 @@ use std::io::Write;
 use std::rc::Rc;
 
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_lowering::cfg_builder::build_cfg_codegen;
 use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/execution_regions.rs`'s `tests` module (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/execution_regions.rs`'s `tests` module (item 264a, package P08).
 
 #![allow(unused_imports)]
 pub(crate) use super::Lowerer;
@@ -70,7 +70,7 @@ mod tests {
         let mut registry = CommandRegistry::build_default();
         registry.load_irules();
         let source = r#"if { [HTTP::uri] contains "&key=" } { log local0. x }"#;
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
             source,
             registry.facts(),
             false,
@@ -96,8 +96,8 @@ mod tests {
             matches!(
                 function.cfg.blocks[&block].terminator.as_ref(),
                 Some(tcl_binding::command_binding::cfg::Terminator::Branch {
-                    condition: tcl_compiler::expr_ast::ExprNode::Binary {
-                        op: tcl_compiler::expr_ast::BinOp::Contains,
+                    condition: tcl_expr::ast::ExprNode::Binary {
+                        op: tcl_expr::ast::BinOp::Contains,
                         ..
                     },
                     ..
@@ -396,7 +396,7 @@ mod tests {
             let source = format!(
                 "package require tcltest\nnamespace import ::tcltest::test\nproc p {{}} {{{head} n d -setup {{set x 1}} -body {{puts $x; puts $missing}} -cleanup {{unset x}}}}"
             );
-            let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+            let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
                 &source,
                 registry.facts(),
                 false,

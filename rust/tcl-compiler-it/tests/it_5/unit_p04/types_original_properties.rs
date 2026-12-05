@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/types/original_properties.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/types/original_properties.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 mod producer_context_tests {}
 
 mod configuration_provenance_tests {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn logical_input_property_row_keeps_its_producer_context() {

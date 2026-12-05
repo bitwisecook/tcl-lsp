@@ -221,7 +221,7 @@ fn codegen_function_src(
 
 /// Record, beside each procedure binding of `asm` that names a definition
 /// copied from a pack, the claim on the pack's facts and on the backing that
-/// makes the definition the command ([`crate::inlining::inline_reference_bodies`]).
+/// makes the definition the command (`tcl_compile::inlining::inline_reference_bodies`).
 fn claim_reference_bodies(
     asm: &mut FunctionAsm,
     references: &[tcl_binding::command_binding::ir::ReferenceImport],
@@ -232,10 +232,31 @@ fn claim_reference_bodies(
     asm.site_claims.extend(
         asm.procedure_bindings
             .iter()
-            .filter_map(|binding| crate::inlining::reference::claim_for(references, binding)),
+            .filter_map(|binding| reference_claim(references, binding)),
     );
     asm.site_claims.sort();
     asm.site_claims.dedup();
+}
+
+/// The claim on a reference body's pack facts and backing for `binding`: the
+/// binding itself, the backing the definition was declared with, and the pack
+/// facts behind the declaration. `None` for a binding that names no reference
+/// body — a procedure the module defines.
+fn reference_claim(
+    imports: &[tcl_binding::command_binding::ir::ReferenceImport],
+    binding: &tcl_runtime_api::ProcedureBindingIdentity,
+) -> Option<tcl_runtime_api::SiteClaim> {
+    let import = imports.iter().find(|import| {
+        import.name == binding.name
+            && import.parameters == binding.parameters
+            && import.body == binding.body
+    })?;
+    debug_assert_eq!(import.backing, tcl_runtime_api::BackingKind::TclBody);
+    Some(tcl_runtime_api::SiteClaim::ReferenceBody {
+        procedure: binding.clone(),
+        backing: import.backing,
+        facts: import.facts.clone(),
+    })
 }
 
 /// Resolve the compile's dialect name to the profile [`ModuleEmit`] carries.
@@ -257,7 +278,7 @@ fn claim_reference_bodies(
 /// like `010`. `None` here must mean "this compile named no dialect", nothing
 /// else. This reproduces the pre-refactor `parse_expr(&str)` boundary.
 fn emit_profile(dialect: Option<&str>) -> Option<&'static tcl_dialect::DialectProfile> {
-    dialect.map(|name| tcl_model::environment_ingress::resolve_environment(name).analyser_profile())
+    dialect.map(|name| tcl_registry::model::ingress::resolve_environment(name).analyser_profile())
 }
 
 /// Generate bytecode assembly for an entire module.
@@ -683,7 +704,8 @@ fn codegen_module_with_top_context(
 /// profile it carries, the pack facts its sites claim, and this build's
 /// intrinsic table. The runtime's pin states the same thing in the same
 /// shape (`tcl_runtime_api::RuntimeContext::identity`), so the two compare.
-pub(crate) fn module_manifest(module: &ModuleAsm) -> tcl_runtime_api::ArtefactIdentityManifest {
+#[must_use]
+pub fn module_manifest(module: &ModuleAsm) -> tcl_runtime_api::ArtefactIdentityManifest {
     tcl_registry::model::runtime_context_for_profile(module.profile).identity(
         &module.claimed_packs(),
         tcl_registry::intrinsic_table_hash(),

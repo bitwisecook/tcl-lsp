@@ -22,7 +22,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 use tcl_model::input::ResolvedAnalysisInput;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_declaration::OriginalDeclarationRole;
 use tcl_ide_names::declarations as original_declaration;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
@@ -31,8 +31,8 @@ use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{Location, Position, Uri};
 
 use crate::documents::{DocumentSourceResult, canonical_file_uri};
-use crate::protocol::lift_lsp_range;
 use crate::{Backend, DocumentState};
+use tcl_lsp_session::positions::lift_lsp_range;
 
 use super::{
     LogicalNamespaceLocationsPurpose, LogicalVariableLocationsPurpose, ReadonlyDeclarationLocation,
@@ -446,7 +446,7 @@ impl Backend {
         // command of the name.  Snapshotted under the
         // index lock and moved into the worker, which runs with the lock
         // released.
-        let exports = self.export_snapshot().await;
+        let exports = self.session.workspace.export_snapshot().await;
         let uri_key = uri.as_str().to_owned();
         let in_doc = crate::rt::spawn_blocking(move || {
             tcl_ide_nav::definition::definition_with(

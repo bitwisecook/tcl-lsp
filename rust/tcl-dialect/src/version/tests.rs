@@ -178,6 +178,25 @@ fn lset_append_boundary_has_no_answer_without_a_release() {
     assert_eq!(TclVersion::lset_appends_at_length_for(None), None);
 }
 
+/// `lreplace {a b} 4 5 x` raises on tclsh 8.4.20 and 8.5.19 and gives
+/// `a b x` on 8.6.18, 9.0.4 and 9.1.0 (TIP 505).
+#[test]
+fn lreplace_first_past_end_raises_before_8_6() {
+    for v in [TclVersion::V8_4, TclVersion::V8_5] {
+        assert_eq!(
+            TclVersion::lreplace_first_past_end_raises_for(Some(v)),
+            Some(true)
+        );
+    }
+    for v in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
+        assert_eq!(
+            TclVersion::lreplace_first_past_end_raises_for(Some(v)),
+            Some(false)
+        );
+    }
+    assert_eq!(TclVersion::lreplace_first_past_end_raises_for(None), None);
+}
+
 #[test]
 fn regex_compile_error_prefix_is_reworded_in_9_0() {
     for v in [TclVersion::V8_4, TclVersion::V8_5, TclVersion::V8_6] {

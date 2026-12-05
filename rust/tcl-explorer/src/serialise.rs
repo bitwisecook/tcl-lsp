@@ -26,22 +26,22 @@
 use serde_json::{Map, Value, json};
 
 #[cfg(test)]
-use tcl_compiler::executable_ir::InvocationResolution;
-use tcl_compiler::executable_ir::OwnedInvocationResolutionUnresolved;
-use tcl_compiler::gvn::{
-    find_loop_invariants_for_cu, find_partial_redundancies_for_cu, find_redundancies_for_cu,
-};
-#[cfg(test)]
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::optimiser::{apply_optimisations, find_dead_stores, optimise_unit};
-use tcl_compiler::semantic_optimisation::SemanticOptimisationConfig;
-use tcl_compiler::shimmer::{
-    find_byte_array_warnings_for_cu, find_shimmer_warnings_for_cu, find_thunking_warnings_for_cu,
-};
-use tcl_compiler::taint::taint_warning_report_for_cu;
+use tcl_analysis::executable_ir::InvocationResolution;
+use tcl_analysis::executable_ir::OwnedInvocationResolutionUnresolved;
 use tcl_lexer::{LexerConfig, LineIndex, Span};
 #[cfg(test)]
 use tcl_lowering::state_ssa::adapters::WorldRegionKind;
+use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
+use tcl_optimiser::{apply_optimisations, find_dead_stores, optimise_unit};
+use tcl_unit::gvn::{
+    find_loop_invariants_for_cu, find_partial_redundancies_for_cu, find_redundancies_for_cu,
+};
+#[cfg(test)]
+use tcl_unit::interprocedural::InterproceduralAnalysis;
+use tcl_unit::shimmer::{
+    find_byte_array_warnings_for_cu, find_shimmer_warnings_for_cu, find_thunking_warnings_for_cu,
+};
+use tcl_unit::taint::taint_warning_report_for_cu;
 // See the note in `lib.rs`: the explorer resolves against the active pack set.
 
 use crate::ExplorerResult;
@@ -149,11 +149,10 @@ fn rewritten_explorer_result(
     retained: &RetainedExplorerSource<'_>,
 ) -> ExplorerResult {
     let profile = retained.input.unit_profile();
-    let declared =
-        tcl_compiler::analyser::utils::document_declared_surface(source, None, profile.name);
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let declared = tcl_binding::stubs::document_declared_surface(source, None, profile.name);
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: retained.registry.facts(),
             defer_top_level: false,
             config: retained.config,

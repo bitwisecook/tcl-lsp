@@ -170,7 +170,7 @@ impl Backend {
                     return None;
                 }
             }
-            tcl_compiler::auto_path_eval::PathConstantLookup::path_constant(
+            tcl_diagnostics::auto_path_eval::PathConstantLookup::path_constant(
                 &constants.at(edge.range.start()),
                 name,
             )
@@ -290,7 +290,7 @@ impl Backend {
                         .then_some(())
                 },
                 |_, ()| {
-                    let _publication = self.rehoming_gate.try_lock().ok()?;
+                    let _publication = self.session.workspace.rehoming_gate.try_lock().ok()?;
                     let mut table = self.original_source_views.try_lock().ok()?;
                     let mut index = self.session.workspace.workspace_index.try_write().ok()?;
                     (table.contains_actual(parent)

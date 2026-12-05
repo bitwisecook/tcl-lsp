@@ -31,7 +31,7 @@ use std::collections::HashMap;
 use tcl_bytecode::layout::resolve_layout;
 use tcl_bytecode::{FunctionAsm, Instruction, LiteralTable, LocalVarTable, Op, Operand};
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_lowering::cfg_builder::build_cfg_codegen;
 use tcl_lowering::lowering::lower_to_ir_for_bytecode;
 use tcl_registry::CommandRegistry;

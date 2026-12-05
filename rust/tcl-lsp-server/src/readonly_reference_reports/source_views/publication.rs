@@ -23,6 +23,7 @@ use super::{
     OriginalSourceViewAttempt, OriginalSourceViewDraft, OriginalSourceViewId,
     OriginalSourceViewTable, PublishedOriginalSourceView, SourceViewPublicationMode,
 };
+use crate::LibraryPublicationSource;
 use tower_lsp_server::ls_types::Uri;
 
 impl Backend {
@@ -83,7 +84,7 @@ impl Backend {
 
     fn original_source_view_publications(
         sources: &[Arc<ReadonlySourceDocument>],
-    ) -> Vec<&super::super::super::LibraryPublicationSource> {
+    ) -> Vec<&LibraryPublicationSource> {
         sources
             .iter()
             .map(|source| &source.publication)
@@ -293,7 +294,7 @@ impl Backend {
                     .then_some(())
                 },
                 |_state, ()| {
-                    let _rehoming = self.rehoming_gate.try_lock().ok()?;
+                    let _rehoming = self.session.workspace.rehoming_gate.try_lock().ok()?;
                     let mut table = self.original_source_views.try_lock().ok()?;
                     let mut index = self.session.workspace.workspace_index.try_write().ok()?;
                     let drafts = drafts.take()?;
@@ -372,7 +373,7 @@ impl Backend {
                     .then_some(())
             },
             |_state, ()| {
-                let _rehoming = self.rehoming_gate.try_lock().ok()?;
+                let _rehoming = self.session.workspace.rehoming_gate.try_lock().ok()?;
                 let table = self.original_source_views.try_lock().ok()?;
                 let index = self.session.workspace.workspace_index.try_read().ok()?;
                 if sources

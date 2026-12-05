@@ -20,9 +20,9 @@
 
 use super::{
     AnalysisResult, Arc, Backend, CommandRegistry, ControlFlow, DocumentChanges,
-    DocumentPathAdmission, DocumentSourceResult, DocumentState, DocumentsGuard, FreshAnalysisSeed,
-    FromStr, HashMap, InitializeParams, OneOf, OptionalVersionedTextDocumentIdentifier, PathBuf,
-    Position, PrepareRenameResponse, Range, RenameFilesParams, TextDocumentEdit, TextEdit, Uri,
+    DocumentPathAdmission, DocumentSourceResult, DocumentState, FreshAnalysisSeed, FromStr,
+    HashMap, InitializeParams, OneOf, OptionalVersionedTextDocumentIdentifier, PathBuf, Position,
+    PrepareRenameResponse, Range, RenameFilesParams, TextDocumentEdit, TextEdit, Uri,
     WorkspaceEdit, core_file_ops, core_namespace_rename, core_namespace_symbol, core_rename,
     core_rename_safety, core_workspace_index, implementation_inventory, jsonrpc, lift_lsp_range,
     lift_span, line_col_to_byte_offset, uri_norm,
@@ -49,7 +49,7 @@ fn analyse_rename_source(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> AnalysisResult {
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input.clone())
         .analyse(source, input.analyser_profile().name)
 }

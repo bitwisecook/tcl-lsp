@@ -44,9 +44,9 @@ fn actual_taint_lattice_keeps_availability_and_refuses_missing_source_owners() {
         native_compilation: tcl_model::environment_ingress::authoring_native_compilation(),
         ..Default::default()
     };
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_context_registry(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_context_registry(
         "set measured [string length [gets stdin]]",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
@@ -72,7 +72,7 @@ fn actual_taint_lattice_keeps_availability_and_refuses_missing_source_owners() {
 fn incoming_global_unit(
     source: &str,
     context: &std::sync::Arc<tcl_registry::model::ContextRegistry>,
-) -> (tcl_vm::Vm, tcl_compiler::compilation_unit::CompilationUnit) {
+) -> (tcl_vm::Vm, tcl_unit::compilation_unit::CompilationUnit) {
     let registry = context.commands();
     let profile = registry.profile().unwrap();
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
@@ -91,9 +91,9 @@ fn incoming_global_unit(
         Some(profile),
     );
     entry.native_entry = Some(std::sync::Arc::new(native));
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config,
@@ -111,7 +111,7 @@ fn incoming_global_unit(
 fn incoming_external_globals_keep_physical_identity_and_independent_provenance() {
     crate::install_surfaces();
     let context =
-        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = context.commands();
     let profile = registry.profile().unwrap();
     for (source, spelling, name, element) in [
@@ -140,12 +140,9 @@ fn incoming_external_globals_keep_physical_identity_and_independent_provenance()
         let unit = unit.with_interprocedural(registry.facts(), Some(profile));
         let start = u32::try_from(source.find(spelling).unwrap()).unwrap();
         let span = Span::new(start, start + u32::try_from(spelling.len()).unwrap());
-        let read = tcl_compiler::ssa_source_view::original_source_read_at_unit(
-            &unit,
-            span,
-            registry.facts(),
-        )
-        .expect("actual retained top-level read");
+        let read =
+            tcl_unit::ssa_source_view::original_source_read_at_unit(&unit, span, registry.facts())
+                .expect("actual retained top-level read");
         assert!(std::ptr::eq(read.function(), &raw const unit.top_level));
         let cell = read.function().ssa.cell_key(read.symbol()).unwrap();
         let global = cell
@@ -159,7 +156,7 @@ fn incoming_external_globals_keep_physical_identity_and_independent_provenance()
             .expect("same-entry incoming root-global cell");
         assert_eq!(global.name().as_bytes(), name.as_bytes());
         assert_eq!(global.is_element(), element);
-        let solved = tcl_compiler::taint_interproc::solve_interprocedural_taints(
+        let solved = tcl_unit::taint_interproc::solve_interprocedural_taints(
             &unit,
             registry.facts(),
             Some(profile),
@@ -183,12 +180,12 @@ fn incoming_external_globals_keep_physical_identity_and_independent_provenance()
 fn incoming_global_projection_refuses_foreign_nonroot_and_recreated_storage() {
     crate::install_surfaces();
     let context =
-        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = context.commands();
     let profile = registry.profile().unwrap();
     let source = "expr {$argv + 1}";
     let (_owner, unit) = incoming_global_unit(source, &context);
-    let read = tcl_compiler::ssa_source_view::original_source_read_at_unit(
+    let read = tcl_unit::ssa_source_view::original_source_read_at_unit(
         &unit,
         Span::new(6, 11),
         registry.facts(),
@@ -223,7 +220,7 @@ fn incoming_global_projection_refuses_foreign_nonroot_and_recreated_storage() {
     let source = "namespace eval box {variable argv}; upvar #0 box::argv argc; expr {$argc + 1}";
     let (_owner, unit) = incoming_global_unit(source, &context);
     let start = u32::try_from(source.find("$argc").unwrap()).unwrap();
-    let read = tcl_compiler::ssa_source_view::original_source_read_at_unit(
+    let read = tcl_unit::ssa_source_view::original_source_read_at_unit(
         &unit,
         Span::new(start, start + 5),
         registry.facts(),
@@ -249,11 +246,11 @@ fn incoming_global_projection_refuses_foreign_nonroot_and_recreated_storage() {
 fn incoming_external_globals_use_retained_availability_and_entry() {
     crate::install_surfaces();
     let context =
-        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = context.commands();
     let profile = registry.profile().unwrap();
     let (_owner, unit) = incoming_global_unit("expr {$argv + 1}", &context);
-    let read = tcl_compiler::ssa_source_view::original_source_read_at_unit(
+    let read = tcl_unit::ssa_source_view::original_source_read_at_unit(
         &unit,
         Span::new(6, 11),
         registry.facts(),
@@ -261,7 +258,7 @@ fn incoming_external_globals_use_retained_availability_and_entry() {
     .expect("actual retained incoming read")
     .symbol();
     let unit = unit.with_interprocedural(registry.facts(), Some(profile));
-    let solved = tcl_compiler::taint_interproc::solve_interprocedural_taints(
+    let solved = tcl_unit::taint_interproc::solve_interprocedural_taints(
         &unit,
         registry.facts(),
         Some(profile),
@@ -276,7 +273,7 @@ fn incoming_external_globals_use_retained_availability_and_entry() {
 fn incoming_global_metadata_cannot_replace_genuine_formal_or_gets_sources() {
     crate::install_surfaces();
     let context =
-        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let registry = context.commands();
     let profile = registry.profile().unwrap();
     for (source, spelling) in [
@@ -289,7 +286,7 @@ fn incoming_global_metadata_cannot_replace_genuine_formal_or_gets_sources() {
         let (_owner, unit) = incoming_global_unit(source, &context);
         let unit = unit.with_interprocedural(registry.facts(), Some(profile));
         let start = u32::try_from(source.find(spelling).unwrap()).unwrap();
-        let read = tcl_compiler::ssa_source_view::original_source_read_at_unit(
+        let read = tcl_unit::ssa_source_view::original_source_read_at_unit(
             &unit,
             Span::new(start, start + u32::try_from(spelling.len()).unwrap()),
             registry.facts(),
@@ -297,7 +294,7 @@ fn incoming_global_metadata_cannot_replace_genuine_formal_or_gets_sources() {
         .expect("actual retained gets/rebind read");
         let version = read.version().expect("represented later contents");
         assert!(version > 0);
-        let solved = tcl_compiler::taint_interproc::solve_interprocedural_taints(
+        let solved = tcl_unit::taint_interproc::solve_interprocedural_taints(
             &unit,
             registry.facts(),
             Some(profile),
@@ -325,7 +322,7 @@ fn propagate_taints_gets_is_source() {
 /// never calls it.
 #[test]
 fn global_write_seeding_is_scoped_to_reachable_callees() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
 
     let registry = CommandRegistry::build_default();
@@ -358,12 +355,9 @@ fn a_tainted_name_an_opaque_switch_arm_may_overwrite_stays_tainted() {
     crate::install_surfaces();
     for (release, registry) in release_registries() {
         let source = "proc p {s} {\n set u [gets stdin]\n switch -glob -- $s { q* { set u clean } }\n puts $u\n}\n";
-        let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
-            source,
-            registry.facts(),
-            false,
-        )
-        .with_interprocedural(registry.facts(), None);
+        let cu =
+            tcl_unit::compilation_unit::CompilationUnit::build_for(source, registry.facts(), false)
+                .with_interprocedural(registry.facts(), None);
         let found = find_taint_warnings_for_cu(&cu, registry.facts(), None);
         assert!(
             found.iter().any(|w| w.code == DiagCode::T101),

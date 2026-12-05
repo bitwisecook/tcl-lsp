@@ -2,7 +2,7 @@
 # uses (`qualify`, `scope_name_for_routine`, the role lookups), the shared
 # declaration-naming policy methods, `resolve_dynamic_word` and
 # `resolve_proc_call`. `classes` is split again by `handlers/classes.toml`.
-file = "rust/tcl-compiler/src/analyser/handlers.rs"
+file = "rust/tcl-diagnostics/src/analyser/handlers.rs"
 
 [[module]]
 name = "written_variables"

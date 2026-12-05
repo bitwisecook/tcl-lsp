@@ -84,7 +84,7 @@ fn alias_declared_outside_body_matches_full() {
     let cfg = AnalyserConfig::new(
         &db,
         Vec::new(),
-        tcl_compiler::analyser::NonAsciiMode::Default,
+        tcl_diagnostics::analyser::NonAsciiMode::Default,
         Vec::new(),
         None,
         None,
@@ -118,7 +118,7 @@ fn rename_declared_outside_body_matches_full() {
     let cfg = AnalyserConfig::new(
         &db,
         Vec::new(),
-        tcl_compiler::analyser::NonAsciiMode::Default,
+        tcl_diagnostics::analyser::NonAsciiMode::Default,
         Vec::new(),
         None,
         None,
@@ -176,7 +176,7 @@ fn file_analysis_incremental_matches_full_over_corpus() {
                 let cfg = AnalyserConfig::new(
                     &db,
                     Vec::new(),
-                    tcl_compiler::analyser::NonAsciiMode::Default,
+                    tcl_diagnostics::analyser::NonAsciiMode::Default,
                     Vec::new(),
                     None,
                     None,

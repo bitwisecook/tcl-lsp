@@ -16,16 +16,16 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/static_loops.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/static_loops.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_analysis::static_loops::*;
 use tcl_binding::command_binding::ir::IfClause;
 use tcl_binding::command_binding::ir::Script;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir::SwitchArm;
 use tcl_binding::command_binding::ir::SwitchMode;
-use tcl_compiler::expr_parser::parse_expr;
-use tcl_compiler::static_loops::*;
+use tcl_expr::expr::parser::parse_expr;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 use tcl_values::expr::FoldPolicy;

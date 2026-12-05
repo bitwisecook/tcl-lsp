@@ -24,7 +24,7 @@ use super::*;
 fn w123_anchors_a_missing_materialised_command_to_the_written_operand() {
     crate::install_surfaces();
     let source = "set script {missing_materialised 1}; eval $script";
-    let mut analyser = tcl_compiler::analyser::Analyser::new();
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new();
     let result = analyser.analyse(source, "tcl9.0");
     let reports = result
         .diagnostics
@@ -55,7 +55,7 @@ fn w123_checks_a_captured_namespace_at_its_evaluation() {
         "/../../docs/work/name-handling/handover/oo-dispatch-probe/dynamic/e23-ns-code.tcl"
     ));
     for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
-        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let mut analyser = tcl_diagnostics::analyser::Analyser::new();
         let result = analyser.analyse(source, dialect);
         let reports = result
             .diagnostics
@@ -82,7 +82,7 @@ fn w123_reports_a_deleted_alias_target_after_stdout() {
     ));
     let site = source.rfind("two y").unwrap();
     for dialect in ["tcl8.6", "tcl9.0", "tcl9.1"] {
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, dialect);
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
         assert!(
             result.diagnostics.iter().any(|diagnostic| {
                 diagnostic.code == DiagCode::W123
@@ -112,7 +112,7 @@ fn w123_says_the_call_widens_where_it_does() {
                apply {{} { db_lambda_call }}\n    puts $g\n}\n\
                oo::class create C { method m {} { db_method_call } }\n\
                set g 5\ndb_query x\nif {$g == 5} {puts five} else {puts other}\n";
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let diagnostics = a.analyse(src, "tcl8.6").diagnostics;
     assert!(
         !diagnostics.iter().any(|d| d.code == DiagCode::I230),

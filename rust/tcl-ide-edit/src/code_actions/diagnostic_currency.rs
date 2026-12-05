@@ -18,8 +18,8 @@
 
 //! Current source correspondence for diagnostic edits, independently of meaning.
 
-use tcl_compiler::analyser::{AnalysisResult, Diagnostic};
-use tcl_compiler::compiler_checks::Diagnostic as CompilerDiagnostic;
+use tcl_diagnostics::analyser::{AnalysisResult, Diagnostic};
+use tcl_diagnostics::compiler_checks::Diagnostic as CompilerDiagnostic;
 use tcl_lexer::{SourceImage, Span};
 
 use tcl_ide_model::original_context::WorkspaceDiagnosticSourceContext;
@@ -104,7 +104,7 @@ impl<'a> DiagnosticEditSource<'a> {
         else {
             return false;
         };
-        if !tcl_compiler::optimiser::Optimisation::is_original_rewrite_group(&originals) {
+        if !tcl_optimiser::Optimisation::is_original_rewrite_group(&originals) {
             return false;
         }
         members.iter().zip(&originals).all(|(finding, original)| {

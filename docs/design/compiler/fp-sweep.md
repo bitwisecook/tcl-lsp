@@ -85,7 +85,7 @@ The workflow for each shape worth investigating:
    true positive.
 
 The paired regression tests live in
-`rust/tcl-compiler/src/analyser/diagnostics/fp/`, one module per family
+`rust/tcl-diagnostics/src/analyser/diagnostics/fp/`, one module per family
 (`rbs.rs`, `ds.rs`, `sh.rs`, `obj.rs`, `opt.rs`, `sty.rs`, `tnt.rs`, `rch.rs`,
 `inj.rs`, `nab.rs`, `bnd.rs`). A behaviour change without both arms is not
 finished: the must-stay-silent arm is what stops the next precision fix from

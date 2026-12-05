@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/value_shapes.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/value_shapes.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
+use tcl_analysis::value_shapes::*;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::word_subst::parse_command_substitution_with_spans_and_config;
-use tcl_compiler::value_shapes::*;
 
 #[test]
 fn original_bracket_projection_keeps_body_bom_and_original_child_coordinates() {
@@ -29,7 +29,7 @@ fn original_bracket_projection_keeps_body_bom_and_original_child_coordinates() {
     // naming.source.original-configured-script-completeness
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Genuine original parent/child word geometry; no evaluated child result/admission.
-    let mut prepared = tcl_compiler::analyser::Analyser::new();
+    let mut prepared = tcl_diagnostics::analyser::Analyser::new();
     let input = prepared.prepare_analysis_input("tcl9.1").unwrap();
     let source = "puts [\u{feff}unknown argument]";
     let identities =

@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/version_gate/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/version_gate/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 mod command_and_option_gates;
 mod dsl_gates;
@@ -73,7 +73,7 @@ fn version_diags_for(
 /// through an overlay registry, which is exactly the route a workspace's
 /// packs reach the analyser by.
 mod gated_option_conflict {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     /// Overlay key for the synthetic pack below. Any non-zero value works;
     /// the cache keys `(profile, overlay)` on it.
@@ -261,7 +261,7 @@ mod gated_option_conflict {
 // §5.4 range targeting, W150 / W151.
 
 mod range_targeting {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     /// Every range / version-gate / numeral code for `source` under
     /// `dialect`, on a fresh analyser.
@@ -736,7 +736,7 @@ fn a_regexp_z_anchor_reports_w137_before_9_1() {
     // Item 192, `tcl9-changes/t31`: `\z` is an anchor in tclsh 9.1.0 and
     // `invalid escape \ sequence` in 8.6.18 and 9.0.4.
     let count = |source: &str, dialect: &str| {
-        tcl_compiler::analyser::Analyser::new()
+        tcl_diagnostics::analyser::Analyser::new()
             .analyse(source, dialect)
             .diagnostics
             .iter()

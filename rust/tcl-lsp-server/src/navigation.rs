@@ -20,7 +20,7 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
@@ -28,7 +28,7 @@ use tower_lsp_server::ls_types::{Location, Uri};
 
 use crate::DocumentState;
 use crate::documents::DocumentPathAdmission;
-use crate::protocol::lift_lsp_range;
+use tcl_lsp_session::positions::lift_lsp_range;
 
 mod declaration_identity;
 mod declaration_sources;

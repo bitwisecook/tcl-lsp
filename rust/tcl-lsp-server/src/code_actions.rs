@@ -16,39 +16,35 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Code actions: the report the lightbulb reads and the lift of its actions.
+//! Code action source admission, reports and publication.
 
 use super::diagnostics::{published_findings, published_report};
 use super::documents::DocumentSourceResult;
-use super::protocol::{lift_lsp_range, range_within_lines};
 use super::semantic_tokens::core_semantic_range;
 use super::{Backend, DocumentState, readonly_reference_reports};
 use std::collections::HashSet;
 use std::ops::ControlFlow;
 use std::sync::Arc;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_diagnostics::{diagnostic_policy as core_policy, diagnostic_report as core_report};
-use tcl_ide_edit::code_actions as core_code_actions;
-use tcl_ide_format::formatting as core_formatting;
-use tcl_ide_model::positions::LspRange as CoreLspRange;
-use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_lsp_diagnostics::policy_layers::PolicyLayers;
+use tcl_lsp_navigation::code_actions::{
+    CodeActionPlanInputs, lift_bigip_code_actions, lift_context_diagnostics, plan_code_actions,
+};
+use tcl_lsp_session::positions::range_within_lines;
 use tcl_registry::CommandRegistry;
 use tower_lsp_server::jsonrpc;
-use tower_lsp_server::ls_types::{
-    CodeAction, CodeActionOrCommand, CodeActionParams, DocumentChanges, OneOf,
-    OptionalVersionedTextDocumentIdentifier, Range, TextDocumentEdit, TextEdit, Uri, WorkspaceEdit,
-};
+use tower_lsp_server::ls_types::{CodeActionOrCommand, CodeActionParams, Range, Uri};
 
 mod requests;
 
 /// [`code_action_report`]'s inputs beyond the document and its analysis,
 /// grouped so the call site does not spell out seven parameters.
 pub(super) struct CodeActionReportInputs {
-    pub(super) published: Vec<tcl_compiler::analyser::Diagnostic>,
+    pub(super) published: Vec<tcl_diagnostics::analyser::Diagnostic>,
     pub(super) registry: Arc<CommandRegistry>,
     pub(super) generic_patterns: Option<Vec<String>>,
-    pub(super) evidence: Option<Arc<tcl_compiler::unit_scope::CallSiteEvidence>>,
+    pub(super) evidence: Option<Arc<tcl_unit::unit_scope::CallSiteEvidence>>,
     pub(super) layers: PolicyLayers,
     pub(super) style_line_length: u32,
     pub(super) xc_for_irules: bool,
@@ -103,109 +99,6 @@ pub(super) fn code_action_report(
     )
 }
 
-/// The dialect-specific code actions, appended to the generic Tcl set.
-///
-/// BIG-IP `.conf`/`.scf` gets the rename-partition / rename-object /
-/// extract-rule actions: the generic Tcl code-action path yields nothing
-/// useful on a non-Tcl config, so these extend rather than replace it —
-/// mirroring the references / document-links BIG-IP routing.  iRules
-/// additionally gets the `# Profiles:` header source action, and an authoring
-/// dialect whose loader dropped a word gets the did-you-mean rewrite for it.
-fn push_dialect_code_actions(
-    actions: &mut Vec<tcl_ide_edit::CodeAction>,
-    source: &str,
-    range: tcl_ide_model::positions::LspRange,
-    inputs: &DialectActionInputs<'_>,
-) {
-    if Backend::is_bigip_dialect(inputs.dialect.name) {
-        actions.extend(tcl_ide_f5::bigip::bigip_code_actions(
-            source,
-            range,
-            inputs.uri,
-            inputs.version,
-        ));
-    }
-    if inputs.dialect.is_irules()
-        && let Some(a) =
-            core_code_actions::profiles_action(source, inputs.analysis, inputs.registry.facts())
-    {
-        actions.push(a);
-    }
-    // A pack's load notices reach here on the request's context diagnostics,
-    // like any other finding the editor is showing: they are published on the
-    // pack file's own URI, merged into its set by the publisher.
-    actions.extend(tcl_ide_edit::spec_pack_quick_fixes(
-        source,
-        inputs.analysis,
-        inputs.context_diags,
-    ));
-}
-
-/// What the dialect-specific code actions read and the generic Tcl set does
-/// not — grouped so a new dialect's inputs do not change every call site.
-struct DialectActionInputs<'a> {
-    pub(super) uri: &'a str,
-    /// The document version the actions are computed from; a deferred
-    /// command that edits the document carries it so the host can refuse a
-    /// document that has moved on (see `bigip_code_actions`).
-    pub(super) version: Option<u32>,
-    pub(super) dialect: &'static tcl_dialect::DialectProfile,
-    pub(super) analysis: &'a tcl_compiler::analyser::AnalysisResult,
-    pub(super) registry: &'a tcl_registry::CommandRegistry,
-    /// The diagnostics the editor is currently showing on the document — the
-    /// channel a notice published outside the analyser pipeline arrives on.
-    context_diags: &'a [core_code_actions::ContextDiagnostic],
-}
-
-/// The context-diagnostic actions, plus the fuzzy `package require`
-/// suggestion.
-///
-/// That suggestion needs both the analysis — to prove the cursor is on an
-/// unresolved *command head* rather than on a comment, a string, or a data
-/// word — and the request's own diagnostics, since the editor may be showing a
-/// W123 this analysis has not re-emitted.  Passing neither is what let it fire
-/// anywhere an identifier-shaped word appears.
-fn push_context_code_actions(
-    actions: &mut Vec<tcl_ide_edit::CodeAction>,
-    source: &str,
-    range: tcl_ide_model::positions::LspRange,
-    registry: &tcl_registry::CommandRegistry,
-    program: tcl_ide_names::call_resolution::ProgramExports<'_>,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
-    context_diags: &[core_code_actions::ContextDiagnostic],
-) {
-    actions.extend(core_code_actions::package_require_actions_in_program(
-        source,
-        range,
-        tcl_ide_names::call_resolution::CallResolution {
-            registry: Some(registry.facts()),
-            program: Some(program),
-        },
-        Some(analysis),
-        context_diags,
-    ));
-    actions.extend(core_code_actions::context_diagnostic_actions_in_analysis(
-        source,
-        analysis,
-        registry.facts(),
-        context_diags,
-    ));
-}
-
-struct CodeActionWorkerInputs<'a> {
-    uri_key: &'a str,
-    pub(super) exports: &'a Arc<core_workspace_index::NamespaceExportSnapshot>,
-    pub(super) doc: &'a DocumentState,
-    pub(super) analysis: &'a Arc<AnalysisResult>,
-    report_inputs: &'a CodeActionReportInputs,
-    pub(super) range: CoreLspRange,
-    pub(super) docstring_style: core_formatting::DocstringStyle,
-    pub(super) registry: &'a Arc<CommandRegistry>,
-    context_diags: &'a [core_code_actions::ContextDiagnostic],
-    pub(super) uri_str: &'a str,
-    pub(super) dialect: &'a str,
-}
-
 impl Backend {
     async fn code_action_source_for_range(
         &self,
@@ -248,7 +141,7 @@ impl Backend {
         doc: &DocumentState,
         analysis: &Arc<AnalysisResult>,
         disabled_codes: &HashSet<String>,
-    ) -> Vec<tcl_compiler::analyser::Diagnostic> {
+    ) -> Vec<tcl_diagnostics::analyser::Diagnostic> {
         self.published_analyser_diagnostics(
             uri,
             &doc.text,
@@ -257,63 +150,6 @@ impl Backend {
             disabled_codes,
         )
         .await
-    }
-
-    fn build_document_code_actions(
-        inputs: &CodeActionWorkerInputs<'_>,
-    ) -> Vec<tcl_ide_edit::CodeAction> {
-        let CodeActionWorkerInputs {
-            uri_key,
-            exports,
-            doc,
-            analysis,
-            report_inputs,
-            range,
-            docstring_style,
-            registry,
-            context_diags,
-            uri_str,
-            dialect,
-        } = *inputs;
-        let program = tcl_ide_names::call_resolution::ProgramExports {
-            uri: uri_key,
-            oracle: exports.as_ref(),
-        };
-        let report = code_action_report(doc, analysis, report_inputs);
-        // `program` decides what an inlined call reaches; `report`
-        // decides what this document shows.
-        let mut actions = core_code_actions::code_actions_in_program(
-            &doc.text,
-            range,
-            Some(analysis),
-            &report,
-            Some(program),
-            docstring_style,
-            |source, input| {
-                tcl_compiler::analyser::Analyser::new()
-                    .with_resolved_input(input.clone())
-                    .analyse(source, "tcl")
-            },
-        );
-        push_context_code_actions(
-            &mut actions,
-            &doc.text,
-            range,
-            registry,
-            program,
-            analysis,
-            context_diags,
-        );
-        let dialect_inputs = DialectActionInputs {
-            uri: uri_str,
-            version: doc.version.and_then(|version| u32::try_from(version).ok()),
-            dialect: tcl_registry::model::ingress::profile_for_dialect(dialect),
-            analysis,
-            registry,
-            context_diags,
-        };
-        push_dialect_code_actions(&mut actions, &doc.text, range, &dialect_inputs);
-        actions
     }
 }
 
@@ -370,7 +206,6 @@ impl Backend {
         // didn't re-emit them.
         let context_diags = lift_context_diagnostics(&params.context.diagnostics);
         let dialect = doc.dialect.clone();
-        let uri_str = uri.as_str().to_string();
         // IRULE4002 generic-name patterns for the iRules-only compiler-checks
         // code-action lowering below (uncached, off the salsa path).
         let generic_patterns = self.generic_variable_patterns.lock().await.clone();
@@ -385,7 +220,7 @@ impl Backend {
             published,
             registry: Arc::clone(&registry),
             generic_patterns,
-            evidence: self.cross_file_evidence_for(uri).await,
+            evidence: self.session.database.cross_file_evidence_for(uri).await,
             layers: policy_layers,
             style_line_length: self.resolved_style_line_length(uri).await,
             xc_for_irules,
@@ -399,7 +234,7 @@ impl Backend {
         // it needs the same export view definition uses.
         let exports = match &source {
             Some(source) => source.exports(),
-            None => self.export_snapshot().await,
+            None => self.session.workspace.export_snapshot().await,
         };
         // `tclLsp.formatting.docstringStyle` — resolved the same way
         // as every other folder-overridable formatting setting, then handed
@@ -408,18 +243,23 @@ impl Backend {
         let docstring_style = self.resolved_docstring_style(uri).await;
         let uri_key = uri.as_str().to_owned();
         let mut actions = crate::rt::spawn_blocking(move || {
-            Self::build_document_code_actions(&CodeActionWorkerInputs {
-                uri_key: &uri_key,
-                exports: &exports,
-                doc: &doc,
+            let report = code_action_report(&doc, &analysis, &report_inputs);
+            let profile = tcl_registry::model::ingress::profile_for_dialect(&dialect);
+            plan_code_actions(&CodeActionPlanInputs {
+                source: &doc.text,
+                version: doc.version.and_then(|version| u32::try_from(version).ok()),
                 analysis: &analysis,
-                report_inputs: &report_inputs,
+                report: &report,
                 range,
                 docstring_style,
-                registry: &registry,
-                context_diags: &context_diags,
-                uri_str: &uri_str,
-                dialect: &dialect,
+                facts: registry.facts(),
+                program: tcl_ide_names::call_resolution::ProgramExports {
+                    uri: &uri_key,
+                    oracle: exports.as_ref(),
+                },
+                context_diagnostics: &context_diags,
+                dialect: profile,
+                bigip_config: Self::is_bigip_dialect(profile.name),
             })
         })
         .await
@@ -434,7 +274,7 @@ impl Backend {
         tcl_ide_edit::retarget_newlines(&mut actions, &line_ending);
         let lifted = if let Some(source) = &source {
             match self
-                .code_action_response_transaction(source, actions, params.context.only.as_ref())
+                .code_action_response_transaction(source, actions, params.context.only.as_deref())
                 .await?
             {
                 readonly_reference_reports::ReadonlyTransaction::Published(lifted) => lifted,
@@ -446,203 +286,11 @@ impl Backend {
                 }
             }
         } else {
-            let mut lifted = lift_code_actions(actions, uri, params.context.only.as_ref());
-            for action in &mut lifted {
-                attach_source_action_data(action, serde_json::json!({"kind": "legacy-bigip"}));
-            }
-            lifted
+            lift_bigip_code_actions(actions, uri, params.context.only.as_deref())
         };
         if lifted.is_empty() {
             return Ok(ControlFlow::Break(None));
         }
         Ok(ControlFlow::Break(Some(lifted)))
-    }
-}
-
-/// Lift the editor's request-context diagnostics (the ones it currently shows)
-/// into the core's [`core_code_actions::ContextDiagnostic`] shape so
-/// context-driven quick-fixes can act on them even when the analyser did not
-/// re-emit them.
-fn lift_context_diagnostics(
-    diagnostics: &[tower_lsp_server::ls_types::Diagnostic],
-) -> Vec<core_code_actions::ContextDiagnostic> {
-    diagnostics
-        .iter()
-        .filter_map(|d| {
-            let code = match d.code.as_ref()? {
-                tower_lsp_server::ls_types::NumberOrString::String(s) => s.clone(),
-                tower_lsp_server::ls_types::NumberOrString::Number(n) => n.to_string(),
-            };
-            Some(core_code_actions::ContextDiagnostic {
-                data: d.data.as_ref().and_then(|data| {
-                    core_code_actions::ContextDiagnosticData::from_value(data, &code)
-                }),
-                code,
-                message: d.message.clone(),
-                range: CoreLspRange {
-                    start_line: d.range.start.line,
-                    start_character: d.range.start.character,
-                    end_line: d.range.end.line,
-                    end_character: d.range.end.character,
-                },
-            })
-        })
-        .collect()
-}
-
-/// Filter the computed actions by the client's `only` kinds and lift each into
-/// an LSP [`CodeActionOrCommand`] for document `uri`.
-fn lift_code_actions(
-    actions: Vec<tcl_ide_edit::CodeAction>,
-    uri: &Uri,
-    only: Option<&Vec<tower_lsp_server::ls_types::CodeActionKind>>,
-) -> Vec<CodeActionOrCommand> {
-    // Honour the client's `only` filter (e.g. `["refactor.extract"]`): an
-    // action is kept when its kind prefix-matches a requested kind in
-    // either direction (`refactor` matches `refactor.extract` and vice
-    // versa).
-    let only: Option<Vec<String>> = only.map(|kinds| {
-        kinds
-            .iter()
-            .map(|k| k.as_str().to_owned())
-            .collect::<Vec<_>>()
-    });
-    actions
-        .into_iter()
-        .filter(|a| {
-            only.as_ref().is_none_or(|wanted| {
-                let k = a.kind.as_str();
-                // Keep an action when its kind exactly matches a requested
-                // kind, or is a *subtype* of one (`refactor.extract`
-                // satisfies a `refactor` request). A requested
-                // `refactor.extract` must NOT pull in a generic `refactor`
-                // action — the requested kind is not a parent of the
-                // action's kind in that direction (LSP CodeActionKind
-                // matching is prefix-on-the-action-side only).
-                wanted
-                    .iter()
-                    .any(|w| k == w || k.starts_with(&format!("{w}.")))
-            })
-        })
-        .map(|a| {
-            let mut changes = std::collections::HashMap::new();
-            let lifted_edits: Vec<TextEdit> = a
-                .edits
-                .into_iter()
-                .map(|e| TextEdit {
-                    range: lift_lsp_range(e.range),
-                    new_text: e.new_text,
-                })
-                .collect();
-            changes.insert(uri.clone(), lifted_edits);
-            let command = a.command.map(|c| action_command_to_lsp(a.title.clone(), c));
-            // Surface the rendered tmsh data-group definition (the
-            // extract-to-datagroup refactor) as the action's `data`
-            // payload.
-            let data = a
-                .data_group_definition
-                .map(|def| serde_json::json!({ "data_group_definition": def }));
-            // A refactoring that found its subject but cannot preserve
-            // behaviour is surfaced *greyed out* with its reason, rather than
-            // silently omitted: LSP's `disabled.reason` is what the editor
-            // shows, and without it a user cannot tell "does not apply here"
-            // from "is broken".
-            let disabled = a
-                .disabled
-                .map(|reason| tower_lsp_server::ls_types::CodeActionDisabled { reason });
-            CodeActionOrCommand::CodeAction(CodeAction {
-                title: a.title,
-                kind: Some(tower_lsp_server::ls_types::CodeActionKind::new(
-                    a.kind.as_str(),
-                )),
-                diagnostics: None,
-                edit: Some(WorkspaceEdit {
-                    changes: Some(changes),
-                    document_changes: None,
-                    change_annotations: None,
-                }),
-                command,
-                is_preferred: None,
-                disabled,
-                data,
-            })
-        })
-        .collect()
-}
-
-/// Retain edit versions for LSP clients and the original source for the
-/// checked editor adapter. The caller holds source/input/provider currency.
-pub(super) fn lift_versioned_code_actions(
-    actions: Vec<tcl_ide_edit::CodeAction>,
-    uri: &Uri,
-    version: i32,
-    source: &str,
-    only: Option<&Vec<tower_lsp_server::ls_types::CodeActionKind>>,
-) -> Vec<CodeActionOrCommand> {
-    let mut lifted = lift_code_actions(actions, uri, only);
-    for action in &mut lifted {
-        attach_source_action_data(
-            action,
-            serde_json::json!({
-                "kind": "versioned", "uri": uri.as_str(), "version": version, "source": source,
-            }),
-        );
-        if let CodeActionOrCommand::CodeAction(action) = action
-            && let Some(edit) = &mut action.edit
-            && let Some(mut changes) = edit.changes.take()
-        {
-            let edits = changes.remove(uri).unwrap_or_default();
-            edit.document_changes = Some(DocumentChanges::Edits(vec![TextDocumentEdit {
-                text_document: OptionalVersionedTextDocumentIdentifier {
-                    uri: uri.clone(),
-                    version: Some(version),
-                },
-                edits: edits.into_iter().map(OneOf::Left).collect(),
-            }]));
-        }
-    }
-    lifted
-}
-
-fn attach_source_action_data(action: &mut CodeActionOrCommand, intent: serde_json::Value) {
-    if let CodeActionOrCommand::CodeAction(action) = action {
-        let data = action.data.get_or_insert_with(|| serde_json::json!({}));
-        if let Some(object) = data.as_object_mut() {
-            object.insert("sourceAction".to_owned(), intent);
-        }
-    }
-}
-
-/// Convert a core [`ActionCommand`](tcl_ide_edit::ActionCommand) into an
-/// LSP [`Command`](tower_lsp_server::ls_types::Command), forwarding **both**
-/// argument kinds.
-///
-/// A given action command carries exactly one kind:
-/// * integer-position commands (`tclLsp.renameSymbolAtPosition`) use `args`
-///   (`[line, start, end]`), and
-/// * BIG-IP / editor string commands use `string_args` —
-///   `tclLsp.renamePartition` → `[uri, partition]`, `editor.action.rename`
-///   → `[uri]`.
-///
-/// String args are emitted first, then int args. Because each command uses
-/// only one kind, the concatenation yields the exact `arguments` array the
-/// client expects, without this
-/// conversion needing to know which kind it is handling. Forwarding
-/// `string_args` here is what stops the BIG-IP rename actions from reaching
-/// the editor argument-less.
-pub(super) fn action_command_to_lsp(
-    title: String,
-    c: tcl_ide_edit::ActionCommand,
-) -> tower_lsp_server::ls_types::Command {
-    let mut arguments: Vec<serde_json::Value> = c
-        .string_args
-        .into_iter()
-        .map(serde_json::Value::from)
-        .collect();
-    arguments.extend(c.args.into_iter().map(serde_json::Value::from));
-    tower_lsp_server::ls_types::Command {
-        title,
-        command: c.command,
-        arguments: Some(arguments),
     }
 }

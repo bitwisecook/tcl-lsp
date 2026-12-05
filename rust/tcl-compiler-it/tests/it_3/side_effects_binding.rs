@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Integration tests for the `tcl-compiler` side-effect and command-binding
+//! Integration tests for the `tcl-unit` side-effect and command-binding
 //! analyses:
 //!
-//!   * `tcl_compiler::side_effects` (`classify_side_effects`, `SideEffect`,
+//!   * `tcl_analysis::side_effects` (`classify_side_effects`, `SideEffect`,
 //!     `CommandSideEffects`, and the `StorageType` / `StorageScope` /
 //!     `ConnectionSide` / `SideEffectTarget` vocabulary).
 //!   * `tcl_binding::command_binding` (`analyse_command_binding`, the
@@ -62,12 +62,11 @@
 use crate::function_identity;
 use function_identity::OriginalFixtureFunctions;
 
+use tcl_analysis::side_effects::classify_side_effects;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::{
     Binding, analyse_command_binding, scan_module_command_mutations,
 };
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::side_effects::classify_side_effects;
 use tcl_dialect::model::{Family, SurfaceLayer};
 use tcl_model::side_effects::{
     CommandSideEffects, ConnectionSide, EffectRegion, SideEffect, StorageScope, StorageType,
@@ -76,6 +75,7 @@ use tcl_names::command::BindingKind;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 use tcl_registry::side_effects::SideEffectTarget;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 // Helpers
 

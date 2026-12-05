@@ -291,7 +291,7 @@ pub fn spec() -> CommandSpec {
         // rather than classifying the first option as a variable name.
         arg_role_layout_resolver: Some(vwait_layout_roles),
         arg_role_resolver_roles: &[ArgRole::VarWrite, ArgRole::Body],
-        semantics: SemanticsDeclaration::Declared(&tcl_registry::value_transfer::builtins::VWAIT),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::VWAIT),
         // The value observed after the wait is whatever the event handler
         // stored — unknowable statically — so the written variable is typed
         // overdefined, never from vwait's own (empty-string) return type.

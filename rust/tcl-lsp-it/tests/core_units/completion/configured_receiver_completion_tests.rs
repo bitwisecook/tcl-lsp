@@ -235,7 +235,7 @@ fn logical_variable_completion_keeps_actual_release_reference_closers() {
     ] {
         let selected = tcl_registry::model::ingress::resolve_environment(environment);
         let config = tcl_lexer::LexerConfig::for_profile(Some(selected.analyser_profile()));
-        let analysis = tcl_compiler::analyser::Analyser::new()
+        let analysis = tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(tcl_model::input::ResolvedAnalysisInput::new(
                 profile,
                 profile,

@@ -22,9 +22,9 @@
 //! dialect's answers.
 
 use tcl_binding::signature_scan::extract_signatures;
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 use tcl_registry::model::resolve_environment;
 
 /// One diagnostic: its code and the source text it covers.

@@ -28,7 +28,7 @@ use tcl_syntax::naming::NamePolicyProtocol;
 /// correspondence issues no lookup, source execution or edit capability.
 pub fn original_input_matches_source(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     input: &tcl_binding::signature_scan::scope::SignatureSourceNameInput,
     recorded: Span,
 ) -> bool {
@@ -95,7 +95,7 @@ pub fn original_input_matches_source(
 /// fields cannot acquire a Document extent. Geometry grants no editing purpose.
 pub fn original_plain_source_command_tail(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     word: &NativeWord,
 ) -> Option<Span> {
     let current = tcl_ide_model::original_context::CurrentSourceContext::capture(source, analysis)?;

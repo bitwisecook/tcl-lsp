@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/interval_bounds/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/interval_bounds/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 /// The `op` of every W233 divide-by-zero finding for `src`'s top level.
 fn divzero(src: &str) -> Vec<&'static str> {
@@ -27,12 +27,12 @@ fn divzero(src: &str) -> Vec<&'static str> {
 }
 
 fn divzero_for(src: &str, dialect: &str) -> Vec<&'static str> {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     let context = tcl_registry::model::ingress::static_context_for(dialect);
     let profile = context.commands().profile().expect("actual C9 profile");
     let cu = CompilationUnit::build_for_profile(src, context.commands().facts(), false, profile);
     let fu = &cu.top_level;
-    tcl_compiler::interval_bounds::find_divide_by_zero_with(
+    tcl_analysis::interval_bounds::find_divide_by_zero_with(
         &fu.cfg,
         &fu.ssa,
         (&fu.sccp, &fu.types),

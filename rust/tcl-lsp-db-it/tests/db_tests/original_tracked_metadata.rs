@@ -20,15 +20,15 @@
 
 use salsa::Setter as _;
 use std::sync::Arc;
-use tcl_compiler::analyser::NonAsciiMode;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::analyser::NonAsciiMode;
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_lsp_db::*;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn original_fixture_function(
     unit: &CompilationUnit,
     offset: usize,
-) -> Option<&tcl_compiler::compilation_unit::FunctionUnit> {
+) -> Option<&tcl_unit::compilation_unit::FunctionUnit> {
     let offset = u32::try_from(offset).expect("finite authored declaration offset");
     let mut declarations = unit.ir_module.procedures.iter().filter(|(_, procedure)| {
         procedure.declaration_site.as_ref().is_some_and(|site| {

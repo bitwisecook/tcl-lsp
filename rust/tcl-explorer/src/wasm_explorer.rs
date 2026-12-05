@@ -35,7 +35,7 @@
 //! `tcl_eval`, so the per-instruction graph is sparse, but the structure
 //! (control flow, branch pairing, ranges) is already present and correct.
 //!
-//! Lives in `tcl-explorer` rather than `tcl-compiler` so it consumes the WASM IR
+//! Lives in `tcl-explorer` rather than `tcl-unit` so it consumes the WASM IR
 //! without coupling the codegen crate to the explorer's JSON shape.
 
 use serde_json::{Map, Value, json};
@@ -127,7 +127,7 @@ pub fn wasm_to_explorer_json_named(
     let mut entries = wasm_to_explorer_json(module, li, source);
     let num_imports = module.imports.len();
     for (row, entry) in entries.iter_mut().enumerate().skip(1) {
-        let Some(tcl_compiler::native_lowering::NativeFunctionId::Procedure(id)) =
+        let Some(tcl_native_plan::native_lowering::NativeFunctionId::Procedure(id)) =
             u32::try_from(num_imports + row - 1)
                 .ok()
                 .and_then(|index| module.source_function_ids.get(&index))
@@ -293,12 +293,12 @@ fn function_to_explorer_json(
         .ok()
         .and_then(|index| module.source_function_ids.get(&index));
     match source_id {
-        Some(tcl_compiler::native_lowering::NativeFunctionId::Procedure(id)) => {
+        Some(tcl_native_plan::native_lowering::NativeFunctionId::Procedure(id)) => {
             entry["bodyId"] = json!(id.ordinal());
             entry["bodyKey"] = json!(id.reporting_key());
             entry["isTopLevel"] = json!(false);
         }
-        Some(tcl_compiler::native_lowering::NativeFunctionId::TopLevel) => {
+        Some(tcl_native_plan::native_lowering::NativeFunctionId::TopLevel) => {
             entry["isTopLevel"] = json!(true);
         }
         None => {}

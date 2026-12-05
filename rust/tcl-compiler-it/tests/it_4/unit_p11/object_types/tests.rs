@@ -17,10 +17,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use std::collections::HashSet;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::object_types::*;
 use tcl_core_types::BodyFrameId;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::object_types::*;
 
 fn provided_unit(
     source: &str,
@@ -30,12 +30,12 @@ fn provided_unit(
         .project_for_profile(tcl_dialect::DialectProfile::find("tcl8.6").unwrap());
     let entry = crate::unit_support::provider_fixtures::entry(&registry, providers);
     let context = std::sync::Arc::new(
-        tcl_model::environment_ingress::context_for_profile(registry.profile().unwrap())
+        tcl_registry::model::ingress::context_for_profile(registry.profile().unwrap())
             .with_command_store(registry.snapshot().shared_registry()),
     );
     let unit = CompilationUnit::build_with_context_registry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_profile(registry.profile()),
@@ -53,12 +53,12 @@ fn provided_unit(
 fn logical_object_class_unions_require_current_analysis_and_module_inputs() {
     crate::install_surfaces();
     let source = "oo::class create C {method m {} {}}\nset object [C new]\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
     let input = analysis.resolved_input.as_ref().unwrap();
     let registry = analysis.resolved_registry().unwrap();
     let unit = CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry,
             defer_top_level: false,
             config: input.lexer_config(),
@@ -81,7 +81,8 @@ fn logical_object_class_unions_require_current_analysis_and_module_inputs() {
     let mut changed = unit.clone();
     changed.source.push(' ');
     assert!(logical_source_object_handle_classes(&changed, registry, &analysis).is_none());
-    let foreign = tcl_compiler::analyser::Analyser::new().analyse("oo::class create D {}", "tcl");
+    let foreign =
+        tcl_diagnostics::analyser::Analyser::new().analyse("oo::class create D {}", "tcl");
     assert!(logical_source_object_handle_classes(&unit, registry, &foreign).is_none());
     let other = tcl_registry::model::ingress::static_context_for("jim");
     assert!(
@@ -369,7 +370,7 @@ fn normal_callable_return_types_do_not_require_a_tcloo_class() {
                 tcl_binding::command_binding::SourceInvocationBinding::proved_execution_target,
             )
             .and_then(|target| facts.normal_procedure_result(target))
-            .and_then(tcl_compiler::types::TypeLattice::tcl_type);
+            .and_then(tcl_model::types::TypeLattice::tcl_type);
         assert_eq!(
             result,
             expected,
@@ -390,7 +391,7 @@ fn normal_callable_return_types_do_not_require_a_tcloo_class() {
         );
         assert_eq!(
             facts.proven_reads,
-            [] as [tcl_compiler::object_types::ObjectHandleRead; 0]
+            [] as [tcl_unit::object_types::ObjectHandleRead; 0]
         );
     }
 }
@@ -415,7 +416,7 @@ fn normal_return_type_receipts_do_not_follow_a_reused_proc_name() {
             (target.kind == tcl_names::command::BindingKind::Proc).then(|| {
                 facts
                     .normal_procedure_result(target)
-                    .and_then(tcl_compiler::types::TypeLattice::tcl_type)
+                    .and_then(tcl_model::types::TypeLattice::tcl_type)
             })
         })
         .collect::<Vec<_>>();
@@ -443,7 +444,7 @@ fn normal_naming_factory_candidates_require_the_actual_loaded_handler() {
     // Nominal candidates do not fabricate physical variable/object reads.
     assert_eq!(
         object_handle_facts(&loaded, registry.facts()).proven_reads,
-        [] as [tcl_compiler::object_types::ObjectHandleRead; 0]
+        [] as [tcl_unit::object_types::ObjectHandleRead; 0]
     );
 
     let (registry, unprovided) = provided_unit(create, &[]);
@@ -478,7 +479,7 @@ fn retained_procedure_factory_candidates_do_not_require_an_executable_unit() {
         );
         assert_eq!(
             object_handle_facts(&unit, registry.facts()).proven_reads,
-            [] as [tcl_compiler::object_types::ObjectHandleRead; 0]
+            [] as [tcl_unit::object_types::ObjectHandleRead; 0]
         );
     }
 }
@@ -499,7 +500,7 @@ fn registry_factory_operator_form_binds_nothing() {
             !object_handle_classes(&cu, registry.facts()).contains_key(op),
             "`struct::graph {op}` must not track `{op}` as an object handle"
         );
-        let r = tcl_compiler::analyser::Analyser::new().analyse(&src, "tcl9.0");
+        let r = tcl_diagnostics::analyser::Analyser::new().analyse(&src, "tcl9.0");
         assert!(
             !r.instance_classes.contains_key(op),
             "`struct::graph {op}` must not bind `{op}` in instance_classes"

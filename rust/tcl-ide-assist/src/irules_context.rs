@@ -107,7 +107,7 @@ impl EventHandlerFacts {
     #[must_use]
     pub fn from_analysis(
         source: &str,
-        analysis: &tcl_compiler::analyser::AnalysisResult,
+        analysis: &tcl_diagnostics::analyser::AnalysisResult,
     ) -> Option<Self> {
         let config = analysis.body_lexer_config?;
         let image = tcl_lexer::SourceImage::document(source);

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/var_resolve` (item 264a).
+//! Moved from `tcl-unit/src/var_resolve` (item 264a).
 
 mod namespace_identity_tests;
 mod namespace_simple_projection_tests;

@@ -34,7 +34,6 @@ pub struct StockTclshStdout(Arc<tcl_model::input::ResolvedAnalysisInput>);
 /// Immutable document/workspace contract carrier. The document-surface owner
 /// remains the only metadata query door; no runtime lookup follows from it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-#[doc(hidden)]
 pub struct SourceDeclaredCommandContracts(
     tcl_registry::model::DeclaredSurface,
     Vec<TrustedSourceModuleLoader>,
@@ -680,7 +679,7 @@ impl SourceAnalysisEntry {
 
 /// Translate a live runtime entry into the shared source-analysis contract.
 /// Custom compiler pipelines use this same adapter before applying passes
-/// (`tcl_codegen::compile_service::BytecodeCompileService::native_entry_options`).
+/// (`tcl_compile::compile_service::BytecodeCompileService::native_entry_options`).
 #[must_use]
 pub fn native_entry_options(
     entry: &tcl_runtime_api::NativeCompilationEntry,
@@ -723,7 +722,6 @@ pub fn native_entry_config(
 #[cfg(any(test, feature = "test-support"))]
 impl SourceAnalysisEntry {
     /// An explicitly supplied entry whose prior interpreter history is unknown.
-    #[doc(hidden)]
     #[must_use]
     pub fn unknown_history_for_test(input: &tcl_model::input::ResolvedAnalysisInput) -> Self {
         Self {
@@ -738,7 +736,6 @@ impl SourceAnalysisEntry {
 
     /// The entry of a supplied document whose embedding host registers its
     /// own native commands, under the input `dialect` resolves.
-    #[doc(hidden)]
     #[must_use]
     pub fn extensible_host_for_test(
         registry: tcl_registry::facts::FactView<'_>,

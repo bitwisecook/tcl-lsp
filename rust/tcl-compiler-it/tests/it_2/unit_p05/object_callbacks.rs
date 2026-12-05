@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/object_callbacks.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/object_callbacks.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
@@ -158,7 +158,7 @@ fn indexed_and_iterated_methods_require_every_original_object_protocol() {
 fn a_list_or_numeric_command_over_unknown_contents_keeps_the_command_world() {
     crate::install_surfaces();
     let unresolved = |source: &str, release: &str| {
-        tcl_compiler::analyser::Analyser::new()
+        tcl_diagnostics::analyser::Analyser::new()
             .analyse(source, release)
             .diagnostics
             .iter()

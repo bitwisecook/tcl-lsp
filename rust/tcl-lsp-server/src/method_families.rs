@@ -18,7 +18,7 @@
 
 //! Object methods across files: the override family, its consumers and the navigation and rename built on them.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 
 mod class_analysis;
 mod consumer_scans;

@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/compilation_unit/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/compilation_unit/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use super::support::*;
-use tcl_compiler::compilation_unit::*;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::*;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_values::lattice::LatticeValue;
 
 /// FN regression: a call from inside a `TclOO` method body to an
@@ -143,7 +143,7 @@ fn wildcard_namespace_import_preserves_actual_identity_and_open_callers() {
     assert!(!knows_condition_mentioning(function, "mode"));
     assert_eq!(
         function.sccp.constant_branches,
-        [] as [tcl_compiler::sccp::ConstantBranch; 0]
+        [] as [tcl_analysis::sccp::ConstantBranch; 0]
     );
 }
 
@@ -585,7 +585,7 @@ fn apply_without_a_namespace_element_still_resolves_globally() {
 /// other file calls into this one" — the semantics for a file that is
 /// genuinely the whole program.
 fn build_closed_world(src: &str, reg: &CommandRegistry) -> CompilationUnit {
-    let empty = tcl_compiler::unit_scope::CallSiteEvidence::default();
+    let empty = tcl_unit::unit_scope::CallSiteEvidence::default();
     CompilationUnit::build_with_options(
         src,
         UnitBuildOptions {
@@ -635,7 +635,7 @@ fn knows_condition_mentioning(fu: &FunctionUnit, needle: &str) -> bool {
         };
         let text = condition
             .substituted_word_source()
-            .unwrap_or_else(|| tcl_compiler::expr_ast::expr_text(condition));
+            .unwrap_or_else(|| tcl_expr::ast::expr_text(condition));
         facts.reaches(*id)
             && text.contains(needle)
             && facts.reaches(*true_target) != facts.reaches(*false_target)
@@ -665,7 +665,7 @@ fn caller_contents_do_not_license_erasing_retained_parameter_coercions() {
     );
     assert_eq!(
         function.sccp.constant_branches,
-        [] as [tcl_compiler::sccp::ConstantBranch; 0]
+        [] as [tcl_analysis::sccp::ConstantBranch; 0]
     );
     let symbol = function.ssa.var_symbol("n").expect("retained formal slot");
     assert_eq!(
@@ -1000,7 +1000,7 @@ fn caught_unresolved_command_keeps_its_callback_mutation_boundary() {
     assert!(!knows_condition_mentioning(helper, "mode"));
     assert_eq!(
         helper.sccp.constant_branches,
-        [] as [tcl_compiler::sccp::ConstantBranch; 0]
+        [] as [tcl_analysis::sccp::ConstantBranch; 0]
     );
 }
 
@@ -1124,7 +1124,7 @@ mod cross_file {
     use super::*;
     use std::collections::HashSet;
     use std::sync::Arc;
-    use tcl_compiler::unit_scope::CallSiteEvidence;
+    use tcl_unit::unit_scope::CallSiteEvidence;
 
     /// A plain library file, no `package provide`, whose in-file
     /// callers agree.
@@ -1175,7 +1175,7 @@ mod cross_file {
             &loaded
         };
         let context = Arc::new(
-            tcl_model::environment_ingress::context_for_profile(profile)
+            tcl_registry::model::ingress::context_for_profile(profile)
                 .with_command_store(reg.snapshot().shared_registry()),
         );
         let input = tcl_model::input::ResolvedAnalysisInput::new(
@@ -1184,7 +1184,7 @@ mod cross_file {
             context,
             tcl_lexer::LexerConfig::from_grammar(profile.grammar),
         );
-        tcl_compiler::unit_scope::scan_source_call_sites_with_source_input(
+        tcl_unit::unit_scope::scan_source_call_sites_with_source_input(
             source,
             None,
             &known,
@@ -1209,7 +1209,7 @@ mod cross_file {
     ) -> CompilationUnit {
         let profile = tcl_dialect::DialectProfile::find("tcl9.0").expect("native profile");
         let context = Arc::new(
-            tcl_model::environment_ingress::context_for_profile(profile)
+            tcl_registry::model::ingress::context_for_profile(profile)
                 .with_command_store(reg.snapshot().shared_registry()),
         );
         CompilationUnit::build_with_context_registry(
@@ -1287,7 +1287,7 @@ mod cross_file {
         crate::install_surfaces();
         let reg = registry();
         let known = HashSet::from(["::helper".to_owned()]);
-        let evidence = tcl_compiler::unit_scope::scan_source_call_sites(
+        let evidence = tcl_unit::unit_scope::scan_source_call_sites(
             "proc other {x} { return $x }\nother 1\n",
             reg.facts(),
             None,
@@ -1446,7 +1446,7 @@ fn recursive_param_version_zero_is_never_const_in_lattice() {
         .and_then(|sym| dfs.sccp.values.get(&(sym, 0)));
     assert_eq!(
         dfs.sccp.constant_branches,
-        [] as [tcl_compiler::sccp::ConstantBranch; 0]
+        [] as [tcl_analysis::sccp::ConstantBranch; 0]
     );
     assert!(
         cu.caller_scope

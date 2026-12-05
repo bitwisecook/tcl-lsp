@@ -138,9 +138,7 @@ impl SourceVariableAccess {
         context: &crate::var_resolve::ResolveContext,
         registry: FactView<'_>,
     ) -> tcl_names::place::Place {
-        self.selected_places
-            .iter()
-            .find(|selected| selected.context.as_ref() == context)
+        self.selected_in(context)
             .and_then(|selected| selected.place.as_deref())
             .or_else(|| {
                 if context != self.variable_context.as_ref() {
@@ -165,25 +163,53 @@ impl SourceVariableAccess {
             )
     }
 
+    /// Whether one of this read's contexts is `context`.
+    pub(super) fn reached_in(&self, context: &crate::var_resolve::ResolveContext) -> bool {
+        self.selected_in(context).is_some()
+    }
+
+    fn selected_in(
+        &self,
+        context: &crate::var_resolve::ResolveContext,
+    ) -> Option<&SelectedSourceVariablePlace> {
+        if let Some(selected) = self
+            .selected_places
+            .iter()
+            .find(|selected| std::ptr::eq(selected.context.as_ref(), context))
+        {
+            return Some(selected);
+        }
+        let fingerprint = Self::fingerprint(context);
+        self.selected_places.iter().find(|selected| {
+            selected.context_fingerprint.of(&selected.context) == fingerprint
+                && selected.context.as_ref() == context
+        })
+    }
+
+    /// Whether `context` is new to this read.
     pub(super) fn retain_selected_place(
         &mut self,
         context: &Arc<crate::var_resolve::ResolveContext>,
         place: &tcl_names::place::Place,
-    ) {
-        if let Some(selected) = self
-            .selected_places
-            .iter_mut()
-            .find(|selected| selected.context == *context)
-        {
+    ) -> bool {
+        let fingerprint = LazyContextFingerprint::default();
+        if let Some(selected) = self.selected_places.iter_mut().find(|selected| {
+            same_context(
+                (&selected.context, &selected.context_fingerprint),
+                (context, &fingerprint),
+            )
+        }) {
             if selected.place.as_deref() != Some(place) {
                 selected.place = None;
             }
-        } else {
-            self.selected_places.push(SelectedSourceVariablePlace {
-                context: Arc::clone(context),
-                place: Some(Arc::new(place.clone())),
-            });
+            return false;
         }
+        self.selected_places.push(SelectedSourceVariablePlace {
+            context: Arc::clone(context),
+            context_fingerprint: fingerprint,
+            place: Some(Arc::new(place.clone())),
+        });
+        true
     }
 
     /// Actual instance allocation and current dispatch at this exact read.
@@ -226,6 +252,16 @@ impl SourceVariableAccess {
                 || (context.namespace_identity.is_none()
                     && matches!(namespace, SourceNamespaceKey::Authored(text) if text == &context.namespace))
         };
+        // Every context is in the namespace: the read's joined context is
+        // already their join.
+        if !self.context_alternatives.is_empty()
+            && self
+                .context_alternatives
+                .iter()
+                .all(|context| matches(context))
+        {
+            return Some(self.clone());
+        }
         let contexts = self
             .context_alternatives
             .iter()
@@ -238,7 +274,7 @@ impl SourceVariableAccess {
         }
         let mut selected = self.clone();
         selected.variable_context = Arc::new(context);
-        selected.context_fingerprint = Self::fingerprint(&selected.variable_context);
+        selected.context_fingerprint = LazyContextFingerprint::default();
         selected.context_alternatives = contexts;
         selected
             .selected_places
@@ -261,6 +297,7 @@ impl SourceVariableAccess {
             .iter()
             .map(|selected| SelectedSourceVariablePlace {
                 context: Arc::new(selected.context.relocated(relocation)),
+                context_fingerprint: LazyContextFingerprint::default(),
                 place: selected
                     .place
                     .as_ref()
@@ -273,7 +310,7 @@ impl SourceVariableAccess {
             .iter()
             .map(|context| Arc::new(context.relocated(relocation)))
             .collect();
-        access.context_fingerprint = Self::fingerprint(&access.variable_context);
+        access.context_fingerprint = LazyContextFingerprint::default();
         access
     }
 
@@ -323,13 +360,46 @@ impl SourceVariableAccess {
     }
 }
 
+/// The hash of one read's variable context, computed when the read is first
+/// compared or hashed. Whoever replaces the context resets it.
+#[derive(Debug, Clone, Default)]
+pub(super) struct LazyContextFingerprint(std::sync::OnceLock<u64>);
+
+impl LazyContextFingerprint {
+    pub(super) fn of(&self, context: &crate::var_resolve::ResolveContext) -> u64 {
+        *self
+            .0
+            .get_or_init(|| SourceVariableAccess::fingerprint(context))
+    }
+
+    fn known(&self) -> Option<u64> {
+        self.0.get().copied()
+    }
+}
+
+/// Equal contexts, deciding unequal fingerprints without a deep comparison.
+pub(super) fn same_context(
+    left: (
+        &Arc<crate::var_resolve::ResolveContext>,
+        &LazyContextFingerprint,
+    ),
+    right: (
+        &Arc<crate::var_resolve::ResolveContext>,
+        &LazyContextFingerprint,
+    ),
+) -> bool {
+    Arc::ptr_eq(left.0, right.0) || (left.1.of(left.0) == right.1.of(right.0) && left.0 == right.0)
+}
+
 impl PartialEq for SourceVariableAccess {
     fn eq(&self, other: &Self) -> bool {
         self.source == other.source
             && self.owner == other.owner
             && self.original_spelling == other.original_spelling
-            && self.context_fingerprint == other.context_fingerprint
-            && self.variable_context == other.variable_context
+            && same_context(
+                (&self.variable_context, &self.context_fingerprint),
+                (&other.variable_context, &other.context_fingerprint),
+            )
             && self.context_alternatives == other.context_alternatives
             && self.object_instance == other.object_instance
             && self.selected_places == other.selected_places
@@ -338,16 +408,34 @@ impl PartialEq for SourceVariableAccess {
 
 impl Eq for SourceVariableAccess {}
 
+impl PartialEq for SelectedSourceVariablePlace {
+    fn eq(&self, other: &Self) -> bool {
+        self.place == other.place
+            && self
+                .context_fingerprint
+                .known()
+                .zip(other.context_fingerprint.known())
+                .is_none_or(|(left, right)| left == right)
+            && self.context == other.context
+    }
+}
+
+impl Eq for SelectedSourceVariablePlace {}
+
 impl Hash for SourceVariableAccess {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         self.source.hash(state);
         self.owner.hash(state);
         self.original_spelling.hash(state);
-        self.context_fingerprint.hash(state);
-        self.context_alternatives.hash(state);
+        self.context_fingerprint
+            .of(&self.variable_context)
+            .hash(state);
         self.object_instance.hash(state);
         for selected in &self.selected_places {
-            Self::fingerprint(&selected.context).hash(state);
+            selected
+                .context_fingerprint
+                .of(&selected.context)
+                .hash(state);
             selected.place.hash(state);
         }
     }
@@ -443,10 +531,11 @@ impl SourceCommandBindings {
             original_spelling: original_spelling.to_owned(),
             variable_context: Arc::clone(context),
             context_alternatives: vec![Arc::clone(context)],
-            context_fingerprint: SourceVariableAccess::fingerprint(context),
+            context_fingerprint: LazyContextFingerprint::default(),
             object_instance: object_instance.clone(),
             selected_places: vec![SelectedSourceVariablePlace {
                 context: Arc::clone(context),
+                context_fingerprint: LazyContextFingerprint::default(),
                 place: Some(Arc::new(selected_place.clone())),
             }],
         };
@@ -464,17 +553,15 @@ impl SourceCommandBindings {
             access.source == *source && access.original_spelling == original_spelling
         }) {
             access.owner.join(owner);
-            access.retain_selected_place(context, selected_place);
+            if access.retain_selected_place(context, selected_place) {
+                access.context_alternatives.push(Arc::clone(context));
+            }
             if access.object_instance != object_instance {
                 access.object_instance = None;
             }
-            if !access.context_alternatives.contains(context) {
-                access.context_alternatives.push(Arc::clone(context));
-            }
             if access.variable_context != *context {
                 Arc::make_mut(&mut access.variable_context).join(context);
-                access.context_fingerprint =
-                    SourceVariableAccess::fingerprint(&access.variable_context);
+                access.context_fingerprint = LazyContextFingerprint::default();
             }
         } else {
             accesses.push(SourceVariableAccess {
@@ -483,10 +570,11 @@ impl SourceCommandBindings {
                 original_spelling: original_spelling.to_owned(),
                 variable_context: Arc::clone(context),
                 context_alternatives: vec![Arc::clone(context)],
-                context_fingerprint: SourceVariableAccess::fingerprint(context),
+                context_fingerprint: LazyContextFingerprint::default(),
                 object_instance,
                 selected_places: vec![SelectedSourceVariablePlace {
                     context: Arc::clone(context),
+                    context_fingerprint: LazyContextFingerprint::default(),
                     place: Some(Arc::new(selected_place.clone())),
                 }],
             });

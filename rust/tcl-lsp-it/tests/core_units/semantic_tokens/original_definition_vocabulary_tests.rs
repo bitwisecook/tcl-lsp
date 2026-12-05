@@ -53,7 +53,7 @@ fn decode_semantic(st: &SemanticTokens) -> Vec<(u32, u32, u32, u32, u32)> {
     }
     out
 }
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn conditional_named_instance_reports_cannot_enter_legacy_label_classification() {

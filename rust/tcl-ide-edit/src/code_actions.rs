@@ -76,8 +76,8 @@ pub use tcl_ide_diagnostics::source_advice::{
 use std::collections::{HashMap, HashSet};
 use std::hash::BuildHasher;
 
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_ide_diagnostics::diagnostic_policy::{Finding, Report};
 use tcl_ide_format::formatting::DocstringStyle;
 use tcl_ide_model::original_context::CurrentSourceContext;
@@ -461,7 +461,7 @@ pub fn code_actions_in_program(
 pub fn check_diagnostic_actions<S: std::hash::BuildHasher, H: BuildHasher, I: BuildHasher>(
     current: &DiagnosticEditSource<'_>,
     range: LspRange,
-    checks: &[tcl_compiler::compiler_checks::Diagnostic],
+    checks: &[tcl_diagnostics::compiler_checks::Diagnostic],
     disabled: &std::collections::HashSet<String, S>,
     suppressed: &HashMap<i32, HashSet<String, I>, H>,
 ) -> Vec<CodeAction> {
@@ -478,7 +478,7 @@ pub fn check_diagnostic_actions<S: std::hash::BuildHasher, H: BuildHasher, I: Bu
             continue;
         }
         let diag_start = line_index.position_at_utf16(diag.span.start(), source);
-        if tcl_compiler::analyser::line_suppressed(
+        if tcl_diagnostics::analyser::line_suppressed(
             diag.code.as_str(),
             i32::try_from(diag_start.line).unwrap_or(i32::MAX),
             suppressed,
@@ -821,7 +821,14 @@ fn refactor_engine_actions(
         }
     }
 
-    if let Some(r) = refactor::inline_variable(source, cursor, analysis, registry, line_index) {
+    if let Some(r) = refactor::inline_variable_in_program(
+        source,
+        cursor,
+        analysis,
+        registry,
+        line_index,
+        resolution.program,
+    ) {
         out.push(refactoring_to_action(&r, source, line_index));
     }
     if let Some(r) = refactor::inline_proc_in_program(source, cursor, analysis, resolution) {

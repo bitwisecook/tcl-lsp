@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_model::positions::{LspRange, span_to_range};
 use tcl_ide_nav::declaration::declaration;
 use tcl_lexer::{LexerConfig, LineIndex, Span};
@@ -493,7 +493,7 @@ fn original_alias_declaration_navigation_keeps_the_independent_local_operand() {
     let src = r"set ::v\uD800 VALUE
 proc p {} {upvar #0 ::v\uD800 local; puts $local}";
     for profile in ["tcl8.6", "tcl9.0", "jimtcl"] {
-        let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(src, profile);
+        let mut analysis = tcl_diagnostics::analyser::Analyser::new().analyse(src, profile);
         analysis.global_scope.variables.clear();
         for scope in &mut analysis.global_scope.children {
             scope.variables.clear();

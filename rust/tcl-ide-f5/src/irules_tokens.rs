@@ -19,14 +19,14 @@
 //! Semantic-token contributions for iRules source.
 
 use rustc_hash::FxHashSet;
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::DialectProfile;
 use tcl_ide_tokens::semantic_tokens::{ObjectTokenSource, TokenContributor, TokenDocument};
 use tcl_lexer::Span;
 use tcl_registry::facts::FactView;
 use tcl_registry::resolved_invocation::ResolvedInvocation;
 use tcl_source::segment::segment_commands_with_offset_and_config;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// iRules classifications supplied by an F5-enabled host.
 pub const IRULES_TOKEN_CONTRIBUTORS: &[&dyn TokenContributor] = &[&IrulesTokenContributor];

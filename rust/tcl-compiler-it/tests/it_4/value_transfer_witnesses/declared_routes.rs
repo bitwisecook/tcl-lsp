@@ -180,7 +180,7 @@ pub(super) fn a_declared_implementation_folds_through_the_driver() {
 /// a workspace pack declares under its own name, a second name, and a
 /// subcommand form whose operand sits one word later.
 const TENANT_PACK: &str =
-    include_str!("../../../../tcl-compiler/tests/fixtures/value_transfers/tenant.tclspec");
+    include_str!("../../../../tcl-unit/tests/fixtures/value_transfers/tenant.tclspec");
 
 /// The example's three spellings, each taking the name as its last word.
 const TENANT_SPELLINGS: [&str; 3] = ["tenant::label", "tenant::tag", "tenant label"];
@@ -214,10 +214,10 @@ fn tenant_workspace() -> tcl_spectcl::PackSet {
 /// keeps the command that builds it and prints what every release prints.
 #[test]
 fn program_two_folds_and_is_a_byte_array() {
-    use tcl_compiler::shimmer::{find_byte_array_warnings_for_cu, find_shimmer_warnings_for_cu};
-    use tcl_compiler::value_transfer::FoldedType;
+    use tcl_analysis::value_transfer::FoldedType;
     use tcl_registry::TclType;
     use tcl_registry::value_transfer::RepresentationEvidence;
+    use tcl_unit::shimmer::{find_byte_array_warnings_for_cu, find_shimmer_warnings_for_cu};
     crate::install_surfaces();
     let source = "proc p {} {\n    set h [binary format H* 414243444546]\n    puts $h\n}\n\
                   proc b {} {\n    set g [binary format H* 4748]\n    return $g\n}\np\nputs [b]\n";
@@ -264,7 +264,7 @@ fn program_two_folds_and_is_a_byte_array() {
 /// result.
 #[test]
 fn folded_types_state_what_each_route_constructed() {
-    use tcl_compiler::value_transfer::FoldedType;
+    use tcl_analysis::value_transfer::FoldedType;
     use tcl_registry::TclType;
     use tcl_registry::value_transfer::RepresentationEvidence;
     crate::install_surfaces();
@@ -343,7 +343,7 @@ fn folded_types_state_what_each_route_constructed() {
     let r = function.ssa.var_symbol("r").expect("the variable");
     assert_eq!(
         function.types.get(&(r, 1)),
-        Some(&tcl_compiler::types::TypeLattice::of(TclType::String)),
+        Some(&tcl_model::types::TypeLattice::of(TclType::String)),
         "the type lattice takes the declared result type"
     );
     tcl_spectcl::hooks::publish(&tcl_spectcl::PackSet::default());
@@ -621,7 +621,7 @@ fn a_pack_write_through_an_incoming_target_reaches_the_driver() {
 /// such variable`.
 #[test]
 fn a_no_match_keeps_the_store_it_preserves() {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     crate::install_surfaces();
     let programs = [
         (
@@ -894,7 +894,7 @@ fn a_declared_binding_the_module_rebinds_declines_the_call() {
 /// its arguments after the subcommand word: `review pair a b` is `a b` too.
 #[test]
 fn a_pack_direct_route_runs_the_evaluator_it_names() {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     const DIRECT_PACK: &str = "speclib review 2.2 {
     command review::list {
         arity 0..

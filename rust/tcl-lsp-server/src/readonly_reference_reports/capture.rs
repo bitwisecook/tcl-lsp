@@ -161,8 +161,10 @@ impl Backend {
         } = retained;
         // Reissue this report's metadata from the genuine retained provider;
         // a later equal-path publication cannot relabel an old analysis.
-        let mut driver = self.fresh_analysis_driver(admission.clone()).await;
-        driver.analyser = driver.analyser.with_resolved_input(input.as_ref().clone());
+        let driver = self
+            .fresh_analysis_driver(admission.clone())
+            .await
+            .with_resolved_input(input.as_ref().clone());
         let producer_source = source.clone();
         let dialect = publication.document.dialect.clone();
         let original_uri = uri.clone();
@@ -365,14 +367,11 @@ impl Backend {
                 let key = tcl_lsp_session::fresh_analysis_cache::FreshAnalysisKey {
                     text: Arc::clone(&snapshot.text),
                     dialect: snapshot.dialect.clone(),
-                    path_admission: Arc::clone(&driver.path_admission),
-                    analyser_inputs_epoch: driver.analyser_inputs_epoch,
-                    class_factory_generation: driver.class_factory_generation,
-                    inputs: driver.inputs.clone(),
-                    resolved_input: driver
-                        .analyser
-                        .prepare_analysis_input(&snapshot.dialect)
-                        .ok(),
+                    path_admission: Arc::clone(driver.path_admission()),
+                    analyser_inputs_epoch: driver.analyser_inputs_epoch(),
+                    class_factory_generation: driver.class_factory_generation(),
+                    inputs: driver.inputs().clone(),
+                    resolved_input: driver.prepare_analysis_input(&snapshot.dialect).ok(),
                 };
                 let cached = key.resolved_input.as_ref().and_then(|_| {
                     self.session

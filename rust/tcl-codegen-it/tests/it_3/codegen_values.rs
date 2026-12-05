@@ -50,7 +50,7 @@ fn compiled_word_emission_keeps_jim_expression_deferred_and_finished_data_exact(
     for (dialect, literal) in [("tcl8.6", true), ("tcl9.0", true), ("jim", false)] {
         let context = tcl_registry::model::ingress::static_context_for(dialect);
         let mut ctx = CodegenCtx::new(false, &[], context.commands().facts());
-        ctx.emit_expr(&tcl_compiler::expr_ast::ExprNode::CompiledWord {
+        ctx.emit_expr(&tcl_expr::ast::ExprNode::CompiledWord {
             text: "$(1+2)".to_owned(),
             braced: false,
         });
@@ -80,7 +80,7 @@ fn original_c84_direct_source_preserves_words_without_compiler_pool_actions() {
     let profile = tcl_dialect::DialectProfile::find("tcl8.4").unwrap();
     let entry: crate::test_support::CapturedNativeEntry =
         crate::test_support::captured_native_entry(profile);
-    let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
+    let service = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile);
     let source =
         tcl_runtime_api::SourceImage::native(b"list [info level] [info exists local]".as_slice());
     let module = service
@@ -588,7 +588,7 @@ fn resolved_targets_prepare_slot_and_stack_operands() {
 fn full_depth_text_indices_use_the_same_iterative_operand_emitter() {
     crate::install_surfaces();
     let registry = CommandRegistry::build_default();
-    let source = include_str!("../../../tcl-compiler/tests/data/native_deep_array_source.tcl");
+    let source = include_str!("../../../tcl-unit/tests/data/native_deep_array_source.tcl");
     let operand = source.strip_prefix("set a(x) x; list ").unwrap();
     let mut context = CodegenCtx::new(true, &[], registry.facts());
     context.emit_value(operand, true);

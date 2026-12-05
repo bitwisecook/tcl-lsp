@@ -201,7 +201,7 @@ than filesystem canonicalisation, but its relative result still depends on the
 selected host's working directory. The compiler's static evaluator deliberately
 returns no answer for a relative `file normalize` input; it folds already
 anchored paths without consulting the analysis process cwd
-(`rust/tcl-compiler/src/auto_path_eval.rs`). Operations that inspect or mutate
+(`rust/tcl-diagnostics/src/auto_path_eval.rs`). Operations that inspect or mutate
 the filesystem additionally require the selected `Host::filesystem()`
 provider. The census counts spellings and arguments only; it does not establish
 which implementation or host effects apply at a call site.
@@ -242,7 +242,7 @@ A statement none of those admits, and every condition text, lowers through
 (blocks, loops, branches) through the `Emit` trait
 (`rust/tcl-codegen/src/codegen/emit.rs`); `foreach` does not.
 
-The native tier (`rust/tcl-compiler/src/native_lowering/`, emitted by
+The native tier (`rust/tcl-native-plan/src/native_lowering/`, emitted by
 `wasm/native_emit.rs`) is gated by four `SemanticOptimisationPassId` passes
 that are off by default and enabled together by the pipeline's native tier.
 

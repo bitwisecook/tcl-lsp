@@ -16,22 +16,22 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser/unused_procs.rs` (item 264a): these tests read the
+//! Moved from `tcl-optimiser/src/unused_procs.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p07-parent-use
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_core_types::DiagCode; // p07-parent-use // p07-parent-use
+use tcl_core_types::DiagCode;
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::optimiser::Optimisation; // p07-parent-use
+use tcl_optimiser::Optimisation; // p07-parent-use
 // p07-parent-use
 use std::collections::HashMap;
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::interprocedural::ProcSummary;
-use tcl_compiler::interprocedural::test_body_identity::edge_labels;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::optimiser::unused_procs::*;
+use tcl_optimiser::unused_procs::*;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
+use tcl_unit::interprocedural::ProcSummary;
+use tcl_unit::interprocedural::test_body_identity::edge_labels;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
 
 fn summary_with_calls(
     name: &str,
@@ -162,7 +162,7 @@ fn non_irules_dialect_produces_nothing() {
     );
     assert_eq!(
         run_pass(source, None, ip),
-        [] as [tcl_compiler::optimiser::Optimisation; 0]
+        [] as [tcl_optimiser::Optimisation; 0]
     );
 }
 
@@ -303,7 +303,7 @@ fn param_traits_ignored_by_pass() {
     let mut s = summary_with_calls("::foo", &[], false);
     s.param_traits.insert(
         "x".into(),
-        [tcl_compiler::interprocedural::ProcArgTrait::UsedInCondition]
+        [tcl_unit::interprocedural::ProcArgTrait::UsedInCondition]
             .into_iter()
             .collect(),
     );

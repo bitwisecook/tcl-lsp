@@ -20,7 +20,7 @@
 
 use crate::workspace_records::WorkspaceMethod;
 use tcl_binding::command_binding::ir::MethodKind;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::Span;
 use tcl_model::class_members::{MemberRetractionRecord, MemberSide};
 use tcl_registry::definer::DeclaredMemberVisibility;

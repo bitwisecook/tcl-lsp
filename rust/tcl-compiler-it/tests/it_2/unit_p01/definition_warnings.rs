@@ -25,7 +25,7 @@ fn w218_args_in_non_final_position_fires() {
     crate::install_surfaces();
     // TP: the classic pitfall — `args` before another parameter is an
     // ordinary parameter (C Tcl sets VAR_IS_ARGS only on the last formal).
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let src = "proc p {args extra} { puts $extra }
 ";
     let r = a.analyse(src, "tcl8.6");

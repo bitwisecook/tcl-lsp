@@ -20,7 +20,7 @@
 
 use super::{PendingRenameEdit, PrepareRename, TextEdit, finish_rename_edits, span_to_range};
 use crate::RenameRefusal;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::positions::byte_offset_at;
 use tcl_ide_model::source_structure;
@@ -461,7 +461,7 @@ pub fn method_target_with_access_in_workspace(
     let word = source_structure::original_cursor_word_value(source, analysis, cursor)?;
     // Only the retained single-field link form couples command and member edits.
     if let Some(linked) =
-        tcl_compiler::analyser::types::original_source_linked_member_at(analysis, source, cursor)
+        tcl_diagnostics::analyser::types::original_source_linked_member_at(analysis, source, cursor)
         && linked.has_coupled_name()
         && linked.editable_target_span(source).is_some()
         && linked.alias_input().bytes() == word.as_bytes()

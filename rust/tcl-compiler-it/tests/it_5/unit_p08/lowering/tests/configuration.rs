@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/lowering/tests/configuration.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/lowering/tests/configuration.rs` (item 264a, package P08).
 
 //! Source ingress and options: retained inputs, module snapshots, complete logical sources and refused or changed profiles.
 
@@ -130,12 +130,12 @@ fn lower_to_ir_public_api() {
 fn analyser_settings_preserve_factory_through_original_unit_rebuild() {
     crate::install_surfaces();
     let source = "set value VALUE";
-    let mut analyser = tcl_compiler::analyser::Analyser::new();
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new();
     let settings = analyser.source_compilation_settings();
     let analysis = analyser.analyse(source, "tcl8.6");
     let input = analysis.resolved_input.as_ref().unwrap();
     let registry = input.borrowed_context_registry().commands();
-    let options = tcl_compiler::compilation_unit::UnitBuildOptions {
+    let options = tcl_unit::compilation_unit::UnitBuildOptions {
         registry: registry.facts(),
         defer_top_level: false,
         config: input.lexer_config(),
@@ -144,7 +144,7 @@ fn analyser_settings_preserve_factory_through_original_unit_rebuild() {
         declared_commands: analyser.declared_commands.as_ref(),
     };
     let unit =
-        tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input_and_source_settings(
+        tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input_and_source_settings(
             source, options, None, input, &settings,
         );
     assert_eq!(
@@ -156,7 +156,7 @@ fn analyser_settings_preserve_factory_through_original_unit_rebuild() {
     );
     let entry = unit.ir_module.source_entry().clone();
     let explicit =
-        tcl_compiler::compilation_unit::CompilationUnit::build_with_analysis_input_and_source_settings(
+        tcl_unit::compilation_unit::CompilationUnit::build_with_analysis_input_and_source_settings(
             source,
             options,
             Some(&entry),
@@ -266,7 +266,7 @@ fn complete_logical_source_keeps_original_structure_and_native_absence() {
         .top_level
         .retained_source_tokens_for_statement(statement)
         .unwrap();
-    let literal = tcl_compiler::type_infer::original_literal_argument_contents(
+    let literal = tcl_analysis::native::original_literal_argument_contents(
         context.commands().facts(),
         &module,
         tokens,

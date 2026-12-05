@@ -1,7 +1,7 @@
 # The parent keeps the fixtures several groups use: `span`,
 # `make_analyser_with_namespace` and `var`. Modules carry the names planned in
 # `scope.toml` where the tests line up.
-file = "rust/tcl-compiler/src/analyser/scope/tests.rs"
+file = "rust/tcl-diagnostics/src/analyser/scope/tests.rs"
 
 [[module]]
 name = "logical_scope_advice"

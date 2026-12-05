@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn conditional_body_roles_publish_both_source_declarations() {
@@ -43,8 +43,8 @@ fn lambda_body_locals_do_not_become_global_declarations() {
     assert!(!result.global_scope.variables.contains_key("local"));
 }
 
-use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 #[test]
 fn proc_body_statement_spans_are_absolute() {

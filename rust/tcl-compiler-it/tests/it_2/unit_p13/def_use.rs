@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/def_use.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/def_use.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
 use tcl_lowering::def_use::*;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
 
 #[test]
 fn original_source_chains_refuse_same_symbols_from_another_source_image() {
@@ -67,7 +67,7 @@ fn return_reads_preserve_both_producers_across_alias_retargeting() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let source = "proc p {} {set x OLD; set y NEW; upvar 0 x a; return \"$a[upvar 0 y a]$a\"}; p";
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         source,
         registry.facts(),
         false,

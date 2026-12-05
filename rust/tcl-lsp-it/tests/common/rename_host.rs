@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_cli_support::environment::analyse_with_input;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_edit::rename::RenameAnalysis;
 
 /// Supply the current source facts and analyse proposed renames with the retained input.

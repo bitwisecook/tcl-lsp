@@ -21,7 +21,7 @@
 //! are re-parsed under the document's expression grammar (F5 word operators
 //! included) and offered only when the tree is unchanged.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 
 use super::{RefactorEdit, Refactoring};
 use crate::ActionKind;

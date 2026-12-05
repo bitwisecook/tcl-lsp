@@ -18,14 +18,15 @@
 use super::support::*;
 use std::collections::HashSet;
 use std::sync::Arc;
-use tcl_compiler::compilation_unit::*;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::types::TypeLattice;
+use tcl_analysis::trace_facts::ModuleTraceFacts;
+use tcl_model::types::TypeLattice;
 use tcl_registry::value_transfer::AnalysisTier;
 use tcl_registry::value_transfer::DeclineReason;
 use tcl_registry::value_transfer::DomainFact;
 use tcl_registry::value_transfer::FactView;
 use tcl_registry::value_transfer::NumericValue;
+use tcl_unit::compilation_unit::*;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
 
 /// A reached callee write withdraws the old value at later reads without
 /// poisoning the value that existed before the call.
@@ -120,7 +121,7 @@ fn existence_is_unavailable_at_the_fast_tier() {
     let reg = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
     let src = "proc p {} {set x 1; unset x; unset x; puts $x}\n";
     let lifecycle = |cu: CompilationUnit| -> Vec<DiagCode> {
-        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let mut analyser = tcl_diagnostics::analyser::Analyser::new();
         analyser.set_cu_override(Arc::from(cu));
         analyser
             .analyse(src, "tcl8.6")
@@ -142,7 +143,7 @@ fn existence_is_unavailable_at_the_fast_tier() {
     ));
 
     let key =
-        tcl_compiler::value_transfer::AnalysisContextKey::detached().at_tier(AnalysisTier::Fast);
+        tcl_analysis::value_transfer::AnalysisContextKey::detached().at_tier(AnalysisTier::Fast);
     let fast_p = FunctionUnit::build_with_param_constants_and_classes_under(
         "::p",
         cfg.clone(),

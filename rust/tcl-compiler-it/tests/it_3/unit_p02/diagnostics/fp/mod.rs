@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/fp` (item 264a): the FP
+//! Moved from `tcl-unit/src/analyser/diagnostics/fp` (item 264a): the FP
 //! precision catalogue, run with the shipped surfaces installed.
 //!
 //! These modules **are** the false-positive / true-positive catalogue: every

@@ -477,7 +477,7 @@ impl SideEffectTarget {
 /// Which connection side a command operates on (iRules).
 ///
 /// Variant names match the consumer's
-/// `tcl_compiler::side_effects::ConnectionSide`.
+/// `tcl_analysis::side_effects::ConnectionSide`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ConnectionSide {
     /// No connection side (not iRules or side-neutral).

@@ -21,8 +21,8 @@ use std::sync::Arc;
 use tcl_cli_support::diagnostics::{StandaloneDocument, standalone_findings};
 use tcl_cli_support::optimise::optimise_under_policy;
 use tcl_cli_support::optimise::optimise_under_policy_from_analysis;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_core_types::{DiagCode, Severity};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::DialectProfile;
 use tcl_ide_diagnostics::diagnostic_policy::{
     Directives, Finding, OptimiserPolicy, Outcome, Policy, PolicyBuilder, PolicyLayer, Reason,
@@ -301,10 +301,7 @@ fn optimise_under_policy_skips_a_rewrite_a_directive_silences() {
         kept.text, marked,
         "a `# noqa` on the command keeps the rewrite off"
     );
-    assert_eq!(
-        kept.applied,
-        [] as [tcl_compiler::optimiser::Optimisation; 0]
-    );
+    assert_eq!(kept.applied, [] as [tcl_optimiser::Optimisation; 0]);
 
     let whole = "# tcl-lsp: disable=*\nset x [expr {1 + 2}]\n";
     let untouched = optimise_under_policy(whole, registry.facts(), Some(&input), 5, &policy);
@@ -359,19 +356,19 @@ fn original_standalone_candidates_keep_the_shared_unit_and_source_currency() {
     assert!(!branch.replacement.contains("omitted"));
     assert_eq!(
         findings.optimisation_candidates(&source.replace("retained", "changed")),
-        [] as [tcl_compiler::optimiser::Optimisation; 0]
+        [] as [tcl_optimiser::Optimisation; 0]
     );
     let original = findings.analysis.clone();
     findings.analysis.resolved_input = None;
     assert_eq!(
         findings.optimisation_candidates(source),
-        [] as [tcl_compiler::optimiser::Optimisation; 0]
+        [] as [tcl_optimiser::Optimisation; 0]
     );
     findings.analysis = original.clone();
     findings.analysis.body_lexer_config = None;
     assert_eq!(
         findings.optimisation_candidates(source),
-        [] as [tcl_compiler::optimiser::Optimisation; 0]
+        [] as [tcl_optimiser::Optimisation; 0]
     );
     findings.analysis = original.clone();
     findings.analysis.analysis_context_unavailable = Some(tcl_registry::model::OverlayMiss {
@@ -380,7 +377,7 @@ fn original_standalone_candidates_keep_the_shared_unit_and_source_currency() {
     });
     assert_eq!(
         findings.optimisation_candidates(source),
-        [] as [tcl_compiler::optimiser::Optimisation; 0]
+        [] as [tcl_optimiser::Optimisation; 0]
     );
     findings.analysis = original;
     assert_eq!(findings.optimisation_candidates(source), candidates);
@@ -555,7 +552,7 @@ fn standalone_optimiser_group_keeps_actual_producer_settings() {
     assert!(guard.matches_optimiser_rewrite_group(&[&finding]));
     assert_eq!(
         findings.optimisation_candidates("set x [expr {4 + 5}]\n"),
-        [] as [tcl_compiler::optimiser::Optimisation; 0]
+        [] as [tcl_optimiser::Optimisation; 0]
     );
 }
 
@@ -608,10 +605,7 @@ fn standalone_optimiser_refuses_missing_or_foreign_analysis_context() {
 
     let missing = optimise_under_policy(source, registry.facts(), None, 3, &policy);
     assert_eq!(missing.text, source);
-    assert_eq!(
-        missing.applied,
-        [] as [tcl_compiler::optimiser::Optimisation; 0]
-    );
+    assert_eq!(missing.applied, [] as [tcl_optimiser::Optimisation; 0]);
     assert_eq!(missing.iterations, 0);
 
     // The retained input names a different immutable command-store
@@ -623,10 +617,7 @@ fn standalone_optimiser_refuses_missing_or_foreign_analysis_context() {
     });
     let refused = optimise_under_policy(source, foreign_registry.facts(), Some(&input), 3, &policy);
     assert_eq!(refused.text, source);
-    assert_eq!(
-        refused.applied,
-        [] as [tcl_compiler::optimiser::Optimisation; 0]
-    );
+    assert_eq!(refused.applied, [] as [tcl_optimiser::Optimisation; 0]);
     assert_eq!(refused.iterations, 0);
 }
 
@@ -681,7 +672,7 @@ fn supplied_policy_rewrites_keep_actual_source_config_and_refresh_directives() {
     assert_eq!(
         optimise_under_policy_from_analysis(&marked, registry.facts(), &analysis, 3, &policy)
             .applied,
-        [] as [tcl_compiler::optimiser::Optimisation; 0]
+        [] as [tcl_optimiser::Optimisation; 0]
     );
 }
 
@@ -699,7 +690,7 @@ fn supplied_policy_rewrites_refuse_missing_unavailable_stale_and_foreign_input()
     assert_ne!(
         optimise_under_policy_from_analysis(source, registry.facts(), &analysis, 3, &policy)
             .applied,
-        [] as [tcl_compiler::optimiser::Optimisation; 0]
+        [] as [tcl_optimiser::Optimisation; 0]
     );
     let mut missing = analysis.clone();
     missing.resolved_input = None;
@@ -720,10 +711,7 @@ fn supplied_policy_rewrites_refuse_missing_unavailable_stale_and_foreign_input()
         let result =
             optimise_under_policy_from_analysis(source, registry.facts(), &refused, 3, &policy);
         assert_eq!(result.text, source);
-        assert_eq!(
-            result.applied,
-            [] as [tcl_compiler::optimiser::Optimisation; 0]
-        );
+        assert_eq!(result.applied, [] as [tcl_optimiser::Optimisation; 0]);
         assert_eq!(result.iterations, 0);
     }
 }

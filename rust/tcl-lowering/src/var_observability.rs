@@ -35,7 +35,7 @@
 //! The trace half is a view over the binding trace owner
 //! ([`tcl_binding::command_binding::trace_registrations::TracedNames`]).
 //!
-//! Distinct from `tcl_compiler::var_escape`, which answers the *codegen*
+//! Distinct from `tcl_unit::var_escape`, which answers the *codegen*
 //! slot-resolution question (`Local` vs `Frame`) — this is the
 //! optimiser-soundness lattice (the
 //! foundation for an applicable O104 string-build fold and flow-
@@ -397,7 +397,7 @@ impl VarObservability<'_> {
 /// synthetic body unit (`apply` lambda / `namespace eval` body).
 ///
 /// The per-function escaping-set computed by [`analyse_var_observability`]
-/// (and consulted by `tcl_compiler::sccp::sccp`) answers "is this name aliased
+/// (and consulted by `tcl_analysis::sccp::sccp`) answers "is this name aliased
 /// *within this function's own body*" — sound for an ordinary procedure,
 /// whose local frame is genuinely private unless *that body itself*
 /// declares `global`/`variable`/`upvar`. It is unsound for the *top-level*

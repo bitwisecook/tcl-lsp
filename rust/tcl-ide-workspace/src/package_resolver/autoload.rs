@@ -19,7 +19,7 @@
 //! Package-resolver adapter for original autoload requests.
 
 use super::{LoaderIndexAnalysis, PackageResolver};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_names::call_resolution::{OriginalAutoloadHead, original_autoload_head_at};
 
 /// Original C loader advice at one complete current command head.

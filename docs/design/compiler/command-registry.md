@@ -338,7 +338,7 @@ return_type_hook: Some(ReturnTypeHookId::Lsearch),
 | Hook | Command | What moves |
 |---|---|---|
 | `Regexp` | `regexp` | `-about` is a guaranteed two-element list; `-inline` is *not* the match count, but not a guaranteed list either |
-| `Lsearch` | `lsearch` | `-all` and `-inline` leave the result untypeable; `-subindices` is a guaranteed index path; otherwise an index |
+| `Lsearch` | `lsearch` | `-all` and `-inline` leave the result untypeable (plan item 600 gives `-all` Int elements without a list intrep); `-subindices` is a guaranteed index path; otherwise an index |
 | `Regsub` | `regsub` | the substituted string until a `varName` makes it a replacement count |
 | `Scan` | `scan` | the variable-writing form is a conversion count; the inline form is untypeable |
 | `Pid` | `pid` | bare `pid` is this process's id; the `fileId` form is untypeable |
@@ -417,7 +417,7 @@ the command name:
 | `Fixed(TclType)` | a fixed intrep, independent of the return value | `gets` → `String` (the line), `regsub` → `String` (the substituted result), `lpop` → `List` (the shortened list) |
 | `Destructured` | element-/parse-dependent pieces, typed *overdefined* (unknown) | `lassign`, `scan`, `regexp`, `binary scan` |
 
-The consumer is `tcl_compiler::type_infer::evaluate_type_def`, which resolves
+The consumer is `tcl_analysis::type_infer::evaluate_type_def`, which resolves
 the call (`ResolvedCall::var_write_typing`, so a subcommand like `binary scan`
 overrides its parent) and maps the variant to the def's lattice type.  The
 `return_type` path is unchanged: a captured result (`set left [lassign …]`)
@@ -1695,7 +1695,7 @@ calling `arg_indices_for_role`, and threads the resolved canonical name
 forward as `Statement`'s `canonical_command`, so codegen-hook selection,
 side-effect classification, GVN purity, and var-escape all key off the
 real target rather than the source spelling. Taint sink classification
-(`rust/tcl-compiler/src/taint.rs`) reads that same resolved name back via
+(`rust/tcl-unit/src/taint.rs`) reads that same resolved name back via
 `canonical_command_or_source()` before dispatching, so `interp alias {} myEval
 {} eval; myEval $tainted` and `rename eval myEval; myEval $tainted` both
 raise `T100` through the alias. So purity, side-effects, codegen

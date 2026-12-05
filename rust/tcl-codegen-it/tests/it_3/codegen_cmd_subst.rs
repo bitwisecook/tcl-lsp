@@ -376,7 +376,7 @@ fn original_native_operation_range_survives_argv_worker_replacement() {
         ),
     ] {
         let profile = tcl_registry::model::ingress::resolve_environment(dialect).unit_profile();
-        let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
+        let service = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile);
         let (_native_owner, entry) = crate::test_support::captured_native_entry_with_owner(profile);
         let module = service
             .compile_procedure_with_entry(
@@ -424,7 +424,7 @@ fn namespace_code_literal_builder_is_shared_by_every_result_context() {
     crate::install_surfaces();
     for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let profile = tcl_registry::model::ingress::resolve_environment(dialect).unit_profile();
-        let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
+        let service = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile);
         let (_native_owner, entry) =
             crate::test_support::captured_native_namespace_entry_with_owner(profile, "::receiver");
         for source in [
@@ -492,7 +492,7 @@ fn namespace_origin_opcode_is_shared_by_every_result_context() {
     crate::install_surfaces();
     for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let profile = tcl_registry::model::ingress::resolve_environment(dialect).unit_profile();
-        let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
+        let service = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile);
         let (_native_owner, entry) = crate::test_support::captured_native_entry_with_owner(profile);
         for source in [
             "namespace origin target",
@@ -534,7 +534,7 @@ fn current_namespace_emission_requires_its_actual_native_compiler_hook() {
     crate::install_surfaces();
     for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
         let profile = tcl_registry::model::ingress::resolve_environment(dialect).unit_profile();
-        let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
+        let service = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile);
         let (_native_owner, entry) = crate::test_support::captured_native_entry_with_owner(profile);
         let module = service
             .compile_procedure_with_entry(

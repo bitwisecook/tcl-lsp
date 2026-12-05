@@ -105,6 +105,14 @@ impl DialectState {
     }
 }
 
+/// Whether the resolved document's authoring environment carries BIG-IP configuration.
+#[must_use]
+pub fn is_bigip_dialect(dialect: &str) -> bool {
+    tcl_registry::model::static_document_context_for(dialect)
+        .authoring_query()
+        .carries("bigip")
+}
+
 /// Read the temporary override before consulting the configured fallback.
 pub async fn session_dialect_from(
     session_override: &Mutex<Option<String>>,

@@ -94,6 +94,23 @@ fn code_sinking_o125_negatives() {
 }
 
 #[test]
+fn code_sinking_reads_a_non_ascii_name_by_whole_characters() {
+    crate::install_surfaces();
+    // The by-name scan steps over a name starting with a multi-byte
+    // character. A later `[set 変数]` still keeps the store in place, and
+    // the name `変数` inside the longer word `数変数` is not a read of it.
+    let used_after =
+        "set 変数 foo\nif {$a} {\n    puts ${変数}\n}\nif {$c} {\n    puts [set 変数]\n}";
+    assert!(!opt_fires(used_after, TCL, "O125"), "{used_after}");
+    let unused_after = "set a [llength $argv]\nset 変数 foo\nif {$a} {\n    puts ${変数}\n}\nputs [string length 数変数]";
+    let codes = opt_codes(unused_after, TCL);
+    assert!(
+        codes.iter().any(|c| c == "O125" || c == "O100"),
+        "{codes:?}"
+    );
+}
+
+#[test]
 fn code_sinking_o125_applies_both_grouped_edits_and_reparses() {
     crate::install_surfaces();
     // The KCS O125 page's Before snippet, in its braced and quoted spellings.
@@ -236,9 +253,9 @@ fn removed_and_replayed_statements_keep_their_closer() {
 
 /// `src` compiled to a unit whose top level carries the SCCP result the
 /// deletion passes read.
-fn top_level_unit(src: &str) -> tcl_compiler::compilation_unit::CompilationUnit {
+fn top_level_unit(src: &str) -> tcl_unit::compilation_unit::CompilationUnit {
     let registry = static_context_for(TCL).commands();
-    tcl_compiler::compilation_unit::CompilationUnit::build_for_dialect(
+    tcl_unit::compilation_unit::CompilationUnit::build_for_dialect(
         src,
         registry.facts(),
         false,
@@ -255,7 +272,7 @@ fn gvn_offers_under_sccp(src: &str) -> (usize, usize) {
     let fu = &cu.top_level;
     let executable = &fu.sccp.executable_blocks;
     (
-        tcl_compiler::gvn::find_loop_invariants(
+        tcl_unit::gvn::find_loop_invariants(
             registry.facts(),
             &fu.cfg,
             &fu.ssa,
@@ -263,7 +280,7 @@ fn gvn_offers_under_sccp(src: &str) -> (usize, usize) {
             Some(tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile()),
         )
         .len(),
-        tcl_compiler::gvn::find_partial_redundancies(
+        tcl_unit::gvn::find_partial_redundancies(
             registry.facts(),
             &fu.cfg,
             &fu.ssa,
@@ -338,7 +355,7 @@ fn production_gvn_entries_read_the_sccp_executable_fact_issue_1385() {
         "the reproducer must actually contain SCCP-dead blocks"
     );
     assert!(
-        tcl_compiler::gvn::find_loop_invariants_for_function(
+        tcl_unit::gvn::find_loop_invariants_for_function(
             registry.facts(),
             fu,
             Some(tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile())
@@ -347,7 +364,7 @@ fn production_gvn_entries_read_the_sccp_executable_fact_issue_1385() {
         "O106 must not fire inside SCCP-dead code"
     );
     assert!(
-        tcl_compiler::gvn::find_partial_redundancies_for_function(
+        tcl_unit::gvn::find_partial_redundancies_for_function(
             registry.facts(),
             fu,
             Some(tcl_registry::model::ingress::resolve_environment(TCL).analyser_profile())

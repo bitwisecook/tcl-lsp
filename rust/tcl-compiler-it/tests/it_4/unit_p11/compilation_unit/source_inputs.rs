@@ -18,10 +18,10 @@
 use super::support::*;
 use std::sync::Arc;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::compilation_unit::*;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::*;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
 
 fn assert_standalone_currency_withdrawals(
     source: &str,
@@ -466,7 +466,7 @@ fn supplied_source_producer_refuses_changed_profile_and_lexer_metadata() {
         );
         assert!(matches!(
             refused.top_level.semantic_facts.executable(),
-            tcl_compiler::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
+            tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
         ));
     }
     let mut stale_module = selected.ir_module.clone();

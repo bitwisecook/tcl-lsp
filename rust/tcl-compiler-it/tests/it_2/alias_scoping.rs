@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Alias-tracking + var-scoping suites for `tcl-compiler`.
+//! Alias-tracking + var-scoping suites for `tcl-unit`.
 //!
 //! Two areas:
 //!   * Cross-tool variable-aliasing tracking
@@ -64,7 +64,7 @@
 //!   * **Taint through aliases (2 of 3 cases).** A whole-source taint
 //!     solver wired to the intra-procedural alias lattice would observe taint
 //!     written through `a` at an `eval $b` sink. But
-//!     `tcl_compiler::taint::find_taint_warnings` is a *per-function* sink
+//!     `tcl_unit::taint::find_taint_warnings` is a *per-function* sink
 //!     scan taking a pre-solved taint map; the user-facing single-document
 //!     surface (`run_all_checks`, the same one `analyser.rs` uses) does NOT
 //!     thread the alias lattice into that solve, so `T100` does not propagate
@@ -75,17 +75,16 @@
 //!
 //!   * **LSP references / rename (5 cases).** These drive references / rename.
 //!     The equivalents (`get_references` / `prepare_rename` / `get_rename_edits`)
-//!     live in the **`tcl-lsp-core`** crate, not `tcl-compiler`, so they are out
-//!     of scope for this `tcl-compiler` integration test and are not covered
+//!     live in the **`tcl-lsp-core`** crate, not `tcl-unit`, so they are out
+//!     of scope for this `tcl-unit` integration test and are not covered
 //!     here.
 
 use tcl_binding::command_binding::cfg::Function;
 use tcl_binding::var_scoping::{
     global_declaration_indices, upvar_local_declaration_indices, variable_declaration_indices,
 };
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_lowering::cfg_builder::build_cfg;
 use tcl_lowering::lowering::lower_to_ir;
 use tcl_lowering::memory_ssa::{MemorySsaFunction, build_memory_ssa};
@@ -93,6 +92,7 @@ use tcl_lowering::ssa::build_ssa;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 use tcl_registry::model::semantic::SemanticContext;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Default dialect for reproducers that are not dialect-sensitive.
 const D: &str = "tcl8.6";

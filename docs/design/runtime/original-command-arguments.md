@@ -12,7 +12,7 @@ The software controls in `interp::native_arguments::original_receiver_tests` cov
 
 ## Compiled procedure definitions
 
-[`NativeOp::DefineProc`](../../../rust/tcl-compiler/src/native_lowering/ir.rs)
+[`NativeOp::DefineProc`](../../../rust/tcl-native-plan/src/native_lowering/ir.rs)
 retains already evaluated argv objects separately from its internal compiled-body
 key. [`tcl_codegen_proc_define_original_argv`](../../../runtime/rust/src/codegen_abi.rs)
 borrows that vector, retaining the caller's references through activation,

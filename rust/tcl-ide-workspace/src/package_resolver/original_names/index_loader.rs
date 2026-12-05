@@ -27,7 +27,7 @@ use tcl_binding::registry_invocation::source_structure::{
     original_single_source_command_substitution,
     original_single_source_command_substitution_in_plan, source_registry_words_at,
 };
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{ExecutablePart, NativeWord, SourceImage, Span};
 use tcl_native_model::InvocationDialect;
 use tcl_registry::{InvocationWord, InvocationWords, ResolvedInvocation};

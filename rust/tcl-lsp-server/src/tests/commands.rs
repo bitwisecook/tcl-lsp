@@ -26,5 +26,3 @@ mod catalogue_queries;
 mod config_reports;
 #[path = "commands/dialect_selection.rs"]
 mod dialect_selection;
-#[path = "commands/source_transforms.rs"]
-mod source_transforms;

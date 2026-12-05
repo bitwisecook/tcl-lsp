@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/class_hierarchy/source_class_object_member_kind_controls.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/class_hierarchy/source_class_object_member_kind_controls.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::class_hierarchy::*;
+use tcl_diagnostics::analyser::class_hierarchy::*;
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_model::class_members::MemberSide;
 
 #[test]

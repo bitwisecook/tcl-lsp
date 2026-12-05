@@ -74,7 +74,7 @@ impl<'r> CodegenCtx<'r> {
         let namespace_context = self
             .invocation_tokens
             .as_deref()
-            .and_then(tcl_binding::registry_invocation::compiled_namespace_context);
+            .and_then(tcl_binding::native::compiled_namespace_context);
         let namespace = self.resolution_namespace().unwrap_or_else(|| {
             assert!(
                 namespace_context.is_some(),
@@ -335,7 +335,7 @@ impl<'r> CodegenCtx<'r> {
             || self
                 .invocation_tokens
                 .as_deref()
-                .and_then(tcl_binding::registry_invocation::compiled_namespace_context)
+                .and_then(tcl_binding::native::compiled_namespace_context)
                 .is_some())
             && self.invocation_tokens.as_deref().is_none_or(|tokens| {
                 tokens.source_binding().is_none_or(|binding| {
@@ -411,7 +411,7 @@ impl<'r> CodegenCtx<'r> {
         let mut entry_required = required.as_ref().clone();
         entry_required.guard = tcl_runtime_api::CommandBindingGuard::ChunkEntry;
         self.retain_native_compilation_dependency(
-            tcl_binding::registry_invocation::NativeCompilationDependency::Compiler(
+            tcl_binding::native::NativeCompilationDependency::Compiler(
                 tcl_runtime_api::native_compilation::NativeCompilerSelectionPrerequisite::from_command_registration(
                     std::sync::Arc::new(entry_required),
                 ),
@@ -421,17 +421,15 @@ impl<'r> CodegenCtx<'r> {
 
     pub(super) fn retain_native_compilation_dependency(
         &mut self,
-        dependency: tcl_binding::registry_invocation::NativeCompilationDependency,
+        dependency: tcl_binding::native::NativeCompilationDependency,
     ) {
         match dependency {
-            tcl_binding::registry_invocation::NativeCompilationDependency::Compiler(required) => {
+            tcl_binding::native::NativeCompilationDependency::Compiler(required) => {
                 if !self.native_compiler_prerequisites.contains(&required) {
                     self.native_compiler_prerequisites.push(required);
                 }
             }
-            tcl_binding::registry_invocation::NativeCompilationDependency::Implementation(
-                binding,
-            ) => {
+            tcl_binding::native::NativeCompilationDependency::Implementation(binding) => {
                 self.command_binding_requirements.insert(binding);
             }
         }

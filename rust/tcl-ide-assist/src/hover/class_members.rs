@@ -19,7 +19,7 @@
 //! Cards for class members: declarations, constructors, method dispatch and resolution-order notes.
 
 use super::Hover;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_structure;
 use tcl_ide_names::declarations::method_label;
 use tcl_ide_names::member_selection::{MemberSel, resolve_member_span};
@@ -130,7 +130,7 @@ pub(super) fn original_linked_member_hover_text(
     word: &str,
     cursor_offset: u32,
 ) -> Option<String> {
-    if let Some(linked) = tcl_compiler::analyser::types::original_source_linked_member_at(
+    if let Some(linked) = tcl_diagnostics::analyser::types::original_source_linked_member_at(
         analysis,
         source,
         cursor_offset,

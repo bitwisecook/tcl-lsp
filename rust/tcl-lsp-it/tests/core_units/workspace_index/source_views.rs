@@ -79,3 +79,30 @@ fn indexed_registry_borrow_rejects_foreign_input_and_cleared_slot() {
     );
     assert!(index.diagnostic_source_context(uri).is_none());
 }
+
+#[test]
+fn indexed_document_releases_its_analysis_binding_realm() {
+    super::super::install_surfaces();
+    // The index retains a row per workspace file; a row holding the analysis
+    // realm would keep that file's complete bindings alive.
+    let source = "set dir [file dirname [info script]]\n\
+                  source [file join $dir child.tcl]\n\
+                  proc sample {} {return VALUE}\n";
+    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    assert!(!analysis.path_constant_assignments.is_empty());
+    let realm = std::sync::Arc::downgrade(
+        tcl_binding::command_binding::body_report::BodyReport::retained_command_realm_arc(
+            &analysis,
+        )
+        .unwrap(),
+    );
+    let uri = "file:///parent.tcl";
+    let index = WorkspaceIndex::from_documents([(uri, &analysis)]);
+    assert!(index.sources().any(|row| row.uri == uri));
+    drop(analysis);
+    assert!(
+        realm.upgrade().is_none(),
+        "the index retains the analysis realm"
+    );
+    assert!(index.contains_document(uri));
+}

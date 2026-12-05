@@ -23,12 +23,12 @@
 use std::sync::Arc;
 
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::body_analysis_capsule::{BodyLatticeCommandBindings, BodyLatticeInputs};
-use tcl_compiler::compilation_unit::FunctionUnit;
 use tcl_lsp_db::{
     CfgContext, CompilerMemoSnapshot, FnLatticeEntry, FnLatticeKey, FnLatticeModuleFacts,
     TclDatabase, TclDb, ValueTransferContext, function_lattice,
 };
+use tcl_unit::body_analysis_capsule::{BodyLatticeCommandBindings, BodyLatticeInputs};
+use tcl_unit::compilation_unit::FunctionUnit;
 
 fn supplied_cfg_lattice_key<'db>(
     db: &'db dyn TclDb,
@@ -81,7 +81,7 @@ fn supplied_cfg_lattice_key<'db>(
         },
         ValueTransferContext::of(
             db,
-            tcl_compiler::value_transfer::AnalysisContextKey::for_module(
+            tcl_analysis::value_transfer::AnalysisContextKey::for_module(
                 &tcl_binding::command_binding::ModuleCommandMutations::default(),
                 registry,
             ),

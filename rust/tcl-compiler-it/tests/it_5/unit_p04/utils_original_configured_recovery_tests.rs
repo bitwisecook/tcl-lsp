@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/utils/original_configured_recovery_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/utils/original_configured_recovery_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 #[test]
@@ -33,14 +33,14 @@ fn original_recovery_scan_and_gate_share_the_supplied_whole_configuration() {
         braced_var: tcl_lexer::BracedVarStyle::FirstClose,
         ..config
     };
-    let complete = tcl_compiler::analyser::utils::recovery_known_commands(
+    let complete = tcl_diagnostics::analyser::utils::recovery_known_commands(
         source,
         registry.facts(),
         &extra,
         first_close,
     );
     assert!(!complete.contains("hidden"));
-    let incomplete = tcl_compiler::analyser::utils::recovery_known_commands(
+    let incomplete = tcl_diagnostics::analyser::utils::recovery_known_commands(
         source,
         registry.facts(),
         &extra,

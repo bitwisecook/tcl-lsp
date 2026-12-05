@@ -20,7 +20,7 @@ use bpf_tcl_ir::semantic_bridge::{
     EbpfExecutableShapeDecline, EbpfInvocationDeclineReason, EbpfRegionDecline,
     EbpfRegionEligibility, EbpfSemanticBridge,
 };
-use tcl_compiler::semantic_analysis::SemanticAnalysisBundle;
+use tcl_analysis::semantic_analysis::SemanticAnalysisBundle;
 use tcl_lowering::lowering::lower_to_ir;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
@@ -36,7 +36,7 @@ fn bundle_for(source: &str, registry: &CommandRegistry) -> SemanticAnalysisBundl
         registry.facts(),
         Some(SemanticContext::for_environment("bpf")),
         &module.top_level,
-        tcl_compiler::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
+        tcl_analysis::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
     )
 }
 

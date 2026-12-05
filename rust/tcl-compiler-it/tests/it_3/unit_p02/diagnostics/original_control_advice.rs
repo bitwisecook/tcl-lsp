@@ -16,13 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/original_control_advice.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/original_control_advice.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 //! Observable source advice under the genuinely selected control descriptor.
 
-use tcl_compiler::analyser::{Analyser, DiagnosticSubject, RegistrySourceDiagnosticKind};
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::{Analyser, DiagnosticSubject, RegistrySourceDiagnosticKind};
 
 #[test]
 fn original_control_shape_keeps_unknown_payload_and_selected_alias() {

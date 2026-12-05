@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// A root script variable read by `eval` keeps unknown contents: a
 /// standalone unit reports it, and a supplied unit reports it once a read

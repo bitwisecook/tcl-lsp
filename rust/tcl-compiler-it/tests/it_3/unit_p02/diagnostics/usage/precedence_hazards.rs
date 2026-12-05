@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/usage/precedence_hazards.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/usage/precedence_hazards.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 mod tests {
-    use tcl_compiler::analyser::types::Diagnostic;
     use tcl_core_types::DiagCode;
+    use tcl_diagnostics::analyser::types::Diagnostic;
 
     fn w154(dialect: &str, source: &str) -> Vec<Diagnostic> {
-        tcl_compiler::analyser::state::Analyser::new()
+        tcl_diagnostics::analyser::state::Analyser::new()
             .analyse(source, dialect)
             .diagnostics
             .into_iter()
@@ -55,11 +55,11 @@ mod tests {
         crate::install_surfaces();
         assert_eq!(
             w154("tcl8.6", "if {($c & 0xff) == 0x81} {puts hit}"),
-            [] as [tcl_compiler::analyser::Diagnostic; 0]
+            [] as [tcl_diagnostics::analyser::Diagnostic; 0]
         );
         assert_eq!(
             w154("tcl8.6", "set x [expr {$a + $b == 3}]"),
-            [] as [tcl_compiler::analyser::Diagnostic; 0]
+            [] as [tcl_diagnostics::analyser::Diagnostic; 0]
         );
     }
 
@@ -78,7 +78,7 @@ mod coverage {
     use tcl_core_types::DiagCode;
 
     fn codes(dialect: &str, source: &str) -> Vec<(DiagCode, String)> {
-        tcl_compiler::analyser::state::Analyser::new()
+        tcl_diagnostics::analyser::state::Analyser::new()
             .analyse(source, dialect)
             .diagnostics
             .into_iter()
@@ -211,7 +211,7 @@ mod coverage {
     fn joined_literals_have_no_fix_and_substituted_quotes_are_skipped() {
         crate::install_surfaces();
         let joined =
-            tcl_compiler::analyser::state::Analyser::new().analyse("expr 1 & 1 == 1", "tcl8.6");
+            tcl_diagnostics::analyser::state::Analyser::new().analyse("expr 1 & 1 == 1", "tcl8.6");
         let diagnostic = joined
             .diagnostics
             .iter()

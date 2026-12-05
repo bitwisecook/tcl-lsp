@@ -54,7 +54,7 @@ pub(super) fn error(failure: &SourceNativeCompilationFailure) -> Option<NativeCo
 pub(super) fn retain_dependencies(ctx: &mut CodegenCtx, failure: &SourceNativeCompilationFailure) {
     for dependency in &failure.dependencies {
         ctx.retain_native_compilation_dependency(
-            tcl_binding::registry_invocation::native_compilation_dependency(dependency),
+            tcl_binding::native::native_compilation_dependency(dependency),
         );
     }
 }

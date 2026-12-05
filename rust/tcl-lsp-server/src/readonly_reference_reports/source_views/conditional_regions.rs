@@ -108,11 +108,9 @@ impl Backend {
             return Ok(OriginalSourceViewAttempt::RetryCapture);
         }
         let physical = Arc::clone(&request.parent.draft.physical);
-        let mut driver = self
+        let driver = self
             .fresh_analysis_driver(Arc::clone(&physical.admission))
-            .await;
-        driver.analyser = driver
-            .analyser
+            .await
             .with_resolved_input(request.parent.draft.producer.input.as_ref().clone());
         let region = request.region.clone();
         let parent = Arc::clone(&request.parent.draft.producer.seed.analysis);

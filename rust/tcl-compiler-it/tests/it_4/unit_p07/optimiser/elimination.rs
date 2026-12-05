@@ -25,7 +25,7 @@ use tcl_registry::CommandRegistry; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
@@ -34,12 +34,12 @@ use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 use tcl_binding::command_binding::ir::Statement;
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::optimiser::Optimisation; // p07-parent-use
-use tcl_compiler::optimiser::PassContext; // p07-parent-use
-use tcl_compiler::optimiser::elimination::*;
-use tcl_compiler::optimiser::helpers::spans::original_statement_rewrite_span; // p07-parent-use
+use tcl_optimiser::Optimisation; // p07-parent-use
+use tcl_optimiser::PassContext; // p07-parent-use
+use tcl_optimiser::elimination::*;
+use tcl_optimiser::helpers::spans::original_statement_rewrite_span;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present; // p07-parent-use
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default().project_for_profile(
@@ -63,7 +63,7 @@ fn run_pass(source: &str) -> Vec<Optimisation> {
 fn empty_source_produces_nothing() {
     crate::install_surfaces();
     let opts = run_pass("");
-    assert_eq!(opts, [] as [tcl_compiler::optimiser::Optimisation; 0]);
+    assert_eq!(opts, [] as [tcl_optimiser::Optimisation; 0]);
 }
 
 /// Like [`run_pass`] but with `ctx.ir_module` wired the way the
@@ -120,7 +120,7 @@ fn untraced_overwritten_store_still_reports_o109() {
 fn straight_line_script_is_fully_reachable() {
     crate::install_surfaces();
     let opts = run_pass("set x 1\nset y 2\nputs $x");
-    assert_eq!(opts, [] as [tcl_compiler::optimiser::Optimisation; 0]);
+    assert_eq!(opts, [] as [tcl_optimiser::Optimisation; 0]);
 }
 
 #[test]
@@ -187,8 +187,7 @@ fn callee_read_preserves_only_the_contents_that_reach_it() {
     crate::install_surfaces();
     let source = "proc read_write {name} {upvar 1 $name value; puts $value; set value done}\nproc f {} {set tag init; set tag live; read_write tag}\nf";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let optimisations =
-        tcl_compiler::optimiser::optimise_raw(source, registry.facts(), Some("tcl8.6"));
+    let optimisations = tcl_optimiser::optimise_raw(source, registry.facts(), Some("tcl8.6"));
     let removes = |text: &str| {
         let start = u32::try_from(source.find(text).unwrap()).unwrap();
         optimisations.iter().any(|optimisation| {
@@ -212,8 +211,7 @@ fn native_getter_in_a_callee_argument_preserves_the_reaching_caller_store() {
     crate::install_surfaces();
     let source = "proc read_value {name} {upvar 1 $name value; set value}\nproc f {} {set tag init; set tag live; puts [read_value tag]}\nf";
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let optimisations =
-        tcl_compiler::optimiser::optimise_raw(source, registry.facts(), Some("tcl8.6"));
+    let optimisations = tcl_optimiser::optimise_raw(source, registry.facts(), Some("tcl8.6"));
     let removes = |text: &str| {
         let start = u32::try_from(source.find(text).unwrap()).unwrap();
         optimisations.iter().any(|optimisation| {
@@ -241,7 +239,7 @@ fn analysis_value_clobber_keeps_executable_store_live() {
         "set local 1; missing_command; set copy $local; return $copy",
     ] {
         let source = format!("proc p {{v}} {{{body}}}");
-        let opts = tcl_compiler::optimiser::optimise(&source, registry().facts());
+        let opts = tcl_optimiser::optimise(&source, registry().facts());
         assert!(
             opts.iter()
                 .all(|opt| !matches!(opt.code, DiagCode::O108 | DiagCode::O109 | DiagCode::O126)),
@@ -261,8 +259,8 @@ fn qualified_foreach_keeps_body_writes_visible() {
         ("set x 42\nforeach ::x {1 2} {}\nputs $x\n", "puts 42"),
         ("foreach {x ::x} {1 2} {}\nputs $x\n", "puts 1"),
     ] {
-        let opts = tcl_compiler::optimiser::optimise(source, registry().facts());
-        let rewritten = tcl_compiler::optimiser::apply_optimisations(source, &opts);
+        let opts = tcl_optimiser::optimise(source, registry().facts());
+        let rewritten = tcl_optimiser::apply_optimisations(source, &opts);
         assert!(!rewritten.contains(stale_read), "{rewritten}");
         if source.starts_with("set i") {
             assert!(rewritten.contains("set i 0"), "{rewritten}");
@@ -283,7 +281,7 @@ fn a_procedure_call_observes_read_only_globals() {
         let source = format!(
             "proc p {{}} {{{body}}}\nset g 6\nset r [p]; puts \"<$r>\"\nset g 123\nset r [p]; puts \"<$r>\"\nunset g\n"
         );
-        let opts = tcl_compiler::optimiser::optimise(&source, registry().facts());
+        let opts = tcl_optimiser::optimise(&source, registry().facts());
         assert!(
             opts.iter().all(|opt| opt.code != DiagCode::O109
                 || !source[opt.span.start() as usize..opt.span.end() as usize].contains("set g 6")),
@@ -299,7 +297,7 @@ fn a_deferred_callback_can_read_an_earlier_store() {
         "set x 5\nafter 0 {incr x}\nvwait x\nputs $x\n",
         "set x 5\nafter 0 {puts $x}\nupdate\nset x 6\nputs $x\n",
     ] {
-        let opts = tcl_compiler::optimiser::optimise(source, registry().facts());
+        let opts = tcl_optimiser::optimise(source, registry().facts());
         assert!(
             opts.iter()
                 .all(|opt| opt.code != DiagCode::O109 || opt.span.start() != 0),
@@ -353,7 +351,7 @@ fn qualified_global_write_is_not_a_dead_store() {
     // `::counter` undefined. It must be kept even though the proc
     // never reads it.
     let src = "proc ::setit {} { set ::counter 42 }\n::setit\nputs $::counter";
-    let opts = tcl_compiler::optimiser::optimise(src, registry().facts());
+    let opts = tcl_optimiser::optimise(src, registry().facts());
     let removes_counter = opts.iter().any(|o| {
         (o.code == DiagCode::O109 || o.code == DiagCode::O126)
             && src
@@ -374,7 +372,7 @@ fn o109_array_element_overwrite_not_dead() {
     // constant value the pipeline may forward + inline it and then
     // delete the store as a *coupled* rewrite, but the forwarded value
     // must be the same element's `1` (conflation would forward `2`).
-    let opts = tcl_compiler::optimiser::optimise(
+    let opts = tcl_optimiser::optimise(
         "proc f {} { set a(k) 1; set a(j) 2; puts $a(k) }",
         registry().facts(),
     );
@@ -388,7 +386,7 @@ fn o109_array_element_overwrite_not_dead() {
     );
     // A non-constant element value cannot be forwarded, so the store
     // stays live through its read — no dead-store report of any kind.
-    let live = tcl_compiler::optimiser::optimise(
+    let live = tcl_optimiser::optimise(
         "proc f {x} { set a(k) $x; set a(j) 2; puts $a(k) }",
         registry().facts(),
     );
@@ -406,7 +404,7 @@ fn o109_array_element_genuinely_dead_still_fires() {
     // on it. The place model suppresses only element writes that a read
     // actually observes. At top level an unread a(k) is not dead: after
     // `source`, tclsh 8.4.20/9.1.0 list `j k` for `array names a`.
-    let opts = tcl_compiler::optimiser::optimise_raw(
+    let opts = tcl_optimiser::optimise_raw(
         "proc p {} {\n    set a(k) 1\n    set a(j) 2\n    set a(k) 3\n    puts \"$a(j) $a(k)\"\n}\np\n",
         registry().facts(),
         Some("tcl8.6"),
@@ -542,7 +540,7 @@ fn adce_preserves_impure_link_in_dead_chain() {
     // def-use. But `set a [puts hi]` still prints — the O108 purity
     // gate must keep it, deleting at most the pure links.
     let src = "proc ::f {} { set a [puts hi]; set b $a; set c $b; return 7 }";
-    let opts = tcl_compiler::optimiser::optimise(src, registry().facts());
+    let opts = tcl_optimiser::optimise(src, registry().facts());
     let removes_puts_line = opts.iter().any(|o| {
         matches!(o.code.as_str(), "O108" | "O109" | "O126")
             && src
@@ -654,7 +652,7 @@ fn o126_preserved_for_impure_command_sub_rhs() {
     // `set unused [puts hi]` discards the result but still prints —
     // the assignment must NOT be deleted (a latent FP: O126 would
     // otherwise fire unconditionally on dead chains).
-    let opts = tcl_compiler::optimiser::optimise(
+    let opts = tcl_optimiser::optimise(
         "proc ::f {} { set unused [puts hi]; return 1 }",
         registry().facts(),
     );
@@ -677,7 +675,7 @@ fn o126_uses_original_callee_integer_completion_and_preserves_failures() {
         let source = format!(
             "proc add {{a b}} {{{body}}}; proc f {{}} {{set unused [add {actual}]; puts done}}"
         );
-        let opts = tcl_compiler::optimiser::optimise(&source, registry().facts());
+        let opts = tcl_optimiser::optimise(&source, registry().facts());
         assert_eq!(
             opts.iter()
                 .any(|opt| opt.code == DiagCode::O126 && opt.message.contains("unused")),
@@ -696,7 +694,7 @@ fn o126_takes_the_store_of_a_pure_call_that_completes() {
     // summary proves `return 1` completes whatever the call is given, so
     // the call cannot raise and `set unused [::pure]` is dead (tclsh
     // 8.4 to 9.1 run `::f` alike with and without it).
-    let opts = tcl_compiler::optimiser::optimise(
+    let opts = tcl_optimiser::optimise(
         "proc ::pure {} { return 1 }\nproc ::f {} { set unused [::pure]; return 1 }",
         registry().facts(),
     );
@@ -756,7 +754,7 @@ fn o126_keeps_the_store_of_a_call_that_may_raise() {
             "an execution trace may raise",
         ),
     ] {
-        let opts = tcl_compiler::optimiser::optimise(source, registry().facts());
+        let opts = tcl_optimiser::optimise(source, registry().facts());
         assert!(
             opts.iter()
                 .all(|o| !matches!(o.code, DiagCode::O126 | DiagCode::O109 | DiagCode::O108)),
@@ -770,7 +768,7 @@ fn o126_keeps_the_store_of_a_call_that_may_raise() {
 #[test]
 fn o126_takes_the_store_of_a_completing_call_whose_reads_are_set() {
     crate::install_surfaces();
-    let opts = tcl_compiler::optimiser::optimise(
+    let opts = tcl_optimiser::optimise(
         "proc len {x} {return [string length $x]}\nproc f {y} {set unused [len $y]; return 1}",
         registry().facts(),
     );
@@ -805,7 +803,7 @@ fn runtime_selected_my_dispatch_is_not_assumed_pure() {
                    \x20   method pure {} { ::return 1 }\n\
                    \x20   method uses {} { ::set unused [my pure]; ::return 2 }\n\
                    }";
-    let opts = tcl_compiler::optimiser::optimise(src, registry().facts());
+    let opts = tcl_optimiser::optimise(src, registry().facts());
     assert!(
         opts.iter().all(|o| o.code != DiagCode::O126),
         "runtime-selected `my` binding must preserve the RHS, got {opts:?}",
@@ -821,7 +819,7 @@ fn sf2_o126_preserves_impure_my_dispatch_in_method_body() {
                    \x20   method noisy {} { puts hi }\n\
                    \x20   method uses {} { set unused [my noisy]; return 2 }\n\
                    }";
-    let opts = tcl_compiler::optimiser::optimise(src, registry().facts());
+    let opts = tcl_optimiser::optimise(src, registry().facts());
     assert!(
         opts.iter().all(|o| o.code != DiagCode::O126),
         "impure `my` self-dispatch RHS must be preserved, got {opts:?}",
@@ -838,7 +836,7 @@ fn sf2_instance_var_write_in_method_not_deleted() {
                    \x20   variable n\n\
                    \x20   method bump {} { set n 5 }\n\
                    }";
-    let opts = tcl_compiler::optimiser::optimise(src, registry().facts());
+    let opts = tcl_optimiser::optimise(src, registry().facts());
     assert!(
         opts.iter()
             .all(|o| o.code != DiagCode::O109 && o.code != DiagCode::O126),
@@ -851,11 +849,7 @@ fn run_passes_dispatches_elimination() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for("if {0} { set x 1 }", registry().facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
-    tcl_compiler::optimiser::run_passes(
-        &mut ctx,
-        &cu,
-        &[tcl_compiler::optimiser::PassId::Elimination],
-    );
+    tcl_optimiser::run_passes(&mut ctx, &cu, &[tcl_optimiser::PassId::Elimination]);
     // At minimum the dispatch must not panic; O107 may or
     // may not fire depending on how SCCP models this exact
     // shape, but running the pass must be side-effect free
@@ -891,7 +885,7 @@ fn a_write_by_a_command_the_profile_lacks_does_not_kill_the_store() {
     // loaded surface, so a default registry would still carry `lassign`.
     let codes = |dialect: &str| {
         let profile = tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile();
-        tcl_compiler::optimiser::optimise_raw_for_profile(
+        tcl_optimiser::optimise_raw_for_profile(
             source,
             tcl_registry::model::ingress::static_context_for_profile(profile)
                 .commands()
@@ -987,14 +981,14 @@ fn unreachable_blocks_empty_when_all_executable() {
     let opts = crate::unit_p07::optimiser::observe::pass(
         "set x 1",
         "tcl8.6",
-        tcl_compiler::optimiser::PassId::Elimination,
+        tcl_optimiser::PassId::Elimination,
     );
     assert!(opts.iter().all(|o| o.code != DiagCode::O107), "{opts:?}");
     // Control: a block SCCP proves unreachable is reported.
     let opts = crate::unit_p07::optimiser::observe::pass(
         "proc p {} {return 1; puts never}",
         "tcl8.6",
-        tcl_compiler::optimiser::PassId::Elimination,
+        tcl_optimiser::PassId::Elimination,
     );
     assert!(opts.iter().any(|o| o.code == DiagCode::O107), "{opts:?}");
 }

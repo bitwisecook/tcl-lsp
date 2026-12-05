@@ -21,7 +21,7 @@ use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::{
     OriginalSourceConditionalOutcome, OriginalSourceConditionalRegion,
 };
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_edit::original_command_rename::{
     OriginalCommandRenameRefusal, OriginalConditionalCommandWorld,
     original_command_prepare_span_in_with_selected_source_view,
@@ -773,7 +773,7 @@ fn cut_body_reference_is_exact_and_leaves_ordinary_dispatch_unavailable() {
             .source_command_reference(fixture.source, &fixture.suffix, tokens)
             .expect("same captured row, complete static argv and actual child allocation");
         assert!(reference.is_for_analysis(&fixture.suffix));
-        assert!(tcl_compiler::source_graph::reference_matches_declaration(
+        assert!(tcl_unit::source_graph::reference_matches_declaration(
             reference.source_reference(),
             fixture
                 .child

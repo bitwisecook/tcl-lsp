@@ -51,7 +51,7 @@ mod formatting_host;
 use crate::token_host::{full, range};
 use formatting_host::analyse_for_formatting;
 use tcl_cli_support::minify::minify_tcl;
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_edit::refactor::inline_variable;
 use tcl_ide_format::formatting::{FormatterConfig, format_tcl};
 use tcl_ide_model::positions::LspRange;

@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/command_binding/source_transition_advice/logical_lambda_formatting.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/command_binding/source_transition_advice/logical_lambda_formatting.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
@@ -28,7 +28,7 @@ fn phase(
     tcl_model::input::ResolvedAnalysisInput,
     Option<Arc<OriginalConditionalLambdaFormattingBody>>,
 ) {
-    let mut analyser = tcl_compiler::analyser::Analyser::new();
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new();
     let input = analyser.prepare_analysis_input("tcl").unwrap();
     let analysis = analyser
         .with_resolved_input(input.clone())
@@ -139,7 +139,7 @@ fn logical_decoded_phase_keeps_original_parent_and_conditional_role_debt() {
     )
     .remove(0);
     assert!(phase.words(&foreign, &input).is_none());
-    let mut analyser = tcl_compiler::analyser::Analyser::new();
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new();
     let foreign_input = analyser.prepare_analysis_input("tcl8.4").unwrap();
     assert!(phase.words(&command, &foreign_input).is_none());
     let literal_config = tcl_lexer::LexerConfig {

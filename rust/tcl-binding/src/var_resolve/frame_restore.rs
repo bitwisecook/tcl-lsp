@@ -54,6 +54,13 @@ pub fn restore_execution_frame(parent: &ResolveContext, child: &ResolveContext) 
     };
     restore_outward_observers_and_generations(&mut restored, child, &parent_key);
     restore_outward_values(&mut restored, child, &parent_key);
+    // Representations follow shared objects into every live frame, but a
+    // returned activation's own variables are gone with it.
+    restored.value_representations.retain_where(|key, _| {
+        instance_keys.contains(key)
+            || !matches!(key.root(), VariableCellKey::Activation { identity, .. }
+                if !parent_activations.contains(identity))
+    });
     restored
         .contents_unknown_arrays
         .retain(|key| !parent_key(key));

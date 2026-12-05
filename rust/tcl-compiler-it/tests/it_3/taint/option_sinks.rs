@@ -33,7 +33,7 @@ mod option_injection {
         crate::install_surfaces();
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         let ws = channel_of_code("set x [read $fd]\nregexp $x test", D, "T102");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
         assert!(ws[0].sink_command.contains("regexp"));
     }
 
@@ -43,7 +43,7 @@ mod option_injection {
         // tclsh: `--` ends switch scanning, so $x can only be the pattern.
         assert_eq!(
             of_code("set x [read $fd]\nregexp -- $x test", D, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -52,7 +52,7 @@ mod option_injection {
         crate::install_surfaces();
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         let ws = channel_of_code("set x [read $fd]\nglob $x", D, "T102");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -60,7 +60,7 @@ mod option_injection {
         crate::install_surfaces();
         assert_eq!(
             of_code("set x [read $fd]\nglob -- $x", D, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -69,7 +69,7 @@ mod option_injection {
         crate::install_surfaces();
         assert_eq!(
             of_code("regexp {^/api} test", D, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -78,7 +78,7 @@ mod option_injection {
         crate::install_surfaces();
         assert_eq!(
             of_code("set x \"pattern\"\nregexp $x test", D, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -94,7 +94,7 @@ mod option_injection {
                 D,
                 "T102",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -118,7 +118,7 @@ mod option_injection {
                 D,
                 "T102",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -129,7 +129,7 @@ mod option_injection {
         // with `-`, so even a tainted var by that name is not option-injectable.
         assert_eq!(
             of_code("set thelongname [read $fd]\nunset thelongname", D, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -152,7 +152,7 @@ mod option_injection {
         // scanning, so the tainted subject is safe.
         assert_eq!(
             of_code("set x [read $fd]\nregexp -nocase {ab} $x", D, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }
@@ -168,7 +168,7 @@ mod t102_suppression {
         // f5-dialect: HTTP::uri always starts with `/` → no option injection.
         assert_eq!(
             of_code("set uri [HTTP::uri]\nregexp $uri test", IR, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -177,7 +177,7 @@ mod t102_suppression {
         crate::install_surfaces();
         assert_eq!(
             of_code("set p [HTTP::path]\nregexp $p test", IR, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -191,7 +191,7 @@ mod t102_suppression {
                 IR,
                 "T102",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -200,7 +200,7 @@ mod t102_suppression {
         crate::install_surfaces();
         // A fixed `-` prefix is still option-like → warn.
         let ws = of_code("set foo \"-[HTTP::path]\"\nregexp $foo test", IR, "T102");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -208,7 +208,7 @@ mod t102_suppression {
         crate::install_surfaces();
         // Dialect build with a defined channel: tclsh errors on an undefined `$fd`.
         let ws = channel_of_code("set x [read $fd]\nregexp $x test", D, "T102");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -216,7 +216,7 @@ mod t102_suppression {
         crate::install_surfaces();
         // f5-dialect: HTTP::header is generic-tainted (no path colour) → T102.
         let ws = of_code("set h [HTTP::header Host]\nregexp $h test", IR, "T102");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -228,7 +228,7 @@ mod t102_suppression {
                 IR,
                 "T102",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -238,7 +238,7 @@ mod t102_suppression {
         // f5-dialect: IP::client_addr starts with digit/colon → no `-` prefix.
         assert_eq!(
             of_code("set addr [IP::client_addr]\nregexp $addr test", IR, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -247,7 +247,7 @@ mod t102_suppression {
         crate::install_surfaces();
         assert_eq!(
             of_code("set addr [IP::remote_addr]\nregexp $addr test", IR, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -257,7 +257,7 @@ mod t102_suppression {
         // f5-dialect: TCP::client_port is always numeric.
         assert_eq!(
             of_code("set port [TCP::client_port]\nregexp $port test", IR, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -266,7 +266,7 @@ mod t102_suppression {
         crate::install_surfaces();
         assert_eq!(
             of_code("set port [TCP::remote_port]\nregexp $port test", IR, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -276,7 +276,7 @@ mod t102_suppression {
         // f5-dialect: SSL::sni is an FQDN — starts with letter/digit, not `-`.
         assert_eq!(
             of_code("set sni [SSL::sni]\nregexp $sni test", IR, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -289,7 +289,7 @@ mod t102_suppression {
                 IR,
                 "T102",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -298,14 +298,14 @@ mod t102_suppression {
         crate::install_surfaces();
         // IP_ADDRESS does NOT suppress T100 — still dangerous for eval.
         let ws = of_code("set addr [IP::client_addr]\neval $addr", IR, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
     fn port_still_fires_t100() {
         crate::install_surfaces();
         let ws = of_code("set port [TCP::client_port]\neval $port", IR, "T100");
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -315,7 +315,7 @@ mod t102_suppression {
         let source = "set a [IP::client_addr]\nset b [IP::remote_addr]\nif {1} {\n    set x $a\n} else {\n    set x $b\n}\nregexp $x test\n";
         assert_eq!(
             of_code(source, IR, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -326,7 +326,7 @@ mod t102_suppression {
         let source = "set a [IP::client_addr]\nset p [TCP::client_port]\nif {[HTTP::header exists X-Branch]} {\n    set x $a\n} else {\n    set x $p\n}\nregexp $x test\n";
         assert_eq!(
             of_code(source, IR, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -337,7 +337,7 @@ mod t102_suppression {
         let source = "set a [IP::client_addr]\nset g [HTTP::payload]\nif {[HTTP::header exists X-Branch]} {\n    set x $a\n} else {\n    set x $g\n}\nregexp $x test\n";
         assert_ne!(
             of_code(source, IR, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }
@@ -357,7 +357,7 @@ mod non_dash_prefixed_interpolation {
                 IR,
                 "T102",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -370,7 +370,7 @@ mod non_dash_prefixed_interpolation {
                 IR,
                 "T102",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -383,7 +383,7 @@ mod non_dash_prefixed_interpolation {
                 IR,
                 "T102",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -396,7 +396,7 @@ mod non_dash_prefixed_interpolation {
             IR,
             "T102",
         );
-        assert_ne!(ws, [] as [tcl_compiler::taint::TaintWarning; 0]);
+        assert_ne!(ws, [] as [tcl_unit::taint::TaintWarning; 0]);
     }
 
     #[test]
@@ -411,7 +411,7 @@ mod non_dash_prefixed_interpolation {
                 IR,
                 "T102",
             ),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -421,7 +421,7 @@ mod non_dash_prefixed_interpolation {
         // `path_[HTTP::path]` starts with `p` → NON_DASH_PREFIXED.
         assert_eq!(
             of_code("set z \"path_[HTTP::path]\"\nregexp $z test", IR, "T102"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }

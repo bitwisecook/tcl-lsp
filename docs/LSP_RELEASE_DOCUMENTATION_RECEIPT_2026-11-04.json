@@ -40,7 +40,7 @@
       },
       "verified_wording": "Both stub paragraphs now say stub declarations do not check the call argument count.",
       "source_owner": {
-        "path": "rust/tcl-compiler/src/analyser/diagnostics/validity.rs",
+        "path": "rust/tcl-diagnostics/src/analyser/diagnostics/validity.rs",
         "sha256": "9bc240bf0923ec6cac8cb28b74b5d72ea0ae719486332eab0c8a88794ed36a32"
       },
       "observed_owner_contract": "UserResolutionFacts::resolves_to_user recognises stub names; flush_arity_diagnostics skips stubbed user-call candidates.",

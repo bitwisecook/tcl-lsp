@@ -22,7 +22,7 @@ use super::*;
 use std::fmt::Write as _;
 use std::sync::Arc;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::semantic_optimisation::SemanticOptimisationPassId;
+use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
 
 fn original_module() -> WasmModule {
     let profile = tcl_dialect::DialectProfile::irules();
@@ -42,7 +42,7 @@ fn original_module() -> WasmModule {
     );
     let unit = CompilationUnit::build_with_context_registry(
         "proc sum {a b c} {return [expr {$a + $b + $c}]}\nsum 1 2 3\n",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config,

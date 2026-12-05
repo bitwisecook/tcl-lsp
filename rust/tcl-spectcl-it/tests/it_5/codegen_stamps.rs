@@ -42,7 +42,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use tcl_codegen::codegen::ModuleAsm;
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_dialect::DialectProfile;
 use tcl_dialect::model::DependencyTier;
 use tcl_registry::CommandRegistry;
@@ -582,9 +582,9 @@ fn bodies_pack(commands: &[(&str, usize, &str)]) -> String {
 }
 
 /// `n` splices where the VM's own compile splices pack bodies, and none while
-/// it does not ([`tcl_codegen::compile_service::LIVE_REFERENCE_INLINING`]).
+/// it does not ([`tcl_compile::compile_service::LIVE_REFERENCE_INLINING`]).
 const fn live_splices(n: usize) -> usize {
-    if tcl_codegen::compile_service::LIVE_REFERENCE_INLINING {
+    if tcl_compile::compile_service::LIVE_REFERENCE_INLINING {
         n
     } else {
         0

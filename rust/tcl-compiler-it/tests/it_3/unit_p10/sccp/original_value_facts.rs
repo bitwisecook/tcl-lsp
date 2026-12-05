@@ -25,18 +25,18 @@ use tcl_values::lattice::LatticeValue; // p10-parent-use
 use tcl_binding::command_binding::cfg::BlockId; // p10-parent-use
 use tcl_binding::command_binding::cfg::Function as CfgFunction; // p10-parent-use
 use tcl_binding::command_binding::cfg::Terminator; // p10-parent-use
-use tcl_compiler::expr_ast::ExprNode; // p10-parent-use
+use tcl_expr::ast::ExprNode; // p10-parent-use
 // p10-parent-use
-use tcl_compiler::sccp::BuiltinFoldInputs; // p10-parent-use
-use tcl_compiler::sccp::ConstantBranch; // p10-parent-use
-use tcl_compiler::sccp::FoldTrust; // p10-parent-use
-use tcl_compiler::sccp::SccpResult; // p10-parent-use
-use tcl_compiler::sccp::TraceInputs; // p10-parent-use
-// p10-parent-use
-// p10-parent-use
+use tcl_analysis::sccp::BuiltinFoldInputs; // p10-parent-use
+use tcl_analysis::sccp::ConstantBranch; // p10-parent-use
+use tcl_analysis::sccp::FoldTrust; // p10-parent-use
+use tcl_analysis::sccp::SccpResult; // p10-parent-use
+use tcl_analysis::sccp::TraceInputs; // p10-parent-use
 // p10-parent-use
 // p10-parent-use
-use tcl_compiler::sccp::*;
+// p10-parent-use
+// p10-parent-use
+use tcl_analysis::sccp::*;
 use tcl_lowering::ssa::SsaFunction; // p10-parent-use
 use tcl_lowering::ssa::Symbol; // p10-parent-use
 use tcl_lowering::ssa::ValueKey; // p10-parent-use
@@ -56,10 +56,10 @@ fn logical_callback_unit(
     source: &str,
 ) -> (
     std::sync::Arc<tcl_registry::model::ContextRegistry>,
-    tcl_compiler::compilation_unit::CompilationUnit,
+    tcl_unit::compilation_unit::CompilationUnit,
 ) {
     use std::sync::Arc;
-    use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+    use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
     let context =
         tcl_registry::model::ingress::resolve_environment("tcl9.0").default_context_registry();
     let profile = tcl_dialect::DialectProfile::plain_tcl();
@@ -92,7 +92,7 @@ fn registry() -> CommandRegistry {
     CommandRegistry::build_default()
 }
 
-/// Convenience wrapper over [`tcl_compiler::sccp::sccp`] for tests with no `Module` in
+/// Convenience wrapper over [`tcl_analysis::sccp::sccp`] for tests with no `Module` in
 /// hand — no traced variables, no dynamic variable trace.
 fn sccp_no_traces(
     cfg: &CfgFunction,
@@ -100,7 +100,7 @@ fn sccp_no_traces(
     param_constants: Option<&HashMap<(String, tcl_lowering::ssa::Version), LatticeValue>>,
     policy: FoldPolicy,
 ) -> SccpResult {
-    tcl_compiler::sccp::sccp(
+    tcl_analysis::sccp::sccp(
         cfg,
         ssa,
         param_constants,
@@ -228,10 +228,10 @@ fn assign_value_stmt(ssa: &mut SsaFunction, name: &str, value: &str, ver: u32) -
     }
 }
 
-fn cu(src: &str) -> tcl_compiler::compilation_unit::CompilationUnit {
+fn cu(src: &str) -> tcl_unit::compilation_unit::CompilationUnit {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl9.1").analyser_profile();
     let registry = tcl_registry::CommandRegistry::build_default().project_for_profile(profile);
-    tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         src,
         registry.facts(),
         false,

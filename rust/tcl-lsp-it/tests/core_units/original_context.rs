@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 
 fn editors_withhold(source: &str, analysis: &AnalysisResult) {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
@@ -227,7 +227,7 @@ fn original_variable_word_end_keeps_unknown_names_and_incomplete_words_unavailab
 }
 
 mod tests {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_ide_model::source_structure::SourceSyntaxCoverage;
     use tcl_model::input::ResolvedAnalysisInput;
 

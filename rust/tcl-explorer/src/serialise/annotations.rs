@@ -24,15 +24,15 @@ use crate::{ExplorerResult, FunctionSnapshotKind};
 use serde_json::{Map, Value, json};
 use tcl_binding::command_binding::cfg::Terminator;
 use tcl_binding::command_binding::ir::{Script, Statement};
-use tcl_compiler::gvn::{
+use tcl_lexer::{LineIndex, Span};
+use tcl_optimiser::{find_dead_stores, optimise_unit};
+use tcl_unit::gvn::{
     find_loop_invariants_for_cu, find_partial_redundancies_for_cu, find_redundancies_for_cu,
 };
-use tcl_compiler::optimiser::{find_dead_stores, optimise_unit};
-use tcl_compiler::shimmer::{
+use tcl_unit::shimmer::{
     find_byte_array_warnings_for_cu, find_shimmer_warnings_for_cu, find_thunking_warnings_for_cu,
 };
-use tcl_compiler::taint::taint_warning_report_for_cu;
-use tcl_lexer::{LineIndex, Span};
+use tcl_unit::taint::taint_warning_report_for_cu;
 
 /// One source-callout annotation, before serialisation.
 struct Ann {
@@ -148,7 +148,7 @@ pub(super) fn serialise_annotations(
         for branch in &snap.unit.sccp.constant_branches {
             if let Some(span) = branch.span {
                 let dir = if branch.value { "true" } else { "false" };
-                let label = if branch.kind == tcl_compiler::sccp::BranchFactKind::Selected {
+                let label = if branch.kind == tcl_analysis::sccp::BranchFactKind::Selected {
                     format!(
                         "{}: arm '{}' is never selected",
                         snap.name, branch.condition

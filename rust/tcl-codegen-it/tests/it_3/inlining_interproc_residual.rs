@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Residual-coverage suite for the two largest remaining gaps in the
-//! `tcl-compiler` analysis surface: `src/inlining/mod.rs` and
+//! `tcl-unit` analysis surface: `src/inlining/mod.rs` and
 //! `src/interprocedural.rs`.
 //!
 //! The existing sibling suites —
@@ -89,14 +89,15 @@ use body_identity::fixture_id;
 use std::collections::HashSet;
 
 use tcl_binding::command_binding::ir::{Module, Statement};
-use tcl_codegen::inlining::{count_statements, inline_module};
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::interprocedural::{
-    Arity, ConstantReturn, InterproceduralAnalysis, ObjectTypeMap, ProcArgTrait, ProcIndex,
+use tcl_compile::inlining::{count_statements, inline_module};
+use tcl_model::side_effects::EffectRegion;
+use tcl_native_model::Arity;
+use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::interprocedural::{
+    ConstantReturn, InterproceduralAnalysis, ObjectTypeMap, ProcArgTrait, ProcIndex,
     build_interprocedural_analysis, build_proc_index_from_summaries, collect_call_by_name_reads,
 };
-use tcl_model::side_effects::EffectRegion;
-use tcl_registry::CommandRegistry;
 
 // Shared harness
 

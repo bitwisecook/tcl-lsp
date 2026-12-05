@@ -22,7 +22,7 @@
 //! release as well as in the lenient environment.
 
 use super::{CompletionItem, CompletionKind, FilteredCandidates, filter_candidates};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_structure::SourceStructure;
 use tcl_ide_names::original_oo;
 

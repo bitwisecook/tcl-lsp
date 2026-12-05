@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 fn retained_registry_text(source: &str, cursor: u32, environment: &str) -> Option<String> {
     let mut profile = tcl_catalogue::profile_for_dialect("f5-irules").clone();

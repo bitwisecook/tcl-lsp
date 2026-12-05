@@ -27,7 +27,7 @@ pub(super) fn report(
     dialect: &str,
     call: &str,
     registry: &tcl_registry::CommandRegistry,
-    unit: &tcl_compiler::compilation_unit::CompilationUnit,
+    unit: &tcl_unit::compilation_unit::CompilationUnit,
 ) {
     let input = unit.ir_module.source_metadata_input.as_ref();
     let metadata =
@@ -97,7 +97,7 @@ pub(super) fn report(
     }
 }
 
-fn report_inventory(unit: &tcl_compiler::compilation_unit::CompilationUnit) {
+fn report_inventory(unit: &tcl_unit::compilation_unit::CompilationUnit) {
     let named_count = unit.ir_module.procedures.len();
     let lowered_count = unit.ir_module.body_lowerings().count();
     eprintln!(
@@ -290,7 +290,7 @@ fn report_children(
     }
 }
 
-fn report_ssa(function: &tcl_compiler::compilation_unit::FunctionUnit) {
+fn report_ssa(function: &tcl_unit::compilation_unit::FunctionUnit) {
     use tcl_binding::command_binding::ir::Statement;
     if std::env::var("TCL_LSP_TRACE_N17_FOLD").as_deref() != Ok("first-gate-v1") {
         return;
@@ -334,8 +334,8 @@ fn report_parent_call(statement: &tcl_binding::command_binding::ir::Statement) {
 }
 
 fn report_held_barriers(
-    unit: &tcl_compiler::compilation_unit::CompilationUnit,
-    function: &tcl_compiler::compilation_unit::FunctionUnit,
+    unit: &tcl_unit::compilation_unit::CompilationUnit,
+    function: &tcl_unit::compilation_unit::FunctionUnit,
 ) {
     if std::env::var("TCL_LSP_TRACE_N17_FOLD").as_deref() != Ok("first-gate-v1") {
         return;

@@ -257,7 +257,11 @@
 @exclude	tcl-lib-ticklecharts
 @exclude	tcl-lib-argparse
 @dedicated	tcl-lsp-it::conformance	test	tcl-lsp-it	conformance	.github/workflows/command-definitions.yml	scripts/dev/run-conformance.sh	conformance
-1	tcl-compiler	lib	tcl-compiler	tcl_compiler
+1	tcl-unit	lib	tcl-unit	tcl_unit
+1	tcl-analysis	lib	tcl-analysis	tcl_analysis
+1	tcl-native-plan	lib	tcl-native-plan	tcl_native_plan
+1	tcl-diagnostics	lib	tcl-diagnostics	tcl_diagnostics
+1	tcl-optimiser	lib	tcl-optimiser	tcl_optimiser
 2	bigip-report-gen-rust	lib	bigip-report-gen-rust	bigip_report_gen_rust
 2	bpf-tcl-codegen	lib	bpf-tcl-codegen	bpf_tcl_codegen
 2	bpf-tcl-codegen-it	lib	bpf-tcl-codegen-it	bpf_tcl_codegen_it
@@ -269,9 +273,11 @@
 2	tcl-bigip-io	lib	tcl-bigip-io	tcl_bigip_io
 2	tcl-bigip-query	lib	tcl-bigip-query	tcl_bigip_query
 2	tcl-bigip::integration	test	tcl-bigip	integration
+2	tcl-binding	lib	tcl-binding	tcl_binding
 2	tcl-engine-tclvm-it	lib	tcl-engine-tclvm-it	tcl_engine_tclvm_it
 2	tcl-engine-tclvm-it::it_2	test	tcl-engine-tclvm-it	it_2
 2	tcl-lexer::it_2	test	tcl-lexer	it_2
+2	tcl-lowering	lib	tcl-lowering	tcl_lowering
 2	tcl-ide-assist	lib	tcl-ide-assist	tcl_ide_assist
 2	tcl-ide-assist::snippets	test	tcl-ide-assist	snippets
 2	tcl-ide-diagnostics	lib	tcl-ide-diagnostics	tcl_ide_diagnostics
@@ -334,6 +340,8 @@
 3	tcl-codegen	lib	tcl-codegen	tcl_codegen
 3	tcl-codegen-it	lib	tcl-codegen-it	tcl_codegen_it
 3	tcl-codegen-it::it_3	test	tcl-codegen-it	it_3
+3	tcl-compile	lib	tcl-compile	tcl_compile
+3	tcl-compiler-it::call_scaling	test	tcl-compiler-it	call_scaling
 3	tcl-compiler-it::command_definitions	test	tcl-compiler-it	command_definitions
 3	tcl-compiler-it::command_resolution_conformance	test	tcl-compiler-it	command_resolution_conformance
 3	tcl-compiler-it::it_3	test	tcl-compiler-it	it_3
@@ -461,7 +469,7 @@
 5	tcl-codegen-it::codegen_integration	test	tcl-codegen-it	codegen_integration
 5	tcl-codegen-it::it_2	test	tcl-codegen-it	it_2
 5	tcl-codegen-it::it_5	test	tcl-codegen-it	it_5
-5	tcl-codegen::wasm_real_link	test	tcl-codegen	wasm_real_link
+5	tcl-compile::wasm_real_link	test	tcl-compile	wasm_real_link
 5	tcl-compiler-it::differential_incremental	test	tcl-compiler-it	differential_incremental
 5	tcl-compiler-it::it_5	test	tcl-compiler-it	it_5
 5	tcl-cshim-it	lib	tcl-cshim-it	tcl_cshim_it
@@ -505,6 +513,7 @@
 5	tcl-vm-it::step_trace_inline_e2e	test	tcl-vm-it	step_trace_inline_e2e
 5	tcl-mcp::installs_surfaces	test	tcl-mcp	installs_surfaces
 5	tcl-names	lib	tcl-names	tcl_names
+5	tcl-names::cell_tables	test	tcl-names	cell_tables
 5	tcl-native-model	lib	tcl-native-model	tcl_native_model
 5	tcl-bigip-schema	lib	tcl-bigip-schema	tcl_bigip_schema
 5	tcl-bigip-schema::it_5	test	tcl-bigip-schema	it_5
@@ -600,16 +609,23 @@
 4	tcl-lsp-it	lib	tcl-lsp-it	tcl_lsp_it
 4	tcl-lsp-server-it	lib	tcl-lsp-server-it	tcl_lsp_server_it
 4	tcl-lsp-commands	lib	tcl-lsp-commands	tcl_lsp_commands
+4	tcl-lsp-commands::source_transforms	test	tcl-lsp-commands	source_transforms
 4	tcl-lsp-diagnostics	lib	tcl-lsp-diagnostics	tcl_lsp_diagnostics
+4	tcl-lsp-diagnostics::closed_badges	test	tcl-lsp-diagnostics	closed_badges
+4	tcl-lsp-diagnostics::pack_notices	test	tcl-lsp-diagnostics	pack_notices
 4	tcl-lsp-diagnostics::publisher	test	tcl-lsp-diagnostics	publisher
 4	tcl-lsp-documents	lib	tcl-lsp-documents	tcl_lsp_documents
 4	tcl-lsp-navigation	lib	tcl-lsp-navigation	tcl_lsp_navigation
+4	tcl-lsp-navigation::code_actions	test	tcl-lsp-navigation	code_actions
+4	tcl-lsp-navigation::responses	test	tcl-lsp-navigation	responses
 4	tcl-lsp-session	lib	tcl-lsp-session	tcl_lsp_session
 4	tcl-lsp-session::edit_order	test	tcl-lsp-session	edit_order
 4	tcl-lsp-session::environment_notice	test	tcl-lsp-session	environment_notice
+4	tcl-lsp-session::folder_settings	test	tcl-lsp-session	folder_settings
 4	tcl-lsp-session::tracked_locks	test	tcl-lsp-session	tracked_locks
 4	tcl-lsp-workspace	lib	tcl-lsp-workspace	tcl_lsp_workspace
 4	tcl-lsp-workspace::scan_candidates	test	tcl-lsp-workspace	scan_candidates
 4	tcl-lsp-workspace::scan_tasks	test	tcl-lsp-workspace	scan_tasks
 4	tcl-session	lib	tcl-session	tcl_session
+4	tcl-session::feature_toggles	test	tcl-session	feature_toggles
 4	tcl-session::dialects	test	tcl-session	dialects

@@ -21,14 +21,15 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use tcl_lsp_documents::provider_source;
 use tower_lsp_server::ls_types::Uri;
 
 use super::{DiagCurrency, DiagInputs, DiagJob, DiagToggles, XcToggles};
 use crate::configuration::{FolderConfig, longest_folder_match};
 use crate::documents::DocumentPublication;
-use crate::uri_norm::DocumentPath as _;
 use crate::workspace::uri_under_folder;
-use crate::{Backend, path_glob, provider_source};
+use crate::{Backend, path_glob};
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 impl DiagInputs {
     /// Capture the document's current, self-consistent diagnostics input (live
@@ -101,6 +102,17 @@ impl DiagInputs {
 }
 
 impl Backend {
+    pub(super) fn provider_dialect_sources(
+        &self,
+    ) -> provider_source::ProviderDialectSources<FolderConfig> {
+        provider_source::ProviderDialectSources::new(
+            &self.session.dialects,
+            &self.session.folder_configs,
+            |config| config.dialect.as_deref(),
+            Self::dialect_for_closed_sync,
+        )
+    }
+
     /// Run the analyser on `text` and push the resulting
     /// diagnostics to the LSP client for `uri`.  Runs
     /// the analyser on a `spawn_blocking` worker so the LSP
@@ -173,12 +185,12 @@ impl Backend {
             diag_slots: Arc::clone(&self.diag_slots),
             workspace_index: Arc::clone(&self.session.workspace.workspace_index),
             rehomed_source_seeds: Arc::clone(&self.session.workspace.rehomed_source_seeds),
-            rehoming_gate: Arc::clone(&self.rehoming_gate),
-            live_publication_gate: Arc::clone(&self.live_publication_gate),
+            rehoming_gate: Arc::clone(&self.session.workspace.rehoming_gate),
+            live_publication_gate: self.session.live_publication.shared_gate(),
             package_resolver: Arc::clone(&self.session.workspace.package_resolver),
             package_prefer: self.default_package_prefer().await,
-            provider_dialects: provider_source::ProviderDialectSources::of(self),
-            recovery_names: Arc::clone(&self.recovery_names),
+            provider_dialects: self.provider_dialect_sources(),
+            recovery_names: Arc::clone(&self.session.recovery_names),
             entry_points,
             folder_root,
             data_group_root,
@@ -190,7 +202,7 @@ impl Backend {
             db_config: Arc::clone(&self.session.database.db_config),
             folder_db_configs: Arc::clone(&self.session.database.folder_db_configs),
             pull_diag_cache: Arc::clone(&self.pull_diag_cache),
-            closed_diag_gen: Arc::clone(&self.closed_diag_gen),
+            closed_diagnostic_badges: Arc::clone(&self.closed_diagnostic_badges),
             toggles: DiagToggles {
                 diagnostics_enabled,
                 excluded,
@@ -254,7 +266,7 @@ impl Backend {
     /// root and only name patterns can match.
     async fn diagnostics_exclude_config(&self, uri: &Uri) -> (Vec<String>, Option<PathBuf>) {
         let folder = {
-            let configs = self.folder_configs.lock().await;
+            let configs = self.session.folder_configs.lock().await;
             let mut best: Option<&(Uri, FolderConfig)> = None;
             for entry in configs.iter() {
                 if uri_under_folder(uri.as_str(), entry.0.as_str())

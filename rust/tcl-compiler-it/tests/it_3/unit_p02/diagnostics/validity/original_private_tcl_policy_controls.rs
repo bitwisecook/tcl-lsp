@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/diagnostics/validity/original_private_tcl_policy_controls.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/diagnostics/validity/original_private_tcl_policy_controls.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 #[test]
 fn actual_source_policy_keeps_unknown_helpers_and_whole_written_fix_boundary() {
     crate::install_surfaces();
@@ -41,7 +41,7 @@ fn actual_source_policy_keeps_unknown_helpers_and_whole_written_fix_boundary() {
             assert!(!subject.matches_source(&format!("{source} changed"), &result));
             assert_eq!(!diagnostic.fixes.is_empty(), fixed);
             assert!(subject.obligations().contains(
-                &tcl_compiler::analyser::SourcePrivateTclNamespaceObligation::UnavailableActualLookup
+                &tcl_diagnostics::analyser::SourcePrivateTclNamespaceObligation::UnavailableActualLookup
             ));
             if source.contains("GetSystemTimeZone") {
                 assert!(subject.selected_source_words().is_none());

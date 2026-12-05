@@ -19,6 +19,7 @@
 //! The query database's source inputs and project membership.
 
 use super::super::Backend;
+#[cfg(test)]
 use super::super::documents::{DocumentPathAdmission, DocumentSourceResult};
 #[cfg(test)]
 use super::super::vfs;

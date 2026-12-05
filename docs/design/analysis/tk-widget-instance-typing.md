@@ -72,7 +72,7 @@ resolves it with no widget-specific code at all.
   `struct::graph` / `struct::tree` (`tcl-registry/src/commands/tcllib/`) and
   `ticklecharts`.
 - `Analyser::record_registry_factory_instance`
-  (`rust/tcl-compiler/src/analyser/commands.rs`) reads those two fields
+  (`rust/tcl-diagnostics/src/analyser/commands.rs`) reads those two fields
   generically for *any* command and writes the bareword name into
   `AnalysisResult::instance_classes: HashMap<String, String>` and
   `AnalysisResult::created_instance_commands: HashSet<String>` — the same

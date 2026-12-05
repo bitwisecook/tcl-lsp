@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/ssa` (item 264a).
+//! Moved from `tcl-unit/src/ssa` (item 264a).
 
 mod cell_resolution_tests;
 mod external_mutability_tests;

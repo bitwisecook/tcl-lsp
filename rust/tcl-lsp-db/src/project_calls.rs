@@ -26,8 +26,8 @@ use super::document_analysis::walked_document_input;
 use super::{Project, SourceFile, TclDb, project_token_inputs};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, FileDecls};
-use tcl_compiler::unit_scope::CallSiteEvidence;
+use tcl_diagnostics::analyser::{Analyser, FileDecls};
+use tcl_unit::unit_scope::CallSiteEvidence;
 
 /// The coverage-relevant projection of one `source` site.
 ///
@@ -265,14 +265,14 @@ pub fn file_call_site_evidence(
                     .iter()
                     .filter(|(provider, _)| *provider != file)
                     .filter_map(|(_, facts)| {
-                        tcl_compiler::unit_scope::ExternalSourceProcedureFacts::capture(
+                        tcl_unit::unit_scope::ExternalSourceProcedureFacts::capture(
                             facts.input(),
                             facts.image(),
                             facts.declarations(),
                         )
                     })
                     .collect();
-                tcl_compiler::unit_scope::scan_source_call_sites_with_original_source(
+                tcl_unit::unit_scope::scan_source_call_sites_with_original_source(
                     file.text(db),
                     Some(&declared),
                     &known,
@@ -287,7 +287,7 @@ pub fn file_call_site_evidence(
                 unavailable
             }
         }
-        None => tcl_compiler::unit_scope::scan_source_call_sites(
+        None => tcl_unit::unit_scope::scan_source_call_sites(
             file.text(db),
             db.registry(file.dialect(db)).facts(),
             Some(&declared_command_surface(

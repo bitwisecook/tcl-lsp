@@ -23,7 +23,7 @@ use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::{SymbolKind, TypeHierarchyItem, Uri};
 
 use crate::documents::DocumentSourceResult;
-use crate::protocol::lift_lsp_range;
+use tcl_lsp_session::positions::lift_lsp_range;
 
 use crate::Backend;
 

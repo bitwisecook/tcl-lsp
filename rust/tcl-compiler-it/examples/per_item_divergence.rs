@@ -29,8 +29,8 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::{AnalysisResult, Diagnostic};
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::types::{AnalysisResult, Diagnostic};
 
 fn gather_tcl(dir: &Path, out: &mut Vec<PathBuf>, cap: usize) {
     if out.len() >= cap {

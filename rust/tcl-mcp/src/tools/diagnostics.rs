@@ -307,7 +307,7 @@ pub(super) fn code_actions_from_analysis(args: &Value, analysed: &Analysed) -> V
         Some(&analysed.findings.analysis),
         &report,
         |source, input| {
-            tcl_compiler::analyser::Analyser::new()
+            tcl_diagnostics::analyser::Analyser::new()
                 .with_resolved_input(input.clone())
                 .analyse(source, "tcl")
         },

@@ -26,7 +26,7 @@ use tcl_lsp_session::workspace_state::discover_tcl_installations;
 use tcl_lsp_workspace::package_database::effective_auto_path;
 
 use crate::Backend;
-use crate::uri_norm::DocumentPath as _;
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 impl Backend {
     /// `tcl-lsp.listTclInstallations` — report the Tcl installations discovered

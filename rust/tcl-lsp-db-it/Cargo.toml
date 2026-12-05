@@ -47,7 +47,10 @@ tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
 tcl-vm = { path = "../tcl-vm" }
 tcl-runtime-api = { path = "../tcl-runtime-api" }
 tcl-bytecode = { path = "../tcl-bytecode" }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-analysis = { path = "../tcl-analysis" }
+tcl-unit = { path = "../tcl-unit" }
+tcl-optimiser = { path = "../tcl-optimiser" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-dialect = { path = "../tcl-dialect" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }

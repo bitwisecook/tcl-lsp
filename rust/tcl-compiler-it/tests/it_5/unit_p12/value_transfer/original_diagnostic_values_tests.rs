@@ -16,17 +16,17 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/value_transfer/original_diagnostic_values.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/value_transfer/original_diagnostic_values.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::variable_bindings::FunctionSourceTokens;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compilation_unit::UnitBuildOptions;
-use tcl_compiler::value_transfer::*;
 use tcl_lexer::LexerConfig;
 use tcl_model::input::ResolvedAnalysisInput;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::UnitBuildOptions;
+use tcl_unit::value_queries::*;
 use tcl_values::lattice::LatticeValue;
 
 fn input(context: Arc<tcl_registry::model::ContextRegistry>) -> ResolvedAnalysisInput {
@@ -108,7 +108,7 @@ fn original_logical_diagnostic_contents_keep_executable_values_independent() {
         Some(&LatticeValue::Overdefined)
     );
     assert!(
-        tcl_compiler::value_transfer::proven_word_value(
+        tcl_unit::value_queries::proven_word_value(
             function,
             statement,
             word,

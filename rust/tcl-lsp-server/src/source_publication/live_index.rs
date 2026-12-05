@@ -73,7 +73,7 @@ impl Backend {
             },
         )?;
         drop(docs);
-        self.live_publication_advanced.notify_waiters();
+        self.session.live_publication.notify_progress();
         Ok(true)
     }
 
@@ -144,7 +144,7 @@ impl Backend {
         let uri_generation = self.live_publication_uri_generation(uri);
         loop {
             let analyser_inputs_guard = self.session.database.analyser_inputs_gate.read().await;
-            let rehoming_guard = self.rehoming_gate.lock().await;
+            let rehoming_guard = self.session.workspace.rehoming_gate.lock().await;
             let class_factory_generation =
                 self.session.workspace.class_factory_generation.read().await;
             if self.diag_inputs_epoch() != seed.analyser_inputs_epoch
@@ -209,7 +209,7 @@ impl Backend {
                     .remove_document_if_revision(uri.as_str(), index_revision);
                 return committed.map_err(Into::into);
             }
-            self.live_publication_advanced.notify_waiters();
+            self.session.live_publication.notify_progress();
             return Ok(true);
         }
     }
@@ -225,7 +225,7 @@ impl Backend {
         current: impl Fn(&DocumentState) -> bool,
     ) -> Option<T> {
         loop {
-            let advanced = self.live_publication_advanced.notified();
+            let advanced = self.session.live_publication.subscribe_progress();
             tokio::pin!(advanced);
             advanced.as_mut().enable();
             // `work` stays polled while the check waits for the map. A seed

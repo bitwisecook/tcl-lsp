@@ -40,7 +40,7 @@
 //! set t {plain $level here}              ;# prints: plain $level here
 //! ```
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::model::{Family, SurfaceQuery};
 use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
 use tcl_registry::model::ingress::static_context_for;

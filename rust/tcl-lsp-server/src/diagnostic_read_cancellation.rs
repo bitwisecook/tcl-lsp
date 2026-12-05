@@ -16,27 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Join provider completion with the session's typed cancellation evidence.
-
-pub(super) use tcl_lsp_session::diagnostic_read_cancellation::{
-    DiagnosticReadCancellations, observe, terminal,
-};
-
-pub(super) fn terminal_if_context(
-    scope: Option<&DiagnosticReadCancellations>,
-    completion: Result<(), super::DiagnosticUnavailable>,
-) {
-    if matches!(completion, Err(super::DiagnosticUnavailable::Context)) {
-        terminal(scope);
-    }
-}
+//! Check how provider completion affects typed diagnostic cancellation.
 
 #[cfg(test)]
 mod tests {
+    use tcl_lsp_diagnostics::terminal_if_context;
+    use tcl_lsp_session::diagnostic_read_cancellation::DiagnosticReadCancellations;
     use tcl_lsp_session::tracked_locks::{SnapshotCancellation, cancellable_catch};
     use tcl_model::analysis_control::{AnalysisCheckpoint, checkpoint};
-
-    use super::*;
 
     #[test]
     fn actual_unavailable_provider_completion_prevents_pending_write_recovery() {

@@ -16,15 +16,15 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Rewritten from `tcl-compiler/src/var_escape/handlers.rs` (item 264a). The
+//! Rewritten from `tcl-unit/src/var_escape/handlers.rs` (item 264a). The
 //! originals drove the `#[cfg(test)]` handlers (`handle_upvar`,
 //! `handle_info`, ...) on a hand-built `EscapeState`; these lower a script
 //! and read the public escape summary of its top level or procedure body.
 
 use crate::unit_p10::support::{procedure_escape, top_level_escape};
-use tcl_compiler::var_escape::types::{EscapeReasonKind, EscapeTag};
+use tcl_unit::var_escape::types::{EscapeReasonKind, EscapeTag};
 
-fn escape(source: &str) -> tcl_compiler::var_escape::types::ProcEscapeSummary {
+fn escape(source: &str) -> tcl_unit::var_escape::types::ProcEscapeSummary {
     top_level_escape(source, "tcl8.6")
 }
 
@@ -188,7 +188,7 @@ fn dynamic_name_first_static_name_is_noop() {
 #[test]
 fn original_empty_and_sigil_name_operands_keep_escape_reasons() {
     crate::install_surfaces();
-    let has_info_exists_reason = |s: &tcl_compiler::var_escape::types::ProcEscapeSummary,
+    let has_info_exists_reason = |s: &tcl_unit::var_escape::types::ProcEscapeSummary,
                                   name: &str| {
         s.tag_reasons.get(name).is_some_and(|reasons| {
             reasons

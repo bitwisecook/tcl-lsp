@@ -46,7 +46,10 @@ tcl-syntax = { path = "../tcl-syntax" }
 # `inventory` the query registration this crate's `#[salsa::input]`s rely on —
 # the minimal pair that both builds need.
 salsa = { version = "0.28.5", default-features = false, features = ["macros", "inventory"] }
-tcl-compiler = { path = "../tcl-compiler" }
+tcl-analysis = { path = "../tcl-analysis" }
+tcl-unit = { path = "../tcl-unit" }
+tcl-optimiser = { path = "../tcl-optimiser" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-ide-tokens = { path = "../tcl-ide-tokens" }

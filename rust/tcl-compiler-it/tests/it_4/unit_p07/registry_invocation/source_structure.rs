@@ -20,7 +20,7 @@
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::registry_invocation::source_structure::*;
 
-fn original_selector_analysis(source: &str) -> tcl_compiler::analyser::AnalysisResult {
+fn original_selector_analysis(source: &str) -> tcl_diagnostics::analyser::AnalysisResult {
     let environment = tcl_registry::model::ingress::resolve_environment("tcl8.6");
     let profile = environment.analyser_profile();
     let input = tcl_model::input::ResolvedAnalysisInput::new(
@@ -29,7 +29,7 @@ fn original_selector_analysis(source: &str) -> tcl_compiler::analyser::AnalysisR
         environment.default_context_registry(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name)
 }
@@ -54,7 +54,7 @@ fn original_source_prefix_catalogue_keeps_fatal_tail_separate() {
             environment.default_context_registry(),
             config,
         );
-        let analysis = tcl_compiler::analyser::Analyser::new()
+        let analysis = tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(input)
             .analyse(source, profile.name);
         let input = analysis.resolved_input.as_ref().unwrap();
@@ -112,7 +112,7 @@ fn original_body_catalogue_keeps_source_roles_after_conditional_loop() {
                 environment.default_context_registry(),
                 config,
             );
-            let analysis = tcl_compiler::analyser::Analyser::new()
+            let analysis = tcl_diagnostics::analyser::Analyser::new()
                 .with_resolved_input(input)
                 .analyse(source, profile.name);
             let context = analysis.resolved_input.as_ref().unwrap().context_registry();
@@ -301,7 +301,7 @@ fn last_logical_schema(
     source: &str,
     input: &tcl_model::input::ResolvedAnalysisInput,
 ) -> Option<OriginalRegistryWords> {
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input.clone())
         .analyse(source, "tcl");
     let segment = tcl_source::segment::segment_commands_with_offset_and_config(
@@ -386,7 +386,7 @@ fn original_logical_schema_keeps_same_store_availability_and_exact_source_owner(
     let source = "::eval_current $script";
     let words = last_logical_schema(source, &input).expect("actual available descriptor");
     assert!(last_logical_schema(source, &logical_schema_input(older)).is_none());
-    let original = tcl_compiler::analyser::Analyser::new()
+    let original = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input.clone())
         .analyse(source, "tcl");
     let segment = tcl_source::segment::segment_commands_with_offset_and_config(
@@ -471,7 +471,7 @@ fn selected_captured_values_keep_the_original_declaration_producer() {
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     let source = "interp alias {} invoke {} apply {{a b} {return ok}}\ninvoke 1";
     for profile in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
         let config = analysis.body_lexer_config.unwrap();
         let commands =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
@@ -516,7 +516,7 @@ fn selected_captured_values_keep_the_original_declaration_producer() {
         "interp alias {} invoke {} apply {{a b} {return ok}}\nproc invoke {x} {}\ninvoke 1",
         "interp alias {} invoke {} apply {{a b} {return ok}}\nrename invoke {}\ninvoke 1",
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let commands = tcl_source::segment::segment_commands_with_offset_and_config(
             source,
             0,
@@ -539,7 +539,7 @@ fn original_scoped_words_keep_body_issuer_and_selected_subcommand_schema() {
     // Source advice only: no report package installation or safe-interpreter
     // aliases are asserted by this candidate schema test.
     let source = "::report::defstyle st {} {\n    top {bogus}\n}\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let config = analysis.body_lexer_config.unwrap();
     let start = source.find("top").unwrap();
     let segment = tcl_source::segment::segment_commands_with_offset_and_config(
@@ -607,7 +607,7 @@ fn original_source_static_values_keep_escapes_separate_from_frozen_runtime_value
             (r#"format "\x25\u0062" 5"#, b"%b".as_slice()),
             (r"format {\x25\u0062} 5", br"\x25\u0062".as_slice()),
         ] {
-            let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, dialect);
+            let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
             let config = analysis.body_lexer_config.unwrap();
             let segment =
                 tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
@@ -630,7 +630,7 @@ fn original_source_static_values_keep_escapes_separate_from_frozen_runtime_value
             );
         }
         let source = "set template %b; format $template 5";
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, dialect);
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
         let config = analysis.body_lexer_config.unwrap();
         let segment =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
@@ -656,7 +656,7 @@ fn original_logical_source_schema_selects_its_positive_input_before_native_advic
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let input =
         tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
-    let analysis = tcl_compiler::analyser::Analyser::new()
+    let analysis = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input.clone())
         .analyse(source, profile.name);
     let segment =
@@ -700,7 +700,7 @@ fn original_logical_source_schema_selects_its_positive_input_before_native_advic
     let changed =
         tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, changed_config);
     assert!(original_logical_registry_words_for_command(realm, &changed, &command).is_none());
-    let native = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let native = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     assert!(
         original_logical_registry_words_for_command(
             native.retained_command_realm().unwrap(),
@@ -718,7 +718,7 @@ fn original_vendor_source_schema_keeps_comment_trivia_out_of_word_identity() {
     // docs/design/analysis/name-resolution-proofs/original-diagnostic-source-actions.md
     let source =
         "# proc html_encode is only a comment\nwhen HTTP_REQUEST {HTTP::respond 200 content ok}";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
     let config = analysis.body_lexer_config.unwrap();
     let command =
         tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config).remove(0);
@@ -777,7 +777,7 @@ fn original_standalone_source_context_keeps_conditional_bodies_and_alias_order()
         let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
         let input =
             tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
-        let syntax = tcl_compiler::analyser::registry_context::capture(source, input);
+        let syntax = tcl_diagnostics::analyser::registry_context::capture(source, input);
         let commands =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
         assert!(syntax.words(&commands[1]).is_none());
@@ -815,7 +815,7 @@ fn original_standalone_selected_alias_roles_keep_source_purpose() {
         let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
         let input =
             tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
-        let syntax = tcl_compiler::analyser::registry_context::capture(source, input);
+        let syntax = tcl_diagnostics::analyser::registry_context::capture(source, input);
         let commands =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
         for (ordinal, body) in [(3, "puts first"), (4, "puts second")] {
@@ -839,7 +839,7 @@ fn original_standalone_selected_alias_roles_keep_source_purpose() {
             "interp alias {} pick {} switch; interp alias {} pick {}; pick subject {default {puts stale}}",
             "interp alias {} pick {} switch; proc pick args {return other}; pick subject {default {puts stale}}",
         ] {
-            let syntax = tcl_compiler::analyser::registry_context::capture(
+            let syntax = tcl_diagnostics::analyser::registry_context::capture(
                 changed,
                 syntax.editing_input().clone(),
             );
@@ -861,7 +861,7 @@ fn original_standalone_source_context_keeps_nested_unknown_selector_source_only(
     let config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
     let input =
         tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context.clone(), config);
-    let syntax = tcl_compiler::analyser::registry_context::capture(source, input);
+    let syntax = tcl_diagnostics::analyser::registry_context::capture(source, input);
     let start = source.find("switch").unwrap();
     let end = source.rfind(']').unwrap();
     let command = tcl_source::segment::segment_commands_with_offset_and_config(
@@ -911,8 +911,8 @@ fn original_deferred_source_schema_keeps_future_entry_and_current_lookup_distinc
     // docs/design/analysis/name-resolution-proofs/original-package-file-candidate-provenance.md
     let source = "package ifneeded P 1.0 {source actual.tcl}";
     for version in tcl_dialect::TclVersion::ALL {
-        let analysis =
-            tcl_compiler::analyser::Analyser::new().analyse(source, version.dialect_profile_name());
+        let analysis = tcl_diagnostics::analyser::Analyser::new()
+            .analyse(source, version.dialect_profile_name());
         let config = analysis.body_lexer_config.unwrap();
         let offset = u32::try_from(source.find("source actual.tcl").unwrap()).unwrap();
         let command = tcl_source::segment::segment_commands_with_offset_and_config(
@@ -980,7 +980,7 @@ fn selected_source_roles_retain_procedure_grammar_under_the_actual_context() {
     // docs/design/analysis/name-resolution-proofs/authored-registry-role-projection.md
     for dialect in ["tcl8.4", "tcl8.6", "tcl9.0", "jim"] {
         let source = "proc p {a b} {return}";
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, dialect);
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
         let config = analysis.body_lexer_config.unwrap();
         let command =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
@@ -1035,7 +1035,7 @@ fn original_source_structure_is_shared_and_owner_checked() {
     // naming.core.original-command-source-schema
     // docs/design/analysis/name-resolution-proofs/original-command-source-schema.md
     let source = "set first 1\nset second 2\n";
-    let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let mut analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     analysis.command_invocations.clear();
     analysis.global_scope.variables.clear();
     let config = analysis.body_lexer_config.unwrap();
@@ -1084,7 +1084,7 @@ fn original_hosted_source_schema_keeps_controls_and_unknown_single_slots() {
     // naming.core.original-command-source-schema
     // docs/design/analysis/name-resolution-proofs/original-command-source-schema.md
     let source = "call -debug Lib::helper $payload\npool $target\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
     let config = analysis.body_lexer_config.unwrap();
     let commands = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
     let context = analysis.resolved_input.as_ref().unwrap().context_registry();
@@ -1124,7 +1124,7 @@ fn original_conditional_operand_keeps_its_static_word_and_list_lineage() {
     // #2427: a bare undefined command no longer widens the command table; an autoload index entry in view keeps this device unbounded.
     let source =
         "set ::auto_index(unavailable) {source lib.tcl}\nunavailable\n::foreach {a b} {1 2} {}\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let commands = tcl_source::segment::segment_commands_with_offset_and_config(
         source,
         0,
@@ -1159,7 +1159,7 @@ fn logical_source_words_keep_complete_receiver_catalogue_vectors_and_current_inp
         env!("CARGO_MANIFEST_DIR"),
         "/../../experiments/name-handling/patterns/composed-callback-prefix/probes/positive.tcl"
     ));
-    let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let mut analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
     let offset = u32::try_from(source.find("after idle $cb").unwrap()).unwrap();
     let words = original_logical_source_words_at(source, &analysis, offset)
         .expect("complete original Logical receiver source vector");
@@ -1193,13 +1193,13 @@ fn logical_source_words_keep_complete_receiver_catalogue_vectors_and_current_inp
     ));
     assert!(original_logical_source_words_at(source, &analysis, offset).is_none());
     let source = "list VALUE";
-    let logical = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+    let logical = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
     assert_eq!(
         original_logical_source_words_at(source, &logical, 0)
             .unwrap()
             .len(),
         2
     );
-    let native = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let native = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     assert!(original_logical_source_words_at(source, &native, 0).is_none());
 }

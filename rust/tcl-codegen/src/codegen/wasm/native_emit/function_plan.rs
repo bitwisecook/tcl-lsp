@@ -20,8 +20,8 @@
 
 use super::super::ir::ValType;
 use super::{FIXED_LOCALS, LOCAL_SCRATCH_OBJ_A, LOCAL_SCRATCH_OBJ_B};
-use tcl_compiler::native_lowering::ProcEntryDecline;
-use tcl_compiler::native_lowering::ir::{
+use tcl_native_plan::native_lowering::ProcEntryDecline;
+use tcl_native_plan::native_lowering::ir::{
     NativeFunction, NativeOp, NativeStatement, NativeTerminator, NativeType, NativeValueId,
 };
 

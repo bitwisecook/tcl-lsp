@@ -249,15 +249,15 @@ impl CodegenCtx<'_> {
             let Some(words) = self.original_constant_command_words(value) else {
                 return false;
             };
-            if let Ok(tcl_lowering::native_byte_compilation::NativeByteCommandPlan::Registered(
-                selected,
-            )) = tcl_lowering::native_byte_compilation::native_byte_command_plan(
-                &words,
-                entry,
-                self.registry,
-                self.native_compilation,
-            ) && selected.spec.grammar
-                == tcl_registry::native_compilation::NativeCompilationGrammar::ArgumentList
+            if let Ok(tcl_lowering::native::NativeByteCommandPlan::Registered(selected)) =
+                tcl_lowering::native::native_byte_command_plan(
+                    &words,
+                    entry,
+                    self.registry,
+                    self.native_compilation,
+                )
+                && selected.spec.grammar
+                    == tcl_registry::native_compilation::NativeCompilationGrammar::ArgumentList
             {
                 let start = self.instructions.len();
                 self.emit_native_words(&words);
@@ -278,7 +278,7 @@ impl CodegenCtx<'_> {
                     namespace_context: self
                         .invocation_tokens
                         .as_deref()
-                        .and_then(tcl_binding::registry_invocation::compiled_namespace_context),
+                        .and_then(tcl_binding::native::compiled_namespace_context),
                     version: self
                         .dialect
                         .and_then(tcl_dialect::DialectProfile::const_fold_version),
@@ -294,7 +294,7 @@ impl CodegenCtx<'_> {
                 // script; any other literal leaves such a result to its
                 // command.
                 fold.inline_codegen_hook == Some(tcl_registry::hooks::InlineCodegenHookId::List)
-                    || !tcl_lowering::const_subst::folded_literal_reads_apart(
+                    || !tcl_lowering::native::folded_literal_reads_apart(
                         &fold.value.bytes,
                         self.vm_release(),
                     )
@@ -388,10 +388,11 @@ impl CodegenCtx<'_> {
         // scripts C compiles with the command, their locals the procedure's.
         if self.compiles_locals()
             && value.contains('[')
-            && let Some(parts) = super::helpers::parse_subst_template(value, self.lexer_config())
+            && let Some(parts) =
+                tcl_native_plan::codegen_helpers::parse_subst_template(value, self.lexer_config())
         {
             for part in parts {
-                if let super::helpers::SubstPart::Cmd(script) = part {
+                if let tcl_native_plan::codegen_helpers::SubstPart::Cmd(script) = part {
                     self.intern_script_locals(&script);
                 }
             }
@@ -658,7 +659,7 @@ impl CodegenCtx<'_> {
         // ones), leaving an empty literal where the load belongs. Such a
         // reference loads through the generic template owner instead.
         if self.source_string_protocol.is_none() {
-            use super::helpers::{SubstPart, parse_subst_template};
+            use tcl_native_plan::codegen_helpers::{SubstPart, parse_subst_template};
             return match parse_subst_template(spelling, self.lexer_config()).as_deref() {
                 Some([SubstPart::Var(name)]) => {
                     self.load_var(name);

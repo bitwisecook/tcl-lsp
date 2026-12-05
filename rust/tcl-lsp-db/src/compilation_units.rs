@@ -24,10 +24,10 @@ use super::function_lattices::FnLatticeKey;
 use super::memoised_units::{build_unit_with_keys_and_input, memoised_compilation_unit};
 use super::{AnalyserConfig, SourceFile, TclDb, overlay_epoch};
 use std::sync::Arc;
-use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::{DeclaredSurface, OverlayMiss};
+use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
+use tcl_unit::unit_scope::CallSiteEvidence;
 
 /// Interned complete-document lexer policy for the resolved environment.
 /// The environment owns every grammar axis and the file BOM boundary; strict

@@ -57,7 +57,7 @@ pub struct WorkspaceProc {
     /// install a same-named shadow proc, restore it" idiom). A nested
     /// definition must not permanently outrank a real registry builtin for
     /// workspace-wide command existence, mirroring the same judgement
-    /// `tcl_compiler::analyser::AnalysisResult::offset_is_inside_any_definition_body`
+    /// `tcl_diagnostics::analyser::AnalysisResult::offset_is_inside_any_definition_body`
     /// already applies same-file in `resolve_called_proc`.
     pub nested: bool,
 }
@@ -215,11 +215,11 @@ pub struct WorkspaceSource {
     /// Sealed conditional expression selected from genuine original words.
     /// It retains the full analysis/context and supplies no actual file load.
     pub original_path_expression:
-        Option<tcl_compiler::auto_path_eval::OriginalSourcePathExpression>,
+        Option<tcl_diagnostics::auto_path_eval::OriginalSourcePathExpression>,
     /// Retained possible child source edge and its full source/input lineage.
     /// No actual file evaluation or completed execution is established.
     pub original_interpreter_source_load:
-        Option<std::sync::Arc<tcl_compiler::analyser::OriginalInterpreterSourceLoad>>,
+        Option<std::sync::Arc<tcl_diagnostics::analyser::OriginalInterpreterSourceLoad>>,
     /// Document containing the `source` statement.
     pub uri: String,
     /// Verbatim path text as written (with `${var}` / `[cmd]` markers
@@ -239,7 +239,7 @@ pub struct WorkspaceSource {
     /// [`WorkspaceGlobImport::enclosing_body`] — the same execution-order
     /// fact, needed here so a cross-document interpreter-state question
     /// ("had this statement already run when the child was loaded?") applies
-    /// the identical [`tcl_compiler::analyser::indirection::in_effect_within`]
+    /// the identical [`tcl_diagnostics::analyser::indirection::in_effect_within`]
     /// rule the single-document tier does.
     pub enclosing_body: Option<Span>,
 }
@@ -296,7 +296,7 @@ pub struct WorkspacePackageRequire {
     pub at: u32,
     /// Span of the innermost proc/class body containing the require; `None`
     /// at load level.  Read by
-    /// [`tcl_compiler::analyser::indirection::in_effect_within`] exactly as
+    /// [`tcl_diagnostics::analyser::indirection::in_effect_within`] exactly as
     /// [`WorkspaceSource::enclosing_body`] is.
     pub enclosing_body: Option<Span>,
     /// `true` when the require sits inside a guarded branch (`if` / `catch` /
@@ -509,10 +509,10 @@ pub struct WorkspaceGlobImport {
     /// an import written *inside a body* observes every top-level statement
     /// of its own file, wherever written, because the whole file loads before
     /// any body runs. This is the one fact
-    /// [`tcl_compiler::analyser::indirection::in_effect`] reads out of an
+    /// [`tcl_diagnostics::analyser::indirection::in_effect`] reads out of an
     /// `AnalysisResult`, stored per row so the cross-document tier can apply
     /// that identical rule via
-    /// [`tcl_compiler::analyser::indirection::in_effect_within`] instead of a
+    /// [`tcl_diagnostics::analyser::indirection::in_effect_within`] instead of a
     /// weaker `at <= import_at`, which would reject such an export and lose a
     /// real imported alias.
     pub enclosing_body: Option<Span>,
@@ -563,7 +563,7 @@ pub struct WorkspaceNamespaceForget {
 /// A deletion is a lifecycle event on every import edge pointing at the
 /// deleted command: the alias holds the command object, so deleting the
 /// source kills the alias too (oracle on
-/// [`tcl_compiler::analyser::AnalysisResult::deleted_commands`]).
+/// [`tcl_diagnostics::analyser::AnalysisResult::deleted_commands`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkspaceCommandDeletion {
     /// Document the deletion is in.
@@ -577,7 +577,7 @@ pub struct WorkspaceCommandDeletion {
 /// One `namespace export` **event** recorded in the index.
 ///
 /// Aggregated workspace-wide (unlike
-/// [`tcl_compiler::analyser::AnalysisResult::namespace_exports`], which is
+/// [`tcl_diagnostics::analyser::AnalysisResult::namespace_exports`], which is
 /// per-document) so a wildcard import in one file can be checked against an
 /// export declared in *another* file.
 ///

@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/body_analysis_capsule/readonly_authored_coverage.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/body_analysis_capsule/readonly_authored_coverage.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 fn fixture() -> (
     std::sync::Arc<tcl_registry::model::ContextRegistry>,
@@ -31,7 +31,7 @@ fn fixture() -> (
     let profile = context.commands().profile().unwrap();
     let unit = CompilationUnit::build_with_options(
         "proc kept {x} {set value $x; return $value}\nproc other {} {return OTHER}\n",
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             config: tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
             dialect: Some(profile),

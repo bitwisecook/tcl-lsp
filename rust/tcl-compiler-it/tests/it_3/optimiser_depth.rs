@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Depth coverage for the `tcl-compiler` optimiser passes — the *uncovered*
+//! Depth coverage for the `tcl-unit` optimiser passes — the *uncovered*
 //! branches the existing `optimiser.rs` / `optimiser_coverage.rs`
 //! suites do not reach.
 //!
@@ -64,7 +64,7 @@
 //!    firing case with a control snippet whose only difference is the feature
 //!    under test, so the structural delta is the load-bearing signal.
 
-use tcl_compiler::optimiser::manager::{
+use tcl_optimiser::manager::{
     apply_optimisations, optimise_source_multipass, optimise_with_dialect,
 };
 use tcl_registry::model::ingress::static_context_for;
@@ -226,9 +226,10 @@ fn elimination_trace_variable_suppresses_dead_store() {
     assert!(!opt_fires(traced84, TCL, "O126"));
     assert!(!opt_fires(traced84, TCL, "O109"));
 
-    // Control: identical body without the trace → both stores are flagged unused
-    // (O126 ×2), proving the trace is what suppresses them.
-    let control = "proc ::f {} {\n    set c 1\n    set c 2\n}";
+    // Control: identical stores without the trace, before a `return` so neither
+    // is the procedure's result → both are flagged unused (O126 ×2), proving the
+    // trace is what suppresses them.
+    let control = "proc ::f {} {\n    set c 1\n    set c 2\n    return\n}";
     assert_eq!(
         opt_count(control, TCL, "O126"),
         2,
@@ -247,8 +248,9 @@ fn elimination_namespace_upvar_and_variable_alias_suppress() {
         "namespace-upvar local must not be O126"
     );
     assert_eq!(optimised(nsupvar, TCL), nsupvar);
-    // Control: the same `set local 5` without the alias is unused (O126).
-    let nsupvar_control = "proc ::f {} {\n    set local 5\n}";
+    // Control: the same `set local 5` without the alias, before a `return` so it
+    // is not the procedure's result, is unused (O126).
+    let nsupvar_control = "proc ::f {} {\n    set local 5\n    return\n}";
     assert!(
         opt_fires(nsupvar_control, TCL, "O126"),
         "control without alias must fire O126"

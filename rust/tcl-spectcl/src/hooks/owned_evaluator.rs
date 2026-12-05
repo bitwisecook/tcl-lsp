@@ -29,9 +29,9 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
-use tcl_compiler::optimiser::closed_consumer::{MIN_CLOSED_STACK_BYTES, select_application_folds};
 use tcl_lowering::const_subst::SelectedConstFold;
 use tcl_native_model::InvocationDialect;
+use tcl_optimiser::closed_consumer::{MIN_CLOSED_STACK_BYTES, select_application_folds};
 use tcl_registry::pack_hooks::{self, HookAnswer, HookCall, HookFamily, HookSlot, PackHookHost};
 use tcl_registry::value_transfer::{EvaluatorGeneration, ImplementationBudget};
 use tcl_registry::{CommandRegistry, CommandSpec, RegistrySemanticKey};

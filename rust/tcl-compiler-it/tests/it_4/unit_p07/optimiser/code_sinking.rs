@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser/code_sinking.rs` (item 264a): these tests read the
+//! Moved from `tcl-optimiser/src/code_sinking.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 use tcl_core_types::DiagCode; // p07-parent-use
@@ -28,12 +28,12 @@ use tcl_core_types::DiagCode; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
-use tcl_compiler::optimiser::Optimisation; // p07-parent-use
-use tcl_compiler::optimiser::PassContext; // p07-parent-use
-use tcl_compiler::optimiser::code_sinking::*;
+use tcl_optimiser::Optimisation; // p07-parent-use
+use tcl_optimiser::PassContext; // p07-parent-use
+use tcl_optimiser::code_sinking::*;
 use tcl_registry::CommandRegistry;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default().project_for_profile(
@@ -282,16 +282,9 @@ fn run_passes_dispatches_code_sinking() {
     crate::install_surfaces();
     let cu = CompilationUnit::build_for("set x 1", registry().facts(), false);
     let mut ctx = PassContext::new(&cu.source, InterproceduralAnalysis::default());
-    tcl_compiler::optimiser::run_passes(
-        &mut ctx,
-        &cu,
-        &[tcl_compiler::optimiser::PassId::CodeSinking],
-    );
+    tcl_optimiser::run_passes(&mut ctx, &cu, &[tcl_optimiser::PassId::CodeSinking]);
     // Single `set` with no following decision → no O125.
-    assert_eq!(
-        ctx.optimisations,
-        [] as [tcl_compiler::optimiser::Optimisation; 0]
-    );
+    assert_eq!(ctx.optimisations, [] as [tcl_optimiser::Optimisation; 0]);
 }
 
 #[test]

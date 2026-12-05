@@ -246,7 +246,7 @@ static DECODE_WORKERS: &[tcl_registry::spec::SubSubCommand] = &[
 // pure on their `SubCommand` entries, so the compiler's side-effect
 // classifier (`classify_side_effects`) short-circuits on subcommand purity
 // before it ever consults this command-level fallback — see
-// `tcl-compiler/src/side_effects.rs`'s `sub.pure && !sub.mutator` branch.
+// `tcl-unit/src/side_effects.rs`'s `sub.pure && !sub.mutator` branch.
 // `scan` writes fresh values into its `varName` targets (it does not read
 // their prior contents), matching `scan_.rs`'s identical declaration.
 const SIDE_EFFECTS: &[SideEffect] = &[SideEffect {
@@ -547,9 +547,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         arg_role_count_resolver: Some(binary_scan_arg_roles),
         arg_role_resolver_roles: &[ArgRole::ScanFormat, ArgRole::VarWrite],
         format_string_type: Some(FormatType::Binary),
-        semantics: SemanticsDeclaration::Declared(
-            &tcl_registry::value_transfer::destructure::BINARY_SCAN,
-        ),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::destructure::BINARY_SCAN),
         ..SubCommand::DEFAULT
     },
 ];

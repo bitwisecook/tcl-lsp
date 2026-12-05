@@ -16,12 +16,12 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/optimiser/branch_folding.rs` (item 264a): these tests read the
+//! Moved from `tcl-optimiser/src/branch_folding.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::compilation_unit::CompilationUnit; // p07-parent-use
+use tcl_unit::compilation_unit::CompilationUnit; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 use tcl_core_types::DiagCode; // p07-parent-use // p07-parent-use
@@ -31,11 +31,11 @@ use tcl_core_types::DiagCode; // p07-parent-use // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::interprocedural::InterproceduralAnalysis;
-use tcl_compiler::optimiser::PassContext; // p07-parent-use
-use tcl_compiler::optimiser::PassId;
-use tcl_compiler::optimiser::branch_folding::run;
+use tcl_optimiser::PassContext; // p07-parent-use
+use tcl_optimiser::PassId;
+use tcl_optimiser::branch_folding::run;
 use tcl_registry::CommandRegistry;
+use tcl_unit::interprocedural::InterproceduralAnalysis;
 
 fn registry() -> CommandRegistry {
     CommandRegistry::build_default().project_for_profile(
@@ -135,7 +135,7 @@ fn branch_folding_runs_via_run_passes_dispatch() {
         false,
     );
     let mut ctx = build_ctx(&cu.source);
-    tcl_compiler::optimiser::run_passes(&mut ctx, &cu, &[PassId::BranchFolding]);
+    tcl_optimiser::run_passes(&mut ctx, &cu, &[PassId::BranchFolding]);
     assert!(
         ctx.optimisations
             .iter()
@@ -162,7 +162,7 @@ fn branch_condition_redundant_expr_emits_o115() {
         &registry,
         Some(tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile()),
     );
-    tcl_compiler::optimiser::run_passes(&mut ctx, &cu, &[PassId::BranchFolding]);
+    tcl_optimiser::run_passes(&mut ctx, &cu, &[PassId::BranchFolding]);
     let o115 = ctx
         .optimisations
         .iter()
@@ -184,7 +184,7 @@ fn renamed_expr_blocks_branch_condition_unwrap() {
     let mut ctx = build_ctx(&cu.source);
     ctx.command_mutations =
         tcl_binding::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts());
-    tcl_compiler::optimiser::run_passes(&mut ctx, &cu, &[PassId::BranchFolding]);
+    tcl_optimiser::run_passes(&mut ctx, &cu, &[PassId::BranchFolding]);
     assert!(
         ctx.optimisations.iter().all(|o| o.code != DiagCode::O115),
         "must not unwrap through a renamed expr: {:?}",
@@ -206,7 +206,7 @@ fn plain_branch_condition_fold_unaffected_by_expr_rename() {
     let mut ctx = build_ctx(&cu.source);
     ctx.command_mutations =
         tcl_binding::command_binding::scan_module_command_mutations(&cu.ir_module, reg.facts());
-    tcl_compiler::optimiser::run_passes(&mut ctx, &cu, &PassId::all());
+    tcl_optimiser::run_passes(&mut ctx, &cu, &PassId::all());
     assert!(
         ctx.optimisations
             .iter()
@@ -238,7 +238,7 @@ fn branch_child_projection_uses_actual_selected_operation_and_operand() {
         let opts = crate::unit_p07::optimiser::observe::pass(
             source,
             "tcl8.6",
-            tcl_compiler::optimiser::PassId::BranchFolding,
+            tcl_optimiser::PassId::BranchFolding,
         );
         let folded = opts
             .iter()

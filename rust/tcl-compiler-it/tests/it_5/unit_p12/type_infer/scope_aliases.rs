@@ -63,7 +63,7 @@ fn scope_alias_commands_detected() {
 #[test]
 fn scope_alias_declaration_preserves_unknown_contents() {
     crate::install_surfaces();
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc ::f {} { variable counter; set observed $counter; return $observed }",
         registry().facts(),
         false,
@@ -101,7 +101,7 @@ fn actual_traced_alias_store_preserves_only_a_closed_unchanged_value() {
         let source = format!(
             "proc observe args {{{callback}}}; proc f {{}} {{set dictionary [dict create k 1]; upvar 0 dictionary view; trace add variable view write observe; set dictionary [dict create k 2]; llength $view}}"
         );
-        let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+        let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
             &source,
             registry.facts(),
             false,
@@ -143,7 +143,7 @@ fn actual_traced_alias_store_preserves_only_a_closed_unchanged_value() {
 fn expression_types_follow_actual_alias_spellings_at_each_read() {
     crate::install_surfaces();
     let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
-    let unit = tcl_compiler::compilation_unit::CompilationUnit::build_for(
+    let unit = tcl_unit::compilation_unit::CompilationUnit::build_for(
         "proc f {} {set original [expr {3.5}]; upvar 0 original view; set result [expr {$original}]; return [expr {$view}]}",
         registry.facts(),
         false,

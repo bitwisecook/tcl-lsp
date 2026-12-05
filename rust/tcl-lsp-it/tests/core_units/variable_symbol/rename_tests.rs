@@ -18,7 +18,7 @@
 
 use crate::edit_host::analyse_after;
 use tcl_binding::signature_scan::variable_symbol::SignatureSourceVariableSymbol;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_edit::rename_safety::RenameRefusal;
 use tcl_ide_edit::variable_rename::original_variable_rename_edits;
 use tcl_lexer::{LineIndex, SourceImage, Utf16Col};
@@ -29,7 +29,7 @@ fn byte_offset_at(index: &LineIndex, source: &str, line: u32, character: u32) ->
 
 mod tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     fn apply(
         source: &str,
@@ -146,7 +146,7 @@ mod tests {
 
 mod afterimage_source_intent_tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     fn rename(source: &str, old: &[u8], new: &str) -> Result<String, RenameRefusal> {
         let analysis = Analyser::new().analyse(source, "tcl8.6");
@@ -224,7 +224,7 @@ mod afterimage_source_intent_tests {
 // print `::x=local` for `tcl9-changes/t18`; 9.0 and 9.1 create `ns::x`).
 mod global_fallback_rename_tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     fn rename(profile: &str, source: &str, at: &str, new: &str) -> Result<String, RenameRefusal> {
         let analysis = Analyser::new().analyse(source, profile);

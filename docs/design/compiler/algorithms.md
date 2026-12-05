@@ -97,7 +97,7 @@ a different block keying, and the shimmer one deliberately disagrees.
 **Reference.** M. N. Wegman, F. K. Zadeck, "Constant Propagation with Conditional
 Branches," *ACM TOPLAS* 13(2):181–210, 1991 (doi:10.1145/103135.103136).
 
-**Where.** `rust/tcl-compiler/src/sccp.rs` (`sccp`, `join`, `SccpResult`),
+**Where.** `rust/tcl-analysis/src/sccp.rs` (`sccp`, `join`, `SccpResult`),
 `rust/tcl-values/src/lattice.rs` (`LatticeValue`, `ConstValue`).
 
 **Adaptation.** The optimistic constant lattice and executable-edge worklist are
@@ -149,7 +149,7 @@ Model for Static Analysis of Programs by Construction or Approximation of
 Fixpoints," *POPL* 1977, pp. 238–252 (introduces the widening/narrowing
 framework that guarantees termination over infinite-height domains).
 
-**Where.** `rust/tcl-compiler/src/intervals.rs` (`Interval`, `widen`, `compute_intervals`,
+**Where.** `rust/tcl-analysis/src/intervals.rs` (`Interval`, `widen`, `compute_intervals`,
 `refine_interval`).
 
 **Adaptation.** A small integer-interval domain runs **after** SCCP (it reads,
@@ -182,7 +182,7 @@ under-approximation.
 Variables in Programs," *POPL* 1988 (the value-partitioning basis of value
 numbering).
 
-**Where.** `rust/tcl-compiler/src/gvn.rs`.
+**Where.** `rust/tcl-unit/src/gvn.rs`.
 
 **Adaptation.** Value numbering plus loop-invariant code-motion hints.
 `find_loop_invariants` derives its own header → block-set map from a back-edge
@@ -229,10 +229,10 @@ Optimization," *POPL* 1973 (the monotone-framework fixpoint that underlies the
 worklist solvers).
 
 **Where.** `rust/tcl-lowering/src/slot_allocation.rs` (`live_out_by_name`) and
-`rust/tcl-compiler/src/dead_stores.rs` (liveness),
-`rust/tcl-compiler/src/type_infer.rs` (`propagate_types`),
-`rust/tcl-compiler/src/rendered_properties.rs` (`propagate_rendered_props`),
-`rust/tcl-compiler/src/taint.rs`.  `analyses.rs` holds only the shared lattice
+`rust/tcl-diagnostics/src/dead_stores.rs` (liveness),
+`rust/tcl-analysis/src/type_infer.rs` (`propagate_types`),
+`rust/tcl-unit/src/rendered_properties.rs` (`propagate_rendered_props`),
+`rust/tcl-unit/src/taint.rs`.  `analyses.rs` holds only the shared lattice
 types.
 
 **Adaptation.** Standard monotone worklists over the SSA value graph, sharing one
@@ -248,7 +248,7 @@ across an edge a no-op.  Tcl barriers act as ⊤-introducing transfer functions.
 **Basis.** Not a single classic paper — the standard incremental/demand-driven
 recomputation idea: recompute a unit only when its inputs change.
 
-**Where.** `rust/tcl-compiler/src/compilation_unit.rs`; the salsa-backed
+**Where.** `rust/tcl-unit/src/compilation_unit.rs`; the salsa-backed
 query layer in `rust/tcl-lsp-db/src/lib.rs`.
 
 **Adaptation.** The salsa `function_lattice` query is keyed by `FnLatticeKey`,

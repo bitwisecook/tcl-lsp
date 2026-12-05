@@ -360,7 +360,7 @@ impl Backend {
         };
         self.invalidate_live_publication(std::iter::once(uri));
         drop(turn);
-        self.live_publication_advanced.notify_waiters();
+        self.session.live_publication.notify_progress();
         if was_configuration {
             self.refresh_data_group_diagnostics(uri).await;
         }

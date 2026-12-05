@@ -205,7 +205,7 @@ fn return_literal_replacement_keeps_original_head_and_result_word_owner() {
         let opts = crate::unit_p07::optimiser::observe::pass(
             &source,
             "tcl8.6",
-            tcl_compiler::optimiser::PassId::Propagation,
+            tcl_optimiser::PassId::Propagation,
         );
         let fold = opts
             .iter()

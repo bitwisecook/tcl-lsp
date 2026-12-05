@@ -31,7 +31,7 @@
 //! The server owns caching and asynchronous scheduling; this provider performs
 //! synchronous computation over the supplied source and analysis.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::document_floor::DocumentFloor;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::positions::{byte_offset_at, utf16_col_to_char_col};
@@ -338,6 +338,11 @@ fn context_aware_completions(
         analysis, source, cursor, partial, profile,
     ) {
         return Some(items);
+    }
+    if tcl_ide_names::object_dispatch::at_self_dispatch_selector(source, analysis, cursor) {
+        return Some(methods::self_dispatch_method_items(
+            analysis, source, cursor, line, partial,
+        ));
     }
     if !analysis.allows_lexical_declaration_advice() {
         return nonlexical_context_completions(source, line, character, cursor, analysis, partial);

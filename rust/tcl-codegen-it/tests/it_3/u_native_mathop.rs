@@ -28,7 +28,7 @@ fn original_comparison_preparation_reaches_nested_words_without_an_inline_hook()
     let operands = "[::tcl::mathop::<] [::tcl::mathop::< [tick]] [::tcl::mathop::eq [tick]]";
     for engine in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         let profile = tcl_dialect::DialectProfile::find(engine).unwrap();
-        let service = tcl_codegen::compile_service::BytecodeCompileService::for_profile(profile);
+        let service = tcl_compile::compile_service::BytecodeCompileService::for_profile(profile);
         let (_owner, entry) = crate::test_support::captured_native_entry_with_owner(profile);
         for source in [
             format!("list {operands}"),

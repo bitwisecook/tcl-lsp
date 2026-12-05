@@ -137,13 +137,13 @@ impl Backend {
                 return false;
             };
             report.suppression.is_none()
-                && report.uri == expected.uri
-                && report.version == Some(expected.version)
+                && report.wire.uri == expected.uri
+                && report.wire.version == Some(expected.version)
                 && report.source.as_ref() == expected.source
                 && report.dialect == expected.dialect_id
                 && report.revision.to_string() == expected.revision
                 && report.inputs_epoch.to_string() == expected.inputs_epoch
-                && report.result_id == expected.result_id
+                && report.wire.result_id == expected.result_id
         });
         if !valid {
             return Ok(Some(serde_json::json!({"status":"unavailable"})));
@@ -371,14 +371,16 @@ impl Backend {
             checks.checked_inputs.push((current, source, admission));
         }
         checks.reports.push(PublishedDiagnosticReport {
-            uri: source.uri.clone(),
-            version: pass.version,
+            wire: tcl_lsp_diagnostics::pull::PullDiagnosticReport {
+                uri: source.uri.clone(),
+                version: pass.version,
+                result_id: report.result_id.clone(),
+                diagnostics: report.diagnostics.clone(),
+            },
             source: Arc::clone(&pass.source),
             dialect: pass.dialect.clone(),
             revision: pass.revision,
             inputs_epoch: epoch,
-            result_id: report.result_id.clone(),
-            diagnostics: report.diagnostics.clone(),
             suppression,
         });
         Ok(())
@@ -526,7 +528,8 @@ impl Backend {
                 }
                 Ok(reports)
             },
-        )?;
+        )
+        .map_err(crate::documents::DocumentSourceUnavailable::from)?;
         drop(guards);
         Ok(result)
     }

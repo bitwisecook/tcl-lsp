@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/dynamic_names/tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/dynamic_names/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::dynamic_names::*;
@@ -38,7 +38,7 @@ fn barrier_for_dialect(
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> DynamicNameBarrier {
     let registry = tcl_registry::model::ingress::static_context_for_profile(dialect).commands();
-    let cu = tcl_compiler::compilation_unit::CompilationUnit::build_for_profile(
+    let cu = tcl_unit::compilation_unit::CompilationUnit::build_for_profile(
         src,
         registry.facts(),
         false,
@@ -537,7 +537,7 @@ fn supplied_name_patterns_do_not_borrow_native_hosted_or_display_identity() {
     // naming.core.original-dynamic-name-value-purpose
     // docs/design/analysis/name-resolution-proofs/core-original-dynamic-name-value-purpose.md
     use tcl_binding::registry_invocation::InvocationMetadataContext;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     use tcl_registry::model::semantic::SemanticContext;
     crate::install_surfaces();
     let purpose = SourceNamePatternPurpose::VariableRoot;
@@ -610,7 +610,7 @@ fn supplied_name_patterns_keep_variable_root_and_namespace_name_purposes() {
     // Conditional Logical source coordinates, independent of target/edit identity.
     use SourceNamePatternPurpose::{NamespaceName, VariableRoot};
     use tcl_binding::registry_invocation::InvocationMetadataContext;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     crate::install_surfaces();
     let analysis = Analyser::new().analyse("set value 1", "tcl");
     let input = analysis.resolved_input.as_ref().unwrap();

@@ -20,7 +20,7 @@
 
 use std::str::FromStr;
 
-use tcl_compiler::analyser::NonAsciiMode;
+use tcl_diagnostics::analyser::NonAsciiMode;
 use tcl_ide_format::formatting as core_formatting;
 use tower_lsp_server::jsonrpc;
 use tower_lsp_server::ls_types::Uri;
@@ -41,8 +41,8 @@ impl Backend {
         let style = match uri {
             Some(uri) => self.resolved_docstring_style(uri).await,
             None => self
-                .formatting_settings
-                .lock()
+                .session
+                .global_formatting()
                 .await
                 .get("docstringStyle")
                 .and_then(serde_json::Value::as_str)
@@ -133,6 +133,7 @@ impl Backend {
         // folder-scoped toggle would be invisible here and a client's toggle
         // barrier would wait on the wrong fact.
         let features = self
+            .session
             .resolved_feature_toggles(parsed_uri.as_ref())
             .await
             .resolved_map();
@@ -156,33 +157,9 @@ impl Backend {
         let workspace_scan_max_files = *workspace.workspace_scan_max_files.lock().await;
         let (spec_packs, spec_packs_loaded, pack_file_extensions) = self.spec_pack_report().await;
         let spec_pack_publication = self.spec_pack_configuration_report().await;
-        let line_length = *self.line_length.lock().await;
+        let line_length = self.session.global_formatting_width().await;
         let docstring_style_str = self.reported_docstring_style(parsed_uri.as_ref()).await;
-        // Report the *per-folder* analyser settings (the same resolvers the
-        // feature/diagnostics paths use), not the process-global ones: in a
-        // multi-root workspace a folder may override the disabled-codes set /
-        // non-ASCII mode, and this "trace where a setting comes from" tool must
-        // reflect what actually applies to `uri_str`.  A URI naming no
-        // overriding folder (or a single-root workspace) falls back to the
-        // global `db_config`, matching the previous behaviour exactly.  The
-        // disabled set is the analyser's skip plus the fact codes the layers
-        // turn off ([`PolicyLayers::reported_disabled`]).
-        let (disabled_sorted, mode) = if let Some(uri) = &parsed_uri {
-            let layers = self.resolved_policy_layers(uri).await;
-            let config = self.session.database.resolved_db_config(uri).await;
-            let db = self.session.database.db.lock().await;
-            (
-                layers.reported_disabled(config.disabled_diagnostics(&*db)),
-                config.non_ascii_mode(&*db),
-            )
-        } else {
-            let layers = self.policy_layers.lock().await.clone();
-            let skip = self.disabled_diagnostics.lock().await.clone();
-            (
-                layers.reported_disabled(&skip),
-                *self.non_ascii_mode.lock().await,
-            )
-        };
+        let (disabled_sorted, mode) = self.reported_diagnostic_settings(parsed_uri.as_ref()).await;
         Ok(Some(serde_json::json!({
             "uri": uri_str,
             "folder_uri": folder_uri,
@@ -231,6 +208,28 @@ impl Backend {
         })))
     }
 
+    /// Report the diagnostic policy and non-ASCII mode selected for this URI.
+    /// A folder override and the global fallback use the same layer fold as
+    /// the diagnostic provider.
+    async fn reported_diagnostic_settings(&self, uri: Option<&Uri>) -> (Vec<String>, NonAsciiMode) {
+        if let Some(uri) = uri {
+            let layers = self.resolved_policy_layers(uri).await;
+            let config = self.session.database.resolved_db_config(uri).await;
+            let db = self.session.database.db.lock().await;
+            (
+                layers.reported_disabled(config.disabled_diagnostics(&*db)),
+                config.non_ascii_mode(&*db),
+            )
+        } else {
+            let layers = self.policy_layers.lock().await.clone();
+            let skip = self.disabled_diagnostics.lock().await.clone();
+            (
+                layers.reported_disabled(&skip),
+                *self.non_ascii_mode.lock().await,
+            )
+        }
+    }
+
     /// Handle `tcl-lsp.exportConfig`: write the resolved settings to the
     /// user config file (`$XDG_CONFIG_HOME/tcl-lsp/config.ini`, else
     /// `~/.config/tcl-lsp/config.ini`) and return its path.  Only the resolved
@@ -263,9 +262,13 @@ impl Backend {
     /// reads from `config.ini`): `[features]`, `[optimiser]`, `[style]`, and
     /// the disabled `[diagnostics]` codes.
     pub(in super::super) async fn render_config_ini(&self) -> String {
-        let features = self.feature_toggles.lock().await.resolved_map();
+        let features = self
+            .session
+            .resolved_feature_toggles(None)
+            .await
+            .resolved_map();
         let optimiser_enabled = *self.optimiser_enabled.lock().await;
-        let line_length = *self.line_length.lock().await;
+        let line_length = self.session.global_formatting_width().await;
         let disabled = self.policy_layers.lock().await.disabled_codes();
         let exclude = self.diagnostics_exclude.lock().await.clone();
         tcl_lsp_commands::config_export::render_config_ini(

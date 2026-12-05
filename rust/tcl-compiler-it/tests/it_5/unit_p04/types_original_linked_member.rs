@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/types/original_linked_member.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/types/original_linked_member.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_model::class_members::MemberSide;
 
-use tcl_compiler::analyser::types::*;
+use tcl_diagnostics::analyser::types::*;
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn linked_method_navigation_retains_source_schema_and_literal_target_data() {

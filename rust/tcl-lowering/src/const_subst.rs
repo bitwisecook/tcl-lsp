@@ -37,7 +37,7 @@
 //! * the **optimiser propagation pass** (`optimiser/propagation.rs`, the
 //!   O129 rewrite) — original retained execution targets and effective argv
 //!   through [`ConstSubstCtx::fold_retained_call_with_metadata_context`];
-//! * **SCCP lattice evaluation itself** (`tcl_compiler::sccp`) —
+//! * **SCCP lattice evaluation itself** (`tcl_analysis::sccp`) —
 //!   constants resolved per SSA use version, so a folded value re-enters the
 //!   lattice and multi-statement chains
 //!   (`set base [self class]; set ns [namespace qualifiers $base]`) fold to
@@ -164,7 +164,6 @@ pub struct FoldedInvocation {
 /// a list result runs as one command without being compiled, where the literal
 /// is compiled, and a release that compiles a literal index apart (8.6's
 /// `TclIndexEncode`) reads such a word of it otherwise.
-#[doc(hidden)]
 #[must_use]
 pub fn folded_literal_reads_apart(value: &str, release: TclVersion) -> bool {
     // dialect-drift-ok: a C Tcl release's folded result, which that release

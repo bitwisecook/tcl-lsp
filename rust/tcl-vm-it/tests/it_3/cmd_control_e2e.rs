@@ -21,7 +21,7 @@
 //! runtime fallbacks (`cmd_control.rs`), and `switch`'s runtime path
 //! (`cmd_switch.rs`).
 //!
-//! Each test compiles real Tcl via `tcl-compiler` and runs it through `tcl-vm`,
+//! Each test compiles real Tcl via `tcl-unit` and runs it through `tcl-vm`,
 //! asserting the observable behaviour (result value, captured `puts` output, or
 //! caught error message). Every expected value is the output of real `tclsh`
 //! (8.6 and 9.0, which agree on all of these) — differential testing with tclsh
@@ -41,7 +41,7 @@ use std::io::Write;
 use std::rc::Rc;
 
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_lowering::cfg_builder::build_cfg_codegen;
 // Compile the way the real VM runtime does (`tcl-vm-cli`): the bytecode lowering
 // turns constructs the backend can't compile correctly — a literal `try` with

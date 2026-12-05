@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/variable_source_declarations.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/variable_source_declarations.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Scope;
+use tcl_diagnostics::analyser::Scope;
 
 use tcl_lexer::SourceImage;
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn logical_alias_target_definitions_use_original_symbols_and_actual_frame_selection() {

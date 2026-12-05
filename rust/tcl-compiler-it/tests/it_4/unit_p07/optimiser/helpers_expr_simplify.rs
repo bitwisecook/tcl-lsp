@@ -22,12 +22,12 @@
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::sccp::BuiltinFoldInputs; // p07-parent-use
+use tcl_analysis::sccp::BuiltinFoldInputs; // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
 // p07-parent-use
-use tcl_compiler::optimiser::helpers::expr_simplify::*;
+use tcl_optimiser::helpers::expr_simplify::*;
 
 /// A rewrite's fold inputs with no module mutations and no dialect.
 fn folds() -> BuiltinFoldInputs<'static> {
@@ -40,7 +40,7 @@ fn folds() -> BuiltinFoldInputs<'static> {
         dialect: None,
         defining_class: None,
         registry_engine: false,
-        trust: tcl_compiler::sccp::FoldTrust::WholeModule,
+        trust: tcl_analysis::sccp::FoldTrust::WholeModule,
         proven_pure_parameters: false,
     }
 }

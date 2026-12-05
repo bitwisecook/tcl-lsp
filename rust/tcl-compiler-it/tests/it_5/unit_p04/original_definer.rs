@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/original_definer.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/original_definer.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn counted_class_nonempty_original_bodies_retain_only_source_geometry() {
@@ -120,7 +120,7 @@ fn counted_class_metadata_declines_unowned_or_computed_bodies() {
     assert_eq!(
         analysis.original_counted_class_metadata,
         [] as [tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
-            tcl_compiler::analyser::types::OriginalCountedClass,
+            tcl_diagnostics::analyser::types::OriginalCountedClass,
         >; 0]
     );
     assert_eq!(analysis.original_class_declarations().count(), 1);

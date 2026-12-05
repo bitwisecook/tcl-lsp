@@ -46,12 +46,12 @@ fn decode_semantic(st: &SemanticTokens) -> Vec<(u32, u32, u32, u32, u32)> {
 }
 use std::sync::Arc;
 use tcl_binding::registry_invocation::source_structure::OriginalProjectClassCards;
-use tcl_compiler::{
-    analyser::{Analyser, AnalysisResult},
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_model::input::ResolvedAnalysisInput;
+use tcl_unit::{
     compilation_unit::{CompilationUnit, UnitBuildOptions},
     object_types::original_project_receiver_class_in_unit,
 };
-use tcl_model::input::ResolvedAnalysisInput;
 
 fn analyse(source: &str, environment: &str) -> AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
@@ -164,7 +164,7 @@ fn original_registry_and_collection_receivers_keep_selected_child_operands() {
         None,
         input,
     );
-    assert!(tcl_compiler::object_types::object_collection_classes(&unit).contains_key("items"));
+    assert!(tcl_unit::object_types::object_collection_classes(&unit).contains_key("items"));
     assert!(method_at(source, &analysis, Some(&unit), "ping"));
     let nested = source.replace("get $items key]", "get $items key inner]");
     assert!(!method_at(

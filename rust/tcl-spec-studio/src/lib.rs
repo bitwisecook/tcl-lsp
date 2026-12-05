@@ -90,7 +90,7 @@ pub use tcl_spectcl::catalogue;
 pub use tcl_spectcl::loader as spectcl;
 
 use serde_json::{Value, json};
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_dialect::DialectProfile;
 use tcl_dialect::model::EnvironmentRegistry;
 use tcl_ide_format::formatting::{FormatterConfig, format_tcl};

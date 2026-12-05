@@ -179,7 +179,7 @@ async fn folder_dialect_overrides_prefer_initialisation_options() {
     let pulled = Uri::from_str("file:///ws/pulled").unwrap();
     *backend.session.dialects.folder_dialects.lock().await =
         vec![(pinned.clone(), "tcl9.0".to_owned())];
-    *backend.folder_configs.lock().await = vec![
+    *backend.session.folder_configs.lock().await = vec![
         (
             pinned.clone(),
             FolderConfig {

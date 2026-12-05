@@ -20,7 +20,7 @@
 
 use std::ops::ControlFlow;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_assist::hover as core_hover;
 use tcl_ide_assist::hover::Hover as CoreHover;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
@@ -199,7 +199,7 @@ impl Backend {
             return Ok(None);
         };
         let _inputs = self.session.database.analyser_inputs_gate.read().await;
-        let _rehoming = self.rehoming_gate.lock().await;
+        let _rehoming = self.session.workspace.rehoming_gate.lock().await;
         let documents = self
             .session
             .documents

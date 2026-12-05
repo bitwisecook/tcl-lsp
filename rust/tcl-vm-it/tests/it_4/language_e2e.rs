@@ -18,14 +18,14 @@
 
 //! End-to-end language semantics: procs, control flow, catch/return/error,
 //! switch, and scoping (`global`/`upvar`/local isolation).
-//! Compiles real Tcl via `tcl-compiler` (dev-dep) and runs it through `tcl-vm`.
+//! Compiles real Tcl via `tcl-unit` (dev-dep) and runs it through `tcl-vm`.
 
 use std::cell::RefCell;
 use std::io::Write;
 use std::rc::Rc;
 
 use tcl_codegen::codegen::codegen_module;
-use tcl_codegen::compile_service::BytecodeCompileService;
+use tcl_compile::compile_service::BytecodeCompileService;
 use tcl_lowering::cfg_builder::build_cfg_codegen;
 use tcl_lowering::lowering::lower_to_ir;
 

@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/handlers/original_native_namespace_path_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/handlers/original_native_namespace_path_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn original_namespace_path_retains_all_native_children_after_quoted_escape_rendering() {

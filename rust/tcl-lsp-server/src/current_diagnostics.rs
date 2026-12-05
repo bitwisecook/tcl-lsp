@@ -17,17 +17,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Source-associated completion of the existing push diagnostic pipeline.
 
+use tcl_lsp_diagnostics::pull::PullDiagnosticReport;
 use tcl_lsp_session::db_state::DatabaseRevision;
 
 use super::{
-    Arc, Backend, DiagSlot, DocumentPathAdmission, DocumentPublication, DocumentState, HashMap,
-    Mutex, PublishedSourcePath, PullDiagEntry, Uri, WorkspaceDiagnosticSources, is_apl_source,
-    jsonrpc,
+    Arc, Backend, DiagSlot, DiagnosticUnavailable, DocumentPathAdmission, DocumentPublication,
+    DocumentState, HashMap, Mutex, PublishedSourcePath, PullDiagEntry, Uri,
+    WorkspaceDiagnosticSources, is_apl_source, jsonrpc,
 };
 use serde::{Deserialize, Serialize};
 
 mod diagnostic_pass;
 mod direct_report;
+pub(super) use direct_report::ProducedDirectDiagnosticReport;
 mod proposal;
 mod published_reports;
 
@@ -53,18 +55,6 @@ pub(super) struct DiagnosticPass {
     /// APL): its report is the F5 model report, which reads no Tcl analysis
     /// input and applies the byte-integrity abstention itself.
     f5_model: bool,
-}
-
-#[derive(Debug, Clone, Copy, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub(super) enum DiagnosticUnavailable {
-    Pending,
-    Stale,
-    Context,
-    ProviderError,
-    Cancelled,
-    Unsupported,
-    NotOpen,
 }
 
 #[derive(Clone, Copy, Serialize)]
@@ -107,14 +97,11 @@ struct DiagnosticReportExpectation {
 /// A validated report for its retained direct-query or acknowledged publisher purpose.
 /// Optional version is retained source data, never filled from a later buffer.
 pub(super) struct PublishedDiagnosticReport {
-    pub(super) uri: Uri,
-    pub(super) version: Option<i32>,
+    pub(super) wire: PullDiagnosticReport,
     source: Arc<str>,
     dialect: String,
     revision: u64,
     inputs_epoch: u64,
-    pub(super) result_id: String,
-    pub(super) diagnostics: Vec<tower_lsp_server::ls_types::Diagnostic>,
     suppression: Option<DiagnosticSuppression>,
 }
 
@@ -362,14 +349,14 @@ impl Backend {
                     .expect("one requested source yields one report");
                 let suppression = report.suppression;
                 let report = CurrentDiagnosticReport {
-                    uri: report.uri,
+                    uri: report.wire.uri,
                     version: expected.version,
                     source: report.source.to_string(),
                     dialect_id: report.dialect.clone(),
                     revision: report.revision.to_string(),
                     inputs_epoch: report.inputs_epoch.to_string(),
-                    result_id: report.result_id,
-                    diagnostics: report.diagnostics,
+                    result_id: report.wire.result_id,
+                    diagnostics: report.wire.diagnostics,
                 };
                 Ok(match suppression {
                     Some(reason) => CurrentDiagnostics::Suppressed { reason, report },

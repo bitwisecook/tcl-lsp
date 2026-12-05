@@ -493,6 +493,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-analysis"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-binding",
+ "tcl-cmd-core",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-ir",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
+]
+
+[[package]]
 name = "tcl-binding"
 version = "0.1.0"
 dependencies = [
@@ -806,39 +829,64 @@ dependencies = [
 name = "tcl-codegen"
 version = "0.1.0"
 dependencies = [
- "rustc-hash",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-bytecode",
  "tcl-cmd-core",
- "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-expr",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-native-plan",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-unit",
+ "tcl-values",
+]
+
+[[package]]
+name = "tcl-compile"
+version = "0.1.0"
+dependencies = [
+ "rustc-hash",
+ "tcl-binding",
+ "tcl-bytecode",
+ "tcl-codegen",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
  "tcl-ir",
  "tcl-lexer",
  "tcl-lowering",
  "tcl-model",
  "tcl-names",
  "tcl-native-model",
+ "tcl-native-plan",
  "tcl-registry",
  "tcl-runtime-api",
  "tcl-source",
  "tcl-syntax",
- "tcl-values",
+ "tcl-unit",
 ]
 
 [[package]]
-name = "tcl-compiler"
+name = "tcl-core-types"
+version = "0.1.0"
+
+[[package]]
+name = "tcl-diagnostics"
 version = "0.1.0"
 dependencies = [
- "bitflags",
- "imbl",
- "num-bigint",
- "num-integer",
- "num-traits",
  "regex",
  "rustc-hash",
+ "tcl-analysis",
  "tcl-binding",
- "tcl-bytecode-tables",
  "tcl-cmd-core",
  "tcl-core-types",
  "tcl-dialect",
@@ -854,14 +902,10 @@ dependencies = [
  "tcl-runtime-api",
  "tcl-source",
  "tcl-syntax",
+ "tcl-unit",
  "tcl-values",
- "thiserror",
  "unicode-general-category",
 ]
-
-[[package]]
-name = "tcl-core-types"
-version = "0.1.0"
 
 [[package]]
 name = "tcl-dialect"
@@ -888,6 +932,7 @@ dependencies = [
  "tcl-cmd-core",
  "tcl-core-types",
  "tcl-dialect",
+ "tcl-lexer",
  "tcl-native-model",
  "tcl-regex",
  "tcl-registry",
@@ -901,19 +946,24 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+ "tcl-analysis",
  "tcl-binding",
  "tcl-codegen",
- "tcl-compiler",
+ "tcl-compile",
+ "tcl-diagnostics",
  "tcl-dialect",
  "tcl-lexer",
  "tcl-lowering",
  "tcl-model",
  "tcl-names",
  "tcl-native-model",
+ "tcl-native-plan",
+ "tcl-optimiser",
  "tcl-registry",
  "tcl-source",
  "tcl-spectcl",
  "tcl-syntax",
+ "tcl-unit",
  "tcl-values",
 ]
 
@@ -2707,6 +2757,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "tcl-native-plan"
+version = "0.1.0"
+dependencies = [
+ "tcl-analysis",
+ "tcl-binding",
+ "tcl-bytecode-tables",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-unit",
+ "tcl-values",
+]
+
+[[package]]
 name = "tcl-numeric"
 version = "0.1.0"
 dependencies = [
@@ -2715,6 +2787,30 @@ dependencies = [
  "num-traits",
  "tcl-core-types",
  "tcl-dialect",
+]
+
+[[package]]
+name = "tcl-optimiser"
+version = "0.1.0"
+dependencies = [
+ "tcl-analysis",
+ "tcl-binding",
+ "tcl-cmd-core",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-ir",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-unit",
+ "tcl-values",
 ]
 
 [[package]]
@@ -2802,18 +2898,19 @@ version = "0.1.0"
 dependencies = [
  "rustc-hash",
  "tcl-binding",
- "tcl-compiler",
  "tcl-core-types",
  "tcl-dialect",
  "tcl-lexer",
  "tcl-lowering",
  "tcl-native-model",
+ "tcl-optimiser",
  "tcl-pkg-model",
  "tcl-registry",
  "tcl-runtime-api",
  "tcl-source",
  "tcl-source-store",
  "tcl-syntax",
+ "tcl-unit",
  "tcl-userdirs",
  "xxhash-rust",
 ]
@@ -2830,6 +2927,38 @@ dependencies = [
  "tcl-lexer",
  "tcl-numeric",
  "tcl-value-syntax",
+]
+
+[[package]]
+name = "tcl-unit"
+version = "0.1.0"
+dependencies = [
+ "bitflags",
+ "imbl",
+ "num-bigint",
+ "num-integer",
+ "num-traits",
+ "regex",
+ "rustc-hash",
+ "tcl-analysis",
+ "tcl-binding",
+ "tcl-cmd-core",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-expr",
+ "tcl-ir",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-model",
+ "tcl-names",
+ "tcl-native-model",
+ "tcl-regex",
+ "tcl-registry",
+ "tcl-runtime-api",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-values",
+ "thiserror",
 ]
 
 [[package]]

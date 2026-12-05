@@ -19,7 +19,7 @@
 //! Did-you-mean quick fixes for `SpecTcl` pack-load notices.
 
 use super::{ActionKind, CodeAction};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_diagnostics::source_advice::{ContextDiagnostic, SPEC_PACK_DIAGNOSTIC_CODE};
 use tcl_ide_model::positions::{TextEdit, span_to_range};
 use tcl_ide_model::source_structure::{SourceDefinitionGrammar, SourceStructure};

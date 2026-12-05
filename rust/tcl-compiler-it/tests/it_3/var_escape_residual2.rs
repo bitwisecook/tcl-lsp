@@ -67,16 +67,16 @@
 
 use std::collections::HashMap;
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::var_escape::cfg_propagation::state::CfgEscapeResult;
-use tcl_compiler::var_escape::{
-    BarrierKind, EscapeReasonKind, EscapeTag, ProcEscapeSummary, TOP_LEVEL_QNAME,
-    analyse_cfg_function, analyse_var_escape, analyse_var_escape_cu,
-};
 use tcl_lowering::lowering::lower_to_ir;
 use tcl_lowering::ssa::Version;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::var_escape::cfg_propagation::state::CfgEscapeResult;
+use tcl_unit::var_escape::{
+    BarrierKind, EscapeReasonKind, EscapeTag, ProcEscapeSummary, TOP_LEVEL_QNAME,
+    analyse_cfg_function, analyse_var_escape, analyse_var_escape_cu,
+};
 
 // Shared helpers.
 
@@ -108,7 +108,7 @@ impl EscapeSummaries {
 
     fn fixture_body(&self, label: &str) -> tcl_core_types::BodyFrameId {
         let module = self.module();
-        if label == tcl_compiler::var_escape::TOP_LEVEL_QNAME {
+        if label == tcl_unit::var_escape::TOP_LEVEL_QNAME {
             return tcl_core_types::BodyFrameId::Top(module.procedure_ids.module_id());
         }
         if std::env::var_os("TCL_LSP_TRACE_VAR_ESCAPE_BODY_OWNERS").is_some() {

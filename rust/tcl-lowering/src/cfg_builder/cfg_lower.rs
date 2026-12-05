@@ -32,11 +32,10 @@ use tcl_binding::ir_helpers::expr_has_command;
 use super::CfgBuilder;
 
 mod catch;
-mod loops;
+pub(crate) mod loops;
 mod switch;
 mod try_construct;
 
-pub use loops::matches_foreach_header;
 pub(super) use switch::subject_may_scan_as_option;
 
 impl CfgBuilder<'_> {

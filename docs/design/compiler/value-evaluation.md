@@ -218,7 +218,7 @@ default it was not asked for.
   live string-backed `ValueOps` implementation; the others
   (`rust/tcl-syntax/src/value.rs`, `tcl-cmd-core`'s test modules) are
   test-only.
-- **Codegen carries no folder of its own.** `rust/tcl-compiler/src/codegen_helpers.rs`
+- **Codegen carries no folder of its own.** `rust/tcl-native-plan/src/codegen_helpers.rs`
   holds no command fold: the engine runs every fold, and `format` folds on
   its registry-owned route over the shared format core.
 - **Codegen already emits folded values, guarded.** `try_emit_constant_fold`
@@ -691,6 +691,9 @@ make the walk an evaluator for the interface:
   8.4, 8.5, 8.6, 9.0, and 9.1: with `x` set to 1, `expr {$x + [incr x] + $x}`
   is 5 and leaves `x` at 2; `expr {0 && [incr x]}` is 0 and leaves `x` at
   1; `expr {$x + [set x 10] + $x}` is 21 and leaves `x` at 10.
+  The evaluator's laziness answers values; the analysis CFG must answer
+  flow in the same order, or dataflow judges operands the evaluator never
+  reads. Plan item 635 lowers operands into blocks in this order.
 - **Bindings are evidence.** The math-function dispatcher in
   `tcl_syntax::expr::mathfunc` is the one owner of the function table,
   return types included: `MathFuncSpec::result_class` (a `MathResultClass`)
@@ -1906,7 +1909,7 @@ A pack command `tenant::label NAME` whose runtime implementation returns
 relationship without extending SCCP:
 
 ```tcl
-# Built, verbatim: rust/tcl-compiler/tests/fixtures/value_transfers/tenant.tclspec
+# Built, verbatim: rust/tcl-unit/tests/fixtures/value_transfers/tenant.tclspec
 # the completion-test fixture, under `speclib tenant 2.2`.
 # `tenant::label acme` folds to `tenant:acme` through this route from 8.6
 # onward (the body's `string cat` is unavailable in 8.4 and 8.5, so the
@@ -2211,7 +2214,7 @@ implementation against the library's real behaviour.
 - `rust/tcl-registry/src/literal_folds.rs`, `commands/tcl/string_.rs`, `commands/tcl/format_.rs`, `commands/tcl/regsub_.rs` — the shipped folders: the core calls and the hand-written ones
 - `rust/tcl-codegen/src/codegen/values.rs` — `try_emit_constant_fold`, codegen's guarded fold over the engine
 - `rust/tcl-values/src/expr.rs`, `rust/tcl-expr/src/expr/eval.rs`, `rust/tcl-expr/src/expr/mathfunc.rs`, `rust/tcl-expr/src/expr/rand.rs` — `FoldOps`, `eval_with_config`, `ExprOps`, `MathFuncSpec`, `MathFuncSince`, the generator model
-- `rust/tcl-compiler/src/type_infer.rs` — `expr_call_type`, which reads `MathFuncSpec::result_class`
+- `rust/tcl-analysis/src/type_infer.rs` — `expr_call_type`, which reads `MathFuncSpec::result_class`
 - `rust/tcl-regex/src/lib.rs`, `exec.rs`, `cmd_core.rs` — `Regex::exec`, `MATCH_FUEL`, `MAX_BT_DEPTH`, `MAX_DISSECT_DEPTH`, `Matcher::spend_fuel`, `AreEngine`
 - `rust/tcl-spec-hooks/src/host.rs`, `sandbox.rs`, `emit.rs`, `pack_eval.rs`, `program.rs` — `HookHost`, `HostConfig`, `SANDBOX_COMMANDS`, `builtins`, `answer_of`, `verbs_for`, `HookProgram`
 - `rust/tcl-registry/src/value_transfer/reference_body.rs`, `rust/tcl-spectcl/src/loader/reference.rs` — the scan of a reference body (`SANDBOX_WORDS`, `derive`, `Inexpressible`, `is_derived`) and the loader pass that installs what it derives

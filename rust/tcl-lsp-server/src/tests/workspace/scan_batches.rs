@@ -18,6 +18,8 @@
 
 //! Scan rows checked against the inputs they were analysed under.
 
+use tcl_lsp_session::workspace_state::PackageResolver;
+
 use super::*;
 
 type CapturedWorkspaceScanInputs = (

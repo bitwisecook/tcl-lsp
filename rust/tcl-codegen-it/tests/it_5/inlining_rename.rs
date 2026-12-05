@@ -67,10 +67,10 @@
 use crate::body_identity::fixture_id;
 
 use tcl_binding::command_binding::ir::{Module, Statement};
-use tcl_codegen::inlining::inline_module;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::expr_ast::ExprNode;
+use tcl_compile::inlining::inline_module;
+use tcl_expr::ast::ExprNode;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 // Harness (mirrors `inlining.rs`)
 

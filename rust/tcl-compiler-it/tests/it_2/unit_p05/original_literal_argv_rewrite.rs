@@ -25,7 +25,7 @@ use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::*;
 
 fn receipt(source: &str, profile: &str) -> Option<OriginalLiteralExpressionBracing> {
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
     let config = analysis.body_lexer_config?;
     let commands = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
     let command = commands.last()?;
@@ -40,7 +40,7 @@ fn receipt(source: &str, profile: &str) -> Option<OriginalLiteralExpressionBraci
 }
 
 fn gap_receipt(source: &str, candidate: &str) -> Option<OriginalExpressionGapCompaction> {
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let config = analysis.body_lexer_config?;
     let commands = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
     tcl_binding::registry_invocation::source_structure::original_expression_gap_compaction(
@@ -57,7 +57,7 @@ fn operator_receipt(
     candidate: &str,
     kind: tcl_binding::registry_invocation::source_structure::OriginalExpressionOperatorRewriteKind,
 ) -> Option<tcl_binding::registry_invocation::source_structure::OriginalExpressionOperatorRewrite> {
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
     let config = analysis.body_lexer_config?;
     let commands = tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
     tcl_binding::registry_invocation::source_structure::original_expression_operator_rewrite(
@@ -191,7 +191,7 @@ fn original_boolean_inversion_retains_leaf_and_dispatch_owners() {
     crate::install_surfaces();
     // #2427: a bare undefined command no longer widens the command table; an autoload index entry in view keeps this device unbounded.
     let receipt = |source: &str, candidate: &str| {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let config = analysis.body_lexer_config?;
         let commands =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
@@ -258,7 +258,7 @@ fn original_boolean_inversion_retains_leaf_and_dispatch_owners() {
 fn original_boolean_inversion_retains_selected_version_floor() {
     crate::install_surfaces();
     let receipt = |source: &str, profile: &str, candidate: &str| {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, profile);
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
         let config = analysis.body_lexer_config?;
         let commands =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);
@@ -287,7 +287,7 @@ fn syntax_expression_gaps_keep_token_data_and_dispatch_guards() {
     crate::install_surfaces();
     // #2427: a bare undefined command no longer widens the command table; an autoload index entry in view keeps this device unbounded.
     let receipt = |source: &str, candidate: &str| {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let config = analysis.body_lexer_config?;
         let commands =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config);

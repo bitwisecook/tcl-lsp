@@ -22,14 +22,14 @@ use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
 fn body_inherits_unknown_mutation(source: &str) -> bool {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let context =
-        tcl_model::environment_ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
     let input = tcl_model::input::ResolvedAnalysisInput::new(
         profile,
         profile,
         context,
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    let syntax = tcl_compiler::analyser::registry_context::capture(source, input.clone());
+    let syntax = tcl_diagnostics::analyser::registry_context::capture(source, input.clone());
     let body = "set y 1";
     let start = source.find(body).unwrap();
     let children = tcl_source::segment::segment_commands_with_offset_and_config(

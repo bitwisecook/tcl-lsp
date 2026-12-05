@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/scope/constant_values.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/scope/constant_values.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 mod unentered_body_tests {
@@ -27,7 +27,7 @@ mod unentered_body_tests {
     fn a_body_the_analysis_cannot_enter_withdraws_the_constants_before_it() {
         crate::install_surfaces();
         let source = "namespace eval ::ns {\n    variable v 1\n    proc p {c} { set n other ; if {$c} { set n v } ; variable v ; set $n 2 }\n}\n";
-        let result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl");
+        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
         let resolved = result
             .dynamic_variable_names
             .iter()

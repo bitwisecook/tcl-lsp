@@ -133,7 +133,6 @@ impl<F: Facts> ProcedureInventory<F> {
     }
     /// Select one uniquely named authored test fixture.
     #[cfg(any(test, feature = "test-support"))]
-    #[doc(hidden)]
     #[must_use]
     pub fn unique_display(&self, display: &str) -> Option<(&ProcedureId, &Procedure<F>)> {
         let mut matching = self

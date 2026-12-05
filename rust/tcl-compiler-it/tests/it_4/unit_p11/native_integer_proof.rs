@@ -16,23 +16,35 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/native_integer_proof.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/native_integer_proof.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_cmd_core::partial_value::Interval;
-use tcl_compiler::common_aot_plan::CommonAotEnvironment;
-use tcl_compiler::common_aot_plan::CommonAotProofPlan;
-use tcl_compiler::common_aot_plan::DirectProcDecision;
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id;
-use tcl_compiler::native_integer_proof::*;
-use tcl_compiler::semantic_optimisation::SemanticOptimisationConfig;
-use tcl_compiler::semantic_optimisation::SemanticOptimisationPassId;
 use tcl_lowering::ssa::SsaSourceView;
+use tcl_model::semantic_optimisation::SemanticOptimisationConfig;
+use tcl_model::semantic_optimisation::SemanticOptimisationPassId;
+use tcl_native_plan::api::*;
+use tcl_native_plan::common_aot_plan::CommonAotEnvironment;
+use tcl_native_plan::common_aot_plan::CommonAotProofPlan;
+use tcl_native_plan::common_aot_plan::DirectProcDecision;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::semantic::SemanticContext;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::interprocedural::test_body_identity::fixture_id;
+
+fn prove_native_integer_adds(
+    unit: &CompilationUnit,
+    function: &str,
+    registry: tcl_registry::facts::FactView<'_>,
+    optimisations: SemanticOptimisationConfig,
+    policy: NativeIntegerPolicy,
+    common_plan: &CommonAotProofPlan,
+) -> NativeIntegerProof {
+    let body_id = unit.function(function).expect("function unit").body_id;
+    prove_native_integer_adds_for_body(unit, body_id, registry, optimisations, policy, common_plan)
+}
 
 fn native_unit(
     source: &str,
@@ -62,7 +74,7 @@ fn native_unit(
     );
     let unit = CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
@@ -174,7 +186,7 @@ fn native_integer_consumer_retains_implicit_math_validation_obligation() {
     assert!(direct.into_iter().all(|(_, decision)| matches!(
         decision,
         DirectProcDecision::Declined(
-            tcl_compiler::common_aot_plan::DirectProcDecline::MathBindingPrerequisiteRequired
+            tcl_native_plan::common_aot_plan::DirectProcDecline::MathBindingPrerequisiteRequired
         )
     )));
 }
@@ -249,11 +261,11 @@ fn closed_world_add_proves_ssa_ranges_and_no_overflow() {
     let NativeAddDecision::Proven(evidence) = decision else {
         panic!("expected proof, got {decision:?}");
     };
-    assert_eq!(evidence.left.range, tcl_compiler::intervals::constant(2));
-    assert_eq!(evidence.right.range, tcl_compiler::intervals::constant(4));
+    assert_eq!(evidence.left.range, tcl_analysis::intervals::constant(2));
+    assert_eq!(evidence.right.range, tcl_analysis::intervals::constant(4));
     assert_eq!(
         evidence.result_interval,
-        Some(tcl_compiler::intervals::constant(6))
+        Some(tcl_analysis::intervals::constant(6))
     );
     assert_eq!(evidence.execution, NativeAddExecution::OverflowImpossible);
     assert_eq!(
@@ -263,7 +275,7 @@ fn closed_world_add_proves_ssa_ranges_and_no_overflow() {
     assert_eq!(evidence.site.result, NativeAddResult::FunctionReturn);
     assert_ne!(
         evidence.composition.direct_calls,
-        [] as [tcl_compiler::common_aot_plan::DirectCallSiteId; 0]
+        [] as [tcl_native_plan::common_aot_plan::DirectCallSiteId; 0]
     );
     assert!(evidence.composition.requires_frame_plan);
     assert!(
@@ -274,14 +286,14 @@ fn closed_world_add_proves_ssa_ranges_and_no_overflow() {
 }
 
 fn assert_captured_writer_uses_original_point_tokens(
-    caller: &tcl_compiler::compilation_unit::FunctionUnit,
+    caller: &tcl_unit::compilation_unit::FunctionUnit,
     view: SsaSourceView<'_>,
     tokens: &tcl_binding::command_binding::ir::CommandTokens,
     argument: usize,
     config: tcl_lexer::LexerConfig,
     registry: &CommandRegistry,
 ) {
-    let nested = tcl_compiler::value_shapes::command_substitution_tokens(
+    let nested = tcl_analysis::value_shapes::command_substitution_tokens(
         &tokens.words()[1],
         Some(tokens),
         config,
@@ -583,10 +595,10 @@ fn a_formal_spelling_retargeted_to_a_global_cannot_inherit_its_caller_range() {
                 evidence.left.source,
                 NativeRangeSource::BindingSafeDirectCaller
             );
-            assert_eq!(evidence.left.range, tcl_compiler::intervals::constant(100));
+            assert_eq!(evidence.left.range, tcl_analysis::intervals::constant(100));
             assert_eq!(
                 evidence.result_interval,
-                Some(tcl_compiler::intervals::constant(107))
+                Some(tcl_analysis::intervals::constant(107))
             );
         }
     }
@@ -668,11 +680,11 @@ fn caller_literals_follow_the_registry_dialect() {
     };
     assert_eq!(
         tcl8.result_interval,
-        Some(tcl_compiler::intervals::constant(9))
+        Some(tcl_analysis::intervals::constant(9))
     );
     assert_eq!(
         tcl9.result_interval,
-        Some(tcl_compiler::intervals::constant(11))
+        Some(tcl_analysis::intervals::constant(11))
     );
 }
 
@@ -737,7 +749,7 @@ fn nested_argument_value_dependency_does_not_remove_execution_barriers() {
                 })
         })
         .unwrap();
-    let _site = tcl_compiler::common_aot_plan::DirectCallSiteId {
+    let _site = tcl_native_plan::common_aot_plan::DirectCallSiteId {
         module_id: unit.ir_module.procedure_ids.module_id(),
         body_id: None,
         function: caller.name.clone(),

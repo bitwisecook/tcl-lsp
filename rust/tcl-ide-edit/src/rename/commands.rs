@@ -24,7 +24,7 @@ use super::{
     is_builtin_command_name, is_safe_symbol_name, namespace_prefix_of, span_to_range,
 };
 use crate::RenameRefusal;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_names::call_resolution;
 use tcl_ide_nav::references;
 use tcl_ide_workspace::workspace_index;

@@ -56,7 +56,7 @@ mod function_entry_points;
 mod guaranteed_iteration;
 mod logical_frame_body;
 mod opaque_constructs;
-mod prepared_context;
+pub(crate) mod prepared_context;
 mod release_compiled_control;
 mod script_lowering;
 mod split_points;
@@ -97,15 +97,11 @@ const CODE_RUNNING_TRAITS: Traits = Traits::EVALUATES_CODE
     .union(Traits::CREATES_BARRIER)
     .union(Traits::CREATES_DYNAMIC_BARRIER);
 
-#[doc(hidden)]
-pub mod cfg_lower;
-#[doc(hidden)]
-pub use cfg_lower::matches_foreach_header;
+pub(crate) mod cfg_lower;
 mod execution_regions;
 pub mod frame_effects;
 pub mod global_write_info;
-#[doc(hidden)]
-pub mod summary_candidates;
+pub(crate) mod summary_candidates;
 pub mod upvar_info;
 pub(crate) use logical_frame_body::LogicalFrameSourceBody;
 
@@ -827,7 +823,7 @@ impl<'a> CfgBuilder<'a> {
 
 /// Body-keyed caller-frame, parameter and outer-write summaries, closed
 /// command bindings, and the original Module owner selecting summary edges.
-/// `tcl_compiler::compilation_unit` shares this canonical tuple.
+/// `tcl_unit::compilation_unit` shares this canonical tuple.
 pub type CfgContext = (
     HashMap<tcl_binding::command_binding::ir::ProcedureId, UpvarInfo>,
     HashMap<tcl_binding::command_binding::ir::ProcedureId, Vec<String>>,
@@ -958,7 +954,6 @@ pub fn build_cfg_codegen_with_registry_and_config(
 
 /// Build code-generation CFGs from an already-prepared registry-owned module
 /// context.
-#[doc(hidden)]
 #[must_use]
 pub fn build_cfg_codegen_with_registry_and_context(
     module: &Module,

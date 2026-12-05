@@ -28,7 +28,7 @@ mod setter_constraints {
         crate::install_surfaces();
         assert_eq!(
             of_code("HTTP::uri /newpath", IR, "IRULE3101"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -46,7 +46,7 @@ mod setter_constraints {
         // f5-dialect: $uri carries PATH_PREFIXED (HTTP::uri getter).
         assert_eq!(
             of_code("set uri [HTTP::uri]\nHTTP::uri $uri", IR, "IRULE3101"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -62,7 +62,7 @@ mod setter_constraints {
         crate::install_surfaces();
         assert_eq!(
             of_code("HTTP::path /foo/bar", IR, "IRULE3101"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -78,7 +78,7 @@ mod setter_constraints {
         crate::install_surfaces();
         assert_eq!(
             of_code("set p [HTTP::path]\nHTTP::path $p", IR, "IRULE3101"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -90,7 +90,7 @@ mod setter_constraints {
         crate::install_surfaces();
         assert_eq!(
             of_code("set p /a\nHTTP::path $p", IR, "IRULE3101"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
         let ws = of_code("set p a\nHTTP::path $p", IR, "IRULE3101");
         assert_eq!(ws.len(), 1);
@@ -111,7 +111,7 @@ mod setter_constraints {
                        if {[HTTP::uri] starts_with $p} { pool api }";
         assert_eq!(
             of_code(unknown, IR, "IRULE3103"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -136,7 +136,7 @@ mod path_normalised_setter_constraint {
         let source = "when HTTP_REQUEST {\nset norm [HTTP::uri -normalized]\nHTTP::uri $norm\n}";
         assert_eq!(
             of_code(source, IR, "IRULE3101"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -146,7 +146,7 @@ mod path_normalised_setter_constraint {
         let source = "set raw [HTTP::query]\nHTTP::uri $raw";
         assert_ne!(
             of_code(source, IR, "IRULE3101"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 
@@ -156,7 +156,7 @@ mod path_normalised_setter_constraint {
         let source = "set path [HTTP::path]\nHTTP::uri $path";
         assert_eq!(
             of_code(source, IR, "IRULE3101"),
-            [] as [tcl_compiler::taint::TaintWarning; 0]
+            [] as [tcl_unit::taint::TaintWarning; 0]
         );
     }
 }

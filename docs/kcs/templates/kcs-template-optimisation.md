@@ -33,7 +33,7 @@ does and differs only by running to a multi-pass fixpoint.
 Membership follows the code's *category*, not the code itself: the
 category is declared on the code's row in
 `rust/tcl-core-types/src/diag_code.rs`, and
-`rust/tcl-compiler/src/optimiser/profiles.rs` maps categories to tiers
+`rust/tcl-optimiser/src/profiles.rs` maps categories to tiers
 (`standard` is `readability` plus constant folding and pattern
 recognition; `full` and `aggressive` are everything). Read the category
 off the row rather than guessing from the code number.

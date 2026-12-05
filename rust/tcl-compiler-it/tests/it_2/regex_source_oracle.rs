@@ -30,9 +30,9 @@
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::regex_source::regex_source_literal_spans;
+use tcl_diagnostics::regex_source::regex_source_literal_spans;
 use tcl_registry::CommandRegistry;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Run `script` on `tclsh` via stdin, returning `(exit_ok, stdout)`.
 fn run_tcl(tclsh: &std::path::Path, script: &str) -> Option<(bool, String)> {

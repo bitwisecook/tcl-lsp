@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::{LspRange, span_to_range};
 use tcl_ide_nav::type_definition::type_definition;
 use tcl_lexer::LineIndex;
 
 mod tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     fn analyse(source: &str) -> AnalysisResult {
         let mut a = Analyser::new();
@@ -141,7 +141,7 @@ mod tests {
 
 mod original_type_tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     #[test]
     fn original_method_type_navigation_uses_opaque_declaring_class_without_reporting_maps() {
         crate::install_surfaces();
@@ -170,7 +170,7 @@ mod original_type_tests {
 
 mod logical_member_type_tests {
     use super::*;
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     fn ranges(source: &str, analysis: &AnalysisResult, needle: &str) -> Vec<LspRange> {
         let cursor = u32::try_from(source.rfind(needle).unwrap()).unwrap();

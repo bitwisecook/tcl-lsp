@@ -27,7 +27,6 @@ use tower_lsp_server::ls_types::{
 };
 
 use super::source_files::tcl_source_watch_glob;
-use crate::client_sink::bounded_client_request;
 use crate::diagnostics::PullDiagEntry;
 use crate::documents::{
     DocumentPathAdmission, DocumentPathUnavailable, DocumentPublication, DocumentSourceResult,
@@ -35,6 +34,7 @@ use crate::documents::{
 use crate::source_publication::{AdmittedDiskBatch, DiskRemovalPolicy};
 use crate::spec_packs::ReloadTrigger;
 use crate::{Backend, vfs};
+use tcl_lsp_session::client_sink::bounded_client_request;
 
 /// Watcher glob for the project config file.
 ///
@@ -398,7 +398,7 @@ impl Backend {
                             .iter()
                             .chain(publications.iter().map(|(uri, ..)| uri)),
                     );
-                    self.live_publication_advanced.notify_waiters();
+                    self.session.live_publication.notify_progress();
                 }
                 (publications, deleted_revisions)
             });
@@ -452,7 +452,7 @@ impl Backend {
             })?;
         drop(docs);
         if advanced {
-            self.live_publication_advanced.notify_waiters();
+            self.session.live_publication.notify_progress();
         }
         Ok(())
     }

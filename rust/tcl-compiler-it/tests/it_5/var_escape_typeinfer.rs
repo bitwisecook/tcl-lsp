@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Behaviour-driven coverage for three `tcl-compiler` modules:
+//! Behaviour-driven coverage for three `tcl-unit` modules:
 //! `var_escape/` (variable escape analysis), `type_infer`
 //! (the SSA `TclType` lattice), and `subst_nocommands` (the compile-time
 //! `subst -nocommands` evaluator).
@@ -65,25 +65,25 @@
 //! confirmed with tclsh and cited next to the structural assertion.
 
 use crate::body_identity;
-#[path = "../../../tcl-compiler/tests/support/escape_identity.rs"]
+#[path = "../../../tcl-unit/tests/support/escape_identity.rs"]
 mod escape_identity;
 use body_identity::fixture_id;
 use escape_identity::FixtureEscapes;
 
 use std::collections::HashMap;
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::types::{TclType, TypeKind, TypeLattice};
-use tcl_compiler::var_escape::types::{
+use tcl_lowering::lowering::lower_to_ir;
+use tcl_model::types::{TclType, TypeKind, TypeLattice};
+use tcl_registry::CommandRegistry;
+use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::var_escape::types::{
     Barrier, BarrierKind, EscapeFlags, EscapeReason, EscapeReasonKind,
 };
-use tcl_compiler::var_escape::{
+use tcl_unit::var_escape::{
     self, EscapeTag, LOCALS_ARRAY_CAP, ProcEscapeSummary, TOP_LEVEL_QNAME, analyse_var_escape,
     analyse_var_escape_cu, assign_local_slots, solve_interprocedural_escape,
 };
-use tcl_lowering::lowering::lower_to_ir;
-use tcl_registry::CommandRegistry;
-use tcl_registry::model::ingress::static_context_for;
 
 // Shared helpers
 
@@ -360,7 +360,7 @@ fn pure_local_does_not_escape() {
     // reasons_for a Local var is always empty — it is not in the frame.
     assert_eq!(
         p.reasons_for("s"),
-        [] as [tcl_compiler::var_escape::EscapeReason; 0]
+        [] as [tcl_unit::var_escape::EscapeReason; 0]
     );
 }
 
@@ -512,7 +512,7 @@ fn solve_interprocedural_escape_on_synthetic_summaries() {
         (b, mk(&["::c"], &[])),
         (c, mk(&[], &["shared"])),
     ]);
-    let graph = tcl_compiler::var_escape::EscapeCallGraph::from_edges([(a, b), (b, c)], []);
+    let graph = tcl_unit::var_escape::EscapeCallGraph::from_edges([(a, b), (b, c)], []);
     let out = solve_interprocedural_escape(&input, &graph);
     assert!(out[&a].upvar_source_names.contains("shared"));
     assert!(out[&b].upvar_source_names.contains("shared"));
@@ -520,7 +520,7 @@ fn solve_interprocedural_escape_on_synthetic_summaries() {
     assert!(
         solve_interprocedural_escape(
             &HashMap::new(),
-            &tcl_compiler::var_escape::EscapeCallGraph::default()
+            &tcl_unit::var_escape::EscapeCallGraph::default()
         )
         .is_empty()
     );
@@ -830,7 +830,7 @@ fn summary_explicit_reason_passthrough_and_flags() {
     // A var not tagged Frame has no reasons.
     assert_eq!(
         s.reasons_for("unknown"),
-        [] as [tcl_compiler::var_escape::EscapeReason; 0]
+        [] as [tcl_unit::var_escape::EscapeReason; 0]
     );
 }
 

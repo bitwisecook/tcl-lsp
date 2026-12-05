@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `rust/tcl-compiler/src/cfg_builder/tests/callee_frame_effects.rs` (item 264a, package P08).
+//! Moved from `rust/tcl-unit/src/cfg_builder/tests/callee_frame_effects.rs` (item 264a, package P08).
 
 //! Procedure summaries selected per body: alias targets, parameters and summary keys.
 

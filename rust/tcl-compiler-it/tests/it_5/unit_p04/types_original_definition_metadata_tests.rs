@@ -16,14 +16,14 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/types/original_definition_metadata_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/types/original_definition_metadata_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 #[test]
 fn positioned_procedure_reference_navigates_without_reported_maps() {
     crate::install_surfaces();
     let source = "proc p {} {return BODY}\np";
-    let mut result = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl9.0");
+    let mut result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl9.0");
     let definition = result
         .command_invocations
         .iter()

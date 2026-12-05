@@ -26,7 +26,7 @@ fn empty_sccp(f: &Function, blocks: &[&str]) -> SccpResult {
         required_math_invocations: Vec::new(),
         required_expression_preparations: Vec::new(),
         explanations: Vec::new(),
-        route_tally: tcl_compiler::value_transfer::RouteTally::default(),
+        route_tally: tcl_analysis::value_transfer::RouteTally::default(),
         folded_types: HashMap::new(),
         preserved: HashMap::new(),
         raised: HashSet::default(),
@@ -43,7 +43,7 @@ fn empty_sccp(f: &Function, blocks: &[&str]) -> SccpResult {
         existence_guards: Vec::new(),
         loop_enumerations: Vec::new(),
         reads_module: false,
-        completion: tcl_compiler::sccp::RunCompletion::default(),
+        completion: tcl_analysis::sccp::RunCompletion::default(),
         values: HashMap::new(),
         executable_blocks: blocks
             .iter()
@@ -108,7 +108,7 @@ fn integer_literal_infers_int() {
         registry().facts(),
         &HashSet::new(),
         &HashSet::new(),
-        tcl_compiler::compilation_unit::ModuleTraceFacts::none(),
+        tcl_analysis::trace_facts::ModuleTraceFacts::none(),
     );
     assert_eq!(types.get(&(x, 1)), Some(&TypeLattice::of(TclType::Int)));
 }
@@ -167,7 +167,7 @@ fn phi_joins_types_from_executable_preds() {
         registry().facts(),
         &HashSet::new(),
         &HashSet::new(),
-        tcl_compiler::compilation_unit::ModuleTraceFacts::none(),
+        tcl_analysis::trace_facts::ModuleTraceFacts::none(),
     );
     // x@1 (entry) should be Int.
     assert_eq!(types.get(&(x, 1)), Some(&TypeLattice::of(TclType::Int)));
@@ -177,7 +177,7 @@ fn phi_joins_types_from_executable_preds() {
 
 #[test]
 fn conditionally_assigned_param_merges_to_overdefined() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     // A parameter assigned in only one arm must NOT be
     // typed from that arm alone. The merge phi joins the live-in
@@ -219,7 +219,7 @@ fn conditionally_assigned_param_merges_to_overdefined() {
 
 #[test]
 fn unconditionally_assigned_param_still_typed() {
-    use tcl_compiler::compilation_unit::CompilationUnit;
+    use tcl_unit::compilation_unit::CompilationUnit;
     crate::install_surfaces();
     // (FP guard): an *unconditionally* reassigned local is
     // still typed from its definition — the version-0 join only applies

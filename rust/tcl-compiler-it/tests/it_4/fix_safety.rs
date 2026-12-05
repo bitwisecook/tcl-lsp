@@ -34,8 +34,8 @@
 //! * **FN** — an equivalent rewrite is not over-classified into a stricter
 //!   class than it needs, so genuinely safe work still gets done.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_model::diagnostic::FixSafety;
 
 /// `(code, description, safety)` for every fix the analyser attaches to

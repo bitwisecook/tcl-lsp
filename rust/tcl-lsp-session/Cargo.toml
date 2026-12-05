@@ -17,6 +17,7 @@ salsa = { version = "0.28.5", default-features = false, features = ["macros", "i
 tcl-lsp-db = { path = "../tcl-lsp-db" }
 tcl-cmd-core = { path = "../tcl-cmd-core" }
 tcl-dialect = { path = "../tcl-dialect" }
+tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-ide-model = { path = "../tcl-ide-model" }
 tcl-ide-symbols = { path = "../tcl-ide-symbols" }
 tcl-ide-tokens = { path = "../tcl-ide-tokens" }
@@ -25,9 +26,12 @@ tcl-session = { path = "../tcl-session" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-model = { path = "../tcl-model" }
 tcl-registry = { path = "../tcl-registry" }
+tcl-syntax = { path = "../tcl-syntax" }
 tcl-source-store = { path = "../tcl-source-store" }
-tcl-compiler = { path = "../tcl-compiler" }
-tokio = { version = "1", default-features = false, features = ["sync"] }
+tcl-unit = { path = "../tcl-unit" }
+tcl-optimiser = { path = "../tcl-optimiser" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
+tokio = { version = "1", default-features = false, features = ["sync", "macros"] }
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 tokio = { version = "1", default-features = false, features = ["rt", "time"] }

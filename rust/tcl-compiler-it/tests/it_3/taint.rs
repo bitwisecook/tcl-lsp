@@ -21,9 +21,9 @@
 //! These drive the taint pass and assert over the returned `TaintWarning` list
 //! (`.code` / `.variable` / `.sink_command` / `.message`), plus a block of
 //! pure-lattice tests over `TaintLattice` / `TaintColour` / `taint_join`. The
-//! driver is [`tcl_compiler::taint::find_taint_warnings_for_cu`] (the
+//! driver is [`tcl_unit::taint::find_taint_warnings_for_cu`] (the
 //! whole-unit taint pass that `run_all_checks` also drives), over the `pub`
-//! [`tcl_compiler::taint::TaintLattice`] / [`TaintColour`] types.
+//! [`tcl_unit::taint::TaintLattice`] / [`TaintColour`] types.
 //!
 //! ## Driving a snippet
 //!
@@ -79,9 +79,9 @@
 //! them carry a `// f5-dialect` note — there is no tclsh proof to cite for the
 //! command itself, only the policy verdict.
 
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::taint::{TaintColour, TaintLattice, TaintWarning, find_taint_warnings_for_cu};
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::taint::{TaintColour, TaintLattice, TaintWarning, find_taint_warnings_for_cu};
 
 mod colours;
 mod lattice;

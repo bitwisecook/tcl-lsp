@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/registry_invocation/original_word_data.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/registry_invocation/original_word_data.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_registry::CommandRegistry; // p07-parent-use
@@ -25,7 +25,10 @@ use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::command_binding::ir::Module;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_binding::registry_invocation::*;
+use tcl_binding::native::{
+    original_command_words_for_module, original_literal_argument_data_for_module,
+    original_source_argument_for_script,
+};
 
 fn original_module(source: &str) -> (std::sync::Arc<tcl_registry::model::ContextRegistry>, Module) {
     let context =

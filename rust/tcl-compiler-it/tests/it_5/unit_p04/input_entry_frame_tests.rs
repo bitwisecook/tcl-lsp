@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Moved from `tcl-compiler/src/analyser/input/entry_frame_tests.rs` (item 264a): these tests read the
+//! Moved from `tcl-unit/src/analyser/input/entry_frame_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
@@ -56,7 +56,7 @@ fn an_entry_procedure_frame_holds_the_loader_locals_and_global_links() {
         } else {
             input
         };
-        tcl_compiler::analyser::Analyser::new()
+        tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(input)
             .analyse(source, profile.name)
             .diagnostics

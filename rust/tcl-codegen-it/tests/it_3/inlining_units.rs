@@ -21,8 +21,8 @@ use tcl_lexer::LexerConfig;
 use tcl_registry::CommandRegistry;
 
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_codegen::inlining::*;
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_compile::inlining::*;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 pub(super) fn logical_module_for(
     source: &str,
@@ -43,9 +43,9 @@ pub(super) fn logical_module_for(
     );
     let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_logical_source(&input)
         .expect("actual explicit Logical source input");
-    let module = tcl_compiler::compilation_unit::CompilationUnit::build_with_source_entry(
+    let module = tcl_unit::compilation_unit::CompilationUnit::build_with_source_entry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config: input.lexer_config(),
@@ -940,7 +940,7 @@ fn classify_large_single_call_is_if_single_call() {
     // caller is IF_SINGLE_CALL (size-neutral) — not inlined by the pass.
     let module =
         module_for("proc ::big {} { puts a\n puts b\n puts c\n puts d\n puts e\n puts f }\nbig");
-    let summaries = tcl_compiler::var_escape::analyse_var_escape(&module, true);
+    let summaries = tcl_unit::var_escape::analyse_var_escape(&module, true);
     let proc = &module
         .procedures
         .get(&fixture_id(&module, "::big"))
@@ -995,7 +995,7 @@ fn original_inlining_activation_requires_selected_c_parameter_grammar() {
     };
     let original = CompilationUnit::build_with_source_entry(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: input.lexer_config(),

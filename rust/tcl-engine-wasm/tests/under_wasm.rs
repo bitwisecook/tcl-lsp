@@ -23,12 +23,12 @@
 //! registry's extension seam bound to the WASM host.
 //!
 //! It needs the real-link toolchain, and shares its gate and its reserved
-//! runtime with `tcl-compiler`'s real-link suites (`tests/common/wasm_link.rs`,
+//! runtime with `tcl-unit`'s real-link suites (`tests/common/wasm_link.rs`,
 //! included by path, one copy): without the toolchain every test here is
 //! skipped loudly, and with `TCL_REQUIRE_WASM_LINK=1` a missing piece is a
 //! failure.
 
-#[path = "../../tcl-compiler/tests/common/wasm_link.rs"]
+#[path = "../../tcl-unit/tests/common/wasm_link.rs"]
 mod wasm_link;
 
 #[path = "../../../runtime/rust/tests/common/engine_cases.rs"]

@@ -21,9 +21,9 @@
 use super::{
     DocumentPathAdmission, DocumentReadiness, DocumentSourceResult, DocumentSourceUnavailable,
 };
-use crate::uri_norm::DocumentPath as _;
-use crate::{Arc, Backend, DocumentState, Path, Uri, vfs};
-use tcl_lsp_documents::path_admission::source_read_is_absent;
+use crate::{Arc, Backend, DocumentState, Uri, vfs};
+use tcl_lsp_documents::reads::{self, SavedSourceReadError};
+use tcl_lsp_session::document_path::DocumentPath as _;
 
 impl Backend {
     /// A snapshot of `url`'s text, **normalised for analysis**: every lone
@@ -31,12 +31,9 @@ impl Backend {
     /// before the snapshot is handed out, with the client's own bytes kept in
     /// [`DocumentState::raw`].
     ///
-    /// This is the single choke point between the shadow buffer and every
-    /// feature provider, so the ~80 `LineIndex::new` sites in `tcl-lsp-core`
-    /// and the lexer's `\n`-only line model agree with the client's
-    /// `\n`/`\r\n`/lone-`\r` model without any of them changing — and so the
-    /// analysis matches what `tclsh` would parse from the same file, where the
-    /// `-translation auto` channel makes a lone `\r` a command terminator.
+    /// Normalisation aligns the providers' line positions with the editor's
+    /// LF, CRLF and lone CR boundaries and matches the Tcl channel's default
+    /// newline handling.
     /// Only the formatter and the W118 line-ending lint read
     /// [`DocumentState::raw`] instead.
     pub(in super::super) async fn read_document_at(
@@ -46,34 +43,17 @@ impl Backend {
     ) -> DocumentSourceResult<Option<DocumentState>> {
         let path_admission = self.document_path_admission(url).await?;
         self.edits_settled().await;
-        // A document-sync notification publishes the shadow buffer first and
-        // shared derived stores second so it can release the global request
-        // barrier before a contended store. Preserve revision
-        // consistency by waiting only requests for this URI until the store
-        // tier their provider needs has caught up.
-        loop {
-            let advanced = self.live_publication_advanced.notified();
-            tokio::pin!(advanced);
-            advanced.as_mut().enable();
-            let doc = {
-                let docs = self.session.documents.lock("read_document").await;
-                docs.get(url).cloned()
-            };
-            match doc {
-                Some(doc) if readiness.is_ready(&doc) => {
-                    let admission = doc.path_admission.as_ref().unwrap_or(&path_admission);
-                    admission.check_for(url, self.session.store.as_ref())?;
-                    return Ok(Some(
-                        doc.clone()
-                            .with_path_admission(Arc::clone(admission))
-                            .normalised_for_analysis(),
-                    ));
-                }
-                Some(_) => {
-                    crate::transport_liveness::await_outside_request_admission(advanced).await;
-                }
-                None => break,
-            }
+        if let Some(document) = reads::read_open_document(
+            &self.session.documents,
+            &self.session.live_publication,
+            self.session.store.as_ref(),
+            url,
+            &path_admission,
+            readiness,
+        )
+        .await?
+        {
+            return Ok(Some(document));
         }
         // On-disk fallback: files the folder scan indexed but the
         // editor hasn't opened aren't in the open-document map.
@@ -109,28 +89,18 @@ impl Backend {
         uri: &Uri,
         admission: &DocumentPathAdmission,
     ) -> DocumentSourceResult<Option<Vec<u8>>> {
-        let Some(path) = admission.path().map(Path::to_path_buf) else {
-            return Ok(None);
-        };
-        // Through the shared decoder, not `read_to_string`: a closed file with
-        // one ill-formed byte must still resolve its spans rather than vanish
-        // from cross-document navigation.
-        let store = Arc::clone(&self.session.store);
-        let selected_path = path.clone();
-        match crate::rt::spawn_blocking(move || store.read(&path)).await {
-            Ok(Ok(source)) => Ok(Some(source)),
-            Ok(Err(cause))
-                if source_read_is_absent(self.session.store.as_ref(), &selected_path, &cause) =>
-            {
-                admission.check_for(uri, self.session.store.as_ref())?;
-                Ok(None)
-            }
-            Ok(Err(cause)) => Err(DocumentSourceUnavailable::Read {
-                uri: uri.clone(),
-                cause: Arc::new(cause),
-            }),
-            Err(_) => Err(DocumentSourceUnavailable::Worker { uri: uri.clone() }),
-        }
+        reads::read_admitted_saved_bytes(&self.session.store, uri, admission)
+            .await
+            .map_err(|error| match error {
+                SavedSourceReadError::Admission(error) => error.into(),
+                SavedSourceReadError::Read(cause) => DocumentSourceUnavailable::Read {
+                    uri: uri.clone(),
+                    cause: Arc::new(cause),
+                },
+                SavedSourceReadError::Worker => {
+                    DocumentSourceUnavailable::Worker { uri: uri.clone() }
+                }
+            })
     }
 
     /// Read a document only after its Salsa source **and** workspace-index view

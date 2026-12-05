@@ -17,13 +17,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::support::*;
 use std::sync::Arc;
-use tcl_compiler::compilation_unit::*;
-use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
 use tcl_registry::model::SemanticContext;
+use tcl_unit::compilation_unit::*;
+use tcl_unit::interprocedural::test_body_identity::fixture_id_if_present;
 
-fn semantic_bundle_has_source_metadata(
-    unit: &tcl_compiler::compilation_unit::FunctionUnit,
-) -> bool {
+fn semantic_bundle_has_source_metadata(unit: &tcl_unit::compilation_unit::FunctionUnit) -> bool {
     unit.semantic_facts
         .conditional_source_metadata()
         .invocations()
@@ -89,7 +87,7 @@ fn semantic_bundle_requires_retained_availability_and_source_grammar() {
     let unavailable = unavailable.with_retained_semantic_analysis(
         registry.facts(),
         Some(&unit.ir_module.top_level),
-        tcl_compiler::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
+        tcl_analysis::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
     );
     assert!(!semantic_bundle_has_source_metadata(&unavailable));
     let mut foreign = selected.clone();
@@ -108,11 +106,11 @@ fn semantic_bundle_requires_retained_availability_and_source_grammar() {
         let refused = negative.with_retained_semantic_analysis(
             registry.facts(),
             Some(&unit.ir_module.top_level),
-            tcl_compiler::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
+            tcl_analysis::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
         );
         assert!(matches!(
             refused.semantic_facts.executable(),
-            tcl_compiler::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
+            tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
         ));
     }
 }
@@ -194,7 +192,7 @@ fn retained_deep_sidecars_keep_availability_and_refuse_missing_function_input() 
         let refused = negative.with_retained_deep_semantic_analysis(registry.facts());
         assert!(matches!(
             refused.top_level.semantic_facts.executable(),
-            tcl_compiler::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
+            tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
         ));
     }
 }
@@ -232,7 +230,7 @@ fn retained_deep_sidecars_require_the_module_source_owner() {
         let refused = refused.with_retained_deep_semantic_analysis(registry.facts());
         assert!(matches!(
             refused.top_level.semantic_facts.executable(),
-            tcl_compiler::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
+            tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
         ));
     }
     // FU's explicit API owns its own supplied script independently of a Module.
@@ -240,7 +238,7 @@ fn retained_deep_sidecars_require_the_module_source_owner() {
     let standalone = unit.top_level.clone().with_retained_semantic_analysis(
         registry.facts(),
         Some(&unit.ir_module.top_level),
-        tcl_compiler::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
+        tcl_analysis::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
     );
     assert!(semantic_bundle_has_source_metadata(&standalone));
 }
@@ -397,7 +395,7 @@ fn semantic_bundle_keeps_dialect_and_defers_unneeded_world_state() {
     assert!(executable.world_state_ssa().is_none());
     assert!(matches!(
         executable,
-        tcl_compiler::semantic_analysis::ExecutableAnalysisAvailability::WorldStateNotRequired { .. }
+        tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability::WorldStateNotRequired { .. }
     ));
     assert_eq!(executable.completion_inputs().count(), 1);
     assert_eq!(executable.effect_inputs().count(), 1);
@@ -417,18 +415,18 @@ fn semantic_bundle_keeps_dialect_and_defers_unneeded_world_state() {
     assert!(structured.world_state_ssa().is_none());
 
     let ir = tcl_lowering::lowering::lower_to_ir("puts hello", registry().facts());
-    let explicit = tcl_compiler::semantic_analysis::SemanticAnalysisBundle::build(
+    let explicit = tcl_analysis::semantic_analysis::SemanticAnalysisBundle::build(
         registry().facts(),
         Some(test_context()),
         &ir.top_level,
-        tcl_compiler::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
+        tcl_analysis::dispatch_proof::DispatchEntryAssumption::PristineRegistryWorld,
     );
     assert!(explicit.executable().world_state_ssa().is_some());
 
     let legacy = CompilationUnit::build_standalone_for("puts hello", registry().facts(), false);
     assert!(matches!(
         legacy.top_level.semantic_facts.executable(),
-        tcl_compiler::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
+        tcl_analysis::semantic_analysis::ExecutableAnalysisAvailability::ContextUnavailable
     ));
 }
 

@@ -26,7 +26,7 @@ use tcl_binding::command_binding::{
 use tcl_binding::declarations::{
     LogicalSourceMemberDeclaration, LogicalSourceProcedureDeclaration,
 };
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::{CurrentSourceContext, CurrentSourcePosition};
 use tcl_ide_model::positions::{LspRange, span_to_range};
 use tcl_ide_model::source_structure::{SourceSyntaxCoverage, SourceSyntaxCoverageApplicability};

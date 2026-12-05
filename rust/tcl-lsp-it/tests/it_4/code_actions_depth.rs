@@ -60,9 +60,8 @@
 //!
 //! Facts verified identically on tclsh8.6 AND tclsh9.0 unless noted.
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::{DiagCode, run_all_checks};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::compiler_checks::{DiagCode, run_all_checks};
 use tcl_ide_edit::code_actions::{
     ContextDiagnostic, ContextDiagnosticData, DiagnosticEditSource, check_diagnostic_actions,
     code_actions, context_diagnostic_actions, context_diagnostic_actions_in_analysis,
@@ -71,6 +70,7 @@ use tcl_ide_edit::code_actions::{
 use tcl_ide_edit::{ActionKind, CodeAction};
 use tcl_ide_model::positions::LspRange;
 use tcl_lexer::LexerConfig;
+use tcl_unit::compilation_unit::CompilationUnit;
 
 /// The document's report under a policy that shows everything: the
 /// analyser's diagnostics plus the style pass's own findings, so a shown
@@ -78,7 +78,7 @@ use tcl_lexer::LexerConfig;
 /// finding-carried action — a host with no configuration, which is what
 /// this test stands in for.
 fn report_of(
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     source: &str,
 ) -> tcl_ide_diagnostics::diagnostic_policy::Report {
     use tcl_ide_diagnostics::diagnostic_policy::{Finding, Policy};
@@ -124,7 +124,7 @@ fn irules_registry() -> tcl_registry::CommandRegistry {
 fn irules_checks(
     source: &str,
     _registry: &tcl_registry::CommandRegistry,
-) -> Vec<tcl_compiler::compiler_checks::Diagnostic> {
+) -> Vec<tcl_diagnostics::compiler_checks::Diagnostic> {
     let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
     let context = environment.default_context_registry();
     let config = LexerConfig::from_grammar(environment.grammar());
@@ -136,7 +136,7 @@ fn irules_checks(
     );
     let cu = CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: context.commands().facts(),
             defer_top_level: false,
             config,
@@ -189,12 +189,12 @@ fn native_taint_analysis(
 fn tcl_checks(
     source: &str,
     _registry: &tcl_registry::CommandRegistry,
-) -> Vec<tcl_compiler::compiler_checks::Diagnostic> {
+) -> Vec<tcl_diagnostics::compiler_checks::Diagnostic> {
     let (input, context, profile) = native_taint_input();
     let registry = context.commands();
     let cu = CompilationUnit::build_with_analysis_input(
         source,
-        tcl_compiler::compilation_unit::UnitBuildOptions {
+        tcl_unit::compilation_unit::UnitBuildOptions {
             registry: registry.facts(),
             defer_top_level: false,
             config: input.lexer_config(),
@@ -213,7 +213,7 @@ fn tcl_checks(
 /// `context_diagnostic_actions`, so a quick fix is exercised against the
 /// diagnostic the analyser actually emitted rather than a hand-written stand-in.
 fn as_context_diagnostic(
-    d: &tcl_compiler::compiler_checks::Diagnostic,
+    d: &tcl_diagnostics::compiler_checks::Diagnostic,
     source: &str,
 ) -> ContextDiagnostic {
     let start = d.span.start() as usize;
@@ -1449,7 +1449,7 @@ fn context_t101_strip_crlf_fix_clears_its_own_diagnostic() {
 /// `a.b*` and not `axbb` — the metacharacters are data after the wrap, which
 /// is what makes the pattern trusted.
 ///
-/// That the wrap does not then trip W306 is pinned in `tcl-compiler`'s
+/// That the wrap does not then trip W306 is pinned in `tcl-unit`'s
 /// `checks::literal_expected`, where the analyser pass W306 comes from is in
 /// scope — `run_all_checks` here sees the compiler-checks pass only.
 #[test]

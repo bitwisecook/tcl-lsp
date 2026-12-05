@@ -1014,3 +1014,159 @@ fn a_procedure_after_a_top_level_loop_keeps_its_loop_verdicts() {
         3
     );
 }
+
+/// `switch` reads its options through the registry's table, abbreviations
+/// included, so `-ex` lowers the arms as `-exact` does and an arm's own set
+/// defines the name it reads (#2642). tclsh 8.4–9.1 print `1` for each.
+#[test]
+fn w210_silent_for_arm_local_set_under_abbreviated_switch_option_2642() {
+    crate::install_surfaces();
+    let w210 = |src: &str, dialect: &str| -> Vec<String> {
+        Analyser::new()
+            .analyse(src, dialect)
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == DiagCode::W210)
+            .map(|d| d.message.clone())
+            .collect()
+    };
+    let exact = "proc p {} { switch -exact -- x {x {puts $y}} }\n";
+    assert_eq!(w210(exact, "tcl8.6").len(), 1);
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.1"] {
+        for option in ["-exact", "-ex", "-e", "-gl"] {
+            let src =
+                format!("proc p {{}} {{ switch {option} -- x {{x {{set y 1; puts $y}}}} }}\n");
+            assert!(w210(&src, dialect).is_empty(), "{dialect}: {src}");
+            let control = format!("proc p {{}} {{ switch {option} -- x {{x {{puts $y}}}} }}\n");
+            let full = format!(
+                "proc p {{}} {{ switch {} -- x {{x {{puts $y}}}} }}\n",
+                if option == "-gl" { "-glob" } else { "-exact" }
+            );
+            assert_eq!(
+                w210(&control, dialect),
+                w210(&full, dialect),
+                "{dialect}: {control}"
+            );
+        }
+    }
+}
+
+/// An element read reports once, under the element's name: its array base at
+/// the same span is the same read, not a second warning (#2659). tclsh
+/// 8.4–9.1 raise `no such variable` reading `a(k)` and `a(x)`.
+#[test]
+fn w210_reports_an_element_read_once_2659() {
+    crate::install_surfaces();
+    let w210 = |src: &str| -> Vec<String> {
+        Analyser::new()
+            .analyse(src, "tcl8.6")
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == DiagCode::W210)
+            .map(|d| d.message.clone())
+            .collect()
+    };
+    for (src, element) in [
+        ("proc p {} {puts $a(k)}\n", "'a(k)'"),
+        ("proc p {} {set a(x) 1; unset a(x); puts $a(x)}\n", "'a(x)'"),
+    ] {
+        let messages = w210(src);
+        assert_eq!(messages.len(), 1, "{src}: {messages:?}");
+        assert!(messages[0].contains(element), "{messages:?}");
+    }
+    let scalar = w210("proc p {} {puts $a}\n");
+    assert_eq!(scalar.len(), 1, "{scalar:?}");
+    assert!(scalar[0].contains("'a'"), "{scalar:?}");
+}
+
+/// A conjunction's true edge implies each conjunct, and a disjunction's false
+/// edge refutes each disjunct, so `[info exists x] && …` and
+/// `![info exists x] || …` guard the read they lead to (#2654). tclsh
+/// 8.4–9.1 run each `p` without error; the controls guard nothing.
+#[test]
+fn w210_silent_under_conjunct_and_disjunct_existence_guards_2654() {
+    crate::install_surfaces();
+    for src in [
+        "proc p {} {if {[info exists x] && $x > 0} {puts $x}; puts ok}\n",
+        "proc p {} {if {![info exists x] || $x eq \"\"} {return 1}; puts $x}\n",
+        "proc p {} {if {!(![info exists x] || 0)} {puts $x}}\n",
+    ] {
+        assert!(!w210_fires_for(src, "x"), "{src}");
+    }
+    for src in [
+        "proc p {} {if {[info exists x] || 1} {puts $x}}\n",
+        "proc p {} {if {![info exists x] && 1} {puts $x}}\n",
+        "proc p {} {if {[info exists x] && 1} {} else {puts $x}}\n",
+    ] {
+        assert!(w210_fires_for(src, "x"), "{src}");
+    }
+}
+
+fn lifecycle_codes(src: &str) -> Vec<DiagCode> {
+    lifecycle_findings(src)
+        .into_iter()
+        .map(|(code, _)| code)
+        .collect()
+}
+
+/// An `uplevel 0` body runs in the current frame, so its write sets `x`;
+/// `uplevel 1` writes the caller's frame. tclsh 8.4–9.1 print `1` for the
+/// first two and raise `can't read "x"` for the controls (#2661).
+#[test]
+fn w210_sees_uplevel_0_writes_2661() {
+    crate::install_surfaces();
+    for src in [
+        "proc p {} {uplevel 0 {set x 1}; puts $x}\np\n",
+        "proc p {} {catch {uplevel 0 {set x 1}} rc; puts $x}\np\n",
+    ] {
+        assert_eq!(lifecycle_codes(src), [], "{src}");
+    }
+    for src in [
+        "proc p {} {uplevel 0 {set z 1}; puts $x}\np\n",
+        "proc p {} {uplevel 1 {set x 1}; puts $x}\np\n",
+    ] {
+        assert_eq!(lifecycle_codes(src), [DiagCode::W210], "{src}");
+    }
+}
+
+/// A literal store at the head of a `catch` or `try` body completes before
+/// anything can raise. tclsh 8.6–9.1 print `1`, `1`, `1`, `yes` and `yes`
+/// for the silent rows and raise `can't read "x"` for the rest (#2662).
+#[test]
+fn w210_w213_literal_store_in_catch_and_try_2662() {
+    crate::install_surfaces();
+    for src in [
+        "proc p {} {catch {set x 1} rc; puts $x}\np\n",
+        "proc p {} {catch {set x 1; error fail} rc; puts $x}\np\n",
+        "proc p {} {\n set code [catch {set x 1} rc]\n if {$code == 0} {puts $x}\n}\np\n",
+        "proc p {} {try {set x yes} finally {puts $x}}\np\n",
+        "proc p {} {try {set x yes} on error {} {} ; puts $x}\np\n",
+    ] {
+        assert_eq!(lifecycle_codes(src), [], "{src}");
+    }
+    for src in [
+        "proc p {} {try {error stop; set x never} finally {puts $x}}\np\n",
+        "proc p {} {try {set x yes} finally {unset x}; puts $x}\np\n",
+        "proc p {} {catch {error e; set x 1} rc; puts $x}\np\n",
+    ] {
+        assert_eq!(lifecycle_codes(src), [DiagCode::W210], "{src}");
+    }
+}
+
+/// `return` in a `namespace eval` body returns from the enclosing procedure,
+/// so the read after it never runs: tclsh 8.4–9.1 print `inner`. The
+/// controls reach the read and raise `can't read "x"` (#2663).
+#[test]
+fn w210_after_escaping_namespace_return_2663() {
+    crate::install_surfaces();
+    assert_eq!(
+        lifecycle_codes("proc p {} {\n namespace eval n {return inner}\n puts $x\n}\nputs [p]\n"),
+        []
+    );
+    for src in [
+        "proc p {} {\n namespace eval n {set y 1}\n puts $x\n}\np\n",
+        "proc p {} {\n namespace eval n {if {[incr ::c]} {return inner}}\n puts $x\n}\nputs [p]\n",
+    ] {
+        assert_eq!(lifecycle_codes(src), [DiagCode::W210], "{src}");
+    }
+}

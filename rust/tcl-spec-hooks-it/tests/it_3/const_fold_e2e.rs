@@ -23,7 +23,7 @@
 //! slot and its thunk, and the compiler's const-substitution engine — but the
 //! test only ever asks the two questions that matter:
 //!
-//! 1. Does `tcl_compiler::optimiser` actually replace `[mylib::strlen abcde]`
+//! 1. Does `tcl_optimiser` actually replace `[mylib::strlen abcde]`
 //!    with `5`, driven by a Tcl body a pack declared?
 //! 2. Does that body agree with the **native** folder for `string length` on
 //!    the same inputs, input for input?
@@ -34,7 +34,7 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use tcl_compiler::optimiser::manager::optimise_raw;
+use tcl_optimiser::manager::optimise_raw;
 use tcl_registry::pack_hooks::{self, HookFamily, HookInputs};
 use tcl_registry::spec::CommandSpec;
 use tcl_registry::{CommandRegistry, arity::Arity};
