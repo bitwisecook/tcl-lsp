@@ -28,7 +28,8 @@
 //! Implemented: `seconds`/`milliseconds`/`microseconds`/`clicks`, `format` (the
 //! civil-date specifiers), `add` (count/unit arithmetic incl. calendar
 //! months/years), and `scan -format` (Tcl 9's C scanner, in `scan9`).
-//! Free-form `clock scan` (natural-language dates) is not yet supported. Mirrors
+//! Free-form `clock scan` follows Tcl 9's C scanner (`freescan9`) or 8.5/8.6's
+//! `clock.tcl` `FreeScan` over `Oldscan` (`freescan85`). Mirrors
 //! C's `clock.tcl` ensemble. The civil↔days conversions are Howard Hinnant's
 //! branch-free algorithms (valid for the full proleptic Gregorian range); they
 //! stay here rather than in jiff because Tcl's clock range is far wider than
@@ -163,8 +164,8 @@ pub struct Now {
 /// `-timezone` and the default (no `-gmt`) paths.
 ///
 /// # Errors
-/// A bad subcommand, bad option, non-integer argument, or `clock scan`
-/// (which this dispatcher does not implement).
+/// A bad subcommand, bad option, non-integer argument, or an unparsable
+/// `clock scan` input.
 pub fn dispatch<O, V>(
     ops: &mut O,
     args: &[V],
@@ -332,6 +333,7 @@ const OPTIONS: OptionTable = OptionTable::abbreviating(
 const OPT_BASE: usize = 0;
 const OPT_FORMAT: usize = 1;
 const OPT_GMT: usize = 2;
+const OPT_LOCALE: usize = 3;
 const OPT_TIMEZONE: usize = 4;
 const OPT_VALIDATE: usize = 5;
 
@@ -343,6 +345,7 @@ struct ClockArgs {
     gmt: bool,
     timezone: Option<String>,
     validate: bool,
+    locale: bool,
 }
 
 impl ClockArgs {
@@ -380,6 +383,7 @@ where
         gmt: false,
         timezone: None,
         validate: true,
+        locale: false,
     };
     let mut base = (op != ClockOp::Scan).then_some(0);
     let mut saw: u32 = if op == ClockOp::Scan {
@@ -430,6 +434,7 @@ where
             "CLOCK gmtWithTimezone",
         ));
     }
+    args.locale = saw & (1 << OPT_LOCALE) != 0;
     if let Some(at) = base {
         args.base = read_seconds(ops, &rest[at], now)?;
     }
@@ -701,7 +706,8 @@ fn shift_months(local_in: i64, count: i64, unit: Unit) -> Result<i128, CmdError>
 
 /// `clock scan inputString -format formatString ?-base seconds? ?-gmt boolean?
 /// ?-validate boolean? …` — parse `inputString` per `formatString` into an
-/// epoch timestamp. Free-form scanning (no `-format`) is Tcl 9's only.
+/// epoch timestamp. Free-form scanning (no `-format`) follows Tcl 9's C
+/// scanner or 8.5/8.6's `clock.tcl` `FreeScan`.
 fn scan<O, V>(
     ops: &mut O,
     rest: &[V],
@@ -717,8 +723,22 @@ where
     let zone = args.zone(clock)?;
     let input = ops.try_as_str(&rest[0])?.to_string();
     let Some(fmt) = args.format else {
-        if grammar.free_scan != ClockFreeScan::Tcl9 {
-            return Err(CmdError::new("free-form clock scan is not yet supported"));
+        match grammar.free_scan {
+            ClockFreeScan::Tcl9 => {}
+            ClockFreeScan::GetDate84 => {
+                return Err(CmdError::new("free-form clock scan is not yet supported"));
+            }
+            free_scan @ (ClockFreeScan::Oldscan85 | ClockFreeScan::Oldscan86) => {
+                if args.locale {
+                    return Err(CmdError::with_error_code(
+                        "legacy [clock scan] does not support -locale",
+                        "CLOCK flagWithLegacyFormat",
+                    ));
+                }
+                let seconds =
+                    freescan85::scan(input.as_bytes(), args.base, zone, clock, free_scan)?;
+                return Ok(ops.new_int(seconds));
+            }
         }
         let locale = freescan9::names_locale(ops, rest)?;
         let options = freescan9::FreeScanOptions {
@@ -1234,6 +1254,7 @@ mod tests {
 }
 
 mod date_fields;
+mod freescan85;
 mod freescan9;
 pub use date_fields::{
     C86_DATE_FIELD_KEYS, C86CalendarFields, C86DateValue, DateFieldError, DateFieldLiterals,

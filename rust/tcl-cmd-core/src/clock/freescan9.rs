@@ -1603,4 +1603,4 @@ fn lookup_word(word: &mut Vec<u8>) -> (i32, i64) {
 
 #[cfg(test)]
 #[path = "freescan9_tests.rs"]
-mod tests;
+pub(super) mod tests;

@@ -23,7 +23,7 @@ use tcl_syntax::value::{ValueError, ValueOps};
 
 use super::super::{Now, dispatch};
 
-struct StrOps;
+pub(in crate::clock) struct StrOps;
 
 impl ValueOps for StrOps {
     type Value = String;
@@ -67,7 +67,7 @@ impl ValueOps for StrOps {
 }
 
 /// A host whose local zone is UTC, as the reference runs (`TZ=UTC`).
-struct UtcHost;
+pub(in crate::clock) struct UtcHost;
 
 impl Clock for UtcHost {
     fn now_secs(&self) -> i64 {
