@@ -33,7 +33,49 @@ const LIBRARY_WORKERS: &[&str] = &[
     "::tcl::clock::ParseFormatArgs",
 ];
 
+/// The private `::tcl::clock` workers C 9.x registers beside its ensemble
+/// members (`clockCommands` in 9.0's `generic/tclClock.c`).
+const NATIVE_WORKERS: &[&str] = &[
+    "::tcl::clock::getenv",
+    "::tcl::clock::ConvertLocalToUTC",
+    "::tcl::clock::GetDateFields",
+    "::tcl::clock::GetJulianDayFromEraYearMonthDay",
+    "::tcl::clock::GetJulianDayFromEraYearWeekDay",
+    "::tcl::clock::catch",
+];
+
 impl crate::InvocationDialect {
+    /// The private workers C 9.x's native clock engine registers; none
+    /// before 9.0.
+    #[must_use]
+    pub fn clock_native_workers(self) -> &'static [&'static str] {
+        if self.family() == Some(tcl_dialect::model::Family::Tcl)
+            && matches!(self.tcl_version, Some(TclVersion::V9_0 | TclVersion::V9_1))
+        {
+            NATIVE_WORKERS
+        } else {
+            &[]
+        }
+    }
+
+    /// Whether `clock`'s members are also `::tcl::clock::` commands: from
+    /// 8.5, where `clock.tcl` defines them; 8.4's `clock` is one C command.
+    #[must_use]
+    pub fn clock_member_commands(self) -> bool {
+        self.family() == Some(tcl_dialect::model::Family::Tcl)
+            && self
+                .tcl_version
+                .is_some_and(|version| version >= TclVersion::V8_5)
+    }
+
+    /// Whether `GetDateFields` truncates the Julian day toward zero, as 8.5's
+    /// does before JD 0; later releases floor it.
+    #[must_use]
+    pub fn clock_truncated_julian_day(self) -> bool {
+        self.family() == Some(tcl_dialect::model::Family::Tcl)
+            && self.tcl_version == Some(TclVersion::V8_5)
+    }
+
     /// Julian-day workers registered directly by the Tcl 9 clock engine.
     #[must_use]
     pub fn clock_native_julian_workers(self) -> &'static [&'static str] {

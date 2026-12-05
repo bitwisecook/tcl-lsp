@@ -741,6 +741,7 @@ pub(crate) fn clock_reading_value(
         (Reading::Microseconds, []) => Some(1),
         (Reading::Milliseconds, []) => Some(2),
         (Reading::Seconds, []) => Some(3),
+        (Reading::Monotonic, []) if version == TclVersion::V9_1 => Some(4),
         (Reading::Clicks, [shape]) => {
             let bytes = crate::native_regexp_compilation::simple_word_bytes(*shape, argument)?;
             if !(shortest_option..=13).contains(&bytes.len()) {

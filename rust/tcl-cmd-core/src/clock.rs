@@ -185,10 +185,15 @@ where
     // `clock` is an ensemble, so an exact name wins and a unique prefix
     // resolves (`clock se` → `seconds`); the whole miss sentence — including
     // the ensemble's comma before `or` — belongs to `crate::ensemble`.
-    let Some(index) = crate::ensemble::resolve_subcommand(CLOCK_SUBS, word.as_bytes(), true) else {
+    let subs = if grammar.monotonic {
+        CLOCK_SUBS_MONOTONIC
+    } else {
+        CLOCK_SUBS
+    };
+    let Some(index) = crate::ensemble::resolve_subcommand(subs, word.as_bytes(), true) else {
         return Err(CmdError::new(
             String::from_utf8_lossy(&crate::ensemble::unknown_subcommand_message(
-                CLOCK_SUBS,
+                subs,
                 word.as_bytes(),
                 true,
                 b"::tcl::clock",
@@ -196,14 +201,20 @@ where
             .into_owned(),
         ));
     };
-    match CLOCK_SUBS[index] {
+    match subs[index] {
         "seconds" => nullary(ops, rest, "seconds", now.secs),
+        "monotonic" => nullary(
+            ops,
+            rest,
+            "monotonic",
+            i64::try_from(clock.monotonic_micros()).unwrap_or(i64::MAX),
+        ),
         "milliseconds" => nullary(ops, rest, "milliseconds", now.millis),
         "microseconds" => nullary(ops, rest, "microseconds", now.micros),
         "clicks" => clicks(ops, rest, now),
         "format" => format(ops, rest, now, clock, grammar.format),
         "add" => add(ops, rest, now, clock, grammar.units),
-        // Unreachable: `CLOCK_SUBS` has exactly the seven arms here.
+        // Unreachable: the tables have exactly the arms here.
         _ => scan(ops, rest, now, clock, grammar.units),
     }
 }
@@ -217,6 +228,18 @@ const CLOCK_SUBS: &[&str] = &[
     "format",
     "microseconds",
     "milliseconds",
+    "scan",
+    "seconds",
+];
+
+/// Tcl 9.1's set, with `monotonic`.
+const CLOCK_SUBS_MONOTONIC: &[&str] = &[
+    "add",
+    "clicks",
+    "format",
+    "microseconds",
+    "milliseconds",
+    "monotonic",
     "scan",
     "seconds",
 ];

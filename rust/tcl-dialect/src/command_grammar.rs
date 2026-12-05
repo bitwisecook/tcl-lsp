@@ -88,6 +88,8 @@ pub struct ClockGrammar {
     pub option_noun: ClockOptionNoun,
     /// The free-form `clock scan` grammar (no `-format`).
     pub free_scan: ClockFreeScan,
+    /// `clock monotonic` (Tcl 9.1).
+    pub monotonic: bool,
 }
 
 /// The free-form `clock scan` grammar, each a release of C's `tclGetDate.y`.
@@ -194,11 +196,14 @@ mod tests {
                 format: ClockFormatGrammar::Strftime84,
                 option_noun: ClockOptionNoun::Switch,
                 free_scan: ClockFreeScan::GetDate84,
+                monotonic: false,
             }
         );
         assert_eq!(clock(TclVersion::V8_5).free_scan, ClockFreeScan::Oldscan85);
         assert_eq!(clock(TclVersion::V8_6).free_scan, ClockFreeScan::Oldscan86);
         assert_eq!(clock(TclVersion::V9_1).free_scan, ClockFreeScan::Tcl9);
+        assert!(!clock(TclVersion::V9_0).monotonic);
+        assert!(clock(TclVersion::V9_1).monotonic);
         assert_eq!(clock(TclVersion::V8_6).units, ClockUnits::Tcl8);
         assert_eq!(clock(TclVersion::V9_0).units, ClockUnits::Tcl9);
         assert_eq!(clock(TclVersion::V8_5).format, ClockFormatGrammar::Tcl85);

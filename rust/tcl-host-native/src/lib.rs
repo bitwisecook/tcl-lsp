@@ -215,6 +215,17 @@ impl Clock for NativeClock {
             .unwrap_or(0)
     }
 
+    fn monotonic_micros(&self) -> i128 {
+        static ORIGIN: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+        i128::try_from(
+            ORIGIN
+                .get_or_init(std::time::Instant::now)
+                .elapsed()
+                .as_micros(),
+        )
+        .unwrap_or(i128::MAX)
+    }
+
     /// The system zone: `TZ` when set, else `/etc/localtime` (or the Windows
     /// zone), falling back to UTC when neither names one.
     fn local_time_zone(&self) -> tcl_platform::TimeZone {

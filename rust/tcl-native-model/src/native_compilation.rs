@@ -237,6 +237,8 @@ pub enum NativeClockReading {
     Milliseconds,
     /// Second wall clock.
     Seconds,
+    /// Monotonic microseconds (Tcl 9.1).
+    Monotonic,
 }
 
 /// Namespace and argument-stack protocol of the selected C tailcall compiler.
