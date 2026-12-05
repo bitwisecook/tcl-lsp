@@ -1043,7 +1043,7 @@ BIG-IP names and addresses (Q8; [BIG-IP names and addresses](bigip-addresses-des
    - [Handover](handover/286/README.md) records the database, feature and batch boundaries.
 287. **[completed]** ([design](../../design/compiler/crate-split/13-unit-and-db.md); step 13c of item 90) `tcl-compiler-it`'s dependencies. Once the crates exist, it depends on the split crates its tests name rather than on the unit crate, and a test moves into the crate it tests wherever that crate's dev-dependencies then stay below it.
    - Done when: `cargo tree -p tcl-compiler-it -e dev` lists only crates its tests name, and the `module-layers` dev-dependency check (item 247) passes for every crate a moved test went to.
-   - The 32 direct dev-dependencies are referenced by Rust tests, and the module-layer gate reports zero upward dev-dependencies. See the [handover](handover/287/README.md).
+   - The 33 direct dev-dependencies after the item 285 merge are referenced by Rust tests, and the module-layer gate reports zero upward dev-dependencies. See the [handover](handover/287/README.md).
 259. **[in progress]** (measurement for item 90, 26 November 2026; [design](../../design/build-time/259-worktree-cost.md)) Worktree cost of an isolated edit. A script, `scripts/dev/worktree-cost.py`, runs in a fresh worktree with the agent build environment. It records the cost of four representative edits:
    - the edits: a `tcl-lexer` or `tcl-syntax` change, one registry command spec, one analyser rule, and one `tcl-lsp-core` feature;
    - the cost of each: crates compiled, wall time, peak RSS (sampled from `/proc`, since `/usr/bin/time` is not installed) and target-directory size for `cargo test -p <crate> --no-run`, cold and after the edit;
