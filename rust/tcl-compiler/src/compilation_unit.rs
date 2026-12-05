@@ -904,7 +904,7 @@ impl PartialEq for CompilationUnit {
 pub(crate) mod original_lattice_worker;
 pub use original_lattice_worker::{OriginalFunctionLatticeInputs, OriginalFunctionLatticeTemplate};
 mod optimiser_source_owner;
-pub(crate) use optimiser_source_owner::OriginalOptimiserPreparedUnit;
+pub use optimiser_source_owner::OriginalOptimiserPreparedUnit;
 pub use optimiser_source_owner::{
     OriginalInterproceduralTaintRequest, OriginalOptimiserSourceOrigin,
 };

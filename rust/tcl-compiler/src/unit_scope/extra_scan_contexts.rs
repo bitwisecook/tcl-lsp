@@ -191,7 +191,7 @@ pub(crate) fn build_extra_call_site_scan_contexts(
             config,
         )
     };
-    let dispatch_barrier = crate::optimiser::method_barrier::compute(ir_module, registry);
+    let dispatch_barrier = crate::method_barrier::compute(ir_module, registry);
     ir_module
         .methods
         .iter()

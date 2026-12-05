@@ -89,25 +89,25 @@ pub mod durable_inventory;
 pub use tcl_expr::ast as expr_ast;
 pub use tcl_expr::expr::parser as expr_parser;
 pub mod gvn;
-mod increment_rewrite;
 pub mod inline_uplevel;
 pub mod interprocedural;
 pub mod irules_checks;
 pub mod issued;
 pub(crate) mod lattice_rebase;
+pub mod method_barrier;
 pub mod object_types;
 // Name normalisation lives in the shared `tcl-syntax` crate; re-exported so
 // `crate::naming::*` resolves across the compiler.
 pub use tcl_syntax::naming;
-pub mod optimiser;
 pub mod path_concat;
-pub(crate) mod read_schedule;
+pub mod read_schedule;
 pub mod regex_source;
 pub mod rendered_properties;
 pub mod script_arg;
 pub mod shimmer;
 pub mod source_command_observation;
 pub mod source_graph;
+pub mod source_reads;
 pub mod ssa_source_view;
 mod table_value_provenance;
 pub mod taint;

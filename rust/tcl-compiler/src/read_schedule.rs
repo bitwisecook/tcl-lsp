@@ -29,14 +29,14 @@ use tcl_source::words::SourceSite;
 /// Two original reads select the same live, unobserved stored value.
 /// This proves read continuity only. Consumers must independently prove the
 /// intervening operations and the omitted read's representation effects.
-pub(crate) struct RepeatedReadContentsWitness {
+pub struct RepeatedReadContentsWitness {
     value: String,
     dialect: InvocationDialect,
 }
 
 impl RepeatedReadContentsWitness {
     /// Require exact retained reads and closed singleton physical contexts.
-    pub(crate) fn prove(
+    pub fn prove(
         tokens: &CommandTokens,
         first: &SourceSite,
         second: &SourceSite,
@@ -109,12 +109,12 @@ impl RepeatedReadContentsWitness {
     }
 
     /// Exact stored bytes; these do not imply a freshly created value object.
-    pub(crate) fn value(&self) -> &str {
+    pub fn value(&self) -> &str {
         &self.value
     }
 
     /// Actual read policy, independently selected from the editing catalogue.
-    pub(crate) const fn dialect(&self) -> InvocationDialect {
+    pub const fn dialect(&self) -> InvocationDialect {
         self.dialect
     }
 }

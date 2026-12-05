@@ -291,7 +291,7 @@ impl Analyser {
         fu: &crate::compilation_unit::FunctionUnit,
         registry: tcl_registry::facts::FactView<'_>,
     ) -> FxHashSet<String> {
-        crate::optimiser::elimination::collect_rmw_hidden_reads(fu, registry)
+        crate::source_reads::collect_rmw_hidden_reads(fu, registry)
             .into_iter()
             .collect()
     }

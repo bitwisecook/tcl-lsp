@@ -43,7 +43,7 @@ use tcl_source::words::WordPart;
 /// Conditional no-error source walk under one genuine Logical Module.
 /// Every child retains its original point/vector; source syntax does not supply
 /// Native normal completion, entered frames or executable erasure permission.
-pub(crate) struct CompletionWalk<'w> {
+pub struct CompletionWalk<'w> {
     module: &'w Module,
     registry: FactView<'w>,
     registry_commands: bool,
@@ -52,7 +52,8 @@ pub(crate) struct CompletionWalk<'w> {
 }
 
 impl<'w> CompletionWalk<'w> {
-    pub(crate) fn for_module(
+    /// A walk over `module`, or `None` unless its retained source is logical.
+    pub fn for_module(
         module: &'w Module,
         registry: FactView<'w>,
         registry_commands: bool,
@@ -81,11 +82,17 @@ impl<'w> CompletionWalk<'w> {
     }
 
     /// One authentic written operand, evaluated in its original parent horizon.
-    pub(crate) fn word_in(&mut self, parent: &CommandTokens, word: &WordExpr) -> bool {
+    pub fn word_in(&mut self, parent: &CommandTokens, word: &WordExpr) -> bool {
         if !parent.words().contains(word) || !self.word(word) {
             return false;
         }
         self.substitutions(parent, Some(word.source().span))
+    }
+
+    /// The procedure calls the walk reached, with each call's word count.
+    #[must_use]
+    pub fn calls(&self) -> &[(tcl_binding::command_binding::ir::ProcedureId, usize)] {
+        &self.calls
     }
 
     fn command(&mut self, tokens: &CommandTokens) -> bool {

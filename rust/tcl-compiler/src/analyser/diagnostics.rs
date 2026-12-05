@@ -618,7 +618,7 @@ impl Analyser {
             &cu.ir_module,
         );
         let mut traced_globals =
-            crate::optimiser::elimination::scan_module_traced_globals_with_metadata_context(
+            crate::source_reads::scan_module_traced_globals_with_metadata_context(
                 cu,
                 registry,
                 trace_context.as_deref().map(Into::into),
@@ -960,7 +960,7 @@ impl Analyser {
             Some(metadata),
         );
         let global_aliases =
-            crate::optimiser::elimination::scan_global_scope_aliases_with_metadata_context(
+            crate::source_reads::scan_global_scope_aliases_with_metadata_context(
                 &function.cfg,
                 registry.facts(),
                 Some(metadata),
@@ -1260,7 +1260,7 @@ impl Analyser {
             Some(metadata),
         );
         let global_aliases =
-            crate::optimiser::elimination::scan_global_scope_aliases_with_metadata_context(
+            crate::source_reads::scan_global_scope_aliases_with_metadata_context(
                 &function_unit.cfg,
                 scan_registry.facts(),
                 Some(metadata),
@@ -1276,7 +1276,7 @@ impl Analyser {
         let mut textually_referenced = HashSet::new();
         if has_statement_def {
             // This collection already includes the original hidden reads.
-            textually_referenced = crate::optimiser::elimination::collect_textual_var_references(
+            textually_referenced = crate::source_reads::collect_textual_var_references(
                 &self.source,
                 function_unit,
                 scan_registry.facts(),
@@ -1464,7 +1464,7 @@ fn executable_opaque_callee_name_args(
 /// Whether the store at `definition` writes a special variable whose value
 /// the runtime consumes (`tcl_precision` on 8.x, `auto_path`, `env`, …), so
 /// it is never dead even when the script never reads it back.
-pub(crate) fn writes_externally_read_special_variable(
+pub fn writes_externally_read_special_variable(
     fu: &crate::compilation_unit::FunctionUnit,
     definition: &tcl_lowering::def_use::DefSite,
     cell: &tcl_names::variable::VariableCellKey,

@@ -24,7 +24,6 @@ use tcl_binding::command_binding::ir;
 use tcl_registry::facts::FactView;
 
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
-use crate::optimiser::Optimisation;
 use tcl_binding::command_binding::ir::{Procedure, ProcedureId};
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 
@@ -309,33 +308,6 @@ impl BodyAnalysisCapsule {
         self.unit
             .original_optimiser_prepared_unit(registry, dialect)
             .map(|owner| owner.origin().analysis_context().clone())
-    }
-
-    /// Body-local reporting payload from one actual whole-unit worker run.
-    /// This compatibility projection carries no collection or edit permission.
-    #[must_use]
-    pub fn original_body_optimisations(
-        &self,
-        registry: FactView<'_>,
-        dialect: Option<&'static tcl_dialect::DialectProfile>,
-    ) -> Vec<Optimisation> {
-        self.original_body_optimiser_report(registry, dialect)
-            .members()
-            .to_vec()
-    }
-
-    /// Complete body projection, including an empty projection, from one actual
-    /// raw worker run. Missing issuance never discards or reruns report output.
-    #[must_use]
-    pub fn original_body_optimiser_report(
-        &self,
-        registry: FactView<'_>,
-        dialect: Option<&'static tcl_dialect::DialectProfile>,
-    ) -> crate::optimiser::OriginalBodyOptimiserReport {
-        let raw = crate::optimiser::optimise_unit_raw_report(self.unit(), registry, dialect);
-        crate::optimiser::OriginalBodyOptimiserReport::from_body_worker(
-            self, raw, registry, dialect,
-        )
     }
 }
 

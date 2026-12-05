@@ -1,0 +1,686 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Structure-elimination optimiser pass — O112.
+//!
+//! Walks the structured IR and suggests rewrites where the
+//! condition of a compound statement is a compile-time constant:
+//!
+//! - `if {K}` with a constant-true clause → replace the whole
+//!   statement with that clause's body.
+//! - `if` where every clause is constant-false → replace with the
+//!   `else` body (if any) or empty.
+//! - `while {0}` → delete (dead loop).
+//! - `for {init} {0} {next} {body}` → delete, keeping the init
+//!   script (statements in `init` run once).
+//! - `switch` whose selection the solver decided → replace with the body
+//!   that runs (a fall-through arm's is the next arm's that has one), or
+//!   delete it when no body runs.
+//!
+//! All rewrites emit diagnostic code `O112`. A `switch`'s selection is the
+//! solver's, never a private match: an opaque form (`-glob`, `-regexp`,
+//! `-nocase`, a fall-through arm, `case`) reads the unit's selection record
+//! ([`tcl_analysis::sccp::SelectionRecord`]), and the flattened exact form the
+//! decided branches of its dispatch chain. A statement the solver never
+//! reached — inside an opaque `catch` body — has neither and is left alone.
+//!
+//! Conditions are decided on the shared expression route
+//! ([`tcl_analysis::value_transfer::decide_condition_detached`]) under the
+//! rewrite's whole-module trust, so a condition is decided only where the
+//! lattice would decide it — never over a math function the module
+//! rebinds or the target lacks, nor past the target's tower. Its
+//! variables read an [`Env`] seeded with the per-function SCCP lattice
+//! projection: every variable whose lattice entries all agree on the same
+//! `Const` value becomes an [`EnvValue`] binding.
+//!
+//! The pass is driven from a [`CompilationUnit`] because
+//! per-function SCCP values come from the [`FunctionUnit`]
+//! bundle; the per-function loop lives in the [`run`] entry
+//! point.
+
+use std::collections::HashMap;
+use tcl_core_types::DiagCode;
+
+use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_expr::ast::ExprNode;
+use tcl_analysis::sccp::BranchFactKind;
+use tcl_binding::command_binding::ir::{Script, Statement, SwitchArm};
+use tcl_lowering::ssa::SsaSourceView;
+use tcl_registry::value_transfer::ExactValue;
+use tcl_values::expr::{
+    Env, EnvValue, FoldPolicy, TclValue, const_to_env_value, eval_tcl_expr_with_math_bindings,
+    leading_zero_is_octal,
+};
+use tcl_values::lattice::{ConstValue, LatticeValue};
+
+use super::helpers::spans::original_statement_rewrite_span;
+use super::helpers::tokens::extract_body_text;
+use super::{Optimisation, PassContext};
+
+/// Run the structure-elimination pass across every function in
+/// `cu` — walks the top-level IR script and each
+/// procedure body, evaluating each compound-statement condition
+/// against the per-function SCCP lattice.
+///
+/// No trace/alias filtering is applied to the projected `Env`: `sccp()`
+/// itself already forces a traced or frame-aliased variable's lattice
+/// entry to `Overdefined`, so `sccp_env_for`'s projection is trace/alias
+/// safe by construction — O102 `run_load_forwarding` is the one pass that
+/// still needs its own check, since it runs an independent def-use-chain
+/// scan that never consults `fu.sccp` at all.
+pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
+    // The unit owns the ingress word grammar. Even a standalone pass caller
+    // must decode body words under that exact grammar rather than a default.
+    ctx.source_lexer_config = Some(cu.ir_module.lexer_config);
+    // Top-level script.
+    let top_env = sccp_env_for(&cu.top_level);
+    let top = Facts {
+        env: &top_env,
+        fu: &cu.top_level,
+    };
+    walk_script(ctx, &cu.ir_module.top_level, &top, 0);
+
+    // Procedures.
+    for (qname, fu) in &cu.procedures {
+        let Some(ir_proc) = cu.ir_module.procedures.get(qname) else {
+            continue;
+        };
+        let env = sccp_env_for(fu);
+        walk_script(ctx, &ir_proc.body, &Facts { env: &env, fu }, 0);
+    }
+}
+
+/// What a function's statements are decided against: the constants its
+/// lattice agrees on, for the conditions of `if`, `while` and `for`, and the
+/// unit itself, for the selection of a `switch`.
+struct Facts<'a> {
+    env: &'a Env,
+    fu: &'a FunctionUnit,
+}
+
+/// Project a function's SCCP lattice into an [`Env`] keyed by
+/// variable name. Only variables whose every tracked version
+/// collapses to the same `Const` value survive.
+fn sccp_env_for(fu: &FunctionUnit) -> Env {
+    let mut per_var: HashMap<tcl_lowering::ssa::Symbol, Vec<&ConstValue>> = HashMap::new();
+    let mut dirty: std::collections::HashSet<tcl_lowering::ssa::Symbol> =
+        std::collections::HashSet::new();
+    for ((sym, _ver), lv) in &fu.sccp.values {
+        if dirty.contains(sym) {
+            continue;
+        }
+        if let LatticeValue::Const(cv) = lv {
+            per_var.entry(*sym).or_default().push(cv);
+        } else {
+            dirty.insert(*sym);
+            per_var.remove(sym);
+        }
+    }
+    let mut env = Env::new();
+    for (source_name, symbol) in SsaSourceView::unpositioned(&fu.ssa).source_symbols() {
+        let Some(cvs) = per_var.get(&symbol) else {
+            continue;
+        };
+        // Source spellings must select one cell throughout the function;
+        // presentation labels can be shared by independently rebound cells.
+        let first = cvs[0];
+        if !cvs.iter().all(|cv| *cv == first) {
+            continue;
+        }
+        env.insert(source_name.to_owned(), const_to_env_value(first));
+    }
+    env
+}
+
+/// Whether `condition` is decided under `env`: its value on the shared
+/// expression route under `ctx`'s target and whole-module trust, read as
+/// `if` reads a truth. `None` wherever the route declines — a math function
+/// the module rebinds (`proc ::tcl::mathfunc::abs {x} {return 99}` makes
+/// `abs(-2) == 2` false from 8.5) or the target lacks, a value past the
+/// target's tower (`1 << 70` is 0 under 8.4) — or the value is no truth.
+fn decide(ctx: &PassContext<'_>, condition: &ExprNode, env: &Env) -> Option<bool> {
+    let constants: HashMap<String, ExactValue> = env
+        .iter()
+        .map(|(name, value)| {
+            let exact = match value {
+                EnvValue::Number(TclValue::Int(i)) => ExactValue::int(*i),
+                EnvValue::Number(TclValue::Float(f)) => ExactValue::shortest_double(*f),
+                EnvValue::Number(TclValue::Big(b)) => ExactValue::text(b.to_string()),
+                EnvValue::Str(value) => value.clone().into_byte_value(),
+            };
+            (name.clone(), exact)
+        })
+        .collect();
+    tcl_analysis::value_transfer::decide_condition_detached(
+        condition,
+        &constants,
+        ctx.rewrite_folds(),
+        FoldPolicy::for_profile(ctx.dialect.and_then(leading_zero_is_octal), ctx.dialect),
+    )
+}
+
+/// Recursively walk `script`'s statements, trying to eliminate
+/// each compound statement and then descending into its bodies.
+/// `depth` is the nesting level of `script` — see
+/// [`tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH`].
+fn walk_script(ctx: &mut PassContext<'_>, script: &Script, facts: &Facts<'_>, depth: u32) {
+    if tcl_source::limits::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) || !script.is_authored_source()
+    {
+        return;
+    }
+    for (index, stmt) in script.statements.iter().enumerate() {
+        // The enclosing evaluator may observe the final completion value.
+        // Without a result-use proof, deletion must preserve that value. An
+        // `if` that is a script's only command leaves no earlier result
+        // behind, and the one rewrite this gates removes an `if` whose every
+        // condition is false, which completes with "" as the empty script
+        // left does (tclsh 8.4.20 and 9.0.4 return "" for `proc f {} {if {0}
+        // {puts never}}` and for an empty body). A `for` keeps its start
+        // script, whose result would show, so it keeps the gate.
+        let alone_if = script.statements.len() == 1 && matches!(stmt, Statement::If { .. });
+        let result_observed = index + 1 == script.statements.len() && !alone_if;
+        walk_statement(ctx, stmt, script, facts, depth, result_observed);
+    }
+}
+
+fn walk_statement(
+    ctx: &mut PassContext<'_>,
+    stmt: &Statement,
+    source: &Script,
+    facts: &Facts<'_>,
+    depth: u32,
+    result_observed: bool,
+) {
+    match stmt {
+        Statement::If { .. } => visit_if(ctx, stmt, source, facts, depth, result_observed),
+        Statement::While { .. } => visit_while(ctx, stmt, source, facts, depth, result_observed),
+        Statement::For { .. } => visit_for(ctx, stmt, source, facts, depth, result_observed),
+        Statement::Switch { .. } => visit_switch(ctx, stmt, facts, depth, result_observed),
+        Statement::Catch { body, .. } | Statement::Foreach { body, .. } => {
+            walk_script(ctx, body, facts, depth + 1);
+        }
+        Statement::Try {
+            body,
+            handlers,
+            finally_body,
+            ..
+        } => {
+            walk_script(ctx, body, facts, depth + 1);
+            for h in handlers {
+                walk_script(ctx, &h.body, facts, depth + 1);
+            }
+            if let Some(fb) = finally_body {
+                walk_script(ctx, fb, facts, depth + 1);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn visit_if(
+    ctx: &mut PassContext<'_>,
+    stmt: &Statement,
+    source: &Script,
+    facts: &Facts<'_>,
+    depth: u32,
+    result_observed: bool,
+) {
+    let Statement::If {
+        clauses, else_body, ..
+    } = stmt
+    else {
+        return;
+    };
+    try_eliminate_if(ctx, stmt, source, facts.env, result_observed);
+    for clause in clauses {
+        walk_script(ctx, &clause.body, facts, depth + 1);
+    }
+    if let Some(body) = else_body {
+        walk_script(ctx, body, facts, depth + 1);
+    }
+}
+
+fn visit_while(
+    ctx: &mut PassContext<'_>,
+    stmt: &Statement,
+    source: &Script,
+    facts: &Facts<'_>,
+    depth: u32,
+    result_observed: bool,
+) {
+    let Statement::While {
+        span,
+        condition,
+        condition_base,
+        body,
+        ..
+    } = stmt
+    else {
+        return;
+    };
+    let bindings =
+        tcl_binding::math_function_binding::ExpressionMathBindings::new(source, *condition_base);
+    if let Some(val) = eval_tcl_expr_with_math_bindings(
+        condition,
+        facts.env,
+        ctx.fold_policy(),
+        &|function, start| bindings.proves_intrinsic_for_erasure(function, start),
+    ) && !val.is_truthy()
+        && decide(ctx, condition, facts.env) == Some(false)
+        && !result_observed
+        && let Some(rewrite_span) = original_statement_rewrite_span(ctx, *span)
+    {
+        ctx.report(Optimisation::new(
+            DiagCode::O112,
+            "Eliminate dead while loop (condition is always false)",
+            rewrite_span,
+            "",
+        ));
+    }
+    walk_script(ctx, body, facts, depth + 1);
+}
+
+fn visit_for(
+    ctx: &mut PassContext<'_>,
+    stmt: &Statement,
+    source: &Script,
+    facts: &Facts<'_>,
+    depth: u32,
+    result_observed: bool,
+) {
+    let Statement::For {
+        span,
+        init,
+        init_span,
+        condition,
+        condition_base,
+        next,
+        body,
+        ..
+    } = stmt
+    else {
+        return;
+    };
+    let bindings =
+        tcl_binding::math_function_binding::ExpressionMathBindings::new(source, *condition_base);
+    if let Some(val) = eval_tcl_expr_with_math_bindings(
+        condition,
+        facts.env,
+        ctx.fold_policy(),
+        &|function, start| bindings.proves_intrinsic_for_erasure(function, start),
+    ) && !val.is_truthy()
+        && decide(ctx, condition, facts.env) == Some(false)
+        && !result_observed
+        && let Some(rewrite_span) = original_statement_rewrite_span(ctx, *span)
+    {
+        if init.statements.is_empty() {
+            ctx.report(Optimisation::new(
+                DiagCode::O112,
+                "Eliminate dead for loop (condition is always false)",
+                rewrite_span,
+                "",
+            ));
+        } else {
+            let Some(replacement) = extract_body_text(ctx.source, *init_span, ctx.lexer_config())
+            else {
+                return;
+            };
+            ctx.report(Optimisation::new(
+                DiagCode::O112,
+                "Eliminate dead for loop (condition is always false); keep init",
+                rewrite_span,
+                replacement,
+            ));
+        }
+    }
+    walk_script(ctx, init, facts, depth + 1);
+    walk_script(ctx, body, facts, depth + 1);
+    walk_script(ctx, next, facts, depth + 1);
+}
+
+fn visit_switch(
+    ctx: &mut PassContext<'_>,
+    stmt: &Statement,
+    facts: &Facts<'_>,
+    depth: u32,
+    result_observed: bool,
+) {
+    let Statement::Switch {
+        arms, default_body, ..
+    } = stmt
+    else {
+        return;
+    };
+    try_eliminate_switch(ctx, stmt, facts.fu, result_observed);
+    for arm in arms {
+        if let Some(body) = &arm.body {
+            walk_script(ctx, body, facts, depth + 1);
+        }
+    }
+    if let Some(body) = default_body {
+        walk_script(ctx, body, facts, depth + 1);
+    }
+}
+
+fn try_eliminate_if(
+    ctx: &mut PassContext<'_>,
+    statement: &Statement,
+    source: &Script,
+    env: &Env,
+    result_observed: bool,
+) {
+    let Statement::If {
+        span: stmt_span,
+        clauses,
+        else_body,
+        else_span,
+    } = statement
+    else {
+        return;
+    };
+    let stmt_span = *stmt_span;
+    let Some(rewrite_span) = original_statement_rewrite_span(ctx, stmt_span) else {
+        return;
+    };
+    let else_body = else_body.as_ref();
+    let else_span = *else_span;
+    for clause in clauses {
+        let bindings = tcl_binding::math_function_binding::ExpressionMathBindings::new(
+            source,
+            clause.condition_base,
+        );
+        let Some(val) = eval_tcl_expr_with_math_bindings(
+            &clause.condition,
+            env,
+            ctx.fold_policy(),
+            &|function, start| bindings.proves_intrinsic_for_erasure(function, start),
+        ) else {
+            return;
+        };
+        if decide(ctx, &clause.condition, env) != Some(val.is_truthy()) {
+            return;
+        }
+        if val.is_truthy() {
+            let Some(replacement) =
+                extract_body_text(ctx.source, clause.body_span, ctx.lexer_config())
+            else {
+                return;
+            };
+            ctx.report(Optimisation::new(
+                DiagCode::O112,
+                "Eliminate constant if (condition is always true)",
+                rewrite_span,
+                replacement,
+            ));
+            return;
+        }
+    }
+    // Every clause folded to false.
+    if let (Some(body), Some(span)) = (else_body, else_span) {
+        let _ = body;
+        let Some(replacement) = extract_body_text(ctx.source, span, ctx.lexer_config()) else {
+            return;
+        };
+        ctx.report(Optimisation::new(
+            DiagCode::O112,
+            "Eliminate constant if (all conditions false); keep else",
+            rewrite_span,
+            replacement,
+        ));
+    } else if !result_observed {
+        ctx.report(Optimisation::new(
+            DiagCode::O112,
+            "Eliminate dead if (all conditions are always false)",
+            rewrite_span,
+            "",
+        ));
+    }
+}
+
+/// What the solver decided about a `switch`, in the statement's own arm
+/// indices: an index one past its arms is the final `default`.
+struct Decided {
+    /// Per member of the subject, the arm whose pattern matched.
+    selected: Vec<Option<usize>>,
+    /// The arm whose body runs for every member; `None` when none does.
+    body: Option<usize>,
+}
+
+/// The selection of the opaque `switch` `stmt` in `fu`'s record: every
+/// member of every record at the statement's span must run the same body,
+/// and the record must state the statement's own arms. A record that makes
+/// stores the rewrite would drop is not folded.
+fn record_decision(fu: &FunctionUnit, stmt: &Statement) -> Option<Decided> {
+    let Statement::Switch {
+        span,
+        arms,
+        default_body,
+        ..
+    } = stmt
+    else {
+        return None;
+    };
+    let mut selected = Vec::new();
+    let mut bodies = Vec::new();
+    for record in fu
+        .sccp
+        .selections
+        .iter()
+        .filter(|record| fu.abs_span(record.span) == *span)
+    {
+        let states_the_arms = record.arm_pattern_spans.len() == arms.len()
+            && record
+                .arm_pattern_spans
+                .iter()
+                .zip(arms)
+                .all(|(recorded, arm)| fu.abs_span(*recorded) == arm.pattern_span);
+        if !states_the_arms || record.fact.writes.iter().any(|writes| !writes.is_empty()) {
+            return None;
+        }
+        selected.extend_from_slice(&record.fact.selected);
+        bodies.extend_from_slice(&record.fact.bodies);
+    }
+    let body = *bodies.first()?;
+    let runs_default = body.is_some_and(|arm| arm >= arms.len());
+    (bodies.iter().all(|other| *other == body)
+        && (!runs_default || (body == Some(arms.len()) && default_body.is_some())))
+    .then_some(Decided { selected, body })
+}
+
+/// The selection of the flattened exact `switch` `stmt` in `fu`: the first
+/// arm whose dispatch branch the solver decided true with every earlier one
+/// decided false, or the default when all are false. A branch the solver did
+/// not decide leaves the selection open.
+fn chain_decision(fu: &FunctionUnit, stmt: &Statement) -> Option<Decided> {
+    let Statement::Switch {
+        arms, default_body, ..
+    } = stmt
+    else {
+        return None;
+    };
+    // With no arm there is no dispatch branch: nothing states that the
+    // subject is read, so the statement keeps its own evaluation of it.
+    if arms.is_empty() {
+        return None;
+    }
+    for (index, arm) in arms.iter().enumerate() {
+        let decided = fu.sccp.constant_branches.iter().find(|branch| {
+            branch.kind == BranchFactKind::Applied
+                && branch.span.map(|span| fu.abs_span(span)) == Some(arm.pattern_span)
+        })?;
+        if decided.value {
+            return Some(Decided {
+                selected: vec![Some(index)],
+                body: Some(index),
+            });
+        }
+    }
+    let default = default_body.is_some().then_some(arms.len());
+    Some(Decided {
+        selected: vec![default],
+        body: default,
+    })
+}
+
+/// The selection the solver decided for `stmt`, whichever way it states it:
+/// the dispatch chain's decided branches where the lowering made one, else
+/// the selection record. A statement has only one of the two — the lowering
+/// (`cfg_builder::switch_is_flattened`) chose its form under the registry's
+/// release, which this pass does not see — so the facts there are the answer.
+fn decided(fu: &FunctionUnit, stmt: &Statement) -> Option<Decided> {
+    chain_decision(fu, stmt).or_else(|| record_decision(fu, stmt))
+}
+
+/// The diagnostic's account of a decided selection: the pattern every member
+/// matches, the default kept, the dead statement, or — when members match
+/// different patterns that share a body — the pattern whose body runs.
+fn describe(subject: &str, decided: &Decided, arms: &[SwitchArm]) -> String {
+    let pattern = |arm: usize| arms.get(arm).map_or("default", |arm| arm.pattern.as_str());
+    let first = decided.selected.first().copied().flatten();
+    let matched = first.filter(|_| decided.selected.iter().all(|arm| *arm == first));
+    match (decided.body, matched) {
+        (None, _) => format!("Eliminate dead switch (subject '{subject}' matches no pattern)"),
+        (Some(_), Some(arm)) if arm < arms.len() => format!(
+            "Eliminate switch (subject '{subject}' always matches pattern '{}')",
+            pattern(arm),
+        ),
+        (Some(_), Some(_)) => {
+            format!("Eliminate switch (subject '{subject}' matches no pattern); keep default")
+        }
+        (Some(body), None) => format!(
+            "Eliminate switch (subject '{subject}' always runs the body of pattern '{}')",
+            pattern(body),
+        ),
+    }
+}
+
+/// Replace the `switch` `stmt` with the body the solver decided it always
+/// runs, or delete it when it decided none does. A selection the solver did
+/// not make — an undecided subject or pattern, a fact declined, members that
+/// run different bodies — leaves the statement alone.
+fn try_eliminate_switch(
+    ctx: &mut PassContext<'_>,
+    stmt: &Statement,
+    fu: &FunctionUnit,
+    result_observed: bool,
+) {
+    let Statement::Switch {
+        span,
+        subject,
+        arms,
+        default_span,
+        ..
+    } = stmt
+    else {
+        return;
+    };
+    let Some(decided) = decided(fu, stmt) else {
+        return;
+    };
+    let replacement = match decided.body {
+        None if result_observed => return,
+        None => String::new(),
+        Some(arm) => {
+            let body_span = arms.get(arm).map_or(*default_span, |arm| arm.body_span);
+            let Some(body_span) = body_span else {
+                return;
+            };
+            let Some(replacement) = extract_body_text(ctx.source, body_span, ctx.lexer_config())
+            else {
+                return;
+            };
+            replacement
+        }
+    };
+    let Some(rewrite_span) = original_statement_rewrite_span(ctx, *span) else {
+        return;
+    };
+    ctx.report(Optimisation::new(
+        DiagCode::O112,
+        describe(subject, &decided, arms),
+        rewrite_span,
+        replacement,
+    ));
+}
+
+#[cfg(test)]
+use super::helpers::literals::is_plain_literal;
+#[cfg(test)]
+use tcl_syntax::naming::normalise_var_name;
+/// Resolve a switch subject to a literal string. Returns `None`
+/// when the subject contains substitutions we cannot fold.
+#[cfg(test)]
+fn resolve_subject(
+    subject_raw: &str,
+    env: &Env,
+    policy: tcl_values::expr::FoldPolicy,
+) -> Option<String> {
+    if is_plain_literal(subject_raw) {
+        return Some(subject_raw.to_owned());
+    }
+    // `$var` or `${var}` — try the SCCP env.
+    let name = if let Some(inner) = subject_raw
+        .strip_prefix("${")
+        .and_then(|s| s.strip_suffix('}'))
+    {
+        inner.to_owned()
+    } else {
+        let rest = subject_raw.strip_prefix('$')?;
+        rest.to_owned()
+    };
+    let var_ref = format!("${name}");
+    let normalised = normalise_var_name(&var_ref).to_owned();
+    let value = env.get(&name).or_else(|| env.get(&normalised))?;
+    match value {
+        EnvValue::Number(number) => tcl_values::expr::format_tcl_value_with_policy(number, policy),
+        EnvValue::Str(value) => Some(value.bytes.clone()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+
+    use super::*;
+
+    #[test]
+    fn resolve_subject_plain_literal_passes_through() {
+        let env = Env::new();
+        assert_eq!(
+            resolve_subject("abc", &env, tcl_values::expr::FoldPolicy::default()).as_deref(),
+            Some("abc")
+        );
+    }
+
+    #[test]
+    fn resolve_subject_dollar_var_looks_up_env() {
+        let mut env = Env::new();
+        env.insert("x".into(), EnvValue::text("hi"));
+        assert_eq!(
+            resolve_subject("$x", &env, tcl_values::expr::FoldPolicy::default()).as_deref(),
+            Some("hi")
+        );
+        assert_eq!(
+            resolve_subject("${x}", &env, tcl_values::expr::FoldPolicy::default()).as_deref(),
+            Some("hi")
+        );
+        // Missing binding → None.
+        assert!(
+            resolve_subject("$missing", &env, tcl_values::expr::FoldPolicy::default()).is_none()
+        );
+    }
+}

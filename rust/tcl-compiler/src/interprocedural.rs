@@ -35,10 +35,11 @@ mod completion;
 mod eager;
 mod transfer;
 
-pub(crate) use completion::CompletionWalk;
+pub use completion::CompletionWalk;
 pub(crate) use eager::DefinitionReach;
 pub use transfer::TransferSummaries;
-pub(crate) use transfer::{ModuleInputs, ModuleProcedures};
+pub(crate) use transfer::ModuleInputs;
+pub use transfer::ModuleProcedures;
 
 mod body_scan;
 mod call_by_name;
@@ -63,7 +64,7 @@ pub use call_targets::command_prefix_head;
 #[cfg(test)]
 use call_targets::{namespace_parts_from_proc, resolve_call_target, resolve_internal_call};
 use exit_values::seedless_returns;
-pub(crate) use exit_values::{ExitBody, ExitReading, exit_value};
+pub use exit_values::{ExitBody, ExitReading, exit_value};
 use instance_taint::tainted_global_writes_from_cfg;
 pub(crate) use instance_taint::{
     enrich_instance_taint_cfg, global_instance_class_source, global_instance_classes,

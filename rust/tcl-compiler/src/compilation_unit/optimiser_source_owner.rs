@@ -53,8 +53,9 @@ pub(super) enum OriginalSourceBuildIngress {
     RetainedEntry,
 }
 
+/// The optimiser's retained source unit, captured before internal enrichment.
 #[derive(Debug, Clone)]
-pub(crate) struct OriginalOptimiserPreparedUnit(Arc<PreparedState>);
+pub struct OriginalOptimiserPreparedUnit(Arc<PreparedState>);
 #[derive(Debug)]
 struct PreparedState {
     // This owned clone has no producer receipt, preventing recursive state.
@@ -144,7 +145,8 @@ impl OriginalOptimiserPreparedUnit {
     pub(super) fn matches_registry(&self, registry: FactView<'_>) -> bool {
         self.0.origin.0.registry.semantic_key() == registry.snapshot().semantic_key()
     }
-    pub(crate) fn matches_worker(
+    /// Whether this owner was captured from `unit` under this registry and dialect.
+    pub fn matches_worker(
         &self,
         unit: &CompilationUnit,
         registry: FactView<'_>,
@@ -164,19 +166,23 @@ impl OriginalOptimiserPreparedUnit {
             self.0.top_level_projection,
         )
     }
-    pub(crate) fn origin(&self) -> &OriginalOptimiserSourceOrigin {
+    /// The source origin this owner was captured from.
+    pub fn origin(&self) -> &OriginalOptimiserSourceOrigin {
         &self.0.origin
     }
-    pub(crate) fn unit(&self) -> &CompilationUnit {
+    /// The captured unit.
+    pub fn unit(&self) -> &CompilationUnit {
         &self.0.unit
     }
     pub(crate) fn same_allocation(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.0, &other.0)
     }
-    pub(crate) fn is_whole_source_unit(&self) -> bool {
+    /// Whether this owner is the whole source unit, not a projection of one.
+    pub fn is_whole_source_unit(&self) -> bool {
         self.0.parent.is_none() && !self.0.top_level_projection
     }
-    pub(crate) fn is_top_level_projection_of(&self, original: &Self) -> bool {
+    /// Whether this owner is the top-level projection of `original`.
+    pub fn is_top_level_projection_of(&self, original: &Self) -> bool {
         self.0.top_level_projection
             && self
                 .0
@@ -184,7 +190,8 @@ impl OriginalOptimiserPreparedUnit {
                 .as_ref()
                 .is_some_and(|parent| parent.same_allocation(original))
     }
-    pub(crate) fn top_level_view(&self) -> CompilationUnit {
+    /// The unit without its procedure, method and body units.
+    pub fn top_level_view(&self) -> CompilationUnit {
         let mut selected = self.0.unit.clone();
         selected.procedures.clear();
         selected.methods.clear();
@@ -217,7 +224,7 @@ impl CompilationUnit {
         );
     }
     /// Build the raw optimiser's genuine summary while retaining its source issuer.
-    pub(crate) fn prepare_raw_optimiser_interprocedural(
+    pub fn prepare_raw_optimiser_interprocedural(
         &mut self,
         registry: FactView<'_>,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
@@ -259,7 +266,8 @@ impl CompilationUnit {
     ) {
         self.optimiser_source_owner = Some(original.after_internal_enrichment(self));
     }
-    pub(crate) fn original_optimiser_prepared_unit(
+    /// The optimiser's retained owner, when it matches this unit, registry and dialect.
+    pub fn original_optimiser_prepared_unit(
         &self,
         registry: FactView<'_>,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
@@ -371,7 +379,8 @@ impl OriginalOptimiserSourceOrigin {
         tcl_binding::command_binding::OriginalSourceRequestIdentity::of_allocation(self.0.clone())
     }
 
-    pub(crate) fn analysis_context(&self) -> &tcl_analysis::value_transfer::AnalysisContextKey {
+    /// The analysis context this origin was built under.
+    pub fn analysis_context(&self) -> &tcl_analysis::value_transfer::AnalysisContextKey {
         &self.0.analysis_context
     }
     pub(crate) fn is_current_analysis_context(&self) -> bool {
