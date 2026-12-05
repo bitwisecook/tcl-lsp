@@ -207,8 +207,9 @@ trust it rather than re-deriving.
 one. Non-negotiables: `clippy::pedantic` clean with **no new `#[allow]`**
 (fix the cause; the one pass is a config constructor whose parameters *are*
 the config); UK spelling in identifiers and comments; plain minimal comments,
-no banners; the AGPL header on our own source only — never on vendored code,
-generated files, fixtures, or `.github/workflows/*`.
+no banners; the AGPL header on our own source, generated source included
+(`cargo xtask licence-headers` checks) — never on vendored code, fixtures, or
+`.github/workflows/*`.
 
 ## Documentation
 

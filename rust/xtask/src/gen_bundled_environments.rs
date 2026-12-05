@@ -168,7 +168,9 @@ fn render_row(pack: &str, environment: &PackEnvironment) -> Result<String> {
 fn render() -> Result<String> {
     let root = repo_root();
     let set = tcl_spectcl::bundled::load_from(&root.join("specs"));
-    let mut text = HEADER.to_owned();
+    let mut text = crate::util::license_banner("//");
+    text.push('\n');
+    text.push_str(HEADER);
     let mut rows = 0_usize;
     for pack in &set.packs {
         for environment in pack.environments.iter().filter(|e| !e.extends) {
