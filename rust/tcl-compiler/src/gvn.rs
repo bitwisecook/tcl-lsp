@@ -493,6 +493,7 @@ pub fn is_pure_command_with_traces(
 /// Purity of this original selected invocation and its exact argument inventory.
 /// Complete availability and closed original argument evaluation are separate
 /// premises. Missing metadata or child receipts cannot establish pure effects.
+#[must_use]
 pub fn is_pure_tokens_with_metadata_context(
     registry: FactView<'_>,
     metadata: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,

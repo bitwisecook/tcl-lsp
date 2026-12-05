@@ -38,6 +38,7 @@ pub struct OriginalReadFootprint {
 impl OriginalReadFootprint {
     /// Every symbolic contents name may be consumed by an unresolved read.
     /// This only prevents a diagnostic/removal; it creates no SSA use/version.
+    #[must_use]
     pub fn possible_names(mut self, function: &FunctionUnit) -> HashSet<String> {
         if self.opaque {
             self.names.extend(function.ssa.var_names().iter().cloned());
@@ -47,6 +48,7 @@ impl OriginalReadFootprint {
 }
 
 /// Hidden reads of every statement in `function`.
+#[must_use]
 pub fn original_hidden_reads(
     function: &FunctionUnit,
     registry: FactView<'_>,
@@ -192,6 +194,7 @@ pub(crate) fn original_textual_reads(
 }
 
 /// Possible source reads using actual function grammar and original targets.
+#[must_use]
 pub fn collect_textual_var_references(
     source: &str,
     function: &FunctionUnit,
@@ -202,6 +205,7 @@ pub fn collect_textual_var_references(
 
 /// By-name/expression reads hidden in genuine nested source invocations.
 /// Missing owners retain unknown reads rather than donating catalogue roles.
+#[must_use]
 pub fn collect_rmw_hidden_reads(
     function: &FunctionUnit,
     registry: FactView<'_>,
@@ -210,6 +214,7 @@ pub fn collect_rmw_hidden_reads(
 }
 
 /// [`collect_rmw_hidden_reads`] of the statements outside `deleted`.
+#[must_use]
 pub fn collect_rmw_hidden_reads_outside(
     function: &FunctionUnit,
     registry: FactView<'_>,
@@ -227,6 +232,7 @@ pub fn collect_rmw_hidden_reads_outside(
 /// Literal source aliases that name the interpreter's root startup variable.
 /// A qualified target in another namespace does not inherit a root binding.
 /// These are analytical source names; Native storage identity remains separate.
+#[must_use]
 pub fn scan_global_scope_aliases_with_metadata_context(
     cfg: &tcl_binding::command_binding::cfg::Function,
     registry: FactView<'_>,
@@ -265,6 +271,7 @@ pub fn scan_global_scope_aliases_with_metadata_context(
 
 /// Namespace-qualified write-trace hazards under supplied source availability.
 /// Missing metadata does not certify an empty physical trace table.
+#[must_use]
 pub fn scan_module_traced_globals_with_metadata_context(
     cu: &crate::compilation_unit::CompilationUnit,
     registry: FactView<'_>,

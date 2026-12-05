@@ -151,6 +151,7 @@ pub struct ExitBody<'b> {
 
 impl<'b> ExitBody<'b> {
     /// A unit's body.
+    #[must_use]
     pub const fn of(unit: &'b crate::compilation_unit::FunctionUnit) -> Self {
         Self {
             cfg: &unit.cfg,
@@ -184,6 +185,7 @@ impl<'b> ExitBody<'b> {
 /// where no handler takes the throw, or a call whose completion it could
 /// not decide, means some call may not reach an exit at all, so no exit's
 /// value is the call's: `None`.
+#[must_use]
 pub fn exit_value(
     fu: ExitBody<'_>,
     result: &tcl_analysis::sccp::SccpResult,

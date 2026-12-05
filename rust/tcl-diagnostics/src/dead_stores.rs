@@ -18,7 +18,7 @@
 
 //! Liveness-based dead-store detection — the `analysis.dead_stores` the
 //! explorer's `cfgPostSsa` view reports, distinct from the optimiser's O109
-//! dead-store finder ([`tcl_optimiser::find_dead_stores`]).
+//! dead-store finder (`tcl_optimiser::find_dead_stores`).
 //!
 //! A *dead store* is an assignment to a plain proc-local scalar/array whose
 //! SSA value is never read (no use in any statement, branch condition, return

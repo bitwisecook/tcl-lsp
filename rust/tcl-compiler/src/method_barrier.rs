@@ -45,6 +45,7 @@ pub struct MethodDispatchBarrier {
 
 impl MethodDispatchBarrier {
     /// Whether this issued method's provably-local variables may propagate.
+    #[must_use]
     pub fn allows_locals(&self, method: tcl_binding::command_binding::ir::ProcedureId) -> bool {
         !self.bar_all && !self.barred.contains(&method)
     }

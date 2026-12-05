@@ -53,6 +53,7 @@ pub struct CompletionWalk<'w> {
 
 impl<'w> CompletionWalk<'w> {
     /// A walk over `module`, or `None` unless its retained source is logical.
+    #[must_use]
     pub fn for_module(
         module: &'w Module,
         registry: FactView<'w>,

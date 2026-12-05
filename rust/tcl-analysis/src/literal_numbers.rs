@@ -30,6 +30,7 @@ use tcl_expr::ast::ExprNode;
 /// (`expr {"true" == 1}` is `0` on tclsh 8.4.20 through 9.1b0), while `nan`,
 /// ` 1`, `0x10`, `08` (9.0) and `1_0` (9.0) are numbers. A substituting
 /// operand proves nothing: `"$x" == 1` is numeric when `x` is `1.0`.
+#[must_use]
 pub fn eq_ne_compares_as_strings(left: &ExprNode, right: &ExprNode) -> bool {
     let fixed_non_numeric = |node: &ExprNode| {
         matches!(node, ExprNode::String { text, .. }
@@ -41,6 +42,7 @@ pub fn eq_ne_compares_as_strings(left: &ExprNode, right: &ExprNode) -> bool {
 /// Whether the (delimiter-stripped) text spells NaN under **any** release —
 /// the sound direction for a gate that *refuses* a rewrite because a value
 /// "could still be NaN", mirroring [`is_numeric_string_in_any_release`].
+#[must_use]
 pub fn is_nan_string_in_any_release(text: &str) -> bool {
     use tcl_syntax::number::{Number, ParseFlags};
     tcl_syntax::number::NumberSyntax::any(|n| {
@@ -62,6 +64,7 @@ pub fn is_nan_string_in_any_release(text: &str) -> bool {
 /// when `x` is `1.0`, and `"$x"` may be `NaN`), and for a value that itself
 /// holds a quote or brace, which [`strip_literal_delims`] would misread
 /// (#2227, found in review).
+#[must_use]
 pub fn fixed_operand_text(text: &str) -> Option<&str> {
     tcl_syntax::expr::fixed_string_operand(text).filter(|value| !value.contains(['"', '{', '}']))
 }
@@ -105,6 +108,7 @@ pub fn is_numeric_string_under(
 /// an invalid octal before it, so a rewrite that requires a numeric operand must
 /// not fire on it. Requiring unanimity keeps the gate correct whichever release
 /// the program is eventually built for.
+#[must_use]
 pub fn is_numeric_string_in_every_release(text: &str) -> bool {
     tcl_syntax::number::NumberSyntax::every(|n| is_numeric_string_under(text, Some(n)))
 }
@@ -113,6 +117,7 @@ pub fn is_numeric_string_in_every_release(text: &str) -> bool {
 /// gate that *refuses* an optimisation because a value "could still be a
 /// number". Here the permissive direction is the safe one: a spelling numeric on
 /// even one release must block the rewrite.
+#[must_use]
 pub fn is_numeric_string_in_any_release(text: &str) -> bool {
     tcl_syntax::number::NumberSyntax::any(|n| is_numeric_string_under(text, Some(n)))
 }
@@ -121,6 +126,7 @@ pub fn is_numeric_string_in_any_release(text: &str) -> bool {
 /// *integer* (decimal / `0x` / `0o` / `0b`, any magnitude — a bignum is still
 /// an integer). A float literal (`1.5`) is not. Uses the shared number grammar
 /// so it agrees with the const-folder.
+#[must_use]
 pub fn is_integer_string(text: &str) -> bool {
     use tcl_syntax::number::{Number, ParseFlags};
     // Unanimous across releases, for the same reason as
