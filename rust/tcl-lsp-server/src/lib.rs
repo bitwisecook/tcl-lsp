@@ -295,6 +295,9 @@ struct DocumentState {
     /// revision. Semantic tokens need the Salsa boundary; cross-document
     /// providers need the indexed boundary.
     publication: DocumentPublication,
+    /// Facts before a cold-open index seed, retained until diagnostics
+    /// can wake callers that ran while the provider's slot was missing.
+    diagnostic_index_baseline: Option<Arc<IndexedDiagnosticFacts>>,
     /// Monotonic request to re-resolve `dialect` from the current language id,
     /// text hints, folder settings, and session default. A later edit carries
     /// an unresolved generation forward instead of losing the earlier change.
@@ -323,6 +326,7 @@ impl DocumentState {
             backing_file_deleted: false,
             view_only: false,
             publication: DocumentPublication::Indexed,
+            diagnostic_index_baseline: None,
             dialect_resolution_generation: 0,
             resolved_dialect_generation: 0,
         }
@@ -344,6 +348,7 @@ impl DocumentState {
             backing_file_deleted: false,
             view_only: false,
             publication: DocumentPublication::Indexed,
+            diagnostic_index_baseline: None,
             dialect_resolution_generation: 0,
             resolved_dialect_generation: 0,
         }
@@ -7135,6 +7140,30 @@ async fn add_entry_point_diagnostic_consumers(
     }
 }
 
+fn indexed_diagnostic_consumers(
+    index: &core_workspace_index::WorkspaceIndex,
+    uri: &str,
+    previous: &IndexedDiagnosticFacts,
+    before_seed: Option<&IndexedDiagnosticFacts>,
+) -> (IndexedDiagnosticChange, HashSet<String>) {
+    let after = IndexedDiagnosticFacts::capture(index, uri);
+    let mut change = previous.change_to(&after);
+    if let Some(before_seed) = before_seed {
+        let seeded = before_seed.change_to(previous);
+        change.command_names.extend(seeded.command_names);
+        change.source_or_package_changed |= seeded.source_or_package_changed;
+    }
+    let mut consumers = command_diagnostic_consumers(index, &change.command_names);
+    if change.source_or_package_changed {
+        consumers.extend(previous.stale_source_consumers(index, uri));
+        if let Some(before_seed) = before_seed {
+            consumers.extend(before_seed.stale_source_consumers(index, uri));
+        }
+        consumers.extend(source_diagnostic_consumers(index, uri));
+    }
+    (change, consumers)
+}
+
 /// Publish the lifted diagnostics: re-check currency, refresh the workspace
 /// index, atomically commit the pull cache + mailbox state, await delivery
 /// outside all global guards, and log timing. Always
@@ -7189,7 +7218,7 @@ async fn publish_diagnostics_result(
         // nothing but the rehoming gate (the order `publish_rehomed_if_current`
         // and `did_open` use), and currency is re-checked under a fresh map
         // guard before the update is applied.
-        let (docs, mut index) = loop {
+        let (mut docs, mut index) = loop {
             let docs = delivery.documents.lock("publish_diagnostics_result").await;
             if !delivery.is_current(&docs).await {
                 // Superseded by a newer edit (open run), a reopen, or a newer
@@ -7216,19 +7245,21 @@ async fn publish_diagnostics_result(
             .is_some_and(DocumentState::outside_index);
         let (change, mut consumers) = {
             docs.retag("publish_diagnostics_result: index update");
-            let before = IndexedDiagnosticFacts::capture(&index, delivery.uri.as_str());
+            let previous = IndexedDiagnosticFacts::capture(&index, delivery.uri.as_str());
+            let baseline = docs
+                .get_mut(delivery.uri)
+                .and_then(|doc| doc.diagnostic_index_baseline.take());
             if orphaned {
                 index.remove_document(delivery.uri.as_str());
             } else {
                 index.replace_document(delivery.uri.as_str(), analysis);
             }
-            let after = IndexedDiagnosticFacts::capture(&index, delivery.uri.as_str());
-            let change = before.change_to(&after);
-            let mut consumers = command_diagnostic_consumers(&index, &change.command_names);
-            if change.source_or_package_changed {
-                consumers.extend(before.stale_source_consumers(&index, delivery.uri.as_str()));
-                consumers.extend(source_diagnostic_consumers(&index, delivery.uri.as_str()));
-            }
+            let (change, mut consumers) = indexed_diagnostic_consumers(
+                &index,
+                delivery.uri.as_str(),
+                &previous,
+                baseline.as_deref(),
+            );
             // …plus the open documents no index query can reach. Two disjoint
             // sets, one per role: documents the index does not hold *yet*
             // (the transient open-before-first-publish race), and orphaned
@@ -10364,6 +10395,11 @@ impl Backend {
             if self.live_publication_uri_generation(uri) != uri_generation {
                 return false;
             }
+            let baseline = if index.contains_document(uri.as_str()) {
+                IndexedDiagnosticFacts::capture(&index, uri.as_str())
+            } else {
+                IndexedDiagnosticFacts::default()
+            };
             let index_revision = index.replace_document_with_revision(uri.as_str(), &seed.analysis);
             drop(index);
             // This is a standalone replacement. Invalidate any source-site
@@ -10384,10 +10420,11 @@ impl Backend {
                 return false;
             }
             documents.retag("did_open_publish_complete: commit");
-            documents
+            let doc = documents
                 .get_mut(uri)
-                .expect("the document cannot disappear while its map is locked")
-                .publication = DocumentPublication::Indexed;
+                .expect("the document cannot disappear while its map is locked");
+            doc.publication = DocumentPublication::Indexed;
+            doc.diagnostic_index_baseline = Some(Arc::new(baseline));
             drop(documents);
             self.live_publication_advanced.notify_waiters();
             return true;
@@ -10434,6 +10471,7 @@ impl Backend {
             if self.live_publication_uri_generation(uri) != uri_generation {
                 return false;
             }
+            let filled_missing_slot = !index.contains_document(uri.as_str());
             let index_revision = index.replace_document_with_revision(uri.as_str(), &seed.analysis);
             drop(index);
             self.rehomed_source_seeds.lock().await.remove(uri.as_str());
@@ -10451,10 +10489,13 @@ impl Backend {
                 return false;
             }
             documents.retag("did_change_publish_complete: commit");
-            documents
+            let doc = documents
                 .get_mut(uri)
-                .expect("the document cannot disappear while its map is locked")
-                .publication = DocumentPublication::Indexed;
+                .expect("the document cannot disappear while its map is locked");
+            doc.publication = DocumentPublication::Indexed;
+            if filled_missing_slot && doc.diagnostic_index_baseline.is_none() {
+                doc.diagnostic_index_baseline = Some(Arc::default());
+            }
             drop(documents);
             self.live_publication_advanced.notify_waiters();
             return true;
@@ -42174,6 +42215,43 @@ proc p {} {
             )
             .await
         })
+    }
+
+    #[tokio::test]
+    async fn an_open_index_seed_wakes_callers_when_diagnostics_publish() {
+        let backend = Arc::new(test_backend());
+        let library = Uri::from_str("file:///proj/lib.tcl").unwrap();
+        let caller = Uri::from_str("file:///proj/caller.tcl").unwrap();
+        let library_text = "proc helper {x} {}\n";
+        register(&backend, &caller, "source lib.tcl\nhelper 1 2\n").await;
+        let inputs = backend
+            .diag_inputs(&caller, tcl_lsp_core::profile_for_dialect("tcl8.6"))
+            .await;
+        backend.diag_slots.lock().await.insert(
+            caller.clone(),
+            DiagSlot {
+                running: true,
+                latest_inputs: Some(inputs),
+                ..DiagSlot::default()
+            },
+        );
+
+        backend.documents.lock("test").await.insert(
+            library.clone(),
+            DocumentState::with_version(library_text.to_owned(), "tcl8.6".to_owned(), 1)
+                .with_publication_pending(),
+        );
+        assert!(
+            backend
+                .commit_open_document(&library, library_text, "tcl8.6", 1)
+                .await
+        );
+        assert!(
+            spawn_diagnostics_publish(&backend, &library, library_text, 0)
+                .await
+                .unwrap()
+        );
+        assert!(backend.diag_slots.lock().await[&caller].dirty);
     }
 
     /// Wait until `count` writers are parked in the workspace index's queue.
