@@ -166,10 +166,6 @@ const RATCHET: &[(&str, usize)] = &[
         4,
     ),
     (
-        "rust/tcl-diagnostics/src/analyser/diagnostics/var_command.rs",
-        1,
-    ),
-    (
         "rust/tcl-diagnostics/src/analyser/irules_event_checks.rs",
         2,
     ),

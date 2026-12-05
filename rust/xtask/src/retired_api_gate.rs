@@ -632,6 +632,7 @@ const OWNED: &[OwnedPattern] = &[
         needle: "command_table_transitions",
         owners: &[
             "rust/tcl-compiler/src/",
+            "rust/tcl-diagnostics/src/",
             "rust/tcl-model/src/alias.rs",
             "rust/tcl-codegen/src/",
             "rust/tcl-compile/src/",
@@ -697,6 +698,8 @@ const OWNED: &[OwnedPattern] = &[
             "rust/tcl-binding/src/command_binding/retained_source.rs",
             "rust/tcl-compiler/src/compilation_unit/optimiser_source_owner.rs",
             "rust/tcl-binding/src/declared_frame_effects.rs",
+            "rust/tcl-binding/src/stubs.rs",
+            "rust/tcl-binding/src/stubs/",
             "rust/tcl-lsp-session/src/fresh_analysis_cache.rs",
             "rust/tcl-lsp-session/src/proposal_diagnostics.rs",
             "rust/tcl-diagnostics/src/analyser/",
