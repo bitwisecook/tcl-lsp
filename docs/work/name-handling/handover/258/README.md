@@ -82,4 +82,8 @@ With that fix, `navigation_public` went from 21 failures to eight and
 `preview_tickets_e2e` from 16 to nine. Twenty-two previously failing cases
 passed. The workspace-symbol cap test timed out while the drift-gate build
 was running, and the known preview-ticket configuration case failed in the
-grouped run. The two cases have isolated reruns pending on the fixed source.
+grouped run. The workspace-symbol test passed alone in 45.31 seconds. The
+preview-ticket case still failed alone, as it had before the fix.
+All 50 `make xtask-gates` checks passed after the per-release library merge
+and the open-document source-view fix. The exact workspace Clippy command
+also passed on that revision.
