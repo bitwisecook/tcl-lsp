@@ -102,7 +102,6 @@ rust/tcl-diagnostics/src/analyser/utils.rs	scripts	extract_body_docstring:trim	-
 rust/tcl-diagnostics/src/analyser/utils.rs	scripts	possible_paste_fingerprint:trim	-	2
 rust/tcl-diagnostics/src/analyser/utils/directives.rs	lists	parse_provides_directives:split_whitespace	-	1
 rust/tcl-diagnostics/src/analyser/utils/directives.rs	scripts	coded_noqa_codes:trim	-	1
-rust/tcl-diagnostics/src/analyser/utils/directives.rs	scripts	matches_marker:trim_start	-	3
 rust/tcl-diagnostics/src/analyser/utils/directives.rs	scripts	parse_disable_directive:trim	-	1
 rust/tcl-diagnostics/src/analyser/utils/directives.rs	scripts	parse_disable_directive:trim_start	-	5
 rust/tcl-diagnostics/src/analyser/utils/directives.rs	scripts	parse_file_suppression:trim	-	2
@@ -114,6 +113,7 @@ rust/tcl-diagnostics/src/analyser/utils/directives.rs	scripts	parse_provides_dir
 rust/tcl-diagnostics/src/analyser/utils/directives.rs	scripts	parse_supports_directive:trim	-	2
 rust/tcl-diagnostics/src/analyser/utils/directives.rs	scripts	parse_supports_directive:trim_start	-	4
 rust/tcl-diagnostics/src/analyser/utils/directives.rs	scripts	parse_supports_directives:trim	-	1
+rust/tcl-binding/src/stubs/directives.rs	scripts	matches_marker:trim_start	-	3
 rust/tcl-binding/src/stubs/directives.rs	lists	parse_stub_args:split_whitespace	-	1
 rust/tcl-binding/src/stubs/directives.rs	lists	parse_stub_flags:split_whitespace	-	1
 rust/tcl-binding/src/stubs/directives.rs	scripts	parse_command_stub:trim_start	-	4

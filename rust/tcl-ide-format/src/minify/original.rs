@@ -21,7 +21,8 @@
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::TextEdit;
 use tcl_ide_model::source_structure::SourceStructure;
-use tcl_lexer::{LexerConfig, LineIndex, SourceImage, Span, Utf16Col};
+use tcl_lexer::{Lexer, LexerConfig, LineIndex, SourceImage, Span, Utf16Col};
+use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::facts::FactView;
 
 use super::{MinifyHost, MinifyResult, SymbolMap};
@@ -70,6 +71,8 @@ pub enum MinifyRefusal {
     OriginalSyntaxUnavailable,
     /// Authentic malformed syntax would change if only its prefix were emitted.
     IncompleteOriginalSyntax,
+    /// The source exceeds the nesting budget for preparing an analysis.
+    SourceNestingLimit,
     /// Emission failed to preserve the exact original command/word sequence.
     SourceCorrespondenceChanged,
     /// Compatibility passes cannot retain this custom full configuration.
@@ -97,6 +100,7 @@ impl MinifyRefusal {
             Self::StaleSource => "stale-source",
             Self::OriginalSyntaxUnavailable => "original-syntax-unavailable",
             Self::IncompleteOriginalSyntax => "incomplete-original-syntax",
+            Self::SourceNestingLimit => "source-nesting-limit",
             Self::SourceCorrespondenceChanged => "source-correspondence-changed",
             Self::UnsupportedLexicalConfiguration => "unsupported-lexical-configuration",
             Self::UnsupportedLexicalContext => "unsupported-lexical-context",
@@ -118,6 +122,7 @@ impl MinifyRefusal {
             Self::StaleSource => "The complete source changed after analysis",
             Self::OriginalSyntaxUnavailable => "Complete original executable words are unavailable",
             Self::IncompleteOriginalSyntax => "Malformed source is retained unchanged",
+            Self::SourceNestingLimit => "Source nesting exceeds the minifier's analysis budget",
             Self::SourceCorrespondenceChanged => {
                 "Compaction cannot preserve the exact original word sequence"
             }
@@ -171,6 +176,33 @@ fn naming_refusals(options: MinifyOptions, scalar_alpha: bool) -> Vec<MinifyRefu
         }
     }
     refusals
+}
+
+/// Analyse and minify within the source walk's stack budget. The lexer checks
+/// braced words before the recursive analysis and preserves over-budget input.
+#[must_use]
+pub fn minify_with_input(
+    source: &str,
+    input: &ResolvedAnalysisInput,
+    options: MinifyOptions,
+    host: &dyn MinifyHost,
+) -> MinifyResult {
+    let refusal = match Lexer::with_config(source, input.lexer_config())
+        .braced_word_nesting_within(tcl_source::limits::MAX_SOURCE_NEST_DEPTH)
+    {
+        Ok(true) => {
+            let analysis = host.analyse(source, input);
+            return minify_with_analysis(source, &analysis, options, host);
+        }
+        Ok(false) => MinifyRefusal::SourceNestingLimit,
+        Err(_) => MinifyRefusal::IncompleteOriginalSyntax,
+    };
+    MinifyResult {
+        source: source.to_owned(),
+        original_length: source.len(),
+        refusals: vec![refusal],
+        ..MinifyResult::default()
+    }
 }
 
 /// Minify using the actual complete source image, full configuration and command
