@@ -40,19 +40,23 @@ pub struct OriginalSourceProcedureCall<'a> {
 }
 
 impl<'a> OriginalSourceProcedureCall<'a> {
+    #[must_use]
     pub const fn id(&self) -> ir::ProcedureId {
         self.id
     }
 
+    #[must_use]
     pub const fn procedure(&self) -> &'a Procedure {
         self.procedure
     }
 
     /// Read the same retained effective argv, including original captured operands.
+    #[must_use]
     pub const fn effective_arguments(&self) -> &super::EffectiveCommandWords {
         &self.arguments
     }
 
+    #[must_use]
     pub fn argument_count(&self) -> Option<usize> {
         if self
             .arguments
@@ -65,6 +69,7 @@ impl<'a> OriginalSourceProcedureCall<'a> {
         self.arguments.words.len().checked_sub(1)
     }
 
+    #[must_use]
     pub fn accepts_arguments(&self) -> bool {
         self.argument_count()
             .is_some_and(|count| self.count.is_some_and(|shape| shape.accepts(count)))
@@ -165,9 +170,11 @@ pub struct OriginalAuthoredBodyProcedureCalls<'a> {
     obligations: [OriginalAuthoredBodyCallObligation; 3],
 }
 impl<'a> OriginalAuthoredBodyProcedureCalls<'a> {
+    #[must_use]
     pub fn calls(&self) -> &[OriginalSourceProcedureCall<'a>] {
         &self.calls
     }
+    #[must_use]
     pub fn obligations(&self) -> &[OriginalAuthoredBodyCallObligation] {
         &self.obligations
     }

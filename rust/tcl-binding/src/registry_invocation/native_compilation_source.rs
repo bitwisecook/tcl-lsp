@@ -321,10 +321,12 @@ impl OriginalSourceCommandProjection {
         })
     }
 
+    #[must_use]
     pub fn native_words(&self) -> &[NativeWord] {
         &self.native
     }
 
+    #[must_use]
     pub const fn command(&self) -> &tcl_source::segment::SegmentedCommand {
         &self.command
     }

@@ -30,7 +30,6 @@ pub use crate::command_binding::formal_topology::{OriginalFormalTopology, Reache
 pub use crate::command_binding::mutation_summary::scan_module_command_mutations_with_bindings;
 pub use crate::command_binding::origin_inventory::OriginalInvocationSourcePurpose;
 pub use crate::command_binding::retained_body_inventory::RetainedSourceBodyInventory;
-pub use crate::command_binding::shared_inventory::SharedSourceInventory;
 pub use crate::command_binding::source_analysis_entry::SourceDeclaredCommandContracts;
 pub use crate::registry_invocation::host_structure_observer::HostStructureTraceGuard;
 pub use crate::registry_invocation::host_structure_observer::begin_host_structure_trace;
