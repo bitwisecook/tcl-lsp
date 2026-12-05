@@ -45,25 +45,36 @@ impl Analyser {
         cmd_tok: Token,
         scope_path: &[usize],
     ) {
-        // IRULE5001's debug gate spans everything below: the hook handlers
-        // that own their own body walk (`switch`, `foreach`, `catch`) and the
-        // generic `ArgRole::Body` recursion (`if`, `while`, `for`, `try`)
-        // alike. Bracketing the whole dispatch is what makes nested bodies
-        // inherit the gate.
-        let gated = self.irules_debug_gate_opens(cmd_name, args, arg_tokens, cmd_tok);
-        if gated {
-            self.irules_debug_gate_depth += 1;
-        }
+        let site = super::DispatchSite {
+            cmd_name,
+            args,
+            arg_tokens,
+            arg_single: words.single,
+            arg_expand_in: &[],
+            cmd_tok,
+            scope_path,
+            presubstituted_args: self.presubstituted_args,
+        };
+        let suppressed = self.with_rule_site(&site, false, |rules, environment, context| {
+            rules
+                .site
+                .iter()
+                .enumerate()
+                .filter_map(|(index, rule)| {
+                    (rule.applies(environment) && rule.suppresses_in_bodies(context))
+                        .then_some(index)
+                })
+                .collect::<Vec<_>>()
+        });
+        let previous = self.suppressed_site_rules.len();
+        self.suppressed_site_rules
+            .extend(suppressed.into_iter().flatten());
         self.dispatch_command_handlers_inner(
             cmd_name, args, arg_tokens, words, cmd_tok, scope_path,
         );
-        if gated {
-            self.irules_debug_gate_depth -= 1;
-        }
+        self.suppressed_site_rules.truncate(previous);
     }
 
-    /// The dispatch itself — see [`Self::dispatch_command_handlers`], which
-    /// wraps this in IRULE5001's debug-gate bracket.
     fn dispatch_command_handlers_inner(
         &mut self,
         cmd_name: &str,

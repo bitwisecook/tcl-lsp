@@ -25,7 +25,7 @@ fn w003_fires_on_string_compare_in_tcl84() {
     crate::install_surfaces();
     // `lt` / `le` / `gt` / `ge` are Tcl 9.0+ (TIP 461); on
     // Tcl 8.4 / 8.5 / 8.6 they should produce W003.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let result = a.analyse("if {$x lt $y} { puts hi }", "tcl8.4");
     let w003: Vec<&Diagnostic> = result
         .diagnostics
@@ -42,7 +42,7 @@ fn w003_fires_on_string_compare_in_tcl84() {
 #[test]
 fn w003_silent_on_string_compare_in_tcl9() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let result = a.analyse("if {$x lt $y} { puts hi }", "tcl9.0");
     assert!(
         !result.diagnostics.iter().any(|d| d.code == DiagCode::W003),
@@ -54,7 +54,7 @@ fn w003_silent_on_string_compare_in_tcl9() {
 fn w003_fires_on_in_operator_in_tcl84() {
     crate::install_surfaces();
     // `in` / `ni` are Tcl 8.5+ (TIP 201).
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let result = a.analyse("if {$x in {a b c}} { puts hi }", "tcl8.4");
     assert!(
         result.diagnostics.iter().any(|d| d.code == DiagCode::W003),
@@ -68,7 +68,7 @@ fn w003_fires_on_exponentiation_operator_in_tcl84() {
     // `**` (exponentiation) is Tcl 8.5+ (TIP 123) — a symbolic operator a
     // word-shaped gated set misses entirely.
     let has_w003 = |src: &str, d: &str| {
-        Analyser::new()
+        tcl_irules::analyser()
             .analyse(src, d)
             .diagnostics
             .iter()
@@ -79,7 +79,7 @@ fn w003_fires_on_exponentiation_operator_in_tcl84() {
     assert!(!has_w003("expr {2 ** 3}", "tcl8.6"));
     assert!(!has_w003("expr {2 ** 3}", "tcl9.0"));
     // Message cites the operator and its TIP.
-    let d = Analyser::new().analyse("expr {2 ** 3}", "tcl8.4");
+    let d = tcl_irules::analyser().analyse("expr {2 ** 3}", "tcl8.4");
     assert!(
         d.diagnostics.iter().any(|x| x.code == DiagCode::W003
             && x.message.contains("'**'")
@@ -96,7 +96,7 @@ fn w003_fires_on_tab_separated_operator() {
     // valid Tcl 8.4 syntax that the expr parser handles — the
     // analyser must not skip it because we only checked for
     // space-delimited operators.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let result = a.analyse("if {$x\tlt\t$y} { puts hi }", "tcl8.4");
     assert!(
         result.diagnostics.iter().any(|d| d.code == DiagCode::W003),
@@ -108,7 +108,7 @@ fn w003_fires_on_tab_separated_operator() {
 fn w003_fires_on_newline_separated_operator() {
     crate::install_surfaces();
     // Same shape with a newline boundary — also valid Tcl.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let result = a.analyse("if {$x\nin\n{a b c}} { puts hi }", "tcl8.4");
     assert!(
         result.diagnostics.iter().any(|d| d.code == DiagCode::W003),
@@ -120,7 +120,7 @@ fn w003_fires_on_newline_separated_operator() {
 #[test]
 fn w003_silent_on_in_operator_in_tcl85() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let result = a.analyse("if {$x in {a b c}} { puts hi }", "tcl8.5");
     assert!(
         !result.diagnostics.iter().any(|d| d.code == DiagCode::W003),

@@ -26,9 +26,8 @@ impl Analyser {
     /// **exist** under the active dialect — the registry tier of the one
     /// `exists` oracle: every store name
     /// the resolved context actually provides
-    /// ([`tcl_registry::model::ResolvedContext::resolve_spec`]), plus the
-    /// measured iRules §4b interpreter-present extension
-    /// ([`Self::extend_with_irules_interpreter_present_names`]).
+    /// ([`tcl_registry::model::ResolvedContext::resolve_spec`]), plus any
+    /// interpreter names supplied by applicable library rules.
     ///
     /// This is the same set the W123 unresolved-command pass resolves
     /// registry names against, so settlement
@@ -56,7 +55,12 @@ impl Analyser {
                 })
                 .map(str::to_string)
                 .collect();
-            self.extend_with_irules_interpreter_present_names(&mut names);
+            if let Some(rules) = &self.rules {
+                let input = self.resolved_analysis_input();
+                for rule in rules.site.iter().filter(|rule| rule.applies(&input)) {
+                    rule.extend_builtin_names(&mut names);
+                }
+            }
             self.builtin_names = Some(names);
             self.builtin_dialect = Some(self.profile.name);
         }
@@ -64,26 +68,6 @@ impl Analyser {
         self.builtin_names
             .as_ref()
             .expect("builtin_names populated above")
-    }
-
-    /// measurements §4b: under `f5-irules` the 15 **compiler-refused**
-    /// builtins are present in TMM's interpreter — reachable via `eval` at
-    /// runtime — so the oracle must not claim they do not exist (no
-    /// "Unknown command" W123). Their literal-source load refusal is
-    /// IRULE2004's job (a policy warning, emitted by the disabled-command
-    /// pass). The 16 interpreter-absent commands stay unknown here: their
-    /// absence is a language fact. No-op outside the iRules profile.
-    pub(in crate::analyser) fn extend_with_irules_interpreter_present_names(
-        &self,
-        names: &mut std::collections::HashSet<String>,
-    ) {
-        if self.profile.is_irules() {
-            names.extend(
-                tcl_registry::irules_policy::compiler_refused_commands()
-                    .iter()
-                    .map(|name| (*name).to_string()),
-            );
-        }
     }
 
     /// Run the post-walk diagnostic-emission tail: the W123 / arity / missing-

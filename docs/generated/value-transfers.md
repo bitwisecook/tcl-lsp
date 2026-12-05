@@ -1175,7 +1175,7 @@ Every other scanned file with an unwaived recogniser-shaped site, and its count,
 | `rust/tcl-binding/src/var_scoping.rs` | 1 |
 | `rust/tcl-codegen/src/codegen/cmd_subst.rs` | 3 |
 | `rust/tcl-codegen/src/codegen/emitter/bytecoded.rs` | 4 |
-| `rust/tcl-diagnostics/src/analyser/irules_event_checks.rs` | 2 |
+| `rust/tcl-irules/src/irules_event_checks.rs` | 2 |
 | `rust/tcl-irules/src/lib.rs` | 1 |
 | `rust/tcl-lowering/src/lowering/structured.rs` | 2 |
 | `rust/tcl-lowering/src/ssa.rs` | 1 |

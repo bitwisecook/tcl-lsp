@@ -134,7 +134,7 @@ mod tests {
             LexerConfig::for_profile(Some(profile)),
         );
         let source = "proc longname {longvar} {return $longvar}\n";
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input)
             .analyse(source, profile.name);
         assert!(analysis.allows_lexical_declaration_advice());
@@ -177,7 +177,7 @@ mod tests {
         config.strict_quoting = !config.strict_quoting;
         let input = ResolvedAnalysisInput::new(profile, profile, context, config);
         let source = "set longname  1\n";
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input)
             .analyse(source, profile.name);
         assert!(analysis.allows_lexical_declaration_advice());

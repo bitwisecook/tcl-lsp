@@ -16,7 +16,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_model::document_floor::DocumentFloor;
 
 #[test]
@@ -25,7 +24,7 @@ fn original_package_advice_keeps_actual_context_and_original_requirement_units()
     // Implementation contract: naming.core.original-package-completion-advice
     // docs/design/analysis/name-resolution-proofs/original-package-completion-advice.md
     let source = "package require Tk 8.7\n";
-    let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+    let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let profile = tcl_dialect::DialectProfile::find("f5-irules").unwrap();
     let registry = analysis.resolved_registry().unwrap();
     let spec = registry.get("entry").unwrap();
@@ -54,7 +53,7 @@ fn original_package_advice_preserves_alternative_floor_and_conditional_bounds() 
     // Implementation contract: naming.core.original-package-completion-advice
     // docs/design/analysis/name-resolution-proofs/original-package-completion-advice.md
     let source = "package require Tk 9.1 8.7\n";
-    let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+    let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let profile = tcl_dialect::DialectProfile::find("tcl9.1").unwrap();
     let spec = analysis.resolved_registry().unwrap().get("entry").unwrap();
     assert_eq!(analysis.package_requires[0].original_requirements.len(), 2);

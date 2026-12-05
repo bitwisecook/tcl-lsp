@@ -46,7 +46,7 @@ fn original_definition_parent(
     tcl_diagnostics::analyser::AnalysisResult,
     OriginalSourceScriptBody,
 ) {
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
+    let analysis = tcl_irules::analyser().analyse(source, dialect);
     let config = analysis.body_lexer_config.unwrap();
     let context = analysis.resolved_input.as_ref().unwrap().context_registry();
     let command =
@@ -259,7 +259,7 @@ fn original_definition_parent_uses_actual_plain_current_immediate_body_metadata(
             Arc::clone(&context),
             config,
         );
-        let analysis = tcl_diagnostics::analyser::Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input)
             .analyse(source, profile.name);
         let command =
@@ -565,7 +565,7 @@ fn original_member_disposition_keeps_nonmember_unavailable_and_complete_geometry
             D::Unavailable
         ));
     }
-    let foreign = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let foreign = tcl_irules::analyser().analyse(source, "tcl8.6");
     assert!(matches!(
         region.script_body_disposition(
             &foreign.resolved_input.as_ref().unwrap().context_registry(),
@@ -725,7 +725,7 @@ fn original_expression_script_regions_use_actual_grammar_and_container() {
     // docs/design/analysis/name-resolution-proofs/core-original-comment-source-context.md
     for dialect in ["tcl8.6", "tcl9.0"] {
         let source = "expr {[format café]}";
-        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
+        let analysis = tcl_irules::analyser().analyse(source, dialect);
         let config = analysis.body_lexer_config.unwrap();
         let command =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)
@@ -759,7 +759,7 @@ fn original_expression_script_regions_use_actual_grammar_and_container() {
         "expr {[format hidden]} + 1",
         r#"expr "\u005bformat hidden\u005d""#,
     ] {
-        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let config = analysis.body_lexer_config.unwrap();
         let command =
             tcl_source::segment::segment_commands_with_offset_and_config(source, 0, config)

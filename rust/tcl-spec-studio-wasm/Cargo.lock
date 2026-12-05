@@ -1072,7 +1072,6 @@ version = "0.1.0"
 name = "tcl-diagnostics"
 version = "0.1.0"
 dependencies = [
- "regex",
  "rustc-hash",
  "tcl-analysis",
  "tcl-binding",
@@ -1268,6 +1267,30 @@ dependencies = [
  "tcl-runtime-api",
  "tcl-source",
  "tcl-syntax",
+]
+
+[[package]]
+name = "tcl-irules"
+version = "0.1.0"
+dependencies = [
+ "regex",
+ "rustc-hash",
+ "serde",
+ "serde_json",
+ "tcl-analysis",
+ "tcl-binding",
+ "tcl-core-types",
+ "tcl-diagnostics",
+ "tcl-dialect",
+ "tcl-lexer",
+ "tcl-lowering",
+ "tcl-model",
+ "tcl-names",
+ "tcl-registry",
+ "tcl-source",
+ "tcl-syntax",
+ "tcl-unit",
+ "tcl-values",
 ]
 
 [[package]]
@@ -2980,6 +3003,7 @@ name = "tcl-model"
 version = "0.1.0"
 dependencies = [
  "bitflags",
+ "serde_json",
  "tcl-cmd-core",
  "tcl-core-types",
  "tcl-dialect",
@@ -3178,6 +3202,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-ide-format",
  "tcl-ide-names",
+ "tcl-irules",
  "tcl-lexer",
  "tcl-model",
  "tcl-native-model",
@@ -3250,7 +3275,6 @@ dependencies = [
  "num-bigint",
  "num-integer",
  "num-traits",
- "regex",
  "rustc-hash",
  "tcl-analysis",
  "tcl-binding",

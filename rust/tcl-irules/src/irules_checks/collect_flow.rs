@@ -25,7 +25,6 @@ use super::{
     IrulesCheckWarning, IrulesSourceQuery, PayloadCall, conditional_source_pairing_message,
     is_irules,
 };
-use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_analysis::sccp::cfg_order;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
@@ -39,6 +38,7 @@ use tcl_registry::events::{
 };
 use tcl_registry::facts::FactView;
 use tcl_registry::side_effects::ConnectionSide;
+use tcl_unit::api::{CompilationUnit, FunctionUnit};
 
 /// Record a registry-declared data-collection operation.
 ///

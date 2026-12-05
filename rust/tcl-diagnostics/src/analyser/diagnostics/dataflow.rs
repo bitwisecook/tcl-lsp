@@ -32,7 +32,6 @@
 mod constant_conditions;
 mod dead_stores;
 mod declared_reads;
-mod irules_cells;
 mod no_match_outputs;
 mod read_before_set;
 mod return_reads;
@@ -260,7 +259,10 @@ is renamed or deleted in this file."
     /// span.  W211 / W220 anchor at the variable-name column, not the command
     /// start.  Re-lexes the command's own source slice (token-based) and
     /// takes the first non-separator word after the command name.
-    fn narrow_to_assigned_name(&self, stmt_span: tcl_lexer::Span) -> Option<tcl_lexer::Span> {
+    pub(super) fn narrow_to_assigned_name(
+        &self,
+        stmt_span: tcl_lexer::Span,
+    ) -> Option<tcl_lexer::Span> {
         let base = stmt_span.start();
         let slice = source_slice(&self.source, stmt_span)?;
         let toks = tcl_lexer::Lexer::with_source_map(

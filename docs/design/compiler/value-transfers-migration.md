@@ -282,7 +282,7 @@ The sites that evaluate a command's value by hand, by kind:
 - **Loop-bound readers.** `analyser/bounds_checks.rs` seeds W240–W242
   from the iteration plan's bound and step, each command read through the
   registry's cell update, and from the integer the solver proves the counter
-  starts at, so `set i $start` is checked; `analyser/irules_event_checks.rs`
+  starts at, so `set i $start` is checked; `tcl-irules/src/irules_event_checks.rs`
   takes IRULE5003's loop from its plan and a decrement from the registry's
   cell update.
 - **`[list …]` evaluators.** `analyser/handlers.rs` and
@@ -622,7 +622,7 @@ axes*), which waives the sites by axis.
 
 | File | Sites | Reviewed by |
 |---|---|---|
-| `rust/tcl-diagnostics/src/analyser/irules_event_checks.rs` | 2 | the `special_vars` and `side_effects` axes — the `static::`, `log`, and `global` checks |
+| `rust/tcl-irules/src/irules_event_checks.rs` | 2 | the `special_vars` and `side_effects` axes — the `static::`, `log`, and `global` checks |
 | `rust/tcl-codegen/src/codegen/cmd_subst.rs` | 3 | the `native_lowering` axis — instruction selection for `set` and the `array` intrinsics |
 | `rust/tcl-codegen/src/codegen/emitter/bytecoded.rs` | 4 | the `native_lowering` axis — instruction selection for the `dict` and `array` ensembles |
 | `rust/tcl-unit/src/inline_uplevel.rs` | 1 | the `native_lowering` axis — the inliner's synthesised `break` / `continue`, the expected waiver |
@@ -683,8 +683,8 @@ contract's budget section.
 - `rust/tcl-analysis/src/sccp.rs` — `execution_value_facts`, `semantic_value_facts`, `evaluate_defs_under`, `evaluate_def_dispatch` through the retained `LatticeDriver`, `evaluate_branch`, `enumerate_loops`, `catch_body_answer`
 - `rust/tcl-optimiser/src/propagation.rs`, `branch_folding.rs`, `structure_elimination.rs`, `elimination.rs`, `chain_fold.rs`, `end_offset.rs`, `manager.rs` — the consumers
 - `rust/tcl-analysis/src/static_loops.rs`, `intervals.rs`, `interval_bounds.rs`, `type_infer.rs`, `unit_scope.rs`, `interprocedural.rs` — the analyses § *What each analysis reads* describes
-- `rust/tcl-diagnostics/src/analyser/handlers.rs`, `commands.rs`, `bounds_checks.rs`, `irules_event_checks.rs`, `param_traits.rs`, `diagnostics/dataflow.rs`, `diagnostics/var_command.rs`, `diagnostics/helpers.rs` — the analyser's dataflow sites
-- `rust/tcl-unit/src/irules_checks.rs` — the iRules flow checks, each reading applied reachability
+- `rust/tcl-diagnostics/src/analyser/handlers.rs`, `commands.rs`, `bounds_checks.rs`, `param_traits.rs`, `diagnostics/dataflow.rs`, `diagnostics/var_command.rs`, `diagnostics/helpers.rs` — the analyser's dataflow sites
+- `rust/tcl-irules/src/irules_event_checks.rs` and `rust/tcl-irules/src/irules_checks.rs` — the iRules site and flow checks
 - `rust/tcl-cmd-core/src/switch.rs`, `case.rs` — the selection cores `switch` and `case` declare
 - `rust/tcl-binding/src/existence_query.rs`, `const_subst.rs`, `world_state_ssa.rs` — the clean exemplars
 - `rust/tcl-lowering/src/subst_nocommands.rs`, `specialise_factories.rs`, `dynamic_names.rs`, `lowering/mod.rs`, `rust/tcl-lsp-core/src/refactor/` (`extract_proc.rs`, `mod.rs`) — the template-word consumers

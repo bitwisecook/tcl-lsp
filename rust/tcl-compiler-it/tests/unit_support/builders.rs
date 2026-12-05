@@ -18,9 +18,8 @@
 
 //! Public-API builders for a source string under a dialect name.
 
-use tcl_diagnostics::analyser::Analyser;
 use tcl_diagnostics::analyser::types::AnalysisResult;
-use tcl_diagnostics::compiler_checks::run_all_checks;
+use tcl_irules::run_all_checks;
 use tcl_registry::CommandRegistry;
 use tcl_unit::compilation_unit::CompilationUnit;
 
@@ -31,7 +30,7 @@ pub fn registry(dialect: &str) -> &'static CommandRegistry {
 
 /// `src` analysed under `dialect`, as the LSP analyses a document.
 pub fn analyse(src: &str, dialect: &str) -> AnalysisResult {
-    Analyser::new().analyse(src, dialect)
+    tcl_irules::analyser().analyse(src, dialect)
 }
 
 /// The compilation unit for `src` under `dialect`'s analyser profile.

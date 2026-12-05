@@ -85,10 +85,10 @@
 //!   this implementation's shape (dead-store reported as `W220` "never read"
 //!   rather than `W211` "set but never used" in structural-body cases, etc.).
 
-use tcl_diagnostics::analyser::{Analyser, Severity};
-use tcl_diagnostics::compiler_checks::run_all_checks;
+use tcl_diagnostics::analyser::Severity;
+use tcl_irules::run_all_checks;
 use tcl_registry::model::ingress::static_context_for;
-use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::api::CompilationUnit;
 
 mod argument_checks;
 mod commands;
@@ -109,7 +109,7 @@ const IR: &str = "f5-irules";
 ///
 /// Copied verbatim from `analyser.rs` (← `src/analyser/diagnostics/fp/mod.rs::codes`).
 fn codes(src: &str, dialect: &str) -> Vec<String> {
-    let mut out: Vec<String> = Analyser::new()
+    let mut out: Vec<String> = tcl_irules::analyser()
         .analyse(src, dialect)
         .diagnostics
         .iter()
@@ -146,7 +146,7 @@ fn count(src: &str, dialect: &str, code: &str) -> usize {
 /// or a fix's `new_text`. Every code those tests inspect (W100–W126,
 /// W200–W313, IRULE*) is owned by the analyser pass.
 fn adiags(src: &str, dialect: &str) -> Vec<(String, String, Severity, Vec<String>)> {
-    Analyser::new()
+    tcl_irules::analyser()
         .analyse(src, dialect)
         .diagnostics
         .iter()

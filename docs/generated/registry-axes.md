@@ -127,7 +127,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-diagnostics/src/analyser/class_lattice.rs` | 1 |
 | `rust/tcl-diagnostics/src/analyser/diagnostics/dataflow.rs` | 6 |
 | `rust/tcl-diagnostics/src/analyser/diagnostics/validity.rs` | 4 |
-| `rust/tcl-diagnostics/src/analyser/irules_event_checks.rs` | 2 |
 | `rust/tcl-diagnostics/src/analyser/per_item.rs` | 4 |
 | `rust/tcl-diagnostics/src/analyser/tk_checks.rs` | 1 |
 | `rust/tcl-diagram/src/attach.rs` | 2 |
@@ -144,6 +143,8 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-ide-workspace/src/package_resolver.rs` | 1 |
 | `rust/tcl-ir/src/statement.rs` | 2 |
 | `rust/tcl-irules/src/ilx.rs` | 2 |
+| `rust/tcl-irules/src/irules_checks.rs` | 3 |
+| `rust/tcl-irules/src/irules_event_checks.rs` | 2 |
 | `rust/tcl-irules/src/lib.rs` | 26 |
 | `rust/tcl-lowering/src/lowering/mod.rs` | 9 |
 | `rust/tcl-lowering/src/lowering_hooks.rs` | 2 |
@@ -172,7 +173,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-syntax/src/vector_ops.rs` | 1 |
 | `rust/tcl-unit/src/inline_uplevel.rs` | 1 |
 | `rust/tcl-unit/src/interprocedural.rs` | 1 |
-| `rust/tcl-unit/src/irules_checks.rs` | 3 |
 | `rust/tcl-unit/src/object_types.rs` | 2 |
 | `rust/tcl-unit/src/shimmer/thunking.rs` | 1 |
 | `rust/tcl-unit/src/taint.rs` | 9 |

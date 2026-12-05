@@ -59,7 +59,7 @@ fn datagroup_analysis(
         ),
         LexerConfig::for_file_grammar(profile.grammar),
     );
-    let result = Analyser::new()
+    let result = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, profile.name);
     assert!(result.allows_lexical_declaration_advice());

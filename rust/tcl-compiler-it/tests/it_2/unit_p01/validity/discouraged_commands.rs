@@ -26,7 +26,7 @@ fn irule2001_carries_matchclass_replacement_fix() {
     // `matchclass <item> <class>` → `class match <item> equals <class>`,
     // replacing the whole command. Raw source slices preserve `$var`. The
     // fix span is independent of the diagnostic span (which is the head).
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("matchclass $u ::lib\n", "f5-irules");
     let d = r
         .diagnostics
@@ -48,7 +48,7 @@ fn irule2001_three_arg_matchclass_fix_preserves_operator_and_class() {
     // The 3-arg form `matchclass <item> <operator> <class>` is a 1:1 rename
     // to `class match <item> <operator> <class>` — it must NOT be forced to
     // `equals` (which dropped the real class).
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(
         "matchclass [HTTP::uri] starts_with $::admin_paths\n",
         "f5-irules",
@@ -69,7 +69,7 @@ fn irule2001_ambiguous_arity_matchclass_warns_without_fix() {
     crate::install_surfaces();
     // A 1-arg (or any non-2/3-arg) `matchclass` is ambiguous: still warn,
     // but offer no quick-fix rather than corrupt the command.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("matchclass [HTTP::uri]\n", "f5-irules");
     let d = r
         .diagnostics
@@ -82,7 +82,7 @@ fn irule2001_ambiguous_arity_matchclass_warns_without_fix() {
 fn irule2002_flags_deprecated_irules_command() {
     crate::install_surfaces();
     // `HTTP::class` is deprecated → `CLASSIFY::application`.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("when HTTP_REQUEST {\n  HTTP::class\n}\n", "f5-irules");
     let d = r
         .diagnostics
@@ -113,7 +113,7 @@ fn w143_package_namespace_advice_keeps_literal_package_names() {
         ("tcl::dictionary", true),
     ] {
         let source = format!("package require {package}\n::tcl::dict::unregistered_member\n");
-        let result = Analyser::new().analyse(&source, "tcl8.6");
+        let result = tcl_irules::analyser().analyse(&source, "tcl8.6");
         assert_eq!(
             result
                 .diagnostics

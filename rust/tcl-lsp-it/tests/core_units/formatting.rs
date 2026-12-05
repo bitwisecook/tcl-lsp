@@ -1293,12 +1293,11 @@ mod provider_tests {
     fn analysed_formatting_keeps_current_source_and_typed_unavailability() {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
-        use tcl_diagnostics::analyser::Analyser;
         use tcl_model::input::ResolvedAnalysisInput;
         super::super::install_surfaces();
         let source = "if 1 {\nset value 1\n}\n";
         let config = FormatterConfig::default();
-        let analysis = Analyser::new().analyse(source, "tcl");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl");
         let range = LspRange {
             start_line: 0,
             start_character: 0,
@@ -1353,12 +1352,11 @@ mod provider_tests {
     fn analysed_formatting_keeps_original_terminators_and_lone_cr_analysis_currency() {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
-        use tcl_diagnostics::analyser::Analyser;
         super::super::install_surfaces();
         for ending in ["\n", "\r\n", "\r"] {
             let source = format!("if 1 {{{ending}set value 1{ending}}}{ending}");
             let analysis_source = tcl_lexer::normalise_lone_cr(&source);
-            let analysis = Analyser::new().analyse(&analysis_source, "tcl");
+            let analysis = tcl_irules::analyser().analyse(&analysis_source, "tcl");
             let edits = formatting_with_analysis(&source, &FormatterConfig::default(), &analysis);
             assert_eq!(edits.len(), 1);
             assert!(edits[0].new_text.ends_with(ending));
@@ -1372,11 +1370,10 @@ mod provider_tests {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
         // Source layout/edit coordinates only; captured prefixes gain no written word.
-        use tcl_diagnostics::analyser::Analyser;
         super::super::install_surfaces();
         let source =
             "interp alias {} choose {} if 1\r\nchoose {if 1 {puts α}}\r\nset data {a\r\nb}\r\n";
-        let analysis = Analyser::new().analyse(source, "tcl");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl");
         let config = FormatterConfig::default();
         let edits = formatting_with_analysis(source, &config, &analysis);
         assert_eq!(edits.len(), 1);
@@ -1421,21 +1418,20 @@ mod provider_tests {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
         // The coverage field neither closes unknown dispatch nor cancels authentic syntax advice.
-        use tcl_diagnostics::analyser::Analyser;
         super::super::install_surfaces();
         let config = FormatterConfig::default();
         for source in [
             "proc if {args} {}; if 1 {puts α}\r\n",
             "mystery 1 {puts α}\r\n",
         ] {
-            let analysis = Analyser::new().analyse(source, "tcl");
+            let analysis = tcl_irules::analyser().analyse(source, "tcl");
             let edits = formatting_with_analysis(source, &config, &analysis);
             let output = edits.first().map_or(source, |edit| edit.new_text.as_str());
             assert!(!output.contains("    puts α"), "{output}");
             assert!(output.contains("{puts α}"), "{output}");
         }
         let source = "if 1 {puts α}\r\n";
-        let analysis = Analyser::new().analyse(source, "tcl");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl");
         let positive = formatting_with_analysis(source, &config, &analysis);
         assert_eq!(positive.len(), 1);
         assert!(positive[0].new_text.contains("    puts α\r\n"));
@@ -1446,12 +1442,11 @@ mod provider_tests {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
         // Member script applicability comes from the genuine retained parent vocabulary.
-        use tcl_diagnostics::analyser::Analyser;
         super::super::install_surfaces();
         for ending in ["\n", "\r\n", "\r"] {
             let source = format!("oo::class create C {{method m {{}} {{puts α}}}}{ending}");
             let selected_source = tcl_lexer::normalise_lone_cr(&source);
-            let analysis = Analyser::new().analyse(&selected_source, "tcl");
+            let analysis = tcl_irules::analyser().analyse(&selected_source, "tcl");
             let edits = formatting_with_analysis(&source, &FormatterConfig::default(), &analysis);
             assert_eq!(edits.len(), 1, "{ending:?}");
             let expected = format!("    method m {{}} {{{ending}        puts α{ending}    }}");
@@ -1468,11 +1463,10 @@ mod provider_tests {
         // naming.editor.original-source-formatting
         // docs/design/analysis/name-resolution-proofs/editor-original-source-formatting.md
         // Genuine parent syntax; a global alias grants no member role or trait.
-        use tcl_diagnostics::analyser::Analyser;
         super::super::install_surfaces();
         let source =
             "interp alias {} method {} if 1\r\noo::class create C {method m {} {puts α}}\r\n";
-        let analysis = Analyser::new().analyse(source, "tcl");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl");
         let edits = formatting_with_analysis(source, &FormatterConfig::default(), &analysis);
         assert_eq!(edits.len(), 1);
         assert!(
@@ -1841,7 +1835,7 @@ fn variable_style_proposals_keep_original_array_indices_and_selected_name_gramma
 fn analysed_member_layout_distinguishes_selected_global_and_unavailable_words() {
     super::install_surfaces();
     let source = "oo::class create C {\nmethod good {} {puts ordinary}\nif $condition {puts global}\nmethod missing {}\n}\n";
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl");
     let edits = tcl_ide_format::formatting::formatting_with_analysis(
         source,
         &FormatterConfig::default(),

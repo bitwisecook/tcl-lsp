@@ -19,7 +19,6 @@
 //! IRULE4002: `static::` variables whose generic names collide across rules.
 
 use super::{IrulesCheckPayload, IrulesCheckWarning, IrulesSourceQuery, is_irules};
-use crate::compilation_unit::CompilationUnit;
 use std::collections::HashSet;
 use tcl_analysis::sccp::cfg_order;
 use tcl_binding::command_binding::ir::Statement;
@@ -27,6 +26,7 @@ use tcl_binding::command_binding::ir_facts::IrulesEventBodyBinding;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::Span;
+use tcl_unit::api::CompilationUnit;
 
 // IRULE4002 — generic `static::` variable name that will collide
 //
@@ -87,14 +87,6 @@ pub(super) fn compile_generic_patterns(patterns: Option<&[String]>) -> Vec<regex
 fn matches_generic_variable_pattern(simple_name: &str, compiled: &[regex::Regex]) -> bool {
     let lower = simple_name.to_ascii_lowercase();
     compiled.iter().any(|re| re.is_match(&lower))
-}
-
-#[cfg(test)]
-pub(super) fn is_generic_static_name(var_name: &str, compiled: &[regex::Regex]) -> bool {
-    matches_generic_variable_pattern(
-        var_name.strip_prefix("static::").unwrap_or(var_name),
-        compiled,
-    )
 }
 
 /// Generic-static-name warnings for IRULE4002. `generic_patterns` follows the

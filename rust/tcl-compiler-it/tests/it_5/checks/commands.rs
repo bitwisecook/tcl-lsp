@@ -184,7 +184,7 @@ mod private_tcl_namespace {
     fn quick_fix_description_matches_its_replacement_text() {
         crate::install_surfaces();
         let src = "::tcl::dict::create a 1";
-        let ds = Analyser::new()
+        let ds = tcl_irules::analyser()
             .analyse(src, D)
             .diagnostics
             .iter()

@@ -24,7 +24,7 @@ mod tests {
     use tcl_diagnostics::analyser::types::Diagnostic;
 
     fn w154(dialect: &str, source: &str) -> Vec<Diagnostic> {
-        tcl_diagnostics::analyser::state::Analyser::new()
+        tcl_irules::analyser()
             .analyse(source, dialect)
             .diagnostics
             .into_iter()
@@ -78,7 +78,7 @@ mod coverage {
     use tcl_core_types::DiagCode;
 
     fn codes(dialect: &str, source: &str) -> Vec<(DiagCode, String)> {
-        tcl_diagnostics::analyser::state::Analyser::new()
+        tcl_irules::analyser()
             .analyse(source, dialect)
             .diagnostics
             .into_iter()
@@ -210,8 +210,7 @@ mod coverage {
     #[test]
     fn joined_literals_have_no_fix_and_substituted_quotes_are_skipped() {
         crate::install_surfaces();
-        let joined =
-            tcl_diagnostics::analyser::state::Analyser::new().analyse("expr 1 & 1 == 1", "tcl8.6");
+        let joined = tcl_irules::analyser().analyse("expr 1 & 1 == 1", "tcl8.6");
         let diagnostic = joined
             .diagnostics
             .iter()

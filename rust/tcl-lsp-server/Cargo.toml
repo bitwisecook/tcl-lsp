@@ -32,6 +32,7 @@ name = "tcl-lsp-server"
 path = "src/main.rs"
 
 [dependencies]
+tcl-irules = { path = "../tcl-irules" }
 tcl-binding = { path = "../tcl-binding" }
 tcl-session = { path = "../tcl-session" }
 tcl-ide-tokens = { path = "../tcl-ide-tokens" }

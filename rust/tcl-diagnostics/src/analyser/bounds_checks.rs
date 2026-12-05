@@ -1818,3 +1818,17 @@ mod tests;
 
 #[cfg(test)]
 mod configured_variable_geometry_tests;
+
+/// Whether a structurally nested command adds a negative amount to this cell.
+#[must_use]
+pub fn body_decrements(
+    body: &str,
+    name: &str,
+    context: &tcl_registry::model::ContextRegistry,
+    lexer_config: tcl_lexer::LexerConfig,
+) -> bool {
+    let metadata = BoundsMetadataContext::Retained(context);
+    any_command_recursive(body, metadata, lexer_config, &mut |cmd| {
+        command_increment(cmd, name, metadata, lexer_config).is_some_and(|amount| amount < 0)
+    })
+}

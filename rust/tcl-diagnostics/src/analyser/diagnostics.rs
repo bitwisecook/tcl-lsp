@@ -566,7 +566,13 @@ impl Analyser {
                 .resolved_input
                 .clone()
                 .unwrap_or_else(|| self.resolved_analysis_input());
-            let found = rules.check_unit(&environment, cu, registry);
+            let generation = self.analysis_context();
+            let source = crate::rules::UnitSource {
+                generation: &generation,
+                disabled: &self.disabled_diagnostics,
+                assigned_name_span: &|span| self.narrow_to_assigned_name(span),
+            };
+            let found = rules.check_unit_with_source(&environment, cu, registry, &source);
             self.result.diagnostics.extend(
                 found
                     .into_iter()
@@ -705,7 +711,6 @@ impl Analyser {
             Some(&module),
         );
         self.emit_channel_diagnostics(&cu.top_level);
-        self.emit_irules_cell_diagnostics(&cu.top_level, None, registry);
         trace_phase("top-level");
         self.emit_procedure_body_diagnostics(
             cu,
@@ -715,7 +720,6 @@ impl Analyser {
         );
 
         trace_phase("procedures");
-        self.emit_hosted_procedure_body_diagnostics(cu, registry);
         self.emit_fresh_frame_body_diagnostics(
             cu,
             registry,
@@ -757,8 +761,6 @@ impl Analyser {
         ),
     ) {
         for (id, fu) in &cu.procedures {
-            let event =
-                tcl_unit::source_graph::event_body_for_function(&cu.ir_module, id, fu, registry);
             // Other event bodies may read these same retained connection cells.
             let (mut cross_event_vars, mut extra_known_defined) =
                 when_proc_cross_event_names(cu, id);
@@ -785,58 +787,6 @@ impl Analyser {
                 Some(module),
             );
             self.emit_channel_diagnostics(fu);
-            self.emit_irules_cell_diagnostics(
-                fu,
-                event.map(tcl_binding::command_binding::ir::SourceIrulesEventBody::event),
-                registry,
-            );
-            if let Some(event) = event
-                && let Some(concerns) = cu
-                    .connection_scope
-                    .as_ref()
-                    .and_then(|scope| scope.scope_concerns.get(id))
-            {
-                self.emit_connection_scope_concerns(
-                    fu,
-                    event.event(),
-                    concerns,
-                    registry,
-                    &cu.ir_module,
-                );
-            }
-            if let Some(event) = event
-                && event.event() != "RULE_INIT"
-                && let Some(scope) = cu.connection_scope.as_ref()
-                && !scope.racy_static_cells.is_empty()
-            {
-                self.emit_racy_static_diagnostics(
-                    fu,
-                    event.event(),
-                    &scope.racy_static_cells,
-                    registry,
-                    &cu.ir_module,
-                );
-            }
-        }
-    }
-
-    /// Held hosted declarations retain source policy without event identity.
-    fn emit_hosted_procedure_body_diagnostics(
-        &mut self,
-        cu: &tcl_unit::api::CompilationUnit,
-        registry: tcl_registry::facts::FactView<'_>,
-    ) {
-        for (id, function) in &cu.body_units {
-            if tcl_unit::source_graph::hosted_procedure_body_for_function(
-                &cu.ir_module,
-                id,
-                function,
-                registry,
-            )
-            .is_some()
-            {
-                self.emit_irules_cell_diagnostics(function, None, registry);
-            }
         }
     }
 

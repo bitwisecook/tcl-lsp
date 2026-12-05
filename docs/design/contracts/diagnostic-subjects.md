@@ -34,6 +34,12 @@ carries, and `CheckPayload::CODES` lists every code the pipeline emits. The
 message and fix descriptions are rendered from the producer's fields; no
 consumer reads them back.
 
+The compiler wraps library-owned subjects in
+`tcl_model::diagnostic::LibraryCheckPayload`. The iRules producer owns its
+typed `IrulesCheckPayload`. The IDE adapter validates its library envelope and
+projects the existing wire fields.
+
+
 | Codes | Family | Fields |
 |---|---|---|
 | O100 | `ConstantBranch` | `value`: the proved condition value |
@@ -43,17 +49,17 @@ consumer reads them back.
 | S103 | `SharedCopy` | `variable`, `shared_with`, `command` |
 | T100–T106, W313, IRULE3001–IRULE3004, IRULE3101, IRULE3103 | `Taint` | `variable`, `sink_command`, and the retained source sink invocation when the producer has one |
 | W201 | `PathConcatenation` | `variable` |
-| IRULE1005 | `Irules::EventWithoutCollect` | `event`, `side`, `collect_commands` |
-| IRULE1006 | `Irules::PayloadWithoutCollect` | `protocol`, `side` |
-| IRULE1007 | `Irules::CollectWithoutRelease` | `protocol`, `side` |
-| IRULE1008 | `Irules::ReleaseWithoutCollect` | `protocol`, `side` |
-| IRULE1201 | `Irules::ContextAfterResponse` | `command`, `event` |
-| IRULE1202 | `Irules::RepeatedResponse` | `command`, `event` |
-| IRULE3102 | `Irules::UnnormalisedGetter` | `command` |
-| IRULE4002 | `Irules::GenericStaticName` | `source_name`, `pattern_name` |
-| IRULE4004 | `Irules::HoistableAssignment` | `variable` |
-| IRULE5002 | `Irules::UnguardedDrop` | `command` |
-| IRULE5004 | `Irules::UnguardedDnsReturn` | none beyond the code and span |
+| IRULE1005 | `Library / IrulesCheckPayload::EventWithoutCollect` | `event`, `side`, `collect_commands` |
+| IRULE1006 | `Library / IrulesCheckPayload::PayloadWithoutCollect` | `protocol`, `side` |
+| IRULE1007 | `Library / IrulesCheckPayload::CollectWithoutRelease` | `protocol`, `side` |
+| IRULE1008 | `Library / IrulesCheckPayload::ReleaseWithoutCollect` | `protocol`, `side` |
+| IRULE1201 | `Library / IrulesCheckPayload::ContextAfterResponse` | `command`, `event` |
+| IRULE1202 | `Library / IrulesCheckPayload::RepeatedResponse` | `command`, `event` |
+| IRULE3102 | `Library / IrulesCheckPayload::UnnormalisedGetter` | `command` |
+| IRULE4002 | `Library / IrulesCheckPayload::GenericStaticName` | `source_name`, `pattern_name` |
+| IRULE4004 | `Library / IrulesCheckPayload::HoistableAssignment` | `variable` |
+| IRULE5002 | `Library / IrulesCheckPayload::UnguardedDrop` | `command` |
+| IRULE5004 | `Library / IrulesCheckPayload::UnguardedDnsReturn` | none beyond the code and span |
 
 Names in these fields are the producer's analysis subjects, not native lookup
 keys. `compiler_checks::payload_contract_tests` runs one source per code and

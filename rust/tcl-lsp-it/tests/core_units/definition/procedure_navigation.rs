@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::span_to_range;
 use tcl_ide_nav::definition::definition;
 use tcl_lexer::LineIndex;
@@ -29,7 +29,7 @@ fn logical_procedure_navigation_analysis(source: &str) -> AnalysisResult {
         tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry(),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    Analyser::new()
+    tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, profile.name)
 }
@@ -71,7 +71,7 @@ fn original_vendor_definition_uses_current_direct_source_headers() {
             "HTTP_REQUEST",
         ),
     ] {
-        let analysis = Analyser::new().analyse(source, dialect);
+        let analysis = tcl_irules::analyser().analyse(source, dialect);
         let start = u32::try_from(source.find(declaration).unwrap()).unwrap();
         let end = start + u32::try_from(declaration.len()).unwrap();
         let range = span_to_range(
@@ -94,7 +94,7 @@ fn original_proc_and_class_selection_uses_current_typed_publications() {
 proc p\uD801 {} {}
 p\uD800";
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
-        let analysis = Analyser::new().analyse(proc_source, dialect);
+        let analysis = tcl_irules::analyser().analyse(proc_source, dialect);
         let hit = definition(proc_source, 2, 1, &analysis);
         assert_eq!(hit.len(), 1, "{dialect}");
         assert_eq!(hit[0].start_line, 0, "{dialect}");

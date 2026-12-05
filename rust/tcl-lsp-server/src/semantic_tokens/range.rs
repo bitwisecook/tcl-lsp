@@ -496,7 +496,7 @@ pub(in super::super) fn range_token_data(
         context,
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    let shell = tcl_diagnostics::analyser::Analyser::new()
+    let shell = tcl_irules::analyser()
         .with_resolved_input(input)
         .source_shell()
         .analyse(text, profile.name);

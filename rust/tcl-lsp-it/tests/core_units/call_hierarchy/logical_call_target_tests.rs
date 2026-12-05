@@ -16,14 +16,13 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_diagnostics::analyser::Analyser;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_nav::call_hierarchy::*;
 use tcl_lexer::LineIndex;
 use tcl_model::class_members::MemberSide;
 
 fn analysed(source: &str) -> AnalysisResult {
-    Analyser::new().analyse(source, "tcl")
+    tcl_irules::analyser().analyse(source, "tcl")
 }
 
 fn at(source: &str, analysis: &AnalysisResult, offset: usize) -> CallHierarchyItem {
@@ -194,7 +193,7 @@ fn target_withdraws_missing_foreign_stale_ambiguous_and_non_declaration_owners()
     assert!(LogicalCallTarget::capture(source, &analysis, &stale).is_none());
     let missing = AnalysisResult::default();
     assert!(LogicalCallTarget::capture(source, &missing, &item).is_none());
-    let native = Analyser::new().analyse(source, "tcl8.6");
+    let native = tcl_irules::analyser().analyse(source, "tcl8.6");
     assert!(LogicalCallTarget::capture(source, &native, &item).is_none());
 
     let call_position = u32::try_from(source.rfind('p').unwrap()).unwrap();
@@ -217,7 +216,7 @@ fn native_and_hosted_inputs_cannot_receive_a_logical_target_from_ranges() {
     // docs/design/analysis/name-resolution-proofs/logical-call-target-owner.md
     let source = "proc p {} {}; p";
     for dialect in ["tcl8.6", "f5-irules"] {
-        let analysis = Analyser::new().analyse(source, dialect);
+        let analysis = tcl_irules::analyser().analyse(source, dialect);
         let item = proc_item(source, &analysis, "::p");
         assert!(
             LogicalCallTarget::capture(source, &analysis, &item).is_none(),

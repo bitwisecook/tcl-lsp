@@ -303,7 +303,7 @@ impl RegistrySourceDiagnosticSubject {
 /// One sealed source selection reused by each dispatch-site diagnostic.
 /// Effective ordinals and original written operands are independent axes.
 #[derive(Debug, Clone)]
-pub(super) struct OriginalDiagnosticInvocation {
+pub struct OriginalDiagnosticInvocation {
     words: Arc<OriginalRegistryWords>,
     context: Arc<tcl_registry::model::ContextRegistry>,
     supplemental_literals: Vec<(usize, String)>,
@@ -339,7 +339,8 @@ impl OriginalDiagnosticInvocation {
                 .words
                 .matches_registry(input.borrowed_context_registry().commands().facts())
     }
-    pub(super) fn with_schema<'r, T>(
+    /// Project the original invocation's selected schema.
+    pub fn with_schema<'r, T>(
         &'r self,
         project: impl FnOnce(&tcl_registry::ResolvedInvocation<'r, '_>) -> T,
     ) -> Option<T> {
@@ -387,7 +388,9 @@ impl OriginalDiagnosticInvocation {
     pub(super) fn supplemental_literals(&self) -> &[(usize, String)] {
         &self.supplemental_literals
     }
-    pub(super) fn command(&self) -> &str {
+    /// The selected command name.
+    #[must_use]
+    pub fn command(&self) -> &str {
         self.words.command()
     }
     pub(super) fn context(&self) -> &tcl_registry::model::ContextRegistry {

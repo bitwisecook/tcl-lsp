@@ -19,8 +19,6 @@
 //! Moved from `tcl-unit/src/analyser/state/tests/nested_invocations.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_diagnostics::analyser::Analyser;
-
 // -- body-walk and nested-cmd recovery
 //
 // Verify ``when EVENT { body }`` recurses (the registry
@@ -51,7 +49,7 @@ fn compound_cmd_word_descends_substitution_fragments_only() {
         ("puts [aa; bb]cc\n", &[("aa", 6, 8), ("bb", 10, 12)]),
     ];
     for (src, expected) in cases {
-        let mut a = Analyser::new();
+        let mut a = tcl_irules::analyser();
         let r = a.analyse(src, "f5-irules");
         let got: Vec<(String, u32, u32)> = r
             .command_invocations
@@ -84,7 +82,7 @@ fn analyse_when_body_records_inner_command_invocations() {
     // ``when HTTP_REQUEST { body }`` — ``call`` and the
     // target ``myhelper`` should appear in
     // ``command_invocations`` from the body recursion.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(
         "proc myhelper {} {}\nwhen HTTP_REQUEST { call myhelper }\n",
         "f5-irules",
@@ -107,7 +105,7 @@ fn analyse_braced_expr_arg_records_inner_substitution() {
     // the ``Str`` unwrap, the nested-cmd scanner sees the
     // outer ``{`` and skips the entire braced region
     // opaquely.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("if { [HTTP::uri] eq \"/foo\" } { puts ok }\n", "f5-irules");
     let names: Vec<&str> = r
         .command_invocations
@@ -166,7 +164,7 @@ fn analyse_records_every_command_in_a_substitution() {
         ("puts [[a] [b]]\n", &["puts", "[a]", "a", "b"]),
     ];
     for (src, expected) in cases {
-        let mut a = Analyser::new();
+        let mut a = tcl_irules::analyser();
         let r = a.analyse(src, "tcl8.6");
         let names: Vec<&str> = r
             .command_invocations
@@ -192,7 +190,7 @@ fn analyse_records_switch_arm_bodies_not_patterns() {
     // (`a`/`b`) as a command head.  Parse the pairs and descend
     // each body.  A `default` keyword / `-` fall-through is a
     // pattern, not a body.  Result: {cmd1, cmd2, set, switch}.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("set x [switch $v {a {cmd1} b {cmd2}}]\n", "tcl8.6");
     let names: Vec<&str> = r
         .command_invocations
@@ -228,7 +226,7 @@ fn analyse_braced_data_word_is_not_over_recorded() {
         ("if {[chk]} {puts ok}\n", &["if", "chk", "puts"], &[]),
     ];
     for (src, want, unwant) in cases {
-        let mut a = Analyser::new();
+        let mut a = tcl_irules::analyser();
         let r = a.analyse(src, "tcl8.6");
         let names: Vec<&str> = r
             .command_invocations

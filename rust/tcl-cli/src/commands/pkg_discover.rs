@@ -28,7 +28,6 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Context;
 use serde::Serialize;
-use tcl_diagnostics::analyser::Analyser;
 use tcl_optimiser::optimise_source_multipass_admitting_with_analysis_input;
 use tcl_optimiser::profiles::{OptimisationProfile, profile_to_disabled};
 use tcl_pkg::manifest::{ManifestAst, RequirementKind, append_manifest_requirement, load_manifest};
@@ -255,7 +254,7 @@ fn discover_document_requirements(
     registry: &tcl_registry::CommandRegistry,
     pack_overlay: u64,
 ) -> (Vec<ResolvedRequirement>, Option<String>) {
-    let analysis = Analyser::new()
+    let analysis = tcl_irules::analyser()
         .with_file_path(Some(file.to_owned()))
         .with_pack_overlay(pack_overlay)
         .analyse(source, profile.name);
@@ -393,7 +392,7 @@ fn refine_document_analysis(
                 .collect()
         },
     );
-    let refined = Analyser::new()
+    let refined = tcl_irules::analyser()
         .with_file_path(Some(file.to_owned()))
         .with_resolved_input(input.clone())
         .analyse(&optimised, input.analyser_profile().name);
@@ -790,7 +789,7 @@ mod tests {
             ),
             config,
         );
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input)
             .with_file_path(Some("main.tcl".into()))
             .analyse(source, profile.name);
@@ -995,7 +994,7 @@ mod tests {
         // Implementation contract: naming.package.original-manifest-source-advice
         // docs/design/analysis/name-resolution-proofs/original-package-manifest-source-advice.md
         let source = r"package require {json::write} {1.2}";
-        let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+        let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let raw = analysis.package_requires.first_mut().unwrap();
         raw.name = "$fake".to_owned();
         raw.version = Some("$fake".to_owned());
@@ -1012,7 +1011,7 @@ mod tests {
             r"package require {$package} {1.2}",
             r"package require json {$version}",
         ] {
-            let analysis = Analyser::new().analyse(source, "tcl8.6");
+            let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
             let rows = original_document_requirements(source, &analysis);
             assert!(
                 rows.iter()
@@ -1020,7 +1019,7 @@ mod tests {
             );
         }
         let source = r"package require json {1.2}";
-        let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+        let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         analysis.body_lexer_config.as_mut().unwrap().strict_quoting ^= true;
         assert!(original_document_requirements(source, &analysis).is_empty());
     }
@@ -1035,7 +1034,7 @@ mod tests {
         // ?requirement ...?"`. So the option's ordinal and the several
         // requirements are two documents, both under Tcl 8.6.
         let exact = r"package require -exact json {1.2}";
-        let analysis = Analyser::new().analyse(exact, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(exact, "tcl8.6");
         let raw = analysis.package_requires.first().unwrap();
         assert!(raw.exact);
         assert_eq!(raw.original_requirements.len(), 1);
@@ -1045,7 +1044,7 @@ mod tests {
         );
 
         let source = r"package require json {1.2} {2.0} $unknown";
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let raw = analysis.package_requires.first().unwrap();
         assert!(!raw.exact);
         assert_eq!(raw.original_requirements.len(), 3);

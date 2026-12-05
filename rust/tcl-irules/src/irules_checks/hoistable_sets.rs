@@ -19,7 +19,6 @@
 //! IRULE4004: a per-request literal assignment that could run once per connection.
 
 use super::{IrulesCheckPayload, IrulesCheckWarning, IrulesSourceQuery, is_irules};
-use crate::compilation_unit::CompilationUnit;
 use std::collections::HashMap;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
@@ -28,6 +27,7 @@ use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_registry::events::EventRegistry;
 use tcl_registry::facts::FactView;
+use tcl_unit::api::CompilationUnit;
 
 // IRULE4004 — `set var value` in per-request event hoistable to once-per-connection
 //
@@ -90,7 +90,7 @@ pub fn find_hoistable_set_warnings(
             let [place] = places.as_slice() else {
                 continue;
             };
-            let Some(cell) = crate::connection_scope::cell_from_place(place) else {
+            let Some(cell) = tcl_unit::connection_scope::cell_from_place(place) else {
                 continue;
             };
             if !cell.is_connection() {
@@ -126,7 +126,7 @@ pub fn find_hoistable_set_warnings(
 /// mutation cannot prove that another event leaves a proposed destination alone.
 pub(super) fn event_mutation_counts(
     source: &IrulesSourceQuery<'_>,
-) -> Option<HashMap<crate::connection_scope::EventCell, usize>> {
+) -> Option<HashMap<tcl_unit::connection_scope::EventCell, usize>> {
     let mut counts = HashMap::new();
     let registry = source.registry;
     for fu in source.unit.functions() {
@@ -146,7 +146,7 @@ pub(super) fn event_mutation_counts(
                     contexts.after_statement(id, index),
                     registry,
                 ) {
-                    let cell = crate::connection_scope::cell_from_place(&place)?;
+                    let cell = tcl_unit::connection_scope::cell_from_place(&place)?;
                     *counts.entry(cell).or_insert(0) += 1;
                 }
             }

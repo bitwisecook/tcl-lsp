@@ -1439,7 +1439,6 @@ fn st_binary_non_format_subcommand_has_no_field_override() {
 /// costs about a third of the full analysis.
 #[test]
 fn tokens_do_not_depend_on_the_analysis_tier() {
-    use tcl_diagnostics::analyser::Analyser;
     fn gather(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
         let Ok(entries) = std::fs::read_dir(dir) else {
             return;
@@ -1477,8 +1476,10 @@ fn tokens_do_not_depend_on_the_analysis_tier() {
         } else {
             "tcl8.6"
         };
-        let structure = Analyser::new().structure_only().analyse(&source, dialect);
-        let full = Analyser::new().analyse(&source, dialect);
+        let structure = tcl_irules::analyser()
+            .structure_only()
+            .analyse(&source, dialect);
+        let full = tcl_irules::analyser().analyse(&source, dialect);
         let tokens = |analysis| {
             IRULES_TOKENS
                 .full(&source, None, TokenAnalysis::Analysed(analysis))

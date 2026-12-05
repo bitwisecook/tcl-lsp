@@ -28,7 +28,6 @@ use tcl_lexer::SourceImage; // p07-parent-use
 // p07-parent-use
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::registry_invocation::*;
-use tcl_diagnostics::analyser::state::Analyser;
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn last_receipt(
@@ -55,7 +54,7 @@ fn unavailable_command_source_owns_native_words_context_and_shadow_barriers() {
     // naming.diagnostic.original-command-source-unavailability
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-command-source-unavailability.md
     let source = "::dict get {a 1} a";
-    let mut analysis = Analyser::new().analyse(source, "tcl8.4");
+    let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.4");
     let receipt = last_receipt(source, &analysis).unwrap();
     assert_eq!(receipt.domain(), CommandSourceAvailabilityDomain::Native);
     assert_eq!(receipt.descriptor().command(), "dict");
@@ -92,7 +91,7 @@ fn unavailable_command_source_owns_native_words_context_and_shadow_barriers() {
     );
     assert!(!receipt.matches_source_input(receipt.original_head().image(), &foreign));
     for source in ["dict get {a 1} a", "::dict get {a 1} a"] {
-        assert!(last_receipt(source, &Analyser::new().analyse(source, "tcl8.6")).is_none());
+        assert!(last_receipt(source, &tcl_irules::analyser().analyse(source, "tcl8.6")).is_none());
     }
     for source in [
         "proc dict {args} {}; dict get {a 1} a",
@@ -100,7 +99,7 @@ fn unavailable_command_source_owns_native_words_context_and_shadow_barriers() {
         "set cmd dict; $cmd get {a 1} a",
     ] {
         assert!(
-            last_receipt(source, &Analyser::new().analyse(source, "tcl8.4")).is_none(),
+            last_receipt(source, &tcl_irules::analyser().analyse(source, "tcl8.4")).is_none(),
             "{source}"
         );
     }
@@ -112,7 +111,7 @@ fn unavailable_hosted_literal_retains_source_policy_and_separate_loader_metadata
     // naming.diagnostic.original-command-source-unavailability
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-command-source-unavailability.md
     let source = "rename a b";
-    let analysis = Analyser::new().analyse(source, "f5-irules");
+    let analysis = tcl_irules::analyser().analyse(source, "f5-irules");
     let receipt = last_receipt(source, &analysis).unwrap();
     assert_eq!(receipt.domain(), CommandSourceAvailabilityDomain::Hosted);
     assert!(receipt.native_lookup().is_none());
@@ -122,9 +121,9 @@ fn unavailable_hosted_literal_retains_source_policy_and_separate_loader_metadata
         tcl_registry::model::CommandSourceUnavailabilityKind::RuleLoaderRefused
     );
     assert!(receipt.matches_analysis(&analysis));
-    assert!(last_receipt(source, &Analyser::new().analyse(source, "f5-iapps")).is_none());
+    assert!(last_receipt(source, &tcl_irules::analyser().analyse(source, "f5-iapps")).is_none());
     let nested = "when RULE_INIT {rename a b}";
-    let analysis = Analyser::new().analyse(nested, "f5-irules");
+    let analysis = tcl_irules::analyser().analyse(nested, "f5-irules");
     let diagnostic = analysis
         .diagnostics
         .iter()
@@ -155,7 +154,7 @@ fn unavailable_logical_source_requires_its_complete_positive_domain() {
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
     );
     let source = "dict get {a 1} a";
-    let analysis = Analyser::new()
+    let analysis = tcl_irules::analyser()
         .with_resolved_input(input.clone())
         .analyse(source, profile.name);
     let receipt = last_receipt(source, &analysis).unwrap();
@@ -178,13 +177,13 @@ fn unavailable_logical_source_requires_its_complete_positive_domain() {
     let binding = tokens.source_binding().unwrap();
     assert_ne!(&realm.invocation_at_source("", 0), binding);
     assert!(original_source_command_availability(source, &analysis, &tokens).is_some());
-    let foreign = Analyser::new()
+    let foreign = tcl_irules::analyser()
         .with_resolved_input(input.clone())
         .analyse(source, profile.name);
     assert!(original_source_command_availability(source, &foreign, &tokens).is_none());
     assert!(!receipt.matches_analysis(&foreign));
     tokens.facts.source_binding = Some(realm.invocation_at_source("", 0));
     assert!(original_source_command_availability(source, &analysis, &tokens).is_none());
-    let unknown = Analyser::new().analyse(source, "unknown-unavailability-domain");
+    let unknown = tcl_irules::analyser().analyse(source, "unknown-unavailability-domain");
     assert!(last_receipt(source, &unknown).is_none());
 }

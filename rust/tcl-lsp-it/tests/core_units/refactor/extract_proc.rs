@@ -16,7 +16,6 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_edit::refactor::{Refactoring, extract_proc};
 use tcl_registry::CommandRegistry;
 
@@ -31,7 +30,7 @@ fn at(source: &str, needle: &str) -> Option<Refactoring> {
 }
 fn at_dialect(source: &str, needle: &str, dialect: &str) -> Option<Refactoring> {
     let registry = registry(dialect);
-    let analysis = Analyser::new().analyse(source, dialect);
+    let analysis = tcl_irules::analyser().analyse(source, dialect);
     let start = u32::try_from(source.find(needle).expect("needle in source")).unwrap();
     let end = start + u32::try_from(needle.len()).unwrap();
     extract_proc(source, (start, end), &analysis, registry.facts())
@@ -687,7 +686,7 @@ fn fp_refuses_a_selection_inside_a_namespace_eval() {
 fn tn_no_action_for_an_empty_selection() {
     crate::install_surfaces();
     let registry = registry("tcl9.0");
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let src = "set x 1\n";
     let analysis = analyser.analyse(src, "tcl9.0").clone();
     assert!(extract_proc(src, (0, 0), &analysis, registry.facts()).is_none());

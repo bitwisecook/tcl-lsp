@@ -24,12 +24,12 @@ use super::{
     FlowDispatch, HttpFlowState, IrulesCheckPayload, IrulesCheckWarning, IrulesSourceQuery,
     OriginalIrulesFlowCommand, is_irules,
 };
-use crate::compilation_unit::CompilationUnit;
 use std::collections::HashSet;
 use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_registry::events::EventRegistry;
+use tcl_unit::api::CompilationUnit;
 
 /// Per-event HTTP-flow warnings. Emits IRULE1201 + IRULE1202 for each handler
 /// whose event registry entry implies an HTTP profile, path-sensitively.

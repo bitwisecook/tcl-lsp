@@ -67,7 +67,6 @@ fn default_config(db: &TclDatabase) -> AnalyserConfig {
 
 #[test]
 fn clay_source_inventory_retains_exact_httpd_server_method_sites_1956() {
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_lexer::{SourceImage, Span};
     use tcl_registry::definer::DefinitionMemberNamePurpose;
     crate::common::install_surfaces();
@@ -77,7 +76,7 @@ fn clay_source_inventory_retains_exact_httpd_server_method_sites_1956() {
     let held = FixedCorpusSource::read(&corpus, &TCLLIB_2_0_HTTPD)
         .expect("#1956 requires the pinned Tcllib 2.0 HTTPD input");
     let source = std::str::from_utf8(held.bytes()).expect("HTTPD source is UTF-8");
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let declaration = analysis
         .original_class_declarations()
         .find(|declaration| declaration.metadata().qualified_name == "::httpd::server")

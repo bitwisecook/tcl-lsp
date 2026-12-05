@@ -357,7 +357,7 @@ fn f5_refuses_top_level(source: &str, dialect: &str) -> bool {
 }
 
 fn reports(source: &str, dialect: &str, code: DiagCode) -> bool {
-    tcl_diagnostics::analyser::Analyser::new()
+    tcl_irules::analyser()
         .analyse(source, dialect)
         .diagnostics
         .iter()
@@ -368,7 +368,7 @@ fn reports(source: &str, dialect: &str, code: DiagCode) -> bool {
 /// `dialect`: `true` for an `if` that is always true, `false` for one that
 /// is always false.
 fn condition_claims(source: &str, dialect: &str) -> Vec<bool> {
-    tcl_diagnostics::analyser::Analyser::new()
+    tcl_irules::analyser()
         .analyse(source, dialect)
         .diagnostics
         .iter()

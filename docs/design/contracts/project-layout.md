@@ -40,7 +40,7 @@ up to the binaries, and is enforced by cargo's own dependency graph.
 | `tcl-spectcl`, `tcl-spec-hooks`, `tcl-spec-studio` | SpecTcl runtime pack support (`.tclspec` loader, pack discovery, compiled-pack cache, registry insertion), the sandboxed hook host, and the spec-studio field schema / draft model / renderers behind the web UI. |
 | `tcl-regex` | Tcl regex engine port. |
 | `tcl-bigip`, `tcl-bigip-io`, `tcl-bigip-query`, `tcl-f5mku`, `bigip-report-gen` | F5 BIG-IP object model + config parser, config I/O, the `f5 query` DSL engine, the `f5mku` SecureVault envelope, and the standalone HTML estate report generator. |
-| `tcl-irules`, `f5-xc`, `tcl-diagram` | iRules metadata + analysis, the iRules → F5 Distributed Cloud translator, and the LSP-independent structural / control-flow diagram extractor. |
+| `tcl-irules`, `f5-xc`, `tcl-diagram` | iRules metadata, analysis and diagnostic rule registration, the iRules → F5 Distributed Cloud translator, and the LSP-independent structural / control-flow diagram extractor. |
 | `tcl-ide-*` | Protocol-neutral editor features, workspace inventories and adapters for vendor extensions. |
 | `tcl-db` | Incremental analysis, source publications and retained facts for CLI, MCP and LSP. |
 | `tcl-lsp-server` | Native LSP server binary (`tcl-lsp-server`), on `tower-lsp-server` 0.23. |

@@ -51,11 +51,10 @@ use crate::function_identity;
 use function_identity::OriginalFixtureFunctions;
 
 use tcl_binding::command_binding::ir::Statement;
-use tcl_diagnostics::analyser::Analyser;
-use tcl_diagnostics::compiler_checks::run_all_checks;
+use tcl_irules::run_all_checks;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
-use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::api::CompilationUnit;
 
 /// Default dialect: the C Tcl 9 truth oracle. The scoping constructs
 /// exercised here behave identically on 8.4–9.0.
@@ -65,7 +64,7 @@ const D: &str = "tcl9.0";
 /// under `dialect`: the analyser pass plus the `run_all_checks` compiler-checks
 /// pass, with optimisation codes excluded — exactly what `tcl diag` reports.
 fn codes(src: &str, dialect: &str) -> Vec<String> {
-    let mut out: Vec<String> = Analyser::new()
+    let mut out: Vec<String> = tcl_irules::analyser()
         .analyse(src, dialect)
         .diagnostics
         .iter()

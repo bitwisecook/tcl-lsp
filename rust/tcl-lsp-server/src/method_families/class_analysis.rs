@@ -124,7 +124,7 @@ impl Backend {
         let registry = input.borrowed_context_registry().commands();
         let entry = base.original_source_analysis_entry(source, registry.facts(), None)?;
         let inherited = entry.options().source_point_entry.is_some();
-        let mut analyser = resource.clone().apply(Analyser::new());
+        let mut analyser = resource.clone().apply(tcl_irules::analyser());
         if !base.configure_source_analyser(source, registry.facts(), &mut analyser) {
             return None;
         }

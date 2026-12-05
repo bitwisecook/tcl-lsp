@@ -48,7 +48,7 @@ fn w210_uses_registry_owned_startup_lifecycle_facts() {
                 tcl_registry::special_vars::SpecialVarKind::Namespace => None,
             })
             .collect();
-        let result = Analyser::new().analyse(&source, dialect);
+        let result = tcl_irules::analyser().analyse(&source, dialect);
         assert!(
             !result.diagnostics.iter().any(|d| d.code == DiagCode::W210),
             "startup-readable special vars must not emit W210 for {dialect}: {:?}",
@@ -59,16 +59,16 @@ fn w210_uses_registry_owned_startup_lifecycle_facts() {
     // Controls make the test mutation-sensitive: these names remain special
     // / documented but are not default-readable in the cited lifecycle.
     for name in ["auto_index", "auto_execs", "auto_noexec", "auto_noload"] {
-        let result = Analyser::new().analyse(&format!("puts ${name}\n"), "tcl8.6");
+        let result = tcl_irules::analyser().analyse(&format!("puts ${name}\n"), "tcl8.6");
         assert!(
             result.diagnostics.iter().any(|d| d.code == DiagCode::W210),
             "lazy special variable {name} must still emit W210: {:?}",
             result.diagnostics
         );
     }
-    let result = Analyser::new().analyse("puts $tcl_precision\n", "tcl9.0");
+    let result = tcl_irules::analyser().analyse("puts $tcl_precision\n", "tcl9.0");
     assert!(result.diagnostics.iter().any(|d| d.code == DiagCode::W210));
-    let result = Analyser::new().analyse("puts $argv\n", "f5-irules");
+    let result = tcl_irules::analyser().analyse("puts $argv\n", "f5-irules");
     assert!(result.diagnostics.iter().any(|d| d.code == DiagCode::W210));
 
     // Startup facts are global-only and version-zero-only.  They must not
@@ -79,14 +79,15 @@ fn w210_uses_registry_owned_startup_lifecycle_facts() {
         "unset argv\nputs $argv\n",
         "unset ::argv\nputs $::argv\n",
     ] {
-        let result = Analyser::new().analyse(src, "tcl8.6");
+        let result = tcl_irules::analyser().analyse(src, "tcl8.6");
         assert!(
             result.diagnostics.iter().any(|d| d.code == DiagCode::W210),
             "{src:?} must retain W210 after scope/lifecycle handling: {:?}",
             result.diagnostics
         );
     }
-    let result = Analyser::new().analyse("proc global {} { global argv; puts $argv }\n", "tcl8.6");
+    let result =
+        tcl_irules::analyser().analyse("proc global {} { global argv; puts $argv }\n", "tcl8.6");
     assert!(
         !result.diagnostics.iter().any(|d| d.code == DiagCode::W210),
         "an explicit global alias must retain the startup binding: {:?}",
@@ -101,14 +102,14 @@ fn w210_uses_registry_owned_startup_lifecycle_facts() {
         "if {[info exists tcl_interactive]} { set argv replacement }\nputs $argv\n",
         "if {[info exists tcl_interactive]} { set argv replacement }\nreturn $argv\n",
     ] {
-        let result = Analyser::new().analyse(src, "tcl8.6");
+        let result = tcl_irules::analyser().analyse(src, "tcl8.6");
         assert!(
             !result.diagnostics.iter().any(|d| d.code == DiagCode::W210),
             "a phi including startup-bound argv must remain defined for {src:?}: {:?}",
             result.diagnostics
         );
     }
-    let result = Analyser::new().analyse(
+    let result = tcl_irules::analyser().analyse(
         "if {[info exists tcl_interactive]} { unset argv }\nputs $argv\n",
         "tcl8.6",
     );
@@ -125,13 +126,13 @@ fn w210_uses_registry_owned_startup_lifecycle_facts() {
         "unset tcl_precision\nputs $tcl_precision\n",
         "unset tcl_precision\nreturn $tcl_precision\n",
     ] {
-        let result = Analyser::new().analyse(src, "tcl8.6");
+        let result = tcl_irules::analyser().analyse(src, "tcl8.6");
         assert!(
             !result.diagnostics.iter().any(|d| d.code == DiagCode::W210),
             "Tcl 8 read trace must rematerialise after unset for {src:?}: {:?}",
             result.diagnostics
         );
-        let result = Analyser::new().analyse(src, "tcl9.0");
+        let result = tcl_irules::analyser().analyse(src, "tcl9.0");
         assert!(
             result.diagnostics.iter().any(|d| d.code == DiagCode::W210),
             "Tcl 9 must not inherit Tcl 8 read-trace behaviour for {src:?}: {:?}",
@@ -169,7 +170,7 @@ fn i230_existence_fold_abstains_on_interpreter_globals_at_top_level() {
                 tcl_registry::special_vars::SpecialVarKind::Namespace => None,
             })
             .collect();
-        let result = Analyser::new().analyse(&source, dialect);
+        let result = tcl_irules::analyser().analyse(&source, dialect);
         assert!(
             !result.diagnostics.iter().any(|d| d.code == DiagCode::I230),
             "an interpreter global's existence must not fold in {dialect}: {:?}",
@@ -194,7 +195,7 @@ fn i230_existence_fold_abstains_on_interpreter_globals_at_top_level() {
         ),
         ("if {[info exists no_such_global]} { puts hit }\n", "tcl8.6"),
     ] {
-        let result = Analyser::new().analyse(src, dialect);
+        let result = tcl_irules::analyser().analyse(src, dialect);
         assert!(
             result.diagnostics.iter().any(|d| d.code == DiagCode::I230),
             "{src:?} must still fold in {dialect}: {:?}",
@@ -205,7 +206,8 @@ fn i230_existence_fold_abstains_on_interpreter_globals_at_top_level() {
     // `tcl_libPath` is the Tcl 8.4-only `Tcl_Init` global (`tclUnixInit.c` /
     // `tclWinInit.c`; Tcl 8.5's `tclInterp.c` records it as OBSOLETE), so the
     // 8.4 side must abstain where 8.5+ folds.
-    let result = Analyser::new().analyse("if {[info exists tcl_libPath]} { puts hit }\n", "tcl8.4");
+    let result =
+        tcl_irules::analyser().analyse("if {[info exists tcl_libPath]} { puts hit }\n", "tcl8.4");
     assert!(
         !result.diagnostics.iter().any(|d| d.code == DiagCode::I230),
         "Tcl 8.4 tcl_libPath must not fold: {:?}",
@@ -223,7 +225,7 @@ fn w210_startup_read_trace_respects_global_alias_and_unset_lifecycle() {
         "proc global_lazy_return {} { global tcl_precision; set seen $tcl_precision; unset tcl_precision; return $tcl_precision }\n",
         "set seen $::tcl_precision\nunset ::tcl_precision\nputs $::tcl_precision\n",
     ] {
-        let result = Analyser::new().analyse(src, "tcl8.6");
+        let result = tcl_irules::analyser().analyse(src, "tcl8.6");
         assert!(
             !result.diagnostics.iter().any(|d| d.code == DiagCode::W210),
             "Tcl 8 global read trace must rematerialise for {src:?}: {:?}",
@@ -235,7 +237,7 @@ fn w210_startup_read_trace_respects_global_alias_and_unset_lifecycle() {
             result.diagnostics
         );
     }
-    let result = Analyser::new().analyse(
+    let result = tcl_irules::analyser().analyse(
         "proc local_lazy {} { unset tcl_precision; puts $tcl_precision }\n",
         "tcl8.6",
     );
@@ -249,7 +251,7 @@ fn w210_startup_read_trace_respects_global_alias_and_unset_lifecycle() {
     // interpreter `unset tcl_precision` itself errors; once an ordinary read
     // has materialised it, the unset is valid.  Eager argv is valid to unset
     // immediately, yet its later read remains W210.
-    let fresh_unset = Analyser::new().analyse("unset tcl_precision\n", "tcl8.6");
+    let fresh_unset = tcl_irules::analyser().analyse("unset tcl_precision\n", "tcl8.6");
     assert!(
         fresh_unset
             .diagnostics
@@ -258,7 +260,7 @@ fn w210_startup_read_trace_respects_global_alias_and_unset_lifecycle() {
         "a fresh lazy trace must not be mistaken for an eager binding: {:?}",
         fresh_unset.diagnostics
     );
-    let materialised_unset = Analyser::new().analyse(
+    let materialised_unset = tcl_irules::analyser().analyse(
         "set observed $tcl_precision\nunset tcl_precision\n",
         "tcl8.6",
     );
@@ -270,7 +272,7 @@ fn w210_startup_read_trace_respects_global_alias_and_unset_lifecycle() {
         "a prior trace read must make its unset valid: {:?}",
         materialised_unset.diagnostics
     );
-    let eager_unset = Analyser::new().analyse("unset argv\nputs $argv\n", "tcl8.6");
+    let eager_unset = tcl_irules::analyser().analyse("unset argv\nputs $argv\n", "tcl8.6");
     assert!(
         !eager_unset
             .diagnostics
@@ -294,7 +296,7 @@ fn emit_cfg_ssa_diagnostics_w210_suppressed_when_proc_writes_global() {
     // A helper proc ``init`` writes ``::counter`` via ``set``, so a
     // top-level read after ``init`` runs does not flag W210. Without the
     // call tclsh 8.6 fails with `can't read "counter"`.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.emit_document_cfg_ssa_diagnostics_for_test("proc init {} { set ::counter 0 }\nputs $counter");
     assert!(
         a.result
@@ -304,7 +306,7 @@ fn emit_cfg_ssa_diagnostics_w210_suppressed_when_proc_writes_global() {
         "the uncalled writer leaves ::counter unset; got {:?}",
         a.result.diagnostics,
     );
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.emit_document_cfg_ssa_diagnostics_for_test(
         "proc init {} { set ::counter 0 }\ninit\nputs $counter",
     );
@@ -323,7 +325,7 @@ fn emit_cfg_ssa_diagnostics_w210_suppressed_via_global_alias() {
     // ``proc init {} { global counter; set counter 0 }`` — the
     // ``global`` declaration aliases the proc-local ``counter``
     // to the global.  Top-level read should not flag W210.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.emit_document_cfg_ssa_diagnostics_for_test(
         "proc init {} { global counter; set counter 0 }\ninit\nputs $counter",
     );
@@ -344,7 +346,7 @@ fn emit_cfg_ssa_diagnostics_w210_suppressed_via_global_alias() {
 #[test]
 fn var_binding_gets_defines_target_and_read_is_clean() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(
         "proc f {chan} {\n    gets $chan line\n    puts $line\n}\n",
         "tcl8.6",
@@ -363,7 +365,7 @@ fn var_binding_gets_defines_target_and_read_is_clean() {
 #[test]
 fn var_binding_binary_scan_defines_targets() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(
         "proc f {d} {\n    binary scan $d c v\n    puts $v\n}\n",
         "tcl8.6",
@@ -379,7 +381,7 @@ fn var_binding_binary_scan_defines_targets() {
         r.all_variables.keys().collect::<Vec<_>>()
     );
     assert!(
-        !Analyser::new()
+        !tcl_irules::analyser()
             .analyse(
                 "proc f {d} {set v 0; binary scan $d c v; puts $v}",
                 "tcl8.6",
@@ -396,7 +398,7 @@ fn var_binding_a_nested_loop_command_binds_its_loop_variables_in_the_enclosing_s
     // A loop command nested in a `[…]` substitution binds its loop variables
     // in the scope the substitution runs in, through the same role binder as
     // the top-level path.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(
         "proc f {l d} {\n    set r [lmap x $l {string length $x}]\n    \
          set s [foreach y $l {}]\n    set t [dict for {k v} $d {}]\n    \
@@ -418,7 +420,7 @@ fn var_binding_vwait_defines_target() {
     // (`Tcl_VwaitObjCmd` traces WRITES|UNSETS and never reads the value),
     // so the operand is a definition site, and a read after the wait is
     // clean.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("vwait done\nputs $done\n", "tcl8.6");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W210),
@@ -438,7 +440,7 @@ fn var_binding_double_bind_with_set_is_idempotent() {
     // VarWrite binder re-binding the same token must not push a duplicate
     // self-reference or downgrade the dedicated handler's
     // `warn_if_unused = true`.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("set x 5\n", "tcl8.6");
     let var = r
         .global_scope
@@ -462,7 +464,7 @@ fn var_binding_scope_alias_and_destroy_families_are_excluded() {
     // CREATES_SCOPE_ALIAS: `global ::ns::v` binds the local alias tail
     // `v` (its dedicated handler's layout), never the qualified name a
     // flat VarWrite walk would record.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(
         "proc f {} {\n    global ::ns::v\n    set v 1\n}\n",
         "tcl8.6",
@@ -479,7 +481,7 @@ fn var_binding_scope_alias_and_destroy_families_are_excluded() {
     );
     // DESTROYS_VARIABLE: `unset`'s VarWrite role marks a removal target,
     // not a binding.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("proc g {} {\n    unset zombie\n}\n", "tcl8.6");
     assert!(
         !r.all_variables.contains_key("g::zombie"),
@@ -562,7 +564,7 @@ fn a_concatenated_script_writes_through_the_documents_registry() {
     crate::install_surfaces();
     let src = "proc p {} {\n    eval lassign {1 2} a b\n    puts $a\n}\n";
     let w210 = |dialect: &str| {
-        Analyser::new()
+        tcl_irules::analyser()
             .analyse(src, dialect)
             .diagnostics
             .iter()
@@ -581,7 +583,7 @@ fn a_concatenated_script_writes_through_the_documents_registry() {
 fn an_existence_read_or_an_unbind_is_a_use() {
     crate::install_surfaces();
     let codes_of = |src: &str| -> Vec<DiagCode> {
-        Analyser::new()
+        tcl_irules::analyser()
             .analyse(src, "tcl8.6")
             .diagnostics
             .into_iter()
@@ -609,7 +611,7 @@ fn an_existence_read_or_an_unbind_is_a_use() {
 fn a_nested_unbind_is_an_existence_read() {
     crate::install_surfaces();
     let codes_of = |src: &str| -> Vec<DiagCode> {
-        Analyser::new()
+        tcl_irules::analyser()
             .analyse(src, "tcl8.6")
             .diagnostics
             .into_iter()
@@ -688,7 +690,7 @@ fn a_guard_under_and_narrows_the_read() {
 fn w210_reads_after_lassign_and_dict_with_are_set_2501_2502() {
     crate::install_surfaces();
     let w210 = |source: &str| {
-        tcl_diagnostics::analyser::Analyser::new()
+        tcl_irules::analyser()
             .analyse(source, "tcl8.6")
             .diagnostics
             .into_iter()

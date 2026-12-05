@@ -133,7 +133,7 @@ pub fn merged_workspace_procedure_declarations(
 #[salsa::tracked(returns(clone))]
 pub fn world_preserving_procedure_stubs(db: &dyn TclDb, file: SourceFile) -> Arc<Vec<String>> {
     let _sidecar_stubs_epoch = file.sidecar_stubs_epoch(db);
-    let analysis = tcl_diagnostics::analyser::Analyser::new()
+    let analysis = tcl_irules::analyser()
         .structure_only()
         .with_file_path(file.path(db).clone())
         .with_workspace_declared_commands(file.workspace_declared_commands(db).clone())

@@ -20,7 +20,6 @@
 
 use super::compilation_units::{compilation_unit_for_config, lexer_cfg_key};
 use super::{AnalyserConfig, OverlayEpoch, SourceFile, TclDb};
-use std::collections::HashSet;
 use std::sync::Arc;
 use tcl_diagnostics::analyser::per_item::{BodyFragment, DeferredBody, analyse_proc_body_isolated};
 use tcl_diagnostics::analyser::{Analyser, AnalysisResult, NonAsciiMode};
@@ -35,6 +34,7 @@ pub(super) fn document_analyser_without_factory_oracle(
     let disabled = config.disabled_diagnostics(db).iter().cloned().collect();
     let extra = config.extra_commands(db).iter().cloned().collect();
     Analyser::with_disabled_diagnostics(disabled)
+        .with_rules(tcl_irules::rules())
         .with_non_ascii_mode(config.non_ascii_mode(db))
         .with_pack_overlay(config.spec_pack_key(db))
         .with_extra_commands(extra)
@@ -304,16 +304,18 @@ pub fn item_body_analysis<'db>(db: &'db dyn TclDb, key: ItemBodyKey<'db>) -> Arc
         prefixless_ensembles: key.body_env(db).0.1.clone(),
         safe_interp_ctx: key.body_env(db).1.clone(),
     };
-    let disabled: HashSet<String> = key.disabled(db).iter().cloned().collect();
+    let disabled = key.disabled(db).iter().cloned().collect();
+    let analyser = Analyser::with_disabled_diagnostics(disabled)
+        .with_rules(tcl_irules::rules())
+        .with_non_ascii_mode(key.non_ascii(db))
+        .with_workspace_class_factories(key.body_env(db).2.clone())
+        .with_workspace_declared_commands(key.body_env(db).4.clone());
     let no_declarations = tcl_registry::model::DeclaredSurface::new();
     Arc::new(analyse_proc_body_isolated(
         &body,
         key.dialect(db),
-        &disabled,
-        key.non_ascii(db),
+        analyser,
         Some(no_declarations),
-        key.body_env(db).2.clone(),
-        key.body_env(db).4.clone(),
     ))
 }
 

@@ -25,7 +25,7 @@ fn w302_fire_and_forget_bare_close_silent() {
     crate::install_surfaces();
     // FP-STY-05: `catch {close $fh}` is the documented fire-and-forget
     // idiom — no W302.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("proc f {} { catch {close $fh} }", "tcl");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W302),
@@ -36,7 +36,7 @@ fn w302_fire_and_forget_bare_close_silent() {
 #[test]
 fn w302_fire_and_forget_ensemble_chan_close_silent() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("proc f {} { catch {chan close $fh} }", "tcl");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W302),
@@ -48,7 +48,7 @@ fn w302_fire_and_forget_ensemble_chan_close_silent() {
 fn w302_constructive_subcommand_still_fires() {
     crate::install_surfaces();
     // TP control: `chan configure` is constructive, not fire-and-forget.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(
         "proc f {} { catch {chan configure $fh -blocking 0} }",
         "tcl",
@@ -64,7 +64,7 @@ fn w302_constructive_subcommand_still_fires() {
 // Each fixture asserts the expected security-diagnostic set.
 
 fn sec_codes(src: &str, code: &str) -> usize {
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.analyse(src, "tcl8.6")
         .diagnostics
         .iter()
@@ -96,7 +96,7 @@ fn w300_source_with_variable_path() {
 #[test]
 fn w309_eval_uplevel_with_subst() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("eval [subst $template]\n", "tcl8.6");
     let w309: Vec<_> = r
         .diagnostics
@@ -144,7 +144,7 @@ fn w312_interp_eval_injection() {
 #[test]
 fn w312_message_names_subcommand() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("interp eval $child $script\n", "tcl8.6");
     let w312 = r
         .diagnostics
@@ -165,7 +165,7 @@ fn w312_message_names_subcommand() {
 fn w102_subst_variable_argument() {
     crate::install_surfaces();
     // Bare `$var` operand fires; the message lists both kinds.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("subst $x\n", "tcl8.6");
     let w102 = r
         .diagnostics
@@ -194,7 +194,7 @@ fn w102_subst_variable_argument() {
 #[test]
 fn w102_message_narrows_with_flags() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("subst -nocommands $x\n", "tcl8.6");
     let w102 = r
         .diagnostics
@@ -236,7 +236,7 @@ subst $opt {hello $name}
 #[test]
 fn w102_tcl91_positive_family_backslashes_only_is_silent() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("subst -backslashes $tmpl\n", "tcl9.1");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W102),
@@ -253,7 +253,7 @@ fn w102_tcl91_positive_family_backslashes_only_is_silent() {
 #[test]
 fn w102_advice_never_mixes_switch_families() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("subst -commands $x\n", "tcl9.1");
     let w102 = r
         .diagnostics
@@ -279,7 +279,7 @@ fn w102_advice_never_mixes_switch_families() {
 fn w102_narrows_a_proven_switch_word() {
     crate::install_surfaces();
     let w102 = |src: &str| -> Vec<String> {
-        let mut a = Analyser::new();
+        let mut a = tcl_irules::analyser();
         a.analyse(src, "tcl8.6")
             .diagnostics
             .iter()
@@ -310,7 +310,7 @@ fn w102_narrows_a_proven_switch_word() {
 fn w102_narrows_a_proven_switch_in_a_substituted_subst() {
     crate::install_surfaces();
     let w102 = |src: &str| -> Vec<String> {
-        Analyser::new()
+        tcl_irules::analyser()
             .analyse(src, "tcl8.6")
             .diagnostics
             .iter()
@@ -335,7 +335,7 @@ fn w102_narrows_a_proven_switch_in_a_substituted_subst() {
 fn w103_open_pipeline() {
     crate::install_surfaces();
     // `|`-pipeline with substitution → WARNING (injection).
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("open \"|$cmd\"\n", "tcl8.6");
     let w103 = r
         .diagnostics
@@ -511,7 +511,7 @@ fn w303_redos_nested_quantifiers() {
 #[test]
 fn w303_message_and_severity() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("regexp {^((a+)+)\\1$} $s\n", "tcl8.6");
     let w303 = r
         .diagnostics
@@ -540,7 +540,7 @@ fn w310_hardcoded_credential_option() {
 #[test]
 fn w310_message_names_option() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("mycmd -password literalsecret\n", "tcl8.6");
     let w310 = r
         .diagnostics
@@ -558,7 +558,7 @@ fn w310_registry_credential_option() {
     crate::install_surfaces();
     // `http::geturl`'s registry `credential_options` adds `-headers`
     // to the default flag set (Strategy 1 augmentation).
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(
         "package require http\nset url http://example.invalid/\n\
          http::geturl $url -headers {Authorization \"Bearer abc123def456\"}\n",
@@ -580,7 +580,7 @@ fn w310_subcommand_sensitive_header() {
     crate::install_surfaces();
     // `HTTP::header insert authorization <literal>` — the subcommand's
     // registry credential_arg + sensitive_headers (Strategy 2).
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(
         "HTTP::header insert authorization \"Bearer secrettoken123\"\n",
         "f5-irules",
@@ -618,7 +618,7 @@ fn w306_literal_expected_in_regexp_pattern() {
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     // The explicit terminator establishes the pattern role independently of its unknown value.
     fn has_w306(src: &str) -> bool {
-        let mut a = Analyser::new();
+        let mut a = tcl_irules::analyser();
         a.analyse(src, "tcl8.6")
             .diagnostics
             .iter()
@@ -647,7 +647,7 @@ fn w306_literal_expected_in_regexp_pattern() {
 #[test]
 fn w101_anchors_at_the_substituted_argument() {
     fn w101_span_text(src: &str) -> String {
-        let mut a = Analyser::new();
+        let mut a = tcl_irules::analyser();
         let r = a.analyse(src, "tcl8.6");
         let d = r
             .diagnostics
@@ -662,7 +662,7 @@ fn w101_anchors_at_the_substituted_argument() {
     assert_eq!(w101_span_text("eval \"safeprefix\" $x\n"), "$x");
     // The common single-quoted-string shape still anchors on that string
     // (the substitution is inside it), starting at column 0.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("eval \"cmd $a\"\n", "tcl8.6");
     let d = r
         .diagnostics
@@ -674,7 +674,7 @@ fn w101_anchors_at_the_substituted_argument() {
 #[test]
 fn w301_list_built_uplevel_script_is_silent_across_lines_2505() {
     crate::install_surfaces();
-    let quoted = tcl_diagnostics::analyser::Analyser::new().analyse(
+    let quoted = tcl_irules::analyser().analyse(
         "proc f {x} {\n    uplevel #0 \"puts $x \\\n    \"\n}\n",
         "tcl8.6",
     );
@@ -690,7 +690,7 @@ fn w301_list_built_uplevel_script_is_silent_across_lines_2505() {
         "proc f {x} {\n    uplevel #0 [list \\\n        puts $x \\\n    ]\n}\n",
         "proc f {x} {\n    uplevel #0 [list puts $x \\\n    ]\n}\n",
     ] {
-        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_irules::analyser().analyse(source, "tcl8.6");
         assert!(
             !result.diagnostics.iter().any(|d| d.code == DiagCode::W301),
             "{source:?}: {:?}",

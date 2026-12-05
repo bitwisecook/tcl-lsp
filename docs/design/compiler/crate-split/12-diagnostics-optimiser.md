@@ -22,6 +22,20 @@ the elimination scans (`source_reads`) stay in the unit crate, and the
 literal-number classifiers are `tcl_analysis::literal_numbers`. It does not
 depend on `tcl-diagnostics`. See *As built* below.
 
+**State, 5 December 2026: item 285 in progress.** The domain modules
+`irules_checks`, `irules_event_checks` and the resolved-cell checks live in
+`tcl-irules`. Hosts register `tcl_irules::rules()` on their configured analyser
+or construct the registered analyser through `tcl_irules::analyser`.
+The site rule gets source and binding facts from `SiteContext`. The walk
+retains a document-local memo and per-rule suppression for nested bodies.
+The unit rule checks resolved cells using the same source generation as the
+walk and contributes compiler findings with library payloads. The CLI and
+both LSP database check paths append those findings to the generic report.
+The LSP database composes domain diagnostics at layer 8. The layer 7 IDE
+diagnostic adapter projects the library payload without linking the domain crate.
+See the [handover](../../../work/name-handling/handover/285/README.md) for
+verification status.
+
 ## Problem
 
 Measured as in step 7, 26 November 2026:
@@ -385,8 +399,8 @@ Handover: [`handover/257`](../../../work/name-handling/handover/257/README.md).
 - **Rules.** `UnitRule`, `SiteRule`, `SiteContext`, `RuleSet` and
   `RuleSetId`; rules report `tcl_model::diagnostic::Diagnostic` and take a
   `FactView` and the walk's `ResolvedAnalysisInput`. An entry point registers
-  a set with `Analyser::with_rules`. Nothing registers one yet; item 285 moves
-  the iRules checks onto it.
+  a set with `Analyser::with_rules`. Item 257 introduced the interface.
+  Item 285 adds the iRules rule set and registers it at the host entry points.
 - **Visibility.** 60 items in `tcl-compiler` (and 5 re-exports) became
   public for the analyser and the compiler checks; none for a test. No
   `#[doc(hidden)]` item.

@@ -17,7 +17,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use tcl_binding::command_binding::SourceInvocationBinding;
 use tcl_binding::command_binding::*;
-use tcl_diagnostics::analyser::state::Analyser;
 use tcl_model::input::ResolvedAnalysisInput;
 //
 //
@@ -35,7 +34,7 @@ fn input() -> ResolvedAnalysisInput {
 }
 
 fn final_binding(source: &str, input: &ResolvedAnalysisInput) -> SourceInvocationBinding {
-    let analysis = Analyser::new()
+    let analysis = tcl_irules::analyser()
         .with_resolved_input(input.clone())
         .analyse(source, input.analyser_profile().name);
     let command = tcl_source::segment::segment_commands_with_offset_and_config(
@@ -157,7 +156,7 @@ fn logical_original_transfers_preserve_moves_deletes_and_scalar_head_values() {
         );
     }
     let source = "proc foo_hi {} {}; rename foo_hi {}; set suffix _hi; foo$suffix";
-    let analysis = Analyser::new()
+    let analysis = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, "tcl");
     assert_eq!(
@@ -262,7 +261,7 @@ fn logical_source_prefix_words_keep_actual_alias_lineage_without_name_key_policy
         "interp alias {} idx {} string index held; idx 1",
         "interp alias {} inner {} string index held; interp alias {} idx {} inner; idx 1",
     ] {
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "presentation-only");
         let offset = u32::try_from(source.rfind("idx 1").unwrap()).unwrap();
@@ -285,7 +284,7 @@ fn logical_captured_prefix_keeps_original_words_without_native_prefix_permission
         "interp alias {} inner {} if 1\ninterp alias {} branch {} inner\nbranch {puts $value}",
     ] {
         let input = input();
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "tcl");
         let head = u32::try_from(source.rfind("branch {").unwrap()).unwrap();

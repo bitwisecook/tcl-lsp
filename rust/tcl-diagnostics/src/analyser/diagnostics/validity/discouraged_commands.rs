@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Commands that run but should not be called: deprecated commands (IRULE2002) and Tcl's private namespaces (W143).
+//! Commands that run but should not be called: deprecated commands and Tcl's private namespaces (W143).
 
 use crate::analyser::state::Analyser;
 use crate::analyser::types::{Diagnostic, Severity};
@@ -32,10 +32,7 @@ pub(in crate::analyser) struct PendingPrivateTclSourceAdvice {
 }
 
 impl Analyser {
-    /// IRULE2002 source deprecation advice from the selected original descriptor.
-    /// Metadata can propose a drop-in spelling; source ownership alone makes
-    /// the edit a review proposal, without entered replacement-handler proof.
-    pub(in crate::analyser) fn emit_irule2002_deprecated_command(
+    pub(in crate::analyser) fn emit_library_command_deprecation(
         &mut self,
         original: Option<&crate::analyser::diagnostic_registry::OriginalDiagnosticInvocation>,
     ) {
@@ -45,16 +42,11 @@ impl Analyser {
         let Some(original) = original else {
             return;
         };
-        if original
-            .context()
-            .context()
-            .authoring_query()
-            .core
-            .nearest()
-            .is_none_or(|(family, _)| family != tcl_dialect::model::Family::F5Irules)
-        {
+        let (Some(rules), Some(environment)) =
+            (self.rules.as_deref(), self.result.resolved_input.as_ref())
+        else {
             return;
-        }
+        };
         let Some(descriptors) = original.with_schema(source_descriptors) else {
             return;
         };
@@ -66,31 +58,24 @@ impl Analyser {
             return;
         };
         let span = original.head().span();
-        let fixes = descriptors
-            .command
-            .deprecated_replacement_drop_in
-            .then(|| self.deprecated_command_source_proposal(original, replacement))
-            .flatten()
-            .map(|new_text| CodeFix {
-                span,
-                new_text,
-                description: format!("Replace with '{replacement}'"),
-                safety: tcl_model::diagnostic::FixSafety::RequiresReview,
-            })
-            .into_iter()
-            .collect();
-        self.result.diagnostics.push(
-            crate::analyser::types::Diagnostic::new(
-                DiagCode::Irule2002,
-                span,
-                format!(
-                    "'{}' is deprecated in iRules. Use '{replacement}' instead.",
-                    original.command()
-                ),
-                Severity::Warning,
-            )
-            .with_fixes(fixes)
-            .with_subject(subject),
+        let command = crate::rules::DeprecatedCommand {
+            authoring_query: original.context().context().authoring_query(),
+            command: original.command(),
+            span,
+            replacement,
+            proposal: descriptors
+                .command
+                .deprecated_replacement_drop_in
+                .then(|| self.deprecated_command_source_proposal(original, replacement))
+                .flatten(),
+        };
+        self.result.diagnostics.extend(
+            rules
+                .site
+                .iter()
+                .filter(|rule| rule.applies(environment))
+                .filter_map(|rule| rule.deprecated_command(&command))
+                .map(|report| Diagnostic::from_rule(report).with_subject(subject.clone())),
         );
     }
 

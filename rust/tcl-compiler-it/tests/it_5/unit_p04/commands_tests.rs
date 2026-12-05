@@ -21,7 +21,6 @@
 
 use tcl_core_types::DiagCode;
 
-use tcl_diagnostics::analyser::state::Analyser;
 use tcl_lexer::Token;
 
 use tcl_lexer::{Span, TokenType};
@@ -33,11 +32,11 @@ fn original_body_heads_keep_parent_file_config_and_nested_bom_content() {
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Source syntax only; a command-head observation grants no execution.
     let body = "if 1 {\u{feff}set hidden value; set visible value}\nset result [\u{feff}set inner value; set tail value]";
-    let mut prepared = Analyser::new();
+    let mut prepared = tcl_irules::analyser();
     let input = prepared.prepare_analysis_input("tcl9.1").unwrap();
     let default_source = format!("\u{feff}{body}");
-    let ordinary = Analyser::new().analyse(&default_source, "tcl9.1");
-    let selected = Analyser::new()
+    let ordinary = tcl_irules::analyser().analyse(&default_source, "tcl9.1");
+    let selected = tcl_irules::analyser()
         .with_resolved_input(input.clone())
         .analyse(&default_source, "display-only");
     for result in [&ordinary, &selected] {
@@ -63,7 +62,7 @@ fn original_body_heads_keep_parent_file_config_and_nested_bom_content() {
             c.leading_bom = bom;
             c.braced_var = tcl_lexer::BracedVarStyle::FirstClose;
         });
-        let result = Analyser::new()
+        let result = tcl_irules::analyser()
             .with_resolved_input(supplied.clone())
             .analyse(body, "display-only");
         let names = result
@@ -120,7 +119,7 @@ fn analyse_on_big_stack(source: String, dialect: &str) -> Vec<DiagCode> {
     std::thread::Builder::new()
         .stack_size(64 * 1024 * 1024)
         .spawn(move || {
-            Analyser::new()
+            tcl_irules::analyser()
                 .analyse(&source, &dialect)
                 .diagnostics
                 .iter()
@@ -179,7 +178,7 @@ fn shallow_nesting_never_emits_e207() {
     // False-positive guard: ordinary, hand-written nesting must never
     // draw E207.
     let source = nested_if_source(10);
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let res = a.analyse(&source, "tcl9.0");
     assert!(
         !res.diagnostics.iter().any(|d| d.code == DiagCode::E207),
@@ -199,7 +198,7 @@ const BAREWORD_WIDGET: &str = "package require Tk\nttk::treeview .t\n.t instate 
 #[test]
 fn bareword_widget_constructor_binds_instance_class() {
     crate::install_surfaces();
-    let mut a = tcl_diagnostics::analyser::state::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let res = a.analyse(BAREWORD_WIDGET, "tcl8.6");
     assert_eq!(
         res.instance_classes.get(".t").map(String::as_str),
@@ -226,7 +225,7 @@ fn a_widget_constructor_without_its_package_publishes_no_instance() {
     let source =
         "ttk::treeview .t\n.t instate {selected} {}\nset lb [listbox .l]\n$lb curselection\n";
     for dialect in ["tcl8.6", "tcl9.0"] {
-        let mut a = tcl_diagnostics::analyser::state::Analyser::new();
+        let mut a = tcl_irules::analyser();
         let res = a.analyse(source, dialect);
         assert!(
             !res.instance_classes.contains_key(".t") && !res.instance_classes.contains_key("lb"),
@@ -259,7 +258,7 @@ fn a_widget_constructor_after_an_unproved_require_publishes_no_instance() {
         "package require Tk; rename ttk::treeview {}; proc ttk::treeview args {}\n",
     ] {
         let source = format!("{prefix}ttk::treeview .t\n");
-        let mut a = tcl_diagnostics::analyser::state::Analyser::new();
+        let mut a = tcl_irules::analyser();
         let res = a.analyse(&source, "tcl8.6");
         assert!(
             !res.instance_classes.contains_key(".t"),
@@ -281,7 +280,7 @@ fn a_widget_constructor_publishes_where_tk_is_present() {
             "tcl8.6",
         ),
     ] {
-        let mut a = tcl_diagnostics::analyser::state::Analyser::new();
+        let mut a = tcl_irules::analyser();
         let res = a.analyse(source, dialect);
         assert_eq!(
             res.instance_classes.get(".t").map(String::as_str),
@@ -296,7 +295,7 @@ fn a_widget_constructor_publishes_where_tk_is_present() {
 #[test]
 fn var_captured_widget_constructor_binds_instance_class() {
     crate::install_surfaces();
-    let mut a = tcl_diagnostics::analyser::state::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let res = a.analyse(
         "package require Tk\nset lb [listbox .l]\n$lb curselection\n",
         "tcl8.6",
@@ -316,7 +315,7 @@ fn var_captured_widget_constructor_binds_instance_class() {
 #[test]
 fn simple_widget_without_subcommands_still_binds_instance_class() {
     crate::install_surfaces();
-    let mut a = tcl_diagnostics::analyser::state::Analyser::new();
+    let mut a = tcl_irules::analyser();
     let res = a.analyse("package require Tk\nbutton .b -text hi\n", "tcl8.6");
     assert_eq!(
         res.instance_classes.get(".b").map(String::as_str),
@@ -338,7 +337,7 @@ fn interp_create_original_name_positions_keep_option_width_and_terminators() {
         ("interp create -safe -- sandbox", "sandbox"),
         ("interp create sandbox", "sandbox"),
     ] {
-        let result = Analyser::new().analyse(source, "tcl9.0");
+        let result = tcl_irules::analyser().analyse(source, "tcl9.0");
         let publication =
             tcl_binding::registry_invocation::source_structure::source_command_publication_at(
                 source, &result, 0,
@@ -377,7 +376,7 @@ fn interp_create_with_no_name_records_nothing() {
     // naming.source.original-command-name-publications
     // docs/design/analysis/name-resolution-proofs/original-command-name-publications.md
     let source = "interp create -safe";
-    let result = Analyser::new().analyse(source, "tcl9.0");
+    let result = tcl_irules::analyser().analyse(source, "tcl9.0");
     assert!(
         tcl_binding::registry_invocation::source_structure::source_command_publication_at(
             source, &result, 0
@@ -409,7 +408,7 @@ fn span(start: u32, end: u32) -> Span {
 #[test]
 fn process_set_defines_variable() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.result = a.analyse("set x 1\n", "tcl8.6");
     assert!(a.result.global_scope.variables.contains_key("x"));
 }
@@ -417,7 +416,7 @@ fn process_set_defines_variable() {
 #[test]
 fn process_proc_records_at_global() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.process_command(
         &[
             "proc".to_string(),
@@ -441,7 +440,7 @@ fn process_proc_records_at_global() {
 #[test]
 fn process_namespace_eval_opens_scope() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.process_command(
         &[
             "namespace".to_string(),
@@ -466,7 +465,7 @@ fn process_namespace_eval_opens_scope() {
 #[test]
 fn process_foreach_defines_loop_var() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.result = a.analyse("foreach i {1 2 3} {puts $i}\n", "tcl8.6");
     assert!(a.result.global_scope.variables.contains_key("i"));
 }
@@ -474,7 +473,7 @@ fn process_foreach_defines_loop_var() {
 #[test]
 fn process_global_defines_each_name() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.result = a.analyse("global x y\n", "tcl8.6");
     assert!(a.result.global_scope.variables.contains_key("x"));
     assert!(a.result.global_scope.variables.contains_key("y"));
@@ -483,7 +482,7 @@ fn process_global_defines_each_name() {
 #[test]
 fn process_unknown_command_silently_no_op() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.process_command(
         &["my_unknown_command".to_string(), "arg".to_string()],
         &[esc_tok(span(0, 18)), esc_tok(span(19, 22))],
@@ -500,7 +499,7 @@ fn process_unknown_command_silently_no_op() {
 #[test]
 fn process_interp_alias_records_target() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     // The handler reads the registry's one command-table transition
     // vocabulary, so a bare harness has to carry a registry the way a
     // real walk does.
@@ -543,7 +542,7 @@ fn logical_namespace_references_keep_original_words_and_independent_frames() {
             Some("N"),
         ),
     ] {
-        let result = Analyser::new().analyse(source, "tcl");
+        let result = tcl_irules::analyser().analyse(source, "tcl");
         let start = u32::try_from(source.find("Target").unwrap()).unwrap();
         let span = Span::new(start, start + 6);
         let references = result
@@ -592,7 +591,7 @@ fn logical_namespace_references_keep_original_words_and_independent_frames() {
         );
         assert!(!result.namespace_name_unknowns.contains(&span), "{source}");
     }
-    let result = Analyser::new().analyse("namespace exists {}", "tcl");
+    let result = tcl_irules::analyser().analyse("namespace exists {}", "tcl");
     assert_eq!(result.namespace_refs.len(), 1);
     let reference = &result.namespace_refs[0];
     assert_eq!(reference.original_name_input.as_ref().unwrap().bytes(), b"");
@@ -607,7 +606,7 @@ fn logical_namespace_references_keep_original_words_and_independent_frames() {
 fn logical_namespace_references_preserve_alias_written_indices_and_unknowns() {
     crate::install_surfaces();
     let source = "interp alias {} nsExists {} namespace exists; namespace eval N {nsExists Target}";
-    let result = Analyser::new().analyse(source, "tcl");
+    let result = tcl_irules::analyser().analyse(source, "tcl");
     let start = u32::try_from(source.find("Target").unwrap()).unwrap();
     let references = result
         .namespace_refs
@@ -632,7 +631,7 @@ fn logical_namespace_references_preserve_alias_written_indices_and_unknowns() {
     assert!(!result.namespace_name_unknowns.contains(&reference.span));
 
     let source = "interp alias {} nsFixed {} namespace exists Captured; nsFixed";
-    let result = Analyser::new().analyse(source, "tcl");
+    let result = tcl_irules::analyser().analyse(source, "tcl");
     let call = u32::try_from(source.rfind("nsFixed").unwrap()).unwrap();
     assert!(
         result
@@ -650,7 +649,7 @@ fn logical_namespace_references_preserve_alias_written_indices_and_unknowns() {
 
     let source = "proc p {ns} {namespace exists $ns; namespace exists ::other::$ns}";
     for dialect in ["tcl", "tcl8.6"] {
-        let result = Analyser::new().analyse(source, dialect);
+        let result = tcl_irules::analyser().analyse(source, dialect);
         assert_eq!(
             result
                 .namespace_name_unknowns
@@ -668,7 +667,7 @@ fn logical_namespace_references_preserve_alias_written_indices_and_unknowns() {
 }
 
 fn diag_codes(source: &str, dialect: &str) -> Vec<(String, String)> {
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let res = a.analyse(source, dialect);
     res.diagnostics
         .iter()
@@ -788,7 +787,7 @@ fn irule5005_quiet_with_call_prefix() {
 #[test]
 fn malformed_irules_proc_is_not_registered_or_walked() {
     crate::install_surfaces();
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let result = analyser.analyse(
         "proc malformed {} { pool /Common/inert } extra\n\
              when HTTP_REQUEST { call malformed }",
@@ -843,7 +842,7 @@ fn irule5005_quiet_in_plain_tcl_dialect() {
 fn irule5005_carries_call_rewrite_fix() {
     crate::install_surfaces();
     let src = "proc helper {} { return 1 }\nwhen HTTP_REQUEST { helper x y }";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let res = a.analyse(src, "f5-irules");
     let d = res
         .diagnostics
@@ -863,7 +862,7 @@ fn irule5005_carries_call_rewrite_fix() {
 fn expr_function_call_records_a_mathfunc_invocation() {
     crate::install_surfaces();
     let src = "proc ::tcl::mathfunc::myfunc {x} { return $x }\nexpr {myfunc($a) + 1}\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     let inv = r
         .command_invocations
@@ -895,7 +894,7 @@ fn expr_function_call_records_a_mathfunc_invocation() {
 fn expr_function_before_its_release_is_disabled_in_dialect() {
     crate::install_surfaces();
     let flags = |src: &str, dialect: &str| {
-        let mut a = Analyser::new();
+        let mut a = tcl_irules::analyser();
         a.analyse(src, dialect)
             .diagnostics
             .iter()
@@ -921,7 +920,7 @@ fn expr_function_before_its_release_is_disabled_in_dialect() {
 fn expr_nested_function_calls_are_both_recorded() {
     crate::install_surfaces();
     let src = "expr {sqrt(abs($x))}\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     for f in ["sqrt", "abs"] {
         assert!(
@@ -953,7 +952,7 @@ fn expr_nested_function_calls_are_both_recorded() {
 fn expr_function_call_ignores_unrelated_same_named_global_proc() {
     crate::install_surfaces();
     let src = "proc sin {x} { return bogus }\nset y [expr {sin(1.0)}]\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     let inv = r
         .command_invocations
@@ -979,7 +978,7 @@ fn expr_function_call_resolves_namespace_local_mathfunc_override() {
     let src = "namespace eval ::nsa::tcl::mathfunc {}\n\
                     proc ::nsa::tcl::mathfunc::pf {x} { return 20 }\n\
                     namespace eval ::nsa {\n    proc caller {} { return [expr {pf(1)}] }\n}\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     let inv = r
         .command_invocations
@@ -1006,7 +1005,7 @@ fn expr_function_call_falls_back_to_global_user_override_from_a_namespace() {
     crate::install_surfaces();
     let src = "proc ::tcl::mathfunc::pf {x} { return 10 }\n\
                     namespace eval ::nsa {\n    proc caller {} { return [expr {pf(1)}] }\n}\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     let inv = r
         .command_invocations
@@ -1029,7 +1028,7 @@ fn expr_function_call_falls_back_to_global_user_override_from_a_namespace() {
 fn expr_function_call_resolves_builtin_from_inside_a_namespace() {
     crate::install_surfaces();
     let src = "namespace eval ::nsa {\n    proc caller {} { return [expr {sin(1.0)}] }\n}\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     let inv = r
         .command_invocations
@@ -1063,7 +1062,7 @@ fn expr_function_call_honours_namespace_path() {
                         namespace path ::libns\n    \
                         proc caller {} { return [expr {triple(2)}] }\n\
                     }\n";
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(src, "tcl8.6");
     let inv = r
         .command_invocations
@@ -1120,7 +1119,7 @@ fn a_list_built_body_records_its_parameter_reads_923_idx102() {
     crate::install_surfaces();
     let src = "proc ::app::SourceLibFile {file} {\n    \
                    namespace eval :: [list source [file join $::app::lib_dir $file.tcl]]\n}\n";
-    let r = Analyser::new().analyse(src, "tcl8.6").clone();
+    let r = tcl_irules::analyser().analyse(src, "tcl8.6").clone();
     let param = find(&r.global_scope, "file")
         .expect("the `file` parameter must be recorded in the proc scope");
     // The recorded span covers the whole `$file` substitution, `$` included.
@@ -1141,7 +1140,7 @@ fn a_list_built_body_records_its_parameter_reads_923_idx102() {
 fn a_dynamic_body_records_no_parameter_reads_923_idx102() {
     crate::install_surfaces();
     let src = "proc ::app::Run {file} {\n    namespace eval :: [gen $file]\n}\n";
-    let r = Analyser::new().analyse(src, "tcl8.6").clone();
+    let r = tcl_irules::analyser().analyse(src, "tcl8.6").clone();
     // The `$file` inside `[gen $file]` is a real argument read of the
     // enclosing command substitution and is recorded once; what must not
     // happen is the `[gen …]` body being *walked* as a script.

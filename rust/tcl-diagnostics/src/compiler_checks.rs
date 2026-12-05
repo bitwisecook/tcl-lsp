@@ -38,10 +38,6 @@ use tcl_unit::gvn::{
     find_loop_invariants_for_function, find_partial_redundancies_for_function,
     find_redundancies_for_function,
 };
-use tcl_unit::irules_checks::{
-    IrulesCheckWarning, find_conditional_collection_source_pairing_advice,
-    find_generic_static_name_warnings, find_hoistable_set_warnings,
-};
 use tcl_unit::path_concat::PathConcatWarning;
 use tcl_unit::shimmer::{
     SharingWarning, ShimmerWarning, ThunkingWarning, find_byte_array_warnings_with_context,
@@ -51,13 +47,10 @@ use tcl_unit::shimmer::{
 use tcl_unit::taint::{
     TaintWarning, find_destructive_file_warnings_for_module_function,
     find_path_concat_warnings_for_module_function,
-    find_setter_constraint_warnings_for_module_function, is_irules_dialect,
+    find_setter_constraint_warnings_for_module_function,
 };
-use tcl_unit::uri_split::find_uri_split_suggestions;
 
 mod payload;
-#[cfg(test)]
-mod payload_contract_tests;
 
 pub use payload::{CheckPayload, CheckPayloadKind};
 
@@ -104,8 +97,7 @@ impl DiagnosticSourceContext {
         self.authoring_purpose == DiagnosticSourceAuthoringPurpose::OrdinarySourceSubject
     }
 
-    /// The action tier of the retained subject. Conditional collection advice
-    /// (IRULE1005, IRULE1006) keeps a single, not-preferred bootstrap action.
+    /// The action tier of the retained subject, including conditional source advice.
     #[must_use]
     pub const fn context_action_tier(&self) -> ContextActionTier {
         match self.authoring_purpose {
@@ -117,7 +109,9 @@ impl DiagnosticSourceContext {
         }
     }
 
-    fn for_unit(cu: &CompilationUnit, registry: FactView<'_>) -> Option<Self> {
+    /// Authenticate the diagnostic against the source unit and registry.
+    #[must_use]
+    pub fn for_unit(cu: &CompilationUnit, registry: FactView<'_>) -> Option<Self> {
         if cu.ir_module.registry_snapshot.as_ref()?.semantic_key()
             != registry.snapshot().semantic_key()
         {
@@ -135,6 +129,17 @@ impl DiagnosticSourceContext {
             input: input.clone(),
             authoring_purpose: DiagnosticSourceAuthoringPurpose::OrdinarySourceSubject,
         })
+    }
+
+    /// Restrict editor actions for advice owned by a conditional source.
+    #[must_use]
+    pub fn conditional_source(mut self, single_action: bool) -> Self {
+        self.authoring_purpose = if single_action {
+            DiagnosticSourceAuthoringPurpose::ConditionalSourceSingleAction
+        } else {
+            DiagnosticSourceAuthoringPurpose::ConditionalSourceNoAction
+        };
+        self
     }
 
     /// Whole original image, including the source channel.
@@ -340,7 +345,9 @@ impl Diagnostic {
         .issue()
     }
 
-    fn from_taint(w: &TaintWarning) -> Self {
+    /// Convert a taint-family finding into a compiler diagnostic.
+    #[must_use]
+    pub fn from_taint(w: &TaintWarning) -> Self {
         CheckFields {
             span: w.span,
             code: w.code,
@@ -354,89 +361,6 @@ impl Diagnostic {
                 sink_command: w.sink_command.clone(),
                 source_sink: w.source_sink.clone(),
             }),
-        }
-        .issue()
-    }
-
-    fn from_conditional_collection_source_pairing(
-        advice: &tcl_unit::irules_checks::ConditionalCollectionSourcePairingAdvice<'_>,
-        pairing: &tcl_unit::irules_checks::ConditionalCollectionSourcePairing,
-    ) -> Option<Self> {
-        let (unit, registry) = advice.diagnostic_source_owner_for(pairing)?;
-        let mut diagnostic = Self::from_conditional_irule_source(
-            unit,
-            registry,
-            pairing.span(),
-            pairing.code(),
-            pairing.message(),
-            pairing.payload(),
-        )?;
-        if matches!(pairing.code(), DiagCode::Irule1005 | DiagCode::Irule1006)
-            && let Some(context) = diagnostic.evidence.source_context.as_mut()
-        {
-            context.authoring_purpose =
-                DiagnosticSourceAuthoringPurpose::ConditionalSourceSingleAction;
-        }
-        Some(diagnostic)
-    }
-
-    fn from_conditional_irule_source_flow(
-        advice: &tcl_unit::irules_checks::ConditionalIruleSourceFlowAdvice<'_>,
-        finding: &tcl_unit::irules_checks::ConditionalIruleSourceFlowFinding,
-    ) -> Option<Self> {
-        let (unit, registry) = advice.diagnostic_source_owner_for(finding)?;
-        Self::from_conditional_irule_source(
-            unit,
-            registry,
-            finding.span(),
-            finding.code(),
-            finding.message(),
-            finding.payload(),
-        )
-    }
-
-    fn from_conditional_irule_source(
-        unit: &CompilationUnit,
-        registry: FactView<'_>,
-        span: Span,
-        code: DiagCode,
-        message: &str,
-        payload: &tcl_unit::irules_checks::IrulesCheckPayload,
-    ) -> Option<Self> {
-        let mut context = DiagnosticSourceContext::for_unit(unit, registry)?;
-        context.authoring_purpose = DiagnosticSourceAuthoringPurpose::ConditionalSourceNoAction;
-        let mut diagnostic = CheckFields {
-            span,
-            code,
-            category: Category::Irules,
-            severity: Severity::Warning,
-            message: message.to_owned(),
-            replacement: None,
-            fixes: Vec::new(),
-            payload: CheckPayload::Irules(payload.clone()),
-        }
-        .issue();
-        diagnostic.evidence.source_context = Some(context);
-        Some(diagnostic)
-    }
-
-    fn from_irules_check(w: &IrulesCheckWarning) -> Self {
-        CheckFields {
-            span: w.span,
-            code: w.code,
-            category: Category::Irules,
-            // IRULE1007/1008 (collect-without-release / release-without-
-            // collect) are hard connection-state errors; IRULE4004 is
-            // informational. Everything else is a Warning.
-            severity: match w.code.as_str() {
-                "IRULE1007" | "IRULE1008" => Severity::Error,
-                "IRULE4004" => Severity::Info,
-                _ => Severity::Warning,
-            },
-            message: w.message.clone(),
-            replacement: w.replacement.clone(),
-            fixes: w.fixes.clone(),
-            payload: CheckPayload::Irules(w.payload.clone()),
         }
         .issue()
     }
@@ -530,34 +454,18 @@ pub fn run_all_checks(
     registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Diagnostic> {
-    run_all_checks_with_generic_patterns(cu, registry, dialect, None)
-}
-
-/// Like [`run_all_checks`] but with explicit IRULE4002 generic-name patterns
-/// (`None` → default set, `Some(&[])` → disabled, `Some(custom)` → replace).
-/// Used by the no-salsa-input fallback so user `genericVariablePatterns`
-/// configuration is honoured even off the memoised path.
-#[must_use]
-pub fn run_all_checks_with_generic_patterns(
-    cu: &CompilationUnit,
-    registry: FactView<'_>,
-    dialect: Option<&'static tcl_dialect::DialectProfile>,
-    generic_patterns: Option<&[String]>,
-) -> Vec<Diagnostic> {
-    let solved = tcl_unit::taint_interproc::solve_interprocedural_taints(cu, registry, dialect);
-    run_all_checks_with_solved_and_patterns(cu, registry, dialect, &solved, generic_patterns)
+    compiler_check_report(cu, registry, dialect).diagnostics
 }
 
 /// Preserve diagnostics and required replay availability independently.
 #[must_use]
-pub fn compiler_check_report_with_generic_patterns(
+pub fn compiler_check_report(
     cu: &CompilationUnit,
     registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
-    generic_patterns: Option<&[String]>,
 ) -> CompilerCheckReport {
     let solved = tcl_unit::taint_interproc::solve_interprocedural_taints(cu, registry, dialect);
-    compiler_check_report_with_solved_and_patterns(cu, registry, dialect, &solved, generic_patterns)
+    compiler_check_report_with_solved(cu, registry, dialect, &solved)
 }
 
 /// Like [`run_all_checks`] but consumes a pre-computed interprocedural taint
@@ -570,31 +478,16 @@ pub fn run_all_checks_with_solved(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     solved: &tcl_unit::taint_interproc::InterprocTaintResult,
 ) -> Vec<Diagnostic> {
-    run_all_checks_with_solved_and_patterns(cu, registry, dialect, solved, None)
-}
-
-/// Like [`run_all_checks_with_solved`] but with explicit IRULE4002 generic-name
-/// patterns (see [`run_all_checks_with_generic_patterns`]).
-#[must_use]
-pub fn run_all_checks_with_solved_and_patterns(
-    cu: &CompilationUnit,
-    registry: FactView<'_>,
-    dialect: Option<&'static tcl_dialect::DialectProfile>,
-    solved: &tcl_unit::taint_interproc::InterprocTaintResult,
-    generic_patterns: Option<&[String]>,
-) -> Vec<Diagnostic> {
-    compiler_check_report_with_solved_and_patterns(cu, registry, dialect, solved, generic_patterns)
-        .diagnostics
+    compiler_check_report_with_solved(cu, registry, dialect, solved).diagnostics
 }
 
 /// Preserve diagnostics and required replay availability independently.
 #[must_use]
-pub fn compiler_check_report_with_solved_and_patterns(
+pub fn compiler_check_report_with_solved(
     cu: &CompilationUnit,
     registry: FactView<'_>,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     solved: &tcl_unit::taint_interproc::InterprocTaintResult,
-    generic_patterns: Option<&[String]>,
 ) -> CompilerCheckReport {
     let mut out: Vec<Diagnostic> = Vec::new();
 
@@ -620,10 +513,9 @@ pub fn compiler_check_report_with_solved_and_patterns(
         }
     }
 
-    // Taint (per-function, reading the interprocedural `solved`) + iRules
-    // module-level checks — the half that is not per-function-pure.
-    let taint_replays =
-        push_taint_and_module_checks(cu, registry, dialect, solved, generic_patterns, &mut out);
+    // Per-function taint uses the interprocedural solve, so it is not memoised
+    // with the independent function checks above.
+    let taint_replays = push_taint_and_module_checks(cu, registry, solved, &mut out);
 
     retain_diagnostic_source_context(cu, registry, &mut out);
     // Deterministic ordering (producers emit in `HashMap`-iteration order);
@@ -645,8 +537,8 @@ pub fn compiler_check_report_with_solved_and_patterns(
 ///
 /// These read only the `FunctionUnit`, so the LSP db wraps this in a salsa query
 /// keyed on the offset-0 `FnLatticeKey` — an unedited
-/// procedure's checks are a cache hit.  The S110 `*::payload` byte-command set is
-/// dialect-gated (empty outside iRules).
+/// procedure’s checks are a cache hit. S110 uses the active registry’s
+/// declared byte payload layouts.
 #[must_use]
 pub fn function_nontaint_checks<S: std::hash::BuildHasher>(
     fu: &FunctionUnit,
@@ -706,14 +598,7 @@ pub fn shimmer_family_checks<S: std::hash::BuildHasher>(
     for w in find_sharing_warnings_with_context(fu, context, instance_vars) {
         out.push(Diagnostic::from_sharing(&w));
     }
-    let payload_layouts = if is_irules_dialect(
-        fu.source_metadata_input()
-            .map(tcl_model::input::ResolvedAnalysisInput::unit_profile),
-    ) {
-        registry.byte_array_payload_layouts()
-    } else {
-        std::collections::HashMap::new()
-    };
+    let payload_layouts = registry.byte_array_payload_layouts();
     for w in
         find_byte_array_warnings_with_context(&fu.cfg, &fu.ssa, &fu.sccp, context, &payload_layouts)
     {
@@ -723,15 +608,12 @@ pub fn shimmer_family_checks<S: std::hash::BuildHasher>(
 }
 
 /// Append the taint-family warnings (per function, reading the interprocedural
-/// `solved` taints) and the iRules module-level flow checks — the half of
-/// [`run_all_checks_with_solved`] that is *not* per-function-pure (taint already
-/// arrives pre-solved), so the per-procedure cache does not memoise it.
+/// `solved` taints) and source-owner checks that depend on the complete unit.
+/// The per-procedure cache does not memoise this pass.
 pub fn push_taint_and_module_checks(
     cu: &CompilationUnit,
     registry: FactView<'_>,
-    dialect: Option<&'static tcl_dialect::DialectProfile>,
     solved: &tcl_unit::taint_interproc::InterprocTaintResult,
-    generic_patterns: Option<&[String]>,
     out: &mut Vec<Diagnostic>,
 ) -> tcl_unit::taint::TaintReplayAnalysis {
     let first = out.len();
@@ -790,19 +672,6 @@ pub fn push_taint_and_module_checks(
         ) {
             out.push(shift(fu, Diagnostic::from_taint(&w)));
         }
-        if is_irules_dialect(dialect) {
-            // IRULE3103 — `*::uri` getter + manual decomposition.
-            for w in find_uri_split_suggestions(
-                &fu.cfg,
-                &fu.ssa,
-                Some(&fu.sccp.values),
-                &fu.sccp.executable_blocks,
-                registry,
-                dialect,
-            ) {
-                out.push(shift(fu, Diagnostic::from_taint(&w)));
-            }
-        }
         for w in find_path_concat_warnings_for_module_function(fu, &cu.ir_module, registry, &taints)
         {
             out.push(shift(fu, Diagnostic::from_path_concat(&w)));
@@ -815,8 +684,6 @@ pub fn push_taint_and_module_checks(
         }
     }
 
-    // iRules-dialect non-taint (module-level / control-flow) checks.
-    push_irules_flow_checks(cu, registry, dialect, generic_patterns, out);
     retain_diagnostic_source_context(cu, registry, &mut out[first..]);
     taint_replays
 }
@@ -893,65 +760,15 @@ pub fn retain_diagnostic_source_context(
     }
 }
 
-/// Append the iRules-dialect module-level checks (IRULE5002/5004 +
-/// IRULE1005-1008/1201/1202/4004).
-///
-/// Each helper is dialect-gated internally (returns empty for non-iRules
-/// dialects), so calling them unconditionally is correct.  Split out of
-/// [`run_all_checks`] to keep that aggregator within the line budget.
-///
-/// The unnormalised-getter warning (IRULE3102) is deliberately *not*
-/// aggregated here: the analyser's per-command emitter
-/// (`analyser::irules_event_checks`) owns it for the LSP/CLI stream — it
-/// anchors on the getter word itself and reaches nested `[…]`
-/// substitutions through the nested-segment dispatch.  Emitting the
-/// CFG-side scan (`find_unnormalised_getter_warnings`, still used by the
-/// compiler explorer's own view) here as well double-reported every site
-/// with a second, wider span.
-fn push_irules_flow_checks(
-    cu: &CompilationUnit,
-    registry: FactView<'_>,
-    dialect: Option<&'static tcl_dialect::DialectProfile>,
-    generic_patterns: Option<&[String]>,
-    out: &mut Vec<Diagnostic>,
-) {
-    // Every iRules security/flow check receives the resolved availability
-    // fact, so an aliased spelling cannot be treated differently by a later
-    // pass.
-    let dialect = dialect.map(tcl_dialect::DialectProfile::surface_query);
-    if let Some(advice) = find_conditional_collection_source_pairing_advice(cu, registry, dialect) {
-        if let Some(flow) = advice.conditional_source_flow() {
-            for finding in flow.findings() {
-                if let Some(diagnostic) =
-                    Diagnostic::from_conditional_irule_source_flow(&flow, finding)
-                {
-                    out.push(diagnostic);
-                }
-            }
-        }
-        for pairing in advice.pairings() {
-            if let Some(diagnostic) =
-                Diagnostic::from_conditional_collection_source_pairing(&advice, pairing)
-            {
-                out.push(diagnostic);
-            }
-        }
-    }
-    for w in find_hoistable_set_warnings(cu, dialect) {
-        out.push(Diagnostic::from_irules_check(&w));
-    }
-    for w in find_generic_static_name_warnings(cu, dialect, generic_patterns) {
-        out.push(Diagnostic::from_irules_check(&w));
-    }
-}
-
 /// The first diagnostic whose payload is not its code's contract family.
 fn out_of_contract(diagnostics: &[Diagnostic]) -> Option<(DiagCode, &CheckPayload)> {
     diagnostics
         .iter()
         .find(|diagnostic| {
-            !CheckPayload::CODES.contains(&diagnostic.code)
-                || !diagnostic.evidence.payload.accepts(diagnostic.code)
+            let payload = &diagnostic.evidence.payload;
+            (!matches!(payload, CheckPayload::Library(_))
+                && !CheckPayload::CODES.contains(&diagnostic.code))
+                || !payload.accepts(diagnostic.code)
         })
         .map(|diagnostic| (diagnostic.code, &diagnostic.evidence.payload))
 }

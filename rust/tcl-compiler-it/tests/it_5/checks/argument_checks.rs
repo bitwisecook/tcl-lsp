@@ -994,7 +994,7 @@ mod ambiguous_abbreviation {
     #[test]
     fn one_quick_fix_per_candidate_all_requiring_review() {
         crate::install_surfaces();
-        let fixes = Analyser::new()
+        let fixes = tcl_irules::analyser()
             .analyse("string l abc", D)
             .diagnostics
             .iter()

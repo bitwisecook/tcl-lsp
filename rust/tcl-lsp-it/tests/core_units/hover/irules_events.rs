@@ -18,7 +18,6 @@
 
 //! iRules event and profile guidance from shipped command metadata.
 
-use tcl_diagnostics::analyser::Analyser;
 use tcl_dialect::model::SpecSurface;
 use tcl_ide_assist::hover::hover;
 use tcl_registry::events::{EventRegistry, EventRequires, event_satisfies};
@@ -26,7 +25,7 @@ use tcl_registry::profiles::ProfileRegistry;
 
 fn command_hover(command: &str, release: Option<&str>) -> String {
     super::super::install_surfaces();
-    let analysis = Analyser::new()
+    let analysis = tcl_irules::analyser()
         .with_bigip_version(release.map(str::to_owned))
         .analyse(command, "f5-irules");
     hover(command, 0, 1, &analysis, None)

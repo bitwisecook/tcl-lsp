@@ -90,7 +90,6 @@ pub use tcl_spectcl::catalogue;
 pub use tcl_spectcl::loader as spectcl;
 
 use serde_json::{Value, json};
-use tcl_diagnostics::analyser::Analyser;
 use tcl_dialect::DialectProfile;
 use tcl_dialect::model::EnvironmentRegistry;
 use tcl_ide_format::formatting::{FormatterConfig, format_tcl};
@@ -124,7 +123,7 @@ pub fn format_pack(source: &str) -> String {
         &config,
         environment::store_for_dialect("spectcl").facts(),
         |source, input| {
-            Analyser::new()
+            tcl_irules::analyser()
                 .with_resolved_input(input.clone())
                 .analyse(source, input.analyser_profile().name)
         },

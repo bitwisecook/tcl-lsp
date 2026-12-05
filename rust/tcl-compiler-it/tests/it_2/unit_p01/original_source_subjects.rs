@@ -30,7 +30,7 @@ fn assert_captured_finding(source: &str, code: DiagCode, captured_word: &str) {
 }
 
 fn assert_captured_finding_in(source: &str, dialect: &str, code: DiagCode, captured_word: &str) {
-    let result = Analyser::new().analyse(source, dialect);
+    let result = tcl_irules::analyser().analyse(source, dialect);
     let found = result
         .diagnostics
         .iter()
@@ -60,7 +60,7 @@ fn w144_core_subcommand_lifecycle_uses_registry_safe_fix() {
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     let src = "interp slaves\n";
     for dialect in ["tcl8.6", "tcl9.0"] {
-        let result = tcl_diagnostics::analyser::Analyser::new().analyse(src, dialect);
+        let result = tcl_irules::analyser().analyse(src, dialect);
         let diagnostic = result
             .diagnostics
             .iter()
@@ -78,7 +78,7 @@ fn w144_core_subcommand_lifecycle_uses_registry_safe_fix() {
         assert_eq!(fix.safety, tcl_model::diagnostic::FixSafety::RequiresReview);
     }
 
-    let legacy = tcl_diagnostics::analyser::Analyser::new().analyse(src, "tcl8.5");
+    let legacy = tcl_irules::analyser().analyse(src, "tcl8.5");
     assert!(
         !legacy
             .diagnostics
@@ -119,7 +119,7 @@ fn analyser_hook_selection_requires_binding_proof() {
 #[test]
 fn w120_retains_selected_package_key_independently_of_message() {
     crate::install_surfaces();
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let result = analyser.analyse("button .b", "tcl8.6");
     let mut diagnostic = result
         .diagnostics
@@ -136,7 +136,7 @@ fn w120_retains_selected_package_key_independently_of_message() {
 fn w123_retains_original_missing_word_and_position_independently_of_message() {
     crate::install_surfaces();
     let source = "namespace eval ns {}\nns::missing hello";
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let result = analyser.analyse(source, "tcl8.6");
     let mut diagnostic = result
         .diagnostics
@@ -169,7 +169,7 @@ fn w123_retains_original_math_function_context_without_command_head_authority() 
     crate::install_surfaces();
     let source = "expr {Pi()}";
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
-        let analysis = Analyser::new().analyse(source, dialect);
+        let analysis = tcl_irules::analyser().analyse(source, dialect);
         let mut diagnostic = analysis
             .diagnostics
             .iter()
@@ -208,7 +208,7 @@ fn w123_retains_original_math_function_context_without_command_head_authority() 
         diagnostic.fixes.clear();
         assert_eq!(diagnostic.unresolved_math_function(), Some(&subject));
     }
-    let plain = Analyser::new().analyse("Pi", "tcl8.6");
+    let plain = tcl_irules::analyser().analyse("Pi", "tcl8.6");
     let plain = plain
         .diagnostics
         .iter()
@@ -226,7 +226,7 @@ fn original_option_diagnostics_share_alias_ordinals_and_stop_at_unknown_layout()
         "interp alias {} replace {} regsub\nreplace -command x y z\n",
         "rename regsub replace\nreplace -command x y z\n",
     ] {
-        let result = Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_irules::analyser().analyse(source, "tcl8.6");
         let found = result
             .diagnostics
             .iter()
@@ -251,7 +251,7 @@ fn original_option_diagnostics_share_alias_ordinals_and_stop_at_unknown_layout()
         "regsub x y -command out",
     ] {
         assert!(
-            !Analyser::new()
+            !tcl_irules::analyser()
                 .analyse(source, "tcl8.6")
                 .diagnostics
                 .iter()
@@ -265,7 +265,7 @@ fn original_option_diagnostics_share_alias_ordinals_and_stop_at_unknown_layout()
     let captured = "interp alias {} replace {} regsub -command\nreplace x y z";
     assert_captured_finding_in(captured, "tcl8.6", DiagCode::W004, "-command");
     assert!(
-        !Analyser::new()
+        !tcl_irules::analyser()
             .analyse(captured, "tcl9.0")
             .diagnostics
             .iter()
@@ -278,7 +278,7 @@ fn original_option_diagnostics_share_alias_ordinals_and_stop_at_unknown_layout()
 #[test]
 fn w100_marks_every_unbraced_expression() {
     fn w100_texts(src: &str) -> Vec<String> {
-        let mut a = tcl_diagnostics::analyser::Analyser::new();
+        let mut a = tcl_irules::analyser();
         a.analyse(src, "tcl8.6")
             .diagnostics
             .iter()
@@ -327,7 +327,7 @@ fn original_terminator_advice_retains_source_words_without_current_value_claims(
         r#"remove "$path""#,
         "\n"
     );
-    let result = Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_irules::analyser().analyse(source, "tcl8.6");
     let found = result
         .diagnostics
         .iter()
@@ -349,7 +349,7 @@ fn original_terminator_advice_retains_source_words_without_current_value_claims(
         "regexp -- $pattern $text",
     ] {
         assert!(
-            !Analyser::new()
+            !tcl_irules::analyser()
                 .analyse(source, "tcl8.6")
                 .diagnostics
                 .iter()
@@ -371,7 +371,7 @@ fn original_registry_diagnostics_follow_written_alias_operands() {
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     // Source metadata and reporting geometry; no native alias-installation claim.
     let source = "interp alias {} observe {} trace add variable value\nobserve {read bad} callback";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let diagnostic = analysis
         .diagnostics
         .iter()
@@ -403,7 +403,7 @@ fn original_registry_variable_role_diagnostics_keep_shadow_and_capture_boundarie
         "rename set write\nwrite $name 1",
         "interp alias {} write {} set\nwrite $name 1",
     ] {
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let diagnostic = analysis
             .diagnostics
             .iter()
@@ -426,7 +426,7 @@ fn original_registry_variable_role_diagnostics_keep_shadow_and_capture_boundarie
         "interp alias {} write {} set\nwrite {*}$arguments",
     ] {
         assert!(
-            !Analyser::new()
+            !tcl_irules::analyser()
                 .analyse(source, "tcl8.6")
                 .diagnostics
                 .iter()
@@ -452,7 +452,7 @@ fn original_selector_diagnostics_share_alias_ordinals_and_declared_default_forms
         "rename string strings\nstrings {lenght} abc",
         "::::string {lenght} abc",
     ] {
-        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_irules::analyser().analyse(source, "tcl8.6");
         let diagnostic = result
             .diagnostics
             .iter()
@@ -485,7 +485,7 @@ fn original_selector_diagnostics_share_alias_ordinals_and_declared_default_forms
         DiagCode::W001,
         "lenght",
     );
-    let result = tcl_diagnostics::analyser::Analyser::new().analyse(
+    let result = tcl_irules::analyser().analyse(
         "interp alias {} strings {} string\nstrings {t} abc",
         "tcl8.6",
     );
@@ -503,7 +503,7 @@ fn original_deprecation_advice_preserves_whole_source_words_and_declines_capture
     // docs/design/analysis/name-resolution-proofs/diagnostic-registry-source-ownership.md
     // This proves source proposal geometry, not BIG-IP command equivalence.
     let source = "when HTTP_REQUEST {\n    ::::matchclass [HTTP::uri] starts_with {paths\nmore}\n}";
-    let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
+    let result = tcl_irules::analyser().analyse(source, "f5-irules");
     let diagnostic = result
         .diagnostics
         .iter()
@@ -525,8 +525,8 @@ fn original_deprecation_advice_preserves_whole_source_words_and_declines_capture
     );
     // The default TMM source grammar does not enable {*} expansion. A single
     // opaque original operand has no declared two/three-word replacement.
-    let incomplete = tcl_diagnostics::analyser::Analyser::new()
-        .analyse("when HTTP_REQUEST { matchclass $args }", "f5-irules");
+    let incomplete =
+        tcl_irules::analyser().analyse("when HTTP_REQUEST { matchclass $args }", "f5-irules");
     let diagnostic = incomplete
         .diagnostics
         .iter()
@@ -547,7 +547,7 @@ fn original_expression_diagnostics_keep_effective_roles_and_whole_written_words(
         "rename expr calculate\ncalculate \"$a + $b\"",
         "::::expr \"$a + $b\"",
     ] {
-        let result = Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_irules::analyser().analyse(source, "tcl8.6");
         let diagnostic = result
             .diagnostics
             .iter()
@@ -580,7 +580,7 @@ fn original_expression_diagnostics_keep_effective_roles_and_whole_written_words(
         assert_eq!(count_code(source, "W100"), 0, "{source}");
     }
     let source = "expr \"$a +\" \"$b\"";
-    let result = Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_irules::analyser().analyse(source, "tcl8.6");
     let diagnostic = result
         .diagnostics
         .iter()
@@ -603,7 +603,7 @@ fn original_source_arity_and_relationships_keep_effective_counts_and_written_suf
         "rename set assign\nassign a 1 {extra value}",
         "interp alias {} assign {} set\nassign a 1 {extra value}",
     ] {
-        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_irules::analyser().analyse(source, "tcl8.6");
         let diagnostic = result
             .diagnostics
             .iter()
@@ -633,7 +633,7 @@ fn original_source_arity_and_relationships_keep_effective_counts_and_written_suf
         "proc set {a b c} {}\nset a b c",
         "interp alias {} take {} string length\ntake {*}$values",
     ] {
-        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_irules::analyser().analyse(source, "tcl8.6");
         assert!(!result.diagnostics.iter().any(|diagnostic| {
             diagnostic
                 .registry_source()
@@ -641,7 +641,7 @@ fn original_source_arity_and_relationships_keep_effective_counts_and_written_suf
         }));
     }
     let source = "::::regexp -expanded -line {x} x";
-    let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_irules::analyser().analyse(source, "tcl8.6");
     assert!(
         !result
             .diagnostics
@@ -652,7 +652,7 @@ fn original_source_arity_and_relationships_keep_effective_counts_and_written_suf
         "::::glob -path prefix -directory root *.tcl",
         "interp alias {} listfiles {} glob -directory root\nlistfiles -path prefix *.tcl",
     ] {
-        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_irules::analyser().analyse(source, "tcl8.6");
         let diagnostic = result
             .diagnostics
             .iter()
@@ -677,7 +677,7 @@ fn declared_source_diagnostics_use_only_the_declared_roles_and_signature() {
     crate::install_surfaces();
     for profile in ["tcl8.6", "tcl9.0", "tcl"] {
         let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub select {?kind? expression:expr}\n# tcl-lsp: stubs-end\nselect \"$value + 1\"";
-        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
+        let result = tcl_irules::analyser().analyse(source, profile);
         let diagnostic = result
             .diagnostics
             .iter()
@@ -699,7 +699,7 @@ fn declared_source_diagnostics_use_only_the_declared_roles_and_signature() {
         );
         assert!(diagnostic.registry_source().is_none());
         let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub select {value}\n# tcl-lsp: stubs-end\nselect one {extra value}";
-        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
+        let result = tcl_irules::analyser().analyse(source, profile);
         let diagnostic = result
             .diagnostics
             .iter()
@@ -721,7 +721,7 @@ fn declared_source_diagnostics_use_only_the_declared_roles_and_signature() {
         "# tcl-lsp: stubs-begin\n# tcl-lsp: stub select {value:expr}\n# tcl-lsp: stubs-end\nproc select {value} {}\nselect \"$value + 1\"",
         "# tcl-lsp: stubs-begin\n# tcl-lsp: stub select {value:expr}\n# tcl-lsp: stubs-end\nselect {*}$values",
     ] {
-        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_irules::analyser().analyse(source, "tcl8.6");
         assert!(
             !result
                 .diagnostics
@@ -741,7 +741,7 @@ fn original_lambda_and_indirect_builtin_arity_keep_value_and_operand_owners() {
         "interp alias {} invoke {} apply\ninvoke {{a b} {return ok}} 1",
         "interp alias {} invoke {} apply {{a b} {return ok}}\ninvoke 1",
     ] {
-        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_irules::analyser().analyse(source, "tcl8.6");
         let errors = result
             .diagnostics
             .iter()
@@ -762,7 +762,7 @@ fn original_lambda_and_indirect_builtin_arity_keep_value_and_operand_owners() {
         "rename set put\nput a 1 extra",
         "interp alias {} length {} string length\nlength a extra",
     ] {
-        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_irules::analyser().analyse(source, "tcl8.6");
         let errors = result
             .diagnostics
             .iter()
@@ -783,7 +783,7 @@ fn original_lambda_and_indirect_builtin_arity_keep_value_and_operand_owners() {
         "apply {{{a b c}} {return ok}} 1",
         "interp alias {} invoke {} apply $lambda\ninvoke 1",
     ] {
-        let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let result = tcl_irules::analyser().analyse(source, "tcl8.6");
         assert!(!result.diagnostics.iter().any(|diagnostic| {
             diagnostic.registry_source().is_some_and(|subject| {
                 subject.kind() == tcl_diagnostics::analyser::RegistrySourceDiagnosticKind::Arity
@@ -799,7 +799,7 @@ fn declared_variable_name_positions_keep_only_supplied_contract_roles() {
     crate::install_surfaces();
     for profile in ["tcl8.6", "tcl9.0", "tcl"] {
         let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub store {?mode? destination:var value}\n# tcl-lsp: stubs-end\nstore $name payload";
-        let analysis = Analyser::new().analyse(source, profile);
+        let analysis = tcl_irules::analyser().analyse(source, profile);
         let diagnostic = analysis
             .diagnostics
             .iter()
@@ -814,7 +814,7 @@ fn declared_variable_name_positions_keep_only_supplied_contract_roles() {
         assert!(diagnostic.registry_source().is_none());
         let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub store {destination:var value}\n# tcl-lsp: stubs-end\nstore ${array}(index) payload";
         assert_eq!(
-            Analyser::new()
+            tcl_irules::analyser()
                 .analyse(source, profile)
                 .diagnostics
                 .iter()
@@ -830,7 +830,7 @@ fn declared_variable_name_positions_keep_only_supplied_contract_roles() {
         "# tcl-lsp: stubs-begin\n# tcl-lsp: stub store {destination:var value}\n# tcl-lsp: stubs-end\nproc store {destination value} {}\nstore $name payload",
         "# tcl-lsp: stubs-begin\n# tcl-lsp: stub store {destination:var value}\n# tcl-lsp: stubs-end\nstore {*}$names payload",
     ] {
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         assert!(
             !analysis
                 .diagnostics
@@ -848,7 +848,7 @@ fn original_shape_advice_case(
     written: &str,
     fixes: usize,
 ) {
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let found = analysis
         .diagnostics
         .iter()
@@ -984,7 +984,7 @@ fn original_shape_advice_withdraws_unknown_geometry_and_known_shadows() {
         ("unset -nocomplain -nocomplain", DiagCode::W217),
     ] {
         assert!(
-            !Analyser::new()
+            !tcl_irules::analyser()
                 .analyse(source, "tcl8.6")
                 .diagnostics
                 .iter()
@@ -992,7 +992,7 @@ fn original_shape_advice_withdraws_unknown_geometry_and_known_shadows() {
             "{source}"
         );
     }
-    let analysis = Analyser::new().analyse("unset -nocomplain -nocomplain", "jim");
+    let analysis = tcl_irules::analyser().analyse("unset -nocomplain -nocomplain", "jim");
     assert_eq!(
         analysis
             .diagnostics
@@ -1013,7 +1013,7 @@ fn original_pattern_advice_keeps_selected_roles_and_complete_written_spans() {
         "rename regexp match\nmatch -- \"prefix$pattern\" $subject",
         "interp alias {} match {} regexp --\nmatch \"prefix$pattern\" $subject",
     ] {
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let found = analysis
             .diagnostics
             .iter()
@@ -1037,7 +1037,7 @@ fn original_pattern_advice_keeps_selected_roles_and_complete_written_spans() {
         "interp alias {} match {} regexp -- {prefix$pattern}\nmatch $subject",
     ] {
         assert!(
-            !Analyser::new()
+            !tcl_irules::analyser()
                 .analyse(source, "tcl8.6")
                 .diagnostics
                 .iter()
@@ -1064,7 +1064,7 @@ fn w216_literal_root_replacement_preserves_bytes_and_index_source() {
             ("é", "é"),
         ] {
             let source = format!("puts ${{{root}($key)}}");
-            let analysis = Analyser::new().analyse(&source, dialect);
+            let analysis = tcl_irules::analyser().analyse(&source, dialect);
             let diagnostic = analysis
                 .diagnostics
                 .iter()
@@ -1095,7 +1095,7 @@ fn w216_literal_root_replacement_preserves_bytes_and_index_source() {
                 r#"[::set "\$arr([format "%s" $key])"]"#,
             ),
         ] {
-            let analysis = Analyser::new().analyse(source, dialect);
+            let analysis = tcl_irules::analyser().analyse(source, dialect);
             let diagnostic = analysis
                 .diagnostics
                 .iter()
@@ -1103,14 +1103,14 @@ fn w216_literal_root_replacement_preserves_bytes_and_index_source() {
                 .unwrap();
             assert_eq!(diagnostic.fixes[0].new_text, expected);
         }
-        let analysis = Analyser::new().analyse("puts ${$arr($key}", dialect);
+        let analysis = tcl_irules::analyser().analyse("puts ${$arr($key}", dialect);
         assert!(
             !analysis
                 .diagnostics
                 .iter()
                 .any(|d| d.code == DiagCode::W216)
         );
-        let analysis = Analyser::new().analyse("puts ${a(b}(key)", dialect);
+        let analysis = tcl_irules::analyser().analyse("puts ${a(b}(key)", dialect);
         let diagnostic = analysis
             .diagnostics
             .iter()
@@ -1144,7 +1144,7 @@ fn w216_fixed_proposals_match_captured_public_value_examples() {
             "puts ${$arr([format \"%s\" $key])}",
             "puts ${a\nb($key)}",
         ] {
-            let analysis = Analyser::new().analyse(source, dialect);
+            let analysis = tcl_irules::analyser().analyse(source, dialect);
             let diagnostic = analysis
                 .diagnostics
                 .iter()

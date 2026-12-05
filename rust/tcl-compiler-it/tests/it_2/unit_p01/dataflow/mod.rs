@@ -34,7 +34,7 @@ mod variable_lifecycle;
 // info exists / array exists
 
 fn codes_for(src: &str) -> Vec<String> {
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.emit_document_cfg_ssa_diagnostics_for_test(src);
     a.result
         .diagnostics
@@ -46,7 +46,7 @@ fn codes_for(src: &str) -> Vec<String> {
 /// [`codes_for`] under one release rather than the lenient span, which
 /// includes 8.4 (no `TclOO`) and so proves nothing about a method body.
 fn codes_for_in(src: &str, dialect: &str) -> Vec<String> {
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.profile = tcl_dialect::DialectProfile::find(dialect).unwrap();
     a.emit_document_cfg_ssa_diagnostics_for_test(src);
     a.result
@@ -62,7 +62,7 @@ fn w210_codes(src: &str) -> Vec<String> {
 }
 
 fn w210_codes_in_dialect(src: &str, dialect: &str) -> Vec<String> {
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.analyse(src, dialect)
         .diagnostics
         .iter()
@@ -73,7 +73,7 @@ fn w210_codes_in_dialect(src: &str, dialect: &str) -> Vec<String> {
 
 /// The lifecycle diagnostics a program draws, as `(code, message)`.
 fn lifecycle_findings(src: &str) -> Vec<(DiagCode, String)> {
-    Analyser::new()
+    tcl_irules::analyser()
         .analyse(src, "tcl8.6")
         .diagnostics
         .into_iter()

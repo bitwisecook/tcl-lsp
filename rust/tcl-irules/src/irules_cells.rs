@@ -18,28 +18,75 @@
 
 //! iRules storage policy over the resolved cells: global and connection-scope concerns and the racy `static::` flow (IRULE4003, IRULE4005).
 
-use crate::analyser::state::Analyser;
-use crate::analyser::types::Severity;
 use rustc_hash::FxHashSet;
 use std::collections::HashSet;
 use tcl_core_types::DiagCode;
+use tcl_core_types::Severity;
+use tcl_diagnostics::rules::UnitSource;
+use tcl_model::diagnostic::{Diagnostic, Producer};
+use tcl_registry::facts::FactView;
+use tcl_unit::api::CompilationUnit;
 
-impl Analyser {
+pub(super) fn check(
+    cu: &CompilationUnit,
+    registry: FactView<'_>,
+    source: &UnitSource<'_>,
+    out: &mut Vec<Diagnostic>,
+) {
+    let mut checks = CellChecks { source, out };
+    checks.emit_irules_cell_diagnostics(&cu.top_level, None, registry);
+    for (id, fu) in &cu.procedures {
+        let event =
+            tcl_unit::source_graph::event_body_for_function(&cu.ir_module, id, fu, registry)
+                .map(tcl_binding::command_binding::ir::SourceIrulesEventBody::event);
+        checks.emit_irules_cell_diagnostics(fu, event, registry);
+        if let (Some(event), Some(scope)) = (event, cu.connection_scope.as_ref()) {
+            if let Some(concerns) = scope.scope_concerns.get(id) {
+                checks.emit_connection_scope_concerns(fu, event, concerns, registry, &cu.ir_module);
+            }
+            if event != "RULE_INIT" && !scope.racy_static_cells.is_empty() {
+                checks.emit_racy_static_diagnostics(
+                    fu,
+                    event,
+                    &scope.racy_static_cells,
+                    registry,
+                    &cu.ir_module,
+                );
+            }
+        }
+    }
+    for (id, function) in &cu.body_units {
+        if tcl_unit::source_graph::hosted_procedure_body_for_function(
+            &cu.ir_module,
+            id,
+            function,
+            registry,
+        )
+        .is_some()
+        {
+            checks.emit_irules_cell_diagnostics(function, None, registry);
+        }
+    }
+}
+
+struct CellChecks<'a, 'source> {
+    source: &'a UnitSource<'source>,
+    out: &'a mut Vec<Diagnostic>,
+}
+
+impl CellChecks<'_, '_> {
     /// Apply F5 storage policy to the shared point-resolved Tcl cells.
     /// Aliases and absolute namespace spellings retain the same host effects.
-    pub(in super::super) fn emit_irules_cell_diagnostics(
+    fn emit_irules_cell_diagnostics(
         &mut self,
         fu: &tcl_unit::api::FunctionUnit,
         event: Option<&str>,
         registry: tcl_registry::facts::FactView<'_>,
     ) {
-        if !self.profile.is_irules() {
-            return;
-        }
         let Some(points) = fu.ssa.point_contexts.as_ref() else {
             return;
         };
-        let context = self.analysis_context();
+        let context = self.source.generation;
         if context.commands().facts().snapshot().semantic_key()
             != registry.snapshot().semantic_key()
         {
@@ -50,17 +97,17 @@ impl Analyser {
             for (index, statement) in block.statements.iter().enumerate() {
                 let before = points.before_statement(id, index);
                 let after = points.after_statement(id, index);
-                for access in irules_cell_accesses(statement, before, after, &context) {
+                for access in irules_cell_accesses(statement, before, after, context) {
                     self.emit_irules_cell_access(fu, event, statement, access, &mut emitted);
                 }
-                for name in irules_possible_namespace_writes(statement, before, after, &context) {
+                for name in irules_possible_namespace_writes(statement, before, after, context) {
                     let span = fu.abs_span(statement.span());
                     if span.is_empty()
                         || !emitted.insert((DiagCode::Irule6001, span.start(), name.clone()))
                     {
                         continue;
                     }
-                    self.result.diagnostics.push(crate::analyser::types::Diagnostic::new(
+                    self.out.push(Diagnostic::new(Producer::Analyser,
                         DiagCode::Irule6001,
                         span,
                         format!("Writing through namespace variable '{name}' may select shared global state, forcing CMP compatibility mode and pinning the virtual server to a single TMM."),
@@ -128,8 +175,8 @@ impl Analyser {
         } else {
             Vec::new()
         };
-        self.result.diagnostics.push(
-            crate::analyser::types::Diagnostic::new(code, span, message, Severity::Warning)
+        self.out.push(
+            Diagnostic::new(Producer::Analyser, code, span, message, Severity::Warning)
                 .with_fixes(fixes),
         );
     }
@@ -157,7 +204,7 @@ impl Analyser {
         if namespace != "::" || tail != place.name {
             return None;
         }
-        let span = self.narrow_to_assigned_name(fu.abs_span(statement.span()))?;
+        let span = (self.source.assigned_name_span)(fu.abs_span(statement.span()))?;
         let replacement = tcl_syntax::naming::unrooted_member_key("static", tail);
         let replacement = match index {
             Some(index) => format!("{replacement}({index})"),
@@ -172,7 +219,7 @@ impl Analyser {
     }
 
     /// IRULE4003: lifecycle concerns for actual shared connection cells.
-    pub(in super::super) fn emit_connection_scope_concerns(
+    fn emit_connection_scope_concerns(
         &mut self,
         fu: &tcl_unit::api::FunctionUnit,
         event: &str,
@@ -222,21 +269,20 @@ impl Analyser {
                     }
                     let mut notes: Vec<_> = notes.iter().map(String::as_str).collect();
                     notes.sort_unstable();
-                    self.result
-                        .diagnostics
-                        .push(crate::analyser::types::Diagnostic::new(
-                            DiagCode::Irule4003,
-                            span,
-                            format!("Variable '{}': {}", place.name, notes.join("; ")),
-                            Severity::Hint,
-                        ));
+                    self.out.push(Diagnostic::new(
+                        Producer::Analyser,
+                        DiagCode::Irule4003,
+                        span,
+                        format!("Variable '{}': {}", place.name, notes.join("; ")),
+                        Severity::Hint,
+                    ));
                 }
             }
         }
     }
 
     /// IRULE4005: an actual worker cell write may be observed in another event.
-    pub(in super::super) fn emit_racy_static_diagnostics(
+    fn emit_racy_static_diagnostics(
         &mut self,
         fu: &tcl_unit::api::FunctionUnit,
         event: &str,
@@ -244,7 +290,7 @@ impl Analyser {
         registry: tcl_registry::facts::FactView<'_>,
         module: &tcl_binding::command_binding::ir::Module,
     ) {
-        if self.disabled_diagnostics.contains("IRULE4005") {
+        if self.source.disabled.contains("IRULE4005") {
             return;
         }
         let fallback_points;
@@ -292,11 +338,15 @@ impl Analyser {
                     if span.is_empty() || !emitted.insert((span.start(), name.clone())) {
                         continue;
                     }
-                    self.result.diagnostics.push(crate::analyser::types::Diagnostic::new(
-                        DiagCode::Irule4005, span,
-                        format!("Persistent state: '{name}' is written outside RULE_INIT and read in \
+                    self.out.push(Diagnostic::new(
+                        Producer::Analyser,
+                        DiagCode::Irule4005,
+                        span,
+                        format!(
+                            "Persistent state: '{name}' is written outside RULE_INIT and read in \
                                  another event. Connections on this TMM share the value; updates \
-                                 are not propagated to other TMMs."),
+                                 are not propagated to other TMMs."
+                        ),
                         Severity::Warning,
                     ));
                 }

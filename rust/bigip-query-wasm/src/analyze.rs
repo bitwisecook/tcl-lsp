@@ -27,7 +27,6 @@
 
 use std::fmt::Write as _;
 
-use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_format::formatting::{FormatterConfig, format_tcl};
 use tcl_lexer::highlight_ranges_with_config;
 
@@ -43,7 +42,7 @@ pub fn format_irule_source(source: &str) -> String {
     // — the iRules lexer grammar included.
     let config = FormatterConfig::for_dialect("f5-irules");
     format_tcl(source, &config, registry.facts(), |source, input| {
-        Analyser::new()
+        tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, input.analyser_profile().name)
     })
@@ -76,7 +75,7 @@ pub fn analyze_irule(source: &str) -> String {
     // on the right characters. The displayed code is this formatted source.
     let formatted = format_irule_source(source);
     let source = formatted.as_str();
-    let result = Analyser::new().analyse(source, "f5-irules");
+    let result = tcl_irules::analyser().analyse(source, "f5-irules");
 
     let mut findings: Vec<Finding> = result
         .diagnostics

@@ -40,7 +40,7 @@ fn candidate_in(
     marker: &str,
     environment: &str,
 ) -> Option<tcl_binding::registry_invocation::OriginalConditionalVendorRegistryMetadata> {
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, environment);
+    let analysis = tcl_irules::analyser().analyse(source, environment);
     tcl_binding::registry_invocation::source_structure::selected_vendor_registry_words_at(
         source,
         &analysis,

@@ -36,7 +36,7 @@ fn parameter_only_function_has_no_physical_store_warnings() {
             .all(|chain| { chain.definition.kind != tcl_lowering::def_use::DefKind::Statement })
     );
 
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     analyser.emit_document_cfg_ssa_diagnostics_for_test(source);
     assert!(
         analyser
@@ -53,7 +53,7 @@ fn emit_cfg_ssa_diagnostics_w220_on_set_once_never_read() {
     // variable. Both checks anchor at the same assignment, so the co-located
     // W220 is deduped in favour of the more informative W211 — a single hint,
     // not two.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.emit_document_cfg_ssa_diagnostics_for_test("proc foo {} { set x 1 }");
     let lifecycle: Vec<_> = a
         .result
@@ -71,7 +71,7 @@ fn emit_cfg_ssa_diagnostics_w220_on_set_once_never_read() {
 
     // A dead store of a variable that *is* used elsewhere still fires a
     // standalone W220 (no W211, so nothing to dedup against).
-    let mut c = Analyser::new();
+    let mut c = tcl_irules::analyser();
     c.emit_document_cfg_ssa_diagnostics_for_test("proc foo {} { set x 1\nset x 2\nreturn $x }");
     assert!(
         c.result
@@ -87,7 +87,7 @@ fn emit_cfg_ssa_diagnostics_w220_on_set_once_never_read() {
         c.result.diagnostics,
     );
 
-    let mut b = Analyser::new();
+    let mut b = tcl_irules::analyser();
     b.emit_document_cfg_ssa_diagnostics_for_test("proc foo {} { set x 1\nreturn $x }");
     assert!(
         !b.result
@@ -115,7 +115,7 @@ fn w220_suppressed_for_interpreter_special_variable_writes() {
         "set tcl_precision 12\n",
         "set errorInfo {}\n",
     ] {
-        let mut a = Analyser::new();
+        let mut a = tcl_irules::analyser();
         let res = a.analyse(src, "tcl8.6");
         assert!(
             !res.diagnostics
@@ -128,7 +128,7 @@ fn w220_suppressed_for_interpreter_special_variable_writes() {
 
     // Control: a genuine top-level user variable written and never read is
     // still flagged (the same shape as the issue's screenshot).
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let res = a.analyse("set myUnusedVar ../\n", "tcl8.6");
     assert!(
         res.diagnostics
@@ -156,7 +156,7 @@ fn emit_cfg_ssa_diagnostics_w220_suppressed_for_substitution_hidden_reads() {
         // read-modify-write buried in a substitution keeps the feed alive
         "proc f {} { set i 0\nforeach j {1 2 3} { lappend r [incr i $j] }\nreturn $r }",
     ] {
-        let mut a = Analyser::new();
+        let mut a = tcl_irules::analyser();
         let res = a.analyse(src, "tcl8.6");
         assert!(
             !res.diagnostics.iter().any(|d| d.code == DiagCode::W220),
@@ -166,7 +166,7 @@ fn emit_cfg_ssa_diagnostics_w220_suppressed_for_substitution_hidden_reads() {
     }
     // Control: a normal later read does not hide anything, so an earlier
     // overwritten store is still a dead store.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let res = a.analyse("proc f {} { set x 1\nset x 2\nputs $x }", "tcl8.6");
     assert!(
         res.diagnostics.iter().any(|d| d.code == DiagCode::W220),
@@ -180,7 +180,7 @@ fn emit_cfg_ssa_diagnostics_w220_dead_store_overwritten() {
     // ``set x 1\nset x 2\nputs $x`` — the first ``set x 1``
     // is overwritten before being read.  W220 should fire
     // at the first assignment.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     a.emit_document_cfg_ssa_diagnostics_for_test("set x 1\nset x 2\nputs $x");
     let w220s: Vec<_> = a
@@ -230,7 +230,7 @@ fn w220_array_element_overwrite_not_dead() {
     // that `a(k)` ≠ `a(j)`, so the false W220 on the first write is
     // suppressed.  Goes through `analyse` (the production path) so the
     // registry — which the place bridge needs — is bound.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("proc f {} { set a(k) 1; set a(j) 2; puts $a(k) }", "tcl8.6");
     assert!(
         !r.diagnostics.iter().any(|d| d.code == DiagCode::W220),
@@ -244,7 +244,7 @@ fn w220_scalar_overwrite_still_fires_via_analyse() {
     // Regression guard for the element-granular scope of the suppression:
     // a genuine *scalar* overwrite must still fire W220 with the place
     // model active (scalars don't fold, so the name-level verdict stands).
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse("proc f {} { set x 1; set x 2; puts $x }", "tcl8.6");
     assert!(
         r.diagnostics
@@ -263,7 +263,7 @@ fn w220_braced_literal_arg_is_not_a_read() {
     // `after 100 {incr x}`), so under per-element SSA the mention keeps
     // `a(k)` alive and no dead store fires. The control: an element with
     // NO mention of any kind still reports.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     let r = a.analyse(
         "proc f {} { set a(k) 1; set a(j) 2; puts $a(j); puts {$a(k)} }",
         "tcl8.6",
@@ -275,7 +275,7 @@ fn w220_braced_literal_arg_is_not_a_read() {
         "a braced mention conservatively keeps the element alive; got {:?}",
         r.diagnostics,
     );
-    let mut b = Analyser::new();
+    let mut b = tcl_irules::analyser();
     let r = b.analyse("proc f {} { set a(k) 1; set a(j) 2; puts $a(j) }", "tcl8.6");
     assert!(
         r.diagnostics
@@ -291,7 +291,7 @@ fn w220_braced_literal_arg_is_not_a_read() {
 #[test]
 fn emit_cfg_ssa_diagnostics_w220_skips_global_qualified_var() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.emit_document_cfg_ssa_diagnostics_for_test("set ::x 1\nset ::x 2\nputs $::x");
     let w220s: Vec<_> = a
         .result
@@ -312,7 +312,7 @@ fn emit_cfg_ssa_diagnostics_w220_skips_global_qualified_var() {
 #[test]
 fn emit_cfg_ssa_diagnostics_w220_skips_command_substitution_value() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.emit_document_cfg_ssa_diagnostics_for_test("set x [clock seconds]\nset x 2\nputs $x");
     let w220s: Vec<_> = a
         .result
@@ -334,7 +334,7 @@ fn emit_cfg_ssa_diagnostics_w220_skips_command_substitution_value() {
 #[test]
 fn emit_cfg_ssa_diagnostics_w220_skips_expr_with_command_call() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.emit_document_cfg_ssa_diagnostics_for_test(
         "set x [expr {[clock seconds] + 1}]\nset x 2\nputs $x",
     );
@@ -359,7 +359,7 @@ fn emit_cfg_ssa_diagnostics_w220_skips_expr_with_command_call() {
 #[test]
 fn emit_cfg_ssa_diagnostics_w220_skips_incr_writes() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     // ``incr x`` reads x then writes x+1; even when later
     // overwritten, dropping the incr would also drop the
     // implicit read.  Of the three writes to ``x``, only
@@ -389,7 +389,7 @@ fn emit_cfg_ssa_diagnostics_w220_skips_incr_writes() {
 #[test]
 fn emit_cfg_ssa_diagnostics_w220_skips_call_defs() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.emit_document_cfg_ssa_diagnostics_for_test("lassign {1 2} a b\nset a 5\nputs $a");
     let w220s: Vec<_> = a
         .result
@@ -410,7 +410,7 @@ fn emit_cfg_ssa_diagnostics_w220_skips_call_defs() {
 #[test]
 fn emit_cfg_ssa_diagnostics_w220_pkgindex_dir_var_suppressed() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.file_path = Some("/some/path/pkgIndex.tcl".to_string());
     a.emit_document_cfg_ssa_diagnostics_for_test("set dir foo\nset dir bar\nputs $dir");
     let w220s: Vec<_> = a
@@ -467,7 +467,7 @@ fn w210_pkgindex_reports_other_reads_inside_command_substitutions() {
             &["missing"][..],
         ),
     ] {
-        let mut analyser = Analyser::new().with_file_path(Some(path.to_owned()));
+        let mut analyser = tcl_irules::analyser().with_file_path(Some(path.to_owned()));
         let result = analyser.analyse(source, "tcl8.6");
         let w210 = result
             .diagnostics
@@ -492,7 +492,7 @@ fn w210_pkgindex_reports_other_reads_inside_command_substitutions() {
 #[test]
 fn emit_cfg_ssa_diagnostics_w220_dir_var_not_suppressed_outside_pkgindex() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.file_path = Some("/some/path/script.tcl".to_string());
     a.profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
     a.emit_document_cfg_ssa_diagnostics_for_test("set dir foo\nset dir bar\nputs $dir");
@@ -517,7 +517,7 @@ fn emit_cfg_ssa_diagnostics_w220_dir_var_not_suppressed_outside_pkgindex() {
 #[test]
 fn emit_cfg_ssa_diagnostics_w220_irules_cross_event_var_suppressed() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.profile = tcl_dialect::DialectProfile::irules();
     // ``HTTP_REQUEST`` writes ``v``, ``HTTP_RESPONSE``
     // reads ``v`` — ``v`` is a cross-event def.  The
@@ -546,7 +546,7 @@ fn emit_cfg_ssa_diagnostics_w220_irules_cross_event_var_suppressed() {
 #[test]
 fn emit_cfg_ssa_diagnostics_w220_irules_proc_local_still_flagged() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.profile = tcl_dialect::DialectProfile::irules();
     // ``local`` is only used inside HTTP_REQUEST — not a
     // cross-event var, so W220 should still fire on the
@@ -572,7 +572,7 @@ fn emit_cfg_ssa_diagnostics_w220_irules_proc_local_still_flagged() {
 #[test]
 fn emit_cfg_ssa_diagnostics_w220_skips_unreachable_block() {
     crate::install_surfaces();
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     // ``if {0} { ... }`` makes the then-branch unreachable
     // under SCCP.  Any dead store inside is suppressed.
     a.emit_document_cfg_ssa_diagnostics_for_test(
@@ -596,7 +596,7 @@ fn emit_cfg_ssa_diagnostics_h300_repeated_assignment() {
     // ``proc foo {} { set x 1; set x 1 }`` — same var,
     // same literal value, consecutive statements.  The
     // first is a dead store; H300 fires on the second.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.emit_document_cfg_ssa_diagnostics_for_test("proc foo {} { set x 1\nset x 1 }");
     let h300s: Vec<_> = a
         .result
@@ -617,7 +617,7 @@ fn emit_cfg_ssa_diagnostics_h300_skips_underscore_vars() {
     crate::install_surfaces();
     // Vars starting with ``_`` are excluded (the convention
     // for "intentionally unused").
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.emit_document_cfg_ssa_diagnostics_for_test("proc foo {} { set _x 1\nset _x 1 }");
     assert!(
         !a.result
@@ -631,7 +631,7 @@ fn emit_cfg_ssa_diagnostics_h300_skips_underscore_vars() {
 fn emit_cfg_ssa_diagnostics_h300_skips_distinct_values() {
     crate::install_surfaces();
     // Same var, different literal → not a paste error.
-    let mut a = Analyser::new();
+    let mut a = tcl_irules::analyser();
     a.emit_document_cfg_ssa_diagnostics_for_test("proc foo {} { set x 1\nset x 2 }");
     assert!(
         !a.result
@@ -648,7 +648,7 @@ type Hints = Vec<(DiagCode, String)>;
 /// per-item path.
 fn dead_store_hints_on_both_paths(src: &str) -> (Hints, Hints) {
     let hints = |per_item: bool| -> Hints {
-        let mut a = Analyser::new();
+        let mut a = tcl_irules::analyser();
         let result = if per_item {
             a.analyse_per_item(src, "tcl8.6")
         } else {

@@ -26,7 +26,6 @@ use serde_json::Value;
 use tcl_core_types::DiagCode;
 use tcl_diagnostics::compiler_checks::{CheckPayload, CheckPayloadKind, Diagnostic};
 use tcl_registry::types::TclType;
-use tcl_unit::irules_checks::IrulesCheckPayload;
 
 const VERSION: u32 = 1;
 
@@ -147,9 +146,11 @@ fn bytes(name: &str) -> Vec<u8> {
     name.as_bytes().to_vec()
 }
 
-impl From<&CheckPayload> for PayloadDescription {
-    fn from(original: &CheckPayload) -> Self {
-        match original {
+impl TryFrom<&CheckPayload> for PayloadDescription {
+    type Error = &'static str;
+
+    fn try_from(original: &CheckPayload) -> Result<Self, Self::Error> {
+        Ok(match original {
             CheckPayload::ConstantBranch { value } => Self::ConstantBranch { value: *value },
             CheckPayload::Redundancy {
                 first_span,
@@ -197,73 +198,46 @@ impl From<&CheckPayload> for PayloadDescription {
             CheckPayload::PathConcatenation { variable } => Self::PathConcatenation {
                 variable: bytes(variable),
             },
-            CheckPayload::Irules(payload) => Self::from(payload),
-        }
-    }
-}
-
-impl From<&IrulesCheckPayload> for PayloadDescription {
-    fn from(original: &IrulesCheckPayload) -> Self {
-        match original {
-            IrulesCheckPayload::UnnormalisedGetter { command } => Self::UnnormalisedGetter {
-                command: bytes(command),
-            },
-            IrulesCheckPayload::UnguardedDrop { command } => Self::UnguardedDrop {
-                command: bytes(command),
-            },
-            IrulesCheckPayload::UnguardedDnsReturn => Self::UnguardedDnsReturn,
-            IrulesCheckPayload::EventWithoutCollect {
-                event,
-                side,
-                collect_commands,
-            } => Self::EventWithoutCollect {
-                event: bytes(event),
-                side: bytes(side),
-                collect_commands: collect_commands.iter().map(|name| bytes(name)).collect(),
-            },
-            IrulesCheckPayload::PayloadWithoutCollect { protocol, side } => {
-                Self::PayloadWithoutCollect {
-                    protocol: bytes(protocol),
-                    side: bytes(side),
-                }
-            }
-            IrulesCheckPayload::CollectWithoutRelease { protocol, side } => {
-                Self::CollectWithoutRelease {
-                    protocol: bytes(protocol),
-                    side: bytes(side),
-                }
-            }
-            IrulesCheckPayload::ReleaseWithoutCollect { protocol, side } => {
-                Self::ReleaseWithoutCollect {
-                    protocol: bytes(protocol),
-                    side: bytes(side),
-                }
-            }
-            IrulesCheckPayload::ContextAfterResponse { command, event } => {
-                Self::ContextAfterResponse {
-                    command: bytes(command),
-                    event: bytes(event),
-                }
-            }
-            IrulesCheckPayload::RepeatedResponse { command, event } => Self::RepeatedResponse {
-                command: bytes(command),
-                event: bytes(event),
-            },
-            IrulesCheckPayload::GenericStaticName {
-                source_name,
-                pattern_name,
-            } => Self::GenericStaticName {
-                source_name: bytes(source_name),
-                pattern_name: bytes(pattern_name),
-            },
-            IrulesCheckPayload::HoistableAssignment { variable } => Self::HoistableAssignment {
-                variable: bytes(variable),
-            },
-        }
+            CheckPayload::Library(payload) => Self::from_library(payload)?,
+        })
     }
 }
 
 impl PayloadDescription {
+    fn from_library(
+        payload: &tcl_model::diagnostic::LibraryCheckPayload,
+    ) -> Result<Self, &'static str> {
+        fn name_bytes(value: &Value) -> Result<Value, &'static str> {
+            value
+                .as_str()
+                .map(|name| serde_json::json!(name.as_bytes()))
+                .ok_or("a library payload name must be a string")
+        }
+
+        let mut data = payload
+            .data
+            .as_object()
+            .cloned()
+            .ok_or("a library payload must be an object")?;
+        for (field, value) in &mut data {
+            if field == "kind" {
+                continue;
+            }
+            *value = match value {
+                Value::Array(values) => {
+                    Value::Array(values.iter().map(name_bytes).collect::<Result<_, _>>()?)
+                }
+                _ => name_bytes(value)?,
+            };
+        }
+        let description: Self =
+            serde_json::from_value(Value::Object(data)).map_err(|_| "invalid library payload")?;
+        if description.kind() != CheckPayloadKind::Library(payload.code) {
+            return Err("diagnostic code does not match the library payload");
+        }
+        Ok(description)
+    }
+
     const fn kind(&self) -> CheckPayloadKind {
         match self {
             Self::ConstantBranch { .. } => CheckPayloadKind::ConstantBranch,
@@ -273,17 +247,17 @@ impl PayloadDescription {
             Self::SharedCopy { .. } => CheckPayloadKind::SharedCopy,
             Self::Taint { .. } => CheckPayloadKind::Taint,
             Self::PathConcatenation { .. } => CheckPayloadKind::PathConcatenation,
-            Self::UnnormalisedGetter { .. } => CheckPayloadKind::UnnormalisedGetter,
-            Self::UnguardedDrop { .. } => CheckPayloadKind::UnguardedDrop,
-            Self::UnguardedDnsReturn => CheckPayloadKind::UnguardedDnsReturn,
-            Self::EventWithoutCollect { .. } => CheckPayloadKind::EventWithoutCollect,
-            Self::PayloadWithoutCollect { .. } => CheckPayloadKind::PayloadWithoutCollect,
-            Self::CollectWithoutRelease { .. } => CheckPayloadKind::CollectWithoutRelease,
-            Self::ReleaseWithoutCollect { .. } => CheckPayloadKind::ReleaseWithoutCollect,
-            Self::ContextAfterResponse { .. } => CheckPayloadKind::ContextAfterResponse,
-            Self::RepeatedResponse { .. } => CheckPayloadKind::RepeatedResponse,
-            Self::GenericStaticName { .. } => CheckPayloadKind::GenericStaticName,
-            Self::HoistableAssignment { .. } => CheckPayloadKind::HoistableAssignment,
+            Self::UnnormalisedGetter { .. } => CheckPayloadKind::Library(DiagCode::Irule3102),
+            Self::UnguardedDrop { .. } => CheckPayloadKind::Library(DiagCode::Irule5002),
+            Self::UnguardedDnsReturn => CheckPayloadKind::Library(DiagCode::Irule5004),
+            Self::EventWithoutCollect { .. } => CheckPayloadKind::Library(DiagCode::Irule1005),
+            Self::PayloadWithoutCollect { .. } => CheckPayloadKind::Library(DiagCode::Irule1006),
+            Self::CollectWithoutRelease { .. } => CheckPayloadKind::Library(DiagCode::Irule1007),
+            Self::ReleaseWithoutCollect { .. } => CheckPayloadKind::Library(DiagCode::Irule1008),
+            Self::ContextAfterResponse { .. } => CheckPayloadKind::Library(DiagCode::Irule1201),
+            Self::RepeatedResponse { .. } => CheckPayloadKind::Library(DiagCode::Irule1202),
+            Self::GenericStaticName { .. } => CheckPayloadKind::Library(DiagCode::Irule4002),
+            Self::HoistableAssignment { .. } => CheckPayloadKind::Library(DiagCode::Irule4004),
         }
     }
 }
@@ -303,13 +277,13 @@ pub struct CheckPayloadData {
 impl CheckPayloadData {
     /// Project the issuer's typed payload; the message is never read.
     #[must_use]
-    pub fn from_diagnostic(diagnostic: &Diagnostic) -> Self {
-        Self {
+    pub fn from_diagnostic(diagnostic: &Diagnostic) -> Option<Self> {
+        Some(Self {
             version: VERSION,
             code: diagnostic.code.as_str().to_owned(),
-            payload: PayloadDescription::from(&diagnostic.evidence.payload),
+            payload: PayloadDescription::try_from(&diagnostic.evidence.payload).ok()?,
             source_advice: None,
-        }
+        })
     }
 
     /// Attach the process-local source-advice handle.
@@ -356,6 +330,6 @@ impl CheckPayloadData {
     /// Whether this is exactly the issuer payload's projection.
     #[must_use]
     pub fn describes(&self, payload: &CheckPayload) -> bool {
-        self.payload == PayloadDescription::from(payload)
+        PayloadDescription::try_from(payload).is_ok_and(|description| self.payload == description)
     }
 }

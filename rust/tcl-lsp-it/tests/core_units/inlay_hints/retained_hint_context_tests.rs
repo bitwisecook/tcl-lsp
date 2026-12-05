@@ -61,7 +61,7 @@ fn analysis_with_availability(source: &str, environment: &str) -> AnalysisResult
         context,
         tcl_lexer::LexerConfig::for_profile(Some(profile)),
     );
-    Analyser::new()
+    tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, profile.name)
 }
@@ -93,7 +93,7 @@ fn logical_format_hints_keep_actual_context_and_full_source_currency() {
     for (environment, expected) in [("tcl9.1", true), ("tcl8.4", false)] {
         let input = logical_format_input(environment);
         let context = input.context_registry();
-        let mut analysis = Analyser::new()
+        let mut analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "presentation-only");
         assert!(analysis.allows_lexical_declaration_advice());
@@ -152,7 +152,7 @@ fn logical_format_hints_keep_nested_escaped_words_and_refuse_captured_anchors() 
         "proc p {} {format {%d} 7}",
         "interp alias {} fmt {} format; fmt {%d} 7",
     ] {
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "presentation-only");
         let out = hints(
@@ -181,7 +181,7 @@ fn logical_format_hints_keep_nested_escaped_words_and_refuse_captured_anchors() 
         "proc format args {}; format {%d} 7",
         "format {a\\\n%d} 7",
     ] {
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "presentation-only");
         assert!(
@@ -216,7 +216,7 @@ fn logical_format_escape_hints_use_the_complete_selected_grammar() {
         config,
     );
     for (input, expected) in [(modern, true), (legacy, false)] {
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "presentation-only");
         assert_eq!(
@@ -254,7 +254,7 @@ fn logical_procedure_parameter_hints_use_original_allocation_and_effective_topol
             vec!["first:", "second:"],
         ),
     ] {
-        let mut analysis = Analyser::new().analyse(source, "tcl");
+        let mut analysis = tcl_irules::analyser().analyse(source, "tcl");
         analysis.all_procs.clear();
         analysis.global_scope.procs.clear();
         analysis.command_invocations.clear();
@@ -298,7 +298,7 @@ fn logical_procedure_parameter_hints_keep_unknown_formals_and_source_currency_te
         "proc target {args tail} {}; target FIRST SECOND",
         "proc target {value} {}; rename target {}; target VALUE",
     ] {
-        let analysis = Analyser::new().analyse(source, "tcl");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl");
         let start = u32::try_from(source.rfind(';').unwrap() + 1).unwrap();
         let out = hints(
             source,
@@ -314,7 +314,7 @@ fn logical_procedure_parameter_hints_keep_unknown_formals_and_source_currency_te
         );
     }
     let source = "proc target {value} {}; target VALUE";
-    let original = Analyser::new().analyse(source, "tcl");
+    let original = tcl_irules::analyser().analyse(source, "tcl");
     let profile = original.resolved_profile().unwrap();
     let registry = original.resolved_registry().unwrap();
     assert!(
@@ -354,7 +354,7 @@ fn logical_parameter_hints_keep_actual_context_and_original_source_currency() {
     for (environment, expected) in [("tcl9.1", true), ("tcl8.4", false)] {
         let input = logical_format_input(environment);
         let context = input.context_registry();
-        let mut analysis = Analyser::new()
+        let mut analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "presentation-only");
         analysis.command_invocations.clear();
@@ -411,7 +411,7 @@ fn logical_parameter_hints_keep_nested_and_prefix_ordinals_without_captured_anch
         ("interp alias {} idx {} string index held; idx 1", "1"),
         (r"string \u0069ndex held 1", "1"),
     ] {
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "presentation-only");
         let out = hints(
@@ -439,7 +439,7 @@ fn logical_parameter_hints_keep_nested_and_prefix_ordinals_without_captured_anch
         "proc string args {}; string index held 1",
         "string $selector held 1",
     ] {
-        let analysis = Analyser::new()
+        let analysis = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "presentation-only");
         let offset = u32::try_from(source.rfind(';').map_or(0, |offset| offset + 1)).unwrap();
@@ -513,7 +513,7 @@ fn original_inlay_hints_keep_retained_profile_registry_and_whole_source() {
     // naming.core.original-inlay-retained-context
     // docs/design/analysis/name-resolution-proofs/original-inlay-retained-context.md
     let source = "set value 42\nformat {%d} 3";
-    let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+    let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     analysis.global_scope.variables.clear();
     let profile = analysis.resolved_profile().unwrap();
     let registry = analysis.resolved_registry().unwrap();
@@ -560,7 +560,7 @@ fn original_format_hints_follow_actual_nested_roles_and_known_shadow() {
     // naming.core.original-inlay-retained-context
     // docs/design/analysis/name-resolution-proofs/original-inlay-retained-context.md
     let source = "proc p {} {format {%d} 3}";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let out = hints(
         source,
         &analysis,
@@ -569,7 +569,7 @@ fn original_format_hints_follow_actual_nested_roles_and_known_shadow() {
     );
     assert!(out.iter().any(|hint| hint.label == "int"), "{out:?}");
     let source = "proc format args {return ignored}\nproc p {} {format {%d} 3}";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let out = hints(
         source,
         &analysis,
@@ -583,7 +583,7 @@ fn original_format_hints_follow_actual_nested_roles_and_known_shadow() {
 fn logical_type_hints_select_the_original_definition_version() {
     super::super::install_surfaces();
     let source = "set value 42\nset value TEXT\nputs $value\n";
-    let analysis = Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl");
     assert!(analysis.allows_lexical_declaration_advice());
     let hints = inlay_hints(
         source,
@@ -612,7 +612,7 @@ fn logical_type_hints_select_the_original_definition_version() {
 fn logical_type_hints_refuse_a_same_named_definition_from_another_body() {
     super::super::install_surfaces();
     let source = "proc first {} {set value 42}\nproc second {} {set value TEXT}\n";
-    let mut analysis = Analyser::new().analyse(source, "tcl");
+    let mut analysis = tcl_irules::analyser().analyse(source, "tcl");
     assert!(analysis.allows_lexical_declaration_advice());
     let scopes = &mut analysis.global_scope.children;
     assert_eq!(scopes.len(), 2);
@@ -652,7 +652,7 @@ fn logical_type_hints_refuse_a_same_named_definition_from_another_body() {
 fn logical_type_hints_keep_repeated_declarations_on_their_original_body_ids() {
     super::super::install_surfaces();
     let source = "proc repeated {} {set value 42}\nproc repeated {} {set value TEXT}\n";
-    let analysis = Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl");
     assert!(analysis.allows_lexical_declaration_advice());
     let registry = analysis.resolved_registry().unwrap();
     let hints = inlay_hints(
@@ -683,7 +683,7 @@ fn logical_type_hints_keep_constructed_colon_scopes_and_original_source() {
     // naming.analysis.constructed-key-consumer-projections
     // docs/design/analysis/name-resolution-proofs/constructed-key-consumer-projections.md
     let source = "namespace eval Ω {\nproc :pair {} {set x 42}\nproc pair {} {set x 3.5}\n}\n";
-    let analysis = Analyser::new().analyse(source, "tcl");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl");
     assert!(analysis.allows_lexical_declaration_advice());
     let registry = analysis.resolved_registry().unwrap();
     let hints = inlay_hints(

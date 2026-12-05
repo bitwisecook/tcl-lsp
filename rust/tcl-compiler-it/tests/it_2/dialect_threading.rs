@@ -35,11 +35,10 @@
 //! pre-existing plain-Tcl constant condition still fires (FN guard).
 
 use tcl_binding::command_binding::ir::Statement;
-use tcl_diagnostics::analyser::Analyser;
 use tcl_expr::ast::{BinOp, ExprNode};
 use tcl_lowering::lowering::{lower_to_ir_with_config, lower_to_ir_with_dialect};
 use tcl_registry::model::ingress::static_context_for;
-use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::api::CompilationUnit;
 
 const IRULES: &str = "f5-irules";
 const TCL: &str = "tcl8.6";
@@ -52,7 +51,7 @@ const DYNAMIC_WORD_OP: &str = "when HTTP_REQUEST {\n    set y [HTTP::uri]\n    s
 
 /// Every analyser diagnostic code for `src` under `dialect`.
 fn codes(src: &str, dialect: &str) -> Vec<String> {
-    Analyser::new()
+    tcl_irules::analyser()
         .analyse(src, dialect)
         .diagnostics
         .iter()
@@ -322,7 +321,7 @@ fn i230_fires_on_a_constant_numeric_condition_in_an_irules_handler() {
         let src = format!(
             "when HTTP_REQUEST {{\n    set x 1\n    if {{{condition}}} {{ HTTP::respond 200 content one }} else {{ HTTP::respond 200 content two }}\n}}\n"
         );
-        let diagnostics = Analyser::new().analyse(&src, IRULES).diagnostics;
+        let diagnostics = tcl_irules::analyser().analyse(&src, IRULES).diagnostics;
         assert!(
             diagnostics
                 .iter()
@@ -335,7 +334,7 @@ fn i230_fires_on_a_constant_numeric_condition_in_an_irules_handler() {
 
 /// Whether `src` draws W220 on its assignment to `local` under `f5-irules`.
 fn dead_local_store(src: &str) -> bool {
-    Analyser::new()
+    tcl_irules::analyser()
         .analyse(src, IRULES)
         .diagnostics
         .iter()

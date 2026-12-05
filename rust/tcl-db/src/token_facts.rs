@@ -22,7 +22,7 @@ use super::{Project, SourceFile, TclDb};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_binding::declarations::ClassDef;
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult, ClassHierarchy, build_class_hierarchy};
+use tcl_diagnostics::analyser::{AnalysisResult, ClassHierarchy, build_class_hierarchy};
 use tcl_ide_tokens::semantic_tokens::{NamedInstanceMap, VarNameArgRoles};
 
 /// The cross-file facts the project-level token aggregates read from **one**
@@ -74,7 +74,7 @@ pub struct FileTokenFacts {
 /// retains pack roles, availability and source grammar on the same light tier.
 #[salsa::tracked(returns(clone))]
 pub fn file_token_facts(db: &dyn TclDb, file: SourceFile) -> Arc<FileTokenFacts> {
-    let mut analyser = Analyser::new()
+    let mut analyser = tcl_irules::analyser()
         .structure_only()
         .with_file_path(file.path(db).clone());
     let result = analyser.analyse(file.text(db), file.dialect(db));

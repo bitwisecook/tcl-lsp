@@ -25,14 +25,14 @@ mod variable_analysis {
     #[test]
     fn set_defines_var() {
         crate::install_surfaces();
-        let r = Analyser::new().analyse("set x 42", D);
+        let r = tcl_irules::analyser().analyse("set x 42", D);
         assert!(r.global_scope.variables.contains_key("x"));
     }
 
     #[test]
     fn multiple_sets_define_each() {
         crate::install_surfaces();
-        let r = Analyser::new().analyse("set x 1\nset y 2\nset z 3", D);
+        let r = tcl_irules::analyser().analyse("set x 1\nset y 2\nset z 3", D);
         for v in ["x", "y", "z"] {
             assert!(r.global_scope.variables.contains_key(v), "{v} missing");
         }
@@ -41,21 +41,21 @@ mod variable_analysis {
     #[test]
     fn incr_defines_var() {
         crate::install_surfaces();
-        let r = Analyser::new().analyse("incr counter", D);
+        let r = tcl_irules::analyser().analyse("incr counter", D);
         assert!(r.global_scope.variables.contains_key("counter"));
     }
 
     #[test]
     fn array_set_defines_base_name() {
         crate::install_surfaces();
-        let r = Analyser::new().analyse("set arr(key) value", D);
+        let r = tcl_irules::analyser().analyse("set arr(key) value", D);
         assert!(r.global_scope.variables.contains_key("arr"));
     }
 
     #[test]
     fn proc_local_not_in_global_scope() {
         crate::install_surfaces();
-        let r = Analyser::new().analyse("proc foo {} { set local 1 }", D);
+        let r = tcl_irules::analyser().analyse("proc foo {} { set local 1 }", D);
         assert!(!r.global_scope.variables.contains_key("local"));
         assert!(r.global_scope.children[0].variables.contains_key("local"));
     }
@@ -65,14 +65,14 @@ mod variable_analysis {
         crate::install_surfaces();
         // `set x` (1 arg) is a *read*, not a definition. C-Tcl: `set x` on an
         // undefined var errors `can't read "x"`, confirming it is a read.
-        let r = Analyser::new().analyse("set x", D);
+        let r = tcl_irules::analyser().analyse("set x", D);
         assert!(!r.global_scope.variables.contains_key("x"));
     }
 
     #[test]
     fn variable_command_skips_value_word() {
         crate::install_surfaces();
-        let r = Analyser::new().analyse("variable port 8080", D);
+        let r = tcl_irules::analyser().analyse("variable port 8080", D);
         assert!(r.global_scope.variables.contains_key("port"));
         assert!(!r.global_scope.variables.contains_key("8080"));
     }
@@ -112,7 +112,12 @@ mod var_read_role_references {
             }
             scope.children.iter().find_map(|c| walk(c, name, src))
         }
-        walk(&Analyser::new().analyse(src, D).global_scope, name, src).unwrap_or_default()
+        walk(
+            &tcl_irules::analyser().analyse(src, D).global_scope,
+            name,
+            src,
+        )
+        .unwrap_or_default()
     }
 
     #[test]
@@ -198,7 +203,7 @@ mod var_read_role_references {
         let src = "proc f {} {\n    set {$n} 1\n    puts [set {$n}]\n}\n";
         // The read's range follows the same convention as the `{$n}`
         // declaration's range, whatever that convention is.
-        let r = Analyser::new().analyse(src, D);
+        let r = tcl_irules::analyser().analyse(src, D);
         let cell = r.global_scope.children[0]
             .variables
             .get("$n")
@@ -232,7 +237,7 @@ mod set_dual_shape {
         // 2-arg `set x 1` is a write: defines `x`, no W210.
         assert!(!fires("set x 1\nputs $x", D, "W210"));
         assert!(
-            Analyser::new()
+            tcl_irules::analyser()
                 .analyse("set x 1", D)
                 .global_scope
                 .variables
@@ -240,7 +245,7 @@ mod set_dual_shape {
         );
         // 1-arg `set x` is a read: does NOT define `x`.
         assert!(
-            !Analyser::new()
+            !tcl_irules::analyser()
                 .analyse("set x", D)
                 .global_scope
                 .variables
@@ -264,11 +269,10 @@ mod set_dual_shape {
 // `classmethod` it answers the internal `::oo::ObjN:: oo ::delegate` class,
 // never the written one.
 mod const_cmd_subst_set_rhs {
-    use super::super::*;
     use tcl_diagnostics::analyser::AnalysisResult;
 
     fn analysis(src: &str, dialect: &str) -> AnalysisResult {
-        Analyser::new().analyse(src, dialect)
+        tcl_irules::analyser().analyse(src, dialect)
     }
 
     fn resolutions_of(r: &AnalysisResult, head_contains: &str) -> Vec<String> {
@@ -480,7 +484,7 @@ mod const_cmd_subst_set_rhs {
         );
         for (src, expected) in [(tp, "::tc::setdef"), (fp, "::${ns}::setdef")] {
             let whole = analysis(src, "tcl8.6");
-            let per_item = Analyser::new().analyse_per_item(src, "tcl8.6");
+            let per_item = tcl_irules::analyser().analyse_per_item(src, "tcl8.6");
             assert_eq!(
                 resolutions_of(&whole, "${ns}"),
                 [expected],
@@ -521,10 +525,9 @@ mod const_cmd_subst_set_rhs {
 // a branch-conditional binding proves nothing — applies here unchanged.
 // Anything it cannot settle keeps the per-site `@dynns@` domain.
 mod const_dominated_namespace_eval {
-    use super::super::Analyser;
 
     fn proc_names(src: &str) -> Vec<String> {
-        let mut names: Vec<String> = Analyser::new()
+        let mut names: Vec<String> = tcl_irules::analyser()
             .analyse(src, "tcl9.0")
             .all_procs
             .keys()
@@ -535,7 +538,7 @@ mod const_dominated_namespace_eval {
     }
 
     fn scope_names(src: &str) -> Vec<String> {
-        Analyser::new()
+        tcl_irules::analyser()
             .analyse(src, "tcl9.0")
             .global_scope
             .children
@@ -558,7 +561,7 @@ mod const_dominated_namespace_eval {
         // Navigation's half: the `$ns` word is where `::app` is created, so
         // it is the answer a `namespace children ::app` elsewhere jumps to.
         let src = "set ns ::app\nnamespace eval $ns { proc go {} { return 1 } }\n";
-        let r = Analyser::new().analyse(src, "tcl9.0").clone();
+        let r = tcl_irules::analyser().analyse(src, "tcl9.0").clone();
         let decls: Vec<&str> = r
             .namespace_refs
             .iter()
@@ -618,11 +621,10 @@ mod const_dominated_namespace_eval {
 //   foreach n {aa {$b} cc} { puts $n }
 //     ->  aa / $b / cc       (three literal iterations, no read of `b`)
 mod braced_word_elements_are_literal {
-    use super::super::*;
 
     /// Namespace-reference source texts recorded for `src`.
     fn ns_ref_texts(src: &str) -> Vec<String> {
-        let r = Analyser::new().analyse(src, "tcl9.0").clone();
+        let r = tcl_irules::analyser().analyse(src, "tcl9.0").clone();
         let mut out: Vec<String> = r
             .namespace_refs
             .iter()
@@ -634,7 +636,7 @@ mod braced_word_elements_are_literal {
 
     /// Diagnostic codes emitted for `src`.
     fn diag_codes(src: &str) -> Vec<String> {
-        Analyser::new()
+        tcl_irules::analyser()
             .analyse(src, "tcl9.0")
             .diagnostics
             .iter()

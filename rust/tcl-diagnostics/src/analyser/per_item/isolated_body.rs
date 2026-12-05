@@ -56,29 +56,12 @@ fn seed_ensemble_facts(a: &mut super::super::state::Analyser, db: &DeferredBody)
 /// body start; [`Analyser::graft_proc_body`] rebases them by the body's real
 /// position.
 #[must_use]
-pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
+pub fn analyse_proc_body_isolated(
     db: &DeferredBody,
     dialect: &str,
-    disabled: &std::collections::HashSet<String, S>,
-    non_ascii: super::super::state::NonAsciiMode,
+    mut a: Analyser,
     declared_commands: Option<tcl_registry::model::DeclaredSurface>,
-    workspace_class_factories: Option<
-        std::sync::Arc<tcl_model::class_factories::ClassFactoryIndex>,
-    >,
-    workspace_declared_commands: Option<std::sync::Arc<tcl_registry::model::DeclaredSurface>>,
 ) -> BodyFragment {
-    // Rebuild into the default-hasher set `Analyser` stores.
-    let disabled: std::collections::HashSet<String> = disabled.iter().cloned().collect();
-    // The workspace factory oracle travels with the body: a `Meta create …`
-    // inside a proc body is classified by the whole-file walk, so it must be
-    // classified identically here or the two strategies diverge on a class
-    // (the same trap the ensemble-call-site and global-cell paths fall into).
-    // Gated by
-    // `the_per_item_walk_agrees_with_the_whole_file_walk_cross_file`.
-    let mut a = Analyser::with_disabled_diagnostics(disabled)
-        .with_non_ascii_mode(non_ascii)
-        .with_workspace_class_factories(workspace_class_factories)
-        .with_workspace_declared_commands(workspace_declared_commands);
     if let Some(input) = &db.resolved_input {
         a = a.with_resolved_input(input.for_nested_source());
     }

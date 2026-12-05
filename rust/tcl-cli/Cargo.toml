@@ -32,6 +32,7 @@ name = "tcl"
 path = "src/main.rs"
 
 [dependencies]
+tcl-irules = { path = "../tcl-irules" }
 tcl-lowering = { path = "../tcl-lowering" }
 tcl-binding = { path = "../tcl-binding" }
 tcl-db = { path = "../tcl-db" }

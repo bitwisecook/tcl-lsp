@@ -78,38 +78,55 @@ impl Analyser {
             .try_text()
             .unwrap_or_default()
             .to_owned();
-        let (code, message) = match descriptor.kind() {
-            CommandSourceUnavailabilityKind::RuleLoaderDisabled => (
-                DiagCode::W002,
-                format!("command is disabled: \"{}\"", descriptor.command()),
-            ),
-            CommandSourceUnavailabilityKind::RuleLoaderRefused => (
-                DiagCode::Irule2004,
-                format!(
-                    "'{reporting_name}' is refused by the authored iRules rule-loader surface when written literally in rule source."
-                ),
-            ),
+        let span = original.original_head().span();
+        let mut diagnostics = Vec::new();
+        let message = match descriptor.kind() {
+            CommandSourceUnavailabilityKind::RuleLoaderDisabled => {
+                Some(format!("command is disabled: \"{}\"", descriptor.command()))
+            }
+            CommandSourceUnavailabilityKind::RuleLoaderRefused => {
+                if let (Some(rules), Some(environment)) =
+                    (self.rules.as_deref(), self.result.resolved_input.as_ref())
+                {
+                    diagnostics.extend(
+                        rules
+                            .site
+                            .iter()
+                            .filter(|rule| rule.applies(environment))
+                            .filter_map(|rule| rule.refused_command(&reporting_name, span))
+                            .map(crate::analyser::types::Diagnostic::from_rule),
+                    );
+                }
+                None
+            }
             CommandSourceUnavailabilityKind::Unavailable => {
                 let suffix = dialect_availability_suffix_for_rows(&descriptor.providers().rows);
-                (
-                    DiagCode::W002,
-                    format!("'{reporting_name}' is disabled in the active dialect profile{suffix}"),
-                )
+                Some(format!(
+                    "'{reporting_name}' is disabled in the active dialect profile{suffix}"
+                ))
             }
         };
-        let diag = crate::analyser::types::Diagnostic::new(
-            code,
-            original.original_head().span(),
-            message,
-            Severity::Warning,
-        )
-        .with_subject(crate::analyser::DiagnosticSubject::CommandAvailability(
-            std::sync::Arc::new(original),
-        ));
+        if let Some(message) = message {
+            diagnostics.push(crate::analyser::types::Diagnostic::new(
+                DiagCode::W002,
+                span,
+                message,
+                Severity::Warning,
+            ));
+        }
+        let subject =
+            crate::analyser::DiagnosticSubject::CommandAvailability(std::sync::Arc::new(original));
         let ns = self.command_resolution_namespace(scope_path);
         let enforce_order = !self.scope_path_in_proc_body(scope_path);
         self.pending_disabled_commands
-            .push((reporting_name, ns, enforce_order, diag));
+            .extend(diagnostics.into_iter().map(|diagnostic| {
+                (
+                    reporting_name.clone(),
+                    ns.clone(),
+                    enforce_order,
+                    diagnostic.with_subject(subject.clone()),
+                )
+            }));
     }
 
     /// W001, W002 and W145 selector diagnostics from original source schema.

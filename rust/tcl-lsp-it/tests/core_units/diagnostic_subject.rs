@@ -27,11 +27,11 @@ fn callback_alias_transport_keeps_capture_baked_and_suffix_premises() {
     // docs/design/analysis/name-resolution-proofs/source-original-callback-procedure-target.md
     use std::sync::Arc;
     use tcl_diagnostics::analyser::{
-        Analyser, Diagnostic, DiagnosticSubject, Severity, SourceCallbackAritySubject,
+        Diagnostic, DiagnosticSubject, Severity, SourceCallbackAritySubject,
     };
     super::install_surfaces();
     let source = "proc target {a b c d} {}\ninterp alias {} inner {} target INNER\ninterp alias {} outer {} inner OUTER\nlsort -command {outer BAKED} {2 1}";
-    let analysis = Analyser::new().analyse(source, "tcl9.0");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl9.0");
     let selection = analysis
         .command_invocations
         .iter()
@@ -92,11 +92,11 @@ fn callback_signature_transport_retains_original_counts_and_source_purpose() {
     // Readonly source assessment; the callback is not executed.
     use std::sync::Arc;
     use tcl_diagnostics::analyser::{
-        Analyser, Diagnostic, DiagnosticSubject, ItemTree, Severity, SourceCallbackAritySubject,
+        Diagnostic, DiagnosticSubject, ItemTree, Severity, SourceCallbackAritySubject,
     };
     super::install_surfaces();
     let source = "proc cb {a b} {return 0}\nlsort -command {cb fixed} {3 1 2}";
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let analysis = analyser.analyse(source, "tcl9.0");
     let headers = ItemTree::from_analysis(&analysis, &analyser.ensemble_namespaces)
         .sigs()
@@ -146,7 +146,7 @@ fn conditional_visibility_transport_preserves_assumptions_without_message_parsin
     // Implementation contract: naming.interpreter.original-source-visibility-advice
     // docs/design/analysis/name-resolution-proofs/interpreter-original-source-visibility-advice.md
     let source = "interp create -safe s\ninterp eval s {::source a.tcl}";
-    let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_irules::analyser().analyse(source, "tcl8.6");
     let original = result
         .diagnostics
         .iter()
@@ -191,7 +191,7 @@ fn constructor_source_subject_retains_count_and_purpose_without_messages() {
     // docs/design/analysis/name-resolution-proofs/source-original-class-constructor-call.md
     let source =
         "oo::class create C {constructor {a b} { }}\ninterp alias {} make {} C new fixed\nmake";
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl9.0");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl9.0");
     let diagnostic = analysis.diagnostics.iter().find(|diagnostic| matches!(diagnostic.subject(), Some(tcl_diagnostics::analyser::DiagnosticSubject::ObjectSourceArity(subject)) if matches!(subject.as_ref(), tcl_diagnostics::analyser::ObjectSourceAritySubject::Constructor(_)))).expect("constructor source signature");
     let mut changed = diagnostic.clone();
     changed.message = "unrelated presentation".to_owned();
@@ -210,7 +210,7 @@ fn constructor_transport_retains_distinct_source_applicability_obligations() {
     // docs/design/analysis/name-resolution-proofs/source-original-class-constructor-call.md
     // Source inventory is conditional; the procedure is not invoked.
     let source = "proc make {} {C new 1}\noo::class create C {constructor {a b} { }}";
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl9.0");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl9.0");
     let diagnostic = analysis
         .diagnostics
         .iter()
@@ -238,7 +238,7 @@ fn declared_source_transport_preserves_contract_purpose_and_provenance() {
     // naming.source.original-declared-command-word-contract
     // docs/design/analysis/name-resolution-proofs/source-original-declared-command-word-contract.md
     let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub select {expression:expr}\n# tcl-lsp: stubs-end\nselect \"$value + 1\"";
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let mut diagnostic = analysis
         .diagnostics
         .iter()
@@ -272,7 +272,7 @@ fn declared_variable_name_transport_keeps_its_authored_purpose() {
     // naming.source.original-declared-command-word-contract
     // docs/design/analysis/name-resolution-proofs/source-original-declared-command-word-contract.md
     let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub store {destination:var value}\n# tcl-lsp: stubs-end\nstore $name payload";
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let mut diagnostic = analysis
         .diagnostics
         .iter()
@@ -295,7 +295,7 @@ fn lexical_next_arity_transport_retains_declaration_and_effective_count() {
     // naming.tcloo.original-lexical-member-context
     // docs/design/analysis/name-resolution-proofs/tcloo-original-lexical-member-context.md
     let source = "oo::class create Base {method f {a b} {}}\noo::class create C {superclass Base; method f {} {::::next 1}}";
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl9.0");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl9.0");
     let diagnostic = analysis
         .diagnostics
         .iter()
@@ -329,7 +329,7 @@ fn math_transport_preserves_expression_kind_without_reconstructing_a_command() {
         ("tcl9.1", "commandTable"),
         ("jim", "fixedTable"),
     ] {
-        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse("expr {Pi()}", dialect);
+        let analysis = tcl_irules::analyser().analyse("expr {Pi()}", dialect);
         let mut diagnostic = analysis
                 .diagnostics
                 .iter()
@@ -377,11 +377,11 @@ fn original_callback_transport_keeps_unavailable_frame_and_registration_premises
     // its unknown frame is never replaced by the registration frame.
     use std::sync::Arc;
     use tcl_diagnostics::analyser::{
-        Analyser, Diagnostic, DiagnosticSubject, Severity, SourceCallbackAritySubject,
+        Diagnostic, DiagnosticSubject, Severity, SourceCallbackAritySubject,
     };
     super::install_surfaces();
     let source = "# tcl-lsp: requires smtp\npackage require smtp\nproc cb {} {}\nsmtp::sendmessage message -tlspolicy ::cb";
-    let analysis = Analyser::new().analyse(source, "tcl9.0");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl9.0");
     let selection = analysis
         .command_invocations
         .iter()
@@ -430,7 +430,7 @@ fn original_channel_configuration_transport_keeps_selected_captured_option_value
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
     let source = "interp alias {} configure {} fconfigure stdout -encoding binary -translation {é[$literal]}; configure";
-    let result = tcl_diagnostics::analyser::Analyser::new()
+    let result = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, "tcl");
     let mut diagnostic = result
@@ -467,7 +467,7 @@ fn original_credential_transport_keeps_captured_literals_separate_from_lexical_p
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
     let source = "package require http; interp alias {} request {} http::geturl URL -headers {é[$literal]}; request";
-    let result = tcl_diagnostics::analyser::Analyser::new()
+    let result = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, "tcl");
     let mut diagnostic = result
@@ -489,8 +489,7 @@ fn original_credential_transport_keeps_captured_literals_separate_from_lexical_p
     diagnostic.message = "translated presentation naming unrelated commands".to_owned();
     diagnostic.fixes.clear();
     assert_eq!(diagnostic_subject_data(&diagnostic), Some(payload));
-    let lexical =
-        tcl_diagnostics::analyser::Analyser::new().analyse("mycmd -password VALUE", "tcl8.6");
+    let lexical = tcl_irules::analyser().analyse("mycmd -password VALUE", "tcl8.6");
     let lexical = lexical
         .diagnostics
         .iter()
@@ -512,7 +511,7 @@ fn original_crossing_transport_keeps_captured_ordinals_and_ignores_presentation(
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
     let source = "set value [gets stdin]; set command [gets stdin]; interp alias {} frame {} uplevel 1; interp alias {} child {} interp invokehidden {} -namespace ::N; frame \"pré $value\"; child $command";
-    let result = tcl_diagnostics::analyser::Analyser::new()
+    let result = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, "tcl");
     for (code, argument, span) in [
@@ -560,7 +559,7 @@ fn original_index_transport_preserves_captured_operand_purpose_without_message_n
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
     let source = "set λé 1; interp alias {} at {} string range {ab} 9; at 12";
-    let result = tcl_diagnostics::analyser::Analyser::new()
+    let result = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, "tcl");
     let mut diagnostic = result
@@ -588,7 +587,7 @@ fn original_package_source_subject_transport_retains_selected_purpose_and_packag
     // naming.diagnostic.original-package-source-advice
     // docs/design/analysis/name-resolution-proofs/diagnostic-original-package-source-advice.md
     let source = "csv::join {a b}";
-    let result = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let result = tcl_irules::analyser().analyse(source, "tcl8.6");
     let diagnostic = result
         .diagnostics
         .iter()
@@ -619,7 +618,7 @@ fn original_path_transport_keeps_alias_ordinals_and_proven_value_premises() {
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
     let source = "set path [gets stdin]; interp alias {} load {} source -encoding utf-8; load \"rép/$path\"; proc f {} {set p {|literal}; open $p}";
-    let result = tcl_diagnostics::analyser::Analyser::new()
+    let result = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, "tcl");
     for (code, purpose, argument, literal) in [
@@ -679,7 +678,7 @@ fn original_pattern_shape_transport_keeps_child_ancestry_and_value_premises() {
             Some("^((a+)+)\\1$"),
         ),
     ] {
-        let result = tcl_diagnostics::analyser::Analyser::new()
+        let result = tcl_irules::analyser()
             .with_resolved_input(input.clone())
             .analyse(source, "tcl");
         let mut diagnostic = result
@@ -731,7 +730,7 @@ fn original_reparse_transport_keeps_both_selected_purposes_without_presentation_
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
     let source = "set tmpl [gets stdin]; interp alias {} run {} eval {set local}; interp alias {} render {} subst; run [render $tmpl]";
-    let result = tcl_diagnostics::analyser::Analyser::new()
+    let result = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, "tcl");
     for code in [DiagCode::W101, DiagCode::W309] {
@@ -777,7 +776,7 @@ fn original_template_transport_keeps_selected_prefix_purpose_and_ignores_present
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
     let source = "interp alias {} render {} subst -nocommands; render \"pré $tmpl\"";
-    let result = tcl_diagnostics::analyser::Analyser::new()
+    let result = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, "tcl");
     let mut diagnostic = result
@@ -803,7 +802,7 @@ fn registered_instance_transport_retains_factory_and_applicability_without_messa
     // naming.source.original-registered-instance-words
     // docs/design/analysis/name-resolution-proofs/source-original-registered-instance-words.md
     let source = "package require Tk; ttk::treeview .t; .t bogus";
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let diagnostic = analysis
         .diagnostics
         .iter()
@@ -850,7 +849,7 @@ fn shape_advice_transport_keeps_original_purpose_and_operand_axes() {
             None,
         ),
     ] {
-        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         let mut diagnostic = analysis
             .diagnostics
             .iter()
@@ -902,7 +901,7 @@ fn unavailable_command_transport_retains_the_original_purpose_without_messages()
             "hosted",
         ),
     ] {
-        let mut analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
+        let mut analysis = tcl_irules::analyser().analyse(source, dialect);
         let original = analysis
             .diagnostics
             .iter()
@@ -967,7 +966,7 @@ fn unresolved_transport_uses_the_emitting_original_source_owner() {
     // Proof naming.diagnostic.typed-subject-reporting:
     // docs/design/analysis/name-resolution-proofs/diagnostic-typed-subject-reporting.md
     let source = r"missing\uD800 argument";
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let mut diagnostic = analysis
         .diagnostics
         .iter()

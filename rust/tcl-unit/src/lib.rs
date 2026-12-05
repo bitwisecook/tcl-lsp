@@ -50,7 +50,6 @@ pub mod durable_inventory;
 pub mod gvn;
 pub mod inline_uplevel;
 pub mod interprocedural;
-pub mod irules_checks;
 pub(crate) mod lattice_rebase;
 pub mod method_barrier;
 pub mod object_types;

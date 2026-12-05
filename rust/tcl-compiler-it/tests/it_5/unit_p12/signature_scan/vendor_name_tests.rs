@@ -45,7 +45,7 @@ fn a_command_in_a_quoted_expression_operand_is_a_source_command() {
             "class",
         ),
     ] {
-        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
+        let analysis = tcl_irules::analyser().analyse(source, "f5-irules");
         let at = u32::try_from(source.find(head).unwrap()).unwrap();
         assert!(
             analysis
@@ -72,7 +72,7 @@ fn original_vendor_words_keep_context_units_and_unknown_producers_separate() {
         ("f5-iapps", BigIpExecutionContext::IAppImplementation),
         ("f5-tmsh", BigIpExecutionContext::TmshCliScript),
     ] {
-        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, profile);
+        let analysis = tcl_irules::analyser().analyse(source, profile);
         assert!(analysis.has_original_vendor_source_names(), "{profile}");
         assert!(
             !analysis.allows_lexical_declaration_advice(),
@@ -133,7 +133,7 @@ fn original_vendor_words_keep_context_units_and_unknown_producers_separate() {
             "source policy does not issue storage symbols"
         );
     }
-    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.4");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.4");
     assert!(!analysis.has_original_vendor_source_names());
 }
 
@@ -152,7 +152,7 @@ fn explicit_vendor_context_does_not_rewrite_grammar_or_attest_a_build() {
         config,
     )
     .with_vendor_source_policy(policy);
-    let analysis = tcl_diagnostics::analyser::Analyser::new()
+    let analysis = tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse("proc p {arg} {return $arg}", "presentation-only");
     assert!(analysis.has_original_vendor_source_names());

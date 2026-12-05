@@ -59,7 +59,6 @@ use tcl_binding::command_binding::ir::CommandTokens;
 use tcl_binding::registry_invocation::{
     EffectiveInvocationWord, effective_invocation_word, invocation_word_with_source,
 };
-use tcl_diagnostics::analyser::state::Analyser;
 use tcl_lexer::{LexerConfig, LineIndex, SourceMap, SourceSegmentationPurpose};
 use tcl_native_model::InvocationDialect;
 use tcl_registry::arg_role::ArgRole;
@@ -549,7 +548,7 @@ impl<'a> Bench<'a> {
 
     /// The actual producer runs once for lexical views and diagnostics alike.
     fn analysis_result(&self, sample: &str) -> tcl_diagnostics::analyser::AnalysisResult {
-        Analyser::new()
+        tcl_irules::analyser()
             .with_pack_overlay(self.overlay)
             .analyse(sample, self.merged.builtins().dialect())
     }

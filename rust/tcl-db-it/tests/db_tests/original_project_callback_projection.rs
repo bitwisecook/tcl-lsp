@@ -21,8 +21,8 @@
 use salsa::Setter as _;
 use std::sync::Arc;
 use tcl_db::*;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_diagnostics::analyser::NonAsciiMode;
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_diagnostics::compiler_checks::DiagCode;
 
 fn configuration(db: &TclDatabase) -> AnalyserConfig {
@@ -156,7 +156,7 @@ fn supplied_project_callback_projection_refuses_foreign_images_inputs_and_horizo
     let source = "proc cb {a} {}\nlsort -command cb {2 1}";
     let file = SourceFile::new(&db, source.to_owned(), "tcl9.0".to_owned(), None);
     let project = Project::new(&db, vec![file]);
-    let analysis = Analyser::new().analyse(source, "tcl9.0");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl9.0");
     assert_eq!(
         callback_codes(&project_callback_diagnostics_for_analysis(
             &db,
@@ -180,7 +180,7 @@ fn supplied_project_callback_projection_refuses_foreign_images_inputs_and_horizo
         project_callback_diagnostics_for_analysis(&db, project, source, &missing, |_| false),
         missing.diagnostics
     );
-    let mut foreign = Analyser::new().analyse(source, "tcl8.6");
+    let mut foreign = tcl_irules::analyser().analyse(source, "tcl8.6");
     foreign
         .command_invocations
         .clone_from(&analysis.command_invocations);
@@ -230,7 +230,7 @@ fn legacy_project_advice_requires_positive_retained_logical_input() {
     crate::common::install_surfaces();
     // naming.database.original-project-callback-projection
     // docs/design/analysis/name-resolution-proofs/database-original-project-callback-projection.md
-    let logical = Analyser::new().analyse(LOGICAL_PROJECT_ADVICE_SOURCE, "tcl");
+    let logical = tcl_irules::analyser().analyse(LOGICAL_PROJECT_ADVICE_SOURCE, "tcl");
     assert!(logical.allows_retained_logical_declaration_advice());
     assert_eq!(source_owned_advice(&logical), vec![DiagCode::E003]);
     let mut missing = logical.clone();
@@ -258,7 +258,7 @@ fn legacy_project_advice_requires_positive_retained_logical_input() {
         "f5-tmsh",
         "f5-iapps",
     ] {
-        let mut analysis = Analyser::new().analyse(LOGICAL_PROJECT_ADVICE_SOURCE, dialect);
+        let mut analysis = tcl_irules::analyser().analyse(LOGICAL_PROJECT_ADVICE_SOURCE, dialect);
         analysis.dialect = "tcl".to_owned();
         assert!(
             !analysis.allows_retained_logical_declaration_advice(),
@@ -286,7 +286,7 @@ fn supplied_project_callbacks_refuse_unavailable_generation_with_original_receip
     );
     let caller = SourceFile::new(&db, source.to_owned(), "tcl9.0".to_owned(), None);
     let project = Project::new(&db, vec![library, caller]);
-    let analysis = Analyser::new().analyse(source, "tcl9.0");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl9.0");
     let selection = analysis
         .command_invocations
         .iter()
@@ -344,7 +344,7 @@ fn callback_alias_diagnostics_preserve_target_and_separate_argument_counts() {
     let source = "proc target {a b c} {}\ninterp alias {} cb {} target FIXED\nlsort -command {cb BAKED} {2 1}";
     let file = SourceFile::new(&db, source.to_owned(), "tcl9.0".to_owned(), None);
     let project = Project::new(&db, vec![file]);
-    let analysis = Analyser::new().analyse(source, "tcl9.0");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl9.0");
     let diagnostics =
         project_callback_diagnostics_for_analysis(&db, project, source, &analysis, |_| false);
     let diagnostic = diagnostics
@@ -378,7 +378,7 @@ fn callback_alias_external_header_uses_held_target_slot() {
     let source = "interp alias {} cb {} external FIXED\nlsort -command cb {2 1}";
     let caller = SourceFile::new(&db, source.to_owned(), "tcl9.0".to_owned(), None);
     let project = Project::new(&db, vec![library, caller]);
-    let analysis = Analyser::new().analyse(source, "tcl9.0");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl9.0");
     let diagnostics =
         project_callback_diagnostics_for_analysis(&db, project, source, &analysis, |_| false);
     let subject = diagnostics
@@ -409,7 +409,7 @@ fn callback_alias_diagnostics_refuse_deleted_target_horizons() {
     let source = "proc cb {a b c} {}\nrename cb {}\nlsort -command cb {2 1}";
     let file = SourceFile::new(&db, source.to_owned(), "tcl9.0".to_owned(), None);
     let project = Project::new(&db, vec![file]);
-    let analysis = Analyser::new().analyse(source, "tcl9.0");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl9.0");
     let diagnostics =
         project_callback_diagnostics_for_analysis(&db, project, source, &analysis, |_| false);
     assert!(

@@ -17,7 +17,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_diagnostics::analyser::Analyser;
 
 #[cfg(not(windows))]
 #[test]
@@ -25,7 +24,7 @@ fn selected_source_links_preserve_a_posix_backslash_as_filename_data() {
     crate::install_surfaces();
     let source = r"source {/work/a\b.tcl}";
     for dialect in ["tcl", "tcl8.6"] {
-        let analysis = Analyser::new().analyse(source, dialect);
+        let analysis = tcl_irules::analyser().analyse(source, dialect);
         let links = document_links_from_analysis(source, &analysis, &LinkContext::default());
         let [link] = links.as_slice() else {
             panic!("one original path link: {dialect}: {links:?}")
@@ -48,7 +47,7 @@ fn selected_source_links_preserve_a_posix_backslash_as_filename_data() {
 fn original_document_links_use_actual_handlers_values_and_current_source() {
     crate::install_surfaces();
     let source = "source {a $b [c].tcl}";
-    let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+    let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let ctx = LinkContext {
         workspace_root: Some("/project"),
         ..LinkContext::default()
@@ -69,7 +68,7 @@ fn original_document_links_use_actual_handlers_values_and_current_source() {
         "source [unknown]",
         "source {-encoding} utf-8 a.tcl extra",
     ] {
-        let analysis = Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
         assert!(
             document_links_from_analysis(source, &analysis, &ctx).is_empty(),
             "{source}"
@@ -91,7 +90,7 @@ fn original_document_links_retain_package_inputs_and_versioned_source_grammar() 
         ("tcl8.6", "source -encoding utf-8 a.tcl", 1),
         ("tcl9.0", "source -nopkg a.tcl", 1),
     ] {
-        let analysis = Analyser::new().analyse(source, dialect);
+        let analysis = tcl_irules::analyser().analyse(source, dialect);
         assert_eq!(
             document_links_from_analysis(source, &analysis, &ctx).len(),
             expected,
@@ -99,7 +98,7 @@ fn original_document_links_retain_package_inputs_and_versioned_source_grammar() 
         );
     }
     let source = "package require {p$[x]}";
-    let mut analysis = Analyser::new().analyse(source, "tcl8.6");
+    let mut analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     assert_eq!(analysis.package_requires.len(), 1);
     analysis.package_requires[0].name = "counterfactual".into();
     let links = document_links_from_analysis(source, &analysis, &ctx);

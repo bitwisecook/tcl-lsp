@@ -25,6 +25,11 @@
 //! [`with_rules`](crate::analyser::Analyser::with_rules). A rule reports
 //! [`Diagnostic`]s; the analyser issues them with its own.
 
+pub use crate::analyser::OriginalDiagnosticInvocation;
+use std::any::{Any, TypeId};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::sync::Arc;
 use tcl_lexer::Token;
 use tcl_model::diagnostic::Diagnostic;
 use tcl_model::host_event::HostEventContext;
@@ -44,6 +49,27 @@ pub trait UnitRule: Send + Sync {
     fn applies(&self, environment: &ResolvedAnalysisInput) -> bool;
     /// Report the unit's diagnostics into `out`.
     fn check(&self, unit: &CompilationUnit, registry: FactView<'_>, out: &mut Vec<Diagnostic>);
+
+    /// Append compiler findings with typed evidence over the shared built unit.
+    fn check_compiler(
+        &self,
+        _unit: &CompilationUnit,
+        _registry: FactView<'_>,
+        _dialect: Option<&'static tcl_dialect::DialectProfile>,
+        _out: &mut Vec<crate::compiler_checks::Diagnostic>,
+    ) {
+    }
+
+    /// Check a unit with additional source-walk facts when available.
+    fn check_with_source(
+        &self,
+        unit: &CompilationUnit,
+        registry: FactView<'_>,
+        _source: &UnitSource<'_>,
+        out: &mut Vec<Diagnostic>,
+    ) {
+        self.check(unit, registry, out);
+    }
 }
 
 /// A check at one command site of the analyser's walk.
@@ -52,6 +78,60 @@ pub trait SiteRule: Send + Sync {
     fn applies(&self, environment: &ResolvedAnalysisInput) -> bool;
     /// Report the site's diagnostics into `out`.
     fn check_site(&self, site: &SiteContext<'_>, out: &mut Vec<Diagnostic>);
+
+    /// Optional advice for a direct, known source-procedure call.
+    fn check_procedure_call(&self, _call: &ProcedureCall<'_>) -> Option<Diagnostic> {
+        None
+    }
+
+    /// Optional advice when an authored loader refuses a written command.
+    fn refused_command(&self, _head: &str, _span: tcl_lexer::Span) -> Option<Diagnostic> {
+        None
+    }
+
+    /// Optional advice using the deprecated original command's descriptor.
+    fn deprecated_command(&self, _command: &DeprecatedCommand<'_>) -> Option<Diagnostic> {
+        None
+    }
+
+    /// Supplement visible built-in names with commands present at runtime.
+    fn extend_builtin_names(&self, _names: &mut std::collections::HashSet<String>) {}
+
+    /// Whether a dynamic-evaluation command can introduce hidden bindings here.
+    fn dynamic_body_may_define_commands(&self, _command: &str) -> bool {
+        false
+    }
+
+    /// Whether this rule's advisory context extends into the site's bodies.
+    fn suppresses_in_bodies(&self, _site: &SiteContext<'_>) -> bool {
+        false
+    }
+}
+
+/// A call to an analysed procedure declared in source.
+pub struct ProcedureCall<'a> {
+    /// The original call head.
+    pub command: &'a str,
+    /// The call's operand texts.
+    pub args: &'a [String],
+    /// The call head's token.
+    pub token: Token,
+    /// Whether the call is in a host event or procedure body.
+    pub in_callable_body: bool,
+}
+
+/// A command for which the registry declares a replacement.
+pub struct DeprecatedCommand<'a> {
+    /// The authoring surface of the selected original invocation.
+    pub authoring_query: tcl_dialect::model::SurfaceQuery<'a>,
+    /// The original command name.
+    pub command: &'a str,
+    /// The command head's original span.
+    pub span: tcl_lexer::Span,
+    /// The recommended replacement name.
+    pub replacement: &'a str,
+    /// A complete proposed source rewrite when the original words permit it.
+    pub proposal: Option<String>,
 }
 
 /// One command site, as a [`SiteRule`] reads it.
@@ -69,9 +149,71 @@ pub struct SiteContext<'a> {
     pub enclosing: Option<&'a HostEventContext>,
     /// The registry the walk resolves commands against.
     pub registry: FactView<'a>,
+    /// Whether each argument is a single token.
+    pub single: &'a [bool],
+    /// The complete document source.
+    pub source: &'a str,
+    /// Number of enclosing script bodies.
+    pub body_depth: u32,
+    /// Whether a procedure body owns the site.
+    pub in_procedure: bool,
+    /// Whether this walk supplies whole-document evidence to site rules.
+    pub whole_document: bool,
+    /// Whether an enclosing site suppressed this rule's advisory.
+    pub suppressed: bool,
+    /// The attested command generation.
+    pub generation: &'a Arc<tcl_registry::model::ContextRegistry>,
+    /// The source-positioned binding facts.
+    pub bindings: &'a tcl_binding::realm::CommandBindingRealm,
+    /// Lexer configuration at this site.
+    pub lexer_config: tcl_lexer::LexerConfig,
+    /// Lexer configuration of the complete document.
+    pub file_lexer_config: tcl_lexer::LexerConfig,
+    /// The resolved source dialect.
+    pub profile: &'static tcl_dialect::DialectProfile,
+    /// Target release overrides.
+    pub library_versions: &'a tcl_dialect::LibraryVersionOverrides,
+    pub(crate) original: Option<&'a OriginalDiagnosticInvocation>,
+    pub(crate) memo: &'a RefCell<SiteMemo>,
 }
 
-/// The unit and site rules one entry point registers.
+pub(crate) type SiteMemo = HashMap<TypeId, Arc<dyn Any + Send + Sync>>;
+
+impl SiteContext<'_> {
+    /// The selected original invocation when source ownership is established.
+    #[must_use]
+    pub fn original_invocation(&self) -> Option<&OriginalDiagnosticInvocation> {
+        self.original
+    }
+
+    /// Cache a rule's document-wide calculation by its private result type.
+    #[must_use]
+    pub fn memo<T: Any + Send + Sync>(&self, compute: impl FnOnce() -> T) -> Arc<T> {
+        let key = TypeId::of::<T>();
+        let cached = self.memo.borrow().get(&key).cloned();
+        if let Some(cached) = cached {
+            debug_assert!(cached.is::<T>(), "rule memo type matches its key");
+            if let Ok(value) = cached.downcast() {
+                return value;
+            }
+        }
+        let value = Arc::new(compute());
+        self.memo.borrow_mut().insert(key, value.clone());
+        value
+    }
+}
+
+/// Source-level facts available to a unit rule when run by the analyser.
+pub struct UnitSource<'a> {
+    /// The analysis command generation.
+    pub generation: &'a tcl_registry::model::ContextRegistry,
+    /// The configured diagnostic suppressions.
+    pub disabled: &'a std::collections::HashSet<String>,
+    /// The original source word of an assignment target.
+    pub assigned_name_span: &'a dyn Fn(tcl_lexer::Span) -> Option<tcl_lexer::Span>,
+}
+
+/// The rules one entry point registers.
 #[derive(Default)]
 pub struct RuleSet {
     /// Whole-unit rules.
@@ -101,16 +243,36 @@ impl RuleSet {
 
     /// The diagnostics of every site rule that applies under `environment`.
     #[must_use]
+    pub(crate) fn check_walk_site(
+        &self,
+        environment: &ResolvedAnalysisInput,
+        site: &SiteContext<'_>,
+        suppressed: &[usize],
+    ) -> Vec<Diagnostic> {
+        let mut out = Vec::new();
+        for (index, rule) in self
+            .site
+            .iter()
+            .enumerate()
+            .filter(|(_, rule)| rule.applies(environment))
+        {
+            let site = SiteContext {
+                suppressed: suppressed.contains(&index),
+                ..*site
+            };
+            rule.check_site(&site, &mut out);
+        }
+        out
+    }
+
+    /// The diagnostics of every site rule that applies under `environment`.
+    #[must_use]
     pub fn check_site(
         &self,
         environment: &ResolvedAnalysisInput,
         site: &SiteContext<'_>,
     ) -> Vec<Diagnostic> {
-        let mut out = Vec::new();
-        for rule in self.site.iter().filter(|rule| rule.applies(environment)) {
-            rule.check_site(site, &mut out);
-        }
-        out
+        self.check_walk_site(environment, site, &[])
     }
 
     /// The diagnostics of every unit rule that applies under `environment`.
@@ -124,6 +286,22 @@ impl RuleSet {
         let mut out = Vec::new();
         for rule in self.unit.iter().filter(|rule| rule.applies(environment)) {
             rule.check(unit, registry, &mut out);
+        }
+        out
+    }
+
+    /// The diagnostics of every unit rule that applies under `environment`.
+    #[must_use]
+    pub(crate) fn check_unit_with_source(
+        &self,
+        environment: &ResolvedAnalysisInput,
+        unit: &CompilationUnit,
+        registry: FactView<'_>,
+        source: &UnitSource<'_>,
+    ) -> Vec<Diagnostic> {
+        let mut out = Vec::new();
+        for rule in self.unit.iter().filter(|rule| rule.applies(environment)) {
+            rule.check_with_source(unit, registry, source, &mut out);
         }
         out
     }

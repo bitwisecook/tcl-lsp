@@ -47,7 +47,7 @@ fn logical_unknown_analyser() -> Analyser {
         tcl_dialect::DialectProfile::plain_tcl(),
     ));
     assert!(input.has_logical_source_name_context());
-    Analyser::new().with_resolved_input(input)
+    tcl_irules::analyser().with_resolved_input(input)
 }
 
 /// Depth coverage: `walk_unknown_stmt` recurses once per nested
@@ -79,7 +79,7 @@ fn extract_unknown_proc_info_survives_deep_nesting() {
     std::thread::Builder::new()
         .stack_size(STACK_SIZE)
         .spawn(move || {
-            let mut a = Analyser::new();
+            let mut a = tcl_irules::analyser();
             let _ = a.extract_unknown_proc_info(&body, &[param("cmd"), param("args")]);
         })
         .unwrap()
@@ -182,7 +182,7 @@ fn unknown_handler_effects_require_the_live_implementation() {
             "unproved implementation acquired builtin effects: {body}"
         );
     }
-    let mut analyser = Analyser::new();
+    let mut analyser = tcl_irules::analyser();
     let result = analyser.analyse(
         "proc exec args {}; proc unknown {cmd args} {exec $cmd}",
         "tcl8.6",
@@ -235,7 +235,7 @@ fn original_unknown_operation_advice_keeps_actual_availability_and_captured_sour
     let input =
         |context| tcl_model::input::ResolvedAnalysisInput::new(profile, profile, context, config);
     let source = "interp alias {} ::chargeré {} context_package require; ::chargeré Tcl";
-    let mut analyser = Analyser::new().with_resolved_input(input(Arc::clone(&current)));
+    let mut analyser = tcl_irules::analyser().with_resolved_input(input(Arc::clone(&current)));
     assert!(
         analyser
             .extract_unknown_proc_info(source, &[param("cmd")])
@@ -252,7 +252,7 @@ fn original_unknown_operation_advice_keeps_actual_availability_and_captured_sour
             .extract_unknown_proc_info(source, &[param("cmd")])
             .has_auto_load
     );
-    let mut unavailable = Analyser::new().with_resolved_input(input(older));
+    let mut unavailable = tcl_irules::analyser().with_resolved_input(input(older));
     assert!(
         !unavailable
             .extract_unknown_proc_info(source, &[param("cmd")])

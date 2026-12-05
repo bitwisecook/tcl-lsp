@@ -21,7 +21,6 @@ mod tests {
     use std::sync::Arc;
 
     use tcl_binding::registry_invocation::source_structure::OriginalRegistryWords;
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_irules::*;
     use tcl_lexer::{LexerConfig, SourceImage};
     use tcl_model::input::ResolvedAnalysisInput;
@@ -195,7 +194,7 @@ mod tests {
                 None,
                 context.clone(),
             ));
-            let mut analyser = Analyser::new().with_resolved_input(input);
+            let mut analyser = tcl_irules::analyser().with_resolved_input(input);
             analyser.set_cu_override(unit.clone());
             let analysis = analyser.analyse(source, profile.name);
             assert!(
@@ -387,7 +386,7 @@ mod tests {
             None,
             context.clone(),
         ));
-        let mut analyser = Analyser::new().with_resolved_input(input);
+        let mut analyser = tcl_irules::analyser().with_resolved_input(input);
         analyser.set_cu_override(unit.clone());
         let mut analysis = analyser.analyse(source, profile.name);
         analysis.all_procs.clear();

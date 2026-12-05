@@ -122,6 +122,7 @@ pub struct StandaloneAnalyserInputs<Commands> {
 impl<Commands> StandaloneAnalyserInputs<Commands> {
     fn configure(self, with_commands: impl FnOnce(Analyser, Commands) -> Analyser) -> Analyser {
         let analyser = Analyser::with_disabled_diagnostics(self.disabled)
+            .with_rules(tcl_irules::rules())
             .with_non_ascii_mode(self.mode)
             .with_pack_overlay(self.pack_key);
         self.resource

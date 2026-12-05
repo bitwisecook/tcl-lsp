@@ -20,8 +20,13 @@
 
 use tcl_core_types::DiagCode;
 use tcl_diagnostics::compiler_checks::{CheckPayload, Diagnostic};
+use tcl_irules::irules_checks::IrulesCheckPayload;
 use tcl_registry::types::TclType;
-use tcl_unit::irules_checks::IrulesCheckPayload;
+
+const QUOTED: &str = "it's \"q\" {b} [c] $d";
+const SPACED: &str = "::a b::c(d e)";
+const NON_ASCII: &str = "ñame_é\u{ff}\u{1f600}";
+const CONTROL: &str = "nul\u{0}tab\tnl\n";
 
 /// One compiler-check diagnostic per payload family, with quoted, spaced,
 /// qualified, control-character and non-ASCII names. Adapter crates use it to
@@ -30,10 +35,6 @@ use tcl_unit::irules_checks::IrulesCheckPayload;
 pub fn family_fixtures() -> Vec<Diagnostic> {
     use tcl_diagnostics::compiler_checks::{Severity, TaintDiagnosticSubject};
     use tcl_lexer::Span;
-    const QUOTED: &str = "it's \"q\" {b} [c] $d";
-    const SPACED: &str = "::a b::c(d e)";
-    const NON_ASCII: &str = "ñame_é\u{ff}\u{1f600}";
-    const CONTROL: &str = "nul\u{0}tab\tnl\n";
     let mut payloads = vec![
         (DiagCode::O100, CheckPayload::ConstantBranch { value: true }),
         (
@@ -109,84 +110,55 @@ pub fn family_fixtures() -> Vec<Diagnostic> {
 }
 
 fn irules_fixture_payloads() -> Vec<(DiagCode, CheckPayload)> {
-    const QUOTED: &str = "it's \"q\" {b} [c] $d";
-    const SPACED: &str = "::a b::c(d e)";
-    const NON_ASCII: &str = "ñame_é\u{ff}\u{1f600}";
-    const CONTROL: &str = "nul\u{0}tab\tnl\n";
-    vec![
-        (
-            DiagCode::Irule3102,
-            CheckPayload::Irules(IrulesCheckPayload::UnnormalisedGetter {
-                command: "HTTP::path".to_owned(),
-            }),
-        ),
-        (
-            DiagCode::Irule5002,
-            CheckPayload::Irules(IrulesCheckPayload::UnguardedDrop {
-                command: QUOTED.to_owned(),
-            }),
-        ),
-        (
-            DiagCode::Irule5004,
-            CheckPayload::Irules(IrulesCheckPayload::UnguardedDnsReturn),
-        ),
-        (
-            DiagCode::Irule1005,
-            CheckPayload::Irules(IrulesCheckPayload::EventWithoutCollect {
-                event: NON_ASCII.to_owned(),
-                side: "request".to_owned(),
-                collect_commands: vec!["HTTP::collect".to_owned(), SPACED.to_owned()],
-            }),
-        ),
-        (
-            DiagCode::Irule1006,
-            CheckPayload::Irules(IrulesCheckPayload::PayloadWithoutCollect {
-                protocol: QUOTED.to_owned(),
-                side: "response".to_owned(),
-            }),
-        ),
-        (
-            DiagCode::Irule1007,
-            CheckPayload::Irules(IrulesCheckPayload::CollectWithoutRelease {
-                protocol: "HTTP".to_owned(),
-                side: CONTROL.to_owned(),
-            }),
-        ),
-        (
-            DiagCode::Irule1008,
-            CheckPayload::Irules(IrulesCheckPayload::ReleaseWithoutCollect {
-                protocol: NON_ASCII.to_owned(),
-                side: "request".to_owned(),
-            }),
-        ),
-        (
-            DiagCode::Irule1201,
-            CheckPayload::Irules(IrulesCheckPayload::ContextAfterResponse {
-                command: SPACED.to_owned(),
-                event: "HTTP_REQUEST".to_owned(),
-            }),
-        ),
-        (
-            DiagCode::Irule1202,
-            CheckPayload::Irules(IrulesCheckPayload::RepeatedResponse {
-                command: "HTTP::respond".to_owned(),
-                event: QUOTED.to_owned(),
-            }),
-        ),
-        (
-            DiagCode::Irule4002,
-            CheckPayload::Irules(IrulesCheckPayload::GenericStaticName {
-                source_name: format!("static::{NON_ASCII}"),
-                pattern_name: format!("{NON_ASCII}(x y)"),
-            }),
-        ),
-        (
-            DiagCode::Irule4004,
-            CheckPayload::Irules(IrulesCheckPayload::HoistableAssignment {
-                variable: CONTROL.to_owned(),
-            }),
-        ),
+    [
+        IrulesCheckPayload::UnnormalisedGetter {
+            command: "HTTP::path".to_owned(),
+        },
+        IrulesCheckPayload::UnguardedDrop {
+            command: QUOTED.to_owned(),
+        },
+        IrulesCheckPayload::UnguardedDnsReturn,
+        IrulesCheckPayload::EventWithoutCollect {
+            event: NON_ASCII.to_owned(),
+            side: "request".to_owned(),
+            collect_commands: vec!["HTTP::collect".to_owned(), SPACED.to_owned()],
+        },
+        IrulesCheckPayload::PayloadWithoutCollect {
+            protocol: QUOTED.to_owned(),
+            side: "response".to_owned(),
+        },
+        IrulesCheckPayload::CollectWithoutRelease {
+            protocol: "HTTP".to_owned(),
+            side: CONTROL.to_owned(),
+        },
+        IrulesCheckPayload::ReleaseWithoutCollect {
+            protocol: NON_ASCII.to_owned(),
+            side: "request".to_owned(),
+        },
+        IrulesCheckPayload::ContextAfterResponse {
+            command: SPACED.to_owned(),
+            event: "HTTP_REQUEST".to_owned(),
+        },
+        IrulesCheckPayload::RepeatedResponse {
+            command: "HTTP::respond".to_owned(),
+            event: QUOTED.to_owned(),
+        },
+        IrulesCheckPayload::GenericStaticName {
+            source_name: format!("static::{NON_ASCII}"),
+            pattern_name: format!("{NON_ASCII}(x y)"),
+        },
+        IrulesCheckPayload::HoistableAssignment {
+            variable: CONTROL.to_owned(),
+        },
     ]
+    .iter()
+    .map(|payload| {
+        (
+            payload.code(),
+            CheckPayload::Library(payload.library_payload()),
+        )
+    })
+    .collect()
 }
 
 #[cfg(test)]
@@ -203,6 +175,7 @@ mod tests {
         let mut kinds = std::collections::HashSet::new();
         for diagnostic in &fixtures {
             let value = CheckPayloadData::from_diagnostic(diagnostic)
+                .unwrap()
                 .to_value()
                 .unwrap();
             let text = serde_json::to_string(&value).unwrap();
@@ -223,6 +196,7 @@ mod tests {
             .find(|d| matches!(d.evidence.payload, CheckPayload::Taint(_)))
             .unwrap();
         let value = CheckPayloadData::from_diagnostic(&fixture)
+            .unwrap()
             .to_value()
             .unwrap();
         let CheckPayload::Taint(subject) = &fixture.evidence.payload else {
@@ -258,6 +232,7 @@ mod tests {
     fn mismatched_future_or_malformed_data_stays_unknown() {
         let fixture = &family_fixtures()[0];
         let value = CheckPayloadData::from_diagnostic(fixture)
+            .unwrap()
             .to_value()
             .unwrap();
         assert!(CheckPayloadData::from_value(&value, "O105").is_none());

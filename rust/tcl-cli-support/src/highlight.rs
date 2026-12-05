@@ -27,7 +27,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 
 use crate::registry_for_dialect;
-use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, Span, TokenType};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::{CommandRegistry, SubcommandResolution};
@@ -98,7 +98,7 @@ fn analyse_source(
     let generation = tcl_registry::model::static_context_for_profile(dialect);
     let context = Arc::new(generation.with_command_store(registry.snapshot().shared_registry()));
     let input = ResolvedAnalysisInput::new(dialect, dialect, context, config);
-    Analyser::new()
+    tcl_irules::analyser()
         .with_resolved_input(input)
         .analyse(source, dialect.name)
 }

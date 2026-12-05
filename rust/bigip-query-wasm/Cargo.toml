@@ -58,6 +58,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
+tcl-irules = { path = "../tcl-irules" }
 # No `probes` feature → no ureq / rustls / dns-lookup / x509 in the wasm binary.
 tcl-bigip-query = { path = "../tcl-bigip-query", default-features = false }
 # Reports the release version resolved from the git tag. The workspace manifest

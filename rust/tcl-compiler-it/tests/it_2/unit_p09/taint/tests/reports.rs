@@ -81,9 +81,7 @@ fn original_module_sink_candidates_keep_conditional_source_and_refuse_foreign_ow
         let _ = tcl_diagnostics::compiler_checks::push_taint_and_module_checks(
             unit,
             registry.facts(),
-            Some(profile),
             &solved,
-            None,
             &mut warnings,
         );
         warnings
@@ -339,7 +337,7 @@ fn hosted_taint_diagnostics_use_current_source_metadata_without_native_handler_c
         registry.facts(),
         Some(tcl_dialect::DialectProfile::irules()),
     );
-    let diagnostics = tcl_diagnostics::compiler_checks::run_all_checks(
+    let diagnostics = tcl_irules::run_all_checks(
         &cu,
         registry.facts(),
         Some(tcl_dialect::DialectProfile::irules()),

@@ -209,6 +209,8 @@ const RETIRED: &[RetiredPattern] = &[
     anywhere("object_types::OriginalCollectionElementSource"),
     anywhere("object_types::OriginalCollectionReceiverPath"),
     anywhere("object_types::OriginalObjectCollectionSourceCandidates"),
+    anywhere("tcl_unit::irules_checks"),
+    anywhere("tcl_diagnostics::analyser::irules_event_checks"),
     // The one reported diagnostic and its producer are `tcl_model::diagnostic`'s.
     anywhere("tcl_ide_diagnostics::diagnostic_policy::Producer"),
     anywhere("tcl_ide_diagnostics::diagnostic_policy::Fix"),

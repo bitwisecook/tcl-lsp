@@ -230,7 +230,7 @@ fn a_closed_catch_script_gives_its_result_variable_what_it_returned() {
             Some(LatticeValue::Overdefined),
             "{dialect}"
         );
-        let unbound_reads: Vec<String> = tcl_diagnostics::analyser::Analyser::new()
+        let unbound_reads: Vec<String> = tcl_irules::analyser()
             .analyse(unknown, dialect)
             .diagnostics
             .iter()

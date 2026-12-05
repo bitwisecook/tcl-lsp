@@ -23,12 +23,12 @@ use super::{
     CollectFlowState, ConditionalSourcePairingAdvice, IrulesSourceQuery, OriginalEvent,
     OriginalIrulesFlowCommand, irules_function_source_config,
 };
-use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_lexer::Span;
 use tcl_registry::Traits;
 use tcl_registry::facts::FactView;
+use tcl_unit::api::{CompilationUnit, FunctionUnit};
 
 struct PairingHandlerInput<'a> {
     id: &'a tcl_binding::command_binding::ir::ProcedureId,

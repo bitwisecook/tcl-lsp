@@ -34,7 +34,7 @@ fn source_shell_analysis(
         std::sync::Arc::new(context),
         tcl_lexer::LexerConfig::for_file_grammar(profile.grammar),
     );
-    tcl_diagnostics::analyser::Analyser::new()
+    tcl_irules::analyser()
         .with_resolved_input(input)
         .source_shell()
         .analyse(source, profile.name)
@@ -243,11 +243,11 @@ mod irules_overlay_tests;
 
 #[test]
 fn original_semantic_consumer_declines_missing_realm_without_nominal_recapture() {
-    use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+    use tcl_diagnostics::analyser::AnalysisResult;
     use tcl_ide_tokens::legend_token_modifiers;
     super::install_surfaces();
     let source = "set value 1; proc p {} {return $value}";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let variable = u32::try_from(
         legend_token_types()
             .iter()
@@ -294,11 +294,10 @@ mod original_comment_token_tests;
 
 #[test]
 fn original_readonly_worker_value_does_not_retag_variable_syntax_as_member_declaration() {
-    use tcl_diagnostics::analyser::Analyser;
     use tcl_lexer::LineIndex;
     super::install_surfaces();
     let source = "oo::class create C {foreach item {left right} {method $item {} {return body}}}";
-    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_irules::analyser().analyse(source, "tcl8.6");
     let offset = u32::try_from(source.find("$item").unwrap()).unwrap();
     let position = LineIndex::new(source).position_at_utf16(offset, source);
     let method = u32::try_from(
