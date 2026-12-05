@@ -1236,6 +1236,11 @@ fn infer_list_length_from_recent_set(
                     .and_then(|tok| super::scope::inner_of(source, *tok));
                 break;
             }
+            if best.is_some()
+                && embedded_script_may_write(registry, &cmd, var_name, lexer_config, 0)
+            {
+                best = None;
+            }
             if let Some(value) = literal_list_assignment(registry, &cmd, var_name) {
                 best = Some(value);
             } else if let Some(write) =
@@ -1266,6 +1271,65 @@ fn infer_list_length_from_recent_set(
         }
     }
     best.as_deref().map(length_of)
+}
+
+/// A same-frame body or eager command substitution may invalidate a recent
+/// literal assignment even when the containing command does not write it.
+fn embedded_script_may_write(
+    registry: &tcl_registry::CommandRegistry,
+    cmd: &SegmentedCommand,
+    var_name: &str,
+    config: tcl_lexer::LexerConfig,
+    depth: u32,
+) -> bool {
+    if crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
+        return true;
+    }
+    let may_write = |script: &str| {
+        segment_commands_with_offset_and_config(script, 0, config)
+            .iter()
+            .any(|cmd| {
+                writes_the_name(registry, cmd, var_name)
+                    || embedded_script_may_write(registry, cmd, var_name, config, depth + 1)
+            })
+    };
+    let args: Vec<_> = cmd.args().iter().map(String::as_str).collect();
+    let head = cmd.name().strip_prefix("::").unwrap_or(cmd.name());
+    registry
+        .plain_body_arg_indices(head, &args)
+        .into_iter()
+        .any(|index| {
+            args.get(index)
+                .zip(cmd.arg_tokens().get(index))
+                .is_none_or(|(body, token)| has_subst(body, token) || may_write(body))
+        })
+        || substitutions_may_write(cmd, &may_write)
+        || registry
+            .arg_indices_for_role(head, &args, tcl_registry::ArgRole::Expr)
+            .into_iter()
+            .any(|index| {
+                args.get(index)
+                    .zip(cmd.arg_tokens().get(index))
+                    .is_some_and(|(expr, token)| {
+                        token.kind == TokenType::Str
+                            && segment_commands_with_offset_and_config(expr, 0, config)
+                                .iter()
+                                .any(|expr| substitutions_may_write(expr, &may_write))
+                    })
+            })
+}
+
+fn substitutions_may_write(cmd: &SegmentedCommand, may_write: &impl Fn(&str) -> bool) -> bool {
+    cmd.word_fragments
+        .iter()
+        .flatten()
+        .filter(|part| part.token.kind == TokenType::Cmd)
+        .any(|part| {
+            part.text
+                .strip_prefix('[')
+                .and_then(|text| text.strip_suffix(']'))
+                .is_none_or(may_write)
+        })
 }
 
 /// What a cell update leaves in the variable the length walk follows.
@@ -2364,6 +2428,31 @@ mod tests {
     /// The length W231 checks against is the list's value after every cell
     /// update on it the walk can evaluate: `lappend xs a b c` after `set xs
     /// {}` leaves three elements (#2054).
+    #[test]
+    fn w231_does_not_use_a_length_from_before_a_script_write() {
+        let prefix = "set xs {}\n";
+        let accesses = [
+            ("if {1} {set xs {a b c}}\n", false),
+            ("puts [set xs {a b c}]\n", false),
+            ("if {[set xs {a b c}] ne {}} {}\n", false),
+            ("if {1} {set other {a b c}}\n", true),
+            ("puts [set xs]\n", true),
+            ("puts {set xs {a b c}}\n", true),
+            ("proc change {} {set xs {a b c}}\n", true),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for (middle, warns) in accesses {
+                let source = format!("{prefix}{middle}lset xs 2 X\nputs $xs\n");
+                let result = Analyser::new().analyse(&source, dialect);
+                assert_eq!(
+                    result.diagnostics.iter().any(|d| d.code == DiagCode::W231),
+                    warns,
+                    "{dialect}: {middle}"
+                );
+            }
+        }
+    }
+
     #[test]
     fn w231_length_follows_the_cell_updates() {
         assert!(code_msgs("set xs {}\nlappend xs a b c\nlset xs 2 X\n", "W231").is_empty());
