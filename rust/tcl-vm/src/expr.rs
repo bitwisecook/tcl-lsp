@@ -809,7 +809,7 @@ fn compare_values_numeric(a: &Value, b: &Value) -> Option<NumericCompare> {
 pub fn compare(op: BinOp, a: &Value, b: &Value) -> Result<bool, TclError> {
     use BinOp::{Eq, Ge, Gt, Le, Lt, Ne, StrEq, StrGe, StrGt, StrLe, StrLt, StrNe};
     use NumericCompare::{Ordered, Unordered};
-    let str_ord = || Ordered((*a.to_str()).cmp(&b.to_str()));
+    let str_ord = || Ordered(a.to_text().as_bytes().cmp(b.to_text().as_bytes()));
     let outcome = match op {
         StrEq | StrNe | StrLt | StrLe | StrGt | StrGe => str_ord(),
         // Numeric when both operands are numbers, else string — with a NaN
@@ -1035,8 +1035,8 @@ impl ExprOps for ExprEval<'_> {
                 tcl_syntax::backslash::collapse_brace_continuations_str(inner).as_ref(),
             ));
         }
-        let s = crate::subst::subst_command(self.vm, inner, true, true, true)?;
-        Ok(Value::string(s))
+        let text = crate::subst::subst_command(self.vm, inner, true, true, true)?;
+        Ok(Value::text(text))
     }
 
     fn var(&mut self, name: &str) -> Result<Value, TclError> {
@@ -1141,13 +1141,13 @@ impl ExprOps for ExprEval<'_> {
     }
 
     fn compare_string(&mut self, l: &Value, r: &Value) -> Ordering {
-        (*l.to_str()).cmp(&r.to_str())
+        l.to_text().as_bytes().cmp(r.to_text().as_bytes())
     }
 
     fn in_list(&mut self, needle: &Value, list: &Value) -> Result<bool, TclError> {
         let items = list.as_list()?;
-        let n = needle.to_str();
-        Ok(items.iter().any(|v| *v.to_str() == *n))
+        let n = needle.to_text();
+        Ok(items.iter().any(|v| v.to_text() == n))
     }
 
     fn to_bool(&mut self, v: &Value) -> Result<bool, TclError> {

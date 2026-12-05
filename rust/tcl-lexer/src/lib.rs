@@ -100,6 +100,7 @@ pub use structural_index::{
     BraceIndex, BracketIndex, ExprParenIndex, ParenBalance, command_boundaries, reparse_window,
     script_is_complete, stdin_chunk_ends,
 };
+pub use substitution::decode_escape_bytes;
 pub use substitution::{
     EscapeSegment, backslash_continuation_end, backslash_escape_end, backslash_escape_end_in,
     backslash_subst, backslash_subst_in, split_backslash_escapes, split_backslash_escapes_in,

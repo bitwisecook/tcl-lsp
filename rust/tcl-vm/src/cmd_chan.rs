@@ -31,7 +31,7 @@ use std::io::{Read as _, Seek as _, SeekFrom, Write as _};
 
 use tcl_cmd_core::CmdError;
 use tcl_cmd_core::channel::{
-    ChannelConfig, channel_output_error, config_list, config_value, encode_output,
+    ChannelConfig, channel_output_error, config_list, config_value, encode_text_output,
     is_standard_channel, resolve_open_access_mode, set_config_value,
 };
 use tcl_runtime_api::Completion;
@@ -517,7 +517,12 @@ pub(crate) fn is_std(id: &str) -> bool {
 
 /// Write `text` (optionally with a trailing newline) to channel `id`. Used by
 /// `puts`. Standard channels follow the VM's output / process stderr.
-pub(crate) fn chan_puts(vm: &mut Vm, id: &str, text: &str, newline: bool) -> Result<(), CmdError> {
+pub(crate) fn chan_puts(
+    vm: &mut Vm,
+    id: &str,
+    text: &tcl_syntax::text::TclText,
+    newline: bool,
+) -> Result<(), CmdError> {
     if id == "stdin" {
         return Err(CmdError::new("channel \"stdin\" wasn't opened for writing"));
     }
@@ -526,7 +531,7 @@ pub(crate) fn chan_puts(vm: &mut Vm, id: &str, text: &str, newline: bool) -> Res
             "can not find channel named \"{id}\""
         )));
     };
-    let encoded = encode_output(text, newline, config);
+    let encoded = encode_text_output(text, newline, config);
     match id {
         "stdout" => vm
             .write_output_bytes(&encoded.bytes)

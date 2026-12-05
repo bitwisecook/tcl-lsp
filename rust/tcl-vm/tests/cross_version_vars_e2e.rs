@@ -1247,6 +1247,57 @@ const SWITCH_SUBJECT_EIGHT_ONLY_SCRIPT: &str = concat!(
 );
 
 #[test]
+fn index_and_split_use_the_legacy_supplementary_byte_units() {
+    let script = "puts [list [string length {😀}] [scan [string index {😀} 0] %c] [llength [split {😀} {}]]]\n";
+    let controls = "puts [list [string length {é😀Z}] [scan [string index {é😀Z} end] %c] [llength [split {é😀Z} {}]]]\n\
+                    puts [list [scan [string index {é€} 1] %c] [split {é:a} :]]\n";
+    for version in [TclVersion::V8_4, TclVersion::V8_5] {
+        assert_vm_and_tclsh(script, version, "4 240 4");
+        assert_vm_and_tclsh(controls, version, "6 90 6\n8364 {é a}");
+    }
+    for version in [TclVersion::V9_0, TclVersion::V9_1] {
+        assert_vm_and_tclsh(script, version, "1 128512 1");
+        assert_vm_and_tclsh(controls, version, "3 90 3\n8364 {é a}");
+    }
+}
+
+#[test]
+fn tcl86_indexed_surrogates_survive_string_and_list_round_trips() {
+    let script = r#"
+        set emoji 😀
+        proc halves {s} {list [string index $s 0] [string index $s end]}
+        lassign [halves $emoji] hi lo
+        set op index
+        set generic [string $op $emoji 0]
+        puts [list [scan $hi %c] [scan $lo %c] [scan $generic %c] [string length $hi]]
+        puts [list [string equal $hi $lo] [string equal "$hi$lo" $emoji] \
+                   [string equal [join [list $hi $lo] {}] $emoji]]
+        set serialized [format %s [list "$hi x" $lo]]
+        puts [list [scan [lindex $serialized 0] %c] [scan [lindex $serialized 1] %c]]
+        puts [list [llength [split $emoji {}]] [llength [split $hi {}]] \
+                   [scan [lindex [split $hi {}] 0] %c]]
+        puts [list [binary encode hex [encoding convertto utf-8 $hi]] \
+                   [binary encode hex [encoding convertto utf-8 $lo]]]
+        set a $hi
+        append a $lo
+        puts [list [expr {$hi eq $lo}] [expr {$a eq $emoji}] \
+                   [string equal [subst {$hi$lo}] $emoji] [string bytelength $a]]
+        puts [list [scan [string range $emoji 0 0] %c] [scan [string range $emoji 1 end] %c] \
+                   [scan [format %.1s $emoji] %c] [scan [format %.0c 55357] %c]]
+        puts [list [scan $hi %c%n] [dict get [dict create $hi first $lo second] $lo] \
+                   [scan [encoding convertfrom utf-8 [encoding convertto utf-8 $hi]] %c]]
+    "#;
+    assert_vm_and_tclsh(
+        script,
+        TclVersion::V8_6,
+        concat!(
+            "55357 56832 55357 1\n0 1 1\n55357 56832\n1 1 55357\neda0bd edb880\n",
+            "0 1 1 6\n55357 56832 55357 55357\n{55357 3} second 55357",
+        ),
+    );
+}
+
+#[test]
 fn switch_subject_whole_under_the_8x_rule_only_follows_the_emulated_release() {
     for version in [TclVersion::V8_4, TclVersion::V8_5, TclVersion::V8_6] {
         assert_eq!(

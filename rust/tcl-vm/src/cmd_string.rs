@@ -153,11 +153,7 @@ fn cmd_string(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             [opt, _, _] => err(format!("bad option \"{}\": must be -nocase", opt.to_str())),
             _ => err_wrong_args("string map ?-nocase? charMap string"),
         },
-        "cat" => ok(Value::string(
-            rest.iter()
-                .map(|v| v.to_str().to_string())
-                .collect::<String>(),
-        )),
+        "cat" => ok(Value::concatenate(rest)),
         "is" => crate::cmd_string_is::string_is(vm, rest),
         "replace" => string_replace(rest),
         "insert" => string_insert(rest),

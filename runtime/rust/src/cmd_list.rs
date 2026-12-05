@@ -244,7 +244,8 @@ fn split(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     } else {
         None
     };
-    let v = list_core::split(interp, &argv[1], chars);
+    let model = interp.runtime_version().string_character_model();
+    let v = list_core::split_with_model(interp, &argv[1], chars, model);
     interp.set_result(v);
     Code::Ok
 }

@@ -36,8 +36,9 @@
 //! thread last installed. `string range abcdefghijkl 010 end` is `ijkl` on
 //! tclsh 8.4.20 to 8.6.18 and `kl` from 9.0.4.
 
-use tcl_dialect::TclVersion;
+use tcl_dialect::{StringCharacterModel, TclVersion};
 use tcl_syntax::number::NumberSyntax;
+use tcl_syntax::text::TclText;
 use tcl_syntax::value::ValueOps;
 
 use crate::error::CmdError;
@@ -54,15 +55,12 @@ pub fn length<O: ValueOps>(ops: &mut O, s: &O::Value) -> O::Value {
 /// form, Tcl's modified UTF-8, which spells a NUL in two and keeps every
 /// character within three (`TCL_UTF_MAX` 3 in those releases).
 pub fn bytelength<O: ValueOps>(ops: &mut O, s: &O::Value) -> O::Value {
-    let text = ops.as_chars(s);
-    let n: usize = text
-        .chars()
-        .map(|c| match u32::from(c) {
-            1..0x80 => 1,
-            0 | 0x80..0x800 => 2,
-            _ => 3,
-        })
-        .sum();
+    let model = ops.string_character_model();
+    let n = ops
+        .as_character_text(s)
+        .codepoints()
+        .map(|point| TclText::tcl_byte_width(point, model))
+        .sum::<usize>();
     ops.new_int(i64::try_from(n).unwrap_or(i64::MAX))
 }
 
@@ -174,13 +172,23 @@ pub fn index<O: ValueOps>(
     idx: &O::Value,
     numbers: NumberSyntax,
 ) -> Result<O::Value, CmdError> {
-    let chars: Vec<char> = ops.as_chars(s).chars().collect();
+    index_with_model(ops, s, idx, numbers, StringCharacterModel::UnicodeScalars)
+}
+
+pub fn index_with_model<O: ValueOps>(
+    ops: &mut O,
+    s: &O::Value,
+    idx: &O::Value,
+    numbers: NumberSyntax,
+    model: StringCharacterModel,
+) -> Result<O::Value, CmdError> {
+    let chars = ops.as_character_text(s).index_units(model);
     let i = index::resolve_with(&ops.as_str(idx), chars.len(), numbers)?;
     if i < 0 {
         return Ok(ops.empty());
     }
     match usize::try_from(i).ok().and_then(|i| chars.get(i)) {
-        Some(c) => Ok(ops.new_string(c.to_string())),
+        Some(&point) => Ok(ops.new_text(TclText::from_codepoints([point]))),
         None => Ok(ops.empty()),
     }
 }
@@ -193,19 +201,21 @@ pub fn range<O: ValueOps>(
     last: &O::Value,
     numbers: NumberSyntax,
 ) -> Result<O::Value, CmdError> {
-    let chars: Vec<char> = ops.as_chars(s).chars().collect();
-    let len = chars.len();
-    let lo = index::resolve_with(&ops.as_str(first), len, numbers)?.max(0);
-    let hi = index::resolve_with(&ops.as_str(last), len, numbers)?;
-    let Ok(lo) = usize::try_from(lo) else {
-        return Ok(ops.empty());
-    };
-    if hi < 0 || lo >= len || lo > usize::try_from(hi).unwrap_or(usize::MAX) {
-        return Ok(ops.empty());
-    }
-    let hi = usize::try_from(hi).unwrap_or(usize::MAX).min(len - 1);
-    let out: String = chars[lo..=hi].iter().collect();
-    Ok(ops.new_string(out))
+    let model = ops.string_character_model();
+    let units = ops.as_character_text(s).index_units(model);
+    let lo = index::resolve_with(&ops.as_str(first), units.len(), numbers)?;
+    let hi = index::resolve_with(&ops.as_str(last), units.len(), numbers)?;
+    Ok(ops.new_text(range_units(&units, lo, hi)))
+}
+
+/// Materialise a clamped inclusive slice of already-addressed Tcl units.
+#[must_use]
+pub fn range_units(units: &[u32], lo: i64, hi: i64) -> TclText {
+    let lo = usize::try_from(lo.max(0)).unwrap_or(usize::MAX);
+    let end = usize::try_from(hi)
+        .map_or(0, |hi| hi.saturating_add(1))
+        .min(units.len());
+    TclText::from_codepoints(units.get(lo..end).unwrap_or_default().iter().copied())
 }
 
 /// `string reverse str`.
@@ -346,9 +356,18 @@ pub fn compare<O: ValueOps>(
     }
 
     let key = |ops: &mut O, value: &O::Value| {
-        let mut chars: Vec<char> = ops.as_str(value).chars().collect();
+        let text = ops.as_text(value);
+        let mut chars: Vec<u32> = text.codepoints().collect();
         if nocase {
-            chars = chars.iter().flat_map(|c| c.to_lowercase()).collect();
+            chars = chars
+                .into_iter()
+                .flat_map(|point| {
+                    char::from_u32(point).map_or_else(
+                        || vec![point],
+                        |ch| ch.to_lowercase().map(u32::from).collect(),
+                    )
+                })
+                .collect();
         }
         if let Some(n) = length {
             chars.truncate(n);
@@ -653,11 +672,11 @@ pub fn cat<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Value, CmdE
         return Ok(only.clone());
     }
     value_size::charge(ops, |ops, cap| value_size::joined(ops, args, 0, cap))?;
-    let mut out = String::new();
-    for a in args {
-        out.push_str(&ops.as_str(a));
+    let mut out = Vec::new();
+    for arg in args {
+        out.extend_from_slice(ops.as_text(arg).as_bytes());
     }
-    Ok(ops.new_string(out))
+    Ok(ops.new_text(TclText::from_bytes(out)))
 }
 
 /// The default `string trim` set — every Unicode space character plus NUL
@@ -1134,6 +1153,15 @@ pub fn dispatch_canon_in<O: ValueOps>(
     rest: &[O::Value],
     release: TclVersion,
 ) -> Option<Result<O::Value, CmdError>> {
+    if let ("index", [s, idx]) = (sub, rest) {
+        return Some(index_with_model(
+            ops,
+            s,
+            idx,
+            release.number_syntax(),
+            release.string_character_model(),
+        ));
+    }
     if matches!(sub, "first" | "last") && !matches!(rest.len(), 2 | 3) {
         let usage = match release {
             TclVersion::V8_4 => format!("string {sub} subString string ?startIndex?"),

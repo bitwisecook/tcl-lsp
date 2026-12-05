@@ -35,6 +35,7 @@ use tcl_core_types::RecursionLimit;
 use tcl_runtime_api::CommandEvaluation;
 use tcl_syntax::list;
 use tcl_syntax::number::{self, Number};
+use tcl_syntax::text::TclText;
 use tcl_syntax::value::canonical_dict_slots;
 
 use crate::error::TclError;
@@ -52,11 +53,11 @@ use crate::error::TclError;
 /// staying far past any realistic nested-list depth. Past the cap, a
 /// nested list element is rendered as [`TOO_DEEPLY_NESTED_PLACEHOLDER`]
 /// instead of its true (recursively generated) string — see
-/// [`Value::to_str_at_depth`].
+/// [`Value::text_at_depth`].
 const MAX_LIST_TO_STR_DEPTH: RecursionLimit = RecursionLimit(256);
 
 /// The placeholder text substituted for a nested list element past
-/// [`MAX_LIST_TO_STR_DEPTH`] — see [`Value::to_str_at_depth`]. Passed
+/// [`MAX_LIST_TO_STR_DEPTH`] — see [`Value::text_at_depth`]. Passed
 /// through [`list::join_list`] like any other element, so it is quoted
 /// exactly as safely as real data would be.
 const TOO_DEEPLY_NESTED_PLACEHOLDER: &str = "<list too deeply nested to render, see issue #996>";
@@ -68,7 +69,7 @@ pub struct Value(Rc<Obj>);
 struct Obj {
     /// Cached string rep (Tcl `bytes`). `None` until first generated from a
     /// typed rep. `RefCell` so a read can lazily cache without `&mut`.
-    string: RefCell<Option<Rc<str>>>,
+    string: RefCell<Option<TclText>>,
     /// Typed internal rep; `RefCell` so a value can shimmer in place.
     intrep: RefCell<IntRep>,
     /// The bytes a typed value measured to ([`Value::measured_bytes`]),
@@ -142,7 +143,7 @@ struct DictRep {
 }
 
 impl Value {
-    fn from_parts(string: Option<Rc<str>>, intrep: IntRep) -> Self {
+    fn from_parts(string: Option<TclText>, intrep: IntRep) -> Self {
         Self(Rc::new(Obj {
             string: RefCell::new(string),
             intrep: RefCell::new(intrep),
@@ -153,7 +154,20 @@ impl Value {
 
     /// A pure-string value.
     pub fn string(s: impl Into<Rc<str>>) -> Self {
-        Self::from_parts(Some(s.into()), IntRep::Str)
+        Self::text(TclText::utf8(s))
+    }
+
+    /// A Tcl string, including isolated surrogates.
+    pub(crate) fn text(text: TclText) -> Self {
+        Self::from_parts(Some(text), IntRep::Str)
+    }
+
+    pub(crate) fn concatenate<'a>(parts: impl IntoIterator<Item = &'a Self>) -> Self {
+        let mut bytes = Vec::new();
+        for part in parts {
+            bytes.extend_from_slice(part.to_text().as_bytes());
+        }
+        Self::text(TclText::from_bytes(bytes))
     }
 
     /// The empty string.
@@ -203,7 +217,7 @@ impl Value {
             hash_order.retain_bucket_count(bucket_count);
         }
         for (key, _) in &pairs {
-            hash_order.insert(key.to_str().as_bytes());
+            hash_order.insert(key.to_text().as_bytes());
         }
         Self::from_parts(None, IntRep::Dict(Rc::new(DictRep { pairs, hash_order })))
     }
@@ -212,7 +226,11 @@ impl Value {
     /// on first call (Tcl's `Tcl_GetString` / lazy `updateStringProc`).
     #[must_use]
     pub fn to_str(&self) -> Rc<str> {
-        self.to_str_at_depth(0).0
+        self.to_text().to_unicode()
+    }
+
+    pub(crate) fn to_text(&self) -> TclText {
+        self.text_at_depth(0).0
     }
 
     /// [`Value::to_str`]'s recursive engine, with an explicit nesting-depth
@@ -227,60 +245,43 @@ impl Value {
     /// here would wrongly leak into that unrelated call. A value entirely
     /// within the cap is unaffected either way — same output, same caching
     /// — as the pre-fix implementation.
-    fn to_str_at_depth(&self, depth: u32) -> (Rc<str>, bool) {
-        if let Some(s) = self.0.string.borrow().as_ref() {
-            return (Rc::clone(s), false);
+    fn text_at_depth(&self, depth: u32) -> (TclText, bool) {
+        if let Some(text) = self.0.string.borrow().as_ref() {
+            return (text.clone(), false);
         }
-        let (generated, past_cap): (Rc<str>, bool) = match &*self.0.intrep.borrow() {
-            IntRep::Str => (Rc::from(""), false),
-            IntRep::Int(n) => (Rc::from(wide_string(*n).as_str()), false),
-            IntRep::Double(f) => (Rc::from(number::print_double(*f).as_str()), false),
-            IntRep::Bool(b) => (Rc::from(if *b { "1" } else { "0" }), false),
+        let (generated, past_cap) = match &*self.0.intrep.borrow() {
+            IntRep::Str => (TclText::from(""), false),
+            IntRep::Int(n) => (TclText::utf8(wide_string(*n)), false),
+            IntRep::Double(f) => (TclText::utf8(number::print_double(*f)), false),
+            IntRep::Bool(b) => (TclText::from(if *b { "1" } else { "0" }), false),
             IntRep::List(items) | IntRep::ParsedList(items) => {
-                if MAX_LIST_TO_STR_DEPTH.exceeded(depth) {
-                    (Rc::from(TOO_DEEPLY_NESTED_PLACEHOLDER), true)
-                } else {
-                    let mut any_past_cap = false;
-                    let parts: Vec<String> = items
-                        .iter()
-                        .map(|v| {
-                            let (s, capped) = v.to_str_at_depth(depth + 1);
-                            any_past_cap |= capped;
-                            s.to_string()
-                        })
-                        .collect();
-                    (
-                        Rc::from(list::join_list(parts.iter().map(String::as_str)).as_str()),
-                        any_past_cap,
-                    )
-                }
+                Self::render_list(items.iter(), depth)
             }
             IntRep::Dict(dict) => {
-                if MAX_LIST_TO_STR_DEPTH.exceeded(depth) {
-                    (Rc::from(TOO_DEEPLY_NESTED_PLACEHOLDER), true)
-                } else {
-                    let mut any_past_cap = false;
-                    let parts: Vec<String> = dict
-                        .pairs
-                        .iter()
-                        .flat_map(|(key, value)| [key, value])
-                        .map(|value| {
-                            let (s, capped) = value.to_str_at_depth(depth + 1);
-                            any_past_cap |= capped;
-                            s.to_string()
-                        })
-                        .collect();
-                    (
-                        Rc::from(list::join_list(parts.iter().map(String::as_str)).as_str()),
-                        any_past_cap,
-                    )
-                }
+                Self::render_list(dict.pairs.iter().flat_map(|(k, v)| [k, v]), depth)
             }
         };
         if !past_cap {
-            *self.0.string.borrow_mut() = Some(Rc::clone(&generated));
+            *self.0.string.borrow_mut() = Some(generated.clone());
         }
         (generated, past_cap)
+    }
+
+    fn render_list<'a>(values: impl Iterator<Item = &'a Self>, depth: u32) -> (TclText, bool) {
+        if MAX_LIST_TO_STR_DEPTH.exceeded(depth) {
+            return (TclText::from(TOO_DEEPLY_NESTED_PLACEHOLDER), true);
+        }
+        let mut bytes = Vec::new();
+        let mut past_cap = false;
+        for (index, value) in values.enumerate() {
+            if index > 0 {
+                bytes.push(b' ');
+            }
+            let (text, capped) = value.text_at_depth(depth + 1);
+            past_cap |= capped;
+            list::append_list_element(&mut bytes, text.as_bytes(), index == 0);
+        }
+        (TclText::from_bytes(bytes), past_cap)
     }
 
     /// The double this value already holds, with no string read: an object a
@@ -490,11 +491,17 @@ impl Value {
             *self.0.intrep.borrow_mut() = list;
             return Ok(items);
         }
-        let s = self.to_str();
-        let elems = list::split_list(&s)
-            .map_err(|e| TclError::with_error_code(e.full_message(&s), e.error_code()))?;
-        let items: Rc<Vec<Value>> =
-            Rc::new(elems.iter().map(|c| Value::string(c.as_ref())).collect());
+        let text = self.to_text();
+        let elems = list::split_value_list(text.as_bytes(), tcl_dialect::EscapeSyntax::default())
+            .map_err(|e| {
+            TclError::with_error_code(e.full_message(&text.to_unicode()), e.error_code())
+        })?;
+        let items = Rc::new(
+            elems
+                .into_iter()
+                .map(|bytes| Self::text(TclText::from_bytes(bytes)))
+                .collect(),
+        );
         *self.0.intrep.borrow_mut() = IntRep::ParsedList(Rc::clone(&items));
         Ok(items)
     }
@@ -514,7 +521,7 @@ impl Value {
     pub(crate) fn list_literal(canonical: &str) -> Self {
         match list::split_list(canonical) {
             Ok(elems) => Self::from_parts(
-                Some(Rc::from(canonical)),
+                Some(TclText::from(canonical)),
                 IntRep::List(Rc::new(
                     elems.iter().map(|c| Value::string(c.as_ref())).collect(),
                 )),
@@ -534,9 +541,13 @@ impl Value {
     /// `Tcl_GetUnicodeFromObj`), which convert the value to a string: a
     /// canonical list is no longer one, so a later evaluation compiles it.
     pub(crate) fn to_char_str(&self) -> Rc<str> {
+        self.to_char_text().to_unicode()
+    }
+
+    pub(crate) fn to_char_text(&self) -> TclText {
         self.forget_canonical_list();
         self.0.string_typed.set(true);
-        self.to_str()
+        self.to_text()
     }
 
     /// The string of a value read as a regular expression, which C converts
@@ -585,13 +596,13 @@ impl Value {
         if items.len() % 2 != 0 {
             return Err(TclError::new("missing value to go with key"));
         }
-        let keys: Vec<Rc<str>> = items
+        let keys: Vec<TclText> = items
             .as_chunks::<2>()
             .0
             .iter()
-            .map(|chunk| chunk[0].to_str())
+            .map(|chunk| chunk[0].to_text())
             .collect();
-        let pairs: Vec<(Value, Value)> = canonical_dict_slots(keys.iter().map(AsRef::as_ref))
+        let pairs: Vec<(Value, Value)> = canonical_dict_slots(keys.iter())
             .into_iter()
             .map(|(key_slot, value_slot)| {
                 (
@@ -602,7 +613,7 @@ impl Value {
             .collect();
         let mut hash_order = TclStringHashOrder::default();
         for (key, _) in &pairs {
-            hash_order.insert(key.to_str().as_bytes());
+            hash_order.insert(key.to_text().as_bytes());
         }
         *self.0.intrep.borrow_mut() = IntRep::Dict(Rc::new(DictRep {
             pairs: pairs.clone(),
@@ -659,7 +670,7 @@ impl Value {
     /// [`Value::to_str`] renders, an element counts as one byte.
     fn measured_bytes_at_depth(&self, cap: u64, depth: u32) -> u64 {
         if let Some(s) = self.0.string.borrow().as_ref() {
-            return s.len() as u64;
+            return s.as_bytes().len() as u64;
         }
         let cached = self.0.measure.get();
         if cached != UNMEASURED {
@@ -709,7 +720,9 @@ impl Value {
             IntRep::Int(n) => (Some("int"), Internal::Bits(n.cast_unsigned())),
             IntRep::Double(x) => (Some("double"), Internal::Double(*x)),
             IntRep::Bool(b) => {
-                let word = string.as_deref().is_some_and(|s| s != "0" && s != "1");
+                let word = string
+                    .as_ref()
+                    .is_some_and(|s| !matches!(s.as_bytes(), b"0" | b"1"));
                 let name = match (word, release >= tcl_dialect::TclVersion::V9_0) {
                     (false, _) => "int",
                     (true, true) => "boolean",
@@ -732,11 +745,11 @@ impl Value {
                 ref_count: Rc::strong_count(&self.0),
                 address: address(Rc::as_ptr(&self.0).cast()),
                 internal,
-                string: string.as_deref().map(str::as_bytes),
+                string: string.as_ref().map(TclText::as_bytes),
             },
             release,
         );
-        String::from_utf8(text).expect("a cut at a character boundary keeps UTF-8")
+        TclText::from_bytes(text).to_unicode().to_string()
     }
 }
 
