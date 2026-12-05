@@ -151,7 +151,7 @@ pub(super) fn returning_procs(cu: &CompilationUnit) -> HashMap<ProcedureId, Stri
 pub(super) fn returning_proc_candidates(
     cu: &CompilationUnit,
     registry: FactView<'_>,
-    source_analysis: Option<&crate::analyser::AnalysisResult>,
+    source_analysis: Option<&dyn tcl_binding::command_binding::BodyReport>,
 ) -> HashMap<ProcedureId, String> {
     let mut returns = returning_procs(cu);
     let Some(context) = tcl_binding::registry_invocation::InvocationMetadataContext::for_module(

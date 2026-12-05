@@ -29,7 +29,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use rayon::prelude::*;
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_source::segment::segment_commands;
 
 #[path = "../../tcl-compiler/tests/common/mod.rs"]

@@ -18,7 +18,7 @@
 
 //! References across documents for commands, namespace variables and classes.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::LspRange as CoreLspRange;
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
 use tcl_ide_nav::references as core_references;

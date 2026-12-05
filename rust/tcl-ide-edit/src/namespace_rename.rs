@@ -79,7 +79,7 @@
 //! rename.  Rooted spellings are what a callback string can portably use, and
 //! they are what this scan covers.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::positions::{TextEdit, span_to_range};
 use tcl_ide_model::{dispatch_regions, executable_regions};

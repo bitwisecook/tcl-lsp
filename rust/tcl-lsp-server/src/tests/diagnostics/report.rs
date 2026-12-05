@@ -155,7 +155,7 @@ mod check_payload_wire_tests {
                     (
                         core_policy::Finding::from(diagnostic),
                         core_policy::Outcome::Shown {
-                            severity: tcl_compiler::analyser::Severity::Warning,
+                            severity: tcl_diagnostics::analyser::Severity::Warning,
                             tag: None,
                         },
                     )

@@ -23,7 +23,7 @@
 //! vectors, which exercise the analyser's static `namespace path`
 //! tracking (`handle_namespace_path_command` → the settlement pass).
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_syntax::naming::conformance::vectors;
 
 /// Render a vector as analysable source: the definitions as procs, any

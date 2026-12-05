@@ -18,7 +18,7 @@
 
 //! Readonly Registry advice with each effective operand's original producer.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_registry::InvocationArguments;
 use tcl_registry::facts::FactView;
 
@@ -395,7 +395,7 @@ impl RegistrySourceWalk<'_> {
 /// Conditional value assistance under the document's complete retained input.
 pub fn source_compilation_unit(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<tcl_compiler::compilation_unit::CompilationUnit> {
     let (_image, config) =
@@ -410,11 +410,8 @@ pub fn source_compilation_unit(
     {
         return None;
     }
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(
-        source,
-        None,
-        input.unit_profile().name,
-    );
+    let declared =
+        tcl_binding::stubs::document_declared_surface(source, None, input.unit_profile().name);
     let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
         registry,
         input,

@@ -35,7 +35,7 @@
 //! file read as clean while a `WARNING IRULE3102` URL-evasion finding went
 //! missing.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 /// The minimised repro: one compound body word with one zero-width space
 /// welded to its closing brace.  Every larger shape in this file reduces to it.

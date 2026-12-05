@@ -20,7 +20,7 @@
 
 use std::path::PathBuf;
 
-use tcl_compiler::analyser::NonAsciiMode;
+use tcl_diagnostics::analyser::NonAsciiMode;
 use tcl_session::config_ini;
 
 use tcl_source_store::SourceStore;

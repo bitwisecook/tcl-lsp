@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/dispatch.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::dispatch::*;
+use tcl_diagnostics::analyser::dispatch::*;
 use tcl_registry::CommandRegistry;
 
 fn registry() -> CommandRegistry {

@@ -34,7 +34,7 @@
 //! "I'm writing a recursive proc and want to rename it" case.
 
 use rustc_hash::FxHashSet;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::{LspRange, span_to_range};
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 use tcl_ide_names::declarations::OriginalDeclarationDocument;

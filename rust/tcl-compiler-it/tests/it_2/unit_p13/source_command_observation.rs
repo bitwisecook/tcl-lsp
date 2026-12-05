@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/source_command_observation.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::source_command_observation::*;
+use tcl_diagnostics::source_command_observation::*;
 
 #[test]
 fn selected_report_aliases_preserve_literal_colons_and_refuse_colliding_geometry() {

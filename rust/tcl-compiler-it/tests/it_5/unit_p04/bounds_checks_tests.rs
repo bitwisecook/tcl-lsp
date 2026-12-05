@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/bounds_checks/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 use tcl_core_types::DiagCode;
 
@@ -870,7 +870,7 @@ fn w242_severity_is_hint() {
         .iter()
         .find(|d| d.code == DiagCode::W242)
         .unwrap();
-    assert_eq!(w242.severity, tcl_compiler::analyser::Severity::Hint);
+    assert_eq!(w242.severity, tcl_diagnostics::analyser::Severity::Hint);
 }
 
 fn w231(src: &str) -> usize {
@@ -1356,7 +1356,7 @@ fn a_loop_exit_command_follows_the_dialects_availability() {
     assert!(!w241("break", "tcl9.0"));
 }
 
-fn analyse(src: &str, dialect: &str) -> tcl_compiler::analyser::AnalysisResult {
+fn analyse(src: &str, dialect: &str) -> tcl_diagnostics::analyser::AnalysisResult {
     Analyser::new().analyse(src, dialect)
 }
 

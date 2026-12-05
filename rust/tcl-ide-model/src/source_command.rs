@@ -18,7 +18,7 @@
 
 //! Command and body geometry for standalone and analysed editor source.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, LineIndex};
 use tcl_registry::{ArgRole, facts::FactView};
 use tcl_source::segment::{SegmentedCommand, segment_commands_with_offset_and_config};
@@ -316,7 +316,7 @@ fn standalone_source_registry_context(
         std::sync::Arc::new(context),
         config,
     );
-    Some(tcl_compiler::analyser::registry_context::capture(
+    Some(tcl_diagnostics::analyser::registry_context::capture(
         source, input,
     ))
 }

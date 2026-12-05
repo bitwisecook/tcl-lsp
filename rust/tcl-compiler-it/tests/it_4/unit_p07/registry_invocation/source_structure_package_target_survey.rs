@@ -32,7 +32,7 @@ fn guard(source: &str) -> Option<OriginalPackageIndexTargetGuard> {
     let registry = CommandRegistry::build_default();
     let config =
         tcl_lexer::LexerConfig::for_profile(Some(tcl_dialect::DialectProfile::plain_tcl()));
-    let survey = tcl_compiler::analyser::registry_context::capture_package_index_survey(
+    let survey = tcl_diagnostics::analyser::registry_context::capture_package_index_survey(
         source,
         registry.facts(),
         config,
@@ -113,7 +113,7 @@ fn survey_source_advice_does_not_promote_the_general_lookup_flag() {
     let source = "if {1} {return}";
     let registry = CommandRegistry::build_default();
     let config = tcl_lexer::LexerConfig::default();
-    let survey = tcl_compiler::analyser::registry_context::capture_package_index_survey(
+    let survey = tcl_diagnostics::analyser::registry_context::capture_package_index_survey(
         source,
         registry.facts(),
         config,

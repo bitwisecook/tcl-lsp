@@ -131,7 +131,7 @@ fn original_extracted_surface_keeps_bom_before_comment_and_no_point_receipt() {
     // naming.source.original-configured-script-completeness
     // docs/design/analysis/name-resolution-proofs/source-original-configured-script-completeness.md
     // Lexical extracted-surface utility; no original point/ExprBool/Normal receipt.
-    let mut prepared = tcl_compiler::analyser::Analyser::new();
+    let mut prepared = tcl_diagnostics::analyser::Analyser::new();
     let input = prepared.prepare_analysis_input("tcl9.1").unwrap();
     let registry = input.borrowed_context_registry().commands();
     let surface = DocumentCommandSurface::new(registry.facts(), None);

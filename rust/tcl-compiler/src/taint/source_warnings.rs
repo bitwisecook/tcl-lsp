@@ -352,7 +352,7 @@ pub fn find_destructive_file_warnings_for_module_function<S: std::hash::BuildHas
                         span: selected.span(tokens, argument, statement.statement.span()),
                         variable,
                         sink_command: sink,
-                        code: crate::compiler_checks::DiagCode::W313,
+                        code: tcl_core_types::DiagCode::W313,
                         message,
                         replacement: None,
                         fixes: Vec::new(),

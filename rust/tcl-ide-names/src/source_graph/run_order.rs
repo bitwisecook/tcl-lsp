@@ -74,7 +74,7 @@ type UriSet = rustc_hash::FxHashSet<String>;
 /// that entered each document down the path, then the point's own offset.  Two
 /// keys are compared element-wise; the first index where they differ is their
 /// **deepest common document**, and there the existing single-document rules
-/// apply unchanged — [`tcl_compiler::analyser::indirection::in_effect_within`]
+/// apply unchanged — [`tcl_diagnostics::analyser::indirection::in_effect_within`]
 /// for [`Self::has_run`], [`load_order`] for
 /// [`Self::cmp_run`].  One relation, both questions, so the gate and the
 /// conflict rule cannot drift (design §6.1: a `has_run` predicate alone is not
@@ -329,7 +329,7 @@ impl RunOrder {
         query: RunPoint<'_>,
     ) -> Option<SourceNavigationOrder<bool>> {
         if let Some(known) = self.document_sequence(event, query, |event, query| {
-            tcl_compiler::analyser::indirection::in_effect_within(event, query, None)
+            tcl_diagnostics::analyser::indirection::in_effect_within(event, query, None)
         }) {
             return Some(known);
         }
@@ -425,7 +425,7 @@ impl RunOrder {
             return None;
         }
         let (event, query) = self.common_original_frame(event, query)?;
-        let relation = tcl_compiler::analyser::indirection::in_effect_within(
+        let relation = tcl_diagnostics::analyser::indirection::in_effect_within(
             event.at,
             query.at,
             query.enclosing_body,
@@ -468,7 +468,7 @@ impl RunOrder {
             enclosing_body: None,
         };
         let (event, query) = self.common_original_frame(event, query)?;
-        let relation = tcl_compiler::analyser::indirection::in_effect_within(
+        let relation = tcl_diagnostics::analyser::indirection::in_effect_within(
             event.at,
             query.at,
             query.enclosing_body,
@@ -517,7 +517,7 @@ impl RunOrder {
     /// use `navigation_precedence` to retain its conditional relation.
     ///
     /// The gating question — the leniency is
-    /// [`tcl_compiler::analyser::indirection::in_effect_within`]'s, applied in
+    /// [`tcl_diagnostics::analyser::indirection::in_effect_within`]'s, applied in
     /// the two points' deepest common document: a statement at the load level
     /// of some document counts as having run for a query inside one of that
     /// document's proc bodies, however far below it is written, because the
@@ -532,8 +532,11 @@ impl RunOrder {
 
     fn precedence_relation(&self, event: RunPoint<'_>, query: RunPoint<'_>) -> Option<bool> {
         self.decide(event, query, |e, q| {
-            let ran =
-                tcl_compiler::analyser::indirection::in_effect_within(e.at, q.at, q.enclosing_body);
+            let ran = tcl_diagnostics::analyser::indirection::in_effect_within(
+                e.at,
+                q.at,
+                q.enclosing_body,
+            );
             Self::trusted(ran, e, q).then_some(ran)
         })
     }

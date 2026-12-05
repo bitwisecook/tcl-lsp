@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_names::namespace_import::ExportVerdict;
 use tcl_ide_names::namespace_import::NamespaceExportOracle;
 use tcl_ide_names::source_graph::RunPoint;

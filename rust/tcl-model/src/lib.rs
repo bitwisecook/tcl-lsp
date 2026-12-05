@@ -55,6 +55,7 @@ pub mod completion;
 pub mod declaration_records;
 pub mod diagnostic;
 pub mod environment_ingress;
+pub mod host_event;
 pub mod input;
 pub mod procedure;
 pub mod receipts;

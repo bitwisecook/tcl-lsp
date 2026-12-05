@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::model::{Family, SurfaceLayer};
 use tcl_ide_edit::rename::{
     TextEdit, WorkspaceTextEdit, conditional_variable_rename_with_diagnosis,

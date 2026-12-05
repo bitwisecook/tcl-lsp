@@ -29,7 +29,7 @@
 /// `.tclspec`. What it *can* do is install the same thing the loader
 /// installs, which is what the analyser actually reads.
 use super::version_diags_for;
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 fn analyser_with_ambient(
     dialect: &str,
     key: u64,

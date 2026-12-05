@@ -18,7 +18,7 @@
 
 //! Inline variable — replace a single-use variable with its value.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::SourceSyntaxCoverage;
 use tcl_ide_model::executable_regions;
 use tcl_ide_model::original_context::CurrentSourceContext;

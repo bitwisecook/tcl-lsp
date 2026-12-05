@@ -24,7 +24,7 @@ use tcl_binding::lambda_literal::*;
 fn decoded_lambda_roles_use_the_retained_materialised_body_origin() {
     crate::install_surfaces();
     let source = r"apply {{} if\ 1\ \{puts\ hi\}}";
-    let mut analyser = tcl_compiler::analyser::Analyser::new();
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new();
     let input = analyser.prepare_analysis_input("tcl8.6").unwrap();
     let analysis = analyser
         .with_resolved_input(input.clone())
@@ -70,7 +70,7 @@ fn decoded_lambda_roles_use_the_retained_materialised_body_origin() {
     )
     .remove(0);
     assert!(phase.words(&foreign, &input).is_none());
-    let mut other_analyser = tcl_compiler::analyser::Analyser::new();
+    let mut other_analyser = tcl_diagnostics::analyser::Analyser::new();
     let other = other_analyser.prepare_analysis_input("tcl9.0").unwrap();
     assert!(phase.words(&child, &other).is_none());
 }

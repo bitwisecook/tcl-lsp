@@ -120,7 +120,7 @@ impl<'a> CallResolution<'a> {
 /// attribute an unqualified call to the proc in its own namespace when the
 /// analyser's resolution falls back to the global guess.
 ///
-/// Thin wrapper over [`tcl_compiler::analyser::command_resolution_namespace_at`]
+/// Thin wrapper over [`tcl_diagnostics::analyser::command_resolution_namespace_at`]
 /// — the single canonical implementation of Tcl's command-resolution
 /// namespace rule, shared with the analyser's own `resolved_qualified_name`
 /// computation (`Analyser::command_resolution_namespace`) so the two can
@@ -143,7 +143,7 @@ impl<'a> CallResolution<'a> {
 /// not cover — see `lookup_var_in_scope_chain`).
 #[must_use]
 pub fn innermost_namespace_at(
-    scope: &tcl_compiler::analyser::Scope,
+    scope: &tcl_diagnostics::analyser::Scope,
     byte_offset: u32,
     overrides: &[(tcl_lexer::Span, String)],
 ) -> String {
@@ -156,7 +156,7 @@ pub fn innermost_namespace_at(
             .unwrap_or(ns)
             .to_owned();
     }
-    let namespace = tcl_compiler::analyser::command_resolution_namespace_at(scope, byte_offset);
+    let namespace = tcl_diagnostics::analyser::command_resolution_namespace_at(scope, byte_offset);
     tcl_syntax::naming::unroot_rooted_key(&namespace)
         .unwrap_or(&namespace)
         .to_owned()
@@ -169,7 +169,7 @@ pub fn innermost_namespace_at(
 /// (`references::invocation_references_proc`).
 #[must_use]
 pub fn namespace_context_at(
-    scope: &tcl_compiler::analyser::Scope,
+    scope: &tcl_diagnostics::analyser::Scope,
     byte_offset: u32,
     overrides: &[(tcl_lexer::Span, String)],
 ) -> String {

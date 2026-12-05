@@ -22,7 +22,7 @@ use std::future::Future;
 use std::sync::Arc;
 
 use ls_types::Uri;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 
 use crate::serve_error::ServeResult;
 

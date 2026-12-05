@@ -31,9 +31,9 @@ use super::{AnalyserConfig, CheckSolve, SourceFile, TclDb};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::Diagnostic as CompilerCheck;
 use tcl_compiler::taint::TaintLattice;
 use tcl_compiler::taint_interproc::ProcTaintSummary as ReturnTaintSummary;
+use tcl_diagnostics::compiler_checks::Diagnostic as CompilerCheck;
 use tcl_lowering::ssa::ValueKey;
 use tcl_registry::CommandRegistry;
 
@@ -155,7 +155,7 @@ pub fn function_checks<'db>(db: &'db dyn TclDb, key: FnLatticeKey<'db>) -> Arc<V
     let registry = lattice_registry(db, key);
     let registry: &CommandRegistry = &registry;
     // Per-procedure memo — procs have no implicit instance variables.
-    Arc::new(tcl_compiler::compiler_checks::function_nontaint_checks(
+    Arc::new(tcl_diagnostics::compiler_checks::function_nontaint_checks(
         &fu,
         registry.facts(),
         dialect_opt,
@@ -314,7 +314,7 @@ fn solve_checks_for_unit<'db>(
                 // or built afresh) carry **absolute** spans already
                 // (`base_offset == 0`), so the per-function checks need no
                 // rebase.
-                for d in tcl_compiler::compiler_checks::function_nontaint_checks(
+                for d in tcl_diagnostics::compiler_checks::function_nontaint_checks(
                     fu,
                     registry.facts(),
                     dialect_opt,

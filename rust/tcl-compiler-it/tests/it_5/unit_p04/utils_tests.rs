@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/utils/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::utils::*;
+use tcl_diagnostics::analyser::utils::*;
 use tcl_registry::ArgRole;
 
 use std::collections::HashSet;
@@ -126,7 +126,7 @@ fn parse_noqa_line_suppressions_skips_non_comment_lines() {
     assert!(map.get(&2).expect("line 2 entry").contains("*"));
 }
 
-fn retained_comment_analysis(source: &str) -> tcl_compiler::analyser::AnalysisResult {
+fn retained_comment_analysis(source: &str) -> tcl_diagnostics::analyser::AnalysisResult {
     let profile = tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
     let mut registry = tcl_registry::CommandRegistry::build_default();
     registry.insert(tcl_registry::CommandSpec {
@@ -144,7 +144,7 @@ fn retained_comment_analysis(source: &str) -> tcl_compiler::analyser::AnalysisRe
         std::sync::Arc::new(context),
         config,
     );
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input)
         .analyse(source, profile.name)
 }
@@ -452,7 +452,7 @@ fn cooked_script_comment_markers_have_no_original_physical_line() {
         assert!(captured.literal(3).unwrap().starts_with(b"# noqa:"));
         assert_eq!(
             script_comment_facts(source, config, registry.facts()),
-            [] as [tcl_compiler::analyser::utils::ScriptCommentFact; 0]
+            [] as [tcl_diagnostics::analyser::utils::ScriptCommentFact; 0]
         );
     }
     let source = "proc p {} {\n# noqa: W210\nputs hi\n}";

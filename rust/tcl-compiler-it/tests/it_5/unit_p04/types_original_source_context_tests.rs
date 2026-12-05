@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use tcl_binding::registry_invocation::source_structure::source_registry_words;
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_lexer::SourceImage;
 use tcl_model::input::ResolvedAnalysisInput;
 

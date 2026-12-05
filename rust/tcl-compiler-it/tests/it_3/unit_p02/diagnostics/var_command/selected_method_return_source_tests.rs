@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/analyser/diagnostics/var_command/selected_method_return_source_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 #[test]
 fn selected_original_method_body_requires_real_return_schema_and_static_operand() {
     crate::install_surfaces();

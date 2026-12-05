@@ -23,8 +23,8 @@ use std::sync::Arc;
 
 use tcl_binding::registry_invocation::source_structure::OriginalRegistrySource;
 use tcl_binding::registry_invocation::source_structure::source_produced_command_prefix_words;
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn builder(source: &str, analysis: &AnalysisResult) -> tcl_source::segment::SegmentedCommand {

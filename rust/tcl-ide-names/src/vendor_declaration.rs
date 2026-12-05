@@ -24,7 +24,7 @@ use tcl_binding::declarations::{ClassDef, ProcDef};
 use tcl_binding::signature_scan::vendor_name::{
     VendorSourceDeclarationMetadata, VendorSourceNameInput,
 };
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_syntax::naming::VendorSourceNamePurpose;
 

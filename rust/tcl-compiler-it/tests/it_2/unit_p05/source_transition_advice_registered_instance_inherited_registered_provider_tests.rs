@@ -22,7 +22,7 @@
 use std::sync::Arc;
 
 use tcl_binding::registry_invocation::source_structure::source_registered_instance_words_at;
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::Arity;
 use tcl_registry::CommandSpec;
@@ -30,7 +30,7 @@ use tcl_registry::SubCommand;
 use tcl_registry::spec::ObjectClassSpec;
 
 fn assert_registered_instance_diagnostics_and_stale_source(
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     source: &str,
     offset: u32,
     selected: bool,

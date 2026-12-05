@@ -34,7 +34,7 @@ use ls_types::{
 };
 use std::ops::ControlFlow;
 use std::sync::Arc;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_tokens as core_semantic_tokens;
 use tcl_ide_tokens::semantic_tokens::TokenAnalysis;
 use tcl_lsp_navigation::semantic_tokens::{

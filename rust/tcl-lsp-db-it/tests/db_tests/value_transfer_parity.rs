@@ -25,9 +25,9 @@
 //! reaches the lattice at all.
 
 use std::sync::Arc;
-use tcl_compiler::analyser::NonAsciiMode;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::analyser::NonAsciiMode;
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_lsp_db::*;
 use tcl_values::lattice::{ConstValue, LatticeValue};
 

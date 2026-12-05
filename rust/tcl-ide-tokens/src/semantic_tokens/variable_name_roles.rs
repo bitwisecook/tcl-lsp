@@ -20,7 +20,7 @@
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_binding::declarations::ProcDef;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_model::procedure::ProcArgTrait;
 
 /// Extra "this argument names a written variable" positions for commands the

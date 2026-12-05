@@ -450,7 +450,7 @@ pub enum OriginalSourceSurveyDisposition {
 /// Unknown source applicability never establishes an unconditional path.
 pub fn scan_with_analysis(
     content: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     registry: FactView<'_>,
     config: LexerConfig,
     visit: &mut dyn FnMut(Reached<'_>),

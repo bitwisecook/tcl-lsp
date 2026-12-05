@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/handlers/tests/name_resolution.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_lexer::Span;
 use tcl_lexer::Token;
 use tcl_lexer::TokenType;
@@ -68,7 +68,7 @@ fn resolve_proc_call_absolute_qualified_name() {
 fn resolve_proc_call_bare_name_walks_namespace_chain() {
     // ``foo`` declared inside ``ns1`` is found when resolved
     // from ``ns1``'s scope.
-    use tcl_compiler::analyser::types::Scope;
+    use tcl_diagnostics::analyser::types::Scope;
     use tcl_model::scope::ScopeKind;
     crate::install_surfaces();
     let mut a = Analyser::new();
@@ -96,7 +96,7 @@ fn resolve_proc_call_bare_name_walks_namespace_chain() {
 #[test]
 fn resolve_proc_call_falls_back_to_global() {
     // Bare ``foo`` declared at global is found from any scope.
-    use tcl_compiler::analyser::types::Scope;
+    use tcl_diagnostics::analyser::types::Scope;
     use tcl_model::scope::ScopeKind;
     crate::install_surfaces();
     let mut a = Analyser::new();
@@ -128,7 +128,7 @@ fn resolve_proc_call_does_not_walk_ancestor_namespaces() {
     // namespace, then global — absent an explicit `namespace path`. A
     // proc defined in a *grandparent* namespace must not resolve for a
     // bare call from a nested `::a::b::c` scope.
-    use tcl_compiler::analyser::types::Scope;
+    use tcl_diagnostics::analyser::types::Scope;
     use tcl_model::scope::ScopeKind;
     crate::install_surfaces();
     let mut a = Analyser::new();

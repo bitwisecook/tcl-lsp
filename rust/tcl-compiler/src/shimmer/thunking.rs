@@ -585,7 +585,9 @@ fn classify_intra_iteration_thunk(
     })
 }
 
-pub(crate) fn find_thunking_warnings_with_context<S: std::hash::BuildHasher>(
+/// Thunking warnings for one function under the caller's value facts.
+#[must_use]
+pub fn find_thunking_warnings_with_context<S: std::hash::BuildHasher>(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     types: &HashMap<ValueKey, TypeLattice>,

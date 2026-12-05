@@ -63,7 +63,7 @@ fn overlay_config(db: &TclDatabase, overlay: u64) -> AnalyserConfig {
     AnalyserConfig::new(
         db,
         Vec::new(),
-        tcl_compiler::analyser::NonAsciiMode::Default,
+        tcl_diagnostics::analyser::NonAsciiMode::Default,
         Vec::new(),
         None,
         None,

@@ -21,7 +21,7 @@
 use super::{PolicyInputs, ToolResult, arg_str, registry, resolve_dialect, tool_error};
 use serde_json::{Value, json};
 use tcl_cli_support::optimise::optimise_under_policy;
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_lexer::{LexerConfig, LineIndex};
 
 pub(super) fn format_source(args: &Value) -> Value {

@@ -20,7 +20,7 @@
 //! These joins retain original source declarations and allocations. They supply
 //! no editable range, runtime dispatch, entered frame or completion receipt.
 
-use crate::analyser::AnalysisResult;
+use tcl_binding::command_binding::BodyReport;
 use tcl_binding::command_binding::body_report::current_analysis;
 use tcl_binding::command_binding::ir::{Module, Procedure, ProcedureId, SourceIrulesEventBody};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
@@ -34,12 +34,12 @@ use tcl_lexer::SourceImage;
 #[must_use]
 pub fn original_logical_publication_proposal(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     template: &str,
     call: &str,
 ) -> Option<tcl_binding::command_binding::OriginalSourcePublicationProposal> {
     let (image, config) = current_analysis(source, analysis)?;
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     if !input.has_logical_source_name_context() || input.lexer_config() != config {
         return None;
     }
@@ -56,9 +56,9 @@ pub fn original_logical_publication_proposal(
 #[must_use]
 pub fn invocation_targets_declaration_in<T>(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     declaration_source: &str,
-    declaration_analysis: &AnalysisResult,
+    declaration_analysis: &dyn BodyReport,
     invocation: &tcl_binding::signature_scan::types::SignatureCommandInvocation,
     declaration: &SourceDeclarationMetadata<T>,
     follow_links: bool,
@@ -123,7 +123,7 @@ pub fn invocation_targets_declaration_in<T>(
 /// completed command world may occupy. A retained source reference, when
 /// present, must agree.
 fn receiver_lookup_targets_declaration<T>(
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     image: &SourceImage,
     (input, lookup): (
         &tcl_binding::signature_scan::scope::SignatureSourceNameInput,
@@ -199,7 +199,7 @@ pub fn reference_matches_declaration<T>(
 #[must_use]
 pub fn procedure_body_for_declaration<'a>(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     module: &'a Module,
     declaration: &SourceDeclarationMetadata<ProcDef>,
 ) -> Option<(ProcedureId, &'a Procedure)> {
@@ -224,7 +224,7 @@ pub fn procedure_body_for_declaration<'a>(
             (procedure.declaration_site.as_ref() == Some(declaration.declaration_site()))
                 .then_some(())?;
             if let Some(card) = module.facts.original_native_declaration_body_units.get(id) {
-                let input = analysis.resolved_input.as_ref()?;
+                let input = analysis.resolved_input()?;
                 if module.source_metadata_input.as_ref() != Some(input)
                     || !module.procedure_ids.owns(*id)
                     || !card.matches_procedure(module, procedure)
@@ -247,7 +247,7 @@ pub fn procedure_body_for_declaration<'a>(
                 return Some((*id, procedure));
             }
             if let Some(card) = module.facts.original_logical_declaration_body_units.get(id) {
-                let input = analysis.resolved_input.as_ref()?;
+                let input = analysis.resolved_input()?;
                 let registry = analysis.resolved_registry()?;
                 let retained = module.facts.retained_source_bindings.as_ref()?;
                 if !input.has_logical_source_name_context()
@@ -302,13 +302,13 @@ pub fn procedure_body_for_declaration<'a>(
 }
 
 fn matches_original_logical_declaration(
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     module: &Module,
     declaration: &SourceDeclarationMetadata<ProcDef>,
     id: ProcedureId,
     procedure: &Procedure,
 ) -> bool {
-    let Some(input) = analysis.resolved_input.as_ref() else {
+    let Some(input) = analysis.resolved_input() else {
         return false;
     };
     if !input.has_logical_source_name_context()
@@ -374,7 +374,7 @@ fn matches_original_logical_declaration(
 #[must_use]
 pub fn procedure_body_for_original_call<'a>(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     module: &'a Module,
     tokens: &tcl_binding::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
@@ -431,7 +431,7 @@ pub fn procedure_body_for_original_call<'a>(
 #[must_use]
 pub fn registry_words_for_original_call(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     module: &Module,
     tokens: &tcl_binding::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
@@ -448,7 +448,7 @@ pub fn registry_words_for_original_call(
 #[must_use]
 pub fn registry_words_for_original_substitution(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     module: &Module,
     operand: &tcl_lexer::NativeWord,
     registry: tcl_registry::facts::FactView<'_>,
@@ -458,7 +458,7 @@ pub fn registry_words_for_original_substitution(
         || module.lexer_config != config
         || operand.image() != &image
         || operand.config() != config
-        || module.source_metadata_input.as_ref() != analysis.resolved_input.as_ref()
+        || module.source_metadata_input.as_ref() != analysis.resolved_input()
         || !module
             .registry_snapshot
             .as_ref()
@@ -481,7 +481,7 @@ pub fn registry_words_for_original_substitution(
         analysis,
         head.span().start(),
     )?;
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     (selected.head_source()?.word()? == head
         && selected.matches_source(&image, config)
         && selected.matches_registry(registry)
@@ -491,7 +491,7 @@ pub fn registry_words_for_original_substitution(
 
 fn module_matches_original_call(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     module: &Module,
     tokens: &tcl_binding::command_binding::ir::CommandTokens,
     registry: tcl_registry::facts::FactView<'_>,
@@ -504,7 +504,7 @@ fn module_matches_original_call(
         && module
             .source_metadata_input
             .as_ref()
-            .is_some_and(|input| analysis.resolved_input.as_ref() == Some(input))
+            .is_some_and(|input| analysis.resolved_input() == Some(input))
         && module
             .registry_snapshot
             .as_ref()
@@ -577,14 +577,14 @@ pub fn hosted_procedure_body_for_procedure<'a>(
 #[must_use]
 pub fn hosted_procedure_body_for_declaration<'a>(
     source: &str,
-    analysis: &AnalysisResult,
+    analysis: &dyn BodyReport,
     module: &'a Module,
     declaration: &tcl_binding::signature_scan::vendor_name::VendorSourceDeclarationMetadata<
         ProcDef,
     >,
 ) -> Option<(ProcedureId, &'a Procedure)> {
     let (image, config) = current_analysis(source, analysis)?;
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let registry = analysis.resolved_registry()?;
     if module.source != image
         || module.lexer_config != config

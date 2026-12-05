@@ -46,7 +46,7 @@
 //! % Derived new 1                         -> base 1
 //! ```
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_assist::hover::hover;
 use tcl_ide_model::positions::LspRange;
 use tcl_ide_nav::definition::definition;

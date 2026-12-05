@@ -18,9 +18,9 @@
 
 use salsa::Setter as _;
 use std::sync::Arc;
-use tcl_compiler::analyser::ItemTree;
-use tcl_compiler::analyser::{AnalysisResult, InvocationCallbackSignature, NonAsciiMode};
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::analyser::ItemTree;
+use tcl_diagnostics::analyser::{AnalysisResult, InvocationCallbackSignature, NonAsciiMode};
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_lsp_db::*;
 
 fn configuration(db: &TclDatabase, overlay: u64) -> AnalyserConfig {
@@ -58,7 +58,7 @@ fn assert_no_supplied_callback_source_arity(
 
 fn has_procedure(tree: &ItemTree, name: &str) -> bool {
     tree.items.iter().any(|item| {
-        item.sig.id.kind == tcl_compiler::analyser::ItemKind::Proc && item.sig.id.key == name
+        item.sig.id.kind == tcl_diagnostics::analyser::ItemKind::Proc && item.sig.id.key == name
     })
 }
 
@@ -112,7 +112,7 @@ fn supplied_callback_headers_use_the_librarys_checked_input_and_body_free_signat
         .expect("current original library header");
     assert_eq!(
         subject.argument_counts(),
-        &tcl_compiler::analyser::SourceCallbackArgumentCounts::Finite(vec![2])
+        &tcl_diagnostics::analyser::SourceCallbackArgumentCounts::Finite(vec![2])
     );
     assert!(
         diagnostics

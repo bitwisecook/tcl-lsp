@@ -54,7 +54,7 @@ mod return_summaries;
 mod substitution_calls;
 mod summary_fixpoints;
 
-pub(crate) use call_by_name::collect_positioned_call_by_name_reads;
+pub use call_by_name::collect_positioned_call_by_name_reads;
 pub use call_by_name::{
     build_proc_index_from_summaries, collect_call_by_name_reads,
     collect_executable_opaque_callee_name_args, collect_opaque_callee_name_args,

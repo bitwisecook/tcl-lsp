@@ -20,13 +20,13 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::sync::Arc;
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::analyser::Diagnostic;
-use tcl_compiler::analyser::DiagnosticSubject;
-use tcl_compiler::analyser::RegistrySourceDiagnosticKind;
-use tcl_compiler::analyser::Severity;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::Diagnostic;
+use tcl_diagnostics::analyser::DiagnosticSubject;
+use tcl_diagnostics::analyser::RegistrySourceDiagnosticKind;
+use tcl_diagnostics::analyser::Severity;
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn input(context: Arc<tcl_registry::model::ContextRegistry>) -> ResolvedAnalysisInput {
@@ -158,7 +158,7 @@ fn original_pattern_shape_uses_selected_modes_targets_and_availability() {
     );
     assert_eq!(
         findings(&analyse(source, &input(older)).result),
-        [] as [&tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [&tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
     let current = input(current);
     for source in [
@@ -208,7 +208,7 @@ fn original_pattern_list_geometry_keeps_the_full_selected_grammar() {
     let malformed = "switch -regexp $s {^((é+)+)\\\\1$ \"unterminated}";
     assert_eq!(
         findings(&analyse(malformed, &input).result),
-        [] as [&tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [&tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
     let mut config = input.lexer_config();
     config.list_parse = tcl_dialect::ListParse::Lenient;

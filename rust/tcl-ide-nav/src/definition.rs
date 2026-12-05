@@ -56,7 +56,7 @@
 //! dialect consumer and does not supply Tcl command or cell authority.
 
 use crate::method_definition::instance_method_definition;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::CurrentSourcePosition;
 use tcl_ide_model::positions::{LspRange, span_to_range};
 use tcl_ide_model::{profile_for_analysis, registry_for_analysis};
@@ -801,7 +801,7 @@ fn next_dispatch_target(
     let cursor = CurrentSourcePosition::capture(source, analysis, line, character)?.offset();
     let input = analysis.resolved_input.as_ref()?;
     let (class_q, method, body) =
-        tcl_compiler::analyser::class_hierarchy::original_source_member_at(
+        tcl_diagnostics::analyser::class_hierarchy::original_source_member_at(
             analysis,
             &tcl_lexer::SourceImage::document(source),
             input.lexer_config(),
@@ -824,5 +824,5 @@ fn next_dispatch_target(
         source,
     )?;
     let cd = analysis.all_classes.get(next_class)?;
-    tcl_compiler::analyser::class_hierarchy::class_member_def(cd, &method).map(|md| md.name_span)
+    tcl_diagnostics::analyser::class_hierarchy::class_member_def(cd, &method).map(|md| md.name_span)
 }

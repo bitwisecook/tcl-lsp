@@ -18,7 +18,7 @@
 
 //! Convert a constant-mapping `switch` to a `dict` lookup.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, LineIndex};
 
 use super::source_rewrite::{RewriteObligation, select};

@@ -35,8 +35,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::per_item::PerItemFallback;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::per_item::PerItemFallback;
 
 fn gather_tcl(dir: &Path, out: &mut Vec<PathBuf>, cap: usize) {
     if out.len() >= cap {

@@ -19,9 +19,9 @@
 //! Report correspondence keeps independent body issuers out of runtime equality.
 
 use super::{ObjectFactOwner, ObjectHandleFacts, ObjectScopeReceiver, OwnerSpan};
-use crate::analyser::AnalysisResult;
 use crate::compilation_unit::CompilationUnit;
 use std::collections::{HashMap, HashSet};
+use tcl_binding::command_binding::BodyReport;
 use tcl_binding::command_binding::ModuleDefinitionScripts;
 use tcl_binding::command_binding::ir::{MethodKind, ProcedureBodyKind, ProcedureId};
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
@@ -488,14 +488,15 @@ impl ObjectHandleFacts {
 }
 
 impl ObjectHandleFacts {
-    pub(crate) fn retain_report_source(
+    /// Retain the report owner these facts compare under, from `analysis`.
+    pub fn retain_report_source(
         &mut self,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         unit: &CompilationUnit,
         registry: FactView<'_>,
     ) {
         self.report_source = None;
-        let Some(input) = analysis.resolved_input.as_ref() else {
+        let Some(input) = analysis.resolved_input() else {
             return;
         };
         let Some(realm) = analysis.retained_command_realm_arc() else {
@@ -561,7 +562,9 @@ impl ObjectHandleFacts {
         }));
     }
 
-    pub(crate) fn analysis_report_eq(&self, other: &Self) -> bool {
+    /// Whether two reports' facts are equal under their retained owners.
+    #[must_use]
+    pub fn analysis_report_eq(&self, other: &Self) -> bool {
         let a = self
             .report_source
             .as_ref()

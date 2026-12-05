@@ -130,7 +130,7 @@ fn lower_to_ir_public_api() {
 fn analyser_settings_preserve_factory_through_original_unit_rebuild() {
     crate::install_surfaces();
     let source = "set value VALUE";
-    let mut analyser = tcl_compiler::analyser::Analyser::new();
+    let mut analyser = tcl_diagnostics::analyser::Analyser::new();
     let settings = analyser.source_compilation_settings();
     let analysis = analyser.analyse(source, "tcl8.6");
     let input = analysis.resolved_input.as_ref().unwrap();

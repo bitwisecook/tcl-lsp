@@ -23,7 +23,7 @@ use rustc_hash::FxHashMap;
 use tcl_binding::declarations::ClassDef;
 use tcl_binding::registry_invocation::source_structure;
 use tcl_binding::registry_invocation::source_structure::OriginalRegistryWords;
-use tcl_compiler::analyser::ClassHierarchy;
+use tcl_diagnostics::analyser::ClassHierarchy;
 use tcl_registry::definer::{BuiltinMethodReceiver, DefinitionBodyGrammar, MethodReach};
 use tcl_source::segment::SegmentedCommand;
 
@@ -234,7 +234,7 @@ pub(super) fn insert_collection_method(
     if let Some(method) = command.texts.get(1) {
         super::insert_user_configure_options(
             command,
-            &tcl_compiler::analyser::build_class_hierarchy(class.classes().clone()),
+            &tcl_diagnostics::analyser::build_class_hierarchy(class.classes().clone()),
             ctx.registry,
             &class.metadata().qualified_name,
             method,
@@ -267,7 +267,7 @@ pub(super) fn insert_project_method(
         if let Some(method) = command.texts.get(1) {
             super::insert_user_configure_options(
                 command,
-                &tcl_compiler::analyser::build_class_hierarchy(class.classes().clone()),
+                &tcl_diagnostics::analyser::build_class_hierarchy(class.classes().clone()),
                 ctx.registry,
                 &class.metadata().qualified_name,
                 method,

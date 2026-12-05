@@ -24,7 +24,7 @@
 /// Whether the analyser reports `code` on an occurrence of variable `name`
 /// (`$name`, `$name(...)` or the bare name) in `source` under Tcl 8.6.
 fn flagged(source: &str, code: &str, name: &str) -> bool {
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .analyse(source, "tcl8.6")
         .diagnostics
         .iter()

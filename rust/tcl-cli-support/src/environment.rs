@@ -44,7 +44,7 @@
 //!   twin, for the readers that deliberately took the permissive fallback
 //!   for `tk` (the KCS help filter's term set).
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::DialectProfile;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::ResolvedContext;

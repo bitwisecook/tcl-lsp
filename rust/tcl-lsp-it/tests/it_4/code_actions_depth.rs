@@ -60,9 +60,9 @@
 //!
 //! Facts verified identically on tclsh8.6 AND tclsh9.0 unless noted.
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::{DiagCode, run_all_checks};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::compiler_checks::{DiagCode, run_all_checks};
 use tcl_ide_edit::code_actions::{
     ContextDiagnostic, ContextDiagnosticData, DiagnosticEditSource, check_diagnostic_actions,
     code_actions, context_diagnostic_actions, context_diagnostic_actions_in_analysis,
@@ -78,7 +78,7 @@ use tcl_lexer::LexerConfig;
 /// finding-carried action — a host with no configuration, which is what
 /// this test stands in for.
 fn report_of(
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     source: &str,
 ) -> tcl_ide_diagnostics::diagnostic_policy::Report {
     use tcl_ide_diagnostics::diagnostic_policy::{Finding, Policy};
@@ -124,7 +124,7 @@ fn irules_registry() -> tcl_registry::CommandRegistry {
 fn irules_checks(
     source: &str,
     _registry: &tcl_registry::CommandRegistry,
-) -> Vec<tcl_compiler::compiler_checks::Diagnostic> {
+) -> Vec<tcl_diagnostics::compiler_checks::Diagnostic> {
     let environment = tcl_registry::model::resolve_known_environment("f5-irules").unwrap();
     let context = environment.default_context_registry();
     let config = LexerConfig::from_grammar(environment.grammar());
@@ -189,7 +189,7 @@ fn native_taint_analysis(
 fn tcl_checks(
     source: &str,
     _registry: &tcl_registry::CommandRegistry,
-) -> Vec<tcl_compiler::compiler_checks::Diagnostic> {
+) -> Vec<tcl_diagnostics::compiler_checks::Diagnostic> {
     let (input, context, profile) = native_taint_input();
     let registry = context.commands();
     let cu = CompilationUnit::build_with_analysis_input(
@@ -213,7 +213,7 @@ fn tcl_checks(
 /// `context_diagnostic_actions`, so a quick fix is exercised against the
 /// diagnostic the analyser actually emitted rather than a hand-written stand-in.
 fn as_context_diagnostic(
-    d: &tcl_compiler::compiler_checks::Diagnostic,
+    d: &tcl_diagnostics::compiler_checks::Diagnostic,
     source: &str,
 ) -> ContextDiagnostic {
     let start = d.span.start() as usize;

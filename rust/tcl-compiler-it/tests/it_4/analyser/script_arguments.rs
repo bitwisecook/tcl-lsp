@@ -42,9 +42,9 @@ mod list_quoted_script_arguments {
     }
 
     fn scope_named(
-        scope: &tcl_compiler::analyser::Scope,
+        scope: &tcl_diagnostics::analyser::Scope,
         kind: tcl_model::scope::ScopeKind,
-    ) -> Option<&tcl_compiler::analyser::Scope> {
+    ) -> Option<&tcl_diagnostics::analyser::Scope> {
         if scope.kind == kind {
             return Some(scope);
         }

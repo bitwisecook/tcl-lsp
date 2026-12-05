@@ -30,7 +30,7 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use tcl_compiler::analyser::{Analyser, ItemTree};
+use tcl_diagnostics::analyser::{Analyser, ItemTree};
 
 mod common;
 use common::Progress;

@@ -21,7 +21,7 @@
 use std::sync::Arc;
 use tcl_cli_support::minify::minify_with_analysis;
 use tcl_cli_support::minify::{minify_tcl, minify_tcl_aggressive, minify_tcl_compact};
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::DialectProfile;
 use tcl_ide_format::minify::{MinifyOptions, MinifyRefusal, MinifyTier, SymbolMap};
 use tcl_lexer::{LexerConfig, SourceImage, Span};

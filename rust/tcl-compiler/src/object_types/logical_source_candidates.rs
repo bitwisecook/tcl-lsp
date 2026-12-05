@@ -19,10 +19,10 @@
 //! Scoped readonly receiver suggestions retain their original analysis owner.
 
 use super::{ObjectFactOwner, ObjectHandleFacts, OwnerSpan};
-use crate::analyser::AnalysisResult;
 use crate::compilation_unit::CompilationUnit;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
+use tcl_binding::command_binding::BodyReport;
 use tcl_binding::command_binding::ModuleDefinitionScripts;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
 use tcl_core_types::BodyFrameId;
@@ -68,7 +68,7 @@ impl LogicalSourceCandidateOwner {
     pub(super) fn authenticated_report_parts<'a>(
         &'a self,
         facts: &ObjectHandleFacts,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         image: &SourceImage,
         input: &ResolvedAnalysisInput,
         registry: &RegistrySemanticKey,
@@ -76,7 +76,7 @@ impl LogicalSourceCandidateOwner {
         let realm = analysis.retained_command_realm_arc()?;
         if !Arc::ptr_eq(&self.realm, realm)
             || !realm.matches_resolved_analysis_input(input)
-            || analysis.resolved_input.as_ref() != Some(input)
+            || analysis.resolved_input() != Some(input)
             || !analysis.matches_original_source_image(image, input.lexer_config())
         {
             return None;
@@ -148,7 +148,7 @@ fn definition_receiver_is_current(
 }
 
 pub(super) fn logical_source_unit_input<'a>(
-    analysis: &'a AnalysisResult,
+    analysis: &'a dyn BodyReport,
     unit: &CompilationUnit,
     registry: FactView<'_>,
 ) -> Option<(
@@ -156,7 +156,7 @@ pub(super) fn logical_source_unit_input<'a>(
     &'a Arc<tcl_binding::realm::CommandBindingRealm>,
     &'a SourceImage,
 )> {
-    let input = analysis.resolved_input.as_ref()?;
+    let input = analysis.resolved_input()?;
     let realm = analysis.retained_command_realm_arc()?;
     let image = realm.original_source_image()?;
     let module = &unit.ir_module;
@@ -188,9 +188,11 @@ pub(super) fn logical_source_unit_input<'a>(
 }
 
 impl ObjectHandleFacts {
-    pub(crate) fn retain_logical_source_candidates(
+    /// Retain the scoped receiver candidates under `analysis`'s source owner, or
+    /// none when the unit is not that report's.
+    pub fn retain_logical_source_candidates(
         &mut self,
-        analysis: &AnalysisResult,
+        analysis: &dyn BodyReport,
         unit: &CompilationUnit,
         registry: FactView<'_>,
     ) {
@@ -297,23 +299,24 @@ impl ObjectHandleFacts {
     }
 }
 
-impl AnalysisResult {
+impl ObjectHandleFacts {
     /// Actual original scalar head geometry selects scoped completion advice.
     /// Missing source ownership is terminal and cannot borrow physical read maps.
     #[must_use]
     pub fn logical_source_receiver_class_candidates<'a>(
         &'a self,
+        analysis: &dyn BodyReport,
         head: &NativeWord,
         registry: FactView<'_>,
     ) -> Option<LogicalSourceReceiverClassCandidates<'a>> {
-        let facts = &self.object_handle_facts;
+        let facts = self;
         let owner = facts.logical_source_candidates.as_ref()?;
-        let current = self.retained_command_realm_arc()?;
-        if !self.allows_retained_logical_declaration_advice()
+        let current = analysis.retained_command_realm_arc()?;
+        if !analysis.allows_retained_logical_declaration_advice()
             || !Arc::ptr_eq(current, &owner.realm)
-            || self.resolved_input.as_ref() != Some(&owner.input)
+            || analysis.resolved_input() != Some(&owner.input)
             || !current.matches_resolved_analysis_input(&owner.input)
-            || !self.matches_original_source_image(&owner.image, owner.input.lexer_config())
+            || !analysis.matches_original_source_image(&owner.image, owner.input.lexer_config())
             || current.original_source_image() != Some(&owner.image)
             || registry.snapshot().semantic_key() != owner.registry
             || facts.owner_spans != owner.scopes

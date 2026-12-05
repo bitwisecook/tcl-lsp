@@ -36,7 +36,7 @@
 //! edit authority.
 
 use tcl_binding::signature_scan::types::SignatureCommandInvocation;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_registry::ArgRole;
 use tcl_registry::facts::FactView;
 

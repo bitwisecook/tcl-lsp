@@ -83,8 +83,7 @@ fn store_is_externally_read(
         .symbol(&fu.ssa, chain.key.0)
         .and_then(|symbol| fu.ssa.cell_key(symbol))
         .is_some_and(|cell| {
-            tcl_compiler::analyser::diagnostics::writes_externally_read_special_variable(
-                fu,
+            fu.writes_externally_read_special_variable(
                 &chain.definition,
                 cell,
                 unit.ir_module.resolved_registry(),

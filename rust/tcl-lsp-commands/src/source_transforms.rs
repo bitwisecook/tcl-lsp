@@ -18,7 +18,7 @@
 
 //! Compute and render source transforms for workspace commands.
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_diagnostics::diagnostic_policy::{Directives, Policy};
 use tcl_ide_diagnostics::diagnostic_report::admit_optimisations;
 use tcl_ide_edit::rename::TextEdit;

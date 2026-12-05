@@ -53,6 +53,7 @@ tcl-spectcl = { path = "../tcl-spectcl", features = ["programmed-packs"] }
 tcl-catalogue = { path = "../tcl-catalogue" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-optimiser = { path = "../tcl-optimiser" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-names = { path = "../tcl-names" }
 tcl-native-model = { path = "../tcl-native-model" }

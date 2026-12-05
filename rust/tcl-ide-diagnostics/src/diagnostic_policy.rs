@@ -36,12 +36,12 @@ use core::str::FromStr;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use serde_json::Value;
-use tcl_compiler::analyser::utils::{
+use tcl_core_types::{DiagCode, DiagSection, DiagTag, Severity};
+use tcl_diagnostics::analyser::utils::{
     parse_file_suppression, parse_noqa_line_suppressions_for_dialect,
 };
-use tcl_compiler::analyser::{self, AnalysisResult, FILE_SUPPRESS_KEY};
-use tcl_compiler::compiler_checks;
-use tcl_core_types::{DiagCode, DiagSection, DiagTag, Severity};
+use tcl_diagnostics::analyser::{self, AnalysisResult, FILE_SUPPRESS_KEY};
+use tcl_diagnostics::compiler_checks;
 use tcl_dialect::DialectProfile;
 use tcl_lexer::{LineIndex, Span, Utf16Col};
 use tcl_optimiser::Optimisation;
@@ -51,7 +51,7 @@ use crate::diagnostic_report::FindingSource;
 use crate::source_style::{StyleDiagnostic, StyleFix, StyleSeverity};
 use tcl_source_store::source_decode::{DecodeReport, should_abstain};
 
-use tcl_compiler::issued::Issued;
+use tcl_diagnostics::issued::Issued;
 pub use tcl_model::diagnostic::FixSafety;
 use tcl_model::diagnostic::{Diagnostic, Producer};
 

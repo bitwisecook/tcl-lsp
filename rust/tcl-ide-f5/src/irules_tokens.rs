@@ -19,8 +19,8 @@
 //! Semantic-token contributions for iRules source.
 
 use rustc_hash::FxHashSet;
-use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::DialectProfile;
 use tcl_ide_tokens::semantic_tokens::{ObjectTokenSource, TokenContributor, TokenDocument};
 use tcl_lexer::Span;

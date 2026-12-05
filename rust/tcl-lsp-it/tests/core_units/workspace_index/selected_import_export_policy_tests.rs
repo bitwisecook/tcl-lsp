@@ -23,7 +23,7 @@ fn jim_import_search_uses_actual_tail_without_a_c_export_requirement() {
     // Original C5/Jim probe: no export keeps C's target missing; Jim imports.
     let source = "namespace eval ::Source {proc p {} {return SOURCE}}; namespace eval ::Target {namespace import ::Source::*; p}";
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jimtcl"] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, dialect);
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
         let mut index = WorkspaceIndex::new();
         index.add_document("original", &analysis);
         let actual = index.resolve_wildcard_import(
@@ -42,7 +42,7 @@ fn jim_import_search_uses_actual_tail_without_a_c_export_requirement() {
         );
     }
     let source = "namespace eval ::Self {proc p {} {return SELF}; namespace import ::Self::*; p}";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "jimtcl");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "jimtcl");
     let mut index = WorkspaceIndex::new();
     index.add_document("original", &analysis);
     assert_eq!(

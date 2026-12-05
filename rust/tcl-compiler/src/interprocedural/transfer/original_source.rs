@@ -240,14 +240,12 @@ impl<'a> ModuleProcedures<'a> {
     }
 
     /// Retained source Module; callers still own their declaration/input joins.
-    pub(crate) const fn original_source_module(
-        &self,
-    ) -> &'a tcl_binding::command_binding::ir::Module {
+    pub const fn original_source_module(&self) -> &'a tcl_binding::command_binding::ir::Module {
         self.ir
     }
 
     /// Reborrow this function's complete input only under the same Module owner.
-    pub(crate) fn invocation_metadata_context_for_function<'f>(
+    pub fn invocation_metadata_context_for_function<'f>(
         &self,
         function: &'f crate::compilation_unit::FunctionUnit,
         registry: FactView<'_>,
@@ -258,7 +256,7 @@ impl<'a> ModuleProcedures<'a> {
     /// Metadata for an exact original function point under this Module owner.
     /// Availability, whole source and original vector correspondence remain
     /// distinct from a successful command or physical variable operation.
-    pub(crate) fn original_invocation_metadata_for_function<'f>(
+    pub fn original_invocation_metadata_for_function<'f>(
         &self,
         function: &crate::compilation_unit::FunctionUnit,
         tokens: &'f tcl_binding::command_binding::ir::CommandTokens,

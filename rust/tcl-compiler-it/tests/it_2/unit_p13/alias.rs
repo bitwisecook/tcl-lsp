@@ -21,8 +21,8 @@
 //! installed. Moved from `tcl-compiler/src/alias.rs` (item 264a) and rewritten
 //! off the retired `command_table_transitions` bridge (item 499).
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
 
 fn analyse(source: &str) -> AnalysisResult {
     crate::install_surfaces();

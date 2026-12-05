@@ -49,6 +49,7 @@ salsa = { version = "0.28.5", default-features = false, features = ["macros", "i
 tcl-analysis = { path = "../tcl-analysis" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-optimiser = { path = "../tcl-optimiser" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-ide-tokens = { path = "../tcl-ide-tokens" }

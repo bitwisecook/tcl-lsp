@@ -39,6 +39,7 @@ tcl-dialect = { path = "../tcl-dialect" }
 tcl-registry = { path = "../tcl-registry" }
 tcl-compiler = { path = "../tcl-compiler" }
 tcl-optimiser = { path = "../tcl-optimiser" }
+tcl-diagnostics = { path = "../tcl-diagnostics" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-ide-diagnostics = { path = "../tcl-ide-diagnostics" }
 tcl-ide-edit = { path = "../tcl-ide-edit" }

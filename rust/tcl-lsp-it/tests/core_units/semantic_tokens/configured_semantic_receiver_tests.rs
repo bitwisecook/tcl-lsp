@@ -47,7 +47,7 @@ fn decode_semantic(st: &SemanticTokens) -> Vec<(u32, u32, u32, u32, u32)> {
 }
 fn source_compilation_unit(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     registry: tcl_registry::facts::FactView<'_>,
 ) -> Option<tcl_compiler::compilation_unit::CompilationUnit> {
     let (_image, config) =
@@ -62,11 +62,8 @@ fn source_compilation_unit(
     {
         return None;
     }
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(
-        source,
-        None,
-        input.unit_profile().name,
-    );
+    let declared =
+        tcl_binding::stubs::document_declared_surface(source, None, input.unit_profile().name);
     let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
         registry.facts(),
         input,
@@ -90,7 +87,7 @@ fn source_compilation_unit(
     )
 }
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn analyse(source: &str, config: tcl_lexer::LexerConfig, custom_class: bool) -> AnalysisResult {

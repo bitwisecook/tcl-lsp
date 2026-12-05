@@ -25,8 +25,8 @@ use tcl_binding::signature_scan::variable_name::SignatureSourceVariableRoot;
 use tcl_binding::signature_scan::variable_symbol::{
     OriginalVariableSymbolReceiver, SignatureSourceVariableOccurrence, SignatureSourceVariableSlot,
 };
-use tcl_compiler::analyser::AnalysisResult;
 use tcl_core_types::NameBytes;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::positions::byte_offset_at;
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_names::namespace::SignatureNamespaceScope;

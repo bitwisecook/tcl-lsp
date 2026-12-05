@@ -53,7 +53,7 @@ use tcl_binding::registry_invocation::InvocationMetadataContext;
 // p05-parent-use
 
 fn input() -> ResolvedAnalysisInput {
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .prepare_analysis_input("tcl")
         .unwrap()
 }

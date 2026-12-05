@@ -47,7 +47,7 @@
 //! [`ArgRole::Body`]: tcl_registry::arg_role::ArgRole::Body
 
 use tcl_binding::registry_invocation::source_structure::source_registry_words;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::DialectProfile;
 use tcl_lexer::{LexerConfig, Span, TokenType};
 use tcl_registry::arg_role::ArgRole;

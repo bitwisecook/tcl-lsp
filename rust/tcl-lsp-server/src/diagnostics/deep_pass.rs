@@ -22,8 +22,8 @@ use std::ops::ControlFlow;
 use std::sync::Arc;
 
 use futures_util::future::FutureExt;
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_lsp_diagnostics::package_refinement::{SourceInheritance, compute_source_inheritance};
 use tcl_lsp_diagnostics::terminal_if_context;
 use tcl_lsp_documents::provider_source;
@@ -55,7 +55,7 @@ pub(in super::super) fn deep_provider_completion(
     cross_file_resolution: bool,
     project: Option<tcl_lsp_db::Project>,
     compiler_result: &ControlFlow<bool, Option<Arc<tcl_lsp_db::CompilerDiagnostics>>>,
-    project_result: &ControlFlow<bool, Option<Vec<tcl_compiler::analyser::Diagnostic>>>,
+    project_result: &ControlFlow<bool, Option<Vec<tcl_diagnostics::analyser::Diagnostic>>>,
 ) -> Result<(), DiagnosticUnavailable> {
     if cross_file_resolution && project.is_none() {
         Err(DiagnosticUnavailable::Context)
@@ -79,7 +79,7 @@ async fn deep_workspace_diagnostics(
     uri: &Uri,
     documents: &Arc<DocumentStore>,
     analysis: &AnalysisResult,
-    analyser_diags: &[tcl_compiler::analyser::Diagnostic],
+    analyser_diags: &[tcl_diagnostics::analyser::Diagnostic],
     inputs: &AnalyserPathInputs<'_>,
 ) -> ControlFlow<(bool, DiagnosticUnavailable), DeepWorkspaceDiagnostics> {
     let needs_inheritance = analyser_diags

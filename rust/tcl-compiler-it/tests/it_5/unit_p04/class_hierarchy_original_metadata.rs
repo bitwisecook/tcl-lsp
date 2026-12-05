@@ -23,7 +23,7 @@ mod tests {
 
     use tcl_binding::command_binding::class_metadata::*;
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn original_metadata_order_joins_opaque_parents_after_ui_maps_are_cleared() {

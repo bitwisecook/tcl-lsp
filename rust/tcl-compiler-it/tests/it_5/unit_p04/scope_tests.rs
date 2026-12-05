@@ -26,12 +26,12 @@ mod original_variable_occurrences;
 mod scope_diagnostics;
 mod scope_tree;
 
-use tcl_compiler::analyser::scope::*;
+use tcl_diagnostics::analyser::scope::*;
 use tcl_lexer::Span;
 use tcl_model::scope::ScopeKind;
 
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::analyser::types::Scope;
+use tcl_diagnostics::analyser::state::Analyser;
+use tcl_diagnostics::analyser::types::Scope;
 
 use tcl_lexer::TokenType;
 

@@ -20,7 +20,7 @@
 
 use super::called_procedure::resolve_called_proc;
 use super::{CallResolution, namespace_context_at};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::{CurrentSourceContext, CurrentSourcePosition};
 
 /// The command name a word written at `cursor_off` actually reaches once the
@@ -28,7 +28,7 @@ use tcl_ide_model::original_context::{CurrentSourceContext, CurrentSourcePositio
 /// `None` when the command table leaves the word alone there.
 ///
 /// The single navigation entry to the shared hop walk
-/// ([`tcl_compiler::analyser::indirection::walk`]) that the analyser's
+/// ([`tcl_diagnostics::analyser::indirection::walk`]) that the analyser's
 /// constructor typing already uses — order-gated, hop-capped, and declining an
 /// argument-prepending alias, all decided in one place so a class that W307
 /// resolves through a rename and a class go-to-definition resolves through the
@@ -48,8 +48,8 @@ pub fn command_indirection(
     analysis: &AnalysisResult,
     word: &str,
     cursor_off: u32,
-) -> Option<tcl_compiler::analyser::indirection::Indirection> {
-    tcl_compiler::analyser::indirection::walk(
+) -> Option<tcl_diagnostics::analyser::indirection::Indirection> {
+    tcl_diagnostics::analyser::indirection::walk(
         analysis,
         word,
         cursor_off,
@@ -95,7 +95,7 @@ pub fn indirection_pending_at(analysis: &AnalysisResult, qualified: &str, cursor
         .chain(analysis.alias_offsets.get(&key))
         .min();
     earliest.is_some_and(|&at| {
-        !tcl_compiler::analyser::indirection::in_effect(analysis, at, cursor_off)
+        !tcl_diagnostics::analyser::indirection::in_effect(analysis, at, cursor_off)
     })
 }
 

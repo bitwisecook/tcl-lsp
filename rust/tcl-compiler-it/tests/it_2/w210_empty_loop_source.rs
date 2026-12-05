@@ -20,9 +20,9 @@
 
 use tcl_binding::command_binding::ir::SyntheticMarker;
 use tcl_binding::command_binding::ir_facts::ModuleBinding;
-use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn declared_empty_loop_reads_keep_real_entry_and_unknown_writer_controls() {

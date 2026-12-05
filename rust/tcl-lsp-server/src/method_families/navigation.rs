@@ -23,7 +23,7 @@ use super::super::{Backend, DocumentState};
 use super::family::{DefinerSpans, family_spans_in_document};
 use super::{FamilyClasses, FamilySpanScan};
 use std::str::FromStr;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_assist::hover as core_hover;
 use tcl_ide_assist::hover::Hover as CoreHover;
 use tcl_ide_workspace::workspace_index as core_workspace_index;

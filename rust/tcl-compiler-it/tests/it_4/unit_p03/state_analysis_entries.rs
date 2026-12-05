@@ -19,9 +19,9 @@
 //! Moved from `tcl-compiler/src/analyser/state/tests/analysis_entries.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::*;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::types::*;
 use tcl_lexer::Span;
 
 // Incremental analysis differential oracle
@@ -161,7 +161,7 @@ fn analyse_empty_source_is_empty_result() {
     assert_eq!(r.all_procs.len(), 0);
     assert_eq!(
         r.diagnostics,
-        [] as [tcl_compiler::analyser::types::Diagnostic; 0]
+        [] as [tcl_diagnostics::analyser::types::Diagnostic; 0]
     );
 }
 

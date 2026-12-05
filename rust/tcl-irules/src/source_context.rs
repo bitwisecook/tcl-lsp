@@ -32,8 +32,8 @@ use tcl_binding::command_binding::ir::{Module, SourceIrulesEventBody};
 use tcl_binding::registry_invocation::source_structure::{
     OriginalRegistryWords, source_registry_words,
 };
-use tcl_compiler::analyser::{Analyser, AnalysisResult, Diagnostic};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult, Diagnostic};
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::ContextRegistry;

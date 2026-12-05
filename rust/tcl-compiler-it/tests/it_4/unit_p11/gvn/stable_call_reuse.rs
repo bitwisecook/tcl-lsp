@@ -15,9 +15,9 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use tcl_compiler::compiler_checks::DiagCode;
 use tcl_compiler::gvn::*;
 use tcl_compiler::interprocedural::test_body_identity::fixture_id_if_present;
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_registry::CommandRegistry;
 
 /// Production function-level GVN over one Tcl 9.0 top-level script.

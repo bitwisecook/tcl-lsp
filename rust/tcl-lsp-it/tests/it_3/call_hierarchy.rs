@@ -24,7 +24,7 @@
 //! bodies invoke each other (e.g. `proc main {} { greet }` calls `greet`, and
 //! the top level calls `greet`).
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_nav::call_hierarchy::{CallHierarchyItem, incoming_calls, outgoing_calls, prepare};
 
 fn items(source: &str, line: u32, character: u32) -> Vec<CallHierarchyItem> {

@@ -61,6 +61,7 @@ members = [
     "rust/tcl-analysis",
     "rust/tcl-native-plan",
     "rust/tcl-optimiser",
+    "rust/tcl-diagnostics",
     "rust/tcl-values",
     "rust/tcl-model",
     "rust/tcl-platform",

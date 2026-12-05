@@ -18,7 +18,7 @@
 
 //! Convert an `if`/`elseif` equality chain to a `switch` statement.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_ide_model::original_invocation::schema_clause_plan;
 use tcl_lexer::{LexerConfig, LineIndex};

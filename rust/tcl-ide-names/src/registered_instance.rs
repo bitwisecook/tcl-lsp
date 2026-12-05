@@ -22,7 +22,7 @@
 //! floor; nothing here feeds rename, references or edits.
 
 use tcl_binding::command_binding::OriginalSourceRegisteredInstanceWords;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_registry::facts::FactView;
 use tcl_registry::{CommandSpec, SubCommand};
 

@@ -29,7 +29,7 @@ fn rename_054_original_primary_member_rename_does_not_enter_string_override_fami
     // its own. tclsh 8.6/9.0/9.1 print `destroy ping/e` before and
     // `changed destroy/e` after renaming only `C`'s declaration.
     let source = "oo::class create C {method ping {} {return}}\noo::class create D {superclass C}\noo::class create E {method ping {} {return e}}\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let row = analysis.original_class_declarations().next().unwrap();
     assert_eq!(
         row.metadata()

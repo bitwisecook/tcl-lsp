@@ -20,9 +20,9 @@
 //! deleted from `tcl-compiler/src/analyser` (item 264a, package P04). Each
 //! keeps the part of the former test that a public entry can see.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::class_hierarchy::original_metadata::original_source_self_method_references;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::class_hierarchy::original_metadata::original_source_self_method_references;
 use tcl_model::input::ResolvedAnalysisInput;
 
 /// An orphaned `finally` is W125 unless the script itself makes `finally` a
@@ -92,7 +92,7 @@ fn retained_input_keeps_variable_grammar_across_body_analysis() {
         .analyse_per_item(source, "tcl9.0");
     assert!(full == per_item, "full and per-item analyses differ");
     assert_eq!(full.body_lexer_config, Some(input.lexer_config()));
-    let references = |analysis: &tcl_compiler::analyser::types::AnalysisResult, name: &str| {
+    let references = |analysis: &tcl_diagnostics::analyser::types::AnalysisResult, name: &str| {
         analysis.global_scope.variables[name].references.len()
     };
     assert!(references(&full, "::a{b") > references(&full, "::a{b}c"));

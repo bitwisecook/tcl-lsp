@@ -203,7 +203,7 @@ pub(super) fn constructor_class(
     registry: FactView<'_>,
     parent: Option<&tcl_binding::command_binding::ir::CommandTokens>,
     context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
-    source_analysis: Option<&crate::analyser::AnalysisResult>,
+    source_analysis: Option<&dyn tcl_binding::command_binding::BodyReport>,
 ) -> Option<String> {
     let parent = parent?;
     let mut result = None;
@@ -240,7 +240,7 @@ pub(super) fn constructor_class_candidate(
     tokens: &tcl_binding::command_binding::ir::CommandTokens,
     registry: FactView<'_>,
     context: Option<tcl_binding::registry_invocation::InvocationMetadataContext<'_>>,
-    source_analysis: Option<&crate::analyser::AnalysisResult>,
+    source_analysis: Option<&dyn tcl_binding::command_binding::BodyReport>,
 ) -> Option<String> {
     if let Some(class) = tokens
         .source_binding()
@@ -303,12 +303,12 @@ pub(super) fn constructor_class_candidate(
 }
 
 pub(super) fn original_logical_constructor_class(
-    analysis: &crate::analyser::AnalysisResult,
+    analysis: &dyn tcl_binding::command_binding::BodyReport,
     context: tcl_binding::registry_invocation::InvocationMetadataContext<'_>,
     tokens: &tcl_binding::command_binding::ir::CommandTokens,
 ) -> Option<String> {
     let input = context.source_analysis_input()?;
-    if !context.permits_logical_source_names() || analysis.resolved_input.as_ref() != Some(input) {
+    if !context.permits_logical_source_names() || analysis.resolved_input() != Some(input) {
         return None;
     }
     let image = analysis.retained_command_realm()?.original_source_image()?;

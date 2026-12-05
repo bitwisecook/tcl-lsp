@@ -22,7 +22,7 @@
 // p07-parent-use
 // p07-parent-use
 use tcl_binding::registry_invocation::source_structure::*;
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 
 #[test]
 fn project_source_paths_keep_original_grammar_and_decline_reporting_values() {

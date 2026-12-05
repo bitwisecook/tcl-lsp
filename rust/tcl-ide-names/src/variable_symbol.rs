@@ -28,7 +28,7 @@ use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::signature_scan::variable_symbol::{
     OriginalVariableAliasTemplate, SignatureSourceVariableOccurrence, SignatureSourceVariableSymbol,
 };
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::CurrentSourcePosition;
 use tcl_lexer::Span;
 
@@ -377,7 +377,7 @@ fn logical_navigation_disposition<'a>(
 fn logical_root_source_reference<'a>(
     source: &str,
     analysis: &AnalysisResult,
-    advice: &tcl_compiler::analyser::scope::LogicalVariableScopeAdvice<'_>,
+    advice: &tcl_diagnostics::analyser::scope::LogicalVariableScopeAdvice<'_>,
     reference: &tcl_ide_model::source_structure::SourceVariableReference<'_>,
     cursor: u32,
     selected: &ControlFlow<Option<&'a SignatureSourceVariableOccurrence>>,
@@ -640,7 +640,7 @@ pub fn declaration_at_cursor<'a>(
     analysis: &'a AnalysisResult,
     variable: &tcl_model::scope::VarDef,
     offset: u32,
-) -> Option<tcl_compiler::analyser::OriginalVariableSourceDeclaration<'a>> {
+) -> Option<tcl_diagnostics::analyser::OriginalVariableSourceDeclaration<'a>> {
     let config = analysis.body_lexer_config?;
     let image = tcl_lexer::SourceImage::document(source);
     let declaration = analysis.original_variable_declaration_in_source(&image, config, variable)?;
@@ -824,7 +824,7 @@ fn logical_variable_write_coordinate(
     source: &str,
     analysis: &AnalysisResult,
     cursor: u32,
-    scope: &tcl_compiler::analyser::scope::LogicalVariableScopeAdvice<'_>,
+    scope: &tcl_diagnostics::analyser::scope::LogicalVariableScopeAdvice<'_>,
 ) -> Option<String> {
     let context = analysis.resolved_input.as_ref()?.context_registry();
     let mut coordinate = None;

@@ -20,7 +20,7 @@
 
 use tcl_binding::declarations::OriginalSourceSpecialMemberMetadata;
 use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::dispatch_regions::{
     MAX_DISPATCH_SCAN_DEPTH, RetainedDispatchContext, nested_dispatch_regions,
     retained_dispatch_context, strip_outer_braces,
@@ -57,10 +57,12 @@ pub fn method_next_dispatch_spans(
     // bucket the caller selected. Without the synthetic labels, references
     // to a constructor never surface an inheriting subclass's `next` call.
     let member = match method {
-        tcl_compiler::analyser::class_hierarchy::CONSTRUCTOR_MEMBER => {
+        tcl_diagnostics::analyser::class_hierarchy::CONSTRUCTOR_MEMBER => {
             class_def.constructors.last()
         }
-        tcl_compiler::analyser::class_hierarchy::DESTRUCTOR_MEMBER => class_def.destructor.as_ref(),
+        tcl_diagnostics::analyser::class_hierarchy::DESTRUCTOR_MEMBER => {
+            class_def.destructor.as_ref()
+        }
         _ if is_classmethod => class_def.class_methods.get(method),
         _ => class_def.methods.get(method),
     };
@@ -148,7 +150,7 @@ pub fn original_special_next_chain_spans(
     class: &SourceDeclarationMetadata<tcl_binding::declarations::ClassDef>,
     special: &OriginalSourceSpecialMemberMetadata,
 ) -> Vec<tcl_lexer::Span> {
-    use tcl_compiler::analyser::class_hierarchy::{SourceMemberKind, class_member_def};
+    use tcl_diagnostics::analyser::class_hierarchy::{SourceMemberKind, class_member_def};
     let class_q = class.metadata().qualified_name.as_str();
     let member = SourceMemberKind::Special(special.kind());
     let hierarchy = analysis.class_hierarchy();

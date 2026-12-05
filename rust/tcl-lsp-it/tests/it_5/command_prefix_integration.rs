@@ -49,7 +49,7 @@ fn call_graph_has_callback_edge() {
 #[test]
 fn command_invocations_record_callback_head_with_arity() {
     crate::common::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(SRC, "tcl9.0");
     assert!(
         r.command_invocations
@@ -62,7 +62,7 @@ fn command_invocations_record_callback_head_with_arity() {
 #[test]
 fn find_references_includes_callback_site() {
     crate::common::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(SRC, "tcl9.0");
     // Cursor on `myCompare` in its definition (line 0, char 6).
     let refs = tcl_ide_nav::references::references(
@@ -82,7 +82,7 @@ fn find_references_includes_callback_site() {
 #[test]
 fn w123_fires_on_unknown_callback_but_not_a_defined_one() {
     crate::common::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     // Unknown callback head → W123.
     let bad = "lsort -command nonexistentCb {a b}\n";
     let codes: Vec<_> = a
@@ -114,7 +114,7 @@ fn dynamic_callback_head_is_not_recorded() {
     crate::common::install_surfaces();
     // `lsort -command $cb` — a dynamic head can't resolve to a proc, so it is
     // neither recorded (no W123 false-fire) nor a call-graph edge.
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
         "proc f {cb l} { return [lsort -command $cb $l] }\n",
         "tcl9.0",
@@ -133,7 +133,7 @@ fn dynamic_callback_head_is_not_recorded() {
 #[test]
 fn braced_multi_word_prefix_records_head_span_and_baked_count() {
     crate::common::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let src =
         "proc myCompare {a b extra} { expr {$a - $b} }\nlsort -command {myCompare 99} $items\n";
     let r = a.analyse(src, "tcl9.0");
@@ -163,7 +163,7 @@ fn braced_multi_word_prefix_records_head_span_and_baked_count() {
 #[test]
 fn braced_multi_word_prefix_dynamic_head_is_not_recorded() {
     crate::common::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
         "proc f {cb l} { return [lsort -command {$cb 99} $l] }\n",
         "tcl9.0",
@@ -184,7 +184,7 @@ fn braced_multi_word_prefix_dynamic_head_is_not_recorded() {
 #[test]
 fn list_quoted_prefix_records_head_span_and_baked_count() {
     crate::common::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let src = "proc myCompare {a b extra} { expr {$a - $b} }\nset extra 99\nlsort -command [list myCompare $extra] $items\n";
     let r = a.analyse(src, "tcl9.0");
     let inv = r
@@ -209,7 +209,7 @@ fn list_quoted_prefix_records_head_span_and_baked_count() {
 #[test]
 fn list_quoted_prefix_dynamic_head_is_not_recorded() {
     crate::common::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
         "proc f {cb l} { return [lsort -command [list $cb 99] $l] }\n",
         "tcl9.0",
@@ -228,7 +228,7 @@ fn list_quoted_prefix_dynamic_head_is_not_recorded() {
 #[test]
 fn cmd_substitution_with_non_list_head_is_not_recorded_as_prefix() {
     crate::common::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
         "proc f {items} { return [lsort -command [llength $items] $items] }\n",
         "tcl9.0",
@@ -268,7 +268,7 @@ fn namespace_unknown_handler_is_a_callback_edge() {
 #[test]
 fn regsub_command_prefix_fires_w123_only_when_unknown() {
     crate::common::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     // `regsub -command` with an unknown head → W123 on the prefix.
     let bad = "regsub -command {(\\w+)} $s missingCb out\n";
     let codes: Vec<_> = a
@@ -327,7 +327,7 @@ fn coroprobe_records_reference_but_never_arity_checks() {
         }),
         "expected a kick→worker edge from `coroprobe`; got {g}"
     );
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(src, "tcl9.0");
     let inj = r
         .command_invocations
@@ -368,7 +368,7 @@ fn tcllib_struct_list_split_is_a_callback_edge() {
 #[test]
 fn tcllib_calculus_func_records_reference_with_fixed_arity() {
     crate::common::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let src = "proc f {x} { expr {$x * $x} }\nmath::calculus::integral 0 1 100 f\n";
     let r = a.analyse(src, "tcl9.0");
     let inv = r
@@ -413,7 +413,7 @@ fn tk_scroll_callback_braced_widget_path_does_not_fire_w123() {
     // as an unknown command (a widget-path FP).  As a command prefix the braced
     // head is not a literal bareword, so it is dropped — no W123.  (Regression
     // guard for the conversion's headline benefit.)
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let src = "package require Tk\nlistbox .lb -yscrollcommand {.sb set}\n";
     let codes: Vec<_> = a
         .analyse(src, "tcl9.0")
@@ -432,7 +432,7 @@ fn tk_scroll_callback_bareword_undefined_head_fires_w123() {
     crate::common::install_surfaces();
     // A bareword scroll callback head that resolves to no proc is a genuine
     // typo — now caught (it was silently missed under `script()`).
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let bad = "package require Tk\nlistbox .lb -yscrollcommand missingScroller\n";
     let codes: Vec<_> = a
         .analyse(bad, "tcl9.0")
@@ -483,7 +483,7 @@ fn mime_getbody_command_option_is_a_callback_edge() {
 #[test]
 fn smtp_tlspolicy_option_fires_w123_only_when_unknown() {
     crate::common::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     // Unknown -tlspolicy head → W123.
     let bad = "smtp::sendmessage $tok -tlspolicy noSuchPolicy\n";
     assert!(
@@ -574,7 +574,7 @@ fn hook_bind_query_form_is_not_a_callback() {
     crate::common::install_surfaces();
     // The 3-word query form (`hook bind subject hook observer`) names no
     // callback — a bareword there is a plain observer id, so no spurious W123.
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let src = "hook bind subj myHook someObserver\n";
     assert!(
         !a.analyse(src, "tcl9.0")
@@ -594,7 +594,7 @@ fn processman_onexit_script_body_is_recursed_not_a_prefix() {
     // a defined command is recorded / silent.  (Unlike a prefix, the `cmd` word
     // itself is not a callback head, and — deferred — it forms no enclosing-proc
     // call edge.)
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let bad = "processman::onexit $pid { noSuchCleanupProc }\n";
     assert!(
         a.analyse(bad, "tcl9.0")
@@ -629,7 +629,7 @@ fn struct_graph_walk_command_records_callback_with_arity() {
     // `cb` through the graph class's `walk` method (option-value prefix), so the
     // bareword head is recorded as an invocation carrying the Exactly(3)
     // callback arity (feeding references + the callback-arity check).
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let src = "proc onNode {action g node} { }\nproc build {} {\n    struct::graph myG\n    myG walk root -command onNode\n}\n";
     let r = a.analyse(src, "tcl9.0");
     assert!(
@@ -660,7 +660,7 @@ fn struct_graph_walk_command_var_handle_fires_w123_only_when_unknown() {
     crate::common::install_surfaces();
     // The `set g [struct::graph]` handle form types `g`, so `$g walk … -command`
     // resolves too.  Unknown head → W123; defined 3-param head → silent.
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let bad = "set g [struct::graph]\n$g walk root -command noSuchNodeProc\n";
     assert!(
         a.analyse(bad, "tcl9.0")
@@ -685,7 +685,7 @@ fn struct_tree_walkproc_trailing_prefix_is_recorded() {
     crate::common::install_surfaces();
     // `struct::tree` instance `walkproc node … cmdprefix` — a *trailing
     // positional* prefix (resolver-driven), unlike graph's option-value one.
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let src = "proc onN {tree node action} { }\nproc build {} {\n    struct::tree myT\n    myT walkproc root onN\n}\n";
     let r = a.analyse(src, "tcl9.0");
     assert!(
@@ -735,7 +735,7 @@ fn trace_add_variable_write_list_prefix_is_a_reference() {
                \x20   proc onVersionWrite {minlevel baseline args} { return $args }\n\
                \x20   trace add variable version write [list demo::onVersionWrite 1.0.0 $version]\n\
                }\n";
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(src, "tcl9.0");
 
     let inv = r
@@ -806,7 +806,7 @@ fn trace_add_variable_write_list_prefix_is_a_reference() {
 #[test]
 fn trace_add_variable_write_list_prefix_with_a_dynamic_head_is_not_recorded() {
     crate::common::install_surfaces();
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     let r = a.analyse(
         "proc arm {cb} {\n    variable v\n    trace add variable v write [list $cb 1]\n}\n",
         "tcl9.0",
@@ -847,7 +847,7 @@ fn fcopy_command_option_is_a_callback_edge() {
         }),
         "expected a pump→onCopied edge from `fcopy -command`; got {g}"
     );
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     assert!(
         a.analyse(src, "tcl9.0")
             .command_invocations
@@ -877,7 +877,7 @@ fn chan_copy_command_option_matches_fcopy() {
         }),
         "expected a pump→onCopied edge from `chan copy -command`; got {g}"
     );
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     assert!(
         a.analyse(src, "tcl9.0")
             .command_invocations
@@ -895,7 +895,7 @@ fn chan_copy_command_option_matches_fcopy() {
 fn copy_callbacks_fire_w123_only_when_unknown() {
     crate::common::install_surfaces();
     let codes = |src: &str| -> Vec<String> {
-        tcl_compiler::analyser::Analyser::new()
+        tcl_diagnostics::analyser::Analyser::new()
             .analyse(src, "tcl9.0")
             .diagnostics
             .iter()
@@ -935,7 +935,7 @@ fn chan_push_handler_is_version_gated_but_still_a_reference() {
     crate::common::install_surfaces();
     let src = "proc myTransform {args} { }\nproc arm {ch} {\n    chan push $ch myTransform\n}\n";
     for dialect in ["tcl9.0", "tcl8.5"] {
-        let mut a = tcl_compiler::analyser::Analyser::new();
+        let mut a = tcl_diagnostics::analyser::Analyser::new();
         let r = a.analyse(src, dialect);
         assert!(
             r.command_invocations

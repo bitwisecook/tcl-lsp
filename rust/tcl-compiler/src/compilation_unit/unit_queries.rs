@@ -160,7 +160,7 @@ impl CompilationUnit {
     /// Current readonly Native source declaration for diagnostic body traversal.
     /// This supplies no callable, entered frame, Native invocation or absence proof.
     #[must_use]
-    pub(crate) fn original_native_declaration_for_function(
+    pub fn original_native_declaration_for_function(
         &self,
         function: &FunctionUnit,
         registry: FactView<'_>,
@@ -188,7 +188,7 @@ impl CompilationUnit {
 
     /// Static-read source advice from this same current readonly body producer.
     /// A separate equal-source interpretation cannot supply its allocation owner.
-    pub(crate) fn original_native_declaration_static_read_alternatives(
+    pub fn original_native_declaration_static_read_alternatives(
         &self,
         function: &FunctionUnit,
         registry: FactView<'_>,

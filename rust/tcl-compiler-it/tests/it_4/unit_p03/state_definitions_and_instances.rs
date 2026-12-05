@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/state/tests/definitions_and_instances.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn analyse_records_top_level_proc() {

@@ -24,7 +24,7 @@ use super::{Backend, DocumentPathAdmission, DocumentSourceResult};
 use crate::LibraryPublicationSource;
 use std::ops::ControlFlow;
 use std::sync::Arc;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_nav::references::ReadonlyReferenceCoverage;
 use tcl_lsp_documents::fresh_analysis::FreshAnalysisSeed;
 use tcl_lsp_session::live_publication::UriGenerations;

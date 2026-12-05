@@ -18,9 +18,9 @@
 
 //! Original external binding reports, with complete linked source snapshots.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::Diagnostic;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::types::Diagnostic;
 
 const DIALECTS: [&str; 5] = ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"];
 

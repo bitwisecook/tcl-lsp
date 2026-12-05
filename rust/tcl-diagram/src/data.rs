@@ -34,9 +34,9 @@ use tcl_binding::command_binding::ir::{
 };
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::registry_invocation::effective_command_arguments;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::expr_ast::{ExprNode, render_expr};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_registry::CommandRegistry;
 use tcl_registry::InvocationArguments;
 use tcl_registry::events::EventRegistry;

@@ -23,7 +23,7 @@ use tcl_core_types::ByteNamespacePath;
 
 use tcl_lexer::SourceImage;
 
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 
 #[test]
 fn logical_math_candidates_keep_original_tree_scope_and_distinct_headers() {

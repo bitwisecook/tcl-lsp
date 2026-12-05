@@ -19,11 +19,11 @@
 //! Moved from `tcl-compiler/src/analyser/logical_variable_alpha.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::analyser::logical_variable_alpha::*;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::logical_variable_alpha::*;
 use tcl_lexer::Span;
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn analyse(source: &str) -> AnalysisResult {

@@ -49,7 +49,7 @@
 //! such. No F5/iRules-only behaviour is exercised here, so there are no
 //! `// f5-dialect` markers.
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_edit::original_member_rename::original_member_occurrence_census;
 use tcl_registry::CommandRegistry;
 
@@ -73,7 +73,7 @@ use document_symbols_fixture::document_symbols;
 /// The analyser's diagnostics as a report that shows every one of them — a
 /// host with no configuration, which is what this test stands in for.
 fn report_of(
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
 ) -> tcl_ide_diagnostics::diagnostic_policy::Report {
     use tcl_ide_diagnostics::diagnostic_policy::{Finding, Policy, apply};
     apply(
@@ -646,7 +646,7 @@ fn code_actions_catch_without_result_var_offers_fix() {
         analysis
             .diagnostics
             .iter()
-            .any(|d| d.code == tcl_compiler::compiler_checks::DiagCode::W302),
+            .any(|d| d.code == tcl_diagnostics::compiler_checks::DiagCode::W302),
         "expected a W302 diagnostic; got {:?}",
         analysis.diagnostics,
     );
@@ -715,7 +715,7 @@ fn code_actions_unset_possibly_undef_offers_nocomplain() {
     if !analysis
         .diagnostics
         .iter()
-        .any(|d| d.code == tcl_compiler::compiler_checks::DiagCode::W213)
+        .any(|d| d.code == tcl_diagnostics::compiler_checks::DiagCode::W213)
     {
         // The RBS pass didn't flag it on this build; nothing to assert.
         return;

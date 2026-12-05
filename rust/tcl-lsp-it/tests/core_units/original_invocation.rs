@@ -46,7 +46,7 @@ fn original_source_words_share_roles_and_original_geometry() {
     // naming.core.original-command-source-schema
     // docs/design/analysis/name-resolution-proofs/original-command-source-schema.md
     let source = "set first 1\nset second 2\n";
-    let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let mut analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     analysis.command_invocations.clear();
     analysis.all_procs.clear();
     let config = analysis.body_lexer_config.unwrap();

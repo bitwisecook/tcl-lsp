@@ -20,8 +20,8 @@
 
 use std::path::{Path, PathBuf};
 
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::auto_path_eval::OriginalSourcePathExpression;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::auto_path_eval::OriginalSourcePathExpression;
 use tcl_ide_workspace::source_graph::{ProjectSourceAssociation, project_source_association};
 use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 use tcl_lexer::Span;

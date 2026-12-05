@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use tcl_binding::registry_invocation::source_structure::source_constructor_call_at;
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 fn has_call(source: &str, selector: &str) -> bool {
     let analysis = Analyser::new().analyse(source, "tcl");

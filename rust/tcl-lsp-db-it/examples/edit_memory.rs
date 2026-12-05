@@ -35,7 +35,7 @@
 //! where `mode` is `both` (default), `fa`, `cc`, `set`, or `nosalsa`.
 
 use salsa::Setter as _;
-use tcl_compiler::analyser::{Analyser, NonAsciiMode};
+use tcl_diagnostics::analyser::{Analyser, NonAsciiMode};
 use tcl_lsp_db::{
     AnalyserConfig, SourceFile, TclDatabase, compiler_check_diagnostics, file_analysis_incremental,
 };

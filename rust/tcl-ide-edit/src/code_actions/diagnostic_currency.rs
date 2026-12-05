@@ -18,8 +18,8 @@
 
 //! Current source correspondence for diagnostic edits, independently of meaning.
 
-use tcl_compiler::analyser::{AnalysisResult, Diagnostic};
-use tcl_compiler::compiler_checks::Diagnostic as CompilerDiagnostic;
+use tcl_diagnostics::analyser::{AnalysisResult, Diagnostic};
+use tcl_diagnostics::compiler_checks::Diagnostic as CompilerDiagnostic;
 use tcl_lexer::{SourceImage, Span};
 
 use tcl_ide_model::original_context::WorkspaceDiagnosticSourceContext;

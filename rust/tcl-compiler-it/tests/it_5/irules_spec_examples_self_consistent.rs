@@ -31,8 +31,8 @@
 //! event. The authoritative source remains the command documentation linked by
 //! each registry spec.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::{DiagCode, Severity};
+use tcl_diagnostics::analyser::Analyser;
 use tcl_dialect::model::{Family, SurfaceQuery};
 use tcl_registry::model::ingress::static_context_for;
 use tcl_registry::{events::EventRegistry, profiles::ProfileRegistry};

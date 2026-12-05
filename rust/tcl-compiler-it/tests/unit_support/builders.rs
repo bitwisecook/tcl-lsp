@@ -18,10 +18,10 @@
 
 //! Public-API builders for a source string under a dialect name.
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::AnalysisResult;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::run_all_checks;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::types::AnalysisResult;
+use tcl_diagnostics::compiler_checks::run_all_checks;
 use tcl_registry::CommandRegistry;
 
 /// The command registry of `dialect`'s static context.
@@ -92,7 +92,7 @@ pub fn logical_completion_unit(
         config,
     );
     assert!(input.has_logical_source_name_context());
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(source, None, dialect);
+    let declared = tcl_binding::stubs::document_declared_surface(source, None, dialect);
     let entry = tcl_binding::command_binding::SourceAnalysisEntry {
         logical_source_input: Some(input.clone()),
         invocation_dialect: Some(tcl_native_model::InvocationDialect::of_profile(profile)),

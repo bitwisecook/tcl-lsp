@@ -24,7 +24,7 @@ use super::dependency_waits::LivePublicationWait;
 use super::{DiskPublicationLocks, DiskRemovalPolicy};
 use std::collections::HashMap;
 use std::sync::Arc;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lsp_documents::disk_publication::{
     AdmittedDiskReplacement, DiskPublicationChanges, apply_disk_publication,
 };

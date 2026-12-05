@@ -28,7 +28,7 @@ use tcl_binding::command_binding::{
 };
 use tcl_binding::declarations::{ClassDef, MethodDef};
 use tcl_binding::signature_scan::scope::SignatureSourceNameInput;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{SourceMap, Span};
 use tcl_names::origin::SourceOriginKind;
 use tcl_source::segment::SegmentedCommand;

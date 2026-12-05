@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_names::original_indexed_location::OriginalIndexedSourceLocation;
 use tcl_ide_workspace::workspace_index::WorkspaceDiagnosticSourceContext;
 

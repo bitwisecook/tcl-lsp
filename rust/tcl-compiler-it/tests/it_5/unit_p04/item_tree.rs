@@ -22,9 +22,9 @@
 use std::collections::BTreeSet;
 use std::collections::HashSet;
 use tcl_binding::signature_scan::formal_count::SourceFormalCount;
-use tcl_compiler::analyser::item_tree::*;
+use tcl_diagnostics::analyser::item_tree::*;
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 fn build(src: &str) -> (ItemTree, FileDecls) {
     let mut a = Analyser::new();

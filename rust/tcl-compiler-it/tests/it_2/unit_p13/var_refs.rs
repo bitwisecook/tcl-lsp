@@ -43,7 +43,7 @@ fn a_braced_variable_name_does_not_substitute_its_index_text() {
 fn a_source_replacement_does_not_inherit_builtin_variable_read_roles() {
     crate::install_surfaces();
     let source = "proc set {args} {return LITERAL}\nset k\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let command = tcl_source::segment::segment_commands_with_offset_and_config(
         source,
         0,
@@ -366,7 +366,7 @@ fn scan_word_still_recurses_a_nested_command_substitution_inside_a_value_body() 
 fn source_name_roles_preserve_literal_sigils_and_empty_names() {
     crate::install_surfaces();
     let source = "set {$n} VALUE\nset {$n}\nset {} EMPTY\nset {}\n";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let commands = tcl_source::segment::segment_commands_with_offset_and_config(
         source,
         0,

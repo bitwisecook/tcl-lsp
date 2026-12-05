@@ -199,8 +199,9 @@ fn the_existence_branch_fact_is_stored_once() {
 fn native_existence_result(
     src: &str,
     dialect: &str,
-) -> crate::unit_support::native_entry::RetainedNativeFixture<tcl_compiler::analyser::AnalysisResult>
-{
+) -> crate::unit_support::native_entry::RetainedNativeFixture<
+    tcl_diagnostics::analyser::AnalysisResult,
+> {
     let profile = tcl_dialect::DialectProfile::find(dialect).expect("native fixture profile");
     let (owner, captured) =
         crate::unit_support::native_entry::captured_native_entry_with_owner(profile);

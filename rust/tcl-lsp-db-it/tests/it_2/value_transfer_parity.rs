@@ -26,9 +26,9 @@
 
 use std::sync::{Arc, Mutex};
 
-use tcl_compiler::analyser::NonAsciiMode;
 use tcl_compiler::compilation_unit::CompilationUnit;
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::analyser::NonAsciiMode;
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_lsp_db::{
     AnalyserConfig, SourceFile, TclDatabase, document_compilation_unit_for,
     file_analysis_incremental, set_evaluator_epoch,

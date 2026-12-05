@@ -16,9 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
-fn analyse(source: &str, per_item: bool) -> tcl_compiler::analyser::AnalysisResult {
+fn analyse(source: &str, per_item: bool) -> tcl_diagnostics::analyser::AnalysisResult {
     tcl_catalogue::install_with!(&tcl_spectcl::core_surfaces::JIM)
         .expect("the shipped list with Jim's surface installs");
     let mut analyser = Analyser::new();

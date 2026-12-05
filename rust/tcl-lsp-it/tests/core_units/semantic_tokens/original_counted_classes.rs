@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_tokens::semantic_tokens::{TokenAnalysis, TokenHighlighter};
 use tcl_ide_tokens::{SemanticTokens, legend_token_modifiers};
 use tcl_lexer::LineIndex;
@@ -128,7 +128,7 @@ fn counted_empty_classes_colour_only_current_authenticated_heads() {
     assert_eq!(
         foreign.original_counted_class_metadata,
         [] as [tcl_binding::signature_scan::original_name::SourceDeclarationMetadata<
-            tcl_compiler::analyser::types::OriginalCountedClass,
+            tcl_diagnostics::analyser::types::OriginalCountedClass,
         >; 0]
     );
 }

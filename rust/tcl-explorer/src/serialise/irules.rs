@@ -63,7 +63,7 @@ pub fn serialise_irules_flow(result: &ExplorerResult, li: &LineIndex, source: &s
 pub(super) enum IrulesFlowReport {
     Check(tcl_compiler::irules_checks::IrulesCheckWarning),
     ConditionalSource {
-        code: tcl_compiler::compiler_checks::DiagCode,
+        code: tcl_diagnostics::compiler_checks::DiagCode,
         message: String,
         span: Span,
     },

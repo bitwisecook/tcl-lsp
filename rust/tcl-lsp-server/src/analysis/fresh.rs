@@ -20,7 +20,7 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lsp_documents::fresh_analysis;
 use tcl_lsp_documents::path_admission::DocumentPathAdmission;
 use tower_lsp_server::ls_types::Uri;

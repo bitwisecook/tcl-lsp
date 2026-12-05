@@ -19,11 +19,11 @@
 //! Moved from `tcl-compiler/src/auto_path_eval/source_expression.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::types::AnalysisResult;
-use tcl_compiler::auto_path_eval::*;
+use tcl_diagnostics::analyser::types::AnalysisResult;
+use tcl_diagnostics::auto_path_eval::*;
 
 fn analyse(source: &str) -> AnalysisResult {
-    tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6")
+    tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6")
 }
 
 #[test]

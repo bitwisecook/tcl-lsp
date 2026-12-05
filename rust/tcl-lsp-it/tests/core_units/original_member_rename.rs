@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_edit::original_member_rename::{
     OriginalMemberRenameRefusal, original_member_prepare_span, original_member_rename_edits,
 };
@@ -25,7 +25,7 @@ use tcl_ide_names::declarations::OriginalDeclarationDocument;
 
 fn identity(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
 ) -> OriginalDeclarationIdentity {
     let class = analysis.original_class_declarations().next().unwrap();
     let method = class
@@ -40,7 +40,7 @@ fn identity(
 
 fn document<'a>(
     source: &'a str,
-    analysis: &'a tcl_compiler::analyser::AnalysisResult,
+    analysis: &'a tcl_diagnostics::analyser::AnalysisResult,
 ) -> OriginalDeclarationDocument<'a> {
     OriginalDeclarationDocument {
         uri: "file:///owner.tcl",

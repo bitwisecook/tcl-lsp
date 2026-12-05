@@ -19,7 +19,7 @@
 //! Source syntax at a cursor: variable references, word prefixes, complete words and method sites.
 
 use super::SourceStructure;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{ExecutablePart, LexerConfig, NativeWord, SourceImage, Span, WordKind};
 use tcl_registry::ArgRole;
 

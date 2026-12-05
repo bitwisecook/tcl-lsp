@@ -621,7 +621,7 @@ fn a_pack_write_through_an_incoming_target_reaches_the_driver() {
 /// such variable`.
 #[test]
 fn a_no_match_keeps_the_store_it_preserves() {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     crate::install_surfaces();
     let programs = [
         (
@@ -894,7 +894,7 @@ fn a_declared_binding_the_module_rebinds_declines_the_call() {
 /// its arguments after the subcommand word: `review pair a b` is `a b` too.
 #[test]
 fn a_pack_direct_route_runs_the_evaluator_it_names() {
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
     const DIRECT_PACK: &str = "speclib review 2.2 {
     command review::list {
         arity 0..

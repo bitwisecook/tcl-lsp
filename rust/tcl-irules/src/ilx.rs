@@ -98,7 +98,7 @@ pub fn ilx_method_calls(source: &str, registry: FactView<'_>) -> Vec<IlxMethodCa
 #[must_use]
 pub fn ilx_method_calls_from_analysis(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
 ) -> Vec<IlxMethodCall> {
     let Some(context) = crate::OriginalIrulesSourceContext::from_source_analysis(source, analysis)
     else {

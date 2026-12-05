@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/state/tests/nested_invocations.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 // -- body-walk and nested-cmd recovery
 //

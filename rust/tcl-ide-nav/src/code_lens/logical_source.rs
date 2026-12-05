@@ -18,7 +18,7 @@
 
 //! Current declaration selections and partial readonly lens occurrences.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::positions::{LspRange, span_to_range};
 use tcl_ide_model::source_structure::SourceSyntaxCoverage;

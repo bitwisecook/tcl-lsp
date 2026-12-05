@@ -23,9 +23,9 @@
 //!
 //! - `analyser/diagnostics/tests`
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::analyser::types::{Diagnostic, Severity};
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::analyser::types::{Diagnostic, Severity};
 use tcl_lexer::Span;
 
 mod const_dispatch;
@@ -59,7 +59,7 @@ impl AnalyseForCfgSsa for Analyser {
 }
 
 fn code_sevs(src: &str, code: &str) -> Vec<String> {
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     a.analyse(src, "tcl8.6")
         .diagnostics
         .iter()
@@ -69,7 +69,7 @@ fn code_sevs(src: &str, code: &str) -> Vec<String> {
 }
 
 fn has_code(src: &str, dialect: &str, code: &str) -> bool {
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     a.analyse(src, dialect)
         .diagnostics
         .iter()
@@ -77,7 +77,7 @@ fn has_code(src: &str, dialect: &str, code: &str) -> bool {
 }
 
 fn codes_for_dialect(src: &str, dialect: &str) -> Vec<String> {
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     a.analyse(src, dialect)
         .diagnostics
         .iter()
@@ -86,7 +86,7 @@ fn codes_for_dialect(src: &str, dialect: &str) -> Vec<String> {
 }
 
 fn w216_count(src: &str) -> usize {
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     a.analyse(src, "tcl8.6")
         .diagnostics
         .iter()
@@ -134,7 +134,7 @@ fn count_code(src: &str, code: &str) -> usize {
 /// [`count_code`] under an explicit dialect, for a check whose whole point is
 /// which release the option belongs to.
 fn count_code_in(src: &str, code: &str, dialect: &str) -> usize {
-    let mut a = tcl_compiler::analyser::Analyser::new();
+    let mut a = tcl_diagnostics::analyser::Analyser::new();
     a.analyse(src, dialect)
         .diagnostics
         .iter()
@@ -168,7 +168,7 @@ entry    main.tcl
 
     fn diags_for(path: Option<&str>) -> Vec<Diagnostic> {
         let mut analyser =
-            tcl_compiler::analyser::Analyser::new().with_file_path(path.map(str::to_string));
+            tcl_diagnostics::analyser::Analyser::new().with_file_path(path.map(str::to_string));
         analyser.analyse(MANIFEST, "tcl8.6").diagnostics
     }
 
@@ -205,7 +205,7 @@ entry    main.tcl
     #[test]
     fn manifest_typo_directive_fires_w123() {
         crate::install_surfaces();
-        let mut analyser = tcl_compiler::analyser::Analyser::new()
+        let mut analyser = tcl_diagnostics::analyser::Analyser::new()
             .with_file_path(Some("/proj/tclpkg.tcl".to_string()));
         let result = analyser.analyse("package demo\nverison 0.1.0\n", "tcl8.6");
         assert!(
@@ -222,7 +222,7 @@ entry    main.tcl
     #[test]
     fn manifest_directive_arity_checked() {
         crate::install_surfaces();
-        let mut analyser = tcl_compiler::analyser::Analyser::new()
+        let mut analyser = tcl_diagnostics::analyser::Analyser::new()
             .with_file_path(Some("/proj/tclpkg.tcl".to_string()));
         let result = analyser.analyse("package demo\nrequire json\n", "tcl8.6");
         assert!(
@@ -241,7 +241,7 @@ mod did_you_mean_variables {
     use super::*;
 
     fn find_code(src: &str, dialect: &str, code: DiagCode) -> Diagnostic {
-        let mut a = tcl_compiler::analyser::Analyser::new();
+        let mut a = tcl_diagnostics::analyser::Analyser::new();
         let r = a.analyse(src, dialect);
         r.diagnostics
             .iter()
@@ -366,7 +366,7 @@ mod irule2002_drop_in_fix {
     use super::*;
 
     fn irule2002_for(src: &str) -> Diagnostic {
-        let mut a = tcl_compiler::analyser::Analyser::new();
+        let mut a = tcl_diagnostics::analyser::Analyser::new();
         let r = a.analyse(src, "f5-irules");
         r.diagnostics
             .iter()
@@ -427,7 +427,7 @@ mod arity_usage_suffix {
     use super::*;
 
     fn find_code(src: &str, code: DiagCode) -> Diagnostic {
-        let mut a = tcl_compiler::analyser::Analyser::new();
+        let mut a = tcl_diagnostics::analyser::Analyser::new();
         let r = a.analyse(src, "tcl8.6");
         r.diagnostics
             .iter()
@@ -491,7 +491,7 @@ mod w104_lappend_fix {
     use super::*;
 
     fn w104_for(src: &str) -> Diagnostic {
-        let mut a = tcl_compiler::analyser::Analyser::new();
+        let mut a = tcl_diagnostics::analyser::Analyser::new();
         let r = a.analyse(src, "tcl8.6");
         r.diagnostics
             .iter()
@@ -566,7 +566,7 @@ mod w114_unwrap_fix {
     use super::*;
 
     fn w114_for(src: &str) -> Diagnostic {
-        let mut a = tcl_compiler::analyser::Analyser::new();
+        let mut a = tcl_diagnostics::analyser::Analyser::new();
         let r = a.analyse(src, "tcl8.6");
         r.diagnostics
             .iter()
@@ -643,7 +643,7 @@ mod w114_unwrap_fix {
         crate::install_surfaces();
         // `lt` is a 9.0 operator (tclsh 8.6.18: invalid bareword "lt"), so the
         // context is analysed under 9.0.
-        let mut a = tcl_compiler::analyser::Analyser::new();
+        let mut a = tcl_diagnostics::analyser::Analyser::new();
         let r = a.analyse("set s 007\nif {[expr {$s}] lt \"010\"} {}\n", "tcl9.0");
         let d = r
             .diagnostics

@@ -275,7 +275,7 @@ mod tests {
     fn hosted_handle_candidates_retain_the_compiler_owner_and_all_obligations() {
         crate::support::install_surfaces();
         let source = "when HTTP_REQUEST {set h [ILX::init p e]; ILX::call $h m; ILX::notify $h n}";
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
         let calls = tcl_irules::ilx::ilx_method_calls_from_analysis(source, &analysis);
         assert_eq!(calls.len(), 2);
         assert_eq!(
@@ -289,7 +289,7 @@ mod tests {
         assert_eq!(calls[0].obligations.len(), 5);
         let association = calls[0].source_association().unwrap();
         assert!(association.matches_source_analysis(source, &analysis));
-        let fresh = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules");
+        let fresh = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
         assert!(!association.matches_source_analysis(source, &fresh));
         assert_eq!(calls[1].source_target, None);
         assert_eq!(calls[1].source_association(), None);
@@ -316,7 +316,7 @@ mod tests {
             "when HTTP_REQUEST {set h [ILX::init p e]; if {1} {ILX::call $h m}}",
             "when HTTP_REQUEST {if {1} {set h [ILX::init p e]; ILX::notify $h m}}",
         ] {
-            let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules");
+            let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
             let calls = tcl_irules::ilx::ilx_method_calls_from_analysis(source, &analysis);
             assert_eq!(calls.len(), 1, "{source}");
             assert!(calls[0].source_target.is_some(), "{source}");
@@ -329,7 +329,7 @@ mod tests {
             "when RULE_INIT {set h [ILX::init p e]}; when HTTP_REQUEST {ILX::call $h m}",
             "set h [ILX::init p e]; when HTTP_REQUEST {ILX::call $h m}",
         ] {
-            let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "f5-irules");
+            let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "f5-irules");
             let calls = tcl_irules::ilx::ilx_method_calls_from_analysis(source, &analysis);
             assert_eq!(calls.len(), 1, "{source}");
             assert_eq!(calls[0].source_target, None, "{source}");

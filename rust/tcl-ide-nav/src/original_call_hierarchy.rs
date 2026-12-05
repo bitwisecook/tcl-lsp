@@ -21,7 +21,7 @@
 use crate::call_hierarchy::{CallHierarchyItem, IncomingCall, OutgoingCall};
 use std::ops::ControlFlow;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::{CurrentSourceContext, CurrentSourcePosition};
 use tcl_ide_model::positions::span_to_range;
 use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};
@@ -84,7 +84,7 @@ pub fn item(
 /// current metadata is unavailable keeps the generic source label.
 fn original_item_detail(
     identity: &OriginalDeclarationIdentity,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
 ) -> Option<String> {
     if let Some(procedure) = identity.procedure_metadata(analysis) {
         let params = procedure.metadata().params.len();
@@ -600,7 +600,7 @@ fn source_self_method_edges(
 )> {
     let mut edges = Vec::new();
     for reference in
-        tcl_compiler::analyser::class_hierarchy::original_metadata::original_source_self_method_references(
+        tcl_diagnostics::analyser::class_hierarchy::original_metadata::original_source_self_method_references(
             document.source,
             document.analysis,
         )

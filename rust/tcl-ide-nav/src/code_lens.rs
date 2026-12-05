@@ -43,7 +43,7 @@
 //! reference command. [`reference_count_title`] renders the count only.
 
 use tcl_binding::signature_scan::original_name::SourceDeclarationMetadata;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::positions::{LspRange, span_to_range};
 use tcl_ide_model::source_declaration::{OriginalDeclarationIdentity, OriginalDeclarationRole};

@@ -26,8 +26,8 @@ use super::document_analysis::walked_document_input;
 use super::{Project, SourceFile, TclDb, project_token_inputs};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, FileDecls};
 use tcl_compiler::unit_scope::CallSiteEvidence;
+use tcl_diagnostics::analyser::{Analyser, FileDecls};
 
 /// The coverage-relevant projection of one `source` site.
 ///

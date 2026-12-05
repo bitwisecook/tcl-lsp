@@ -19,8 +19,8 @@
 //! Moved from `tcl-compiler/src/analyser/state/tests/ignored_catch_results.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 
 // -- W302 quick-fix insertion anchor
 //
@@ -71,7 +71,7 @@ fn analyse_emits_w302_for_catch_without_result_var() {
     );
     assert!(matches!(
         w302[0].severity,
-        tcl_compiler::analyser::Severity::Hint
+        tcl_diagnostics::analyser::Severity::Hint
     ));
 }
 

@@ -24,9 +24,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use ls_types::Uri;
 use tcl_binding::command_binding::{OriginalSourceConditionalRegion, OriginalSourcePointEntry};
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_compiler::unit_scope::CallSiteEvidence;
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_lsp_session::Session;
 use tcl_lsp_session::analysis_cooperation::{AnalysisCooperation, TransportProgress};
 use tcl_lsp_session::fresh_analysis_cache::{
@@ -397,7 +397,7 @@ impl FreshAnalysisDriver {
             .check_current(self.source_store.as_ref())?;
         let text = tcl_lexer::normalise_lone_cr(text);
         let registry = input.borrowed_context_registry().commands();
-        let declared = tcl_compiler::analyser::utils::document_declared_surface(
+        let declared = tcl_binding::stubs::document_declared_surface(
             &text,
             self.path_admission.analyser_path(),
             input.unit_profile().name,

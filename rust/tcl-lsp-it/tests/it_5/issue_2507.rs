@@ -18,8 +18,8 @@
 
 //! Hexadecimal conversion advice and its actual editor actions.
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_diagnostics::diagnostic_policy::{Finding, Policy, Report};
 use tcl_ide_diagnostics::diagnostic_report::{
     DocumentSource, SourcePass, document_report_with_analysis,

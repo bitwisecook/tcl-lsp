@@ -23,7 +23,7 @@ use super::legend::TokenKind;
 use super::receiver_source;
 use super::script_walk::ScriptCtx;
 use rustc_hash::FxHashMap;
-use tcl_compiler::analyser::{AnalysisResult, ClassHierarchy};
+use tcl_diagnostics::analyser::{AnalysisResult, ClassHierarchy};
 use tcl_lexer::{Token, TokenType};
 use tcl_registry::facts::FactView;
 use tcl_source::segment::segment_commands_with_offset_and_config;
@@ -488,7 +488,7 @@ pub(super) fn object_handle_name(head_text: &str, config: tcl_lexer::LexerConfig
 /// `hierarchy` through retained root source receipts. Missing or ambiguous
 /// byte geometry withdraws the class identity.
 pub(super) fn resolve_class_in_hierarchy(hierarchy: &ClassHierarchy, name: &str) -> Option<String> {
-    tcl_compiler::analyser::class_hierarchy::resolve_written_class_name(name, &hierarchy.classes)
+    tcl_diagnostics::analyser::class_hierarchy::resolve_written_class_name(name, &hierarchy.classes)
 }
 
 /// Resolve a self-call inside a class body against the enclosing class's MRO:

@@ -19,7 +19,7 @@
 //! Contracts for the public source completion provider.
 
 use std::sync::Arc;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_dialect::model::SpecSurface;
 use tcl_dialect::{BracedVarStyle, DialectProfile};
 use tcl_ide_assist::completion::{CompletionEdit, CompletionItem, CompletionKind, completions};

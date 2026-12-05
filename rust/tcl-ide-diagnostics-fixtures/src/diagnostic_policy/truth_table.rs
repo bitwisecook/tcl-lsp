@@ -43,8 +43,8 @@ use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 use serde_json::{Map, Value};
-use tcl_compiler::analyser::AnalysisResult;
 use tcl_core_types::{DiagCode, Severity};
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_optimiser::optimise_with_dialect;
 use tcl_optimiser::profiles::OptimisationProfile;
 

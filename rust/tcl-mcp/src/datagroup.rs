@@ -32,7 +32,7 @@
 use std::net::{Ipv4Addr, Ipv6Addr};
 
 use serde_json::{Value, json};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_edit::refactor::equality_source::{scalar_string_disjunction, scalar_string_equality};
 use tcl_ide_edit::refactor::extract_to_datagroup_with_analysis;
 use tcl_ide_edit::refactor::source_subject::{
@@ -641,7 +641,7 @@ mod tests {
             std::sync::Arc::new(context),
             LexerConfig::from_grammar(profile.grammar),
         );
-        let mut lexical = tcl_compiler::analyser::Analyser::new()
+        let mut lexical = tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(input)
             .analyse(source, profile.name);
         assert!(lexical.allows_lexical_declaration_advice());
@@ -651,7 +651,7 @@ mod tests {
         // The shared supplied-source extractor checks the output handler at
         // this source horizon. A report candidate alone cannot restore it.
         let replaced_source = format!("proc class args {{}}; {source}");
-        let replaced = tcl_compiler::analyser::Analyser::new()
+        let replaced = tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(lexical.resolved_input.as_ref().unwrap().clone())
             .analyse(&replaced_source, profile.name);
         let replaced_candidates = suggest_for_analysis(&replaced_source, &replaced);

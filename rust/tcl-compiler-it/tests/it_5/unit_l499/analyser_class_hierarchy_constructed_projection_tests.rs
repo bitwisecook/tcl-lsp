@@ -20,7 +20,7 @@
 //! command registry, so they run here with the shipped surfaces installed.
 
 use std::collections::HashMap;
-use tcl_compiler::analyser::class_hierarchy::*;
+use tcl_diagnostics::analyser::class_hierarchy::*;
 
 #[test]
 fn constructed_class_graph_lookup_preserves_literal_colon_holder() {

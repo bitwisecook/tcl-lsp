@@ -18,7 +18,7 @@
 
 //! Fresh analysis seeds, the configured analyser and the dialect registry.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 use super::*;
 

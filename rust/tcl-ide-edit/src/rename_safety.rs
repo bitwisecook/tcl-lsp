@@ -118,7 +118,7 @@
 //! this file.
 
 use rustc_hash::FxHashSet;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::positions::{byte_offset_at, span_to_range};
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
@@ -206,7 +206,7 @@ pub fn method_rename_hazard(
         }
         .get(target.method);
         if let Some(method) = method
-            && tcl_compiler::analyser::types::original_source_linked_member_reference_spans(
+            && tcl_diagnostics::analyser::types::original_source_linked_member_reference_spans(
                 analysis,
                 source,
                 class,
@@ -983,7 +983,7 @@ fn slice(source: &str, span: Span) -> Option<&str> {
 /// A lone `$n` is a bare wildcard, so the text bound alone rules nothing out.
 /// The *value* set can: the analyser resolves each computed name word through
 /// the constant lattice that **dominates** it and carries the answer out on
-/// [`AnalysisResult::dynamic_variable_names`](tcl_compiler::analyser::AnalysisResult::dynamic_variable_names),
+/// [`AnalysisResult::dynamic_variable_names`](tcl_diagnostics::analyser::AnalysisResult::dynamic_variable_names),
 /// so `namespace eval ::ns { variable v 1; proc p {} { set n other; set $n 2 } }`
 /// does not refuse a rename of `::ns::v` — that `$n` is provably `other`.
 ///

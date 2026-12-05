@@ -250,7 +250,7 @@ fn declared_roles_remain_separate_from_runtime_semantics() {
     let registry = CommandRegistry::build_default();
     let config = tcl_lexer::LexerConfig::default();
     let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub custom {destination:var}\n# tcl-lsp: stubs-end\ncustom result";
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(source, None, "tcl8.6");
+    let declared = tcl_binding::stubs::document_declared_surface(source, None, "tcl8.6");
     let bindings =
         tcl_binding::command_binding::SourceCommandBindings::analyse_in_namespace_with_options(
             source,

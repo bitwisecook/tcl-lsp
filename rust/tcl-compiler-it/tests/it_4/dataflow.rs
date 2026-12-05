@@ -79,7 +79,7 @@ use tcl_analysis::dataflow_graph::{
     DataFlowGraph, EdgeKind, FunctionInputs, extract_dataflow_graph, extract_function_dataflow,
 };
 use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
-use tcl_compiler::dead_stores::liveness_dead_stores;
+use tcl_diagnostics::dead_stores::liveness_dead_stores;
 use tcl_lowering::def_use::{DefKind, DefUseChain, UseKind};
 use tcl_lowering::ssa::Version;
 use tcl_registry::CommandRegistry;

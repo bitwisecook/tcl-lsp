@@ -20,9 +20,9 @@
 
 use salsa::Setter as _;
 use std::sync::Arc;
-use tcl_compiler::analyser::NonAsciiMode;
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::analyser::NonAsciiMode;
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_lsp_db::*;
 
 fn configuration(db: &TclDatabase) -> AnalyserConfig {
@@ -39,7 +39,7 @@ fn configuration(db: &TclDatabase) -> AnalyserConfig {
     )
 }
 
-fn callback_codes(diagnostics: &[tcl_compiler::analyser::Diagnostic]) -> Vec<DiagCode> {
+fn callback_codes(diagnostics: &[tcl_diagnostics::analyser::Diagnostic]) -> Vec<DiagCode> {
     diagnostics
         .iter()
         .filter(|diagnostic| diagnostic.callback_source_arity().is_some())
@@ -291,13 +291,13 @@ fn supplied_project_callbacks_refuse_unavailable_generation_with_original_receip
         .command_invocations
         .iter()
         .find_map(|invocation| {
-            tcl_compiler::analyser::InvocationCallbackSignature::callback_signature_lookup(
+            tcl_diagnostics::analyser::InvocationCallbackSignature::callback_signature_lookup(
                 invocation,
             )
         })
         .expect("the genuine original callback has a source registration and target horizon");
     let original_join = |result: &AnalysisResult| {
-        tcl_compiler::analyser::SourceCallbackSignatureLookup::from_original_lookup(
+        tcl_diagnostics::analyser::SourceCallbackSignatureLookup::from_original_lookup(
             result,
             Arc::from(selection.prefix().clone()),
             Arc::from(selection.original().clone()),
@@ -356,7 +356,7 @@ fn callback_alias_diagnostics_preserve_target_and_separate_argument_counts() {
     assert_eq!(subject.prefix().baked_argument_count(), 1);
     assert_eq!(
         subject.argument_counts(),
-        &tcl_compiler::analyser::SourceCallbackArgumentCounts::Finite(vec![4])
+        &tcl_diagnostics::analyser::SourceCallbackArgumentCounts::Finite(vec![4])
     );
     assert_eq!(
         subject.declarations()[0].name().slot().simple.as_bytes(),
@@ -390,7 +390,7 @@ fn callback_alias_external_header_uses_held_target_slot() {
         .expect("held external target callback finding");
     assert_eq!(
         subject.issue(),
-        tcl_compiler::analyser::SourceCallbackArityIssue::TooFew {
+        tcl_diagnostics::analyser::SourceCallbackArityIssue::TooFew {
             supplied: 3,
             expected_minimum: 4
         }

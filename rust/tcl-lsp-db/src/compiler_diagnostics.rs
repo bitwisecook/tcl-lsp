@@ -24,8 +24,8 @@ use super::document_analysis::walked_document_input;
 use super::{AnalyserConfig, SourceFile, TclDb};
 use std::sync::Arc;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
-use tcl_compiler::compiler_checks::Diagnostic as CompilerCheck;
 use tcl_compiler::unit_scope::CallSiteEvidence;
+use tcl_diagnostics::compiler_checks::Diagnostic as CompilerCheck;
 use tcl_optimiser::Optimisation;
 use tcl_registry::facts::FactView;
 
@@ -85,7 +85,7 @@ fn compiler_diagnostics_from_unit(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     generic_patterns: Option<&[String]>,
 ) -> CompilerDiagnostics {
-    let report = tcl_compiler::compiler_checks::compiler_check_report_with_generic_patterns(
+    let report = tcl_diagnostics::compiler_checks::compiler_check_report_with_generic_patterns(
         cu,
         registry.facts(),
         dialect,
@@ -150,7 +150,7 @@ pub fn compiler_check_diagnostics_if_available(
     let cu = solve.unit.as_ref();
     let mut checks = solve.fn_checks.clone();
     let generic_patterns = config.generic_variable_patterns(db).as_deref();
-    let taint_replays = tcl_compiler::compiler_checks::push_taint_and_module_checks(
+    let taint_replays = tcl_diagnostics::compiler_checks::push_taint_and_module_checks(
         cu,
         registry.facts(),
         dialect_opt,
@@ -158,12 +158,12 @@ pub fn compiler_check_diagnostics_if_available(
         generic_patterns,
         &mut checks,
     );
-    tcl_compiler::compiler_checks::retain_diagnostic_source_context(
+    tcl_diagnostics::compiler_checks::retain_diagnostic_source_context(
         cu,
         registry.facts(),
         &mut checks,
     );
-    tcl_compiler::compiler_checks::sort_diagnostics(&mut checks);
+    tcl_diagnostics::compiler_checks::sort_diagnostics(&mut checks);
     Some(Arc::new(CompilerDiagnostics {
         checks,
         optimisations: solve.optimisations.clone(),
@@ -215,7 +215,7 @@ pub(super) fn fresh_compiler_document_unit(
         context,
         config,
     );
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(text, None, dialect);
+    let declared = tcl_binding::stubs::document_declared_surface(text, None, dialect);
     let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
         registry.facts(),
         &input,
@@ -245,7 +245,7 @@ pub(super) fn fresh_compiler_document_unit(
 pub fn compilation_unit_uncached_from_analysis(
     text: &str,
     registry: FactView<'_>,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     external_call_sites: Option<&CallSiteEvidence>,
 ) -> Option<CompilationUnit> {
     if analysis.analysis_context_unavailable.is_some() {
@@ -265,11 +265,8 @@ pub fn compilation_unit_uncached_from_analysis(
     {
         return Some(unit);
     }
-    let declared = tcl_compiler::analyser::utils::document_declared_surface(
-        text,
-        None,
-        input.unit_profile().name,
-    );
+    let declared =
+        tcl_binding::stubs::document_declared_surface(text, None, input.unit_profile().name);
     let entry = tcl_binding::command_binding::SourceAnalysisEntry::for_supplied_source(
         registry.facts(),
         input,
@@ -299,7 +296,7 @@ pub fn compilation_unit_uncached_from_analysis(
 pub fn compiler_check_diagnostics_uncached_from_analysis(
     text: &str,
     registry: FactView<'_>,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     generic_patterns: Option<&[String]>,
     external_call_sites: Option<&CallSiteEvidence>,
 ) -> CompilerDiagnostics {

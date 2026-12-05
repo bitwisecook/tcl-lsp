@@ -39,7 +39,7 @@ fn every_check_family_payload_survives_the_tool_object() {
                 (
                     Finding::from(diagnostic),
                     Outcome::Shown {
-                        severity: tcl_compiler::analyser::Severity::Warning,
+                        severity: tcl_diagnostics::analyser::Severity::Warning,
                         tag: None,
                     },
                 )

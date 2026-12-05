@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_edit::namespace_rename::{namespace_rename_edits, namespace_segment_at};
 use tcl_ide_model::positions::LspRange;
 use tcl_lexer::{LineIndex, Span, Utf16Col};

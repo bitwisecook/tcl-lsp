@@ -18,7 +18,7 @@
 
 //! iRules event and profile guidance from shipped command metadata.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_dialect::model::SpecSurface;
 use tcl_ide_assist::hover::hover;
 use tcl_registry::events::{EventRegistry, EventRequires, event_satisfies};

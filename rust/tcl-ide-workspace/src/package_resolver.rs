@@ -60,7 +60,7 @@ use std::collections::{HashMap, HashSet};
 use std::marker::PhantomData;
 use std::path::{Path, PathBuf};
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::Token;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::ingress::registry_for_dialect;

@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/class_hierarchy/tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::class_hierarchy::*;
+use tcl_diagnostics::analyser::class_hierarchy::*;
 
 #[test]
 fn bare_superclass_links_via_unique_tail_across_namespaces() {
@@ -36,7 +36,7 @@ rename auto_import savedPrelude
 namespace import ::SpiceGenTcl::Device
 oo::class create ::Core {superclass Device}
 ";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let h = build_class_hierarchy(analysis.all_classes);
     assert_eq!(
         h.method_target("::Core", "genSPICEString"),

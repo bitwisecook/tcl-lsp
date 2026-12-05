@@ -73,7 +73,7 @@ emitted: {:?}",
         "#1078: the write is a genuine unused-variable hint; emitted: {:?}",
         codes(src, D)
     );
-    let unused: Vec<String> = tcl_compiler::analyser::Analyser::new()
+    let unused: Vec<String> = tcl_diagnostics::analyser::Analyser::new()
         .analyse(src, D)
         .diagnostics
         .iter()
@@ -100,7 +100,7 @@ fn issue_1078_braced_double_store_matches_the_plain_control() {
     let braced = "proc f {} { set {$n} 1; set {$n} 2; return [set {$n}] }\n";
     let plain = "proc f {} { set n 1; set n 2; return [set n] }\n";
     for src in [braced, plain] {
-        let dead_stores: Vec<u32> = tcl_compiler::analyser::Analyser::new()
+        let dead_stores: Vec<u32> = tcl_diagnostics::analyser::Analyser::new()
             .analyse(src, D)
             .diagnostics
             .iter()

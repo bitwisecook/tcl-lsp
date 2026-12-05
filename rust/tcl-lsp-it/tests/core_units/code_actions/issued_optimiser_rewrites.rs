@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::compiler_checks::DiagCode;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_ide_diagnostics::diagnostic_policy::{Finding, Report};
 use tcl_ide_edit::code_actions::code_actions;
 use tcl_ide_edit::{ActionKind, CodeAction};
@@ -35,8 +35,8 @@ fn quick_fixes(source: &str, analysis: &AnalysisResult, report: &Report) -> Vec<
     .filter(|action| action.kind == ActionKind::QuickFix)
     .collect()
 }
-use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_diagnostics::diagnostic_policy::{Policy, apply};
 use tcl_optimiser::{Optimisation, finalise_optimisations, optimise_unit, optimise_unit_raw};
 

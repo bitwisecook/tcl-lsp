@@ -28,7 +28,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Context;
 use serde::Serialize;
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_optimiser::optimise_source_multipass_admitting_with_analysis_input;
 use tcl_optimiser::profiles::{OptimisationProfile, profile_to_disabled};
 use tcl_pkg::manifest::{ManifestAst, RequirementKind, append_manifest_requirement, load_manifest};
@@ -267,7 +267,7 @@ fn document_requirements_from_analysis(
     source: &str,
     file: &str,
     registry: &tcl_registry::CommandRegistry,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
 ) -> (Vec<ResolvedRequirement>, Option<String>) {
     if tcl_binding::command_binding::body_report::current_analysis(source, analysis).is_none() {
         return (Vec::new(), None);
@@ -363,8 +363,8 @@ fn refine_document_analysis(
     source: &str,
     file: &str,
     registry: &tcl_registry::CommandRegistry,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
-) -> Option<tcl_compiler::analyser::AnalysisResult> {
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
+) -> Option<tcl_diagnostics::analyser::AnalysisResult> {
     tcl_binding::command_binding::body_report::current_analysis(source, analysis)?;
     let input = analysis.resolved_input.as_ref()?;
     tcl_binding::registry_invocation::InvocationMetadataContext::for_source_input(
@@ -403,7 +403,7 @@ fn refine_document_analysis(
 
 fn original_document_requirements(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
 ) -> Vec<ResolvedRequirement> {
     let Some(config) = analysis.body_lexer_config else {
         return Vec::new();
@@ -776,7 +776,7 @@ mod tests {
         source: &str,
         environment: &str,
         registry: std::sync::Arc<tcl_registry::CommandRegistry>,
-    ) -> tcl_compiler::analyser::AnalysisResult {
+    ) -> tcl_diagnostics::analyser::AnalysisResult {
         let profile = tcl_dialect::DialectProfile::plain_tcl();
         let mut config = tcl_lexer::LexerConfig::for_file_grammar(profile.grammar);
         config.strict_quoting = true;

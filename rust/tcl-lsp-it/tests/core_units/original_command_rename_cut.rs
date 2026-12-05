@@ -21,7 +21,7 @@ use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::{
     OriginalSourceConditionalOutcome, OriginalSourceConditionalRegion,
 };
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_edit::original_command_rename::{
     OriginalCommandRenameRefusal, OriginalConditionalCommandWorld,
     original_command_prepare_span_in_with_selected_source_view,

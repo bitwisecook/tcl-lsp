@@ -33,7 +33,7 @@
 //! original body geometry. Unavailable scope/body correspondence withholds the
 //! scan; explicit document visibility remains distinct from an empty body list.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_lexer::{LexerConfig, LineIndex, Span};
 use tcl_registry::facts::FactView;
 

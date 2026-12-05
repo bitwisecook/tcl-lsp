@@ -35,7 +35,7 @@
 
 use serde::Serialize;
 use tcl_cli_support::{OutputTarget, combine_sources, combined_effective_dialect, ensure_ascii};
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_lexer::LineIndex;
 
 use crate::cli::InputArgs;

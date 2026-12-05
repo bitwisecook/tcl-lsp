@@ -96,7 +96,7 @@ pub struct UnitBuildOptions<'a> {
     /// The document's own command declarations — its inline `# tcl-lsp:
     /// stub` block and the nearest `<dialect>.tcl.stubs` sidecar, ingested
     /// by
-    /// [`analyser::utils::document_declared_surface`](crate::analyser::utils::document_declared_surface).
+    /// [`tcl_binding::stubs::document_declared_surface`].
     ///
     /// A stub is a per-document declaration, so it never enters the shared
     /// `registry`; it rides here instead and is unioned with the catalogue's

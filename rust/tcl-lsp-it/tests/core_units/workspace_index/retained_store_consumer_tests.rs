@@ -18,7 +18,7 @@
 
 use super::*;
 use std::sync::Arc;
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::definer::DefinerFamily;
 fn analyse(source: &str, conflict: bool, class_grammar: bool) -> AnalysisResult {

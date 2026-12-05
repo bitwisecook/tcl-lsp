@@ -286,7 +286,7 @@ fn diagnostic_source_context_retains_currency_and_clears_reused_slots() {
     // docs/design/analysis/name-resolution-proofs/original-diagnostic-invalidation.md
     let uri = "file:///provider.tcl";
     let source = "proc p\\uD800 {} {}";
-    let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let mut index = WorkspaceIndex::from_documents([(uri, &analysis)]);
     let context = index.diagnostic_source_context(uri).unwrap();
     assert_eq!(context.image(), &tcl_lexer::SourceImage::document(source));

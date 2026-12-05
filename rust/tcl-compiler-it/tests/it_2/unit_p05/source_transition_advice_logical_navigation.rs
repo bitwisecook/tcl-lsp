@@ -21,12 +21,12 @@
 
 use tcl_binding::command_binding::*;
 use tcl_binding::registry_invocation::source_structure::source_logical_command_candidates_at;
-use tcl_compiler::analyser::state::Analyser;
+use tcl_diagnostics::analyser::state::Analyser;
 use tcl_model::input::ResolvedAnalysisInput;
 
 fn query(
     source: &str,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     needle: &str,
 ) -> Option<OriginalLogicalCommandCandidates> {
     source_logical_command_candidates_at(
@@ -36,7 +36,7 @@ fn query(
     )
 }
 
-fn logical_variable_analysis(source: &str) -> tcl_compiler::analyser::AnalysisResult {
+fn logical_variable_analysis(source: &str) -> tcl_diagnostics::analyser::AnalysisResult {
     let profile = tcl_dialect::DialectProfile::plain_tcl();
     let input = ResolvedAnalysisInput::new(
         profile,

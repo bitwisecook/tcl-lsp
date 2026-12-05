@@ -18,7 +18,7 @@
 
 //! Intentional mirrored source spelling, independently of semantic rename.
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::source_declaration::OriginalDeclarationIdentity;
 use tcl_ide_names::declarations::OriginalDeclarationDocument;
 use tcl_lexer::{SourceImage, Span};

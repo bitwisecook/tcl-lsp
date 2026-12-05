@@ -19,7 +19,7 @@
 //! `mro_eval` — the `TclOO` MRO/class-lattice **experiment harness**.
 //!
 //! Runs the prototype dispatch resolver
-//! ([`tcl_compiler::analyser::class_lattice`]) over a corpus of Tcl files
+//! ([`tcl_diagnostics::analyser::class_lattice`]) over a corpus of Tcl files
 //! and reports the metrics that characterise how much the object→class lattice
 //! can resolve:
 //!
@@ -48,11 +48,11 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use tcl_binding::declarations::ClassDef;
-use tcl_compiler::analyser::class_lattice::{
+use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_diagnostics::analyser::class_lattice::{
     AblationConfig, DispatchStats, DispatchVerdict, NsContext, TopReason, analyse_dispatch,
 };
-use tcl_compiler::analyser::state::Analyser;
-use tcl_compiler::compilation_unit::CompilationUnit;
+use tcl_diagnostics::analyser::state::Analyser;
 use tcl_registry::CommandRegistry;
 
 /// Lossless-for-realistic-counts `usize`→`f64` conversion used for the
@@ -138,7 +138,7 @@ fn collect_tcl_files(root: &Path, out: &mut Vec<PathBuf>) {
 /// Per-file analysis product we need for resolution.
 struct Analysed {
     cu: CompilationUnit,
-    sites: Vec<tcl_compiler::analyser::state::VarCommandSite>,
+    sites: Vec<tcl_diagnostics::analyser::state::VarCommandSite>,
     classes: HashMap<String, ClassDef>,
     ns: NsContext,
     lines: usize,

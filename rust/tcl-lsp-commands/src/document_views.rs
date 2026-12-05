@@ -19,7 +19,7 @@
 //! Read-only projections of supplied Tcl source and retained analysis.
 
 use serde_json::{Map, Value, json};
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::DialectProfile;
 use tcl_ide_views::tk_preview::{TkUiModel, analyse_tk_ui_with_analysis};
 use tcl_model::input::ResolvedAnalysisInput;

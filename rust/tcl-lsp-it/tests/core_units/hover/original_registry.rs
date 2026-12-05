@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_assist::hover::{Hover, hover as hover_at_position, hover_with_profile};
 
 fn at(source: &str, analysis: &AnalysisResult, needle: &str) -> Option<Hover> {

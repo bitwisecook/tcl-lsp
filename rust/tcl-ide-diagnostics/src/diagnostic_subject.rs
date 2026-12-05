@@ -23,7 +23,7 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tcl_compiler::analyser::{Diagnostic, DiagnosticSubject};
+use tcl_diagnostics::analyser::{Diagnostic, DiagnosticSubject};
 use tcl_syntax::naming::{NamePolicyAuthority, NamePolicyProtocol, NativeNameProtocol};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -77,11 +77,11 @@ enum VisibilityObligationDescription {
     UnknownExecutingReceiverNamespace,
     NoEarlierReceiverNamespaceBinding,
 }
-impl From<tcl_compiler::analyser::InterpreterVisibilityObligation>
+impl From<tcl_diagnostics::analyser::InterpreterVisibilityObligation>
     for VisibilityObligationDescription
 {
-    fn from(obligation: tcl_compiler::analyser::InterpreterVisibilityObligation) -> Self {
-        use tcl_compiler::analyser::InterpreterVisibilityObligation as Original;
+    fn from(obligation: tcl_diagnostics::analyser::InterpreterVisibilityObligation) -> Self {
+        use tcl_diagnostics::analyser::InterpreterVisibilityObligation as Original;
         match obligation {
             Original::SuccessfulSourceOperations => Self::SuccessfulSourceOperations,
             Original::RegistryInitialization => Self::RegistryInitialization,
@@ -133,9 +133,9 @@ enum RegistryPurposeDescription {
     /// Original option values selected for channel configuration advice.
     ChannelConfiguration,
 }
-impl From<tcl_compiler::analyser::RegistrySourceDiagnosticKind> for RegistryPurposeDescription {
-    fn from(kind: tcl_compiler::analyser::RegistrySourceDiagnosticKind) -> Self {
-        use tcl_compiler::analyser::RegistrySourceDiagnosticKind as Kind;
+impl From<tcl_diagnostics::analyser::RegistrySourceDiagnosticKind> for RegistryPurposeDescription {
+    fn from(kind: tcl_diagnostics::analyser::RegistrySourceDiagnosticKind) -> Self {
+        use tcl_diagnostics::analyser::RegistrySourceDiagnosticKind as Kind;
         match kind {
             Kind::ClauseShape => Self::ClauseShape,
             Kind::ContextGate => Self::ContextGate,
@@ -535,11 +535,11 @@ enum PrivateTclObligationDescription {
     UnavailableActualLookup,
     PublicRewriteEquivalence,
 }
-impl From<&tcl_compiler::analyser::SourcePrivateTclNamespaceObligation>
+impl From<&tcl_diagnostics::analyser::SourcePrivateTclNamespaceObligation>
     for PrivateTclObligationDescription
 {
-    fn from(value: &tcl_compiler::analyser::SourcePrivateTclNamespaceObligation) -> Self {
-        use tcl_compiler::analyser::SourcePrivateTclNamespaceObligation as O;
+    fn from(value: &tcl_diagnostics::analyser::SourcePrivateTclNamespaceObligation) -> Self {
+        use tcl_diagnostics::analyser::SourcePrivateTclNamespaceObligation as O;
         match value {
             O::OriginalHeadMaterialization => Self::OriginalHeadMaterialization,
             O::SourcePolicyApplicability => Self::SourcePolicyApplicability,
@@ -804,7 +804,7 @@ fn callback_capture_description(
     })
 }
 fn callback_target_description(
-    selection: &tcl_compiler::analyser::SourceCallbackSignatureLookup,
+    selection: &tcl_diagnostics::analyser::SourceCallbackSignatureLookup,
 ) -> Option<CallbackTargetDescription> {
     use tcl_binding::command_binding::OriginalSourceCallbackProcedureTargetKind as Kind;
     let original = selection.original();
@@ -869,9 +869,9 @@ fn callback_target_description(
 }
 
 fn callback_arity_description(
-    original: &tcl_compiler::analyser::SourceCallbackAritySubject,
+    original: &tcl_diagnostics::analyser::SourceCallbackAritySubject,
 ) -> Option<SubjectDescription> {
-    use tcl_compiler::analyser::{
+    use tcl_diagnostics::analyser::{
         SourceCallbackArgumentCounts as Counts, SourceCallbackArityIssue as Issue,
     };
     let prefix = original.prefix();
@@ -973,10 +973,10 @@ fn callback_arity_description(
 }
 
 fn object_arity_description(
-    original: &tcl_compiler::analyser::ObjectSourceAritySubject,
+    original: &tcl_diagnostics::analyser::ObjectSourceAritySubject,
 ) -> Option<SubjectDescription> {
     match original {
-        tcl_compiler::analyser::ObjectSourceAritySubject::Constructor(advice) => {
+        tcl_diagnostics::analyser::ObjectSourceAritySubject::Constructor(advice) => {
             let call = advice.call().original_call();
             let class = call.class_declaration().source_slot();
             let first = call.original_words().first()?;
@@ -1013,7 +1013,7 @@ fn object_arity_description(
                 end: call.original_words().last()?.span().end(),
             })
         }
-        tcl_compiler::analyser::ObjectSourceAritySubject::LexicalNext(next) => {
+        tcl_diagnostics::analyser::ObjectSourceAritySubject::LexicalNext(next) => {
             let context = next.member_context();
             let class = context.class_publication();
             let first = next.original_words().first()?;
@@ -1110,9 +1110,9 @@ fn declared_subject_description(subject: &DiagnosticSubject) -> Option<SubjectDe
             let word = words.original_words().first()?;
             SubjectDescription::RegisteredInstanceSource {
                 purpose: match original.kind() {
-                    tcl_compiler::analyser::RegisteredInstanceSourceDiagnosticKind::MethodName => RegisteredInstancePurposeDescription::MethodName,
-                    tcl_compiler::analyser::RegisteredInstanceSourceDiagnosticKind::Arity => RegisteredInstancePurposeDescription::Arity,
-                    tcl_compiler::analyser::RegisteredInstanceSourceDiagnosticKind::OptionRelation => RegisteredInstancePurposeDescription::OptionRelation,
+                    tcl_diagnostics::analyser::RegisteredInstanceSourceDiagnosticKind::MethodName => RegisteredInstancePurposeDescription::MethodName,
+                    tcl_diagnostics::analyser::RegisteredInstanceSourceDiagnosticKind::Arity => RegisteredInstancePurposeDescription::Arity,
+                    tcl_diagnostics::analyser::RegisteredInstanceSourceDiagnosticKind::OptionRelation => RegisteredInstancePurposeDescription::OptionRelation,
                 },
                 factory_command: words.instance().factory().command().to_owned(),
                 instance_name_bytes: words.instance().name_input().bytes().to_vec(),
@@ -1130,16 +1130,16 @@ fn declared_subject_description(subject: &DiagnosticSubject) -> Option<SubjectDe
             let word = original.words().original_words().first()?;
             SubjectDescription::DeclaredSource {
                 purpose: match original.kind() {
-                    tcl_compiler::analyser::DeclaredSourceDiagnosticKind::Expression => {
+                    tcl_diagnostics::analyser::DeclaredSourceDiagnosticKind::Expression => {
                         DeclaredPurposeDescription::Expression
                     }
-                    tcl_compiler::analyser::DeclaredSourceDiagnosticKind::Arity => {
+                    tcl_diagnostics::analyser::DeclaredSourceDiagnosticKind::Arity => {
                         DeclaredPurposeDescription::Arity
                     }
-                    tcl_compiler::analyser::DeclaredSourceDiagnosticKind::VariableName => {
+                    tcl_diagnostics::analyser::DeclaredSourceDiagnosticKind::VariableName => {
                         DeclaredPurposeDescription::VariableName
                     }
-                    tcl_compiler::analyser::DeclaredSourceDiagnosticKind::ChannelArgument => {
+                    tcl_diagnostics::analyser::DeclaredSourceDiagnosticKind::ChannelArgument => {
                         DeclaredPurposeDescription::ChannelArgument
                     }
                 },

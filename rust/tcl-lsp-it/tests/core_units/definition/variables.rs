@@ -16,10 +16,10 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_nav::definition::definition;
 
-fn analyse(source: &str) -> tcl_compiler::analyser::AnalysisResult {
+fn analyse(source: &str) -> tcl_diagnostics::analyser::AnalysisResult {
     Analyser::new().analyse(source, "tcl8.6")
 }
 
@@ -116,7 +116,7 @@ fn namespace_write_and_read_navigate_to_the_release_selected_storage() {
         ("tcl9.0", false),
         ("tcl9.1", false),
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, dialect);
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, dialect);
         let lines: Vec<_> = definition(source, 2, 28, &analysis)
             .into_iter()
             .map(|range| range.start_line)

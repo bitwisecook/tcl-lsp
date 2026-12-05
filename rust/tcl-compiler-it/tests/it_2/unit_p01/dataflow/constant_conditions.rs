@@ -124,7 +124,7 @@ fn i231_names_the_command_of_the_case_list() {
 /// The I231 messages `source` draws under `dialect`, which the whole-file walk
 /// and the per-item walk must draw alike.
 fn i231_messages(source: &str, dialect: &str) -> Vec<String> {
-    let collect = |result: tcl_compiler::analyser::types::AnalysisResult| -> Vec<String> {
+    let collect = |result: tcl_diagnostics::analyser::types::AnalysisResult| -> Vec<String> {
         result
             .diagnostics
             .iter()

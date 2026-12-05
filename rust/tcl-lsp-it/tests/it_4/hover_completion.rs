@@ -54,7 +54,7 @@
 //! loaded iRules dialect and are out of this plain-Tcl port's surface;
 //! they are marked `// f5-dialect` where mentioned.
 
-use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_diagnostics::analyser::{Analyser, AnalysisResult};
 use tcl_ide_assist::completion::{CompletionKind, completions};
 use tcl_ide_assist::hover::{HoverKind, hover};
 use tcl_ide_assist::signature_help::signature_help;

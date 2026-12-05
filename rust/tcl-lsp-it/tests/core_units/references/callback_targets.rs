@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::{analyse, references};
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 #[test]
 fn references_for_method_includes_one_hop_stored_callback_prefixes() {
@@ -709,7 +709,7 @@ fn an_unentered_callback_selector_is_a_reference_but_never_a_rename_edit() {
 fn callback_target(
     source: &str,
     profile: &'static tcl_dialect::DialectProfile,
-    analysis: &tcl_compiler::analyser::AnalysisResult,
+    analysis: &tcl_diagnostics::analyser::AnalysisResult,
     method: &str,
     cursor: u32,
 ) -> Option<(String, bool)> {

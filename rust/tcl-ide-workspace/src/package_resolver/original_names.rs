@@ -33,8 +33,8 @@ use std::{
 use tcl_binding::command_binding::SourceInvocationBinding;
 use tcl_binding::registry_invocation::source_structure::OriginalSourceRegistryContext;
 use tcl_binding::signature_scan::scope::{SignatureSourceCommand, SignatureSourceNameValue};
-use tcl_compiler::analyser::AnalysisResult;
 use tcl_core_types::NameBytes;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_names::package_advice::{PackageRequirementAdvice, PackageRequirementAdviceKey};
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_model::input::ResolvedAnalysisInput;
@@ -1057,21 +1057,18 @@ fn survey_index_entries_from_source(
         config,
         policy,
         |profile, registry, _| {
-            let (commands, expressions) = tcl_compiler::analyser::utils::document_stub_declarations(
-                content,
-                None,
-                profile.name,
-            );
+            let (commands, expressions) =
+                tcl_binding::stubs::document_stub_declarations(content, None, profile.name);
             if !commands.is_empty()
                 || !expressions.is_empty()
-                || !tcl_compiler::analyser::utils::parse_supports_directives(content).is_empty()
-                || !tcl_compiler::analyser::utils::parse_provides_directives(content).is_empty()
+                || !tcl_diagnostics::analyser::utils::parse_supports_directives(content).is_empty()
+                || !tcl_diagnostics::analyser::utils::parse_provides_directives(content).is_empty()
             {
                 return None;
             }
             let input = loader_analysis_input(profile, registry, config)
                 .with_entry_procedure_frame(tcl_index_entry_frame(index_dir));
-            let source = tcl_compiler::analyser::registry_context::capture_standalone_structure(
+            let source = tcl_diagnostics::analyser::registry_context::capture_standalone_structure(
                 content, input,
             );
             Some(IndexSurveyContext::Source(Box::new(source)))

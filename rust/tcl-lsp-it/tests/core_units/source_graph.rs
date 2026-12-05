@@ -16,8 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
-use tcl_compiler::auto_path_eval::{
+use tcl_diagnostics::analyser::Analyser;
+use tcl_diagnostics::auto_path_eval::{
     FoldedPathConstants, OriginalSourcePathExpression, PathConstantAssignments,
 };
 use tcl_ide_names::source_graph::{RunEdge, RunEdgeKind, RunOrder, RunPoint};
@@ -28,7 +28,7 @@ use tcl_ide_workspace::workspace_index::{
 mod project_source_action_tests;
 mod tests;
 
-fn analyse(source: &str) -> tcl_compiler::analyser::AnalysisResult {
+fn analyse(source: &str) -> tcl_diagnostics::analyser::AnalysisResult {
     Analyser::new().analyse(source, "tcl8.6")
 }
 

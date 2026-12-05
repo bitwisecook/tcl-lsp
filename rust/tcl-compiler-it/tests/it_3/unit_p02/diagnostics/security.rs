@@ -21,10 +21,10 @@
 
 mod original_capture_edit_tests {
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
-    use tcl_compiler::analyser::DiagnosticSubject;
     use tcl_core_types::DiagCode;
+    use tcl_diagnostics::analyser::DiagnosticSubject;
     use tcl_model::input::ResolvedAnalysisInput;
 
     fn input() -> ResolvedAnalysisInput {
@@ -132,7 +132,7 @@ mod original_capture_edit_tests {
 
 mod original_catch_child_purpose_tests {
 
-    use tcl_compiler::analyser::Analyser;
+    use tcl_diagnostics::analyser::Analyser;
 
     use tcl_core_types::DiagCode;
     use tcl_model::input::ResolvedAnalysisInput;
@@ -183,8 +183,8 @@ mod original_catch_child_purpose_tests {
 }
 
 mod original_command_value_prefix_controls {
-    use tcl_compiler::analyser::Analyser;
     use tcl_core_types::DiagCode;
+    use tcl_diagnostics::analyser::Analyser;
 
     #[test]
     fn qualified_filter_literal_prefix_uses_its_selected_command_descriptor() {

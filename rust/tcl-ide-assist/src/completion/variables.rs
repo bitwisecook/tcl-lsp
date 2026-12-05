@@ -23,7 +23,7 @@ use super::{
     decorate_fuzzy_items, filter_candidates,
 };
 use rustc_hash::FxHashSet;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::original_context::CurrentSourceContext;
 use tcl_ide_model::positions::byte_offset_at;
 use tcl_ide_model::positions::utf16_col_to_char_col;
@@ -270,7 +270,7 @@ fn variable_in_document_root(
 
 /// Sorted current source names matching the fragment before insertion validation.
 pub(super) fn visible_variable_names(
-    advice: &tcl_compiler::analyser::scope::LogicalVariableScopeAdvice<'_>,
+    advice: &tcl_diagnostics::analyser::scope::LogicalVariableScopeAdvice<'_>,
     partial: &str,
 ) -> Vec<String> {
     let mut names: Vec<String> = tcl_ide_names::variable_queries::visible_variable_names(advice)
@@ -334,7 +334,7 @@ pub(super) struct VarEdit {
 /// cursor's own lexical chain, deduped against the labels already in `items`.
 fn push_cross_namespace_vars(
     items: &mut Vec<CompletionItem>,
-    advice: &tcl_compiler::analyser::scope::LogicalVariableScopeAdvice<'_>,
+    advice: &tcl_diagnostics::analyser::scope::LogicalVariableScopeAdvice<'_>,
     partial: &str,
     edit: VarEdit,
 ) {
@@ -376,7 +376,7 @@ fn push_cross_namespace_vars(
 /// preventing command completion from replacing an array-element response.
 fn array_element_completions(
     line_text: &str,
-    advice: &tcl_compiler::analyser::scope::LogicalVariableScopeAdvice<'_>,
+    advice: &tcl_diagnostics::analyser::scope::LogicalVariableScopeAdvice<'_>,
     partial: &str,
     end: usize,
     edit_start: Option<u32>,

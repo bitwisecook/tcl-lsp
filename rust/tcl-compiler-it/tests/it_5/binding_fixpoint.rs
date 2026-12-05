@@ -30,7 +30,7 @@ use tcl_names::variable::VariableExecutionFrame;
 use tcl_registry::value_transfer::ExactValue;
 
 fn input() -> tcl_model::input::ResolvedAnalysisInput {
-    tcl_compiler::analyser::Analyser::new()
+    tcl_diagnostics::analyser::Analyser::new()
         .prepare_analysis_input("tcl8.6")
         .expect("Tcl 8.6 profile")
 }
@@ -248,7 +248,7 @@ fn the_computed_level_round_supplies_the_folded_level() {
     assert_eq!(proved[0].1, "#0");
     // The supplied level re-binds sites: the realm differs from binding's own.
     let analyse = || {
-        tcl_compiler::analyser::Analyser::new()
+        tcl_diagnostics::analyser::Analyser::new()
             .with_resolved_input(input.clone())
             .analyse(source, "tcl8.6")
     };
@@ -286,7 +286,7 @@ fn spike_94_fresh_and_incremental_walks_agree_under_the_final_supply() {
                 .collect(),
         });
         let fresh = tcl_binding::command_binding::with_proved_operands(supply.clone(), || {
-            tcl_compiler::analyser::Analyser::new()
+            tcl_diagnostics::analyser::Analyser::new()
                 .with_resolved_input(input.clone())
                 .analyse(source, "tcl8.6")
         });
@@ -305,7 +305,7 @@ fn spike_94_fresh_and_incremental_walks_agree_under_the_final_supply() {
                 source,
                 input.lexer_config(),
             );
-            tcl_compiler::analyser::Analyser::new()
+            tcl_diagnostics::analyser::Analyser::new()
                 .with_resolved_input(input.clone())
                 .analyse_commands(source, &commands, "tcl8.6", false)
         });

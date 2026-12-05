@@ -69,15 +69,9 @@ macro_rules! eprintln {
     };
 }
 
-pub mod analyser;
-pub mod auto_path_eval;
 pub mod body_analysis_capsule;
 pub mod compilation_unit;
-pub mod compiler_checks;
 pub mod connection_scope;
-pub mod dead_stores;
-#[cfg(test)]
-mod test_oo_grammar;
 
 #[cfg(test)]
 mod depth_guard;
@@ -92,7 +86,6 @@ pub mod gvn;
 pub mod inline_uplevel;
 pub mod interprocedural;
 pub mod irules_checks;
-pub mod issued;
 pub(crate) mod lattice_rebase;
 pub mod method_barrier;
 pub mod object_types;
@@ -100,15 +93,12 @@ pub mod object_types;
 // `crate::naming::*` resolves across the compiler.
 pub use tcl_syntax::naming;
 pub mod path_concat;
-pub mod regex_source;
 pub mod rendered_properties;
-pub mod script_arg;
+pub mod report_correspondence;
 pub mod shimmer;
-pub mod source_command_observation;
 pub mod source_graph;
 pub mod source_reads;
 pub mod ssa_source_view;
-mod table_value_provenance;
 pub mod taint;
 pub mod taint_interproc;
 pub mod unit_scope;

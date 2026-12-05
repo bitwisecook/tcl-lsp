@@ -34,7 +34,7 @@ pub mod workspace_calls;
 use std::ops::ControlFlow;
 
 use ls_types::Position;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_dialect::DialectProfile;
 use tcl_ide_assist::hover::{self as core_hover, Hover};
 use tcl_ide_names::call_resolution::CallResolution;

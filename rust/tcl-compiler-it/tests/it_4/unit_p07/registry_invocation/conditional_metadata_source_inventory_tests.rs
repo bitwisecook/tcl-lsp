@@ -36,7 +36,7 @@ fn original_conditional_source_inventory_preserves_roles_and_current_owners() {
     // naming.core.original-command-source-schema
     // docs/design/analysis/name-resolution-proofs/original-command-source-schema.md
     let source = "set first 1\nset second 2\n";
-    let mut analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+    let mut analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
     let image = SourceImage::document(source);
     let config = analysis.body_lexer_config.unwrap();
     analysis.command_invocations.clear();
@@ -75,7 +75,7 @@ fn original_conditional_source_inventory_preserves_roles_and_current_owners() {
         "proc set {args} {}\nset second 2\n",
         "rename set {}\nset second 2\n",
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.6");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.6");
         let offset = u32::try_from(source.rfind("set second").unwrap()).unwrap();
         assert!(
             tcl_binding::registry_invocation::original_conditional_registry_metadata_in_source(

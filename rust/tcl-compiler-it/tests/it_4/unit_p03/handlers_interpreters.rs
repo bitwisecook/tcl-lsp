@@ -19,7 +19,7 @@
 //! Moved from `tcl-compiler/src/analyser/handlers/tests/interpreters.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 
 /// Whether a W123 is reported at the `nth` occurrence of `needle` in `src`.
 fn w123_at(src: &str, needle: &str, nth: usize) -> bool {

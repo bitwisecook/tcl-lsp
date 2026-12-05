@@ -21,9 +21,9 @@
 use super::diagnostic_context;
 use crate::{ActionKind, CodeAction};
 use rustc_hash::FxHashSet;
-use tcl_compiler::analyser::AnalysisResult;
-use tcl_compiler::compiler_checks::ContextActionTier;
-use tcl_compiler::compiler_checks::Diagnostic;
+use tcl_diagnostics::analyser::AnalysisResult;
+use tcl_diagnostics::compiler_checks::ContextActionTier;
+use tcl_diagnostics::compiler_checks::Diagnostic;
 use tcl_ide_diagnostics::source_advice::ContextDiagnostic;
 use tcl_ide_model::positions::{LspRange, TextEdit, span_to_range};
 use tcl_lexer::LineIndex;
@@ -267,7 +267,7 @@ fn bootstrap_collect_choices(
     analysis: &AnalysisResult,
     registry: tcl_registry::facts::FactView<'_>,
     commands: &[diagnostic_context::SourceCommand],
-    diagnostic: &tcl_compiler::compiler_checks::Diagnostic,
+    diagnostic: &tcl_diagnostics::compiler_checks::Diagnostic,
     enclosing: &diagnostic_context::SourceCommand,
     event: &str,
     events: &EventRegistry,

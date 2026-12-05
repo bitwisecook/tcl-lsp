@@ -22,7 +22,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use crate::LibraryPublicationSource;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_workspace::workspace_index as core_workspace_index;
 use tcl_lsp_workspace::package_database::{document_auto_path_dirs, document_module_paths};
 use tower_lsp_server::ls_types::{Position, Uri};
@@ -169,7 +169,7 @@ impl Backend {
                     && analysis
                         .innermost_definition_body_span(start)
                         .is_none_or(|span| Some(span) == body)
-                    && tcl_compiler::analyser::indirection::in_effect_within(start, offset, body)
+                    && tcl_diagnostics::analyser::indirection::in_effect_within(start, offset, body)
             })
             .collect::<Vec<_>>();
         if requirements.is_empty() {

@@ -23,7 +23,7 @@ use super::readonly_references::{
     MemberOccurrenceCensus, ReadonlyReferenceReport, readonly_reference_report,
 };
 use super::unentered_callbacks::unentered_callback_reference_spans;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_names::method_symbol::{self, OriginalMethodCandidate};
 use tcl_ide_names::next_dispatch::scan_next_dispatch_sites;
 use tcl_lexer::{SourceImage, Span};

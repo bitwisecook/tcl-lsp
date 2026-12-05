@@ -16,11 +16,11 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_workspace::workspace_index::WorkspaceIndex;
 use tcl_model::input::ResolvedAnalysisInput;
 
-fn foreign_analysis(source: &str) -> tcl_compiler::analyser::AnalysisResult {
+fn foreign_analysis(source: &str) -> tcl_diagnostics::analyser::AnalysisResult {
     let original = Analyser::new().analyse(source, "tcl");
     let input = original.resolved_input.as_ref().unwrap();
     let mut config = input.lexer_config();

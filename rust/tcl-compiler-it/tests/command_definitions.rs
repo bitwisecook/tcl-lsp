@@ -22,8 +22,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use tcl_compiler::analyser::Analyser;
 use tcl_core_types::DiagCode;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_dialect::TclVersion;
 use tcl_dialect::model::{Family, PackageFloor, SpecProvider};
 use tcl_registry::CommandRegistry;

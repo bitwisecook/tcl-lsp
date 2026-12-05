@@ -84,7 +84,7 @@ pub(super) struct SettlementDependencies {
     /// resolves to, so the raw assignments are resolution-relevant exactly
     /// as the source rows themselves are: in a document with a `source`
     /// row, and nowhere else.
-    pub(super) path_constant_assignments: tcl_compiler::auto_path_eval::PathConstantAssignments,
+    pub(super) path_constant_assignments: tcl_diagnostics::auto_path_eval::PathConstantAssignments,
     pub(super) package_requires: Vec<WorkspacePackageRequire>,
     pub(super) package_provides: Vec<WorkspacePackageProvide>,
     pub(super) package_ifneededs: Vec<WorkspacePackageIfneeded>,
@@ -163,7 +163,7 @@ impl DocumentRecords {
             // Read only through this document's own `source` rows, and they
             // carry the source image, which every body edit changes.
             path_constant_assignments: if self.sources.is_empty() {
-                tcl_compiler::auto_path_eval::PathConstantAssignments::default()
+                tcl_diagnostics::auto_path_eval::PathConstantAssignments::default()
             } else {
                 self.path_constant_assignments.clone()
             },

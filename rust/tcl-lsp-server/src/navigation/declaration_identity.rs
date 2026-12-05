@@ -20,7 +20,7 @@
 
 use std::sync::Arc;
 
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_nav::call_hierarchy as core_call_hierarchy;
 use tower_lsp_server::ls_types::{CallHierarchyItem, Position, SymbolKind, Uri};
 
@@ -36,7 +36,7 @@ impl Backend {
         &self,
         uri: &Uri,
         source: &str,
-        analysis: &tcl_compiler::analyser::AnalysisResult,
+        analysis: &tcl_diagnostics::analyser::AnalysisResult,
         identity: Option<&tcl_ide_model::source_declaration::OriginalDeclarationIdentity>,
     ) -> Option<serde_json::Value> {
         let identity = identity?.owned_by(uri.as_str(), source, analysis)?;
@@ -53,7 +53,7 @@ impl Backend {
         data: Option<&serde_json::Value>,
         uri: &Uri,
         source: &str,
-        analysis: &tcl_compiler::analyser::AnalysisResult,
+        analysis: &tcl_diagnostics::analyser::AnalysisResult,
     ) -> Option<tcl_ide_model::source_declaration::OriginalDeclarationIdentity> {
         let handle = serde_json::from_value(data?.get("originalDeclaration")?.clone()).ok()?;
         self.original_declaration_registry.lock().await.resolve(
@@ -99,7 +99,7 @@ impl Backend {
         Vec<(
             String,
             Arc<str>,
-            Arc<tcl_compiler::analyser::AnalysisResult>,
+            Arc<tcl_diagnostics::analyser::AnalysisResult>,
         )>,
     > {
         let mut uris = {

@@ -18,7 +18,7 @@
 
 use std::ops::ControlFlow;
 
-use tcl_compiler::analyser::Analyser;
+use tcl_diagnostics::analyser::Analyser;
 use tcl_ide_names::vendor_declaration::{
     declarations, select_at_offset, source_label, source_word,
 };

@@ -34,7 +34,7 @@ fn source_context(source: &str, version: tcl_dialect::TclVersion) -> OriginalSou
         std::sync::Arc::new(generation.with_command_store(registry.snapshot().shared_registry())),
         config,
     );
-    tcl_compiler::analyser::registry_context::capture_standalone_structure(source, input)
+    tcl_diagnostics::analyser::registry_context::capture_standalone_structure(source, input)
 }
 
 fn original_loader(source: &str, config: tcl_lexer::LexerConfig, row: usize) -> NativeWord {
@@ -83,8 +83,10 @@ fn invalid_layout_receipt_keeps_original_loader_and_directory() {
         survey_original_index_filename(source, &context, &changed_word, directory),
         OriginalIndexFilenameSurvey::Unavailable
     ));
-    let general =
-        tcl_compiler::analyser::registry_context::capture(source, context.editing_input().clone());
+    let general = tcl_diagnostics::analyser::registry_context::capture(
+        source,
+        context.editing_input().clone(),
+    );
     assert!(matches!(
         survey_original_index_filename(source, &general, &first, directory),
         OriginalIndexFilenameSurvey::Unavailable
@@ -158,8 +160,9 @@ fn source_filename_abstention_keeps_exact_query_and_directory() {
             ),
             config,
         );
-        let context =
-            tcl_compiler::analyser::registry_context::capture_standalone_structure(source, input);
+        let context = tcl_diagnostics::analyser::registry_context::capture_standalone_structure(
+            source, input,
+        );
         let plan = tcl_lexer::native_script_words_in(
             SourceImage::document(source),
             Span::new(0, u32::try_from(source.len()).unwrap()),
@@ -240,7 +243,7 @@ fn fresh_source_loader_keeps_complete_image_channel_and_configuration() {
         config,
     );
     let context =
-        tcl_compiler::analyser::registry_context::capture_standalone_structure(source, input);
+        tcl_diagnostics::analyser::registry_context::capture_standalone_structure(source, input);
     let directory = Path::new("/library");
     let plan = |image, config| {
         tcl_lexer::native_script_words_in(

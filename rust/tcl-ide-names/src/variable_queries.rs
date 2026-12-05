@@ -19,7 +19,7 @@
 //! Readonly variable and lexical frame queries over retained document analysis.
 
 use rustc_hash::FxHashSet;
-use tcl_compiler::analyser::AnalysisResult;
+use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_ide_model::MAX_SCOPE_WALK_DEPTH;
 use tcl_ide_model::original_context::{CurrentSourceContext, CurrentSourcePosition};
 use tcl_ide_model::{inert_text, source_structure};
@@ -28,7 +28,7 @@ use tcl_ide_model::{inert_text, source_structure};
 #[must_use]
 pub fn source_frame_extent(analysis: &AnalysisResult, offset: u32) -> Option<(u32, u32)> {
     fn innermost(
-        scope: &tcl_compiler::analyser::Scope,
+        scope: &tcl_diagnostics::analyser::Scope,
         offset: u32,
         best: &mut Option<(u32, u32)>,
         depth: u32,
@@ -149,7 +149,7 @@ pub fn original_variable_occurrence_at<'a>(
 /// *name*-based lookup which would need scope-aware disambiguation.
 #[must_use]
 pub fn var_def_at_declaration_offset(
-    scope: &tcl_compiler::analyser::Scope,
+    scope: &tcl_diagnostics::analyser::Scope,
     byte_offset: u32,
 ) -> Option<&tcl_model::scope::VarDef> {
     let contains = |span: tcl_lexer::Span| span.start() <= byte_offset && byte_offset < span.end();
@@ -353,7 +353,7 @@ fn param_word_position(
 /// Source declaration candidates from the shared Logical scope owner.
 #[must_use]
 pub fn visible_variable_names(
-    advice: &tcl_compiler::analyser::scope::LogicalVariableScopeAdvice<'_>,
+    advice: &tcl_diagnostics::analyser::scope::LogicalVariableScopeAdvice<'_>,
 ) -> Vec<String> {
     let mut names = Vec::new();
     for scope in advice.eligible_scopes().rev() {
@@ -378,7 +378,7 @@ pub fn visible_variable_names(
 /// Independently declared root candidates requiring rooted completion insertion.
 #[must_use]
 pub fn global_vars_needing_qualification(
-    advice: &tcl_compiler::analyser::scope::LogicalVariableScopeAdvice<'_>,
+    advice: &tcl_diagnostics::analyser::scope::LogicalVariableScopeAdvice<'_>,
 ) -> Option<FxHashSet<String>> {
     if !advice.root_names_require_qualification() {
         return None;

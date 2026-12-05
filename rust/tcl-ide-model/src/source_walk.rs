@@ -89,7 +89,7 @@ pub(crate) enum TemplateSubstitution {
 /// Refactoring traversal over the actual retained document configuration and
 /// positioned command owner. Conditional structure cannot certify execution.
 pub struct FrameWalk<'a> {
-    analysis: &'a tcl_compiler::analyser::AnalysisResult,
+    analysis: &'a tcl_diagnostics::analyser::AnalysisResult,
     dialect: &'static tcl_dialect::DialectProfile,
     nesting: FactView<'a>,
     identities: &'a tcl_binding::realm::CommandBindingRealm,
@@ -110,7 +110,7 @@ impl<'a> FrameWalk<'a> {
     }
 
     /// Analysis that owns this frame walk's original source facts.
-    pub const fn analysis(&self) -> &'a tcl_compiler::analyser::AnalysisResult {
+    pub const fn analysis(&self) -> &'a tcl_diagnostics::analyser::AnalysisResult {
         self.analysis
     }
 
@@ -119,7 +119,10 @@ impl<'a> FrameWalk<'a> {
         self.nesting
     }
 
-    pub fn new(source: &str, analysis: &'a tcl_compiler::analyser::AnalysisResult) -> Option<Self> {
+    pub fn new(
+        source: &str,
+        analysis: &'a tcl_diagnostics::analyser::AnalysisResult,
+    ) -> Option<Self> {
         let current = crate::original_context::CurrentSourceContext::capture(source, analysis)?;
         let config = current.config();
         let dialect = current.profile();

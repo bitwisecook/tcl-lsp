@@ -40,7 +40,7 @@ fn authored_declaration_coverage_keeps_completed_static_original_name() {
         ("proc [unknown] {} {return VALUE}", false),
         ("proc {*}$names {} {return VALUE}", false),
     ] {
-        let analysis = tcl_compiler::analyser::Analyser::new().analyse(source, "tcl8.4");
+        let analysis = tcl_diagnostics::analyser::Analyser::new().analyse(source, "tcl8.4");
         let input = analysis.resolved_input.as_ref().unwrap();
         let registry = input.borrowed_context_registry().commands();
         let config = input.lexer_config();
