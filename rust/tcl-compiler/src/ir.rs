@@ -649,6 +649,14 @@ impl CommandTokens {
         self.word_exprs.len() == self.argv_texts.len()
     }
 
+    /// Whether any source argument is expanded into a Tcl list of words.
+    #[must_use]
+    pub fn has_argument_expansion(&self) -> bool {
+        self.expand_word
+            .as_ref()
+            .is_some_and(|flags| flags.iter().skip(1).any(|&expanded| expanded))
+    }
+
     /// Whether **argument** `idx` (0-based, so `argv[idx + 1]`) is a
     /// brace-quoted literal word — `{…}`, the one word form Tcl leaves
     /// completely unsubstituted.

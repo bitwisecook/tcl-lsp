@@ -855,6 +855,25 @@ mod diagnostics {
     }
 
     #[test]
+    fn w210_uses_runtime_argument_positions_after_literal_expansion() {
+        let cases = [
+            ("set {*}{x 1}; puts $x", false),
+            ("lassign {1 2} {*}{x y}; puts [list $x $y]", false),
+            ("set {*}{} x 1; puts $x", false),
+            ("set {*}{x {$literal}}; puts $x", false),
+            ("set {*}{x 1 2}; puts $x", true),
+            ("set {*}{x 1}; puts $unrelated", true),
+            ("set {*}{x}", true),
+        ];
+        for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for (body, warns) in cases {
+                let source = format!("proc p {{}} {{{body}}}\np\n");
+                assert_eq!(fires(&source, dialect, "W210"), warns, "{dialect}: {body}");
+            }
+        }
+    }
+
+    #[test]
     fn w210_respects_expression_evaluation_order() {
         let sources = [
             ("puts [expr {1 || $missing}]", false),

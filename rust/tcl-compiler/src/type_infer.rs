@@ -1261,14 +1261,20 @@ fn evaluate_type_def<S: std::hash::BuildHasher>(
 
         Statement::Incr { .. } => DefTyping::Uniform(TypeLattice::of(TclType::Int)),
 
+        // An expanded call's source words need not match runtime positions.
         Statement::Call {
             command,
             canonical_command,
             args,
             defs,
             foreach_groups,
+            tokens,
             ..
-        } if !defs.is_empty() => {
+        } if !defs.is_empty()
+            && !tokens
+                .as_ref()
+                .is_some_and(crate::ir::CommandTokens::has_argument_expansion) =>
+        {
             // Resolve the source spelling through the lowerer's
             // `canonical_command` snapshot (an `interp alias` / `rename`
             // target) so a renamed or aliased builtin — `rename set myset` /

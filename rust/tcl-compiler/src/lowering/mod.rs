@@ -2359,7 +2359,7 @@ impl<'r> Lowerer<'r> {
             dialect: self.dialect,
             lexer_config: self.config,
         };
-        if let Some(lowered) = try_lower_hook_with_binding(
+        if let Some(mut lowered) = try_lower_hook_with_binding(
             &hook_cmd,
             &self.aliases,
             self.registry,
@@ -2368,6 +2368,7 @@ impl<'r> Lowerer<'r> {
                 .map(tcl_registry::model::ContextRegistry::context),
             self.safe_on_uninit(cmd_name, args),
         ) {
+            self.attach_expanded_call_roles(&mut lowered.statement, namespace);
             return Some(self.finish_resolved_lowering(seg, lowered));
         }
 
@@ -2385,6 +2386,79 @@ impl<'r> Lowerer<'r> {
         }
 
         Some(self.lower_default(seg, namespace))
+    }
+
+    /// Analyse names at their expanded argv positions while retaining the
+    /// source words on the runtime invocation.
+    fn attach_expanded_call_roles(&self, statement: &mut Statement, namespace: &str) {
+        use tcl_registry::{InvocationWord, InvocationWords, SubcommandResolution};
+
+        let Statement::Call {
+            command,
+            canonical_command,
+            defs,
+            reads,
+            reads_own_defs,
+            tokens: Some(tokens),
+            ..
+        } = statement
+        else {
+            return;
+        };
+        let Some(arguments) =
+            crate::registry_invocation::expanded_command_arguments(tokens, &self.config)
+        else {
+            return;
+        };
+        let head = canonical_command.as_deref().unwrap_or(command);
+        if self.command_is_unavailable_here(head)
+            || resolve_alias(command, &self.aliases, namespace)
+                .is_some_and(|(_, prepended)| !prepended.is_empty())
+        {
+            return;
+        }
+        let argv: Vec<_> = arguments
+            .iter()
+            .map(crate::registry_invocation::EffectiveInvocationWord::as_registry_word)
+            .collect();
+        let words = InvocationWords::structured(InvocationWord::Literal(head), &argv);
+        let dialect = self.registry.own_surface_query();
+        let Some(resolved) = self
+            .registry
+            .resolve_structured_invocation(words, dialect)
+            .resolved()
+        else {
+            return;
+        };
+        if resolved.semantics.lowering_hook != Some(LoweringHookId::Set)
+            && !resolved
+                .semantics
+                .traits
+                .contains(tcl_registry::Traits::UNCONDITIONAL_VARIABLE_WRITE)
+        {
+            return;
+        }
+        defs.clear();
+        reads.clear();
+        *reads_own_defs = false;
+        let Some(count) = argv
+            .len()
+            .checked_sub(resolved.semantics.argument_offset)
+            .and_then(|n| u16::try_from(n).ok())
+        else {
+            return;
+        };
+        if (!matches!(resolved.subcommand, SubcommandResolution::NotApplicable)
+            && !resolved.subcommand.is_resolved())
+            || !resolved.semantics.arity.accepts(count)
+        {
+            return;
+        }
+        let writes = self.registry.variable_write_projection(words);
+        let var_reads = self.registry.variable_read_projection(words);
+        *reads_own_defs = !writes.read_before_write_names.is_empty();
+        defs.extend(writes.literal_names);
+        reads.extend(var_reads.literal_names);
     }
 
     /// Lower `proc name params body`.
@@ -3562,7 +3636,7 @@ impl<'r> Lowerer<'r> {
                 || var_reads
                     .iter()
                     .any(|read| var_defs.iter().any(|definition| definition == read));
-            return Statement::Call {
+            let mut statement = Statement::Call {
                 span: seg.span,
                 command: cmd_name.into(),
                 canonical_command: canonical.clone(),
@@ -3574,9 +3648,11 @@ impl<'r> Lowerer<'r> {
                 tokens: Some(self.cmd_tokens(seg)),
                 foreach_groups: None,
             };
+            self.attach_expanded_call_roles(&mut statement, namespace);
+            return statement;
         }
 
-        Statement::Call {
+        let mut statement = Statement::Call {
             span: seg.span,
             command: cmd_name.into(),
             canonical_command: canonical,
@@ -3587,7 +3663,9 @@ impl<'r> Lowerer<'r> {
             safe_on_uninit: false,
             tokens: Some(self.cmd_tokens(seg)),
             foreach_groups: None,
-        }
+        };
+        self.attach_expanded_call_roles(&mut statement, namespace);
+        statement
     }
 
     // TclOO method-body lowering (method purity for O126)

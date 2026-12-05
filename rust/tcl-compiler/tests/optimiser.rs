@@ -3749,6 +3749,18 @@ fn assert_c_tcl_round_trip(source: &str, rewritten: &str) {
 }
 
 #[test]
+fn issue_2656_preserve_expanded_call_and_its_arguments() {
+    for source in [
+        "proc p {} {set {*}{x 1}; puts $x}\np\n",
+        "proc p {} {lassign {1 2} {*}{x y}; puts [list $x $y]}\np\n",
+        "proc p {} {set {*}{x {$literal}}; return $x}\nputs [p]\n",
+        "proc p {} {set x old; set {*}{} x [list $x new]; return $x}\nputs [p]\n",
+    ] {
+        assert_c_tcl_round_trip(source, &optimised(source, TCL));
+    }
+}
+
+#[test]
 fn issue_2618_inline_literal_quoted_if_body() {
     for source in [
         r#"if {1} then "puts YES" else "puts NO""#,

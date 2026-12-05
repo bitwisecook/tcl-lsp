@@ -251,6 +251,61 @@ pub fn effective_command_arguments(
         .collect()
 }
 
+/// Project the runtime argument words of a call with literal argument
+/// expansions. A computed expansion or a malformed expansion list leaves
+/// the argv layout unavailable. The command head must be a fixed word.
+pub(crate) fn expanded_command_arguments(
+    tokens: &CommandTokens,
+    config: &tcl_lexer::LexerConfig,
+) -> Option<Vec<EffectiveInvocationWord>> {
+    if !tokens.has_argument_expansion() {
+        return None;
+    }
+    let (head, args) = tokens.words().split_first()?;
+    let rules = WordValueRules::from_config(config);
+    if !matches!(
+        effective_invocation_word(head, config.escapes, rules),
+        EffectiveInvocationWord::Literal(_)
+    ) {
+        return None;
+    }
+
+    let mut expanded = Vec::new();
+    for arg in args {
+        if let WordExpr::Expand { word, .. } = arg {
+            expanded.extend(
+                expanded_literal_word(word, config)?
+                    .into_iter()
+                    .map(EffectiveInvocationWord::Literal),
+            );
+        } else {
+            expanded.push(effective_invocation_word(arg, config.escapes, rules));
+        }
+    }
+    Some(expanded)
+}
+
+/// Decode the word inside an expansion and split its value as a Tcl list.
+pub(crate) fn expanded_literal_word(
+    word: &WordExpr,
+    config: &tcl_lexer::LexerConfig,
+) -> Option<Vec<String>> {
+    let rules = WordValueRules::from_config(config);
+    let EffectiveInvocationWord::Literal(value) =
+        effective_invocation_word(word, config.escapes, rules)
+    else {
+        return None;
+    };
+    Some(
+        rules
+            .split_list(&value)
+            .ok()?
+            .into_iter()
+            .map(std::borrow::Cow::into_owned)
+            .collect(),
+    )
+}
+
 /// Borrow source-aware post-head words from a segmented command.
 ///
 /// The segmenter's compatibility text is still the literal value bridge for

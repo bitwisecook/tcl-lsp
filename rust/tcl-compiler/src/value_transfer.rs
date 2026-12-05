@@ -3439,7 +3439,7 @@ impl<'a> LatticeDriver<'a> {
             return DefValues::PerDef(widened(&defs));
         }
         let Some(groups) = foreach_groups else {
-            let cooked = call_arguments(args, tokens.as_ref(), &self.lexer_config);
+            let cooked = evaluation_arguments(args, tokens.as_ref(), &self.lexer_config);
             return self.evaluate_source_call(head, &cooked, &defs, (uses, values, ssa), true);
         };
         // Extra definitions mirror qualified binders in the namespace frame.
@@ -3506,7 +3506,7 @@ impl<'a> LatticeDriver<'a> {
         if !self.trusted(head) {
             return None;
         }
-        let cooked = call_arguments(args, tokens.as_ref(), &self.lexer_config);
+        let cooked = evaluation_arguments(args, tokens.as_ref(), &self.lexer_config);
         let texts: Vec<&str> = cooked.iter().map(|arg| arg.text.as_ref()).collect();
         let surface = self.registry.own_surface_query();
         let traits = self.registry.invocation_traits(head, &texts, surface);
@@ -5840,6 +5840,50 @@ fn call_arguments<'t>(
             }
         })
         .collect()
+}
+
+/// Read effective argv for interpretation. Source-position queries still
+/// use one argument per source word through `call_arguments`.
+fn evaluation_arguments<'t>(
+    args: &'t [String],
+    tokens: Option<&CommandTokens>,
+    config: &LexerConfig,
+) -> Vec<ArgWord<'t>> {
+    use crate::ir::WordExpr;
+
+    let cooked = call_arguments(args, tokens, config);
+    let Some(tokens) = tokens.filter(|tokens| {
+        tokens.argv_texts.get(1..) == Some(args) && tokens.words().len() == args.len() + 1
+    }) else {
+        return cooked;
+    };
+    if !cooked
+        .iter()
+        .any(|arg| arg.kind == InvocationWordKind::Expanded)
+    {
+        return cooked;
+    }
+    let mut expanded = Vec::new();
+    for (arg, word) in cooked.iter().zip(&tokens.words()[1..]) {
+        if let WordExpr::Expand { word, .. } = word {
+            let Some(elements) = crate::registry_invocation::expanded_literal_word(word, config)
+            else {
+                return cooked;
+            };
+            expanded.extend(elements.into_iter().map(|value| ArgWord {
+                text: Cow::Owned(value),
+                kind: InvocationWordKind::Literal,
+                source: OperandSource::BracedLiteral,
+            }));
+        } else {
+            expanded.push(ArgWord {
+                text: arg.text.clone(),
+                kind: arg.kind,
+                source: arg.source,
+            });
+        }
+    }
+    expanded
 }
 
 /// A case-list statement's words as its lowering recorded them
