@@ -450,7 +450,7 @@ audits and inventory-writing modes do not satisfy that route.
 | dialect / release facts | `rust/tcl-dialect/src/profile.rs`; `rust/tcl-dialect/src/grammar.rs`; `rust/tcl-dialect/src/version.rs`; `rust/tcl-dialect/data/reference-toolchains.tsv`; `rust/tcl-dialect/src/version/release_behaviour.rs` | `DialectProfile`; `DialectProfileKey`; `DialectProfile::cache_key`; `DialectProfileKey::profile`; `DialectProfile::intern`; `LexerGrammar`; `TclVersion`; `TclVersion::patchlevel`; `TclVersion::reference_source_tag`; `TclVersion::has_error_stack`; `find` | the resolved dialect/release/build and complete lexer/runtime/availability/library snapshot; profile caches use value keys, bytecode retains its supplied strict handle; exact pinned reference patchlevel/source tag | `xtask-editor-extensions` |
 | reference interpreter discovery and execution | `rust/tcl-test-support/src/lib.rs`; `rust/tcl-test-support/src/jim.rs`; `rust/tcl-test-support/jim-reference.txt` | `reference_patchlevel`; `reference_source_tag`; `locate_tclsh`; `available_tclshs`; `witness_tclsh`; `REQUIRE_TCLSH`; `required_tclshs`; `run_script`; `run_script_file`; `run_script_fixture`; `locate_source_tree`; `Tclsh`; `TclSourceTree`; `ScriptOutcome`; `jim_reference`; `locate_jimsh`; `require_jimsh`; `JimReference`; `Jimsh`; `JimCapability` | exact C interpreter/source agreement; deliberately pinned current Jim revision and measured extension capabilities | none |
 | executable conformance vectors | `rust/tcl-syntax/src/execution_conformance.rs` | `ExecutionDomain`; `ExecutionVector`; `vectors`; `RewriteCase`; `rewrite_cases`; `FilesystemExecutionCase`; `filesystem_cases` | C release expectations and independently measured Jim results/feature absences | none |
-| interpreter platform bootstrap | `rust/tcl-platform/src/lib.rs`; `rust/tcl-cmd-core/src/platform.rs` | `bootstrap::Values`; `bootstrap::Snapshot`; `bootstrap::snapshot`; `bootstrap::entries`; `bootstrap::auto_path`; `platform::auto_path_installation`; `platform::auto_path_environment`; `bootstrap::HOST_ARRAYS`; `bootstrap::HOST_PATH_GLOBALS`; `bootstrap::safe_scrub_keys`; `bootstrap::SHARED_LIBRARY_EXTENSION` | selected-host snapshot, keys, rebootstrap clear, safe scrubbing and canonical Unix shared-library suffix; auto-path byte entries retain existing multiplicity and deduplicate new additions; environment expansion needs actual host HOME and refuses unavailable named-user lookup; runtime identity supplied per engine; after item 312, release-matched library selection: each Tcl release has its own embedded library read-closure, and `TCL_LIBRARY` is honoured only for the selected release | none |
+| interpreter platform bootstrap | `rust/tcl-platform/src/lib.rs`; `rust/tcl-platform/src/bootstrap/library.rs`; `rust/tcl-cmd-core/src/platform.rs` | `bootstrap::Values`; `bootstrap::Snapshot`; `bootstrap::snapshot`; `bootstrap::entries`; `bootstrap::auto_path`; `platform::auto_path_installation`; `platform::auto_path_environment`; `bootstrap::HOST_ARRAYS`; `bootstrap::HOST_PATH_GLOBALS`; `bootstrap::safe_scrub_keys`; `bootstrap::SHARED_LIBRARY_EXTENSION`; `library::Library`; `library::for_release`; `library::named_release`; `library::select`; `library::Selection`; `library::materialise` | selected-host snapshot, keys, rebootstrap clear, safe scrubbing and canonical Unix shared-library suffix; auto-path byte entries retain existing multiplicity and deduplicate new additions; environment expansion needs actual host HOME and refuses unavailable named-user lookup; runtime identity supplied per engine; release-matched library selection: each Tcl release has its own vendored library (`vendor/tcl_library/tcl<patchlevel>`, embedded with the `embedded-library` feature) and revision; `TCL_LIBRARY` is honoured only when its `init.tcl` names the selected release or none, and the pinned library is otherwise written whole through the host `Filesystem` and named as `::tcl_library` | none |
 | shared plain types | `rust/tcl-core-types/src/lib.rs`; `rust/tcl-core-types/src/diag_code.rs` | `OoId`; `DiagCode` | interpreter-local OO identity and diagnostic codes are invariant across dialects | `xtask-diag-tables` |
 | diagnostic suppression directives | `rust/tcl-diagnostics/src/analyser/utils.rs`; `rust/tcl-diagnostics/src/analyser/utils/directives.rs` | `parse_file_suppression`; `parse_noqa_marker`; `parse_noqa_line_suppressions_for_dialect`; `apply_preceding_noqa`; `line_suppressed`; `FILE_SUPPRESS_KEY` | directive shapes are release-invariant; the noqa pre-scan segments under the document dialect's `LexerConfig` | none |
 | SslicTcl declaration model | `rust/tcl-sslictcl/src/model.rs` | `SslicModel`; `TlsFacts`; `Policy` | vocabulary version (`dsl::SUPPORTED_VOCABULARY`); no Tcl release axis — the document is never evaluated | none |
@@ -1245,7 +1245,7 @@ consumer.
 | Original caller-template literal name data | `rust/tcl-binding/src/registry_invocation/body_candidates.rs` | `tcl-binding` | `crate::registry_invocation::body_candidates` | `original_body_parameter_source_invocation` | pub(super) | `rust/tcl-binding/src/registry_invocation/body_candidates.rs` | `crate::registry_invocation::body_candidates` | `segmented_body_assistance` | `static` |
 | Source-owned analysis cache correspondence | `rust/tcl-unit/src/body_analysis_capsule/readonly_authored_coverage.rs` | `tcl-unit` | `crate::body_analysis_capsule::readonly_authored_coverage` | `ReadonlyAuthoredCoverage::capture` | pub(super) | `rust/tcl-unit/src/body_analysis_capsule.rs` | `crate::body_analysis_capsule` | `closed_source_body_inventory` | `static` |
 | Source-owned analysis cache correspondence | `rust/tcl-unit/src/body_analysis_capsule/readonly_authored_coverage.rs` | `tcl-unit` | `crate::body_analysis_capsule::readonly_authored_coverage` | `ReadonlyAuthoredCoverage::pairs` | pub(super) | `rust/tcl-unit/src/body_analysis_capsule.rs` | `crate::body_analysis_capsule` | `carry_readonly_authored_lowerings` | `static` |
-| Original refactor command geometry | `rust/tcl-ide-edit/src/refactor/inline_variable.rs` | `tcl-ide-edit` | `crate::refactor::inline_variable` | `interpolated_value_source` | private | `rust/tcl-ide-edit/src/refactor/inline_variable.rs` | `crate::refactor::inline_variable` | `inline_variable` | `static` |
+| Original refactor command geometry | `rust/tcl-ide-edit/src/refactor/inline_variable.rs` | `tcl-ide-edit` | `crate::refactor::inline_variable` | `interpolated_value_source` | private | `rust/tcl-ide-edit/src/refactor/inline_variable.rs` | `crate::refactor::inline_variable` | `inline_variable_in_program` | `static` |
 | Original refactor command geometry | `rust/tcl-ide-edit/src/refactor/inline_variable.rs` | `tcl-ide-edit` | `crate::refactor::inline_variable` | `coalesced_source_parts` | private | `rust/tcl-ide-edit/src/refactor/inline_variable.rs` | `crate::refactor::inline_variable` | `interpolated_value_source` | `static` |
 | Original formatter variable reference source | `rust/tcl-ide-format/src/formatting/engine/word_source.rs` | `tcl-ide-format` | `crate::formatting::engine::word_source` | `original_variable_source` | pub(super) | `rust/tcl-ide-format/src/formatting/engine/word_source.rs` | `crate::formatting::engine::word_source` | `reconstruct_raw` | `static` |
 | Original formatter variable reference source | `rust/tcl-ide-format/src/formatting/engine/word_source.rs` | `tcl-ide-format` | `crate::formatting::engine::word_source` | `original_variable_source` | pub(super) | `rust/tcl-ide-format/src/formatting/engine/word_source.rs` | `crate::formatting::engine::word_source` | `reconstruct_arg` | `static` |
@@ -2723,7 +2723,7 @@ executed-handler observation.
   [value-transfers.md](../compiler/value-transfers.md),
   [value-evaluation.md](../compiler/value-evaluation.md).
 
-### `tcl-compiler` — nested command-substitution words
+### `tcl-binding` — nested command-substitution words
 
 - `word_subst::nested_command_words` recovers exactly one complete command
   from a recorded substitution extent using the canonical configured segmenter.
@@ -2783,7 +2783,7 @@ activation. `explicit_host_source_keeps_parser_compiler_and_cache_profile_togeth
 and `host_script_and_its_nested_substitution_use_the_explicit_source_activation`
 exercise profile agreement, nested source evaluation and restoration.
 
-### `tcl-compiler` — body assistance and definite grammar
+### `tcl-binding` — body assistance and definite grammar
 
 The private facade in `registry_invocation.rs` keeps body navigation separate
 from an actual entered activation. Its roles use **original post-head operand
@@ -2889,7 +2889,7 @@ state effects for handler-specific declaration and per-item consumers.
 Nested-expression contents reads and source edits likewise require their exact
 retained expression source and read-site owners.
 
-### `tcl-compiler` — text similarity
+### `tcl-source` — text similarity
 
 - `text` — `edit_distance` (optimal string alignment over chars),
   `suggest_similar` and the ranking cores `rank_suggestions`
@@ -2897,10 +2897,9 @@ retained expression source and read-site owners.
   `rank_containment_suggestions` (exact > prefix > substring).
   Consumers: every did-you-mean suffix (W001/W123/W210/W212/W215,
   E001), completion's fuzzy fallback, and the package-suggestion
-  ranking in code actions. These compiler-local consumers use
-  `tcl-compiler::text`; the module has no compiler-independent consumer.
+  ranking in code actions. Consumers use `tcl_source::text`.
 
-### `tcl-compiler` — diagnostic suppression directives
+### `tcl-diagnostics` — diagnostic suppression directives
 
 - `analyser::utils` owns both halves of the `# noqa` / `# tcl-lsp: disable=…`
   contract: the pre-scans that build the analyser's `suppressed_lines` map

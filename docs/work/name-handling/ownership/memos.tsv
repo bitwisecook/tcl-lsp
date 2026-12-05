@@ -62,6 +62,8 @@ rust/tcl-binding/src/command_binding/retained_source.rs	analysis-memo	ModuleProj
 rust/tcl-binding/src/command_binding/root_owner_work.rs	analysis-memo	NAMES:thread_local	-	1
 rust/tcl-binding/src/command_binding/shared_inventory.rs	analysis-memo	DerivedIndexes:OnceLock	-	1
 rust/tcl-binding/src/command_binding/shared_inventory.rs	analysis-memo	InventoryIndexCache:Mutex	-	1
+rust/tcl-binding/src/command_binding/shared_inventory.rs	analysis-memo	InventoryPairMemo:Mutex	-	1
+rust/tcl-binding/src/command_binding/variable_access.rs	analysis-memo	LazyContextFingerprint:OnceLock	-	1
 rust/tcl-binding/src/command_binding/source_analysis_cache.rs	analysis-memo	ENABLED:OnceLock	-	1
 rust/tcl-binding/src/command_binding/source_analysis_cache.rs	analysis-memo	lookup:thread_local	-	1
 rust/tcl-binding/src/command_binding/source_analysis_driver.rs	analysis-memo	MEMOS:OnceLock	-	1
@@ -238,6 +240,7 @@ rust/tcl-registry/src/value_transfer/reference_body.rs	analysis-memo	MEMO:OnceLo
 rust/tcl-source-store/src/vfs.rs	analysis-memo	MemoryStore:Mutex	-	2
 rust/tcl-source-store/src/vfs.rs	analysis-memo	UriAliases:Mutex	-	1
 rust/tcl-source/src/spectcl/original_word.rs	analysis-memo	same_buffer:thread_local	-	1
+rust/tcl-names/src/variable.rs	analysis-memo	SPLIT_AT:thread_local	-	1
 rust/tcl-values/src/expr/services.rs	analysis-memo	NO_ENV:LazyLock	-	1
 rust/tcl-lsp-session/src/db_state.rs	analysis-memo	DbState:Mutex	-	3
 rust/tcl-lsp-session/src/token_state.rs	analysis-memo	ConvergenceInFlight:Mutex	-	1

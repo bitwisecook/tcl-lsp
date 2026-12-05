@@ -16,17 +16,21 @@ Why does `package require msgcat` work in `tclsh` but fail in `tclvm`?
 - `package require msgcat 1.6` fails with `can't find package msgcat 1.6`.
 - `[info library]` fails with `no library has been specified for Tcl`.
 - `$auto_path` is empty.
-- Or `tclvm` prints `application-specific initialization failed:` before your
-  script runs.
+- Or `tclvm` prints `tclvm: TCL_LIBRARY is Tcl 9.0.4's library; Tcl 8.6.18
+  uses its own` before your script runs.
 
 ## Answer
 
-`tclvm` does not ship a Tcl script library. It uses the one `TCL_LIBRARY`
-names, and sources that library's `init.tcl` at startup, as `tclsh` does.
+`tclvm` carries the Tcl script library of each release it runs. At startup it
+uses the one `TCL_LIBRARY` names when that library belongs to the release you
+picked with `--tcl-version`. Otherwise it uses its own copy of that release's
+library, and writes it once to your cache folder (`$XDG_CACHE_HOME/tcl-lsp/tcl-library`,
+or `~/.cache/tcl-lsp/tcl-library`).
 
-1. Point `TCL_LIBRARY` at the `library` folder of a Tcl source tree or install.
-2. Pick the `tclvm` release that matches it. The library checks the release
-   it was written for:
+1. Check that `tclvm` can write to your cache folder. With no writable cache
+   folder, and no `TCL_LIBRARY`, it runs with no library.
+2. If you point `TCL_LIBRARY` at a library of your own, pick the `tclvm`
+   release that matches it:
 
    ```bash
    TCL_LIBRARY=/path/to/tcl9.1.0/library tclvm --tcl-version 9.1 script.tcl
@@ -34,8 +38,9 @@ names, and sources that library's `init.tcl` at startup, as `tclsh` does.
 
 3. Run `puts $auto_path`. It now lists the library and its parent folder.
 
-If `tclvm` reports `version conflict for package "tcl"`, the library belongs to
-another release. Change `--tcl-version` or `TCL_LIBRARY` so they agree.
+The `tclvm: TCL_LIBRARY is Tcl <release>'s library` line means `TCL_LIBRARY`
+names another release's library, so `tclvm` used its own. Unset `TCL_LIBRARY`, or change
+`--tcl-version` to match it, to stop the message.
 
 ## Related
 

@@ -2140,9 +2140,10 @@ struct ArtefactIdentityManifest {
     /// family and guarded-semantics keys), so a runtime whose table differs
     /// refuses rather than mis-dispatches.
     intrinsic_table_hash: [u8; 32],
-    /// The embedded stdlib revision the unit's `source` route assumed
-    /// (`EMBEDDED_STDLIB_REVISION`, which `cargo xtask runtime-stdlib` holds
-    /// equal to the vendored library's manifest).
+    /// The embedded stdlib revision the unit's `source` route assumed: its
+    /// release's (`manifest::embedded_stdlib_revision`, read from the
+    /// release's vendored library manifest, which `cargo xtask
+    /// runtime-stdlib` holds to its files).
     embedded_stdlib_revision: String,
 }
 ```

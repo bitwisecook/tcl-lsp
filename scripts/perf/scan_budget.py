@@ -117,7 +117,12 @@ def stop(client, settled: bool, grace: float) -> None:
 
 
 def measure(
-    server: str, root: str, document: str, budget: Budget, idle: float, grace: float = 10.0
+    server: str,
+    root: str,
+    document: str,
+    budget: Budget,
+    idle: float,
+    grace: float = 10.0,
 ) -> Sample:
     import lsp_client as lc
 
@@ -142,7 +147,9 @@ def measure(
                 sample.exit_code = client.process.returncode
                 sample.wall_seconds = now - started
                 return sample
-            sample.cpu_seconds = cpu_seconds(Path(f"/proc/{pid}/stat").read_text(), ticks)
+            sample.cpu_seconds = cpu_seconds(
+                Path(f"/proc/{pid}/stat").read_text(), ticks
+            )
             sample.peak_rss_kb = max(
                 sample.peak_rss_kb, peak_rss_kb(Path(f"/proc/{pid}/status").read_text())
             )
@@ -155,7 +162,8 @@ def measure(
             ]
             seen = len(lines)
             signalled = signalled or any(
-                lc.WORKSPACE_SCAN_SIGNAL in message for message in client.get_log_messages()
+                lc.WORKSPACE_SCAN_SIGNAL in message
+                for message in client.get_log_messages()
             )
             if sample.cpu_seconds - last_cpu > 0.05:
                 last_busy = now
@@ -175,12 +183,20 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--server", required=True, help="tcl-lsp-server binary")
     ap.add_argument("--root", required=True, help="workspace folder to scan")
-    ap.add_argument("--open", required=True, help="document opened to start the session")
+    ap.add_argument(
+        "--open", required=True, help="document opened to start the session"
+    )
     ap.add_argument("--max-cpu", type=float, required=True, help="CPU-seconds budget")
     ap.add_argument("--max-rss-gb", type=float, required=True, help="peak RSS budget")
-    ap.add_argument("--max-wall", type=float, required=True, help="wall-clock budget to idle")
-    ap.add_argument("--idle", type=float, default=6.0, help="idle seconds that end the scan")
-    ap.add_argument("--grace", type=float, default=10.0, help="seconds to exit after shutdown")
+    ap.add_argument(
+        "--max-wall", type=float, required=True, help="wall-clock budget to idle"
+    )
+    ap.add_argument(
+        "--idle", type=float, default=6.0, help="idle seconds that end the scan"
+    )
+    ap.add_argument(
+        "--grace", type=float, default=10.0, help="seconds to exit after shutdown"
+    )
     ap.add_argument("--json", help="write the measurement here")
     args = ap.parse_args(argv)
 
@@ -196,7 +212,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     if args.json:
         Path(args.json).write_text(
-            json.dumps({"root": args.root, "budget": asdict(budget), **asdict(sample)}, indent=2)
+            json.dumps(
+                {"root": args.root, "budget": asdict(budget), **asdict(sample)},
+                indent=2,
+            )
         )
     return 1 if failed else 0
 

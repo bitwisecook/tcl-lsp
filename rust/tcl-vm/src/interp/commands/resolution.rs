@@ -475,6 +475,11 @@ impl InterpState {
             .copied()
     }
 
+    /// Whether the command at exact `key` is a procedure.
+    pub(crate) fn is_procedure_at_key(&self, key: &str) -> bool {
+        matches!(self.visible_command_at_key(key), Some(Command::Proc(_)))
+    }
+
     pub(in super::super) fn visible_command_at_key(&self, key: &str) -> Option<Command> {
         let root = self.retained_root_for_visible_key(key);
         let retained = root.and_then(|root| {

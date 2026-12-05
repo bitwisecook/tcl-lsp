@@ -413,10 +413,11 @@ Departures:
    feature edge went without moving any; `tcl-codegen-it` and
    `tcl-compiler-it` keep theirs (item 296).
 
-Done-when status: `cargo tree -p tcl-codegen -e dev --depth 1` shows no
-`test-support` feature. `cargo tree -p tcl-codegen -e normal` still lists
-`tcl-compiler`, directly (`compilation_unit`, `expr_ast`, `expr_parser`,
-`var_escape`) and through `tcl-native-plan`, which sits above the unit crate;
-`tcl-diagnostics` and `tcl-optimiser` are not yet crates (item 257), so an
-analyser edit still rebuilds both crates. Those lines wait for items 257 and
-258 and the native-plan question above.
+Done-when status after items 257, 258 and 284. `cargo tree -p tcl-codegen
+-e dev --depth 1` shows no `test-support` feature. The normal dependency
+tree excludes `tcl-diagnostics` and `tcl-optimiser`. It includes `tcl-unit`
+for the WASM emitter and the native planner, and `tcl-binding` for the
+remaining binding queries. The warm item 259 analyser edit rebuilt
+`tcl-diagnostics` and `tcl-compile` in 5.71 s. The driver's WASM test helpers
+retain a diagnostics dev-dependency. Cargo rebuilt zero `tcl-codegen` units.
+See [item 659's handover](../../work/name-handling/handover/659/README.md).

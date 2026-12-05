@@ -6,8 +6,8 @@ The former `tcl-compiler` crate is now `tcl-unit`. It owns the unit build,
 whole-unit passes, retained-source queries and `ssa_source_view` (item 613).
 The `api` module exposes the unit records and build options. Consumers use
 `tcl-expr`, `tcl-syntax` and `tcl-native-model` directly for the former façade
-exports. Sixteen direct edges had no remaining source reference and were
-removed. No visibility was widened for tests.
+exports. Sixteen unused direct dependencies were removed. Test-visible
+entries retain their original visibility.
 
 The package rename and the edge swaps in 660–662 must land together because
 Cargo resolves all workspace manifests before compiling. The original source
@@ -17,7 +17,54 @@ The iRules rule migration remains item 285. Connection scope still supplies
 typed event-cell facts to the unit builder. The broader handle lifetime model
 belongs to item 391. No changes were made to either rule or scope semantics.
 
-The initial targeted check passed before the final lint adjustments. Host
-lockfile resolution and the native dependency-path checks passed. The full
-gate batch, workspace Clippy, bytecode comparison, rebuild measurements and
-five integration suites are still pending at the development checkpoint.
+The targeted check, host lockfile resolution and CI path checks passed.
+`module-layers --check` reports 27 modules and zero back-edges. The crate
+layer gate generated 325 bans, and `cargo deny check bans` passes with the
+new wrappers. `make xtask-gates` passed all 50 gates.
+
+The reference shells are Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0, plus
+Jim `0.84-15-g2f8e155`. The pre-change CLI was built at `4aaab76de`.
+It reproduced all 156 archived item 283 disassemblies on Tcl 8.4, 8.6, 9.0
+and 9.1. The extracted CLI at `8518786d4` reproduced all 156 as well, using
+the recovered 39-file corpus. `cargo clippy --workspace --all-targets -- -D warnings` passed on
+the merged source with the lowering lint fixes (664) and retired qualifier
+deduplication (665). The exact seeded test and all 22 retired-API tests
+passed.
+
+The [rebuild measurements](../../../build-test-cost/current-state.md#unit-extraction-items-258-660662)
+cover the diagnostics, native-plan and optimiser edges. The module check
+still reports zero back-edges after merging `f840fe3ba`. That merge also
+brought in the archived bytecode baseline and two test binaries, which now
+have shard assignments. The locked metadata check covers 373 test targets.
+
+The drift rerun before the native-host merge passed 48 of 50. Its two ledger
+failures came from the merged scan changes. The focused rerun passed both
+`crate-layer` and `memo-type` after recording the new memo sites and the
+additional database test observation. The later `make xtask-gates` passed
+all 50 gates. `make prep-pr` is pending after the workspace reached its disk
+limit during the reruns. The integration suites are split into batches to
+limit the number of test binaries held in the shared target at once.
+
+| Suite | Item 283 named failures | Current named failures |
+|---|---:|---:|
+| `tcl-compiler-it` | 1,577 | 1,576 |
+| `tcl-codegen-it` | 111 | 111 |
+| `tcl-vm-it` | 42 | 43 |
+| `tcl-lsp-it` | 1,380 | 1,380 |
+| `tcl-lsp-server-it` | 37 | Pending |
+
+The compiler run completed all 14 test binaries, codegen completed all seven,
+and the LSP run completed all eight. These results precede the merge of the
+per-release VM script libraries. Item 283's named failure lists were held in
+its session scratchpad. The differences are confirmed by count. Both inliner
+containment tests pass.
+The initial codegen run reported 114 failures. With a writable Wasmtime
+cache, three checks passed that previously failed while creating the cache.
+The other failure names were identical across the two runs.
+The initial VM run hit the old generated coroutine fixture's stale Cargo
+dependencies. After switching that fixture to the VM's public compile and
+evaluation path with the Tcl core surface, its isolated WASM test passed.
+The full VM rerun changed only that test's outcome, from failure to pass.
+The plain LSP suite count includes 808 conformance rows that stopped on the
+missing `TCL_LSP_TCLVM` setting. `cargo xtask conformance` builds that binary
+and the runtime `run_script` example and supplies both to the harness.

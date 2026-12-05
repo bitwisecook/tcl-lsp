@@ -59,8 +59,13 @@ impl Drop for Scratch {
     }
 }
 
+/// A cache folder no one can create, so `tclvm` cannot write a release's
+/// pinned library and searches as its `tclsh` does.
+const NO_CACHE: &str = "/proc/self/no-cache";
+
 fn tclvm(library: Option<&Path>, script: &Path, argv: &[&str]) -> Output {
     let mut command = Command::new(env!("CARGO_BIN_EXE_tclvm"));
+    command.env("XDG_CACHE_HOME", NO_CACHE);
     match library {
         Some(library) => command.env("TCL_LIBRARY", library),
         None => command.env_remove("TCL_LIBRARY"),
@@ -260,7 +265,8 @@ fn an_expanded_word_in_a_compiled_body_runs_as_tclsh_runs_it() {
     }
 }
 
-/// Each release looks for its library as its own `tclInit` does. Given the
+/// With no pinned library to write, each release looks for its library as
+/// its own `tclInit` does. Given the
 /// development environment's Tcl 9.0 `TCL_LIBRARY`, an 8.x release fails to
 /// source that library's `init.tcl`, goes on to its own beside it, and starts
 /// with the error variables that failure left: what the build-tree `tclsh` of
@@ -306,6 +312,7 @@ fn each_release_searches_for_its_library_as_its_tclsh_does() {
             .expect("run the build-tree tclsh");
         let subject = Command::new(env!("CARGO_BIN_EXE_tclvm"))
             .env("TCL_LIBRARY", foreign.library_dir())
+            .env("XDG_CACHE_HOME", NO_CACHE)
             .args(["--tcl-version", release])
             .arg(&script)
             .output()

@@ -524,7 +524,7 @@ fn an_unknown_abstract_input_does_not_close_the_result_store() {
     );
     let result = tcl_diagnostics::analyser::Analyser::new()
         .with_resolved_input(input.clone())
-        .with_source_analysis_entry(std::sync::Arc::new(entry))
+        .with_source_analysis_entry(entry.into())
         .analyse(source, "tcl9.1");
     let shimmers: Vec<_> = result
         .diagnostics

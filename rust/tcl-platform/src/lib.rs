@@ -613,6 +613,8 @@ pub trait Host {
 pub mod bootstrap {
     use super::{Host, backend};
 
+    pub mod library;
+
     /// Compose Tcl's library search path from already-parsed path lists.
     /// Existing entries retain their order and multiplicity; additions are unique.
     #[must_use]

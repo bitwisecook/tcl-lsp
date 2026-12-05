@@ -27,7 +27,7 @@ use super::{
     Phi, RegistryClobberNames, SourceCfgBlockSnapshot, SourceMaySsaCall, SsaBlock, SsaFunction,
     SsaInvocationContext, SsaStatement, Symbol, ValueClobbers, Version, is_complexity_guarded,
 };
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use std::collections::{HashMap, HashSet};
 use tcl_binding::command_binding::cfg;
 use tcl_binding::command_binding::cfg::BlockId;
@@ -627,7 +627,7 @@ fn clobber_binding_index(clobbers: &ValueClobbers) -> FxHashMap<(Symbol, Version
         })
         .collect();
     links.sort_unstable_by_key(|&(key, _)| key);
-    let mut bindings = FxHashMap::with_capacity_and_hasher(links.len(), Default::default());
+    let mut bindings = FxHashMap::with_capacity_and_hasher(links.len(), FxBuildHasher);
     for ((symbol, fresh), prior) in links {
         let binding = bindings.get(&(symbol, prior)).copied().unwrap_or(prior);
         bindings.insert((symbol, fresh), binding);
@@ -687,10 +687,9 @@ pub(super) fn build_ssa_inner(
         );
     }
 
-    let mut enriched = enrich_instance_option_defs(func, registry);
-    let target = enriched.get_or_insert_with(|| func.clone());
-    let _ = mirror_top_level_global_option_defs(target, registry);
-    let func = enriched.as_ref().unwrap_or(func);
+    let mut enriched = enrich_instance_option_defs(func, registry).unwrap_or_else(|| func.clone());
+    let _ = mirror_top_level_global_option_defs(&mut enriched, registry);
+    let func = &enriched;
 
     // 1. Compute dominance information.  Use the Cooper-Harvey-
     //    Kennedy immediate-dominator algorithm directly — it is
@@ -767,11 +766,11 @@ pub(super) fn build_ssa_inner(
     let source_topology = source_cfg_topology(func, &walk.interner, standalone_owner);
     let original_script_points =
         original_script_source_points(&walk.points, &ssa_blocks, &walk.interner, registry);
-    let clobber_bindings = clobber_binding_index(&walk.value_clobbers);
     let mut result = SsaFunction {
         name: func.name.clone(),
         entry: func.entry,
         blocks: ssa_blocks,
+        clobber_bindings: clobber_binding_index(&walk.value_clobbers),
         value_clobbers: walk.value_clobbers,
         idom,
         dominance_frontier: sorted_dominance_frontier(df),
@@ -794,7 +793,6 @@ pub(super) fn build_ssa_inner(
         array_root_refresh_symbols: array_refresh.symbols,
         array_root_refresh_versions: array_refresh.versions,
         unseen_call_versions,
-        clobber_bindings,
     };
     result.seal_source_may_clobbers();
     (result, walk.out.summary_stores)
