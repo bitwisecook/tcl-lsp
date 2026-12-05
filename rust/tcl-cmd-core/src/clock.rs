@@ -41,7 +41,7 @@
     clippy::similar_names
 )]
 
-use tcl_dialect::{ClockFormatGrammar, ClockGrammar, ClockOptionNoun, ClockUnits};
+use tcl_dialect::{ClockFormatGrammar, ClockFreeScan, ClockGrammar, ClockOptionNoun, ClockUnits};
 use tcl_platform::Clock;
 use tcl_syntax::value::{ValueError, ValueOps};
 
@@ -204,7 +204,7 @@ where
         "format" => format(ops, rest, now, clock, grammar.format),
         "add" => add(ops, rest, now, clock, grammar.units),
         // Unreachable: `CLOCK_SUBS` has exactly the seven arms here.
-        _ => scan(ops, rest, now, clock, grammar.units),
+        _ => scan(ops, rest, now, clock, grammar),
     }
 }
 
@@ -675,23 +675,33 @@ fn shift_months(local_in: i64, count: i64, unit: Unit) -> Result<i128, CmdError>
 
 /// `clock scan inputString -format formatString ?-base seconds? ?-gmt boolean?
 /// ?-validate boolean? …` — parse `inputString` per `formatString` into an
-/// epoch timestamp. Free-form scanning (no `-format`) is not yet supported.
+/// epoch timestamp. Free-form scanning (no `-format`) is Tcl 9's only.
 fn scan<O, V>(
     ops: &mut O,
     rest: &[V],
     now: &Now,
     clock: &dyn Clock,
-    units: ClockUnits,
+    grammar: ClockGrammar,
 ) -> Result<V, CmdError>
 where
     O: ValueOps<Value = V>,
 {
+    let units = grammar.units;
     let args = parse_args(ops, rest, ClockOp::Scan, now.secs)?;
     let zone = args.zone(clock)?;
     let input = ops.try_as_str(&rest[0])?.to_string();
-    // Free-form (natural-language) scanning is not implemented; `-format` only.
     let Some(fmt) = args.format else {
-        return Err(CmdError::new("free-form clock scan is not yet supported"));
+        if grammar.free_scan != ClockFreeScan::Tcl9 {
+            return Err(CmdError::new("free-form clock scan is not yet supported"));
+        }
+        let locale = freescan9::names_locale(ops, rest)?;
+        let options = freescan9::FreeScanOptions {
+            base: args.base,
+            zone: &zone,
+            gmt: args.gmt || args.timezone.as_deref() == Some("GMT"),
+            validate: args.validate,
+        };
+        return Ok(ops.new_int(freescan9::scan(&input, &options, locale)?));
     };
     let base = args.base;
     let base_local = base
@@ -1462,6 +1472,7 @@ mod tests {
 }
 
 mod date_fields;
+mod freescan9;
 pub use date_fields::{
     C86_DATE_FIELD_KEYS, C86CalendarFields, C86DateValue, DateFieldError, DateFieldLiterals,
     NativeClockDateOps, c86_calendar_fields, c86_date_values, get_date_fields,
