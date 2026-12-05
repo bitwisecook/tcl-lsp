@@ -1157,6 +1157,11 @@ pub struct Analyser {
     /// single-file analysis — changes nothing: the warning keeps firing
     /// exactly as the per-file evidence dictates.
     pub workspace_subclass_methods: Option<std::sync::Arc<super::types::SubclassProvidedMethods>>,
+    /// The class records other documents of the workspace write, so an
+    /// instance of a class defined elsewhere is checked by W308 and the
+    /// method-arity check (#2613).  `None` — the default, and every
+    /// single-file analysis — leaves such an instance unchecked.
+    pub workspace_class_defs: Option<std::sync::Arc<super::types::WorkspaceClassDefs>>,
     /// When `true` (the per-item shell walk), `handle_proc_command` / OO method
     /// walks record their body for separate analysis (`deferred_bodies`) instead
     /// of recursing into it immediately.  Set only for the shell pass; the
@@ -1741,6 +1746,7 @@ impl Analyser {
             workspace_bare_word_classes: std::collections::HashSet::new(),
             workspace_class_factories: None,
             workspace_subclass_methods: None,
+            workspace_class_defs: None,
             defer_proc_bodies: false,
             pack_definer_seen: false,
             structural_rebind: false,
@@ -2050,6 +2056,18 @@ impl Analyser {
         methods: Option<std::sync::Arc<super::types::SubclassProvidedMethods>>,
     ) -> Self {
         self.workspace_subclass_methods = methods;
+        self
+    }
+
+    /// Supply the class records other documents of the workspace write — see
+    /// [`Self::workspace_class_defs`]. The normal single-file analysis leaves
+    /// this `None`.
+    #[must_use]
+    pub fn with_workspace_class_defs(
+        mut self,
+        classes: Option<std::sync::Arc<super::types::WorkspaceClassDefs>>,
+    ) -> Self {
+        self.workspace_class_defs = classes;
         self
     }
 
@@ -2833,7 +2851,13 @@ impl Analyser {
             .with_non_ascii_mode(self.non_ascii_mode)
             .with_pack_overlay(self.pack_overlay)
             .with_shared_extra_commands(Arc::clone(&self.extra_commands))
-            .with_package_provides(self.package_provides.clone());
+            .with_package_provides(self.package_provides.clone())
+            // The host's workspace views must survive the hand-off, or a
+            // document whose per-item walk met an error code (#2613's `$s
+            // put` E002) loses every cross-file class it was given.
+            .with_workspace_class_factories(self.workspace_class_factories.clone())
+            .with_workspace_subclass_methods(self.workspace_subclass_methods.clone())
+            .with_workspace_class_defs(self.workspace_class_defs.clone());
         fresh.analyse(new_text, dialect)
     }
 

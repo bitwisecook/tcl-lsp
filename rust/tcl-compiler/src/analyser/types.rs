@@ -1132,6 +1132,23 @@ pub struct DeferredClassCreation {
 /// depends on it).
 pub type SubclassProvidedMethods = BTreeMap<String, std::collections::BTreeSet<String>>;
 
+/// The class records **other documents** of the workspace write, keyed by
+/// fully-qualified class name — what a host hands the analyser so
+/// method-existence (W308) and method-arity (E002 / E003) checks reach an
+/// instance of a class defined in another file (#2613).
+///
+/// Each entry holds every foreign record of that class: its `oo::class
+/// create` site and any `oo::define` extension stubs, each still carrying
+/// the spans of its own document. The analyser folds them into its view
+/// conservatively (see `Analyser::foreign_class_view`): a class created in
+/// more than one place, or never created in a document the host saw, stays
+/// unknown; an extension's members are added but never taken away, since
+/// the order the files load in is not known. `BTreeMap` so equal contents
+/// compare equal regardless of build order (the host's compare-then-set
+/// depends on it). Each record is shared (`Arc`), so a host handing the same
+/// record to many documents copies a pointer and compares by identity first.
+pub type WorkspaceClassDefs = BTreeMap<String, Vec<std::sync::Arc<ClassDef>>>;
+
 /// How a user-defined `TclOO` metaclass manufactures classes.
 ///
 /// Recorded on the metaclass's own [`ClassDef`] when it is written, so a

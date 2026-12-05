@@ -1,0 +1,145 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! #2613 (b): an instance of a class **another file** creates is checked
+//! against that class.
+//!
+//! ```text
+//! # lib.tcl
+//! oo::class create Store {
+//!     method put {k} { return $k }
+//! }
+//! # app.tcl
+//! source lib.tcl
+//! set s [Store new]
+//! $s put a
+//! $s nosuch
+//! $s put
+//! ```
+//!
+//! tclsh 8.6.18 / 9.0.4: `$s nosuch` fails `unknown method "nosuch": must
+//! be destroy or put`, and `$s put` fails `wrong # args: should be
+//! "::oo::Obj12 put k"`. Before the fix `app.tcl` drew neither: the class
+//! lived in another document, so the instance went unchecked.
+
+use crate::common::{Lsp, unique_uri};
+use serde_json::Value;
+use std::time::Duration;
+
+/// The library half of the repro.
+const LIB: &str = "oo::class create Store {\n    method put {k} { return $k }\n}\n";
+
+/// `(code, 0-based line, 0-based character)` of every diagnostic, sorted.
+fn positioned(diags: &[Value]) -> Vec<(String, u64, u64)> {
+    let mut out: Vec<(String, u64, u64)> = diags
+        .iter()
+        .map(|d| {
+            let start = &d["range"]["start"];
+            (
+                d["code"].as_str().unwrap_or_default().to_owned(),
+                start["line"].as_u64().unwrap_or_default(),
+                start["character"].as_u64().unwrap_or_default(),
+            )
+        })
+        .collect();
+    out.sort();
+    out
+}
+
+fn has(diags: &[Value], code: &str) -> bool {
+    diags.iter().any(|d| d["code"].as_str() == Some(code))
+}
+
+/// The push channel's settled set and the pull channel's, which must agree.
+fn pushed_and_pulled(
+    lsp: &mut Lsp,
+    uri: &str,
+    ready: impl Fn(&[Value]) -> bool,
+) -> [(&'static str, Vec<Value>); 2] {
+    let pushed = lsp.await_diagnostics_settled(uri, Duration::from_secs(20), ready);
+    let pulled = lsp.pull_diagnostics(uri);
+    [("push", pushed), ("pull", pulled)]
+}
+
+/// W308 on the missing method, E002 on the short call, and neither a W123
+/// on `Store` nor a W307 on `$s` (0-based positions).
+#[test]
+fn an_instance_of_a_class_another_file_creates_is_checked() {
+    let mut lsp = Lsp::tcl();
+    let lib = unique_uri("tcl");
+    lsp.open_ready(&lib, LIB);
+    let app = unique_uri("tcl");
+    let lib_name = lib.rsplit('/').next().unwrap_or(&lib).to_owned();
+    lsp.open_ready(
+        &app,
+        &format!("source {lib_name}\nset s [Store new]\n$s put a\n$s nosuch\n$s put\n"),
+    );
+    for (surface, diags) in pushed_and_pulled(&mut lsp, &app, |d| has(d, "W308")) {
+        assert_eq!(
+            positioned(&diags),
+            vec![("E002".to_owned(), 4, 0), ("W308".to_owned(), 3, 3),],
+            "[{surface}] {diags:?}"
+        );
+    }
+}
+
+/// The same-file abstentions hold for a foreign class: with an `unknown`
+/// method any name dispatches (tclsh runs `$s anything` clean), so W308
+/// stays silent while the arity of a declared method is still checked.
+#[test]
+fn a_foreign_class_with_an_unknown_method_draws_no_w308() {
+    let mut lsp = Lsp::tcl();
+    let lib = unique_uri("tcl");
+    lsp.open_ready(
+        &lib,
+        "oo::class create Store {\n    method put {k} {}\n    method unknown {args} {}\n}\n",
+    );
+    let app = unique_uri("tcl");
+    lsp.open_ready(&app, "set s [Store new]\n$s anything\n$s put\n");
+    for (surface, diags) in pushed_and_pulled(&mut lsp, &app, |d| has(d, "E002")) {
+        assert_eq!(
+            positioned(&diags),
+            vec![("E002".to_owned(), 2, 0)],
+            "[{surface}] {diags:?}"
+        );
+    }
+}
+
+/// An edit to the defining document republishes the instance's document:
+/// adding `nosuch` to `Store` retracts the W308.
+#[test]
+fn editing_the_class_republishes_its_users() {
+    let mut lsp = Lsp::tcl();
+    let lib = unique_uri("tcl");
+    lsp.open_ready(&lib, LIB);
+    let app = unique_uri("tcl");
+    lsp.open_ready(&app, "set s [Store new]\n$s nosuch\n$s put\n");
+    lsp.await_diagnostics_settled(&app, Duration::from_secs(20), |d| has(d, "W308"));
+    lsp.replace_document(
+        &lib,
+        2,
+        "oo::class create Store {\n    method put {k} {}\n    method nosuch {} {}\n}\n",
+    );
+    // E002 on `$s put` marks the deep pass, so the absence is not vacuous.
+    let after = lsp.await_diagnostics_settled(&app, Duration::from_secs(20), |d| {
+        has(d, "E002") && !has(d, "W308")
+    });
+    assert!(!has(&after, "W308"), "{after:?}");
+    let pulled = lsp.pull_diagnostics(&app);
+    assert!(has(&pulled, "E002") && !has(&pulled, "W308"), "{pulled:?}");
+}

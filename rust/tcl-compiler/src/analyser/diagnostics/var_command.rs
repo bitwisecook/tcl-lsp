@@ -36,6 +36,7 @@ use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;
 
 mod class_object;
+mod foreign_classes;
 mod method_result;
 mod properties;
 mod self_arity;
@@ -1506,6 +1507,9 @@ impl Analyser {
         // table entry, and a rename rewrites it alongside the proc (keeping
         // the dispatch working).
         self.emit_dispatch_table_command_references(cu);
+        // Classes other documents write join the view for the checks below
+        // and leave it again at the end (#2613).
+        let displaced = self.admit_foreign_classes();
         // Aggregate type-lattice knowledge (var name → class qualified names)
         // so W308 can validate methods against the class hierarchy.
         let all_object_types = self.aggregate_object_types(cu);
@@ -1645,6 +1649,7 @@ impl Analyser {
         self.emit_cmd_command_diagnostics((cu, &all_object_types), registry, hierarchy.as_ref());
         // ``Cls method`` sites — W308 on a class object.
         self.emit_class_command_diagnostics(hierarchy.as_ref());
+        self.restore_local_classes(displaced);
     }
 
     /// The diagnostic one recorded dispatch site draws, if any — the body of

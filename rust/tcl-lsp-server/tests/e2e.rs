@@ -114,6 +114,9 @@ mod issue2021_workspace_scan_cap;
 mod issue2597_object_methods;
 #[path = "e2e/issue2602_my_completion.rs"]
 mod issue2602_my_completion;
+/// Issue #2613 — instances of a class another file creates are checked.
+#[path = "e2e/issue2613_foreign_classes.rs"]
+mod issue2613_foreign_classes;
 #[path = "e2e/issue923_class_refs.rs"]
 mod issue923_class_refs;
 #[path = "e2e/issue923_crossdoc.rs"]
