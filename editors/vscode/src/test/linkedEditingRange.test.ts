@@ -28,25 +28,18 @@ interface TclLspApi {
 suite("Linked Editing Range", () => {
   const docUri = getDocUri("procs.tcl");
 
-  // editor.linkedEditing defaults to false in VS Code, so the tri-state
-  // null default inherits "off".  Explicitly enable for these tests.
+  // The toggle is on by default even though editor.linkedEditing is off:
+  // VS Code gates the request on that option itself, so the server answers
+  // whenever it is asked. These tests ask directly, as Start Linked Editing
+  // does, with no tclLsp setting touched.
   suiteSetup(async () => {
     // Activate first so the extension's `tcl-lsp.getEffectiveConfig` command is
     // registered for the toggle wait below.
     await activate(docUri);
-    const cfg = vscode.workspace.getConfiguration("tclLsp.features");
-    await cfg.update("linkedEditingRange", true, undefined);
-    // Message-passing wait on the server's resolved config (throws on timeout as
-    // a backstop) instead of racing a fixed sleep against the async
-    // didChangeConfiguration round-trip — the enable is load-bearing (the
-    // provider is off until the server sees it), so a slow apply under parallel
-    // load could otherwise make the recursive-fib test flake.
+    // Message-passing wait on the server's resolved config (throws on timeout
+    // as a backstop) rather than a fixed sleep: an earlier suite may have
+    // toggled the feature and the restore is an async round-trip.
     await waitForFeatureToggle(docUri, "linkedEditingRange", true, { timeout: 20_000 });
-  });
-
-  suiteTeardown(async () => {
-    const cfg = vscode.workspace.getConfiguration("tclLsp.features");
-    await cfg.update("linkedEditingRange", undefined, undefined);
   });
 
   test("server advertises linkedEditingRangeProvider", async () => {

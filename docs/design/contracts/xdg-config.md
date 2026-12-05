@@ -161,8 +161,16 @@ overrides (e.g. a different indent size for one project).
 
 Run the **"Tcl: Export Settings to Config File"** command in VS Code
 (or send `tcl-lsp.exportConfig` via `workspace/executeCommand` from any
-editor) to write the current editor settings to the config file.  Only
-non-default values are written, keeping the file minimal.
+editor) to write the server's resolved settings to the config file,
+replacing what the file held. It writes every feature toggle, the
+optimiser's `enabled` and `profile`, the formatter width as
+`[formatting] max_line_length`, the W111 threshold and W108 mode as
+`[style] line_length` and `nonAscii`, and the diagnostics turned off and
+excluded under `[diagnostics]`. Defaults are written too, so the file is a
+snapshot of what was in force. Every key it writes is one this page lists,
+so the file reads back to the same settings
+(`exported_config_ini_reads_back_unchanged` in
+`rust/tcl-lsp-server/src/lib.rs`).
 
 This lets you configure in one editor and have the same defaults apply
 in all others.  Editor-specific overrides still take precedence.
@@ -221,11 +229,13 @@ interpreter to drift.
 
 ### `[features]`
 
-Toggle individual LSP features.  The key list is `FeatureToggles::KEYS` in
-`rust/tcl-lsp-server/src/lib.rs` plus `willSaveWaitUntil`; a key that is not
-one of these is stored and never read.  Most default on; the opt-in ones are
-`FeatureToggles::DEFAULT_OFF`, marked below.  In VS Code several of the
-default-on keys inherit from the matching `editor.*` setting when unset.
+Toggle individual LSP features.  The key list is `KEYS` in
+`rust/tcl-lsp-core/src/feature_toggles.rs` plus `willSaveWaitUntil`; a key
+that is not one of these is stored and never read.  Most default on; the
+opt-in ones are `DEFAULT_OFF` there, marked below.  In VS Code several of the
+default-on keys inherit from the matching `editor.*` setting when unset, each
+one whose VS Code default agrees with the server's; every other unset key
+takes the server default from the generated `featureDefaults.ts`.
 
 | Key | Default | Description |
 |-----|---------|-------------|
@@ -310,7 +320,7 @@ through `tclLsp.formatting.*` but the INI parser does not read.
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `line_length` | int | `120` | W111 line-length threshold |
-| `nonAscii` | `off`/`strict`/`confusables`/`common` | per-dialect auto | W108 non-ASCII detection mode; an unknown value falls back to the auto behaviour |
+| `nonAscii` | `default`/`off`/`strict`/`confusables`/`common` | `default` | W108 non-ASCII detection mode; `default` (and any unknown value) is the per-dialect choice: `strict` for iRules/iApps, `confusables` otherwise |
 
 ### `[workspaceScan]`
 

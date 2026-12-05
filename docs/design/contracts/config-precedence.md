@@ -153,6 +153,14 @@ see it silently ignored because it happens to equal the schema
 default. The least-surprising rule is the declarative one: **higher
 layer wins, full stop.**
 
+The cost lands on the editor schemas instead: since an echoed default is
+applied like any other value, every default an editor ships must equal what
+the server does when nothing is sent. Where the server's behaviour depends on
+the document (W108's per-dialect mode), the schema offers that dependence as a
+choice of its own (`tclLsp.style.nonAscii: default`) rather than pinning one
+concrete value. [vscode-extension.md](vscode-extension.md) rule 5 states it for
+VS Code and names the test that holds it.
+
 The one place we deviate is `dialect` itself — see
 [dialect-detection.md](dialect-detection.md). VS Code's per-file
 workspace-folder echo of the schema-default `tcl8.6` would otherwise block the

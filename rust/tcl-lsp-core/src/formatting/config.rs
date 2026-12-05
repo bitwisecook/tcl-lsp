@@ -47,6 +47,16 @@ pub enum BraceStyle {
     KAndR,
 }
 
+impl BraceStyle {
+    /// The `tclLsp.formatting.braceStyle` spelling.
+    #[must_use]
+    pub const fn setting_name(self) -> &'static str {
+        match self {
+            Self::KAndR => "k_and_r",
+        }
+    }
+}
+
 /// What characters to use for indentation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IndentStyle {
@@ -54,6 +64,17 @@ pub enum IndentStyle {
     Spaces,
     /// Indent with tabs (one tab per level).
     Tabs,
+}
+
+impl IndentStyle {
+    /// The `tclLsp.formatting.indentStyle` spelling.
+    #[must_use]
+    pub const fn setting_name(self) -> &'static str {
+        match self {
+            Self::Spaces => "spaces",
+            Self::Tabs => "tabs",
+        }
+    }
 }
 
 /// Where a docstring comment block is placed relative to a `proc`.
@@ -75,6 +96,17 @@ pub enum DocstringStyle {
 }
 
 impl DocstringStyle {
+    /// The `tclLsp.formatting.docstringStyle` spelling, the inverse of
+    /// [`Self::parse`].
+    #[must_use]
+    pub const fn setting_name(self) -> &'static str {
+        match self {
+            Self::Preceding => "preceding",
+            Self::Body => "body",
+            Self::None => "none",
+        }
+    }
+
     /// Parse the editor-settings spelling (`"preceding"`, `"body"`,
     /// `"none"`, case-insensitive). An unrecognised value falls back to
     /// [`Self::None`] — the same default `FormatterConfig` and every editor
@@ -103,6 +135,18 @@ pub enum DocstringTagStyle {
     Plain,
     /// Leave the tag format as-is.
     None,
+}
+
+impl DocstringTagStyle {
+    /// The `tclLsp.formatting.docstringTagStyle` spelling.
+    #[must_use]
+    pub const fn setting_name(self) -> &'static str {
+        match self {
+            Self::Doxygen => "doxygen",
+            Self::Plain => "plain",
+            Self::None => "none",
+        }
+    }
 }
 
 /// Which spelling pair every boolean-consumed word is normalised to.
@@ -137,6 +181,19 @@ impl BooleanForm {
             Self::OnOff => Some(("on", "off")),
             Self::ZeroOne => Some(("1", "0")),
             Self::Preserve => None,
+        }
+    }
+
+    /// The `tclLsp.formatting.booleanForm` spelling, the inverse of
+    /// [`Self::parse`].
+    #[must_use]
+    pub const fn setting_name(self) -> &'static str {
+        match self {
+            Self::TrueFalse => "true/false",
+            Self::YesNo => "yes/no",
+            Self::OnOff => "on/off",
+            Self::ZeroOne => "0/1",
+            Self::Preserve => "preserve",
         }
     }
 
@@ -287,6 +344,12 @@ pub struct FormatterConfig {
     pub target_range_override: Option<&'static [&'static str]>,
 }
 
+/// The formatter's hard line-length limit when nothing configures one: the
+/// server's width before an editor sends `tclLsp.formatting.maxLineLength`,
+/// the `tcl format` default, and the default every editor schema is generated
+/// or written with.
+pub const DEFAULT_MAX_LINE_LENGTH: usize = 120;
+
 impl Default for FormatterConfig {
     fn default() -> Self {
         Self {
@@ -295,7 +358,7 @@ impl Default for FormatterConfig {
             continuation_indent: 4,
             brace_style: BraceStyle::KAndR,
             space_between_braces: true,
-            max_line_length: 120,
+            max_line_length: DEFAULT_MAX_LINE_LENGTH,
             goal_line_length: 100,
             space_after_comment_hash: true,
             trim_trailing_whitespace: true,
@@ -446,7 +509,7 @@ impl FormatterConfig {
 mod tests {
     use tcl_dialect::model::{Family, SurfaceQuery};
 
-    use super::{FormatterConfig, LINE_ENDING_AUTO};
+    use super::{BooleanForm, DocstringStyle, FormatterConfig, LINE_ENDING_AUTO};
     use tcl_dialect::DialectProfile;
 
     #[test]
@@ -541,5 +604,25 @@ mod tests {
         );
         assert!(cfg.profile.is_fallback());
         assert_eq!(cfg, FormatterConfig::default());
+    }
+
+    #[test]
+    fn setting_names_parse_back_to_their_variant() {
+        for style in [
+            DocstringStyle::Preceding,
+            DocstringStyle::Body,
+            DocstringStyle::None,
+        ] {
+            assert_eq!(DocstringStyle::parse(style.setting_name()), style);
+        }
+        for form in [
+            BooleanForm::TrueFalse,
+            BooleanForm::YesNo,
+            BooleanForm::OnOff,
+            BooleanForm::ZeroOne,
+            BooleanForm::Preserve,
+        ] {
+            assert_eq!(BooleanForm::parse(form.setting_name()), form);
+        }
     }
 }
