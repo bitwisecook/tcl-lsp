@@ -18,3 +18,9 @@ server, CLI and MCP each list `tcl-db` as a direct normal dependency.
 `rust/tcl-lsp-db` is absent. The module ledger reports zero back-edges.
 The root and host lockfiles, CI path classifiers and smoke manifest
 resolve the renamed packages.
+
+Strict workspace Clippy and all 50 `make xtask-gates` checks passed after
+the move. The crate-layer block was regenerated after resolving the two
+LSP host lockfiles. `cargo deny check bans` also passed. The installer
+smoke, format and editor checks ran during `make prep-pr`; the Cargo
+smoke run is still building its selected test binaries.
