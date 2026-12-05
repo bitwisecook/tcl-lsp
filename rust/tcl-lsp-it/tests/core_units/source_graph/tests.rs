@@ -19,10 +19,10 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use tcl_binding::project_paths::resolve_source_target;
 use tcl_ide_names::source_graph::{RunEdge, RunEdgeKind};
 use tcl_ide_workspace::source_graph::{
     PlacedRequire, ancestor_prefer_latest_raised, ancestor_requires, descendant_requires,
-    resolve_source_target,
 };
 
 fn reqs(pairs: &[(&str, &[&str])]) -> HashMap<String, Vec<String>> {
