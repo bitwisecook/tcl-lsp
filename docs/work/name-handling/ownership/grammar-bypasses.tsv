@@ -326,7 +326,7 @@ rust/tcl-ide-edit/src/refactor/extract_variable.rs	scripts	extract_variable:trim
 rust/tcl-ide-edit/src/refactor/extract_variable.rs	scripts	into_source_action:trim	-	1
 rust/tcl-ide-edit/src/refactor/inline_proc.rs	scripts	single_command_body:trim	-	1
 rust/tcl-ide-edit/src/refactor/inline_proc.rs	scripts	single_command_body:trim_start	-	1
-rust/tcl-ide-edit/src/refactor/inline_variable.rs	scripts	inline_variable:trim	-	1
+rust/tcl-ide-edit/src/refactor/inline_variable.rs	scripts	inline_variable_in_program:trim	-	1
 rust/tcl-ide-edit/src/refactor/mod.rs	scripts	line_indent:trim_start	-	1
 rust/tcl-lsp-commands/src/catalogue_queries.rs	scripts	describe_irule_event:trim	-	1
 rust/tcl-lsp-commands/src/catalogue_queries.rs	scripts	list_subcommands:trim	-	1

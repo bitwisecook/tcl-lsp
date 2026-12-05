@@ -65,7 +65,10 @@ The corpora, scripts and item 283 baseline outputs for the `dis`, diagnostic and
 
 On 5 December 2026 the rerun compared the item 283 CLI (`b22f650b07`)
 with `work` as fetched at `4aaab76deb`. The branch advanced to include item
-258 while the checks ran. The results here are for the earlier checkout.
+258 while the checks ran. The bytecode, Clippy and xtask results are for the
+earlier checkout. A fresh CLI build at `0250cdd1`, after item 258, reproduced
+item 663 on the original input in all three dialect selections and on the
+reduced fixture under Tcl 9.0.
 The runs used Rust 1.100.1, a shared target directory, four Cargo build jobs,
 test-profile incremental compilation disabled, and `RUST_MIN_STACK=67108864`
 for the output comparisons.
@@ -88,3 +91,31 @@ for the output comparisons.
   the four integration failsets and the isolated server test. The original
   CLI inputs and archived item 283 outputs are available in
   [crate-split-comparisons](../crate-split-comparisons/README.md).
+
+## Recovered-corpus verification
+
+A fresh CLI built from `0250cdd1` was used for the recovered-corpus checks
+on `991a005f`, which differs only in the verification notes. The commands
+used the recovered manifests and the output archive from item 283
+(`b22f650b07`). Both checkout prefixes were normalised to repo-relative
+paths because the Tcl source folders were symlinked into the worktree.
+
+| Check | Result at `991a005f` |
+|---|---|
+| `tcl dis` | 156 of 156 outputs match. All 39 original files were checked under Tcl 8.4, 8.6, 9.0 and 9.1. |
+| CLI diagnostics | 256 of 263 outputs match (185 files). Seven outputs on five files lose nine `T100` and four `T101` warnings. |
+| CLI optimise | 156 of 156 outputs match, using the original 39 files and four dialects. |
+| Workspace Clippy | Exit 101. Three findings in `tcl-lowering` stop the build. See item 664. |
+| `cargo test -p xtask` | 461 passed and five failed. The four known tests still fail. The new `retired_api_gate::tests::seeded_violations_are_flagged` failure reproduces alone. The `registry_axes` pin test passes. See item 665. |
+
+The diagnostic deltas are all taint warnings. `foreachline.tcl` loses
+`T100` in all three selections. `proc_arg_traits_examples.tcl` loses
+three `T100` warnings on helpers with no call in the file.
+The two `25-extract-variable` screenshot fixtures each lose one `T101`
+on an uncalled procedure. These cases extend item 663's coverage.
+`11_minifier_demo.tcl` loses three `T100` and two `T101` warnings on
+paths fed by its in-file literal list, the clean-argument case in item 610.
+The other diagnostic rows match.
+
+LSP optimise output and the four integration failsets, including the
+isolated LSP server test, remain pending after the gate regression.

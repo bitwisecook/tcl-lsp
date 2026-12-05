@@ -61,13 +61,14 @@ pub struct NativeHost {
 }
 
 impl NativeHost {
-    /// A host with every native capability.
+    /// A host with every native capability but standard input
+    /// ([`Self::with_stdin`]).
     #[must_use]
     pub fn new() -> Self {
         let env = NativeEnv::default();
         Self {
             clock: NativeClock,
-            stdio: NativeStdIo,
+            stdio: NativeStdIo { stdin: false },
             env: env.clone(),
             fs: NativeFs,
             process: NativeProcess { env },
@@ -85,6 +86,16 @@ impl NativeHost {
             allow_process: false,
             ..Self::new()
         }
+    }
+
+    /// Attach the process's standard input, so `stdin` reads it. Off by
+    /// default: an embedder's own stdin may carry a protocol (the language
+    /// server, MCP, the debugger) that a script's `gets stdin` must not
+    /// consume. A shell turns it on.
+    #[must_use]
+    pub fn with_stdin(mut self) -> Self {
+        self.stdio.stdin = true;
+        self
     }
 
     /// Install an explicitly selected, verified native Tcl integer updater.
@@ -222,7 +233,10 @@ impl Clock for NativeClock {
     }
 }
 
-struct NativeStdIo;
+struct NativeStdIo {
+    /// Whether `stdin` reads the process's standard input ([`NativeHost::with_stdin`]).
+    stdin: bool,
+}
 
 impl StdIo for NativeStdIo {
     fn write_stdout(&self, bytes: &[u8]) {
@@ -245,6 +259,9 @@ impl StdIo for NativeStdIo {
     // from stdin and the script's own reads share one stream, as `Tcl_Main`
     // and the script share Tcl's stdin channel.
     fn read_stdin_line(&self, out: &mut Vec<u8>) -> Result<usize, HostError> {
+        if !self.stdin {
+            return Ok(0);
+        }
         std::io::stdin()
             .lock()
             .read_until(b'\n', out)
@@ -252,6 +269,9 @@ impl StdIo for NativeStdIo {
     }
 
     fn read_stdin(&self, out: &mut Vec<u8>, limit: Option<usize>) -> Result<usize, HostError> {
+        if !self.stdin {
+            return Ok(0);
+        }
         let mut stdin = std::io::stdin().lock();
         match limit {
             Some(n) => stdin.take(n as u64).read_to_end(out),
@@ -723,6 +743,16 @@ fn process_exit(status: std::process::ExitStatus) -> ProcessExit {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An embedder's stdin (LSP, MCP, DAP) stays its own unless it opts in.
+    #[test]
+    fn the_default_host_reads_no_standard_input() {
+        let host = NativeHost::new();
+        let mut out = Vec::new();
+        assert_eq!(host.stdio().read_stdin_line(&mut out), Ok(0));
+        assert_eq!(host.stdio().read_stdin(&mut out, None), Ok(0));
+        assert_eq!(out, b"");
+    }
 
     #[cfg(unix)]
     #[test]

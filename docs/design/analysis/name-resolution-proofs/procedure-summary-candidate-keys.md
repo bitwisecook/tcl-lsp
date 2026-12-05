@@ -86,7 +86,7 @@ External bigip execution is not tested or applicable as proof of this pure metad
 
 - [rust/tcl-syntax/src](../../../../rust/tcl-syntax/src)
 - [rust/tcl-unit/src](../../../../rust/tcl-unit/src)
-- [rust/tcl-compiler](../../../../rust/tcl-compiler)
+- [rust/tcl-compiler](../../../../rust/tcl-unit)
 - [rust/tcl-unit/tests](../../../../rust/tcl-unit/tests)
 - [rust/tcl-binding/src/command_binding](../../../../rust/tcl-binding/src/command_binding)
 - [rust/tcl-optimiser/src](../../../../rust/tcl-optimiser/src)

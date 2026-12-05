@@ -672,16 +672,16 @@ impl Scan<'_> {
         lowerer.lower(body);
         // This scan walks the body's registrations itself, so the body's own
         // observer facts would only repeat it, once per enclosing lambda.
-        let lowered = lowerer.finish_module_for_command_trust(body);
+        let lambda_module = lowerer.finish_module_for_command_trust(body);
         let procedures = self
             .procedure_writes
             .get_or_init(|| detect_global_write_procs_with_registry(self.module, self.registry));
         let bindings = self
             .bindings
             .get_or_init(|| ModuleCommandBindings::analyse(self.module, self.registry));
-        let mut frames = vec![(&lowered.top_level, namespace)];
-        for (id, unit) in &lowered.body_units {
-            if !lowered.lambda_body_units.contains(id) {
+        let mut frames = vec![(&lambda_module.top_level, namespace)];
+        for (id, unit) in &lambda_module.body_units {
+            if !lambda_module.lambda_body_units.contains(id) {
                 continue;
             }
             let Some(namespace) = unit
@@ -729,9 +729,9 @@ impl Scan<'_> {
         for name in &names {
             self.note(name);
         }
-        self.registrations(&lowered.top_level);
-        for (name, unit) in &lowered.body_units {
-            if lowered.lambda_body_units.contains(name) {
+        self.registrations(&lambda_module.top_level);
+        for (name, unit) in &lambda_module.body_units {
+            if lambda_module.lambda_body_units.contains(name) {
                 self.registrations(&unit.body);
             }
         }

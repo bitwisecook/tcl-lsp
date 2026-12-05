@@ -352,6 +352,9 @@ pub(crate) enum Command {
     /// and check upward dev-dependencies and test bodies behind
     /// `test-support`.
     ModuleLayers {
+        /// Verify the ledgers without rewriting them (the default).
+        #[arg(long, conflicts_with = "write")]
+        check: bool,
         /// Regenerate the back-edge ledger and add unassigned modules.
         #[arg(long)]
         write: bool,
@@ -386,7 +389,9 @@ impl Command {
             )),
             Self::WalkerOwnership { report } => run(Gate::Walker, report),
             Self::CrateLayer { write } => layering::run(&repo_root(), write),
-            Self::ModuleLayers { write } => module_layers::run(&repo_root(), write),
+            Self::ModuleLayers { check, write } => {
+                module_layers::run(&repo_root(), write && !check)
+            }
             Self::MemoType { report } => run(Gate::Memo, report),
             Self::ReleaseTable { report } => run(Gate::Release, report),
             Self::GrammarBypass { report } => run(Gate::Grammar, report),

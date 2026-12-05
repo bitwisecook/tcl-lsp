@@ -1245,7 +1245,7 @@ consumer.
 | Original caller-template literal name data | `rust/tcl-binding/src/registry_invocation/body_candidates.rs` | `tcl-binding` | `crate::registry_invocation::body_candidates` | `original_body_parameter_source_invocation` | pub(super) | `rust/tcl-binding/src/registry_invocation/body_candidates.rs` | `crate::registry_invocation::body_candidates` | `segmented_body_assistance` | `static` |
 | Source-owned analysis cache correspondence | `rust/tcl-unit/src/body_analysis_capsule/readonly_authored_coverage.rs` | `tcl-unit` | `crate::body_analysis_capsule::readonly_authored_coverage` | `ReadonlyAuthoredCoverage::capture` | pub(super) | `rust/tcl-unit/src/body_analysis_capsule.rs` | `crate::body_analysis_capsule` | `closed_source_body_inventory` | `static` |
 | Source-owned analysis cache correspondence | `rust/tcl-unit/src/body_analysis_capsule/readonly_authored_coverage.rs` | `tcl-unit` | `crate::body_analysis_capsule::readonly_authored_coverage` | `ReadonlyAuthoredCoverage::pairs` | pub(super) | `rust/tcl-unit/src/body_analysis_capsule.rs` | `crate::body_analysis_capsule` | `carry_readonly_authored_lowerings` | `static` |
-| Original refactor command geometry | `rust/tcl-ide-edit/src/refactor/inline_variable.rs` | `tcl-ide-edit` | `crate::refactor::inline_variable` | `interpolated_value_source` | private | `rust/tcl-ide-edit/src/refactor/inline_variable.rs` | `crate::refactor::inline_variable` | `inline_variable` | `static` |
+| Original refactor command geometry | `rust/tcl-ide-edit/src/refactor/inline_variable.rs` | `tcl-ide-edit` | `crate::refactor::inline_variable` | `interpolated_value_source` | private | `rust/tcl-ide-edit/src/refactor/inline_variable.rs` | `crate::refactor::inline_variable` | `inline_variable_in_program` | `static` |
 | Original refactor command geometry | `rust/tcl-ide-edit/src/refactor/inline_variable.rs` | `tcl-ide-edit` | `crate::refactor::inline_variable` | `coalesced_source_parts` | private | `rust/tcl-ide-edit/src/refactor/inline_variable.rs` | `crate::refactor::inline_variable` | `interpolated_value_source` | `static` |
 | Original formatter variable reference source | `rust/tcl-ide-format/src/formatting/engine/word_source.rs` | `tcl-ide-format` | `crate::formatting::engine::word_source` | `original_variable_source` | pub(super) | `rust/tcl-ide-format/src/formatting/engine/word_source.rs` | `crate::formatting::engine::word_source` | `reconstruct_raw` | `static` |
 | Original formatter variable reference source | `rust/tcl-ide-format/src/formatting/engine/word_source.rs` | `tcl-ide-format` | `crate::formatting::engine::word_source` | `original_variable_source` | pub(super) | `rust/tcl-ide-format/src/formatting/engine/word_source.rs` | `crate::formatting::engine::word_source` | `reconstruct_arg` | `static` |
@@ -2723,7 +2723,7 @@ executed-handler observation.
   [value-transfers.md](../compiler/value-transfers.md),
   [value-evaluation.md](../compiler/value-evaluation.md).
 
-### `tcl-compiler` — nested command-substitution words
+### `tcl-binding` — nested command-substitution words
 
 - `word_subst::nested_command_words` recovers exactly one complete command
   from a recorded substitution extent using the canonical configured segmenter.
@@ -2783,7 +2783,7 @@ activation. `explicit_host_source_keeps_parser_compiler_and_cache_profile_togeth
 and `host_script_and_its_nested_substitution_use_the_explicit_source_activation`
 exercise profile agreement, nested source evaluation and restoration.
 
-### `tcl-compiler` — body assistance and definite grammar
+### `tcl-binding` — body assistance and definite grammar
 
 The private facade in `registry_invocation.rs` keeps body navigation separate
 from an actual entered activation. Its roles use **original post-head operand
@@ -2889,7 +2889,7 @@ state effects for handler-specific declaration and per-item consumers.
 Nested-expression contents reads and source edits likewise require their exact
 retained expression source and read-site owners.
 
-### `tcl-compiler` — text similarity
+### `tcl-source` — text similarity
 
 - `text` — `edit_distance` (optimal string alignment over chars),
   `suggest_similar` and the ranking cores `rank_suggestions`
@@ -2897,10 +2897,9 @@ retained expression source and read-site owners.
   `rank_containment_suggestions` (exact > prefix > substring).
   Consumers: every did-you-mean suffix (W001/W123/W210/W212/W215,
   E001), completion's fuzzy fallback, and the package-suggestion
-  ranking in code actions. These compiler-local consumers use
-  `tcl-compiler::text`; the module has no compiler-independent consumer.
+  ranking in code actions. Consumers use `tcl_source::text`.
 
-### `tcl-compiler` — diagnostic suppression directives
+### `tcl-diagnostics` — diagnostic suppression directives
 
 - `analyser::utils` owns both halves of the `# noqa` / `# tcl-lsp: disable=…`
   contract: the pre-scans that build the analyser's `suppressed_lines` map

@@ -2,6 +2,9 @@
 
 **[completed]** 4 December 2026, for the split; the `cargo tree` and rebuild lines of "done when" wait for items 257 and 258 (follow-up item 659). Started from `de3d6b298e` (`origin/work`). The design is [292-codegen.md](../../../../design/build-time/292-codegen.md); the owner decision of 26 November 2026 split `tcl-codegen` in two. Item 256 (`tcl-native-plan`) ran at the same time in another session; its wip had landed on `work` by this item's first merge, so the native-plan paths below are its.
 
+The [item 659 handover](../659/README.md) records the current dependency and
+rebuild checks after the unit and diagnostics extractions.
+
 Done when (plan): `cargo tree -p tcl-codegen -e normal` lists no `tcl-diagnostics`, `tcl-optimiser` or unit crate; consumers that need only emitters depend on `tcl-codegen` alone; and an analyser edit rebuilds neither crate.
 
 ## As built
