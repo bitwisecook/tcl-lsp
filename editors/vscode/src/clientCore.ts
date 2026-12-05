@@ -34,12 +34,50 @@
  * `./languageIds` (`cargo xtask gen-editor-extensions`).
  */
 
-import { Range, Uri, workspace, WorkspaceEdit } from "vscode";
+import { ProgressLocation, Range, Uri, window, workspace, WorkspaceEdit } from "vscode";
 import type { Disposable, Location, LocationLink, TextEdit } from "vscode";
 import type { BaseLanguageClient, LanguageClientOptions } from "vscode-languageclient";
 import type { DiffDiagnosticsSuppressor } from "./diffAnalysis";
 import { SERVER_FEATURE_DEFAULTS } from "./generated/featureDefaults";
 import { TCL_LANGUAGE_IDS } from "./languageIds";
+
+export async function runIndexCommand(
+  client: BaseLanguageClient | undefined,
+  command: "dropIndexes" | "rebuildWorkspaceIndex",
+): Promise<void> {
+  if (!client?.isRunning()) {
+    void window.showErrorMessage("The Tcl Language Server is not running.");
+    return;
+  }
+  const commandId = `tcl-lsp.${command}`;
+  if (!client.initializeResult?.capabilities.executeCommandProvider?.commands.includes(commandId)) {
+    const message =
+      command === "dropIndexes"
+        ? "Clearing saved indexes requires a native Tcl Language Server with index maintenance support."
+        : "This version of the Tcl Language Server does not support rebuilding the workspace index.";
+    void window.showErrorMessage(message);
+    return;
+  }
+  const title =
+    command === "dropIndexes" ? "Clearing saved Tcl indexes" : "Rebuilding the Tcl workspace index";
+  try {
+    const message = await window.withProgress(
+      { location: ProgressLocation.Notification, title },
+      () =>
+        client.sendRequest<string>("workspace/executeCommand", {
+          command: commandId,
+          arguments: [],
+        }),
+    );
+    if (message) {
+      void window.showInformationMessage(message);
+    }
+  } catch (error) {
+    void window.showErrorMessage(
+      `${title} failed. ${error instanceof Error ? error.message : error}`,
+    );
+  }
+}
 
 // The dialect a document is analysed under when nothing selects another: the
 // generated copy of `tcl_dialect::model::DEFAULT_ENVIRONMENT_ID`.
@@ -54,8 +92,12 @@ export { DEFAULT_DIALECT } from "./chat/dialectCatalog";
  * report, for one), so the configuration sync leaves it out unless it is set.
  */
 export function dialectConfigured(scopeUri: string | undefined): boolean {
+  return settingConfigured("dialect", scopeUri);
+}
+
+function settingConfigured(key: string, scopeUri: string | undefined): boolean {
   const scope = scopeUri ? Uri.parse(scopeUri) : undefined;
-  const set = workspace.getConfiguration("tclLsp", scope).inspect<string>("dialect");
+  const set = workspace.getConfiguration("tclLsp", scope).inspect(key);
   return [
     set?.globalValue,
     set?.workspaceValue,
@@ -444,6 +486,16 @@ export function buildClientOptions(
                 const settings = result[i] as Record<string, unknown>;
                 if (!dialectConfigured(params.items[i].scopeUri)) {
                   delete settings.dialect;
+                }
+                // The displayed default is off. Only an explicit VS Code
+                // choice should take precedence over the user's config.ini.
+                const scan = settings.workspaceScan;
+                if (
+                  scan &&
+                  typeof scan === "object" &&
+                  !settingConfigured("workspaceScan.persistIndex", params.items[i].scopeUri)
+                ) {
+                  delete (scan as Record<string, unknown>).persistIndex;
                 }
                 const features = settings.features;
                 if (features && typeof features === "object") {

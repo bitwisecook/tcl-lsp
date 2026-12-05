@@ -386,6 +386,9 @@ against, and how it stays fast under an editor's keystroke load.
   (zero-copy, single-parse, incremental-reuse, MVCC) and how the competing
   goals are reconciled.
 
+- [workspace-index-persistence.md](rust/workspace-index-persistence.md)
+  — restore and validate workspace and library facts across native server sessions.
+
 ## tclpkg/
 
 The Rust package manager for Tcl.

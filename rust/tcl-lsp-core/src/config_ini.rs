@@ -297,12 +297,20 @@ pub fn settings_from_ini(content: &str, layer: Layer) -> Value {
 /// `snake_case` spelling and the editor's camelCase key, so exported settings
 /// paste back unchanged (the same courtesy `[signatureHelp]` extends).
 fn insert_workspace_scan(sections: &[Section], out: &mut Map<String, Value>) {
+    let mut scan = Map::new();
     if let Some(max) = section_value(sections, "workspaceScan", "max_files")
         .or_else(|| section_value(sections, "workspaceScan", "maxFiles"))
         .and_then(|v| v.trim().parse::<u64>().ok())
     {
-        let mut scan = Map::new();
         scan.insert("maxFiles".to_owned(), Value::from(max));
+    }
+    if let Some(persist) = section_value(sections, "workspaceScan", "persist_index")
+        .or_else(|| section_value(sections, "workspaceScan", "persistIndex"))
+        .and_then(parse_bool)
+    {
+        scan.insert("persistIndex".to_owned(), Value::Bool(persist));
+    }
+    if !scan.is_empty() {
         out.insert("workspaceScan".to_owned(), Value::Object(scan));
     }
 }

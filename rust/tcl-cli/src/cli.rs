@@ -678,11 +678,56 @@ pub enum Command {
         action: DockerCommand,
     },
 
+    /// Inspect or clear the saved language-server index.
+    #[cfg(not(target_family = "wasm"))]
+    Index {
+        /// Clear the current user's saved workspace and library index facts.
+        #[arg(long)]
+        drop: bool,
+        #[command(subcommand)]
+        action: Option<IndexCommand>,
+    },
+
     /// Author `SpecTcl` (.tclspec) command packs.
     Spec {
         #[command(subcommand)]
         action: SpecCommand,
     },
+}
+
+#[cfg(not(target_family = "wasm"))]
+#[derive(Debug, Subcommand)]
+pub enum IndexCommand {
+    /// List saved databases and their sizes.
+    Status,
+    /// List saved library databases.
+    Libs,
+    /// List files and their validation inputs.
+    Files,
+    /// Show the cache inputs recorded for one file.
+    Explain { file: String },
+    /// Show cached facts containing a qualified name.
+    Show { name: String },
+    /// Dump index facts or metadata as JSON lines.
+    Dump {
+        /// Emit file keys and decoded facts in stable order.
+        #[arg(long)]
+        canonical: bool,
+        /// Table to emit (files, facts, or schema).
+        #[arg(long, default_value = "facts")]
+        table: String,
+        /// Output format.
+        #[arg(long, default_value = "jsonl", value_parser = ["jsonl"])]
+        format: String,
+    },
+    /// Print the stored schema registry.
+    Schema,
+    /// Decode and check the checksum of every saved fact.
+    Verify,
+    /// Clear the current user's saved workspace and library index facts.
+    Clear,
+    /// Sweep fact blobs no file references and compact available databases.
+    Gc,
 }
 
 #[derive(Debug, Subcommand)]

@@ -1,0 +1,1222 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Disposable, transactional storage for disk-backed workspace facts.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+use redb::{
+    ConcurrencyMode, Database, MultimapTableDefinition, ReadableDatabase as _, ReadableTable,
+    TableDefinition,
+};
+use serde::{Deserialize, Serialize};
+
+use super::{DiskIndexSeed, schema};
+use crate::vfs::SourceStore;
+
+const META: TableDefinition<&str, &[u8]> = TableDefinition::new("meta");
+const SCHEMA: TableDefinition<&str, &[u8]> = TableDefinition::new("schema");
+const FILES: TableDefinition<&str, &[u8]> = TableDefinition::new("files");
+const BLOBS: TableDefinition<u128, &[u8]> = TableDefinition::new("blobs");
+const NAMES: MultimapTableDefinition<&str, &str> = MultimapTableDefinition::new("names");
+const CONTEXTS: TableDefinition<u128, &str> = TableDefinition::new("contexts");
+const OWNER: &[u8] = b"tcl-lsp/rust/workspace-index";
+const MAX_BLOB: usize = 64 * 1024 * 1024;
+
+type CacheError = Box<dyn std::error::Error + Send + Sync>;
+
+/// Hash raw input bytes for cache validation.
+#[must_use]
+pub fn digest(bytes: &[u8]) -> u128 {
+    xxhash_rust::xxh3::xxh3_128(bytes)
+}
+
+fn root_dir() -> PathBuf {
+    std::env::var_os("TCL_LSP_INDEX_CACHE_DIR")
+        .filter(|path| !path.is_empty())
+        .map_or_else(|| tcl_userdirs::cache_dir().join("index"), PathBuf::from)
+}
+
+/// Emergency opt-out, evaluated independently of editor settings.
+#[must_use]
+pub fn disabled() -> bool {
+    std::env::var_os("TCL_LSP_INDEX_CACHE_DISABLE").is_some_and(|v| !v.is_empty() && v != "0")
+}
+
+/// Whether to compare this hit against a fresh analysis.
+#[must_use]
+pub fn verify_this(key: &str) -> bool {
+    match std::env::var("TCL_LSP_INDEX_VERIFY").as_deref() {
+        Ok("all") => true,
+        Ok("sample") => digest(key.as_bytes()).is_multiple_of(100),
+        _ => false,
+    }
+}
+
+/// Compare standalone snapshots without their database placement or revision.
+#[must_use]
+pub fn same_facts(left: &DiskIndexSeed, right: &DiskIndexSeed) -> bool {
+    let encode =
+        |seed: &DiskIndexSeed| postcard::to_allocvec(&schema::SeedFacts::from_seed(seed.clone()));
+    match (encode(left), encode(right)) {
+        (Ok(left), Ok(right)) => left == right,
+        _ => false,
+    }
+}
+
+fn build() -> Option<&'static String> {
+    static BUILD: OnceLock<Option<String>> = OnceLock::new();
+    BUILD
+        .get_or_init(|| {
+            use std::io::Read as _;
+            let mut exe = fs::File::open(std::env::current_exe().ok()?).ok()?;
+            let mut hasher = xxhash_rust::xxh3::Xxh3::new();
+            let mut buffer = vec![0; 256 * 1024];
+            loop {
+                let count = exe.read(&mut buffer).ok()?;
+                if count == 0 {
+                    break;
+                }
+                hasher.update(&buffer[..count]);
+            }
+            Some(format!(
+                "{}-{:032x}",
+                env!("CARGO_PKG_VERSION"),
+                hasher.digest128()
+            ))
+        })
+        .as_ref()
+}
+
+fn registry() -> Result<&'static [u8], CacheError> {
+    static REGISTRY: OnceLock<Result<Vec<u8>, String>> = OnceLock::new();
+    REGISTRY
+        .get_or_init(|| {
+            let collect = || -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+                let mut tracer =
+                    serde_reflection::Tracer::new(serde_reflection::TracerConfig::default());
+                schema::trace(&mut tracer)?;
+                tracer.trace_simple_type::<FileRow>()?;
+                tracer.trace_simple_type::<Probe>()?;
+                Ok(serde_json::to_vec(&tracer.registry()?)?)
+            };
+            collect().map_err(|err| err.to_string())
+        })
+        .as_deref()
+        .map_err(|err| err.clone().into())
+}
+
+fn builder() -> redb::Builder {
+    let mut builder = Database::builder();
+    builder.set_concurrency_mode(ConcurrencyMode::MultiWriter);
+    builder.set_cache_size(16 * 1024 * 1024);
+    builder
+}
+
+fn regular_file(path: &Path) -> io::Result<bool> {
+    match fs::symlink_metadata(path) {
+        Ok(meta) if meta.is_file() => Ok(true),
+        Ok(_) => Err(io::Error::other("index path is not a regular file")),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(error),
+    }
+}
+
+/// One successful or unsuccessful read made by an analysis.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Probe {
+    path: String,
+    hash: Option<[u8; 16]>,
+}
+
+impl Probe {
+    /// A record of a read, including a miss.
+    #[must_use]
+    pub fn new(path: String, bytes: Option<&[u8]>) -> Self {
+        Self {
+            path,
+            hash: bytes.map(|bytes| digest(bytes).to_le_bytes()),
+        }
+    }
+
+    fn matches(&self, store: &dyn SourceStore) -> bool {
+        self.hash
+            == store
+                .read(Path::new(&self.path))
+                .ok()
+                .as_deref()
+                .map(|bytes| digest(bytes).to_le_bytes())
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+struct FileRow {
+    content: u128,
+    context: u128,
+    probes: Vec<Probe>,
+    layout: schema::SeedLayout,
+    names: Vec<String>,
+}
+
+/// An encoded file suitable for a background write transaction.
+pub struct Entry {
+    row: FileRow,
+    compressed: BTreeMap<u128, Vec<u8>>,
+}
+
+impl Entry {
+    /// Encode a disk-only seed. Oversized facts are analysed on each run.
+    #[must_use]
+    pub fn encode(
+        seed: &DiskIndexSeed,
+        source: &str,
+        source_hash: u128,
+        context: u128,
+        probes: Vec<Probe>,
+    ) -> Option<Self> {
+        let (mut layout, chunks) =
+            schema::SeedFacts::from_seed(seed.clone()).into_chunks(source)?;
+        let mut compressed = BTreeMap::new();
+        for (location, facts) in layout.chunks.iter_mut().zip(chunks) {
+            if facts.is_empty() {
+                continue;
+            }
+            let plain = postcard::to_allocvec(&facts).ok()?;
+            if plain.len() > MAX_BLOB {
+                return None;
+            }
+            let hash = digest(&plain);
+            location.blob = Some(hash);
+            compressed
+                .entry(hash)
+                .or_insert_with(|| lz4_flex::compress_prepend_size(&plain));
+        }
+        let names = seed
+            .records
+            .procs
+            .iter()
+            .map(|record| &record.qualified_name)
+            .chain(
+                seed.records
+                    .classes
+                    .iter()
+                    .map(|record| &record.qualified_name),
+            )
+            .chain(
+                seed.records
+                    .variables
+                    .iter()
+                    .map(|record| &record.qualified_name),
+            )
+            .chain(
+                seed.records
+                    .defined_symbols
+                    .iter()
+                    .map(|record| &record.qualified_name),
+            )
+            .cloned()
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        Some(Self {
+            row: FileRow {
+                content: source_hash,
+                context,
+                probes,
+                layout,
+                names,
+            },
+            compressed,
+        })
+    }
+}
+
+/// A validated database handle and the drop epoch observed before analysis.
+pub struct IndexCache {
+    db: Database,
+    epoch: std::sync::atomic::AtomicU64,
+}
+
+/// Why a disk entry was unavailable for reuse.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Miss {
+    /// The previous scan had no facts for this file.
+    Absent,
+    /// The source bytes changed.
+    ContentChanged,
+    /// The resolved inputs changed.
+    ContextChanged,
+    /// A read or a previously missing input changed.
+    ProbeChanged,
+    /// The row or blob failed validation.
+    Corrupt,
+    /// A verification analysis differed from decoded facts.
+    VerifyMismatch,
+}
+
+impl IndexCache {
+    /// Cache path for the sorted, deduplicated set of workspace root URIs.
+    #[must_use]
+    pub fn workspace_path<'a>(roots: impl IntoIterator<Item = &'a str>) -> Option<PathBuf> {
+        let mut roots: Vec<_> = roots.into_iter().collect();
+        roots.sort_unstable();
+        roots.dedup();
+        if roots.is_empty() {
+            return None;
+        }
+        let key = digest(&postcard::to_allocvec(&roots).ok()?);
+        Some(
+            root_dir()
+                .join(build()?)
+                .join("ws")
+                .join(format!("{key:032x}.redb")),
+        )
+    }
+
+    /// Open the per-library database for a versioned content manifest.
+    #[must_use]
+    pub fn library_path(identity: u128) -> Option<PathBuf> {
+        Some(
+            root_dir()
+                .join(build()?)
+                .join("lib")
+                .join(format!("{identity:032x}.redb")),
+        )
+    }
+
+    /// Open or initialise a database. The caller falls back to analysis on error.
+    ///
+    /// # Errors
+    ///
+    /// The database is inaccessible, corrupt, locked, or its schema cannot be built.
+    pub fn open(path: &Path) -> Result<Self, CacheError> {
+        let schema = registry()?;
+        let exists = regular_file(path)?;
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let db = if exists {
+            builder().open(path)?
+        } else {
+            builder().create(path)?
+        };
+        let fingerprint = digest(schema).to_le_bytes();
+        let ready = {
+            let read = db.begin_read()?;
+            read.open_table(META).ok().and_then(|meta| {
+                let owner = meta.get("owner").ok()??;
+                let actual = meta.get("schema").ok()??;
+                (owner.value() == OWNER && actual.value() == fingerprint).then(|| read_epoch(&meta))
+            })
+        };
+        if let Some(epoch) = ready {
+            return Ok(Self {
+                db,
+                epoch: epoch.into(),
+            });
+        }
+        let write = db.try_begin_write()?;
+        let epoch = {
+            let empty = write.list_tables()?.next().is_none()
+                && write.list_multimap_tables()?.next().is_none();
+            let mut meta = write.open_table(META)?;
+            if meta
+                .get("owner")?
+                .map_or(!empty, |owner| owner.value() != OWNER)
+            {
+                return Err("foreign index database".into());
+            }
+            let epoch = read_epoch(&meta);
+            if meta
+                .get("schema")?
+                .is_none_or(|value| value.value() != fingerprint)
+            {
+                write.delete_table(FILES)?;
+                write.delete_table(BLOBS)?;
+                write.delete_multimap_table(NAMES)?;
+                write.delete_table(CONTEXTS)?;
+                write.open_table(SCHEMA)?.insert("registry", schema)?;
+                meta.insert("owner", OWNER)?;
+                meta.insert("schema", fingerprint.as_slice())?;
+            }
+            epoch
+        };
+        write.commit()?;
+        Ok(Self {
+            db,
+            epoch: epoch.into(),
+        })
+    }
+
+    /// Open the cache with an adjacent replacement for a damaged database.
+    /// The damaged file is left in place because a running server may still
+    /// hold its file handle.
+    ///
+    /// # Errors
+    ///
+    /// Returns lock, permission, and I/O failures to the cold path.
+    pub fn open_recovering(path: &Path) -> Result<(Self, Option<String>), CacheError> {
+        let mut candidate = path.to_path_buf();
+        let mut recovery = None;
+        for _ in 0..8 {
+            match Self::open(&candidate) {
+                Ok(db) => return Ok((db, recovery)),
+                Err(error) if recoverable_open_error(&*error) => {
+                    recovery = Some(format!("{}: {error}", candidate.display()));
+                    let key = digest(
+                        format!("index recovery {}", candidate.to_string_lossy()).as_bytes(),
+                    );
+                    candidate = path.with_file_name(format!("{key:032x}.redb"));
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        Err("all index recovery files are damaged".into())
+    }
+
+    /// Register a library family and find the newest previously saved
+    /// version. Reused rows still validate the full file/context key.
+    ///
+    /// # Errors
+    ///
+    /// A database I/O error can prevent predecessor reuse.
+    pub fn library_predecessor(
+        &self,
+        path: &Path,
+        family: &str,
+    ) -> Result<Option<Self>, CacheError> {
+        let read = self.db.begin_read()?;
+        let meta = read.open_table(META)?;
+        let registered = meta.get("family")?.is_some();
+        drop(meta);
+        drop(read);
+        if !registered {
+            let txn = self.db.try_begin_write()?;
+            txn.open_table(META)?.insert("family", family.as_bytes())?;
+            txn.commit()?;
+        }
+        let Some(directory) = path.parent() else {
+            return Ok(None);
+        };
+        let mut files: Vec<_> = fs::read_dir(directory)?
+            .flatten()
+            .filter(|entry| entry.file_type().is_ok_and(|ty| ty.is_file()))
+            .filter_map(|entry| {
+                let candidate = entry.path();
+                if candidate == path
+                    || !candidate
+                        .file_stem()
+                        .and_then(|name| name.to_str())
+                        .is_some_and(is_digest)
+                    || candidate.extension().is_none_or(|ext| ext != "redb")
+                {
+                    return None;
+                }
+                Some((entry.metadata().ok()?.modified().ok()?, candidate))
+            })
+            .collect();
+        files.sort_unstable_by(|left, right| right.cmp(left));
+        for (_, candidate) in files {
+            let Ok(db) = owned_database(&candidate) else {
+                continue;
+            };
+            let matches = {
+                let read = db.begin_read()?;
+                let meta = read.open_table(META)?;
+                meta.get("family")?
+                    .is_some_and(|value| value.value() == family.as_bytes())
+            };
+            if matches {
+                return Self::open(&candidate).map(Some);
+            }
+        }
+        Ok(None)
+    }
+
+    /// Read a file from one consistent database snapshot.
+    ///
+    /// # Errors
+    ///
+    /// A cache miss describes the failed validation. It never implies a
+    /// document is absent from the workspace.
+    pub fn restore(
+        &self,
+        key: &str,
+        uri: &str,
+        source: &str,
+        source_hash: u128,
+        context: u128,
+        store: &dyn SourceStore,
+    ) -> Result<DiskIndexSeed, Miss> {
+        use redb::TableError::TableDoesNotExist;
+        let read = self.db.begin_read().map_err(|_| Miss::Corrupt)?;
+        let files = read.open_table(FILES).map_err(|err| {
+            if matches!(err, TableDoesNotExist(_)) {
+                Miss::Absent
+            } else {
+                Miss::Corrupt
+            }
+        })?;
+        let file = files
+            .get(key)
+            .map_err(|_| Miss::Corrupt)?
+            .ok_or(Miss::Absent)?;
+        let row: FileRow = postcard::from_bytes(file.value()).map_err(|_| Miss::Corrupt)?;
+        if row.content != source_hash {
+            return Err(Miss::ContentChanged);
+        }
+        if row.context != context {
+            return Err(Miss::ContextChanged);
+        }
+        if !row.probes.iter().all(|probe| probe.matches(store)) {
+            return Err(Miss::ProbeChanged);
+        }
+        let blobs = read.open_table(BLOBS).map_err(|_| Miss::Corrupt)?;
+        let facts = decode_seed(row.layout, &blobs).map_err(|_| Miss::Corrupt)?;
+        let len = u32::try_from(source.len()).map_err(|_| Miss::Corrupt)?;
+        facts.into_seed(uri, len).ok_or(Miss::Corrupt)
+    }
+
+    /// Commit a batch without overwriting a concurrent drop or schema reset.
+    /// When present, inventory contains every workspace file still eligible
+    /// for restore, including currently open files whose old disk facts stay.
+    ///
+    /// # Errors
+    ///
+    /// Returns an I/O, storage, or encoding error if the batch cannot commit.
+    pub fn write(
+        &self,
+        entries: BTreeMap<String, Entry>,
+        inventory: Option<&std::collections::BTreeSet<String>>,
+    ) -> Result<(), CacheError> {
+        self.write_scan(entries, inventory, false, None, || true)
+            .map(|_| ())
+    }
+
+    /// Commit a workspace scan, optionally replacing the previous generation
+    /// in the same transaction. Returns false if a drop or policy change won.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage or encoding error if the scan cannot commit.
+    pub fn write_scan(
+        &self,
+        entries: BTreeMap<String, Entry>,
+        inventory: Option<&std::collections::BTreeSet<String>>,
+        replace: bool,
+        context: Option<(u128, &str)>,
+        allowed: impl Fn() -> bool,
+    ) -> Result<bool, CacheError> {
+        self.commit(
+            entries,
+            inventory,
+            &std::collections::BTreeSet::new(),
+            replace,
+            context,
+            allowed,
+        )
+    }
+
+    /// Apply disk changes while the owning server still permits writes.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage error if the transaction cannot commit.
+    pub fn write_delta(
+        &self,
+        entries: BTreeMap<String, Entry>,
+        removed: &std::collections::BTreeSet<String>,
+        allowed: impl Fn() -> bool,
+    ) -> Result<bool, CacheError> {
+        self.commit(entries, None, removed, false, None, allowed)
+    }
+
+    fn commit(
+        &self,
+        entries: BTreeMap<String, Entry>,
+        inventory: Option<&std::collections::BTreeSet<String>>,
+        removed: &std::collections::BTreeSet<String>,
+        replace: bool,
+        context: Option<(u128, &str)>,
+        allowed: impl Fn() -> bool,
+    ) -> Result<bool, CacheError> {
+        let txn = ready_writer(&self.db, &allowed)?;
+        let Some(txn) = txn else {
+            return Ok(false);
+        };
+        let epoch = {
+            let mut meta = txn.open_table(META)?;
+            let fingerprint = digest(registry()?).to_le_bytes();
+            let mut epoch = read_epoch(&meta);
+            if !allowed()
+                || epoch != self.epoch.load(std::sync::atomic::Ordering::Acquire)
+                || meta
+                    .get("schema")?
+                    .is_none_or(|value| value.value() != fingerprint)
+            {
+                return Ok(false);
+            }
+            if replace {
+                epoch = bump_epoch(&mut meta)?;
+                delete_facts(&txn)?;
+                txn.delete_table(CONTEXTS)?;
+            }
+            if let Some((key, description)) = context {
+                txn.open_table(CONTEXTS)?.insert(key, description)?;
+            }
+            let mut files = txn.open_table(FILES)?;
+            let mut blobs = txn.open_table(BLOBS)?;
+            let mut names = txn.open_multimap_table(NAMES)?;
+            let mut remove_names = |key: &str, payload: &[u8]| -> Result<(), CacheError> {
+                // A corrupt row must not prevent replacement with valid facts.
+                if let Ok(row) = postcard::from_bytes::<FileRow>(payload) {
+                    for name in row.names {
+                        names.remove(name.as_str(), key)?;
+                    }
+                }
+                Ok(())
+            };
+            if !replace && (inventory.is_some() || !removed.is_empty()) {
+                for item in files.extract_if(.., |key, _| {
+                    inventory.is_some_and(|inventory| {
+                        !inventory.contains(key) && !key.starts_with("view:")
+                    }) || removed.contains(key)
+                        || key
+                            .strip_prefix("view:")
+                            .and_then(|view| view.split_once('\0'))
+                            .is_some_and(|(uri, _)| removed.contains(uri))
+                })? {
+                    let (key, value) = item?;
+                    remove_names(key.value(), value.value())?;
+                }
+            }
+            for key in entries.keys() {
+                if let Some(previous) = files.get(key.as_str())? {
+                    remove_names(key, previous.value())?;
+                }
+            }
+            for (key, entry) in entries {
+                for name in &entry.row.names {
+                    names.insert(name.as_str(), key.as_str())?;
+                }
+                for (hash, compressed) in entry.compressed {
+                    if blobs
+                        .get(hash)?
+                        .is_none_or(|old| old.value() != compressed.as_slice())
+                    {
+                        blobs.insert(hash, compressed.as_slice())?;
+                    }
+                }
+                let row = postcard::to_allocvec(&entry.row)?;
+                files.insert(key.as_str(), row.as_slice())?;
+            }
+            epoch
+        };
+        if !allowed() {
+            return Ok(false);
+        }
+        txn.commit()?;
+        self.epoch
+            .fetch_max(epoch, std::sync::atomic::Ordering::Release);
+        Ok(true)
+    }
+}
+
+fn ready_writer(
+    db: &Database,
+    allowed: &impl Fn() -> bool,
+) -> Result<Option<redb::WriteTransaction>, redb::TransactionError> {
+    for _ in 0..5 {
+        if !allowed() {
+            return Ok(None);
+        }
+        match db.try_begin_write() {
+            Ok(transaction) => return Ok(Some(transaction)),
+            Err(redb::TransactionError::WouldBlock) => {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            Err(error) => return Err(error),
+        }
+    }
+    Err(redb::TransactionError::WouldBlock)
+}
+
+fn recoverable_open_error(error: &(dyn std::error::Error + 'static)) -> bool {
+    match error.downcast_ref::<redb::DatabaseError>() {
+        Some(redb::DatabaseError::Storage(redb::StorageError::Io(error))) => {
+            matches!(
+                error.kind(),
+                io::ErrorKind::InvalidData | io::ErrorKind::UnexpectedEof
+            )
+        }
+        Some(
+            redb::DatabaseError::Storage(redb::StorageError::Corrupted(_))
+            | redb::DatabaseError::RepairAborted
+            | redb::DatabaseError::UpgradeRequired(_),
+        ) => true,
+        _ => false,
+    }
+}
+
+fn read_epoch(table: &impl ReadableTable<&'static str, &'static [u8]>) -> u64 {
+    table
+        .get("drop_epoch")
+        .ok()
+        .flatten()
+        .and_then(|value| value.value().try_into().ok())
+        .map_or(0, u64::from_le_bytes)
+}
+
+fn is_digest(value: &str) -> bool {
+    value.len() == 32 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
+}
+
+/// Locate databases belonging to the cache layout, without following symlinks
+/// or treating unrelated files in an overridden cache directory as indexes.
+///
+/// # Errors
+///
+/// Returns an error if the configured cache directory cannot be read.
+pub fn databases() -> io::Result<Vec<PathBuf>> {
+    let root = root_dir();
+    let builds = match fs::read_dir(&root) {
+        Ok(builds) => builds,
+        Err(err) if err.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(err) => return Err(err),
+    };
+    let mut databases = Vec::new();
+    for build in builds.flatten() {
+        if !build.file_type().is_ok_and(|ty| ty.is_dir()) {
+            continue;
+        }
+        let name = build.file_name();
+        if !name
+            .to_str()
+            .and_then(|name| name.rsplit_once('-'))
+            .is_some_and(|(_, id)| is_digest(id))
+        {
+            continue;
+        }
+        for layer in ["ws", "lib"] {
+            let dir = build.path().join(layer);
+            if !fs::symlink_metadata(&dir).is_ok_and(|meta| meta.is_dir()) {
+                continue;
+            }
+            for entry in fs::read_dir(dir)?.flatten() {
+                let name = entry.file_name();
+                if entry.file_type().is_ok_and(|ty| ty.is_file())
+                    && name
+                        .to_str()
+                        .and_then(|name| name.strip_suffix(".redb"))
+                        .is_some_and(is_digest)
+                {
+                    databases.push(entry.path());
+                }
+            }
+        }
+    }
+    databases.sort_unstable();
+    Ok(databases)
+}
+
+fn owned_database(path: &Path) -> Result<Database, CacheError> {
+    if !regular_file(path)? {
+        return Err("index database no longer exists".into());
+    }
+    let db = builder().open(path)?;
+    {
+        let txn = db.begin_read()?;
+        let meta = txn.open_table(META)?;
+        if meta
+            .get("owner")?
+            .is_none_or(|value| value.value() != OWNER)
+        {
+            return Err("foreign index database".into());
+        }
+    }
+    Ok(db)
+}
+
+fn drop_rows(db: &Database) -> Result<u64, CacheError> {
+    let txn = db.begin_write()?;
+    let epoch = {
+        let mut meta = txn.open_table(META)?;
+        let epoch = bump_epoch(&mut meta)?;
+        delete_facts(&txn)?;
+        txn.delete_table(CONTEXTS)?;
+        epoch
+    };
+    txn.commit()?;
+    Ok(epoch)
+}
+
+fn bump_epoch(meta: &mut redb::Table<'_, &str, &[u8]>) -> Result<u64, CacheError> {
+    let epoch = read_epoch(meta)
+        .checked_add(1)
+        .ok_or("index epoch exhausted")?;
+    meta.insert("drop_epoch", epoch.to_le_bytes().as_slice())?;
+    Ok(epoch)
+}
+
+fn delete_facts(txn: &redb::WriteTransaction) -> Result<(), CacheError> {
+    txn.delete_table(FILES)?;
+    txn.delete_table(BLOBS)?;
+    txn.delete_multimap_table(NAMES)?;
+    Ok(())
+}
+
+/// Clear an owned cache transactionally. Pending batches from before the
+/// clear cannot refill it. Keeping the database file avoids unlinking a
+/// database another server still has open.
+///
+/// # Errors
+///
+/// Returns an error for a foreign, corrupt, or inaccessible database.
+pub fn drop_database(path: &Path) -> Result<(), CacheError> {
+    let db = owned_database(path)?;
+    drop_rows(&db).map(|_| ())
+}
+
+/// The number of cleared databases and each database that failed to clear.
+#[derive(Default)]
+pub struct DropReport {
+    /// Databases whose saved facts were cleared successfully.
+    pub cleared: usize,
+    /// Paths and errors for databases that could not be cleared.
+    pub failures: Vec<(PathBuf, CacheError)>,
+}
+
+/// Clear every owned workspace and library index in the configured cache.
+///
+/// # Errors
+///
+/// Returns an error if the configured cache could not be enumerated. Errors
+/// for individual databases are collected in the report.
+pub fn drop_saved_indexes() -> io::Result<DropReport> {
+    let mut report = DropReport::default();
+    for path in databases()? {
+        match drop_database(&path) {
+            Ok(()) => report.cleared += 1,
+            Err(error) => report.failures.push((path, error)),
+        }
+    }
+    Ok(report)
+}
+
+impl IndexCache {
+    /// Invalidate this database after a verification mismatch.
+    ///
+    /// # Errors
+    ///
+    /// Returns a storage error if the clear cannot commit.
+    pub fn invalidate(&self) -> Result<(), CacheError> {
+        drop_rows(&self.db).map(|_| ())
+    }
+}
+
+fn decode_blob(bytes: &[u8], expected: u128) -> Result<schema::ChunkFacts, CacheError> {
+    let (size, block) = lz4_flex::block::uncompressed_size(bytes)?;
+    if size > MAX_BLOB {
+        return Err("oversized index blob".into());
+    }
+    let bytes = lz4_flex::block::decompress(block, size)?;
+    if digest(&bytes) != expected {
+        return Err("index blob checksum mismatch".into());
+    }
+    Ok(postcard::from_bytes(&bytes)?)
+}
+
+fn decode_seed(
+    layout: schema::SeedLayout,
+    blobs: &impl ReadableTable<u128, &'static [u8]>,
+) -> Result<schema::SeedFacts, CacheError> {
+    let mut chunks = Vec::new();
+    for location in &layout.chunks {
+        let facts = if let Some(hash) = location.blob {
+            let value = blobs.get(hash)?.ok_or("missing index blob")?;
+            decode_blob(value.value(), hash)?
+        } else {
+            schema::ChunkFacts::default()
+        };
+        chunks.push(facts);
+    }
+    schema::SeedFacts::from_chunks(layout, chunks).ok_or_else(|| "invalid chunk placement".into())
+}
+
+/// Inspect an owned cache using one read transaction.
+///
+/// # Errors
+///
+/// Returns an error for a foreign database or unreadable rows.
+pub fn inspect(path: &Path, with_facts: bool) -> Result<serde_json::Value, CacheError> {
+    let db = owned_database(path)?;
+    let read = db.begin_read()?;
+    let meta = read.open_table(META)?;
+    let stored_schema = read.open_table(SCHEMA)?;
+    let registry: serde_json::Value = serde_json::from_slice(
+        stored_schema
+            .get("registry")?
+            .ok_or("missing schema")?
+            .value(),
+    )?;
+    let mut contexts = BTreeMap::new();
+    if let Ok(table) = read.open_table(CONTEXTS) {
+        for item in table.iter()? {
+            let (key, value) = item?;
+            contexts.insert(
+                format!("{:032x}", key.value()),
+                serde_json::from_str::<serde_json::Value>(value.value())?,
+            );
+        }
+    }
+    let mut rows = BTreeMap::new();
+    if let Ok(files) = read.open_table(FILES) {
+        let blobs = read.open_table(BLOBS)?;
+        for pair in files.iter()? {
+            let (key, value) = pair?;
+            let file: FileRow = postcard::from_bytes(value.value())?;
+            let facts = if with_facts {
+                Some(decode_seed(file.layout, &blobs)?)
+            } else {
+                None
+            };
+            rows.insert(
+                key.value().to_owned(),
+                serde_json::json!({
+                    "content": format!("{:032x}", file.content),
+                    "context": format!("{:032x}", file.context),
+                    "probes": file.probes,
+                    "facts": facts,
+                }),
+            );
+        }
+    }
+    Ok(serde_json::json!({
+        "database": path.to_string_lossy(),
+        "bytes": fs::metadata(path)?.len(),
+        "dropEpoch": read_epoch(&meta),
+        "schema": registry,
+        "contexts": contexts,
+        "files": rows,
+    }))
+}
+
+/// Fetch cached definitions of a qualified name through the name index.
+///
+/// # Errors
+///
+/// Returns an error for an unreadable database or corrupt entry.
+pub fn show(path: &Path, name: &str) -> Result<Vec<serde_json::Value>, CacheError> {
+    use redb::ReadableMultimapTable as _;
+    let db = owned_database(path)?;
+    let read = db.begin_read()?;
+    let names = match read.open_multimap_table(NAMES) {
+        Ok(names) => names,
+        Err(redb::TableError::TableDoesNotExist(_)) => return Ok(Vec::new()),
+        Err(error) => return Err(error.into()),
+    };
+    let files = read.open_table(FILES)?;
+    let blobs = read.open_table(BLOBS)?;
+    let mut results = Vec::new();
+    for key in names.get(name)? {
+        let key = key?;
+        if let Some(value) = files.get(key.value())? {
+            let row: FileRow = postcard::from_bytes(value.value())?;
+            let data = serde_json::to_value(decode_seed(row.layout, &blobs)?)?;
+            if let Some(records) = data["records"].as_object() {
+                for item in ["procs", "classes", "variables", "defined_symbols"]
+                    .iter()
+                    .filter_map(|field| records.get(*field)?.as_array())
+                    .flatten()
+                {
+                    if item["qualified_name"].as_str() == Some(name) {
+                        results.push(serde_json::json!({"file": key.value(), "fact": item}));
+                    }
+                }
+            }
+        }
+    }
+    Ok(results)
+}
+
+/// Remove unreachable blobs and compact an owned database when redb can do so.
+///
+/// # Errors
+///
+/// Returns an error if the database is foreign or the sweep fails.
+pub fn compact_database(path: &Path) -> Result<(), CacheError> {
+    let mut db = owned_database(path)?;
+    let txn = db.begin_write()?;
+    {
+        let files = txn.open_table(FILES)?;
+        let mut blobs = txn.open_table(BLOBS)?;
+        let mut live = std::collections::BTreeSet::new();
+        for item in files.iter()? {
+            let (_, value) = item?;
+            let row: FileRow = postcard::from_bytes(value.value())?;
+            live.extend(row.layout.chunks.into_iter().filter_map(|chunk| chunk.blob));
+        }
+        blobs.retain(|key, _| live.contains(&key))?;
+    }
+    txn.commit()?;
+    // redb may refuse compaction while another process has the cache open.
+    // The completed sweep is still useful and later writers reuse the pages.
+    let _ = db.compact(redb::CompactionMode::Balanced);
+    Ok(())
+}
+
+/// Summarise saved indexes without restoring or changing their rows.
+#[must_use]
+pub fn status() -> serde_json::Value {
+    use redb::ReadableTableMetadata as _;
+    let root = root_dir();
+    let paths = match databases() {
+        Ok(paths) => paths,
+        Err(error) => {
+            return serde_json::json!({"root": root.to_string_lossy(), "error": error.to_string()});
+        }
+    };
+    let details = |path: &Path| -> Result<serde_json::Value, CacheError> {
+        let db = owned_database(path)?;
+        let read = db.begin_read()?;
+        let meta = read.open_table(META)?;
+        let files = match read.open_table(FILES) {
+            Ok(table) => table.len()?,
+            Err(redb::TableError::TableDoesNotExist(_)) => 0,
+            Err(error) => return Err(error.into()),
+        };
+        Ok(serde_json::json!({
+            "database": path.to_string_lossy(),
+            "files": files,
+            "bytes": fs::metadata(path)?.len(),
+            "build": path.parent().and_then(Path::parent).and_then(Path::file_name).map(|name| name.to_string_lossy()),
+            "schema": meta.get("schema")?.and_then(|row| {
+                let bytes: [u8; 16] = row.value().try_into().ok()?;
+                Some(format!("{:032x}", u128::from_le_bytes(bytes)))
+            }),
+        }))
+    };
+    let indexes = paths
+        .iter()
+        .map(|path| {
+            details(path).unwrap_or_else(|error| {
+        serde_json::json!({"database": path.to_string_lossy(), "error": error.to_string()})
+    })
+        })
+        .collect::<Vec<_>>();
+    serde_json::json!({"root": root.to_string_lossy(), "disabled": disabled(), "databases": indexes})
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::vfs::NativeStore;
+    use tcl_compiler::analyser::Analyser;
+
+    struct TemporaryDirectory(PathBuf);
+
+    impl TemporaryDirectory {
+        fn new() -> Self {
+            let path = std::env::temp_dir().join(format!(
+                "tcl-index-core-{}-{}",
+                std::process::id(),
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_nanos(),
+            ));
+            fs::create_dir_all(&path).unwrap();
+            Self(path)
+        }
+    }
+
+    impl Drop for TemporaryDirectory {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn cached_chunks_round_trip_and_clear_invalidates_an_inflight_writer() {
+        let temp = TemporaryDirectory::new();
+        let path = temp.0.join("test.redb");
+        let db = IndexCache::open(&path).unwrap();
+        let uri = "file:///project/main.tcl";
+        let text = "namespace eval ::scope {\n  proc greet {arg} {puts $arg}\n}\n\
+            oo::class create ::scope::Button {method click {} {::scope::greet hi}}\n\
+            package require -exact test 9.0\nsource -encoding utf-8 other.tcl\n";
+        let seed = DiskIndexSeed::from_analysis(
+            uri,
+            Analyser::new().analyse_for_workspace_index(text, "tcl9.0"),
+        );
+        let content = digest(text.as_bytes());
+        let entry = || Entry::encode(&seed, text, content, 0, Vec::new()).unwrap();
+        let write = || {
+            db.write(BTreeMap::from([(uri.to_owned(), entry())]), None)
+                .unwrap();
+        };
+        write();
+
+        let restored = db
+            .restore(uri, uri, text, content, 0, &NativeStore)
+            .unwrap();
+        assert!(same_facts(&seed, &restored));
+        assert!(matches!(
+            db.restore(uri, uri, text, content, 1, &NativeStore),
+            Err(Miss::ContextChanged)
+        ));
+        let txn = db.db.begin_write().unwrap();
+        {
+            let mut blobs = txn.open_table(BLOBS).unwrap();
+            let key = blobs.first().unwrap().unwrap().0.value();
+            blobs.insert(key, b"damaged".as_slice()).unwrap();
+        }
+        txn.commit().unwrap();
+        assert!(matches!(
+            db.restore(uri, uri, text, content, 0, &NativeStore),
+            Err(Miss::Corrupt)
+        ));
+        write();
+        assert!(db.restore(uri, uri, text, content, 0, &NativeStore).is_ok());
+        assert!(inspect(&path, true).is_ok());
+
+        drop_database(&path).unwrap();
+        write();
+        assert!(matches!(
+            db.restore(uri, uri, text, content, 0, &NativeStore),
+            Err(Miss::Absent)
+        ));
+        drop(db);
+        let db = IndexCache::open(&path).unwrap();
+        db.write(BTreeMap::from([(uri.to_owned(), entry())]), None)
+            .unwrap();
+        assert!(db.restore(uri, uri, text, content, 0, &NativeStore).is_ok());
+    }
+
+    #[test]
+    fn drop_leaves_foreign_and_corrupt_files_untouched() {
+        let temp = TemporaryDirectory::new();
+        let foreign = temp.0.join("foreign.redb");
+        let db = builder().create(&foreign).unwrap();
+        let txn = db.begin_write().unwrap();
+        let secret = TableDefinition::<&str, &str>::new("data");
+        txn.open_table(secret)
+            .unwrap()
+            .insert("key", "value")
+            .unwrap();
+        txn.commit().unwrap();
+        drop(db);
+        assert!(IndexCache::open(&foreign).is_err());
+        assert!(drop_database(&foreign).is_err());
+        let db = builder().open(&foreign).unwrap();
+        let read = db.begin_read().unwrap();
+        assert_eq!(
+            read.open_table(secret)
+                .unwrap()
+                .get("key")
+                .unwrap()
+                .unwrap()
+                .value(),
+            "value"
+        );
+
+        let corrupt = temp.0.join("corrupt.redb");
+        fs::write(&corrupt, b"broken database").unwrap();
+        assert!(IndexCache::open(&corrupt).is_err());
+        assert!(drop_database(&corrupt).is_err());
+        assert_eq!(fs::read(corrupt).unwrap(), b"broken database");
+    }
+
+    #[test]
+    fn interrupted_replacement_keeps_previous_rows_and_replacement_retires_old_writers() {
+        let temp = TemporaryDirectory::new();
+        let path = temp.0.join("test.redb");
+        let previous = IndexCache::open(&path).unwrap();
+        let replacement = IndexCache::open(&path).unwrap();
+        let uri = "file:///project/main.tcl";
+        let entry = |text: &str| {
+            let seed = DiskIndexSeed::from_analysis(
+                uri,
+                Analyser::new().analyse_for_workspace_index(text, "tcl9.0"),
+            );
+            BTreeMap::from([(
+                uri.to_owned(),
+                Entry::encode(&seed, text, digest(text.as_bytes()), 0, Vec::new()).unwrap(),
+            )])
+        };
+        let old = "proc old {} {}";
+        let new = "proc new {} {}";
+        previous.write(entry(old), None).unwrap();
+        let checks = std::cell::Cell::new(0);
+        assert!(
+            !replacement
+                .write_scan(entry(new), None, true, None, || {
+                    let current = checks.get();
+                    checks.set(current + 1);
+                    current < 2
+                })
+                .unwrap()
+        );
+        assert!(
+            previous
+                .restore(uri, uri, old, digest(old.as_bytes()), 0, &NativeStore)
+                .is_ok()
+        );
+        assert!(
+            replacement
+                .write_scan(entry(new), None, true, None, || true)
+                .unwrap()
+        );
+        assert!(
+            !previous
+                .write_scan(entry(old), None, false, None, || true)
+                .unwrap()
+        );
+        assert!(
+            replacement
+                .restore(uri, uri, new, digest(new.as_bytes()), 0, &NativeStore)
+                .is_ok()
+        );
+    }
+
+    #[test]
+    fn recovery_reopens_after_the_first_replacement_is_also_damaged() {
+        let temp = TemporaryDirectory::new();
+        let path = temp.0.join("test.redb");
+        fs::write(&path, b"broken primary").unwrap();
+        let (replacement, recovery) = IndexCache::open_recovering(&path).unwrap();
+        assert!(recovery.is_some());
+        drop(replacement);
+        let first = fs::read_dir(&temp.0)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .find(|candidate| *candidate != path)
+            .unwrap();
+        fs::write(&first, b"broken replacement").unwrap();
+        let (next, recovery) = IndexCache::open_recovering(&path).unwrap();
+        assert!(recovery.is_some());
+        drop(next);
+        assert_eq!(fs::read(&path).unwrap(), b"broken primary");
+        assert_eq!(fs::read(&first).unwrap(), b"broken replacement");
+        assert_eq!(fs::read_dir(&temp.0).unwrap().count(), 3);
+    }
+}

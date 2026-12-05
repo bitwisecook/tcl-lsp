@@ -441,9 +441,8 @@ fn is_version_word(word: &str) -> bool {
 /// Declarations are found through the [`reachability`] scan, so a declaration
 /// nested inside an `if` branch is found (the TEA "pick a Tcl 8 or Tcl 9
 /// library" shape) and each one carries the guard conditions standing in
-/// front of it. Nothing is filtered here: a caller that targets a specific
-/// Tcl release asks [`PackageInfo::availability`], and one that does not
-/// (go-to-definition, which is deliberately permissive) ignores the field.
+/// front of it. The resolver can filter these registrations for a specific
+/// Tcl release using [`PackageInfo::availability`].
 pub fn parse_pkg_index(
     content: &str,
     pkg_dir: &Path,
@@ -897,6 +896,17 @@ impl PackageResolver {
         self.revision
     }
 
+    /// Stable description of the discovered providers and autoload targets.
+    /// Candidate order within one name is significant for tied versions.
+    #[must_use]
+    pub fn persistence_signature(&self) -> String {
+        use std::collections::BTreeMap;
+        let packages: BTreeMap<_, _> = self.packages.iter().collect();
+        let autoload: BTreeMap<_, _> = self.auto_index.iter().collect();
+        let indexes: BTreeMap<_, _> = self.tcl_index_of.iter().collect();
+        format!("{packages:?} {autoload:?} {indexes:?}")
+    }
+
     /// Note a mutation: take a fresh, process-unique revision.
     fn invalidate(&mut self) {
         self.revision = next_resolver_revision();
@@ -1126,8 +1136,23 @@ impl PackageResolver {
         exact: bool,
         prefer: PackagePrefer,
     ) -> Vec<PathBuf> {
+        self.resolve_require_for_tcl(name, version, exact, prefer, None)
+    }
+
+    /// Resolve a requirement for a known Tcl release, excluding registry
+    /// entries whose `pkgIndex.tcl` guards rule out that interpreter.
+    /// Unknown target releases keep conditional entries eligible.
+    #[must_use]
+    pub fn resolve_require_for_tcl(
+        &self,
+        name: &str,
+        version: Option<&str>,
+        exact: bool,
+        prefer: PackagePrefer,
+        target: Option<tcl_dialect::TclVersion>,
+    ) -> Vec<PathBuf> {
         let mut files: Vec<PathBuf> = Vec::new();
-        for info in self.select_providers(name, version, exact, prefer) {
+        for info in self.select_providers(name, version, exact, prefer, target) {
             for file in &info.source_files {
                 if !files.contains(file) {
                     files.push(file.clone());
@@ -1135,6 +1160,13 @@ impl PackageResolver {
             }
         }
         files
+    }
+
+    /// Implementation files registered for any release of a package.
+    pub fn provider_files(&self, name: &str) -> impl Iterator<Item = &Path> {
+        self.declarations(name)
+            .iter()
+            .flat_map(|provider| provider.source_files.iter().map(PathBuf::as_path))
     }
 
     /// The single `package ifneeded` declaration a
@@ -1155,7 +1187,7 @@ impl PackageResolver {
         exact: bool,
         prefer: PackagePrefer,
     ) -> Option<&PackageInfo> {
-        self.select_providers(name, version, exact, prefer)
+        self.select_providers(name, version, exact, prefer, None)
             .into_iter()
             .next()
     }
@@ -1175,10 +1207,13 @@ impl PackageResolver {
         version: Option<&str>,
         exact: bool,
         prefer: PackagePrefer,
+        target: Option<tcl_dialect::TclVersion>,
     ) -> Vec<&PackageInfo> {
-        let Some(infos) = self.packages.get(name) else {
-            return Vec::new();
-        };
+        let infos: Vec<_> = self
+            .declarations(name)
+            .iter()
+            .filter(|info| info.availability(target) != reachability::Availability::Unavailable)
+            .collect();
         let requirement = version.map(|v| {
             if exact {
                 tcl_dialect::exact_requirement(v)
@@ -1194,7 +1229,7 @@ impl PackageResolver {
         };
         let chosen_version = versions[chosen];
         infos
-            .iter()
+            .into_iter()
             .filter(|info| {
                 // Acceptable in its own right — an unparseable version string
                 // is skipped by `SelectPackage` and must not be dragged in by
