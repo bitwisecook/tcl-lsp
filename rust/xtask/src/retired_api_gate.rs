@@ -110,6 +110,8 @@ const fn anywhere(needle: &'static str) -> RetiredPattern {
     }
 }
 
+const RETIRED_COMPILER: &str = "tcl_compiler";
+
 /// The retired spellings. Every entry names a mechanism the §3 ledger
 /// retired; the seam replacements are
 /// `tcl_registry::model::ingress::{resolve_environment,
@@ -124,7 +126,7 @@ const RETIRED: &[RetiredPattern] = &[
     // The old feature facade and its SpecTcl edge were removed by 288 and 289.
     anywhere("tcl_lsp_core"),
     // The unit crate replaced the compiler façade.
-    anywhere("tcl_compiler"),
+    anywhere(RETIRED_COMPILER),
     anywhere("tcl_registry::value_transfer::ScriptEncoding"),
     anywhere("crate::tcl_expr_eval"),
     // Item 250: binding reads a finished report through `BodyReport` and never
@@ -668,12 +670,25 @@ fn scan(text: &str, inside_registry: bool) -> Vec<(usize, &'static str)> {
             if pattern.outside_registry_only && inside_registry {
                 continue;
             }
-            if find_needle(line, pattern.needle) {
+            if find_needle(line, pattern.needle, |start| {
+                !qualified_by_retired_compiler(&line[..start])
+            }) {
                 out.push((idx + 1, pattern.needle));
             }
         }
     }
     out
+}
+
+// The retired crate finding already covers a member reached through it.
+fn qualified_by_retired_compiler(prefix: &str) -> bool {
+    let Some(qualifier) = prefix.trim_end().strip_suffix("::") else {
+        return false;
+    };
+    let qualifier = qualifier.trim_end();
+    qualifier
+        .strip_suffix(RETIRED_COMPILER)
+        .is_some_and(|before| !identifier_precedes(qualifier, before.len()))
 }
 
 /// The waiver marker for a retired spelling.
@@ -708,7 +723,7 @@ fn scan_owned(text: &str, rel: impl AsRef<Path>) -> Vec<(usize, &'static str)> {
             if pattern.owners.iter().any(|owner| owner_covers(owner, rel)) {
                 continue;
             }
-            if find_needle(line, pattern.needle) {
+            if find_needle(line, pattern.needle, |_| true) {
                 out.push((idx + 1, pattern.needle));
             }
         }
@@ -725,7 +740,7 @@ fn scan_owned(text: &str, rel: impl AsRef<Path>) -> Vec<(usize, &'static str)> {
 /// — `availability_for_name(`, `command_table_effect(` — has its boundary
 /// in the needle, and demanding another one outside it would make the
 /// needle match nothing at all.
-fn find_needle(line: &str, needle: &str) -> bool {
+fn find_needle(line: &str, needle: &str, accepts_at: impl Fn(usize) -> bool) -> bool {
     let leading_boundary = needle
         .bytes()
         .next()
@@ -741,6 +756,7 @@ fn find_needle(line: &str, needle: &str) -> bool {
         from = end;
         if (leading_boundary && identifier_precedes(line, start))
             || (trailing_boundary && identifier_continues(line, end))
+            || !accepts_at(start)
         {
             continue;
         }
@@ -1037,6 +1053,11 @@ mod tests {
                 1,
             ),
             ("use tcl_compiler::head_identity::HeadWords;", 1),
+            ("use crate::head_identity::HeadWords;", 1),
+            (
+                "use tcl_compiler::head_identity::HeadWords; use other::head_identity::Map;",
+                2,
+            ),
             ("let map = HeadIdentityMap::none();", 1),
             ("let id = HeadIdentity::Rebound;", 1),
             (

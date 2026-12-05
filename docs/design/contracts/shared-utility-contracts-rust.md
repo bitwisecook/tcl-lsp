@@ -2896,7 +2896,7 @@ retained expression source and read-site owners.
   (ascending `(score, name)`, capped) and
   `rank_containment_suggestions` (exact > prefix > substring).
   Diagnostic suggestions (W001/W123/W210/W212/W215 and E001), fuzzy
-  completion and package suggestions in code actions use `tcl-source::text`.
+  completion and package suggestions in code actions use `tcl_source::text`.
 
 ### `tcl-diagnostics` — diagnostic suppression directives
 

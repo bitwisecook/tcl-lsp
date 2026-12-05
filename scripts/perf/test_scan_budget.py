@@ -40,7 +40,9 @@ def test_peak_rss_takes_the_high_water_mark():
 
 
 def test_a_settled_scan_within_budget_passes():
-    sample = tool.Sample(cpu_seconds=59.0, peak_rss_kb=512 * 1024, wall_seconds=30.0, settled=True)
+    sample = tool.Sample(
+        cpu_seconds=59.0, peak_rss_kb=512 * 1024, wall_seconds=30.0, settled=True
+    )
     assert tool.breaches(sample, BUDGET) == []
 
 
@@ -48,7 +50,10 @@ def test_a_settled_scan_within_budget_passes():
     ("sample", "expected"),
     [
         (tool.Sample(cpu_seconds=61.0, settled=True), "cpu 61.0s > 60.0s"),
-        (tool.Sample(peak_rss_kb=2 * tool.GIB_KB, settled=True), "peak rss 2.00GB > 1.00GB"),
+        (
+            tool.Sample(peak_rss_kb=2 * tool.GIB_KB, settled=True),
+            "peak rss 2.00GB > 1.00GB",
+        ),
         (tool.Sample(wall_seconds=121.0, settled=True), "wall 121.0s > 120.0s"),
         (tool.Sample(), "scan did not settle"),
         (tool.Sample(exit_code=-9), "server exited with -9"),

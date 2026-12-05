@@ -891,7 +891,7 @@ fn global_store_unobserved(
     name: &str,
 ) -> bool {
     let rooted = tcl_syntax::naming::root_unrooted_key(name);
-    if name.is_empty() || substitution_occurrences(source, name) != 1 {
+    if name.is_empty() || substitution_occurrences(source, name, &rooted) != 1 {
         return false;
     }
     let observers = tcl_registry::Traits::INTROSPECTS_BY_NAME
@@ -962,7 +962,7 @@ fn global_store_unobserved(
 
 /// Substitutions of `name` anywhere in the text, `$name`, `${name}` and their
 /// `::`-rooted forms, including script text no command walk reaches.
-fn substitution_occurrences(source: &str, name: &str) -> usize {
+fn substitution_occurrences(source: &str, name: &str, rooted: &str) -> usize {
     let bytes = source.as_bytes();
     let joined = |byte: Option<&u8>| {
         byte.is_some_and(|byte| byte.is_ascii_alphanumeric() || *byte == b'_' || *byte >= 0x80)
@@ -970,15 +970,12 @@ fn substitution_occurrences(source: &str, name: &str) -> usize {
     source
         .match_indices(name)
         .filter(|(start, _)| {
-            let before = &bytes[..*start];
-            let (prefix, marker) = before.split_at(before.len().saturating_sub(2));
-            let before = if tcl_syntax::naming::is_absolute_bytes(marker) {
-                prefix
-            } else {
-                before
-            };
-            let before = before.strip_suffix(b"{").unwrap_or(before);
-            before.ends_with(b"$") && !joined(bytes.get(start + name.len()))
+            let end = start + name.len();
+            let before = source[..end]
+                .strip_suffix(rooted)
+                .unwrap_or(&source[..*start]);
+            let before = before.strip_suffix('{').unwrap_or(before);
+            before.ends_with('$') && !joined(bytes.get(end))
         })
         .count()
 }
