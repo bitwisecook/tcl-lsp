@@ -115,6 +115,8 @@ if {[string first "World" $s] >= 0} {
 
         option -strict -detail {Treat the empty string as not matching the class (by default the empty string matches every class).}
         option -failindex -takes varname -role VarWrite -detail {Variable to receive the index where the class test failed. Left unset when string matches the class; on failure its exact contents are class-specific (e.g. -1 for a numeric overflow, the parse-failure index for list/dict, always 0 for boolean/true/false).}
+        arg_role_resolver -native string::is::arg_role_resolver
+        arg_role_resolver_roles {VarWrite}
 
         # Index 0 after `is` is the character class: an exhaustive set (a
         # non-member is a runtime "bad class" error → W127), and C Tcl accepts

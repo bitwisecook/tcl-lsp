@@ -236,16 +236,10 @@ const PORTS: &[Port] = &[
             name: "string",
             dialect: "tcl9.1",
             unequal: &[(
-                "__unrenderable",
-                "the shipped `string` carries `completion`, `world_effects`, \
-                 `state_transitions`, `dispatch_dependencies` and \
-                 `result_stability` descriptors that arrived with the \
-                 completion-code and stable-call-CSE work. SpecTcl has no \
-                 surface for any of them yet — the loader already reports \
-                 `world_effects` / `state_transitions` rows as \"not yet \
-                 loadable; dropped\" — so they stay on the unrenderable list \
-                 and the port does not transcribe them. Every field the port \
-                 does carry matches",
+                "variable_write_min_args",
+                "the native ensemble needs five words after the head to write \
+                 a variable through `is CLASS -failindex VAR SUBJECT`. The \
+                 SpecTcl loader gap for this field is recorded in `GAPS`",
             )],
             unequal_subcommand: &[
                 (
@@ -469,6 +463,33 @@ fn every_port_loads_and_matches_its_shipped_spec() {
 
     println!("{report}");
     assert_eq!(failures, 0, "undocumented draft differences:\n{report}");
+}
+
+#[test]
+fn string_is_port_resolves_the_same_failindex_target() {
+    let source = std::fs::read_to_string(examples_dir().join("string.tclspec")).expect("string");
+    let pack = spectcl::evaluate_pack(&source);
+    let resolve = |spec: &'static tcl_registry::CommandSpec| {
+        spec.resolve_subcommand("is")
+            .and_then(|sub| sub.arg_role_resolver)
+            .expect("string is must supply its argument-role resolver")
+    };
+    let ported = resolve(pack.command("string").expect("loaded string").spec);
+    let native = resolve(
+        tcl_spec_studio::environment::store_for_dialect("tcl9.1")
+            .get("string")
+            .expect("shipped string"),
+    );
+
+    for args in [
+        &["integer", "-failindex", "i", "bad"][..],
+        &["integer", "-f", "i", "-strict", "bad"],
+        &["integer", "-strict", "-failindex", "i", "bad"],
+        &["integer", "-failindex"],
+        &["integer", "1"],
+    ] {
+        assert_eq!(ported(args), native(args), "{args:?}");
+    }
 }
 
 /// A pack whose vocabulary this server does not know still loads: the unknown

@@ -417,7 +417,7 @@ pub const ANALYSER_HOOKS: &[Variant] = &[
 /// `-native` statement is actually matched against
 /// (`docs/design/compiler/value-evaluation.md` § *`-native ID`, and the
 /// per-family catalogues*).
-pub const ARG_ROLE_RESOLVER_NATIVE: &[Variant] = &[];
+pub const ARG_ROLE_RESOLVER_NATIVE: &[Variant] = &[v("string::is::arg_role_resolver", "string is")];
 
 /// [`tcl_registry::pack_hooks::COMMAND_PREFIX_RESOLVER_NATIVE`].
 pub const COMMAND_PREFIX_RESOLVER_NATIVE: &[Variant] = &[];
@@ -534,6 +534,10 @@ pub const NATIVE_EVAL_IDS: &[Variant] = &[
     v("FormatTemplate", "format"),
     v("ListLength", "llength"),
     v("StringLength", "string length"),
+    v(
+        "StringIsMembership",
+        "preserve the failure index of a successful string is test",
+    ),
     v("RegexpMatch", "regexp"),
     v("RegsubSubstitute", "regsub"),
     v("ScanFormat", "scan"),

@@ -366,6 +366,8 @@ pub enum NativeEvalId {
     /// `string length string`: the character count under the target's
     /// character model.
     StringLength,
+    /// `string is` with a known successful test preserves its failure index.
+    StringIsMembership,
     /// `regexp`: the regexp owner's typed match over the shared plumbing and
     /// the Tcl ARE engine — the count or the inline list as the result, and
     /// one write or preserve per match variable.
@@ -505,6 +507,7 @@ impl NativeEvalId {
         Self::FormatTemplate,
         Self::ListLength,
         Self::StringLength,
+        Self::StringIsMembership,
         Self::RegexpMatch,
         Self::RegsubSubstitute,
         Self::ScanFormat,
@@ -578,6 +581,7 @@ impl NativeEvalId {
             Self::FormatTemplate => "format-template",
             Self::ListLength => "list-length",
             Self::StringLength => "string-length",
+            Self::StringIsMembership => "string-is-membership",
             Self::RegexpMatch => "regexp-match",
             Self::RegsubSubstitute => "regsub-substitute",
             Self::ScanFormat => "scan-format",
@@ -651,6 +655,7 @@ impl NativeEvalId {
             | Self::ListOfArgs
             | Self::ListLength
             | Self::StringLength
+            | Self::StringIsMembership
             | Self::FormatTemplate
             | Self::RegexpMatch
             | Self::RegsubSubstitute

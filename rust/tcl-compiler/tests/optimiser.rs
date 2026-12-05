@@ -3769,6 +3769,16 @@ fn issue_2659_preserve_reads_after_array_deletions() {
 }
 
 #[test]
+fn issue_2673_preserve_string_is_failure_index_behaviour() {
+    for (setup, value) in [("", "123"), ("", "bad"), ("set at previous; ", "123")] {
+        let source = format!(
+            "proc p {{}} {{{setup}string is integer -failindex at {value}; puts $at}}\np\n"
+        );
+        assert_c_tcl_round_trip(&source, &optimised(&source, TCL));
+    }
+}
+
+#[test]
 fn issue_2618_inline_literal_quoted_if_body() {
     for source in [
         r#"if {1} then "puts YES" else "puts NO""#,

@@ -5294,11 +5294,16 @@ impl CommandRegistry {
         words: InvocationWords<'_>,
     ) -> VariableWriteProjection {
         let args = words.arguments();
-        if args.exact_argv_len().is_some_and(|count| {
-            self.spec_for_this_registry(name)
-                .and_then(|spec| spec.variable_write_min_args)
-                .is_some_and(|minimum| count < usize::from(minimum))
-        }) {
+        if (args.literal_at(0).is_some()
+            || self
+                .spec_for_this_registry(name)
+                .is_some_and(|spec| spec.subcommands.is_empty()))
+            && args.exact_argv_len().is_some_and(|count| {
+                self.spec_for_this_registry(name)
+                    .and_then(|spec| spec.variable_write_min_args)
+                    .is_some_and(|minimum| count < usize::from(minimum))
+            })
+        {
             // Option-sensitive role resolution may have to abstain when a
             // dynamic leading word could be a switch. The command descriptor
             // can nevertheless prove that this exact argv is too short to

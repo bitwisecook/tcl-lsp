@@ -941,6 +941,45 @@ mod diagnostics {
     }
 
     #[test]
+    fn w210_tracks_string_class_failure_index_writes() {
+        let cases = [
+            ("string is integer -failindex at 123", true),
+            ("string is integer -failindex at bad", false),
+            ("string is int -fail at 123", true),
+            ("string is integer -failindex at {}", true),
+            ("string is integer -strict -failindex at {}", false),
+            ("set at 17; string is integer -failindex at 123", false),
+            (
+                "set at 17; unset at; string is integer -failindex at 123",
+                true,
+            ),
+            (
+                "set at 17; unset at; string is integer -failindex at bad",
+                false,
+            ),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            for (body, warns) in cases {
+                let source = format!("proc p {{}} {{{body}; puts $at}}\np\n");
+                assert_eq!(fires(&source, dialect, "W210"), warns, "{dialect}: {body}");
+            }
+        }
+        for (dialect, class) in [
+            ("tcl8.5", "list"),
+            ("tcl8.6", "list"),
+            ("tcl9.0", "list"),
+            ("tcl9.1", "list"),
+            ("tcl9.0", "dict"),
+            ("tcl9.1", "dict"),
+        ] {
+            let source = format!(
+                "proc p {{}} {{string is {class} -strict -failindex at {{}}; puts $at}}\np\n"
+            );
+            assert!(fires(&source, dialect, "W210"), "{dialect}: {class}");
+        }
+    }
+
+    #[test]
     fn w210_respects_expression_evaluation_order() {
         let sources = [
             ("puts [expr {1 || $missing}]", false),

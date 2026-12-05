@@ -934,6 +934,10 @@
       "location": "arg[1]"
     },
     {
+      "owner": "string is",
+      "location": "dynamic-arg-role"
+    },
+    {
       "owner": "string match",
       "location": "dynamic-arg-role"
     },
