@@ -176,3 +176,52 @@ fn inline_refuses_to_move_a_substitution_past_a_write_2634() {
         Some("set x A\nputs [string tolower $x]\n")
     );
 }
+
+/// A global outlives the script: its assignment is deleted only when the
+/// document proves nothing else reads it; otherwise the use is inlined and
+/// the assignment kept. A procedure local's assignment is deleted.
+#[test]
+fn inline_global_deletes_the_assignment_only_when_unreferenced() {
+    crate::install_surfaces();
+    for dialect in ["tcl", "tcl8.4", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let cases: [(&str, Option<&str>); 7] = [
+            ("set v 1\nputs $v\n", Some("puts 1\n")),
+            (
+                "set v 1\nputs $v\nproc show {} {global v; return $v}\n",
+                Some("set v 1\nputs 1\nproc show {} {global v; return $v}\n"),
+            ),
+            (
+                "set v 1\nputs $v\nproc show {} {upvar #0 v w; return $w}\n",
+                Some("set v 1\nputs 1\nproc show {} {upvar #0 v w; return $w}\n"),
+            ),
+            (
+                "set v 1\nputs $v\nset v 2\nputs $v\n",
+                Some("set v 1\nputs 1\nset v 2\nputs $v\n"),
+            ),
+            (
+                "set v 1\nputs $v\nputs [info exists ::v]\n",
+                Some("set v 1\nputs 1\nputs [info exists ::v]\n"),
+            ),
+            (
+                "set v 1\nputs $v\nset n [gets stdin]\nputs [set $n]\n",
+                Some("set v 1\nputs 1\nset n [gets stdin]\nputs [set $n]\n"),
+            ),
+            (
+                "proc p {} {\n set v 1\n puts $v\n}\np\n",
+                Some("proc p {} {\n puts 1\n}\np\n"),
+            ),
+        ];
+        for (index, (source, expected)) in cases.into_iter().enumerate() {
+            let actual = run_in(source, dialect);
+            // Declining is safe: the version-less Logical recipe declines
+            // any document that defines a procedure, links, introspects or
+            // evaluates by name, and every route declines name introspection
+            // and dynamic names.
+            let may_decline = (dialect == "tcl" && index > 0) || matches!(index, 4 | 5);
+            if may_decline && actual.is_none() {
+                continue;
+            }
+            assert_eq!(actual.as_deref(), expected, "{dialect}: {source:?}");
+        }
+    }
+}

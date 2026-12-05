@@ -821,7 +821,14 @@ fn refactor_engine_actions(
         }
     }
 
-    if let Some(r) = refactor::inline_variable(source, cursor, analysis, registry, line_index) {
+    if let Some(r) = refactor::inline_variable_in_program(
+        source,
+        cursor,
+        analysis,
+        registry,
+        line_index,
+        resolution.program,
+    ) {
         out.push(refactoring_to_action(&r, source, line_index));
     }
     if let Some(r) = refactor::inline_proc_in_program(source, cursor, analysis, resolution) {

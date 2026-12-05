@@ -41,47 +41,44 @@ use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 /// Only inlines when the cursor is on a `set var value` command and the
 /// variable has exactly one reference after the definition; returns
 /// `None` otherwise.
+///
+/// A procedure local's assignment is deleted. A global or namespace
+/// variable outlives the script, so its assignment is deleted only when the
+/// document proves nothing else reads it; otherwise the use is inlined and
+/// the assignment kept. This document-only form treats the document as the
+/// whole program; [`inline_variable_in_program`] takes the workspace view.
 #[must_use]
 pub fn inline_variable(
     source: &str,
     cursor: u32,
     analysis: &AnalysisResult,
+    registry: FactView<'_>,
+    line_index: &LineIndex,
+) -> Option<Refactoring> {
+    inline_variable_in_program(source, cursor, analysis, registry, line_index, None)
+}
+
+/// [`inline_variable`] inside a workspace. Another workspace file may
+/// `source` this one and read its globals afterwards, which the export view
+/// cannot rule out, so with a program present a global's assignment is kept.
+#[must_use]
+pub fn inline_variable_in_program(
+    source: &str,
+    cursor: u32,
+    analysis: &AnalysisResult,
     _registry: FactView<'_>,
     _line_index: &LineIndex,
+    program: Option<tcl_ide_names::call_resolution::ProgramExports<'_>>,
 ) -> Option<Refactoring> {
     let current = CurrentSourceContext::capture(source, analysis)?;
     let walk = super::FrameWalk::new(source, analysis)?;
     let cmd = super::find_original_command_at(source, cursor, analysis)?;
-    let (var_name, ref_span, value_index) = if analysis.allows_lexical_declaration_advice() {
-        let (var_name, value_index) = logical_set_operands(source, analysis, &cmd)?;
-        let words = walk.source_words(source, &cmd)?;
-        // Captured names have no declaration operand at this invocation.
-        let tcl_binding::registry_invocation::InvocationWordOrigin::Written(_) =
-            words.origins().get(1)?
-        else {
-            return None;
+    let (var_name, ref_span, value_index, outlives_frame) =
+        if analysis.allows_lexical_declaration_advice() {
+            logical_inline_binding(source, analysis, &current, &walk, &cmd)?
+        } else {
+            original_inline_binding(source, analysis, &cmd)?
         };
-        let name = words.original_argument_word(0)?.tokens().first()?;
-        let image = tcl_lexer::SourceImage::document(source);
-        let definition = analysis
-            .logical_variable_scope_advice(&image, current.config(), name.span.start())?
-            .variable_definition(&var_name)?;
-        if definition.definition_span != name.span {
-            return None;
-        }
-        let [reference] = definition.references.as_slice() else {
-            return None;
-        };
-        let read_definition = analysis
-            .logical_variable_scope_advice(&image, current.config(), reference.start())?
-            .variable_definition(&var_name)?;
-        if !std::ptr::eq(definition, read_definition) {
-            return None;
-        }
-        (var_name, *reference, value_index)
-    } else {
-        original_inline_binding(source, analysis, &cmd)?
-    };
 
     // Complete original value geometry preserves every selected delimiter.
     let words = walk.native_words(source, &cmd)?;
@@ -111,6 +108,8 @@ pub fn inline_variable(
         end: cmd_end,
         new_text: String::new(),
     };
+    let keep_assignment = outlives_frame
+        && (program.is_some() || !global_store_unobserved(source, analysis, &walk, &var_name));
 
     let ctx = reference_context(source, ref_span.start(), &var_name, analysis, &walk)?;
     let ref_start = ctx.reference.start();
@@ -130,9 +129,14 @@ pub fn inline_variable(
         new_text,
     };
 
+    let edits = if keep_assignment {
+        vec![replace]
+    } else {
+        vec![delete, replace]
+    };
     let action = Refactoring {
         title: format!("Inline variable '${var_name}'"),
-        edits: vec![delete, replace],
+        edits,
         kind: ActionKind::RefactorInline,
         data_group: None,
         disabled: None,
@@ -150,6 +154,53 @@ pub fn inline_variable(
         .into_source_action(source, analysis);
     }
     Some(action)
+}
+
+/// The Logical route's setter, single read and whether the variable
+/// outlives a procedure frame.
+fn logical_inline_binding(
+    source: &str,
+    analysis: &AnalysisResult,
+    current: &CurrentSourceContext,
+    walk: &super::FrameWalk<'_>,
+    cmd: &SegmentedCommand,
+) -> Option<OriginalInlineBinding> {
+    let (var_name, value_index) = logical_set_operands(source, analysis, cmd)?;
+    let words = walk.source_words(source, cmd)?;
+    // Captured names have no declaration operand at this invocation.
+    let tcl_binding::registry_invocation::InvocationWordOrigin::Written(_) =
+        words.origins().get(1)?
+    else {
+        return None;
+    };
+    let name = words.original_argument_word(0)?.tokens().first()?;
+    let image = tcl_lexer::SourceImage::document(source);
+    let definition = analysis
+        .logical_variable_scope_advice(&image, current.config(), name.span.start())?
+        .variable_definition(&var_name)?;
+    if definition.definition_span != name.span {
+        return None;
+    }
+    let [reference] = definition.references.as_slice() else {
+        return None;
+    };
+    let read_definition = analysis
+        .logical_variable_scope_advice(&image, current.config(), reference.start())?
+        .variable_definition(&var_name)?;
+    if !std::ptr::eq(definition, read_definition) {
+        return None;
+    }
+    let outlives_frame = analysis
+        .logical_variable_scope_advice(&image, current.config(), name.span.start())?
+        .eligible_scopes()
+        .next_back()
+        .is_none_or(|scope| {
+            !matches!(
+                scope.kind,
+                tcl_model::scope::ScopeKind::Proc | tcl_model::scope::ScopeKind::Method
+            )
+        });
+    Some((var_name, *reference, value_index, outlives_frame))
 }
 
 /// Conditional source-authoring intent, independently of a completed store or
@@ -177,7 +228,7 @@ struct LogicalVariableInliningRecipe {
 struct InlineSourceObligations {
     observer_horizon: tcl_lexer::SourceImage,
     moved_rhs: tcl_lexer::NativeWord,
-    erased_statement: Span,
+    erased_statement: Option<Span>,
     substituted_read: Span,
 }
 
@@ -240,6 +291,8 @@ impl LogicalVariableInliningRecipe {
         // require complete selected command inventory and refuse authored
         // reflection, trace, scope-alias and dynamic-evaluation operations.
         require_supported_inline_source_history(source, analysis, &walk)?;
+        let (start, end) = walk.command_span_offsets(source, command)?;
+        let erased_statement = (action.edits.len() == 2).then(|| Span::new(start, end));
         Some(Self {
             image,
             input: input.clone(),
@@ -255,10 +308,7 @@ impl LogicalVariableInliningRecipe {
             obligations: InlineSourceObligations {
                 observer_horizon: tcl_lexer::SourceImage::document(source),
                 moved_rhs: rhs.clone(),
-                erased_statement: {
-                    let (start, end) = walk.command_span_offsets(source, command)?;
-                    Span::new(start, end)
-                },
+                erased_statement,
                 substituted_read: replacement,
             },
         })
@@ -293,10 +343,12 @@ impl LogicalVariableInliningRecipe {
         if unresolved.observer_horizon != self.image
             || unresolved.moved_rhs != self.rhs
             || unresolved.substituted_read != self.replacement
-            || !self.action.edits.iter().any(|edit| {
-                edit.new_text.is_empty()
-                    && edit.start <= unresolved.erased_statement.start()
-                    && edit.end >= unresolved.erased_statement.end()
+            || unresolved.erased_statement.is_some_and(|erased| {
+                !self.action.edits.iter().any(|edit| {
+                    edit.new_text.is_empty()
+                        && edit.start <= erased.start()
+                        && edit.end >= erased.end()
+                })
             })
         {
             return None;
@@ -429,7 +481,8 @@ struct OriginalInlineContext<'a> {
     offset: u32,
 }
 
-type OriginalInlineBinding = (String, tcl_lexer::Span, usize);
+/// Name, read, value word and whether the cell outlives the frame.
+type OriginalInlineBinding = (String, tcl_lexer::Span, usize, bool);
 
 /// A literal setter and its single physical value read. Name geometry alone
 /// cannot establish store preservation, observers or reaching contents.
@@ -556,7 +609,13 @@ fn point_inline_binding(
             if selected.is_some() {
                 return None;
             }
-            selected = Some((label, read_span, value_index));
+            let outlives_frame = function.ssa.cell_key(symbol).is_none_or(|key| {
+                !matches!(
+                    key.root(),
+                    tcl_names::variable::VariableCellKey::Activation { .. }
+                )
+            });
+            selected = Some((label, read_span, value_index, outlives_frame));
         }
     }
     selected
@@ -819,6 +878,106 @@ fn require_supported_inline_source_history(
     Some(())
 }
 
+/// Whether nothing but the inlined read can observe a global or namespace
+/// store: no other word or variable reference in the document names it (no
+/// other read, no `global`, `upvar`, `variable`, `::name` or `info exists`),
+/// no script text reads it, every command is known and none links, traces,
+/// introspects, evaluates or loads code, and every variable-name operand is
+/// a literal word.
+fn global_store_unobserved(
+    source: &str,
+    analysis: &AnalysisResult,
+    walk: &super::FrameWalk<'_>,
+    name: &str,
+) -> bool {
+    let rooted = format!("::{name}");
+    if name.is_empty() || substitution_occurrences(source, name) != 1 {
+        return false;
+    }
+    let observers = tcl_registry::Traits::INTROSPECTS_BY_NAME
+        | tcl_registry::Traits::CURRENT_FRAME_INTROSPECTION
+        | tcl_binding::command_binding::trace_registrations::TRACE_REGISTRATION_TRAITS
+        | tcl_registry::Traits::CREATES_SCOPE_ALIAS
+        | tcl_registry::Traits::ALIASES_CALLER_FRAME
+        | tcl_registry::Traits::TARGETS_VARIABLE_BY_NAME
+        | tcl_registry::Traits::DYNAMIC_EVAL_BODY
+        | tcl_registry::Traits::LOADS_EXTERNAL_UNIT;
+    let mut unobserved = true;
+    let mut naming = std::collections::BTreeSet::new();
+    let coverage = executable_regions::visit_checked_analysis_executable_commands(
+        source,
+        analysis,
+        &mut |command, _, _| {
+            let names = |text: &[u8]| text == name.as_bytes() || text == rooted.as_bytes();
+            let (Some(words), Some(references)) = (
+                walk.native_words(source, command),
+                walk.variable_references(source, command),
+            ) else {
+                unobserved = false;
+                return false;
+            };
+            for word in &words {
+                if tcl_syntax::word_rules::original_static_word_unicode_value(word)
+                    .is_some_and(|value| names(&value))
+                {
+                    naming.insert((word.span().start(), word.span().end()));
+                }
+            }
+            for reference in references {
+                if names(reference.name.as_bytes()) {
+                    naming.insert((reference.span.start(), reference.span.end()));
+                }
+            }
+            let static_names = walk.source_words(source, command).is_some_and(|words| {
+                words.roles().is_some_and(|roles| {
+                    roles.iter().all(|(index, role)| {
+                        !matches!(
+                            role,
+                            tcl_registry::ArgRole::VarRead
+                                | tcl_registry::ArgRole::VarWrite
+                                | tcl_registry::ArgRole::VarCell
+                                | tcl_registry::ArgRole::LoopVarList
+                        ) || words
+                            .arguments()
+                            .get(*index)
+                            .is_some_and(|word| word.literal_bytes().is_some())
+                    })
+                })
+            });
+            if !static_names
+                || walk
+                    .source_traits(source, command)
+                    .is_none_or(|traits| traits.intersects(observers))
+            {
+                unobserved = false;
+            }
+            false
+        },
+    );
+    unobserved
+        && naming.len() == 2
+        && walk.complete()
+        && coverage == executable_regions::PotentialSourceVisit::Complete
+}
+
+/// Substitutions of `name` anywhere in the text, `$name`, `${name}` and their
+/// `::`-rooted forms, including script text no command walk reaches.
+fn substitution_occurrences(source: &str, name: &str) -> usize {
+    let bytes = source.as_bytes();
+    let joined = |byte: Option<&u8>| {
+        byte.is_some_and(|byte| byte.is_ascii_alphanumeric() || *byte == b'_' || *byte >= 0x80)
+    };
+    source
+        .match_indices(name)
+        .filter(|(start, _)| {
+            let before = &bytes[..*start];
+            let before = before.strip_suffix(b"::").unwrap_or(before);
+            let before = before.strip_suffix(b"{").unwrap_or(before);
+            before.ends_with(b"$") && !joined(bytes.get(start + name.len()))
+        })
+        .count()
+}
+
 fn require_static_receiver_prefix(
     read_words: &[tcl_lexer::NativeWord],
     receiver_index: usize,
@@ -840,12 +999,14 @@ fn checked_inline_postimage(
     receiver: &RefContext,
     config: LexerConfig,
 ) -> Option<tcl_lexer::SourceImage> {
-    let [delete, replace] = action.edits.as_slice() else {
-        return None;
+    let (delete, replace) = match action.edits.as_slice() {
+        [delete, replace] => (Some(delete), replace),
+        [replace] => (None, replace),
+        _ => return None,
     };
     let read_start = receiver.words.first()?.span().start();
     let read_end = receiver.words.last()?.span().end();
-    if !delete.new_text.is_empty()
+    if delete.is_some_and(|delete| !delete.new_text.is_empty())
         || replace.start != receiver.reference.start()
         || replace.end != receiver.reference.end()
         || replace.start < read_start
@@ -854,12 +1015,11 @@ fn checked_inline_postimage(
         return None;
     }
     let proposed = action.try_apply(source).ok()?;
-    let erased_before = if delete.end <= read_start {
-        delete.end - delete.start
-    } else if read_end <= delete.start {
-        0
-    } else {
-        return None;
+    let erased_before = match delete {
+        None => 0,
+        Some(delete) if delete.end <= read_start => delete.end - delete.start,
+        Some(delete) if read_end <= delete.start => 0,
+        Some(_) => return None,
     };
     let start = read_start.checked_sub(erased_before)?;
     let replaced = replace.end - replace.start;
