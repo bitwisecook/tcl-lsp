@@ -123,8 +123,15 @@ The CLI rebuilt with the database move matches all 156 disassemblies captured
 from `18139a32f`. The item 283 archive still matches 155 of 156 outputs.
 The sole difference is the Tcl 8.4 `readfile.tcl` case described above.
 
-The resumed integration run completed all compiler and codegen test targets
-from the workspace build with two libtest threads. Compiler reported 1,576
-named failures, one fewer than item 283 and the same count as the earlier
-extraction run. Codegen reported 111, matching item 283. The VM and LSP
-comparisons are pending.
+Before the item 285 merge, the workspace test build ran the suites with two
+libtest threads. The compiler reported 1,576 failures. Its sorted test-name
+hash matches the [item 285 replay](../285/README.md#checks). The one missing
+baseline failure was the `switch_empty_arm_stages_analyse_in_linear_time`
+timing assertion, which passed. Codegen reported 111, matching item 283.
+LSP reported all 1,380 baseline failures by name. Its run used the same
+unset `TCL_LSP_TCLVM` setting as item 283.
+
+The server reported 41 failures across its complete set of test targets.
+Each failure ran separately. Five passed, leaving 36 reproducible failures
+against the timing-sensitive item 283 count of 37. The VM replay was still
+running when the next merge began.

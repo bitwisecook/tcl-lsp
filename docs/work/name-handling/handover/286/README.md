@@ -23,3 +23,10 @@ Strict workspace Clippy and all 50 `make xtask-gates` checks passed after
 the move. The crate-layer block was regenerated after resolving the two
 LSP host lockfiles. `cargo deny check bans` also passed. The installer, format and editor checks passed in `make prep-pr`, along
 with 31 Rust smoke tests across 15 harness invocations.
+
+The item 285 merge preserves the database's rank-8 adapter role so it can
+register the domain rules in `tcl-irules` for both retained and standalone
+analysis. The production database dependency tree excludes `tcl-catalogue`.
+The moved token fallback still requests structure-only analysis. Both server
+host lockfiles were regenerated and `make check-host-lockfiles` passed on the
+merge.
