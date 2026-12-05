@@ -135,3 +135,9 @@ The server reported 41 failures across its complete set of test targets.
 Each failure ran separately. Five passed, leaving 36 reproducible failures
 against the timing-sensitive item 283 count of 37. The VM replay was still
 running when the next merge began.
+
+The combined database and item 285 tree passed strict workspace Clippy and
+all 50 `xtask` gates. `make rust-check` also passed, including the standalone
+runtime and WASM command-backing checks. The merged CLI reproduced all 156
+disassemblies from `18139a32f`, with the same single Tcl 8.4 difference from
+the item 283 archive.
