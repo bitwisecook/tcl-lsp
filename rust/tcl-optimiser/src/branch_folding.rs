@@ -785,7 +785,8 @@ mod tests {
                     .insert(id, Some(std::sync::Arc::clone(&authored)));
             }
         }
-        let registry = tcl_registry::CommandRegistry::build_default();
+        // An empty registry: the fixture reads no command facts.
+        let registry = tcl_registry::CommandRegistry::from_surfaces(&[]);
         let mut cu = CompilationUnit::build_standalone_for("", registry.facts(), false);
         cu.source = source.into();
         cu.cfg_module.top_level = fu.cfg.clone();

@@ -296,8 +296,9 @@ names, who names it):
   `source_command_observation` and `table_value_provenance` (used only by
   `analyser`) to `tcl-diagnostics`.
 
-Open: `body_analysis_capsule` → `optimiser` (4) waits for step 12's
-`optimiser_report(&capsule)`; `segmenter` → `analyser` (4) for step 2's
+Item 284 closed `body_analysis_capsule` → `optimiser` (4): the report is
+`tcl_optimiser::original_body_optimiser_report(&capsule, ..)`. Open:
+`segmenter` → `analyser` (4) for step 2's
 `segment_with_recovery` move; `tcl-binding` → `tcl-diagnostics` (162) is
 item 250's done-when. An item row's own code cannot be placed apart from its
 file; `BindingKind` and the `analyses` lattice name nothing above them today.
