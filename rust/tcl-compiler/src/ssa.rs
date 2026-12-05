@@ -2230,7 +2230,7 @@ fn scan_command_words(
             let class = braced_word_class(&BracedWordSite {
                 braced,
                 evaluated_in_frame: in_frame_braced.contains(&idx),
-                described,
+                described: described || canonical_command == Some(""),
                 word: arg,
                 name: &name,
                 registry,

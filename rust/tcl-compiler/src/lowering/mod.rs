@@ -940,6 +940,8 @@ pub struct Lowerer<'r> {
     pub module: Module,
     /// Command alias table built during lowering.
     aliases: CommandAliasMap,
+    /// Binding facts for the root script's ordered command dispatch.
+    root_bindings: crate::realm::CommandBindingRealm,
     /// `class qualified name -> every instance variable declared for it`,
     /// accumulated across **all** of that class's definition blocks.
     ///
@@ -1200,6 +1202,7 @@ impl<'r> Lowerer<'r> {
             nest_depth: 0,
             source: String::new(),
             word_space: WordSpace::new("", 0),
+            root_bindings: crate::realm::CommandBindingRealm::default(),
         }
     }
 
@@ -1411,6 +1414,14 @@ impl<'r> Lowerer<'r> {
 
     fn lower_script_inner(&mut self, source: &str, namespace: &str) -> Script {
         let commands = segment_commands_with_offset_and_config(source, 0, self.config);
+        if self.is_root_analysis_script(namespace) {
+            self.root_bindings = crate::realm::document_realm_bindings_from_segments(
+                source,
+                &commands,
+                self.config,
+                self.registry,
+            );
+        }
         self.const_map_stack.push(HashMap::new());
         self.command_binding_site_stack.push(Vec::new());
         let stmts =
@@ -2252,6 +2263,10 @@ impl<'r> Lowerer<'r> {
         let cmd_name = seg.name();
         let args = seg.args();
 
+        if self.is_rebound_root_command(seg, namespace) {
+            return Some(self.lower_rebound_call(seg));
+        }
+
         if self.irules_execution_context == IrulesExecutionContext::TopLevel {
             let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
             if let Some(resolved) = self.registry.resolve_invocation(
@@ -2386,6 +2401,40 @@ impl<'r> Lowerer<'r> {
         }
 
         Some(self.lower_default(seg, namespace))
+    }
+
+    fn is_rebound_root_command(&self, seg: &SegmentedCommand, namespace: &str) -> bool {
+        self.is_root_analysis_script(namespace)
+            && !self.root_bindings.is_empty()
+            // The current command's own transition has yet to execute.
+            && seg.argv[0].span.start().checked_sub(1).is_some_and(|before| {
+                self.root_bindings.resolve(seg.name(), before).is_rebound()
+            })
+            && self.structured_dispatch(seg.name(), seg.args()).is_some_and(|(hook, _, _)| {
+                matches!(hook, LoweringHookId::If | LoweringHookId::Switch)
+            })
+    }
+
+    fn is_root_analysis_script(&self, namespace: &str) -> bool {
+        self.target == CompileTarget::Analysis
+            && self.nest_depth == 1
+            && self.proc_depth == 0
+            && namespace == "::"
+    }
+
+    fn lower_rebound_call(&self, seg: &SegmentedCommand) -> Statement {
+        Statement::Call {
+            span: seg.span,
+            command: seg.name().into(),
+            canonical_command: Some(String::new()),
+            args: seg.args().to_vec(),
+            defs: Vec::new(),
+            reads: Vec::new(),
+            reads_own_defs: false,
+            safe_on_uninit: false,
+            tokens: Some(self.cmd_tokens(seg)),
+            foreach_groups: None,
+        }
     }
 
     /// Analyse names at their expanded argv positions while retaining the

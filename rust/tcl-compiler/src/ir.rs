@@ -1212,7 +1212,8 @@ pub enum Statement {
         /// canonical falls back to `command`.  The lowerer populates
         /// it when an alias resolves (`interp alias {} foo {} ::ns::bar; foo
         /// 1 2` lowers to a `Call` with `command="foo"` and
-        /// `canonical_command=Some("::ns::bar")`).
+        /// `canonical_command=Some("::ns::bar")`). An empty canonical name
+        /// records a known rebinding away from registry semantics.
         canonical_command: Option<String>,
         /// Argument texts.
         args: Vec<String>,
@@ -1674,7 +1675,8 @@ impl Statement {
     /// field directly when rendering source-surface text in
     /// diagnostics.
     ///
-    /// Returns `""` for non-Call / non-Barrier statements.
+    /// Returns `""` for non-Call / non-Barrier statements and for a command
+    /// whose written spelling was rebound away from registry semantics.
     #[must_use]
     pub fn canonical_command_or_source(&self) -> &str {
         match self {

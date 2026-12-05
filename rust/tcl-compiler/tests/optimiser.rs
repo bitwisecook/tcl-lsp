@@ -3749,6 +3749,16 @@ fn assert_c_tcl_round_trip(source: &str, rewritten: &str) {
 }
 
 #[test]
+fn issue_2660_preserve_arguments_to_rebound_control_commands() {
+    for source in [
+        "rename if builtin_if\nproc if {args} {puts ordinary}\nif 1 {puts $unknown}\n",
+        "rename if builtin_if\nproc if {args} {puts ordinary}\nif 1 $unknown\n",
+    ] {
+        assert_c_tcl_round_trip(source, &optimised(source, TCL));
+    }
+}
+
+#[test]
 fn issue_2656_preserve_expanded_call_and_its_arguments() {
     for source in [
         "proc p {} {set {*}{x 1}; puts $x}\np\n",

@@ -1004,6 +1004,37 @@ mod diagnostics {
     }
 
     #[test]
+    fn rebound_control_command_does_not_evaluate_literal_body() {
+        let renamed = "rename if builtin_if\n";
+        let rebound = format!("{renamed}proc if {{args}} {{puts ordinary}}\n");
+        let cases = [
+            (format!("{rebound}if 1 {{puts $unknown}}\n"), false, false),
+            (format!("{rebound}if 1 $unknown\n"), true, false),
+            ("if 1 {puts $unknown}\n".to_owned(), true, true),
+            (
+                format!("{renamed}builtin_if 1 {{puts $unknown}}\n"),
+                true,
+                false,
+            ),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            for (source, undefined, constant_condition) in &cases {
+                let findings = codes(source, dialect);
+                assert_eq!(
+                    findings.iter().any(|code| code == "W210"),
+                    *undefined,
+                    "{dialect}: {source}"
+                );
+                assert_eq!(
+                    findings.iter().any(|code| code == "I230"),
+                    *constant_condition,
+                    "{dialect}: {source}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn w210_respects_expression_evaluation_order() {
         let sources = [
             ("puts [expr {1 || $missing}]", false),
