@@ -129,6 +129,8 @@ mod issue945;
 mod issue954_followup;
 #[path = "e2e/issue996_stack_overflow.rs"]
 mod issue996_stack_overflow;
+#[path = "e2e/issue_report.rs"]
+mod issue_report;
 #[path = "e2e/jim.rs"]
 mod jim;
 #[path = "e2e/name_resolution.rs"]

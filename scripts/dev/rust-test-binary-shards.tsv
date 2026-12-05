@@ -310,6 +310,7 @@
 5	tcl-cli::explorer_gui	test	tcl-cli	explorer_gui
 5	tcl-cli::pkg_build	test	tcl-cli	pkg_build
 5	tcl-cli::pkg_verbs	test	tcl-cli	pkg_verbs
+5	tcl-cli::report	test	tcl-cli	report
 5	tcl-cli::spec_verbs	test	tcl-cli	spec_verbs
 5	tcl-compiler::cfg	test	tcl-compiler	cfg
 5	tcl-compiler::checks	test	tcl-compiler	checks

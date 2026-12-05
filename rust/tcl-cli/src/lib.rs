@@ -278,6 +278,7 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             no_rename,
             json,
         } => commands::minimize::run_minimize(input, *no_rename, *json),
+        Command::IssueReport(args) => commands::report::run(args),
         Command::Pkg { action } => commands::pkg::run(action),
         Command::Venv { action } => commands::venv::run(action),
         Command::Docker { action } => commands::docker::run(action),

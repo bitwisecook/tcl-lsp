@@ -9852,6 +9852,25 @@ impl Analyser {
             });
     }
 
+    /// Record `load ?-option ...? FILE ?PREFIX? ?INTERP?`.
+    ///
+    /// The options are the registry's ([`Self::leading_option_words`]), so
+    /// `-global` / `-lazy` / `--` follow each dialect's own spec.
+    ///
+    /// Dispatched via [`tcl_registry::hooks::AnalyserHookId::Load`].
+    pub fn handle_load_command(&mut self, args: &[String], arg_tokens: &[Token]) {
+        let file_idx = self.leading_option_words("load", args);
+        let (Some(path), Some(token)) = (args.get(file_idx), arg_tokens.get(file_idx)) else {
+            return;
+        };
+        self.result.load_targets.push(super::types::LoadTarget {
+            raw_path: path.clone(),
+            range: token.span,
+            is_literal: !crate::naming::is_dynamic_word(path),
+            prefix: args.get(file_idx + 1).cloned(),
+        });
+    }
+
     /// Record `namespace import ?-force? PATTERN ...` declarations.
     ///
     /// Literal patterns are recorded in ``result.namespace_imports`` (the
