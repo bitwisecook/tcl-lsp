@@ -39,6 +39,11 @@ runtime merge, all four `tcl-lsp-it` numbered shards matched the starting
 failure sets by name. Item 258 recorded 1,576 compiler failures and 1,380 LSP
 failures in its own runs before the runtime merge. [Item 258 handover](../258/README.md)
 
+Four earlier compiler tests needed to call the registered analyser or compiler
+pipeline and validate the library-owned payload. The two retained-evidence
+checks, the payload check and the loader-refusal check all pass in the merged
+build. The host lockfile check also passes.
+
 Both starting suites matched the published item 283 counts. The counts
 and SHA-256 values are for the sorted lists of failing test names.
 
@@ -70,7 +75,8 @@ files, reStructuredText code blocks and in-repo fixtures combined. Text
 inputs use `.irul` copies so the CLI accepts them. The baseline uses
 `4aaab76deb` and the command `tcl diag --dialect f5-irules --json`.
 Both CLIs emitted 6,269 diagnostics across all 418 inputs. The JSON and
-standard-error summaries were byte-identical. Their shared JSON SHA-256 is
+standard-error summaries were byte-identical, including after the per-release
+runtime merge. Their shared JSON SHA-256 is
 `ac7d0899753d57e66244a9d1fc14a1644cfcc63ba33b4ccd491e52544852697d`.
 
 | Repository | Revision |
