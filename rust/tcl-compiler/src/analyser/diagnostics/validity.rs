@@ -2186,6 +2186,36 @@ impl Analyser {
         }
     }
 
+    fn case_list_starts_with_subject(&self, resolution_name: &str, words: &ArityWords<'_>) -> bool {
+        let [subject, list] = words.args else {
+            return false;
+        };
+        if !subject.starts_with('-') || words.arg_expand.iter().any(|expanded| *expanded) {
+            return false;
+        }
+        let context = self.analysis_context();
+        let registry = context.commands();
+        // This rule belongs to the executing core. Jim's inherited command
+        // catalogue alone does not grant Tcl's argument grammar.
+        let mut dialect = context.context().authoring_query();
+        dialect.core = tcl_dialect::model::CorePoints::from_ordered(dialect.core.nearest());
+        let dialect = Some(dialect);
+        let args = [subject.as_str(), list.as_str()];
+        let Some(case) = registry
+            .get(resolution_name)
+            .and_then(|spec| spec.case_list)
+        else {
+            return false;
+        };
+        case.subject_args == 1
+            && case.two_arg_body_roles_allowed(&args, dialect)
+            && (words.arg_tokens.get(1).is_some_and(|token| {
+                token.kind != tcl_lexer::TokenType::Str && has_substitution(list, token)
+            }) || registry
+                .case_invocation(resolution_name, &args, dialect)
+                .is_some_and(|(_, invocation)| invocation.subject_index == Some(0)))
+    }
+
     /// Compare a positional-argument count against a single
     /// [`CommandSig`]'s arity bounds and queue an E002 / E003
     /// candidate.  Shared by the simple-command and per-subcommand
@@ -2251,7 +2281,11 @@ impl Analyser {
             .map_or(tcl_registry::abbrev::PrefixMatching::Strict, |spec| {
                 spec.prefix_matching
             });
-        let positional_start = leading_arity_option_words(sig, args, expanded, case_prefix);
+        let positional_start = if self.case_list_starts_with_subject(resolution_name, words) {
+            0
+        } else {
+            leading_arity_option_words(sig, args, expanded, case_prefix)
+        };
         let (nargs_min, positional_any_expand) =
             count_positionals(args, arg_expand, positional_start);
 

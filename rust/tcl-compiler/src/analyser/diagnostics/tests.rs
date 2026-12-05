@@ -3459,8 +3459,12 @@ fn auto_load_and_auto_import_arity_bounds() {
 // against tclsh 8.6.14's "wrong # args" behaviour.
 
 fn arity_shape_codes(src: &str) -> Vec<String> {
+    arity_shape_codes_in(src, "tcl8.6")
+}
+
+fn arity_shape_codes_in(src: &str, dialect: &str) -> Vec<String> {
     let mut a = Analyser::new();
-    a.analyse(src, "tcl8.6")
+    a.analyse(src, dialect)
         .diagnostics
         .iter()
         .filter(|d| matches!(d.code, DiagCode::E002 | DiagCode::E003 | DiagCode::E005))
@@ -3583,6 +3587,45 @@ fn switch_unpaired_pattern_fires_e005() {
         arity_shape_codes("switch $s a b c\n"),
         vec!["E005".to_owned()]
     );
+}
+
+#[test]
+fn switch_two_word_dash_subjects_respect_the_release() {
+    let calls = [
+        "switch -exact {-exact {puts yes} default {puts no}}\n",
+        "switch -- {-- {puts yes} default {puts no}}\n",
+        "switch -indexvar {-indexvar {puts yes} default {puts no}}\n",
+    ];
+    let dynamic = concat!(
+        "proc p cases {switch -exact $cases}\n",
+        "p {-exact {puts yes} default {puts no}}\n",
+    );
+    let explicit = "switch -- -exact {-exact {puts yes} default {puts no}}\n";
+    for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        for source in calls.into_iter().chain([dynamic]) {
+            assert!(
+                arity_shape_codes_in(source, dialect).is_empty(),
+                "{dialect}: {source}"
+            );
+        }
+        assert_eq!(
+            arity_shape_codes_in("switch -exact --\n", dialect),
+            ["E002"]
+        );
+    }
+    for dialect in ["tcl8.4", "jim"] {
+        for source in calls[..2].iter().copied().chain([dynamic]) {
+            assert_eq!(
+                arity_shape_codes_in(source, dialect),
+                ["E002"],
+                "{dialect}: {source}"
+            );
+        }
+        assert!(
+            arity_shape_codes_in(explicit, dialect).is_empty(),
+            "{dialect}: {explicit}"
+        );
+    }
 }
 
 #[test]

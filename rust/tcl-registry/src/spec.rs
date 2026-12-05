@@ -932,7 +932,7 @@ impl CaseListSpec {
     /// release; the gate only applies when Tcl 8.4 would scan an option-like
     /// first word and consume it.
     #[must_use]
-    pub(crate) fn two_arg_body_roles_allowed(
+    pub fn two_arg_body_roles_allowed(
         self,
         args: &[&str],
         dialect: Option<SurfaceQuery<'_>>,
