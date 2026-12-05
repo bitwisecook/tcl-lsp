@@ -1,0 +1,342 @@
+# Tcl 8.6 and 9.0 verify the internal representation before lindex can shimmer it.
+
+[[case]]
+name = "direct-return"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc hits {m c} { return [lsearch -all $m *S*] }
+proc useHits {m c} { foreach i [hits $m $c] { puts [lindex $m $i] } }
+set sample {aS b cS dS}
+set element [lindex [hits $sample 0] 0]
+set rep [lindex [split [::tcl::unsupported::representation $element]] 3]
+if {$rep ne "int"} {error "unexpected element representation"}
+'''
+
+[[case.diag]]
+codes = []
+absent = ["S101"]
+
+[[case]]
+name = "variable-return"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc hits {m c} { set r [lsearch -all $m *S*]; return $r }
+proc useHits {m c} { foreach i [hits $m $c] { puts [lindex $m $i] } }
+set sample {aS b cS dS}
+set element [lindex [hits $sample 0] 0]
+set rep [lindex [split [::tcl::unsupported::representation $element]] 3]
+if {$rep ne "int"} {error "unexpected element representation"}
+'''
+
+[[case.diag]]
+codes = []
+absent = ["S101"]
+
+[[case]]
+name = "fall-through"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc hits {m c} { lsearch -all $m *S* }
+proc useHits {m c} { foreach i [hits $m $c] { puts [lindex $m $i] } }
+set sample {aS b cS dS}
+set element [lindex [hits $sample 0] 0]
+set rep [lindex [split [::tcl::unsupported::representation $element]] 3]
+if {$rep ne "int"} {error "unexpected element representation"}
+'''
+
+[[case.diag]]
+codes = []
+absent = ["S101"]
+
+[[case]]
+name = "fall-through-assignment"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc hits {m c} { set r [lsearch -all $m *S*] }
+proc useHits {m c} { foreach i [hits $m $c] { puts [lindex $m $i] } }
+set sample {aS b cS dS}
+set element [lindex [hits $sample 0] 0]
+set rep [lindex [split [::tcl::unsupported::representation $element]] 3]
+if {$rep ne "int"} {error "unexpected element representation"}
+'''
+
+[[case.diag]]
+codes = []
+absent = ["S101"]
+
+[[case]]
+name = "variable-return-phi"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc hits {m c} { if {$c} {set r [lsearch -all $m *S*]} else {set r [lsearch -all $m *S*]}; return $r }
+proc useHits {m c} { foreach i [hits $m $c] { puts [lindex $m $i] } }
+set sample {aS b cS dS}
+set element [lindex [hits $sample 0] 0]
+set rep [lindex [split [::tcl::unsupported::representation $element]] 3]
+if {$rep ne "int"} {error "unexpected element representation"}
+'''
+
+[[case.diag]]
+codes = []
+absent = ["S101"]
+
+[[case]]
+name = "mixed-returns"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc hits {m c} { if {$c} {return [lsearch -all $m *S*]}; return [lsearch -all -inline $m *S*] }
+proc useHits {m c} { foreach i [hits $m $c] { puts [lindex $m $i] } }
+set sample {aS b cS dS}
+set element [lindex [hits $sample 0] 0]
+set rep [lindex [split [::tcl::unsupported::representation $element]] 3]
+if {$rep ne "pure"} {error "unexpected element representation"}
+'''
+
+[[case.diag]]
+codes = ["S101@2"]
+absent = []
+
+[[case]]
+name = "mixed-fall-through"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc hits {m c} { if {$c} {return [lsearch -all $m *S*]}; lsearch -all -inline $m *S* }
+proc useHits {m c} { foreach i [hits $m $c] { puts [lindex $m $i] } }
+set sample {aS b cS dS}
+set element [lindex [hits $sample 0] 0]
+set rep [lindex [split [::tcl::unsupported::representation $element]] 3]
+if {$rep ne "pure"} {error "unexpected element representation"}
+'''
+
+[[case.diag]]
+codes = ["S101@2"]
+absent = []
+
+[[case]]
+name = "mixed-variable"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc hits {m c} { if {$c} {set r [lsearch -all $m *S*]} else {set r [lsearch -all -inline $m *S*]}; return $r }
+proc useHits {m c} { foreach i [hits $m $c] { puts [lindex $m $i] } }
+set sample {aS b cS dS}
+set element [lindex [hits $sample 0] 0]
+set rep [lindex [split [::tcl::unsupported::representation $element]] 3]
+if {$rep ne "pure"} {error "unexpected element representation"}
+'''
+
+[[case.diag]]
+codes = ["S101@2"]
+absent = []
+
+[[case]]
+name = "inline-variable"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc hits {m c} { set r [lsearch -all -inline $m *S*]; return $r }
+proc useHits {m c} { foreach i [hits $m $c] { puts [lindex $m $i] } }
+set sample {aS b cS dS}
+set element [lindex [hits $sample 0] 0]
+set rep [lindex [split [::tcl::unsupported::representation $element]] 3]
+if {$rep ne "pure"} {error "unexpected element representation"}
+'''
+
+[[case.diag]]
+codes = ["S101@2"]
+absent = []
+
+[[case]]
+name = "catch-return"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc hits {m c} { catch {return [lsearch -all -inline $m *S*]} r; return $r }
+proc useHits {m c} { foreach i [hits $m $c] { puts [lindex $m $i] } }
+set sample {aS b cS dS}
+set element [lindex [hits $sample 0] 0]
+set rep [lindex [split [::tcl::unsupported::representation $element]] 3]
+if {$rep ne "pure"} {error "unexpected element representation"}
+'''
+
+[[case.diag]]
+codes = ["S101@2"]
+absent = []
+
+[[case]]
+name = "try-return"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc hits {m c} { try {return [lsearch -all $m *S*]} finally {return [lsearch -all -inline $m *S*]} }
+proc useHits {m c} { foreach i [hits $m $c] { puts [lindex $m $i] } }
+set sample {aS b cS dS}
+set element [lindex [hits $sample 0] 0]
+set rep [lindex [split [::tcl::unsupported::representation $element]] 3]
+if {$rep ne "pure"} {error "unexpected element representation"}
+'''
+
+[[case.diag]]
+codes = ["S101@2"]
+absent = []
+
+[[case]]
+name = "return-code"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc hits {m c} { if {!$c} {return -code ok [lsearch -all -inline $m *S*]}; return [lsearch -all $m *S*] }
+proc useHits {m c} { foreach i [hits $m $c] { puts [lindex $m $i] } }
+set sample {aS b cS dS}
+set element [lindex [hits $sample 0] 0]
+set rep [lindex [split [::tcl::unsupported::representation $element]] 3]
+if {$rep ne "pure"} {error "unexpected element representation"}
+'''
+
+[[case.diag]]
+codes = ["S101@2"]
+absent = []
+
+[[case]]
+name = "redefined"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc hits {m c} { return [lsearch -all $m *S*]}
+proc hits {m c} { lsearch -all -inline $m *S* }
+proc useHits {m c} { foreach i [hits $m $c] { puts [lindex $m $i] } }
+set sample {aS b cS dS}
+set element [lindex [hits $sample 0] 0]
+set rep [lindex [split [::tcl::unsupported::representation $element]] 3]
+if {$rep ne "pure"} {error "unexpected element representation"}
+'''
+
+[[case.diag]]
+codes = ["S101@3"]
+absent = []
+
+[[case]]
+name = "renamed"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc hits {m c} { lsearch -all $m *S* }
+proc values {m c} { lsearch -all -inline $m *S* }
+rename hits oldhits
+rename values hits
+proc useHits {m c} { foreach i [hits $m $c] { puts [lindex $m $i] } }
+set sample {aS b cS dS}
+set element [lindex [hits $sample 0] 0]
+set rep [lindex [split [::tcl::unsupported::representation $element]] 3]
+if {$rep ne "pure"} {error "unexpected element representation"}
+'''
+
+[[case.diag]]
+codes = ["S101@5"]
+absent = []
+
+[[case]]
+name = "braced-return"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc hits {m c} { return {[lsearch -all $m *S*]} }
+proc useHits {m c} { foreach i [hits $m $c] { puts [lindex $m $i] } }
+'''
+
+[[case.diag]]
+codes = ["S101@2"]
+absent = []
+
+[[case]]
+name = "fall-through-variable-read"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc hits {m} { set r [lsearch -all $m *S*]; set r }
+proc useHits {m} { foreach i [hits $m] { puts [lindex $m $i] } }
+set element [lindex [hits {aS b cS}] 0]
+set rep [lindex [split [::tcl::unsupported::representation $element]] 3]
+if {$rep ne "int"} {error "unexpected element representation"}
+'''
+
+[[case.diag]]
+absent = ["S101"]
+
+[[case]]
+name = "variable-copy-before-reassignment"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc hits {m} {
+    set r [lsearch -all $m *S*]
+    set copy $r
+    set r [lsearch -all -inline $m *S*]
+    return $copy
+}
+proc useHits {m} { foreach i [hits $m] { puts [lindex $m $i] } }
+set element [lindex [hits {aS b cS}] 0]
+set rep [lindex [split [::tcl::unsupported::representation $element]] 3]
+if {$rep ne "int"} {error "unexpected element representation"}
+'''
+
+[[case.diag]]
+absent = ["S101"]
+
+[[case]]
+name = "padded-return-word-loses-element-representation"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+proc hits {m} { set r [lsearch -all $m *S*]; return " $r " }
+proc useHits {m} { foreach i [hits $m] { puts [lindex $m $i] } }
+set element [lindex [hits {aS b cS}] 0]
+set rep [lindex [split [::tcl::unsupported::representation $element]] 3]
+if {$rep ne "pure"} {error "unexpected element representation"}
+'''
+
+[[case.diag]]
+codes = ["S101@2"]

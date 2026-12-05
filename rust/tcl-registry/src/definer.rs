@@ -2380,6 +2380,144 @@ const fn declaring(visibility: DeclaredMemberVisibility) -> WrapperShift {
     }
 }
 
+/// The definition namespace `TclOO` selects for an ordinary class or object.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TclOoDefinitionSide {
+    /// The class's instance definitions, including its constructors.
+    Class,
+    /// The definitions of one object, including a class's own object.
+    Object,
+}
+
+impl TclOoDefinitionSide {
+    /// The namespace entered by a definer's analysis hook.
+    #[must_use]
+    pub const fn for_hook(hook: crate::hooks::AnalyserHookId) -> Option<Self> {
+        match hook {
+            crate::hooks::AnalyserHookId::OoDefine => Some(Self::Class),
+            crate::hooks::AnalyserHookId::OoObjdefine => Some(Self::Object),
+            _ => None,
+        }
+    }
+
+    /// The namespace in which a member wrapper invokes its body.
+    #[must_use]
+    pub const fn wrapped_by(self, member: &MemberSpec) -> Self {
+        match member.wrapper_shift {
+            Some(WrapperShift {
+                receiver: Some(MemberReceiver::TypeObject),
+                ..
+            }) => Self::Object,
+            _ => self,
+        }
+    }
+
+    fn admits(self, member: &MemberSpec) -> bool {
+        match member.keyword {
+            "class" => self == Self::Object,
+            "classmethod"
+            | "constructor"
+            | "definitionnamespace"
+            | "destructor"
+            | "initialise"
+            | "initialize"
+            | "superclass" => self == Self::Class,
+            _ => true,
+        }
+    }
+}
+
+impl DefinitionBodyGrammar {
+    /// Resolve the exact spelling or unique prefix of a `TclOO` definition
+    /// command in the namespace the definer selected. Unavailable exact
+    /// members remain visible to dialect diagnostics, but cannot compete
+    /// for a prefix (C Tcl 8.6.18 and 9.0.4).
+    #[must_use]
+    pub fn tcloo_definition_member(
+        &self,
+        word: &str,
+        side: TclOoDefinitionSide,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> Option<&'static MemberSpec> {
+        use crate::abbrev::{KeywordTable, PrefixMatching};
+        let members = || self.members.iter().filter(|member| side.admits(member));
+        let member = if let Some(exact) = members().find(|member| member.keyword == word) {
+            exact
+        } else {
+            // The configurable namespace inherits exact commands through its
+            // path. Its property aliases do not participate in the ordinary
+            // definition namespaces' prefix lookup.
+            if !self.property_accessor_methods.is_empty() {
+                return (word == "properties")
+                    .then(|| self.member("property"))
+                    .flatten();
+            }
+            let words = members()
+                .filter(|member| member.kind != MemberKind::FlagKeyed)
+                .filter(|member| {
+                    member
+                        .surface
+                        .is_none_or(|surface| surface_admits(surface, dialect.as_ref()))
+                })
+                .filter(|member| Self::tcloo_object_self_available(side, member, dialect.as_ref()))
+                .map(|member| member.keyword);
+            self.member(
+                KeywordTable::new(words, PrefixMatching::Enabled)
+                    .resolve(word)
+                    .unique()?,
+            )?
+        };
+        if side == TclOoDefinitionSide::Object && member.keyword == TCLOO_OBJECT_SELF.keyword {
+            Self::tcloo_object_self_available(side, member, dialect.as_ref())
+                .then_some(&TCLOO_OBJECT_SELF)
+        } else {
+            Some(member)
+        }
+    }
+
+    fn tcloo_object_self_available(
+        side: TclOoDefinitionSide,
+        member: &MemberSpec,
+        dialect: Option<&SurfaceQuery<'_>>,
+    ) -> bool {
+        side != TclOoDefinitionSide::Object
+            || member.keyword != TCLOO_OBJECT_SELF.keyword
+            || surface_admits(TCL90_MEMBERS, dialect)
+    }
+}
+
+const TCLOO_OBJECT_SELF: MemberSpec = MemberSpec::flat("self", &[], MemberEffect::Configuration)
+    .with_surface(TCL90_MEMBERS)
+    .words(Arity::exact(0));
+
+impl crate::CommandRegistry {
+    /// After inline lookup fails, Tcl's definition unknown handler tries a
+    /// unique prefix in the global namespace. A definition script instead
+    /// runs that handler in its definition namespace (C Tcl 8.6 and 9.0).
+    #[must_use]
+    pub fn tcloo_inline_fallback(&self, word: &str, dialect: SurfaceQuery<'_>) -> bool {
+        if word.is_empty() || word.contains("::") {
+            return false;
+        }
+        let names = self
+            .command_names()
+            .filter(|name| name.starts_with(word) && !name.contains("::"))
+            // The ordinary release build has no TCL_MEM_DEBUG command.
+            .filter(|&name| name != "memory")
+            .filter(|name| self.declares_command_at(name))
+            .filter(|name| self.get_for_surface(name, Some(dialect)).is_some())
+            .filter(|name| {
+                crate::registry::spec_packs_of(name)
+                    .iter()
+                    .any(|pack| matches!(*pack, "tcl" | "stdlib"))
+            });
+        crate::abbrev::KeywordTable::new(names, crate::abbrev::PrefixMatching::Enabled)
+            .resolve(word)
+            .unique()
+            .is_some_and(|name| name != word)
+    }
+}
+
 const TCLOO_MEMBERS: &[MemberSpec] = &[
     // Word counts (`words`) pinned on tclsh 8.6.18 and 9.0.4 — see
     // `MemberSpec::word_count`.
@@ -3693,6 +3831,16 @@ mod tests {
 
     fn strs(words: &[&str]) -> Vec<String> {
         words.iter().map(ToString::to_string).collect()
+    }
+
+    #[test]
+    fn inline_definition_fallback_uses_core_tcl_commands() {
+        for dialect in ["tcl8.6", "tcl9.0"] {
+            let environment = crate::model::ingress::static_context_for(dialect);
+            let query = environment.context().authoring_query();
+            assert!(environment.commands().tcloo_inline_fallback("d", query));
+            assert!(!environment.commands().tcloo_inline_fallback("m", query));
+        }
     }
 
     /// #2607: every receiver-namespace script method is a real built-in

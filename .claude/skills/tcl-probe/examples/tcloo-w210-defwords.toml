@@ -417,3 +417,275 @@ oo::objdefine o class C
 
 [[case.diag]]
 absent = ["E002", "E003", "E005"]
+
+# Definition commands use the same word counts in substitutions.
+[[case]]
+name = "substituted-define"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+set c [oo::define C method m]
+'''
+
+[[case.diag]]
+codes = ["E002@2:21"]
+absent = []
+
+[[case]]
+name = "substituted-class-create"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+set c [oo::class create C { method m }]
+'''
+
+[[case.diag]]
+codes = ["E002@1:29"]
+absent = []
+
+[[case]]
+name = "substituted-objdefine"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::object create o
+set r [oo::objdefine o { method m }]
+'''
+
+[[case.diag]]
+codes = ["E002@2:26"]
+absent = []
+
+[[case]]
+name = "substituted-objdefine-inline"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "error"
+
+[case.files]
+"main.tcl" = '''
+oo::object create o
+set r [oo::objdefine o method m {} {} extra]
+'''
+
+[[case.diag]]
+codes = ["E003@2:39"]
+absent = []
+
+[[case]]
+name = "inline-objdefine-valid"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::object create o
+oo::objdefine o method m {} {return ok}
+puts [o m]
+'''
+
+[[case.diag]]
+codes = []
+absent = ["E002", "E003", "E005", "W123"]
+
+[[case]]
+name = "inline-objdefine-short"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::object create o
+oo::objdefine o method m {}
+'''
+
+[[case.diag]]
+codes = ["E002@2:17"]
+absent = []
+
+[[case]]
+name = "inline-method-prefix"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+oo::define C meth m {} {return ok}
+puts [[C new] m]
+'''
+
+[[case.diag]]
+codes = []
+absent = ["W123", "E002", "E003", "E005", "W308"]
+
+[[case]]
+name = "script-method-prefix"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { meth m {} {return ok} }
+puts [[C new] m]
+'''
+
+[[case.diag]]
+codes = []
+absent = ["W123", "W308"]
+
+[[case]]
+name = "inline-class-prefix"
+dialects = ["tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+oo::define C class m {} {return ok}
+puts [[C new] m]
+'''
+
+[[case.diag]]
+codes = []
+absent = ["W123", "E002", "E003", "E005"]
+
+[[case]]
+name = "short-class-prefix"
+dialects = ["tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+oo::define C class m {}
+'''
+
+[[case.diag]]
+codes = ["E005@2:14"]
+absent = ["W123", "E003"]
+
+[[case]]
+name = "class-prefix-tcl86"
+dialects = ["tcl8.6"]
+oracle = "invalid command name \"class\""
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+oo::define C class m {} {}
+'''
+
+[[case.diag]]
+codes = ["W123@2:14"]
+absent = ["E003"]
+
+[[case]]
+name = "ambiguous-method-mixin-prefix"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "invalid command name \"m\""
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+oo::define C m m {} {}
+'''
+
+[[case.diag]]
+codes = ["W123@2:14"]
+absent = ["E002", "E003", "E005"]
+
+[[case]]
+name = "object-class-prefix"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+oo::object create o
+oo::objdefine o cl C
+'''
+
+[[case.diag]]
+codes = []
+absent = ["W123", "E002", "E003", "E005"]
+
+[[case]]
+name = "wrapper-prefix"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { se meth m {} }
+'''
+
+[[case.diag]]
+codes = ["E002@1:25"]
+absent = ["W123"]
+
+[[case]]
+name = "ambiguous-prefix-inline-fallback"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+puts [oo::define C d create key value]
+'''
+
+[[case.diag]]
+absent = ["W123", "E002", "E003", "E005"]
+
+[[case]]
+name = "ambiguous-prefix-script-error"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'invalid command name "d"'
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { d create key value }
+'''
+
+[[case.diag]]
+codes = ["W123@1:22"]
+absent = ["E002", "E003", "E005"]
+
+[[case]]
+name = "single-word-object-method-count"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "wrong # args"
+
+[case.files]
+"main.tcl" = '''
+oo::object create o
+oo::objdefine o method
+'''
+
+[[case.diag]]
+codes = ["E002@2:17"]
+
+[[case]]
+name = "definition-script-exact-global-before-prefix"
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { method m {} {} }
+oo::define C { rename ::C ::D }
+oo::class create Other {}
+oo::define Other { self { rename ::Other ::Renamed } }
+if {[info commands D] ne "D" || [info commands Renamed] ne "Renamed"} {error "rename did not run"}
+'''
+
+[[case.diag]]
+absent = ["W123", "W315", "E002", "E003", "E005"]

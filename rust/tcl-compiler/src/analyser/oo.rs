@@ -59,7 +59,7 @@ use tcl_registry::commands::tcl::{
 use tcl_registry::definer::{
     CallableRole, DefinitionBodyGrammar, InitTiming, MemberCurrentNamespace, MemberEffect,
     MemberKind, MemberReceiver, MemberRefKind, MemberRow, MemberSpec, MemberVisibility,
-    RelationSlot, StateScope, WrapperShift,
+    RelationSlot, StateScope, TclOoDefinitionSide, WrapperShift,
 };
 use tcl_registry::side_effects::SideEffectTarget;
 use tcl_registry::{CommandRegistry, InvocationArguments, InvocationWord, Traits};
@@ -1051,7 +1051,7 @@ impl Analyser {
         body_tok: Token,
         class_def: &mut ClassDef,
         scope_path: &[usize],
-        grammar: Option<&'static DefinitionBodyGrammar>,
+        definition: Option<(&'static DefinitionBodyGrammar, TclOoDefinitionSide)>,
         definer_disabled: bool,
     ) {
         if body_tok.kind != TokenType::Str {
@@ -1060,7 +1060,7 @@ impl Analyser {
         // Member recognition + argument layout come from the definer's registry
         // grammar; without one (only possible when the analyser has no registry,
         // e.g. a direct unit-test call) there is nothing to walk.
-        let Some(grammar) = grammar else {
+        let Some((grammar, side)) = definition else {
             return;
         };
         // The methods walked below home under the class's qualified name;
@@ -1077,7 +1077,7 @@ impl Analyser {
             accessors: accessor_bodies,
             initialisers: init_bodies,
         } = self.collect_oo_definition_members(
-            grammar,
+            (grammar, side),
             &cmds,
             class_def,
             scope_path,
@@ -1135,7 +1135,7 @@ impl Analyser {
     /// retain body-bearing members for the later scope walk.
     fn collect_oo_definition_members(
         &mut self,
-        grammar: &DefinitionBodyGrammar,
+        definition: (&DefinitionBodyGrammar, TclOoDefinitionSide),
         cmds: &[crate::segmenter::SegmentedCommand],
         class_def: &mut ClassDef,
         scope_path: &[usize],
@@ -1145,7 +1145,7 @@ impl Analyser {
         for cmd in cmds {
             if !cmd.is_partial && !cmd.argv.is_empty() {
                 self.collect_oo_definition_member(
-                    grammar,
+                    definition,
                     cmd,
                     class_def,
                     scope_path,
@@ -1162,56 +1162,43 @@ impl Analyser {
     /// [`MemberSpec::word_count`]). A wrapper's prefix form (`self method m
     /// {}`) counts its inner member; a member the dialect lacks abstains (its
     /// W002 covers it), as does a caller that saw a `{*}` word.
-    pub(super) fn check_definition_member_word_count(
+    fn check_definition_member_word_count(
         &mut self,
-        grammar: &DefinitionBodyGrammar,
+        (grammar, mut side): (&DefinitionBodyGrammar, TclOoDefinitionSide),
         texts: &[String],
         argv: &[Token],
     ) {
         let context = self.analysis_context();
         let dialect = context.context().authoring_query();
-        let mut start = 0;
-        let counted = loop {
-            let Some(member) = texts.get(start).and_then(|keyword| grammar.member(keyword)) else {
+        for (i, (keyword, &token)) in texts.iter().zip(argv).enumerate() {
+            let Some(member) = grammar.tcloo_definition_member(keyword, side, Some(dialect)) else {
                 return;
             };
             if member
                 .surface
-                .is_some_and(|available| !surface_admits(available, Some(&dialect)))
+                .is_some_and(|surface| !surface_admits(surface, Some(&dialect)))
             {
                 return;
             }
             if member.kind == MemberKind::Wrapper {
-                if texts
-                    .get(start + 1)
-                    .is_some_and(|w| grammar.member(w).is_some())
-                {
-                    start += 1;
-                    continue;
-                }
-                return;
+                side = side.wrapped_by(member);
+                continue;
             }
-            match member.counted_words_in(&texts[start + 1..], Some(dialect)) {
-                Some(counted) => break counted,
-                None => return,
+            if let Some(counted) = member.counted_words_in(&texts[i + 1..], Some(dialect)) {
+                drop(context);
+                super::diagnostics::emit_definition_member_word_count(
+                    self,
+                    (keyword, token),
+                    argv.get(i + 1..).unwrap_or(&[]),
+                    &counted,
+                );
             }
-        };
-        drop(context);
-        let (Some(keyword), Some(&keyword_tok)) = (texts.get(start), argv.get(start)) else {
             return;
-        };
-        super::diagnostics::emit_definition_member_word_count(
-            self,
-            (keyword, keyword_tok),
-            argv.get(start + 1..).unwrap_or(&[]),
-            &counted,
-        );
+        }
     }
 
-    /// [`Self::check_definition_member_word_count`] for an inline definer
-    /// call (`oo::define C method m {}`, `oo::objdefine o class`): `args`
-    /// are the definer's arguments, the target at 0; `expanded` flags each
-    /// `{*}` word, any of which makes the count unknowable.
+    /// Check the inline form at either dispatch site. A single script
+    /// argument is counted by the definition-body walker.
     pub(super) fn check_inline_definition_word_count(
         &mut self,
         cmd_name: &str,
@@ -1221,28 +1208,94 @@ impl Analyser {
         let Some(grammar) = self.definition_grammar(cmd_name) else {
             return;
         };
-        if expanded.iter().any(|&e| e)
-            || self.command_dialect_disabled(cmd_name)
-            || !args.get(1).is_some_and(|word| grammar.is_member(word))
+        let Some(side) = self
+            .resolve_analyser_hook(cmd_name, args)
+            .and_then(TclOoDefinitionSide::for_hook)
+        else {
+            return;
+        };
+        if args.len() < 2 || expanded.iter().any(|&e| e) || self.command_dialect_disabled(cmd_name)
         {
             return;
         }
-        let (member_words, member_tokens) = (&args[1..], arg_tokens.get(1..).unwrap_or(&[]));
-        let config = self.lexer_config();
-        match expand_wrapper_block_members(
+        // The body walker handles a braced script. A bare script consisting
+        // of one member name can be counted at this dispatch site.
+        if args.len() == 2
+            && arg_tokens
+                .get(1)
+                .is_none_or(|token| token.kind == TokenType::Str)
+        {
+            return;
+        }
+        let (texts, tokens) = (&args[1..], arg_tokens.get(1..).unwrap_or(&[]));
+        let member_words = self.canonical_definition_words((grammar, side), texts);
+        if let Some(inner) = expand_wrapper_block_members(
             &self.source,
             grammar,
-            member_words,
-            member_tokens,
-            config,
+            &member_words,
+            tokens,
+            self.lexer_config(),
         ) {
-            Some(inner) => {
-                for member in inner.iter().filter(|m| m.words_known) {
-                    self.check_definition_member_word_count(grammar, &member.texts, &member.argv);
+            for member in inner.iter().filter(|m| m.words_known) {
+                let canonical = self.canonical_definition_words((grammar, side), &member.texts);
+                if self.definition_script_global_prefix(&member.texts, &canonical, 1) {
+                    continue;
                 }
+                self.check_definition_member_word_count(
+                    (grammar, side),
+                    &member.texts,
+                    &member.argv,
+                );
             }
-            None => self.check_definition_member_word_count(grammar, member_words, member_tokens),
+        } else {
+            self.check_definition_member_word_count((grammar, side), texts, tokens);
         }
+    }
+
+    /// Canonicalise member heads for consumers of the exact grammar. Leave
+    /// every data word and source token as written.
+    pub(super) fn canonical_definition_words<'a>(
+        &self,
+        (grammar, mut side): (&DefinitionBodyGrammar, TclOoDefinitionSide),
+        texts: &'a [String],
+    ) -> std::borrow::Cow<'a, [String]> {
+        let context = self.analysis_context();
+        let dialect = context.context().authoring_query();
+        let mut words = std::borrow::Cow::Borrowed(texts);
+        for (i, word) in texts.iter().enumerate() {
+            let Some(member) = grammar.tcloo_definition_member(word, side, Some(dialect)) else {
+                break;
+            };
+            if member.keyword != word {
+                member.keyword.clone_into(&mut words.to_mut()[i]);
+            }
+            if member.kind != MemberKind::Wrapper {
+                break;
+            }
+            side = side.wrapped_by(member);
+        }
+        words
+    }
+
+    /// A script's exact global command is found before its namespace
+    /// unknown handler attempts a member prefix, for example `rename`
+    /// versus `renamemethod` in both reference Tcl releases.
+    fn definition_script_global_prefix(
+        &self,
+        written: &[String],
+        canonical: &[String],
+        index: usize,
+    ) -> bool {
+        written
+            .get(index)
+            .zip(canonical.get(index))
+            .is_some_and(|(name, resolved)| {
+                name != resolved
+                    && self
+                        .registry
+                        .as_deref()
+                        .is_some_and(|registry| registry.declares_command_at(name))
+            })
     }
 
     /// Record the first word of a `TclOO` definition-script command that is
@@ -1261,14 +1314,20 @@ impl Analyser {
     /// qualified or substituted word.
     pub(super) fn record_definition_script_command(
         &mut self,
-        grammar: &DefinitionBodyGrammar,
+        (grammar, side): (&DefinitionBodyGrammar, TclOoDefinitionSide),
         (name, tok): (&str, Token),
         metaclass: &str,
         definer_disabled: bool,
     ) {
         if grammar.family != tcl_registry::definer::DefinerFamily::TclOo
             || definer_disabled
-            || grammar.member(name).is_some()
+            || grammar
+                .tcloo_definition_member(
+                    name,
+                    side,
+                    Some(self.analysis_context().context().authoring_query()),
+                )
+                .is_some()
             || name.is_empty()
             || crate::naming::is_dynamic_word(name)
             || (name.contains("::") && !name.starts_with("::"))
@@ -1296,7 +1355,7 @@ impl Analyser {
     /// grammar, including wrapper expansion and profile-aware argument roles.
     fn collect_oo_definition_member(
         &mut self,
-        grammar: &DefinitionBodyGrammar,
+        (grammar, side): (&DefinitionBodyGrammar, TclOoDefinitionSide),
         cmd: &crate::segmenter::SegmentedCommand,
         class_def: &mut ClassDef,
         scope_path: &[usize],
@@ -1308,11 +1367,20 @@ impl Analyser {
             (cmd.texts.as_slice(), cmd.argv.as_slice()),
             |(texts, argv)| (texts.as_slice(), argv.as_slice()),
         );
+        let written = texts;
+        let canonical = self.canonical_definition_words((grammar, side), written);
+        let texts = canonical.as_ref();
+        if self.definition_script_global_prefix(written, texts, 0) {
+            if let (Some(name), Some(token)) = (written.first(), argv.first()) {
+                self.push_command_reference(name.clone(), token.span, format!("::{name}"), None);
+            }
+            return;
+        }
         if let (Some(subcmd), Some(token)) = (texts.first(), argv.first()) {
             self.emit_w002_oo_member_disabled(grammar, subcmd, *token, definer_disabled);
             let metaclass = class_def.metaclass.clone();
             self.record_definition_script_command(
-                grammar,
+                (grammar, side),
                 (subcmd, *token),
                 &metaclass,
                 definer_disabled,
@@ -1336,7 +1404,7 @@ impl Analyser {
             expand_wrapper_block_members(&self.source, grammar, texts, argv, self.lexer_config());
         let words_known = !has_unspliceable_expansion(cmd);
         let member_calls: Vec<(&[String], &[Token], bool)> = expanded.as_ref().map_or_else(
-            || vec![(texts, argv, words_known)],
+            || vec![(written, argv, words_known)],
             |inner| {
                 inner
                     .iter()
@@ -1345,47 +1413,32 @@ impl Analyser {
             },
         );
         for (texts, argv, words_known) in member_calls {
+            let canonical = self.canonical_definition_words((grammar, side), texts);
+            if expanded.is_some() && self.definition_script_global_prefix(texts, &canonical, 1) {
+                continue;
+            }
             if words_known && !definer_disabled {
-                self.check_definition_member_word_count(grammar, texts, argv);
+                self.check_definition_member_word_count((grammar, side), texts, argv);
             }
-            if let Some((keyword, args)) = texts.split_first()
-                && let Some(member) = grammar.member(keyword)
-            {
-                let tokens = argv.get(1..).unwrap_or(&[]);
-                let parameter_indices: Vec<usize> = member
-                    .indices_for_call_in(
-                        args,
+            let texts = canonical.as_ref();
+            if !texts.first().is_some_and(|word| {
+                grammar
+                    .tcloo_definition_member(
+                        word,
+                        side,
                         Some(self.analysis_context().context().authoring_query()),
-                        ArgRole::ParamList,
                     )
-                    .collect();
-                super::diagnostics::emit_invalid_formal_parameter_list_diagnostics(
-                    self,
-                    args,
-                    tokens,
-                    &parameter_indices,
-                );
+                    .is_some()
+            }) {
+                continue;
             }
-            apply_oo_subcommand_in(
+            self.collect_resolved_definition_member(
                 grammar,
-                texts,
-                argv,
+                (texts, argv),
                 class_def,
-                MemberDialect {
-                    surface: Some(self.analysis_context().context().authoring_query()),
-                    rules: self.word_rules(),
-                },
+                scope_path,
+                bodies,
             );
-            self.record_member_command_references(grammar, texts, argv, scope_path);
-            if let Some(method) = collect_method_body(
-                grammar,
-                texts,
-                argv,
-                Some(self.analysis_context().context().authoring_query()),
-                self.word_rules(),
-            ) {
-                bodies.methods.push(method);
-            }
         }
         collect_class_level_bodies(
             grammar,
@@ -1395,6 +1448,54 @@ impl Analyser {
             &mut bodies.accessors,
             &mut bodies.initialisers,
         );
+    }
+
+    fn collect_resolved_definition_member(
+        &mut self,
+        grammar: &DefinitionBodyGrammar,
+        (texts, argv): (&[String], &[Token]),
+        class_def: &mut ClassDef,
+        scope_path: &[usize],
+        bodies: &mut CollectedDefinitionBodies,
+    ) {
+        if let Some((keyword, args)) = texts.split_first()
+            && let Some(member) = grammar.member(keyword)
+        {
+            let tokens = argv.get(1..).unwrap_or(&[]);
+            let parameter_indices: Vec<usize> = member
+                .indices_for_call_in(
+                    args,
+                    Some(self.analysis_context().context().authoring_query()),
+                    ArgRole::ParamList,
+                )
+                .collect();
+            super::diagnostics::emit_invalid_formal_parameter_list_diagnostics(
+                self,
+                args,
+                tokens,
+                &parameter_indices,
+            );
+        }
+        apply_oo_subcommand_in(
+            grammar,
+            texts,
+            argv,
+            class_def,
+            MemberDialect {
+                surface: Some(self.analysis_context().context().authoring_query()),
+                rules: self.word_rules(),
+            },
+        );
+        self.record_member_command_references(grammar, texts, argv, scope_path);
+        if let Some(method) = collect_method_body(
+            grammar,
+            texts,
+            argv,
+            Some(self.analysis_context().context().authoring_query()),
+            self.word_rules(),
+        ) {
+            bodies.methods.push(method);
+        }
     }
 
     /// Walk one class-level `initialise` / `initialize` body in a scope

@@ -1538,11 +1538,23 @@ fn version_element_shape<S: std::hash::BuildHasher>(
     sym: Symbol,
     version: u32,
     budget: u8,
-    under_way: &mut HashSet<u32>,
+    under_way: &mut HashSet<ValueKey>,
 ) -> Option<TypeShape> {
-    if version == 0 || budget == 0 || !under_way.insert(version) {
+    if version == 0 || budget == 0 || !under_way.insert((sym, version)) {
         return None;
     }
+    let result = element_shape_at_definition(ctx, sym, version, budget, under_way);
+    under_way.remove(&(sym, version));
+    result
+}
+
+fn element_shape_at_definition<S: std::hash::BuildHasher>(
+    ctx: &WordTypingCtx<'_, S>,
+    sym: Symbol,
+    version: u32,
+    budget: u8,
+    under_way: &mut HashSet<ValueKey>,
+) -> Option<TypeShape> {
     if let Some(TypeShape::List(elements)) = ctx
         .types
         .get(&(sym, version))
@@ -1572,10 +1584,24 @@ fn version_element_shape<S: std::hash::BuildHasher>(
                 continue;
             }
             return match &st.statement {
-                Statement::AssignValue { value, .. }
-                    if value.starts_with('[') && value.ends_with(']') =>
-                {
-                    substitution_element_shape(ctx, value, budget - 1)
+                Statement::AssignValue { value, .. } => {
+                    let assignment_ctx = WordTypingCtx {
+                        uses: &st.uses,
+                        ..*ctx
+                    };
+                    if is_pure_var_ref(value) {
+                        let source = ctx.ssa.var_symbol(normalise_var_name(value))?;
+                        let version = *st.uses.get(&source)?;
+                        version_element_shape(
+                            &assignment_ctx,
+                            source,
+                            version,
+                            budget - 1,
+                            under_way,
+                        )
+                    } else {
+                        substitution_element_shape(&assignment_ctx, value, budget - 1)
+                    }
                 }
                 _ => None,
             };
@@ -1598,14 +1624,23 @@ fn substitution_element_shape<S: std::hash::BuildHasher>(
     word: &str,
     budget: u8,
 ) -> Option<TypeShape> {
-    use tcl_registry::return_type::CallElements;
     let (cmd, args) = parse_command_substitution_with_config(
         word,
         tcl_lexer::LexerConfig::for_profile(ctx.registry.profile()),
     )?;
+    call_element_shape(ctx, &cmd, &args, budget)
+}
+
+fn call_element_shape<S: std::hash::BuildHasher>(
+    ctx: &WordTypingCtx<'_, S>,
+    cmd: &str,
+    args: &[String],
+    budget: u8,
+) -> Option<TypeShape> {
+    use tcl_registry::return_type::CallElements;
     let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
-    let Some(spec) = ctx.registry.get(&cmd) else {
-        return procedure_element_shape(ctx, &cmd);
+    let Some(spec) = ctx.registry.get(cmd) else {
+        return procedure_element_shape(ctx, cmd);
     };
     match spec.return_elements_for_call(&arg_refs)? {
         CallElements::Typed(element) => Some(TypeShape::from_coarse(element)),
@@ -1634,43 +1669,212 @@ fn procedure_element_shape<S: std::hash::BuildHasher>(
         .map(TypeShape::from_coarse)
 }
 
-/// The type every element of the list a procedure returns holds, when every
-/// value it can return is a call whose elements the registry types
-/// (`return [lsearch -all $m x]`, #2612). A bare `return` hands back the empty
-/// string, which iterates nothing. A body that can fall off its end (its
-/// last command's result) or returns anything else answers `None`.
+/// The element intrep shared by every reachable result of a trusted procedure.
 pub(crate) fn return_element_summary(
-    cfg: &CfgFunction,
+    (cfg, ssa): (&CfgFunction, &SsaFunction),
+    body: &crate::ir::Script,
     registry: &CommandRegistry,
+    trace: crate::compilation_unit::ModuleTraceFacts<'_>,
+    config: tcl_lexer::LexerConfig,
 ) -> Option<TclType> {
-    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
-    let mut summary: Option<TclType> = None;
-    for id in cfg.reachable_blocks() {
+    if !has_simple_result_paths(body, registry)
+        || trace.has_dynamic_variable_trace
+        || trace.deferred_writes.any
+        || !trace.traced_variables.is_empty()
+        || !trace.deferred_writes.names.is_empty()
+    {
+        return None;
+    }
+    let dynamic = crate::dynamic_names::dynamic_name_barrier(cfg, registry, config);
+    if dynamic.writes
+        || dynamic.destroys
+        || !crate::var_observability::analyse_var_observability(cfg, registry)
+            .escaping_var_names()
+            .is_empty()
+    {
+        return None;
+    }
+    let sccp = crate::sccp::sccp(
+        cfg,
+        ssa,
+        None,
+        crate::tcl_expr_eval::FoldPolicy::from_registry(registry),
+        crate::sccp::TraceInputs {
+            registry,
+            traced_variables: trace.traced_variables,
+            has_dynamic_variable_trace: false,
+            deferred_writes: trace.deferred_writes,
+            analysis_context: None,
+            existence: None,
+        },
+    );
+    let known_classes = HashSet::new();
+    let types = propagate_types(
+        cfg,
+        ssa,
+        &sccp,
+        registry,
+        &known_classes,
+        &known_classes,
+        trace,
+    );
+    let asked = std::cell::Cell::new(false);
+    let namespace = function_namespace(&cfg.name);
+    let generation = registry
+        .profile()
+        .map(crate::environment_ingress::context_for_profile);
+    let mut summary = None;
+    for &id in &sccp.executable_blocks {
         let block = cfg.blocks.get(&id)?;
-        // A bare `return` hands back the empty string, which iterates
-        // nothing; a block that branches on is no exit.
-        let value = match &block.terminator {
-            Some(Terminator::Return {
-                value: Some(value), ..
-            }) => value,
-            Some(_) => continue,
-            None => return None,
+        let ctx = WordTypingCtx {
+            uses: &ssa.blocks.get(&id)?.exit_versions,
+            context: generation
+                .as_deref()
+                .map(tcl_registry::model::ContextRegistry::context),
+            types: &types,
+            values: &sccp.values,
+            registry,
+            known_classes: &known_classes,
+            namespace: &namespace,
+            ssa,
+            numbers: numbers_of(registry),
+            module: ModuleTyping {
+                procedures: None,
+                function: &cfg.name,
+                asked: &asked,
+            },
         };
-        let (cmd, args) = parse_command_substitution_with_config(value, config)?;
-        let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
-        let element = registry
-            .get(&cmd)?
-            .return_element_type_for_call(&arg_refs)?;
+        let next = match &block.terminator {
+            Some(Terminator::Return {
+                value: Some(word),
+                braced: false,
+                ..
+            }) => result_word_elements(&ctx, word)?,
+            Some(Terminator::Return {
+                value: None,
+                expr: None,
+                ..
+            }) => continue,
+            Some(Terminator::Return { .. }) => return None,
+            Some(_) => continue,
+            None => fallthrough_elements(&ctx, fallthrough_command(cfg, &sccp, id, body)?)?,
+        };
         summary = Some(match summary {
-            None => element,
-            Some(prev) => shape_join(
-                &TypeShape::from_coarse(prev),
-                &TypeShape::from_coarse(element),
-            )?
-            .coarse(),
+            None => next,
+            Some(previous) => shape_join(&previous, &next)?,
         });
     }
-    summary
+    summary.map(|shape| shape.coarse())
+}
+
+fn fallthrough_command<'a>(
+    cfg: &CfgFunction,
+    sccp: &SccpResult,
+    exit: BlockId,
+    body: &'a crate::ir::Script,
+) -> Option<&'a Statement> {
+    // The CFG inserts an empty exit after the final Tcl command. A last
+    // statement from inside a compound command does not own its result.
+    let last = body.statements.last()?;
+    let mut tails = sccp.executable_edges.iter().filter(|(_, to)| *to == exit);
+    let (tail, _) = tails.next()?;
+    let statement = cfg.blocks.get(tail)?.statements.last()?;
+    (tails.next().is_none() && statement.span() == last.span()).then_some(last)
+}
+
+/// Option-bearing returns and exception handlers may make a different value
+/// leave the procedure from the one in the CFG's return terminator.
+fn has_simple_result_paths(body: &crate::ir::Script, registry: &CommandRegistry) -> bool {
+    use tcl_registry::hooks::LoweringHookId;
+    let mut simple = true;
+    crate::ir::for_each_statement(body, &mut |statement| {
+        simple &= match statement {
+            Statement::Catch { .. } | Statement::Try { .. } | Statement::Barrier { .. } => false,
+            Statement::AssignValue { value, .. } => value.trim() == value,
+            Statement::Call {
+                command,
+                canonical_command,
+                ..
+            } => !registry
+                .get(canonical_command.as_deref().unwrap_or(command))
+                .is_some_and(|spec| {
+                    matches!(
+                        spec.lowering_hook,
+                        Some(LoweringHookId::Return | LoweringHookId::Catch | LoweringHookId::Try)
+                    ) || spec
+                        .traits
+                        .contains(tcl_registry::Traits::TRANSFERS_CONTROL)
+                }),
+            _ => true,
+        };
+    });
+    simple
+}
+
+fn result_word_elements<S: std::hash::BuildHasher>(
+    ctx: &WordTypingCtx<'_, S>,
+    word: &str,
+) -> Option<TypeShape> {
+    // Padding a substitution concatenates a string, losing the intrep of
+    // its elements even though the list still has the same contents.
+    if word.trim() != word {
+        return None;
+    }
+    match container_word_shape(ctx, word)? {
+        TypeShape::List(elements) => elements.uniform_shape(),
+        _ => None,
+    }
+}
+
+/// Read the last Tcl command's result at the empty CFG exit that follows
+/// the procedure's normal fall-through.
+fn fallthrough_elements<S: std::hash::BuildHasher>(
+    ctx: &WordTypingCtx<'_, S>,
+    last: &Statement,
+) -> Option<TypeShape> {
+    match last {
+        Statement::Call {
+            command,
+            canonical_command,
+            args,
+            tokens,
+            ..
+        } => {
+            if tokens.as_ref().is_some_and(|tokens| {
+                tokens
+                    .word_exprs
+                    .iter()
+                    .any(|word| matches!(word, crate::ir::WordExpr::Expand { .. }))
+            }) {
+                return None;
+            }
+            let head = canonical_command.as_deref().unwrap_or(command);
+            if let [name] = args.as_slice()
+                && ctx.registry.get(head)?.lowering_hook
+                    == Some(tcl_registry::hooks::LoweringHookId::Set)
+                && crate::value_shapes::is_static_var_word(name)
+            {
+                return exit_variable_elements(ctx, name);
+            }
+            call_element_shape(ctx, head, args, ELEMENT_SOURCE_DEPTH)
+        }
+        Statement::AssignValue { name, .. } => exit_variable_elements(ctx, name),
+        _ => None,
+    }
+}
+
+fn exit_variable_elements<S: std::hash::BuildHasher>(
+    ctx: &WordTypingCtx<'_, S>,
+    name: &str,
+) -> Option<TypeShape> {
+    let sym = ctx.ssa.var_symbol(name)?;
+    version_element_shape(
+        ctx,
+        sym,
+        *ctx.uses.get(&sym)?,
+        ELEMENT_SOURCE_DEPTH,
+        &mut HashSet::new(),
+    )
 }
 
 /// The shape a script word's result always has, for a body that is one
