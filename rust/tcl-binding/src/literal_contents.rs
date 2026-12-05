@@ -203,25 +203,40 @@ impl ResolveContext {
     }
 
     pub(crate) fn join_literal_contents(&mut self, other: &Self) {
-        let keys: std::collections::HashSet<_> = self
+        // Each key once: from the first table that holds it.
+        let keys = self
             .constant_values
-            .keys()
-            .chain(other.constant_values.keys())
-            .chain(self.closed_literal_contents.keys())
-            .chain(other.closed_literal_contents.keys())
-            .cloned()
-            .collect();
+            .unshared_entries(&other.constant_values)
+            .map(|(key, _)| key)
+            .chain(
+                other
+                    .constant_values
+                    .unshared_entries(&self.constant_values)
+                    .map(|(key, _)| key)
+                    .filter(|key| !self.constant_values.contains_key(*key)),
+            )
+            .chain(self.closed_literal_contents.keys().filter(|key| {
+                !self.constant_values.contains_key(*key)
+                    && !other.constant_values.contains_key(*key)
+            }))
+            .chain(other.closed_literal_contents.keys().filter(|key| {
+                !self.constant_values.contains_key(*key)
+                    && !other.constant_values.contains_key(*key)
+                    && !self.closed_literal_contents.contains_key(*key)
+            }));
         let mut joined = tcl_names::variable::VariableCellTable::default();
         for key in keys {
-            if self.constant_values.contains_key(&key)
-                && self.constant_values.get(&key) == other.constant_values.get(&key)
+            if self
+                .constant_values
+                .get(key)
+                .is_some_and(|value| other.constant_values.get(key) == Some(value))
             {
                 continue;
             }
-            let (Some(left), Some(right)) = (
-                self.literal_contents_for_join(&key),
-                other.literal_contents_for_join(&key),
-            ) else {
+            let Some(left) = self.literal_contents_for_join(key) else {
+                continue;
+            };
+            let Some(right) = other.literal_contents_for_join(key) else {
                 continue;
             };
             if !left.same_receiver(&right.receiver) {
@@ -231,10 +246,12 @@ impl ResolveContext {
                 left.receiver.clone(),
                 left.values.into_iter().chain(right.values),
             ) {
-                joined.insert(key, contents);
+                joined.insert(key.clone(), contents);
             }
         }
-        self.closed_literal_contents = joined;
+        if joined != self.closed_literal_contents {
+            self.closed_literal_contents = joined;
+        }
     }
 
     fn literal_contents_for_join(

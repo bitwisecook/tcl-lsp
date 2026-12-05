@@ -261,7 +261,8 @@ pub struct OriginalInstanceClassMetadata {
     record: SourceDeclarationMetadata<ClassDef>,
     metadata: ClassDef,
     input: tcl_model::input::ResolvedAnalysisInput,
-    realm: std::sync::Arc<crate::realm::CommandBindingRealm>,
+    realm: crate::realm::RealmIdentity,
+    realm_owns_source: bool,
     logical: Option<crate::declarations::LogicalSourceClassDeclaration>,
     occupied_non_classes: Vec<crate::signature_scan::scope::SignatureSourceCommand>,
 }
@@ -288,11 +289,18 @@ impl OriginalInstanceClassMetadata {
         } else {
             None
         };
+        let realm = analysis.retained_command_realm_arc()?;
+        let realm_owns_source = realm.matches_resolved_analysis_input(input)
+            && realm.matches_original_source_image(
+                record.name_input().source_image(),
+                input.lexer_config(),
+            );
         Some(Self {
             record: record.clone(),
             metadata: metadata.clone(),
             input: input.clone(),
-            realm: std::sync::Arc::clone(analysis.retained_command_realm_arc()?),
+            realm: crate::realm::RealmIdentity::new(realm),
+            realm_owns_source,
             logical,
             occupied_non_classes: analysis
                 .original_procedure_declarations()
@@ -306,11 +314,7 @@ impl OriginalInstanceClassMetadata {
         &self.metadata
     }
     fn current(&self) -> bool {
-        self.realm.matches_resolved_analysis_input(&self.input)
-            && self.realm.matches_original_source_image(
-                self.record.name_input().source_image(),
-                self.input.lexer_config(),
-            )
+        self.realm_owns_source
             && self.logical.as_ref().is_none_or(|logical| {
                 logical.matches_source(self.record.name_input().source_image(), &self.input)
             })

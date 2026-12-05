@@ -50,7 +50,8 @@ pub enum OriginalSourceConstructorBodyDisposition {
 pub struct OriginalSourceConstructorBodyCoverage {
     class: OriginalSourceClassDeclaration,
     input: ResolvedAnalysisInput,
-    realm: Arc<crate::realm::CommandBindingRealm>,
+    realm: crate::realm::RealmIdentity,
+    realm_owns_source: bool,
     definition: OriginalSourceScriptBody,
     members: Vec<Vec<NativeWord>>,
     constructor: OriginalSourceDefinitionMemberScriptBody,
@@ -96,11 +97,7 @@ impl OriginalSourceConstructorBodyCoverage {
         let input = analysis.resolved_input()?;
         let realm = analysis.retained_command_realm_arc()?;
         let image = realm.original_source_image()?;
-        (self.realm.matches_resolved_analysis_input(&self.input)
-            && self.realm.matches_original_source_image(
-                self.definition.original_container().image(),
-                self.input.lexer_config(),
-            )
+        (self.realm_owns_source
             && realm.matches_resolved_analysis_input(input)
             && analysis.matches_original_source_image(image, input.lexer_config())
             && !original.is_empty()
@@ -113,7 +110,7 @@ impl OriginalSourceConstructorBodyCoverage {
         Some(OriginalSourceConstructorBodyAttempt {
             coverage: self.clone(),
             input: input.clone(),
-            realm: Arc::clone(realm),
+            realm: crate::realm::RealmIdentity::new(realm),
             original: Arc::from(original),
         })
     }
@@ -126,7 +123,7 @@ impl OriginalSourceConstructorBodyCoverage {
 pub struct OriginalSourceConstructorBodyAttempt {
     coverage: OriginalSourceConstructorBodyCoverage,
     input: ResolvedAnalysisInput,
-    realm: Arc<crate::realm::CommandBindingRealm>,
+    realm: crate::realm::RealmIdentity,
     original: Arc<[NativeWord]>,
 }
 impl OriginalSourceConstructorBodyAttempt {
@@ -280,10 +277,15 @@ pub(super) fn capture(
     // Positive complete own-member coverage cannot supply an inherited or
     // default body when no explicit constructor was present.
     let (constructor, disposition) = constructor?;
+    let realm_owns_source = realm.matches_original_source_image(
+        definition.original_container().image(),
+        input.lexer_config(),
+    );
     Some(OriginalSourceConstructorBodyCoverage {
         class: class.clone(),
         input: input.clone(),
-        realm: Arc::clone(realm),
+        realm: crate::realm::RealmIdentity::new(realm),
+        realm_owns_source,
         definition,
         members,
         constructor,

@@ -66,5 +66,37 @@ Commits `1409b452f4` (the unit stops reading the analyser), `ae5ab93651` (the mo
 
 - **Item 661:** swap `tcl-diagnostics`'s `tcl-compiler` edge for `tcl-unit` when item 258 builds it, and drop the `tcl-compiler` edge from consumers that now name only `tcl-diagnostics`.
 - **Item 285** (unchanged): move `irules_checks` and `irules_event_checks` to `tcl-irules` on the rule interfaces, and register the set in every entry point.
-- To confirm: `preview_tickets_e2e::document_features::a_pack_declared_configuration_member_declares_no_method` (above), and the CLI diagnostic and `tcl dis` comparisons (inputs in the session scratchpad: `cmp257/diag.sh`, `cmp256/run.sh`).
+- The isolated server test and full historical output comparisons are pending. See the rerun below.
 - Not this item's: the `tcl-binding` doc-test above.
+
+## Comparison inputs
+
+The corpora, scripts and item 283 baseline outputs for the `dis`, diagnostic and optimise comparisons are in [crate-split-comparisons](../crate-split-comparisons/README.md).
+
+## Parked-check rerun
+
+On 5 December 2026 the rerun compared the item 283 CLI (`b22f650b07`)
+with `work` as fetched at `4aaab76deb`. The branch advanced to include item
+258 while the checks ran. The results here are for the earlier checkout.
+The runs used Rust 1.100.1, a shared target directory, four Cargo build jobs,
+test-profile incremental compilation disabled, and `RUST_MIN_STACK=67108864`
+for the output comparisons.
+
+- **CLI diagnostics.** Stopped on the missing `T100` at line 14, column 17
+  of Tcl 9.0.4's `library/foreachline.tcl`. The archived item 283 output
+  includes `T100` and `W103`. The rerun retained `W103` and lost `T100`
+  with auto dialect and with explicit Tcl 8.4 and 9.0. See the reduced
+  [item 663 fixture](../663/open-path.tcl).
+- **Bytecode.** All 156 `tcl dis` outputs matched on a reconstructed
+  39-file selection across Tcl 8.4, 8.6, 9.0 and 9.1. The recovered
+  historical manifest differs, so its full comparison is pending.
+- **Clippy.** `cargo clippy --workspace --all-targets -- -D warnings`
+  stopped with 18 findings in `tcl-compiler`, including
+  `must_use_candidate` and `implicit_hasher` on public APIs.
+- **xtask.** `cargo test -p xtask` gave 462 passes and the same four known
+  failures. `registry_axes::tests::every_file_is_clean_or_at_its_pin` passed.
+- **Pending after the stop.** The full 185-file diagnostic comparison, the
+  historical bytecode and CLI optimise comparisons, LSP optimise output,
+  the four integration failsets and the isolated server test. The original
+  CLI inputs and archived item 283 outputs are available in
+  [crate-split-comparisons](../crate-split-comparisons/README.md).

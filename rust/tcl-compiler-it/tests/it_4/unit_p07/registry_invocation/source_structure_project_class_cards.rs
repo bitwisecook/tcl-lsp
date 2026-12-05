@@ -569,3 +569,50 @@ fn project_constructor_body_coverage_preserves_missing_mro_and_effect_barriers()
         );
     }
 }
+
+/// Salsa memoises these captures for every workspace file, so each must name
+/// its declaring realm without keeping that file's whole binding state alive.
+#[test]
+fn project_source_captures_outlive_their_declaring_realm() {
+    crate::install_surfaces();
+    let source = "oo::class create C {method ping {} {}}; C create obj; proc p {a} {}";
+    let analysis = Analyser::new().analyse(source, "tcl8.6");
+    let realm = std::sync::Arc::downgrade(
+        tcl_binding::command_binding::body_report::BodyReport::retained_command_realm_arc(
+            &analysis,
+        )
+        .unwrap(),
+    );
+    let cards = OriginalProjectClassCards::capture(&analysis).unwrap();
+    let roles = OriginalProjectProcedureRoles::capture(&analysis).unwrap();
+    let headers = OriginalProjectFactoryHeaders::capture(&analysis).unwrap();
+    drop(analysis);
+    assert!(
+        realm.upgrade().is_none(),
+        "a capture kept its declaring realm"
+    );
+    assert!(headers.matches_declaring_owner());
+    let call = "p 1";
+    let caller = Analyser::new().analyse(call, "tcl8.6");
+    let command = tcl_source::segment::segment_commands_with_offset_and_config(
+        call,
+        0,
+        caller.body_lexer_config.unwrap(),
+    )
+    .pop()
+    .unwrap();
+    let roles = [roles];
+    let arguments = original_project_procedure_arguments(call, &caller, &command, &roles);
+    assert_eq!(
+        arguments.unwrap().declaration().metadata().params[0].name,
+        "a"
+    );
+    assert_eq!(
+        cards
+            .named_instance_display_reports()
+            .into_iter()
+            .map(|(name, class)| (name, class.qualified_name.clone()))
+            .collect::<Vec<_>>(),
+        [("::obj".to_owned(), "::C".to_owned())]
+    );
+}

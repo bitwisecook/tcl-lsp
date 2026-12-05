@@ -84,10 +84,7 @@ impl SourceCommandBindings {
         };
         let access = super::SourceVariableAccess::find_at_source(accesses, source, spelling)?;
         if access.context_residual() != super::SourceVariableReadResidual::Closed
-            || !access
-                .context_alternatives()
-                .iter()
-                .any(|context| context == &state.source_variables)
+            || !access.reached_in(&state.source_variables)
         {
             return None;
         }

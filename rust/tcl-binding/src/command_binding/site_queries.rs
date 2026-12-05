@@ -20,10 +20,12 @@
 
 use super::binding_projection::source_binding;
 use super::compiled_invocation::CompiledExecutionResidual;
+use super::shared_inventory::InventoryPairMemo;
 use super::source_analysis_entry::SourceAnalysisOptions;
 use super::source_walk::{SourceBodyPhase, SourceBodyPhaseReachability};
 use super::trusted_packages::TrustedPackageLoader;
 use super::{SourceBindingPoint, SourceCommandBindings, SourceInvocationBinding};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use tcl_names::command::CommandAllocationSite;
 use tcl_registry::facts::FactView;
@@ -471,10 +473,27 @@ impl SourceCommandBindings {
     #[must_use]
     pub fn invocation_at_source(&self, _head: &str, offset: u32) -> SourceInvocationBinding {
         self.attach_invocation_reads(
-            Self::query_dispatch_points(self.dispatch_points_at(offset)),
+            self.joined_dispatch_at(offset),
             self.root_origin.as_ref(),
             offset,
         )
+    }
+
+    /// The join of every dispatch point at `offset`, before the site's
+    /// reads are attached. Only a join of several points is kept.
+    pub(super) fn joined_dispatch_at(&self, offset: u32) -> SourceInvocationBinding {
+        if self
+            .dispatch_points
+            .get(&offset)
+            .is_none_or(|points| points.len() < 2)
+        {
+            return Self::query_dispatch_points(self.dispatch_points_at(offset));
+        }
+        self.dispatch_join_memo
+            .0
+            .get_or_insert(&self.points, &self.dispatch_points, offset, || {
+                Self::query_dispatch_points(self.dispatch_points_at(offset))
+            })
     }
 
     /// Whether the interpretation dispatched a command at `offset`. A site it
@@ -675,5 +694,24 @@ impl SourceCommandBindings {
         !self.final_state.bindings.is_empty()
             || self.final_state.opaque_domain
             || self.final_state.namespace_resolution.changed
+    }
+}
+
+/// The joined dispatch binding at each queried offset, while the points and
+/// their offset index are unchanged. Clones share it; a declared-frame view,
+/// which admits fewer points, starts its own.
+#[derive(Default, Clone)]
+pub(super) struct DispatchJoinMemo(Arc<DispatchJoins>);
+
+type DispatchJoins = InventoryPairMemo<
+    Vec<SourceBindingPoint>,
+    BTreeMap<u32, Vec<usize>>,
+    u32,
+    SourceInvocationBinding,
+>;
+
+impl std::fmt::Debug for DispatchJoinMemo {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DispatchJoinMemo").finish_non_exhaustive()
     }
 }

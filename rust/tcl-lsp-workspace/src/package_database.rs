@@ -117,7 +117,7 @@ const DOCUMENT_AUTO_PATH_DIR_CAP: usize = 64;
 pub fn extend_resolver_with_document_auto_paths(
     store: &dyn SourceStore,
     mut resolver: PackageResolver,
-    analysed: &[(Uri, String, String, AnalysisResult)],
+    analysed: &[&(Uri, String, String, AnalysisResult)],
 ) -> PackageResolver {
     let mut dirs: Vec<PathBuf> = Vec::new();
     for (uri, _, _, analysis) in analysed {

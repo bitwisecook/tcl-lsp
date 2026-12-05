@@ -52,7 +52,6 @@ impl Backend {
             .rows
             .iter()
             .filter(|row| published.contains(&row.0))
-            .cloned()
             .collect::<Vec<_>>();
         // Extend the resolver only with rows admitted by final publication.
         let resolver = extend_resolver_with_document_auto_paths(

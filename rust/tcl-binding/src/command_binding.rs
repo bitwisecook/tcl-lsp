@@ -967,14 +967,15 @@ pub struct SourceVariableAccess {
     /// Shared place-resolution context at the actual read.
     pub variable_context: Arc<crate::var_resolve::ResolveContext>,
     context_alternatives: Vec<Arc<crate::var_resolve::ResolveContext>>,
-    context_fingerprint: u64,
+    context_fingerprint: variable_access::LazyContextFingerprint,
     object_instance: Option<Arc<SourceObjectInstanceProof>>,
     selected_places: Vec<SelectedSourceVariablePlace>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 struct SelectedSourceVariablePlace {
     context: Arc<crate::var_resolve::ResolveContext>,
+    context_fingerprint: variable_access::LazyContextFingerprint,
     place: Option<Arc<tcl_names::place::Place>>,
 }
 
@@ -1038,6 +1039,12 @@ struct OriginalSourceAnalysisMemo {
 /// where 4,096 took minutes.
 const MAX_FINITE_SOURCE_UNROLLING: usize = 256;
 
+/// Walks of one procedure body, in one analysis, that bind the call's actual
+/// arguments. Later calls bind each single-word argument unknown and share one
+/// activation, so a file calling a procedure many times stops adding a distinct
+/// calling context, and a state to join, for each call.
+const MAX_PRECISE_CALL_WALKS: usize = 16;
+
 /// Retained source-point command and substitution proofs for one analysed script.
 #[derive(Debug, Clone, Default)]
 pub struct SourceCommandBindings {
@@ -1083,6 +1090,7 @@ pub struct SourceCommandBindings {
     declaration_flow_cache: declaration_flow::SourceDeclarationFlowCache,
     derived_indexes: shared_inventory::DerivedIndexes,
     module_projection_memo: retained_source::ModuleProjectionMemo,
+    dispatch_join_memo: site_queries::DispatchJoinMemo,
     deferred_namespace_index: deferred_namespace_index::DeferredNamespaceIndexCache,
     deferred_body_index: deferred_body_index::DeferredBodyIndexCache,
     root_origin: Option<Arc<SourceOriginId>>,
@@ -1141,6 +1149,10 @@ pub struct SourceCommandBindings {
     deferred_outcomes: SharedSourceInventory<Vec<SourceDeferredOutcome>>,
     future_bodies: SharedSourceInventory<Vec<SourceFutureBodyInventory>>,
     active_calls: BTreeSet<DeferredImplementationId>,
+    /// Per procedure body, its walks so far and the call site whose activation
+    /// the walks past [`MAX_PRECISE_CALL_WALKS`] share. Walk-time budget,
+    /// outside equality.
+    called_body_walks: BTreeMap<DeferredImplementationId, (usize, u32)>,
     /// Formals of the entered activations bound from a caller's braced
     /// literal, innermost last. Walk-time state, outside equality.
     script_formal_sources: Vec<source_walk::ScriptFormalSource>,

@@ -572,6 +572,7 @@ impl SourceCommandBindings {
             super::receiver_self::CalledBodyTarget {
                 target,
                 receiver: Some(super::receiver_self::CalledBodyReceiver::Instance),
+                activation_site: site,
             },
             body,
             context,

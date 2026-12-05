@@ -517,23 +517,35 @@ impl Backend {
 
     /// Root discovery never treats flattened edge rows as live compiler
     /// authority. Existing interpreted membership has no fresh-root fallback.
+    ///
+    /// Indexed rows only decide which documents are worth a fresh capture: a
+    /// document with no source row that can name a child, and not reached by
+    /// a captured edge, would be a root of itself alone, which the ordinary
+    /// route already answers. Each capture is a complete analysis, retained
+    /// in its published view.
     pub(super) async fn original_source_root_work(
         &self,
     ) -> DocumentSourceResult<Option<OriginalSourceRootWork>> {
-        let uris = self
-            .session
-            .workspace
-            .workspace_index
-            .read()
-            .await
-            .document_uris();
+        let (uris, sourcing) = {
+            let index = self.session.workspace.workspace_index.read().await;
+            // `source_draft_target` reaches a child only through a row's
+            // path expression; a row without one roots nothing.
+            let sourcing = index
+                .sources()
+                .filter(|row| row.original_path_expression.is_some())
+                .map(|row| row.uri.clone())
+                .collect::<HashSet<_>>();
+            (index.document_uris(), sourcing)
+        };
         let mut work = OriginalSourceRootWork {
             candidates: Vec::new(),
             pending: HashSet::new(),
             associated: HashSet::new(),
             incoming: HashMap::new(),
         };
+        let mut deferred = HashSet::new();
         for uri in uris {
+            let sources_another = sourcing.contains(&uri);
             let Ok(uri) = uri.parse::<Uri>() else {
                 return Ok(None);
             };
@@ -544,54 +556,38 @@ impl Backend {
                 });
                 continue;
             }
-            let interpreted = {
-                let Ok(table) = self.original_source_views.try_lock() else {
-                    return Ok(None);
-                };
-                table.by_uri.get(&uri).into_iter().flatten().any(|id| {
-                    table
-                        .by_id
-                        .get(id)
-                        .is_some_and(|view| view.draft.is_interpreted_member())
-                })
-            };
-            if interpreted {
+            if !sources_another {
+                deferred.insert(uri);
                 continue;
             }
-            let snapshot = self.rehoming_document_snapshot(&uri).await?;
-            let super::super::super::RehomingDocumentSnapshot::Ready(document) = snapshot else {
-                work.pending.insert(uri);
-                continue;
-            };
-            match Self::original_declaration_document_participates(&uri, &document) {
-                Some(false) => continue,
-                Some(true) => {}
-                None => {
-                    work.pending.insert(uri);
-                    continue;
-                }
-            }
-            let Some(draft) = self
-                .capture_initial_original_source_root(&uri, *document)
+            if self
+                .add_original_source_root_candidate(uri, &mut work)
                 .await?
-            else {
-                work.pending.insert(uri);
-                continue;
-            };
-            work.candidates.push(OriginalSourceRootCandidate {
-                draft,
-                published: None,
-            });
+                .is_none()
+            {
+                return Ok(None);
+            }
         }
         // Classification is tentative until every candidate's exact physical,
         // config, input and producer lease has rejoined after its worker.
-        for candidate in &work.candidates {
-            let Some(edges) = self.original_source_candidate_edges(candidate).await? else {
+        let mut next = 0;
+        while let Some(candidate) = work.candidates.get(next) {
+            next += 1;
+            let candidate = candidate.clone();
+            let Some(edges) = self.original_source_candidate_edges(&candidate).await? else {
                 work.pending.insert(candidate.draft.physical.uri.clone());
                 continue;
             };
             for edge in edges {
                 if let Some(target) = Self::source_draft_target(&candidate.draft, &edge) {
+                    if deferred.remove(&target)
+                        && self
+                            .add_original_source_root_candidate(target.clone(), &mut work)
+                            .await?
+                            .is_none()
+                    {
+                        return Ok(None);
+                    }
                     work.incoming
                         .entry(target.clone())
                         .or_default()
@@ -601,6 +597,54 @@ impl Backend {
             }
         }
         Ok(Some(work))
+    }
+
+    /// Capture one fresh root candidate; `None` when the view table is busy
+    /// and the whole discovery must be retried.
+    async fn add_original_source_root_candidate(
+        &self,
+        uri: Uri,
+        work: &mut OriginalSourceRootWork,
+    ) -> DocumentSourceResult<Option<()>> {
+        let interpreted = {
+            let Ok(table) = self.original_source_views.try_lock() else {
+                return Ok(None);
+            };
+            table.by_uri.get(&uri).into_iter().flatten().any(|id| {
+                table
+                    .by_id
+                    .get(id)
+                    .is_some_and(|view| view.draft.is_interpreted_member())
+            })
+        };
+        if interpreted {
+            return Ok(Some(()));
+        }
+        let snapshot = self.rehoming_document_snapshot(&uri).await?;
+        let super::super::super::RehomingDocumentSnapshot::Ready(document) = snapshot else {
+            work.pending.insert(uri);
+            return Ok(Some(()));
+        };
+        match Self::original_declaration_document_participates(&uri, &document) {
+            Some(false) => return Ok(Some(())),
+            Some(true) => {}
+            None => {
+                work.pending.insert(uri);
+                return Ok(Some(()));
+            }
+        }
+        let Some(draft) = self
+            .capture_initial_original_source_root(&uri, *document)
+            .await?
+        else {
+            work.pending.insert(uri);
+            return Ok(Some(()));
+        };
+        work.candidates.push(OriginalSourceRootCandidate {
+            draft,
+            published: None,
+        });
+        Ok(Some(()))
     }
 
     async fn original_source_candidate_edges(

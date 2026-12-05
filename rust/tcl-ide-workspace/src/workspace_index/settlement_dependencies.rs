@@ -161,11 +161,12 @@ impl DocumentRecords {
                 .collect(),
             sources: self.sources.clone(),
             // Read only through this document's own `source` rows, and they
-            // carry the source image, which every body edit changes.
+            // carry the source image, which every body edit changes. The
+            // replaced analysis's realm is usually released by now.
             path_constant_assignments: if self.sources.is_empty() {
                 tcl_diagnostics::auto_path_eval::PathConstantAssignments::default()
             } else {
-                self.path_constant_assignments.clone()
+                self.path_constant_assignments.without_issuing_realm()
             },
             package_requires: self.package_requires.clone(),
             package_provides: self.package_provides.clone(),

@@ -77,7 +77,7 @@ impl SourceVariableAccess {
         }
         Some(Self {
             variable_context: Arc::clone(&joined),
-            context_fingerprint: Self::fingerprint(&joined),
+            context_fingerprint: super::variable_access::LazyContextFingerprint::default(),
             selected_places: self
                 .selected_places
                 .iter()
@@ -133,6 +133,7 @@ impl SourceCommandBindings {
             variable_accesses,
             derived_indexes: super::shared_inventory::DerivedIndexes::default(),
             module_projection_memo: super::retained_source::ModuleProjectionMemo::default(),
+            dispatch_join_memo: super::site_queries::DispatchJoinMemo::default(),
             declaration_flow_cache: super::declaration_flow::SourceDeclarationFlowCache::default(),
             ..self.clone()
         })
