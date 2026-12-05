@@ -51,6 +51,9 @@ The MCP server communicates over stdio using JSON-RPC 2.0. Connect any MCP-compa
 | `set_dialect` | Set active Tcl dialect |
 | `help` | Feature catalogue |
 
+A fresh session uses Tcl 8.6 when the call and source supply no dialect.
+Use `set_dialect` to change the session's fallback.
+
 `analyze`, `validate`, `review`, and `find-legacy` also return a
 `suppressed` array: every finding the policy hid, with its reason, so an
 agent can tell a clean report from one that hid something (see
