@@ -39,8 +39,8 @@
 //! ([`tcl_syntax::scan::parse_conversion`]); this module is the matcher and the
 //! cross-specifier validator that build on it.
 
-use tcl_dialect::{ScanGrammar, ScanIntWidth};
-use tcl_syntax::scan::{CharSet, ScanConversion, SizeModifier, parse_conversion};
+use tcl_dialect::{ScanConversions, ScanGrammar, ScanIntWidth};
+use tcl_syntax::scan::{CharSet, ScanConversion, ScanSpecError, SizeModifier, parse_conversion};
 
 /// One scanned value, typed so each runtime builds its natural object
 /// (`%d`/`%x`/…→int, `%e`/`%f`/`%g`→double, `%s`/`%[`→string, `%c`→the code
@@ -137,21 +137,94 @@ pub struct ScanOutcome {
 /// This catches the malformed-format cases (scan-3.x / scan-8.x): mixing `%` and
 /// `%n$`, an out-of-range / duplicated `%n$` index, a width on `%c`, an
 /// unterminated `%[`, a bad conversion character, and a variable/specifier count
-/// mismatch.
+/// mismatch. The conversions are Tcl 9's; [`validate_format_in`] takes a release's.
 pub fn validate_format(fmt: &[char], num_vars: usize) -> Result<usize, String> {
+    validate(fmt, num_vars, ScanConversions::default()).map_err(|(message, _)| message)
+}
+
+/// [`validate_format`] under the release's `scan` grammar: its conversion
+/// characters and sizes, and its wording and error codes.
+///
+/// # Errors
+/// The refusal as the release raises it.
+pub fn validate_format_in(
+    fmt: &[char],
+    num_vars: usize,
+    grammar: ScanGrammar,
+) -> Result<usize, crate::CmdError> {
+    let conversions = grammar.conversions;
+    validate(fmt, num_vars, conversions).map_err(|(message, kind)| {
+        if conversions.has_error_codes() {
+            crate::CmdError::with_error_code(message, format!("TCL FORMAT {kind}"))
+        } else {
+            crate::CmdError::new(message)
+        }
+    })
+}
+
+/// Where a specifier's size modifier starts, past its `*` or `n$` and width.
+fn size_start(fmt: &[char], mut at: usize) -> usize {
+    let digits = |from: usize| {
+        from + fmt[from.min(fmt.len())..]
+            .iter()
+            .take_while(|ch| ch.is_ascii_digit())
+            .count()
+    };
+    if fmt.get(at) == Some(&'*') {
+        at += 1;
+    } else if fmt.get(digits(at)) == Some(&'$') {
+        at = digits(at) + 1;
+    }
+    digits(at)
+}
+
+/// A conversion character or size `conversions` lacks, found before the
+/// shared parser reads the specifier at `at` as Tcl 9 does.
+fn refused_conversion(fmt: &[char], at: usize, conversions: ScanConversions) -> Option<char> {
+    if fmt.get(at) == Some(&'%') {
+        return None;
+    }
+    let size = size_start(fmt, at);
+    let size_len =
+        if fmt.get(size..size + 2) == Some(&['l', 'l'][..]) && conversions.accepts_size("ll") {
+            2
+        } else {
+            usize::from(
+                fmt.get(size)
+                    .is_some_and(|ch| conversions.accepts_size(ch.encode_utf8(&mut [0; 4]))),
+            )
+        };
+    let verb = fmt.get(size + size_len).copied().unwrap_or('\0');
+    (!conversions.accepts_verb(verb)).then_some(verb)
+}
+
+type Refusal = (String, &'static str);
+
+fn validate(fmt: &[char], num_vars: usize, conversions: ScanConversions) -> Result<usize, Refusal> {
     let mut nassign: Vec<u32> = vec![0; num_vars];
     let mut got_xpg = false;
     let mut got_sequential = false;
     let mut obj_index: usize = 0;
     let mut xpg_size: usize = 0;
 
-    let mixed = || "cannot mix \"%\" and \"%n$\" conversion specifiers".to_string();
+    let mixed = || {
+        (
+            "cannot mix \"%\" and \"%n$\" conversion specifiers".to_string(),
+            "MIXEDSPECTYPES",
+        )
+    };
     // `got_xpg` distinguishes the XPG index error from the plain count mismatch.
     let bad_index = |xpg: bool| {
         if xpg {
-            "\"%n$\" argument index out of range".to_string()
+            (
+                "\"%n$\" argument index out of range".to_string(),
+                "INDEXRANGE",
+            )
         } else {
-            "different numbers of variable names and field specifiers".to_string()
+            (
+                "different numbers of variable names and field specifiers".to_string(),
+                "FIELDVARMISMATCH",
+            )
         }
     };
 
@@ -162,9 +235,7 @@ pub fn validate_format(fmt: &[char], num_vars: usize) -> Result<usize, String> {
             continue;
         }
         fi += 1;
-        // Per-specifier grammar + validation (width on `%c`, bad verb, an
-        // unterminated `%[`, …) is the shared parser's job.
-        let conv = parse_conversion(fmt, &mut fi).map_err(|e| e.message())?;
+        let conv = read_specifier(fmt, &mut fi, conversions)?;
         if conv.verb == '%' {
             continue;
         }
@@ -216,14 +287,61 @@ pub fn validate_format(fmt: &[char], num_vars: usize) -> Result<usize, String> {
     for k in 0..total {
         let cnt = nassign.get(k).copied().unwrap_or(0);
         if cnt > 1 {
-            return Err(
+            return Err((
                 "variable is assigned by multiple \"%n$\" conversion specifiers".to_string(),
-            );
+                "POLYASSIGNED",
+            ));
         } else if xpg_size == 0 && cnt == 0 {
-            return Err("variable is not assigned by any conversion specifiers".to_string());
+            return Err((
+                "variable is not assigned by any conversion specifiers".to_string(),
+                "UNASSIGNED",
+            ));
         }
     }
     Ok(total)
+}
+
+/// Read the specifier just past a `%` at `fi` under `conversions`.
+fn read_specifier(
+    fmt: &[char],
+    fi: &mut usize,
+    conversions: ScanConversions,
+) -> Result<ScanConversion, Refusal> {
+    let start = *fi;
+    if let Some(verb) = refused_conversion(fmt, start, conversions) {
+        return Err(spec_refusal(
+            &ScanSpecError::BadConversion(verb),
+            conversions,
+        ));
+    }
+    // Per-specifier grammar + validation (width on `%c`, bad verb, an
+    // unterminated `%[`, …) is the shared parser's job.
+    let conv = parse_conversion(fmt, fi).map_err(|error| spec_refusal(&error, conversions))?;
+    if conv.verb == 'u'
+        && conv.size == Some(SizeModifier::Big)
+        && fmt.get(size_start(fmt, start)) == Some(&'l')
+        && !conversions.accepts_unsigned_bignum()
+    {
+        return Err((
+            "unsigned bignum scans are invalid".to_string(),
+            "BADUNSIGNED",
+        ));
+    }
+    Ok(conv)
+}
+
+/// A single specifier's refusal as `conversions` words it.
+fn spec_refusal(error: &ScanSpecError, conversions: ScanConversions) -> Refusal {
+    match error {
+        ScanSpecError::UnmatchedBracket => (error.message(), "BRACKET"),
+        ScanSpecError::WidthOnChar => (error.message(), "BADWIDTH"),
+        ScanSpecError::SizeModifier(verb) if conversions.names_l_modifier() => (
+            format!("'l' modifier may not be specified in %{verb} conversion"),
+            "BADSIZE",
+        ),
+        ScanSpecError::SizeModifier(_) => (error.message(), "BADSIZE"),
+        ScanSpecError::BadConversion(_) => (error.message(), "BADTYPE"),
+    }
 }
 
 /// Match a validated sole `%c` directive using C86's original counted bytes.
@@ -323,9 +441,15 @@ pub fn scan_match_in(input: &[char], fmt: &[char], grammar: ScanGrammar) -> Scan
         // here just stops the scan).
         fi += 1;
         let mut ci = fi;
-        let Ok(conv) = parse_conversion(fmt, &mut ci) else {
+        let Ok(mut conv) = parse_conversion(fmt, &mut ci) else {
             break;
         };
+        if conv.size == Some(SizeModifier::Big)
+            && fmt.get(size_start(fmt, fi)) == Some(&'L')
+            && !grammar.conversions.upper_l_is_big()
+        {
+            conv.size = Some(SizeModifier::Long);
+        }
         fi = ci;
 
         // `%%` matches a literal `%`.
@@ -899,8 +1023,14 @@ mod tests {
     fn integer_width_follows_each_release_grammar() {
         use tcl_dialect::{ScanGrammar, ScanIntWidth};
         let read = |input: &str, conversion: &str, int_width| {
-            let outcome =
-                scan_match_in(&chars(input), &chars(conversion), ScanGrammar { int_width });
+            let outcome = scan_match_in(
+                &chars(input),
+                &chars(conversion),
+                ScanGrammar {
+                    int_width,
+                    ..ScanGrammar::default()
+                },
+            );
             outcome.values[0]
                 .as_ref()
                 .unwrap()
@@ -984,6 +1114,7 @@ mod tests {
     fn bignum_size_keeps_digits_and_refuses_negative_unsigned() {
         let grammar = tcl_dialect::ScanGrammar {
             int_width: tcl_dialect::ScanIntWidth::Saturate32,
+            ..tcl_dialect::ScanGrammar::default()
         };
         let outcome = scan_match_in(&chars("99999999999999999999"), &chars("%lld"), grammar);
         assert_eq!(
@@ -1021,5 +1152,221 @@ mod tests {
         let o = scan_match(&chars("hello"), &chars("%999999999999999999999s"));
         assert_eq!(o.values, vec![Some(Scanned::Str("hello".into()))]);
         assert_eq!(o.nconv, 1);
+    }
+
+    /// `scan` of one conversion as `release` runs it: the value, or `ERR
+    /// message | errorCode`.
+    fn scan_in(release: tcl_dialect::TclVersion, input: &str, format: &str, vars: usize) -> String {
+        let grammar = release.release_policy().scan;
+        let refusal = |error: crate::CmdError| {
+            format!(
+                "ERR {} | {}",
+                error.message().unwrap(),
+                error.error_code().unwrap().unwrap_or("NONE")
+            )
+        };
+        if let Err(error) = validate_format_in(&chars(format), vars, grammar) {
+            return refusal(error);
+        }
+        let outcome = scan_match_in(&chars(input), &chars(format), grammar);
+        if let Some(error) = outcome.error {
+            return refusal(error);
+        }
+        match outcome.values[0].as_ref().unwrap() {
+            Scanned::Double(value) => value.to_string(),
+            Scanned::Str(value) => value.clone(),
+            integer => integer.integer_decimal().unwrap(),
+        }
+    }
+
+    /// Each row's `scan` under 8.4, 8.5, 8.6 and 9.x (9.0 and 9.1 alike).
+    fn assert_columns(rows: &[(&str, &str, &str, &str, &str, &str)]) {
+        use tcl_dialect::TclVersion;
+        for &(input, format, tcl84, tcl85, tcl86, tcl9) in rows {
+            for (release, expected) in [
+                (TclVersion::V8_4, tcl84),
+                (TclVersion::V8_5, tcl85),
+                (TclVersion::V8_6, tcl86),
+                (TclVersion::V9_0, tcl9),
+                (TclVersion::V9_1, tcl9),
+            ] {
+                assert_eq!(
+                    scan_in(release, input, format, 0),
+                    expected,
+                    "{input} {format} {release:?}"
+                );
+            }
+        }
+    }
+
+    const L_BIG: &str = "ERR bad scan conversion character \"l\" | NONE";
+
+    /// tclsh 8.4.20, 8.5.19, 8.6.18 and 9.0.4 / 9.1.0, one column each: 8.4
+    /// has no `ll`, `%b` arrives in 8.6, and `L` is a bignum only in 9.x.
+    #[test]
+    fn conversions_follow_each_release_grammar() {
+        assert_columns(&[
+            (
+                "101",
+                "%b",
+                "ERR bad scan conversion character \"b\" | NONE",
+                "ERR bad scan conversion character \"b\" | NONE",
+                "5",
+                "5",
+            ),
+            ("123", "%lld", L_BIG, "123", "123", "123"),
+            (
+                "99999999999999999999",
+                "%lld",
+                L_BIG,
+                "99999999999999999999",
+                "99999999999999999999",
+                "99999999999999999999",
+            ),
+            (
+                "10000000000000000",
+                "%llx",
+                L_BIG,
+                "18446744073709551616",
+                "18446744073709551616",
+                "18446744073709551616",
+            ),
+            (
+                "9223372036854775809",
+                "%Ld",
+                "9223372036854775807",
+                "-9223372036854775807",
+                "-9223372036854775807",
+                "9223372036854775809",
+            ),
+            (
+                "-1",
+                "%Lu",
+                "18446744073709551615",
+                "18446744073709551615",
+                "18446744073709551615",
+                "ERR unsigned bignum scans are invalid | TCL FORMAT BADUNSIGNED",
+            ),
+            (
+                "ffffffffffffffff",
+                "%Lx",
+                "-1",
+                "-1",
+                "-1",
+                "18446744073709551615",
+            ),
+            (
+                "101",
+                "%X",
+                "ERR bad scan conversion character \"X\" | NONE",
+                "257",
+                "257",
+                "257",
+            ),
+            (
+                "101",
+                "%E",
+                "ERR bad scan conversion character \"E\" | NONE",
+                "101",
+                "101",
+                "101",
+            ),
+        ]);
+    }
+
+    /// tclsh 8.4.20, 8.5.19, 8.6.18 and 9.0.4 / 9.1.0: each release's own
+    /// refusals, worded and coded as it raises them.
+    #[test]
+    fn refusals_follow_each_release_grammar() {
+        assert_columns(&[
+            (
+                "123",
+                "%llu",
+                L_BIG,
+                "ERR unsigned bignum scans are invalid | NONE",
+                "ERR unsigned bignum scans are invalid | TCL FORMAT BADUNSIGNED",
+                "123",
+            ),
+            (
+                "101",
+                "%zd",
+                "ERR bad scan conversion character \"z\" | NONE",
+                "ERR bad scan conversion character \"z\" | NONE",
+                "ERR bad scan conversion character \"z\" | TCL FORMAT BADTYPE",
+                "101",
+            ),
+            (
+                "101",
+                "%jd",
+                "ERR bad scan conversion character \"j\" | NONE",
+                "ERR bad scan conversion character \"j\" | NONE",
+                "ERR bad scan conversion character \"j\" | TCL FORMAT BADTYPE",
+                "101",
+            ),
+            (
+                "101",
+                "%lc",
+                "ERR 'l' modifier may not be specified in %c conversion | NONE",
+                "ERR field size modifier may not be specified in %c conversion | NONE",
+                "ERR field size modifier may not be specified in %c conversion | TCL FORMAT BADSIZE",
+                "ERR field size modifier may not be specified in %c conversion | TCL FORMAT BADSIZE",
+            ),
+            (
+                "101",
+                "%lls",
+                L_BIG,
+                "ERR field size modifier may not be specified in %s conversion | NONE",
+                "ERR field size modifier may not be specified in %s conversion | TCL FORMAT BADSIZE",
+                "ERR field size modifier may not be specified in %s conversion | TCL FORMAT BADSIZE",
+            ),
+        ]);
+    }
+
+    /// tclsh 8.5.19 sets no error code; 8.6.18 to 9.1.0 set `TCL FORMAT`.
+    #[test]
+    fn validation_error_codes_follow_each_release_grammar() {
+        use tcl_dialect::TclVersion;
+        for (format, vars, message, code) in [
+            (
+                "%d%d",
+                1,
+                "different numbers of variable names and field specifiers",
+                "FIELDVARMISMATCH",
+            ),
+            (
+                "%1$d %d",
+                0,
+                "cannot mix \"%\" and \"%n$\" conversion specifiers",
+                "MIXEDSPECTYPES",
+            ),
+            ("%[a", 0, "unmatched [ in format string", "BRACKET"),
+            (
+                "%5c",
+                0,
+                "field width may not be specified in %c conversion",
+                "BADWIDTH",
+            ),
+            (
+                "%2$d",
+                1,
+                "\"%n$\" argument index out of range",
+                "INDEXRANGE",
+            ),
+            ("%w", 0, "bad scan conversion character \"w\"", "BADTYPE"),
+            ("%Lld", 0, "bad scan conversion character \"l\"", "BADTYPE"),
+            ("%lLd", 0, "bad scan conversion character \"L\"", "BADTYPE"),
+        ] {
+            assert_eq!(
+                scan_in(TclVersion::V8_5, "1", format, vars),
+                format!("ERR {message} | NONE")
+            );
+            for release in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
+                assert_eq!(
+                    scan_in(release, "1", format, vars),
+                    format!("ERR {message} | TCL FORMAT {code}"),
+                    "{format} {release:?}"
+                );
+            }
+        }
     }
 }

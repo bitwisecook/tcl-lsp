@@ -50,7 +50,7 @@ pub mod build_info;
 mod command_grammar;
 pub use command_grammar::{
     BinaryFormats, BinaryGrammar, ClockFormatGrammar, ClockFreeScan, ClockGrammar, ClockOptionNoun,
-    ClockUnits, ScanGrammar, ScanIntWidth,
+    ClockUnits, ScanConversions, ScanGrammar, ScanIntWidth,
 };
 mod expr_number;
 mod grammar;

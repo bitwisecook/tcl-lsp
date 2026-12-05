@@ -22,8 +22,12 @@
 8.4	namespace-fallback	1
 8.4	patchlevel	8.4.20
 8.4	regex-z-anchor	0
+8.4	scan-bignum	0
+8.4	scan-binary	0
 8.4	scan-int-narrow	-1
 8.4	scan-int-wide	8589934591
+8.4	scan-unsigned-bignum	1 NONE
+8.4	scan-upper-l	9223372036854775807
 8.4	uplevel-negative	0
 8.4	uplevel-plus	0
 8.4	upvar-parity	0
@@ -50,8 +54,12 @@
 8.5	namespace-fallback	1
 8.5	patchlevel	8.5.19
 8.5	regex-z-anchor	0
+8.5	scan-bignum	1
+8.5	scan-binary	0
 8.5	scan-int-narrow	4294967295
 8.5	scan-int-wide	8589934591
+8.5	scan-unsigned-bignum	1 NONE
+8.5	scan-upper-l	9223372036854775807
 8.5	uplevel-negative	0
 8.5	uplevel-plus	0
 8.5	upvar-parity	0
@@ -78,8 +86,12 @@
 8.6	namespace-fallback	1
 8.6	patchlevel	8.6.18
 8.6	regex-z-anchor	0
+8.6	scan-bignum	1
+8.6	scan-binary	1
 8.6	scan-int-narrow	4294967295
 8.6	scan-int-wide	8589934591
+8.6	scan-unsigned-bignum	1 TCL FORMAT BADUNSIGNED
+8.6	scan-upper-l	9223372036854775807
 8.6	uplevel-negative	0
 8.6	uplevel-plus	1
 8.6	upvar-parity	1
@@ -106,8 +118,12 @@
 9.0	namespace-fallback	0
 9.0	patchlevel	9.0.4
 9.0	regex-z-anchor	0
+9.0	scan-bignum	1
+9.0	scan-binary	1
 9.0	scan-int-narrow	-1
 9.0	scan-int-wide	2147483647
+9.0	scan-unsigned-bignum	0 123
+9.0	scan-upper-l	18446744073709551616
 9.0	uplevel-negative	1
 9.0	uplevel-plus	1
 9.0	upvar-parity	1
@@ -134,8 +150,12 @@
 9.1	namespace-fallback	0
 9.1	patchlevel	9.1.0
 9.1	regex-z-anchor	1
+9.1	scan-bignum	1
+9.1	scan-binary	1
 9.1	scan-int-narrow	-1
 9.1	scan-int-wide	2147483647
+9.1	scan-unsigned-bignum	0 123
+9.1	scan-upper-l	18446744073709551616
 9.1	uplevel-negative	1
 9.1	uplevel-plus	1
 9.1	upvar-parity	1

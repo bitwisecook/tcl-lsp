@@ -1047,8 +1047,8 @@ for C Tcl, read by the shared kernels and both engines:
   row above, at top level and compiled in a procedure.
 
 Still open: the scan `conversions` axis (`%b` before 8.6, `ll` in 8.4, every
-`%llu` refused at validation in 8.5 and 8.6); 8.5's `scan` near 2^63;
-`clock scan … -format %Y` filling the base date on 8.5 and 8.6; 8.5 and
+`%llu` refused at validation in 8.5 and 8.6) and 8.5's `scan` near 2^63,
+both closed under "Scan conversions" below; `clock scan … -format %Y` filling the base date on 8.5 and 8.6; 8.5 and
 8.6's `clock` usage and option wording; `clock monotonic` (9.1); and
 `runtime/rust`'s `binary` field set (it keeps the 8.5 grammar).
 
@@ -1083,3 +1083,26 @@ kernel's ISO-week `%G-W%V-%u` and free-form scans for 9.x and library-less
 runs; `%Y` below year 1000 is not zero-padded; 8.5's `julianDay` truncation
 for seconds before 1970 is not modelled; 8.5 `tclvm` lacks `::errorCode` at
 startup.
+
+## Scan conversions (5 December 2026)
+
+`ScanGrammar::conversions` (`ScanConversions`: `Tcl84`, `Tcl85`, `Tcl86`,
+`Tcl9`) is the scan `conversions` axis, measured by four probe rows
+(`scan-binary`, `scan-bignum`, `scan-unsigned-bignum`, `scan-upper-l`):
+
+- **Validation.** `tcl_cmd_core::scan::validate_format_in` refuses what the
+  release's `ValidateFormat` refuses: `%b` before 8.6, `%E %G %X` and `ll` in
+  8.4 (`%lld` is a bad conversion character `"l"`), `%llu` in 8.5 and 8.6,
+  and the `z t j q` sizes before 9.0. 8.4 words a size on `%c %n %s %[` as an
+  `'l' modifier`; from 8.6 every refusal carries its `TCL FORMAT` code.
+- **`L` is `long` before 9.0.** 8.5 and 8.6 read `%Ld`, `%Lu` and `%Lx` as
+  `%ld` does, so `scan 9223372036854775809 %Ld` wraps to
+  `-9223372036854775807` and `scan -1 %Lu` is `18446744073709551615`; the
+  kernel read them as bignums. This was the 8.5 difference near 2^63.
+- **Analyser.** `tcl_syntax::scan::conversion_spans` reads the same axis;
+  without a release it keeps 8.4's grammar, the one every release accepts.
+
+Still open: tclsh 8.4.20 and 8.5.19 print a scanned `INT64_MIN` as `-8`
+(`TclVersion::garbles_wide_min`), a value string rep the kernel does not
+own; `runtime/rust` and the value-transfer folder validate under the default
+grammar.
