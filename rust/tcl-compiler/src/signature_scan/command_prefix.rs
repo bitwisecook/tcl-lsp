@@ -383,7 +383,7 @@ fn extract_prefix_head(
 /// over-approximating across environments is the conservative direction.
 ///
 /// [`ArgRole::Body`]: tcl_registry::arg_role::ArgRole::Body
-fn extract_wrapped_prefix_head(
+pub(crate) fn extract_wrapped_prefix_head(
     registry: &CommandRegistry,
     tok: Token,
     text: &str,

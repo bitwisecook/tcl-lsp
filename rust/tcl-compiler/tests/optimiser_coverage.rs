@@ -2022,6 +2022,74 @@ fn held_index_lists_and_lseq_do_not_shimmer_in_lindex() {
     assert_eq!(shimmer_codes_in(lseq, "tcl9.0"), Vec::<String>::new());
 }
 
+/// Element-preserving list commands keep the source's element type,
+/// `lsort -integer` and an `expr` `lmap` body make ints, and a phi joins the
+/// element types of its arms (#2612). tclsh 8.6.18 and 9.0.4 report `int`
+/// for the elements in every clean case below.
+#[test]
+fn element_preserving_list_ops_do_not_shimmer_in_lindex() {
+    for (source, dialect) in [
+        (
+            "proc b2 {m} { set idx [lsearch -all $m x]; foreach i [lrange $idx 1 end] { puts [lindex $m $i] } }\n",
+            "tcl8.6",
+        ),
+        (
+            "proc b1 {m} { foreach i [lreverse [lsearch -all $m x]] { puts [lindex $m $i] } }\n",
+            "tcl8.6",
+        ),
+        (
+            "proc a5 {m} { foreach i [lsort -integer [lsearch -all $m x]] { puts [lindex $m $i] } }\n",
+            "tcl8.6",
+        ),
+        (
+            "proc a6 {m} { foreach i [lsort -decreasing [lsearch -all $m x]] { puts [lindex $m $i] } }\n",
+            "tcl8.6",
+        ),
+        (
+            "proc a7 {m} { set idx [lmap j [lsearch -all $m x] {expr {$j + 1}}]; foreach i $idx { puts [lindex $m $i] } }\n",
+            "tcl8.6",
+        ),
+        (
+            "proc a4 {m c} { if {$c} { set idx [lsearch -all $m x] } else { set idx [lseq 3] }; foreach i $idx { puts [lindex $m $i] } }\n",
+            "tcl9.0",
+        ),
+    ] {
+        assert_eq!(
+            shimmer_codes_in(source, dialect),
+            Vec::<String>::new(),
+            "{source}"
+        );
+    }
+    // The elements really are the caller's strings: `-inline`, a `lmap` body
+    // that formats a string, new elements spliced in by `lreplace`, and a
+    // comparator that may shimmer each element.
+    for source in [
+        "proc b3 {m} { set idx [lsearch -all -inline $m x]; foreach i $idx { puts [lindex $m $i] } }\n",
+        "proc b4 {m} { foreach i [lrange [lsearch -all -inline $m x] 1 end] { puts [lindex $m $i] } }\n",
+        "proc b5 {m} { foreach i [lmap j [lsearch -all $m x] {format %s $j}] { puts [lindex $m $i] } }\n",
+        "proc b6 {m} { foreach i [lreplace [lsearch -all $m x] 0 0 a] { puts [lindex $m $i] } }\n",
+        "proc b7 {m c} { if {$c} { set idx [lsearch -all $m x] } else { set idx [lsearch -all -inline $m x] }; foreach i $idx { puts [lindex $m $i] } }\n",
+    ] {
+        assert!(!shimmer_codes(source).is_empty(), "{source}");
+    }
+}
+
+/// A procedure whose every return is an `lsearch -all` hands back int
+/// elements (#2612); one that returns the caller's strings, or whose binding
+/// a later definition replaces, says nothing.
+#[test]
+fn procedure_returned_index_lists_do_not_shimmer_in_lindex() {
+    let clean = "proc hits {m} { return [lsearch -all $m *S*] }\nproc a2 {m} { foreach i [hits $m] { puts [lindex $m $i] } }\n";
+    assert_eq!(shimmer_codes(clean), Vec::<String>::new());
+    for source in [
+        "proc hits {m} { return [lsearch -all -inline $m *S*] }\nproc a2 {m} { foreach i [hits $m] { puts [lindex $m $i] } }\n",
+        "proc hits {m} { return [lsearch -all $m *S*] }\nproc hits {m} { return [lsearch -all -inline $m *S*] }\nproc a2 {m} { foreach i [hits $m] { puts [lindex $m $i] } }\n",
+        "proc hits {m c} { if {$c} { return [lsearch -all $m *S*] }; return [list a b] }\nproc a2 {m} { foreach i [hits $m 1] { puts [lindex $m $i] } }\n",
+    ] {
+        assert!(!shimmer_codes(source).is_empty(), "{source}");
+    }
+}
+
 /// A sibling loop reusing the name never carries its type around another
 /// loop's back edge: a counted loop followed by a `foreach` over strings
 /// merges nothing per iteration (#2580).

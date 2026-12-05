@@ -55,6 +55,7 @@
 2	tcl-lsp-core::references_rename	test	tcl-lsp-core	references_rename
 2	tcl-lsp-core::references_residual	test	tcl-lsp-core	references_residual
 2	tcl-lsp-core::semantic_tokens	test	tcl-lsp-core	semantic_tokens
+2	tcl-lsp-core::tcloo_self_dispatch_completion	test	tcl-lsp-core	tcloo_self_dispatch_completion
 2	tcl-lsp-db::compiler_check_corpus	test	tcl-lsp-db	compiler_check_corpus
 2	tcl-lsp-db::dialect_seam	test	tcl-lsp-db	dialect_seam
 2	tcl-lsp-db::overlay_generations	test	tcl-lsp-db	overlay_generations
@@ -158,6 +159,7 @@
 3	tcl-lsp-core::name_resolution	test	tcl-lsp-core	name_resolution
 3	tcl-lsp-core::oo_mro_parity	test	tcl-lsp-core	oo_mro_parity
 3	tcl-lsp-core::selection_range	test	tcl-lsp-core	selection_range
+3	tcl-lsp-core::tcloo_relation_definition	test	tcl-lsp-core	tcloo_relation_definition
 3	tcl-lsp-db::file_analysis_corpus	test	tcl-lsp-db	file_analysis_corpus
 3	tcl-lsp-db::interned_gc	test	tcl-lsp-db	interned_gc
 3	tcl-pkg::manifest_env_drift	test	tcl-pkg	manifest_env_drift
@@ -255,6 +257,7 @@
 4	tcl-lsp-core::hover_completion	test	tcl-lsp-core	hover_completion
 4	tcl-lsp-core::inlay_hints	test	tcl-lsp-core	inlay_hints
 4	tcl-lsp-core::lsp_navigation	test	tcl-lsp-core	lsp_navigation
+4	tcl-lsp-core::tcloo_object_methods	test	tcl-lsp-core	tcloo_object_methods
 4	tcl-lsp-db	lib	tcl-lsp-db	tcl_lsp_db
 4	tcl-lsp-db::class_factory_fixpoint	test	tcl-lsp-db	class_factory_fixpoint
 4	tcl-lsp-db::file_decls_corpus	test	tcl-lsp-db	file_decls_corpus
@@ -344,6 +347,8 @@
 5	tcl-lsp-core::minify_residual	test	tcl-lsp-core	minify_residual
 5	tcl-lsp-core::semantic_tokens_residual	test	tcl-lsp-core	semantic_tokens_residual
 5	tcl-lsp-core::stub_arg_roles	test	tcl-lsp-core	stub_arg_roles
+5	tcl-lsp-core::tcloo_class_member_refs	test	tcl-lsp-core	tcloo_class_member_refs
+5	tcl-lsp-core::tcloo_dispatch_refs	test	tcl-lsp-core	tcloo_dispatch_refs
 5	tcl-lsp-db::early_cutoff	test	tcl-lsp-db	early_cutoff
 5	tcl-lsp-db::memory_growth	test	tcl-lsp-db	memory_growth
 5	tcl-mcp::bin/tcl-mcp	bin	tcl-mcp	tcl-mcp

@@ -49,7 +49,7 @@ use crate::resolved_invocation::{
     StructuredInvocationResolution, SubcommandResolution,
 };
 use crate::side_effects::SideSwitchTarget;
-use crate::spec::{BytePayloadSpec, CommandSpec, SubCommand};
+use crate::spec::{BytePayloadSpec, ClassObjectReceiver, CommandSpec, OoContextFact, SubCommand};
 use crate::stamp_window::StampSelection;
 use crate::state_transition::{StateTransition, StateTransitions, TransitionSubject};
 use crate::traits::Traits;
@@ -2380,6 +2380,46 @@ impl CommandRegistry {
             None => spec.arity.min == 0,
             Some(word) => spec.self_receiver_words.contains(&word),
         }
+    }
+
+    /// What a bracketed command substitution `[cmd args…]` used as a dispatch
+    /// head names when its value is a **class object** — so `[cmd args…]
+    /// method` is a class-side method call (`self method` / `classmethod`)
+    /// on that class (#2599). Registry data only:
+    ///
+    /// * [`ClassObjectReceiver::DefiningClass`] — the one keyword word whose
+    ///   [`CommandSpec::oo_context_facts`] fact is
+    ///   [`OoContextFact::DefiningClass`] (`[self class]`).
+    /// * [`ClassObjectReceiver::ClassOfObject`] — a subcommand's second-level
+    ///   operation marked [`SubSubCommand::returns_object_class`], called with
+    ///   only its object word (`[info object class $o]`). Both levels resolve
+    ///   as unique prefixes, as `Tcl_GetIndexFromObj` does.
+    #[must_use]
+    pub fn class_object_receiver(&self, cmd: &str, args: &[&str]) -> Option<ClassObjectReceiver> {
+        let spec = self.spec_for_this_registry(cmd)?;
+        if let [word] = args
+            && spec
+                .oo_context_facts
+                .iter()
+                .any(|(w, fact)| w == word && *fact == OoContextFact::DefiningClass)
+        {
+            return Some(ClassObjectReceiver::DefiningClass);
+        }
+        let [sub_word, op_word, _object] = args else {
+            return None;
+        };
+        let sub = spec.resolve_subcommand(sub_word)?;
+        let exact = sub.sub_subcommands.iter().find(|op| op.name == *op_word);
+        let op = exact.or_else(|| {
+            let mut prefixed = sub
+                .sub_subcommands
+                .iter()
+                .filter(|op| !op_word.is_empty() && op.name.starts_with(op_word));
+            let first = prefixed.next()?;
+            prefixed.next().is_none().then_some(first)
+        })?;
+        op.returns_object_class
+            .then_some(ClassObjectReceiver::ClassOfObject { object_arg: 2 })
     }
 
     /// Whether `head`'s **bare** spelling resolves only from inside a

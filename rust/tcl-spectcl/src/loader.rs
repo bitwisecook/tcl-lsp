@@ -2792,6 +2792,7 @@ const RETURN_TYPE_HOOKS: &[ReturnTypeHookId] = &[
     ReturnTypeHookId::Pid,
     ReturnTypeHookId::Lsort,
     ReturnTypeHookId::Lseq,
+    ReturnTypeHookId::Lmap,
 ];
 
 const ANALYSER_HOOKS: &[AnalyserHookId] = &[
@@ -5304,6 +5305,7 @@ fn member_row(stmt: &Stmt, log: &mut Log) -> Option<MemberSpec> {
         visibility_effect: None,
         effect: MemberEffect::Configuration,
         wrapper_shift: None,
+        word_count: None,
     };
     let mut slot_op: Option<SlotOp> = None;
     let mut dedup = false;
@@ -5352,6 +5354,10 @@ fn member_row(stmt: &Stmt, log: &mut Log) -> Option<MemberSpec> {
                 slot_op = enum_by_name(SLOT_OPS, &name, "slot operation", stmt.line, log);
             }
             "-dedup" => dedup = true,
+            "-words" => {
+                let text = next_text(words, &mut i);
+                member.word_count = member_word_count(&text, stmt.line, log);
+            }
             other => log.unknown_flag("member", stmt.line, other),
         }
         i += 1;
@@ -5360,6 +5366,46 @@ fn member_row(stmt: &Stmt, log: &mut Log) -> Option<MemberSpec> {
         member.slot = Some(SlotSpec { default_op, dedup });
     }
     finish_member_row(member, &effect, stmt.line, log)
+}
+
+/// A member row's `-words {RANGE ?-step N? ?-also N?}`: the `arity` row's
+/// shape words, as one list (`MemberSpec::word_count`).
+fn member_word_count(text: &str, line: u32, log: &mut Log) -> Option<Arity> {
+    let words = list_words(text);
+    let parsed = words.split_first().and_then(|(range, flags)| {
+        let mut arity = arity_range(range)?;
+        for pair in flags.chunks(2) {
+            let value = pair.get(1)?;
+            match pair[0].as_str() {
+                "-step" => arity.step = value.parse().ok()?,
+                "-also" => arity.also_exact = Some(value.parse().ok()?),
+                _ => return None,
+            }
+        }
+        Some(arity)
+    });
+    if parsed.is_none() {
+        log.say(
+            line,
+            format!("unreadable member word count `{text}` dropped"),
+        );
+    }
+    parsed
+}
+
+/// `N`, `N..`, `..M` or `N..M`, strictly: `None` for anything else.
+fn arity_range(range: &str) -> Option<Arity> {
+    let bound = |text: &str, empty: u16| {
+        if text.is_empty() {
+            Some(empty)
+        } else {
+            text.parse().ok()
+        }
+    };
+    match range.split_once("..") {
+        None => range.parse().ok().map(Arity::exact),
+        Some((low, high)) => Some(Arity::new(bound(low, 0)?, bound(high, Arity::UNLIMITED)?)),
+    }
 }
 
 /// A member row's flag whose value is one name from a closed list.
@@ -8593,6 +8639,7 @@ fn sub_subcommand_row(stmt: &Stmt, tables: &PackTables, log: &mut Log) -> SubSub
         match words[i].text.as_str() {
             "-detail" => row.detail = leak_str(&next_text(words, &mut i)),
             "-synopsis" => row.synopsis = leak_str(&next_text(words, &mut i)),
+            "-returns-object-class" => row.returns_object_class = true,
             "-dialects" => {
                 let text = next_text(words, &mut i);
                 row.surface = parse_dialects(&text, stmt.line, log);

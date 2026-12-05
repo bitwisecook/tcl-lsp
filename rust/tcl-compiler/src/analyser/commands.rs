@@ -128,6 +128,23 @@ struct BarewordDispatch<'a> {
     method_span: Option<tcl_lexer::Span>,
     in_method: bool,
     arg_expand: &'a [bool],
+    arg_tokens: &'a [Token],
+}
+
+/// The words after a dispatch's method word, with their content spans
+/// (opening delimiter trimmed, as for the method word).
+fn dispatch_arg_words(args: &[String], arg_tokens: &[Token]) -> Vec<(String, tcl_lexer::Span)> {
+    args.iter()
+        .zip(arg_tokens)
+        .skip(1)
+        .map(|(text, t)| {
+            let start = t.span.start() + u32::from(t.content_offset);
+            (
+                text.clone(),
+                tcl_lexer::Span::new(start, t.span.end().max(start)),
+            )
+        })
+        .collect()
 }
 
 /// A dispatched call's per-word source facts, parallel to its post-head
@@ -319,7 +336,9 @@ impl Analyser {
             // evaluates exactly one deterministic command. Walk it, so its
             // declarations and reads stop being invisible.
             // Everything else keeps the opaque-barrier behaviour.
-            self.analyse_list_quoted_body(body_tok, body_text, scope_path);
+            if !self.analyse_list_quoted_body(body_tok, body_text, scope_path) {
+                self.record_wrapped_body_head(body_tok, body_text, scope_path);
+            }
             return;
         }
         self.body_depth += 1;
@@ -532,6 +551,40 @@ impl Analyser {
         self.record_arg_var_reads(&cmd, scope_path);
         self.body_depth -= 1;
         true
+    }
+
+    /// Record the command a script argument **wrapped** by a
+    /// [`tcl_registry::Traits::WRAPS_COMMAND_PREFIX`] command reaches —
+    /// `after 10 [namespace code [list work a]]`, `fileevent $chan readable
+    /// [namespace code work]` (#2610).
+    ///
+    /// `namespace code script` returns `::namespace inscope NS script`, and
+    /// evaluating that as a script runs `script` in `NS` — the namespace the
+    /// wrapper was built in, which is the one `scope_path` already resolves
+    /// against.  The head is found by the same unwrap the command-prefix
+    /// path uses (`extract_wrapped_prefix_head`), so the two slot kinds
+    /// cannot disagree about which shapes resolve; a braced wrapped script is
+    /// left to that helper's own guard (the analyser already walks it, and a
+    /// second record would double-count the reference).
+    ///
+    /// Only the head is recorded: the wrapped script runs in a namespace
+    /// frame, not the enclosing one, so dispatching its words here (as
+    /// [`Self::analyse_list_quoted_body`] does) would declare variables in
+    /// the wrong frame.  A script slot appends nothing, so the call's
+    /// argument count is exactly the words baked into the wrapped prefix.
+    fn record_wrapped_body_head(&mut self, body_tok: Token, body_text: &str, scope_path: &[usize]) {
+        let Some(registry) = self.registry.as_deref() else {
+            return;
+        };
+        let Some((head, span, baked)) =
+            crate::signature_scan::command_prefix::extract_wrapped_prefix_head(
+                registry, body_tok, body_text,
+            )
+        else {
+            return;
+        };
+        let resolved = self.resolve_command_qualified_name(&head, scope_path);
+        self.push_command_reference(head, span, resolved, Some(baked));
     }
 
     /// Returns `true` when `cmd_name` is hidden in the enclosing safe
@@ -1557,6 +1610,11 @@ impl Analyser {
             // falls through to the generic body walk in the current scope.
             Hook::InterpEval => self.handle_interp_eval_command(args, arg_tokens, scope_path),
             Hook::OoDefine => {
+                self.check_inline_definition_word_count(
+                    cmd_name,
+                    (args, arg_tokens),
+                    words.expanded,
+                );
                 self.handle_oo_define_command(cmd_name, args, arg_tokens, arg_single, scope_path)
             }
             Hook::NamespaceEval => {
@@ -1615,7 +1673,14 @@ impl Analyser {
                 self.handle_interp_alias(args, scope_path, cmd_tok.span.start());
                 false
             }
-            Hook::OoObjdefine => self.handle_oo_objdefine(args, arg_tokens, arg_single, scope_path),
+            Hook::OoObjdefine => {
+                self.check_inline_definition_word_count(
+                    cmd_name,
+                    (args, arg_tokens),
+                    words.expanded,
+                );
+                self.handle_oo_objdefine(args, arg_tokens, arg_single, scope_path)
+            }
             Hook::PackageRequire => {
                 self.handle_package_require(cmd_name, cmd_tok, args, arg_tokens);
                 false
@@ -3864,6 +3929,11 @@ impl Analyser {
             presubstituted_args: false,
         });
         self.dispatch_expr_arguments(&cmd_name, args, arg_tokens, cmd_tok);
+        // A command named as data inside a substitution (`puts [info class
+        // methods Widget]`, `set b [info body helper]`) is the same reference
+        // the top-level walk records: rename must rewrite it, or the renamed
+        // program asks about a command that no longer exists.
+        self.record_command_name_invocations(&cmd_name, args, arg_tokens, scope_path);
         // W216 (broken brace-form array access, `${arr}(idx)` / `${arr($i)}`)
         // must reach substitution commands too: `set v [puts ${arr}(name)]`
         // hides the offending word inside a `[…]`, which the main `walk_body`
@@ -4345,6 +4415,7 @@ impl Analyser {
                     argc: args.len(),
                     has_expand: arg_expand.iter().any(|&e| e),
                     receiver: super::state::DispatchReceiver::Variable,
+                    arg_words: dispatch_arg_words(args, arg_tokens),
                 });
             }
             TokenType::Cmd => {
@@ -4361,6 +4432,9 @@ impl Analyser {
                     method_span,
                     cmd_span: tcl_lexer::word_span(&sm, cmd_tok),
                     in_method,
+                    argc: args.len(),
+                    has_expand: arg_expand.iter().any(|&e| e),
+                    head_expanded,
                 });
             }
             TokenType::Esc => self.record_bareword_dispatch_site(BarewordDispatch {
@@ -4370,6 +4444,7 @@ impl Analyser {
                 method_span,
                 in_method,
                 arg_expand,
+                arg_tokens,
             }),
             _ => {}
         }
@@ -4434,6 +4509,7 @@ impl Analyser {
             method_span,
             in_method,
             arg_expand,
+            arg_tokens,
         } = d;
         let site = |receiver| super::state::VarCommandSite {
             var_name: cmd_name.to_string(),
@@ -4446,6 +4522,7 @@ impl Analyser {
             argc: args.len(),
             has_expand: arg_expand.iter().any(|&e| e),
             receiver,
+            arg_words: dispatch_arg_words(args, arg_tokens),
         };
         if self.head_is_self_dispatch_keyword(cmd_name) {
             // Recorded whether or not a class encloses this offset: the walk
@@ -4455,6 +4532,20 @@ impl Analyser {
             self.var_command_sites
                 .push(site(super::state::DispatchReceiver::SelfDispatch));
             return;
+        }
+        // A literal head with a method word may name a class object
+        // (`Cls method`). The class may be created after this call, so the
+        // head is only settled post-walk, against the resolved command table;
+        // a registry command is never a user class.
+        if !args.is_empty()
+            && !crate::naming::is_dynamic_word(cmd_name)
+            && self
+                .registry
+                .as_deref()
+                .is_none_or(|registry| registry.get(cmd_name).is_none())
+        {
+            self.class_command_sites
+                .push(site(super::state::DispatchReceiver::ClassCommand));
         }
         self.record_bareword_instance_dispatch_site(cmd_name, site);
     }
@@ -4472,7 +4563,7 @@ impl Analyser {
     /// on to rename, alias, delete or shadow the keyword is order-dependent
     /// and cannot be settled mid-walk, so it is asked once, post-walk, by
     /// `Analyser::self_dispatch_keyword_disturbed`.
-    fn head_is_self_dispatch_keyword(&self, head: &str) -> bool {
+    pub(super) fn head_is_self_dispatch_keyword(&self, head: &str) -> bool {
         self.registry.as_deref().is_some_and(|registry| {
             registry.method_dispatch_keyword(head)
                 == Some(tcl_registry::MethodDispatchKind::SelfDispatch)

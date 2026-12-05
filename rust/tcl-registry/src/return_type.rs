@@ -77,12 +77,14 @@ pub(crate) fn resolve(
         ReturnTypeHookId::Regsub => regsub(spec, args),
         ReturnTypeHookId::Scan => scan(spec, args),
         ReturnTypeHookId::Pid => pid(spec, args),
-        ReturnTypeHookId::Lsort | ReturnTypeHookId::Lseq => spec.return_type,
+        ReturnTypeHookId::Lsort | ReturnTypeHookId::Lseq | ReturnTypeHookId::Lmap => {
+            spec.return_type
+        }
     }
 }
 
-/// The type every element of `[<spec's command> args…]` holds when the result
-/// is a non-empty list, for a spec carrying `hook`.
+/// Where the elements of `[<spec's command> args…]` come from when the
+/// result is a non-empty list, for a spec carrying `hook`.
 ///
 /// This is a separate fact from [`resolve`]: `lsearch -all` builds its list
 /// only when something matches, so the result is not a guaranteed list, but
@@ -94,16 +96,32 @@ pub(crate) fn resolve_elements(
     hook: ReturnTypeHookId,
     spec: &CommandSpec,
     args: &[&str],
-) -> Option<TclType> {
+) -> Option<CallElements> {
     match hook {
-        ReturnTypeHookId::Lsearch => lsearch_elements(spec, args),
+        ReturnTypeHookId::Lsearch => lsearch_elements(spec, args).map(CallElements::Typed),
         ReturnTypeHookId::Lsort => lsort_elements(spec, args),
-        ReturnTypeHookId::Lseq => Some(lseq_elements(args)),
+        ReturnTypeHookId::Lseq => Some(CallElements::Typed(lseq_elements(args))),
+        ReturnTypeHookId::Lmap => lmap_elements(args),
         ReturnTypeHookId::Regexp
         | ReturnTypeHookId::Regsub
         | ReturnTypeHookId::Scan
         | ReturnTypeHookId::Pid => None,
     }
+}
+
+/// Where a call's result elements come from — the answer of
+/// [`CommandSpec::return_elements_for_call`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum CallElements {
+    /// Every element holds this type, whatever the operands held.
+    Typed(TclType),
+    /// Every element is one of the elements of the list argument at this
+    /// 0-based index — the same shared objects, so they keep their intrep
+    /// (`lrange`, `lreverse`, a plain `lsort`).
+    SameAsArg(usize),
+    /// Every element is the result of one run of the script argument at this
+    /// 0-based index (`lmap`'s body).
+    ScriptResults(usize),
 }
 
 /// `lsearch -all` without `-inline`: one index per match, each created by
@@ -122,13 +140,51 @@ fn lsearch_elements(spec: &CommandSpec, args: &[&str]) -> Option<TclType> {
     Some(TclType::Int)
 }
 
-/// `lsort -indices`: every element is a position `TclNewIntObj` (8.4–8.6) /
-/// `TclNewIndexObj` (9.x) creates, never one of the caller's elements.
-fn lsort_elements(spec: &CommandSpec, args: &[&str]) -> Option<TclType> {
-    if !spec.leading_switch_names(args).contains(&"-indices") {
+/// `lsort ?options? list`.
+///
+/// * `-indices`: every element is a position `TclNewIntObj` (8.4–8.6) /
+///   `TclNewIndexObj` (9.x) creates, never one of the caller's elements.
+/// * `-integer` / `-real`: the sort reads every element's key with
+///   `Tcl_GetWideIntFromObj` / `Tcl_GetDoubleFromObj` before comparing (even
+///   for a single element), so the elements it hands back carry that
+///   numeric intrep — `int`, and `int` or `double` for `-real` (a `1` reads
+///   as an int), on tclsh 8.6.18 and 9.0.4.
+/// * Otherwise the result holds the list operand's own element objects.
+///
+/// Only the last of `-ascii`/`-dictionary`/`-integer`/`-real` counts, as
+/// in Tcl's own option loop.
+///
+/// `-index` / `-stride` convert the *keys* inside each element, never the
+/// element itself, and a `-command` comparator sees each element and may
+/// shimmer it, so those forms are unknown.
+fn lsort_elements(spec: &CommandSpec, args: &[&str]) -> Option<CallElements> {
+    let switches = spec.leading_switch_names(args);
+    let given = |name: &'static str| switches.contains(&name);
+    if !switches_are_certain(spec, args) {
         return None;
     }
-    switches_are_certain(spec, args).then_some(TclType::Int)
+    if given("-indices") {
+        return Some(CallElements::Typed(TclType::Int));
+    }
+    if given("-index") || given("-stride") || given("-command") {
+        return None;
+    }
+    // The last comparison-mode switch wins: `-integer -ascii` sorts strings.
+    let mode = switches
+        .iter()
+        .rev()
+        .find(|s| matches!(**s, "-ascii" | "-dictionary" | "-integer" | "-real"));
+    match mode.copied() {
+        Some("-integer") => Some(CallElements::Typed(TclType::Int)),
+        Some("-real") => Some(CallElements::Typed(TclType::Numeric)),
+        _ => args.len().checked_sub(1).map(CallElements::SameAsArg),
+    }
+}
+
+/// `lmap varList list ?varList list …? command`: every element is one
+/// normally completed run of the body.
+fn lmap_elements(args: &[&str]) -> Option<CallElements> {
+    (args.len() >= 3 && args.len() % 2 == 1).then(|| CallElements::ScriptResults(args.len() - 1))
 }
 
 /// `lseq`: every element is a number the command computes — a wide integer
@@ -465,6 +521,65 @@ mod tests {
             Some(TclType::List)
         );
         assert_eq!(lsort.return_type_for_call(&["$l"]), Some(TclType::List));
+    }
+
+    /// Where the elements come from (#2612): `lsort -integer` reads every
+    /// key as an int (tclsh 8.6.18 / 9.0.4 report `int` even for a single
+    /// element), a plain sort and `lrange` / `lreverse` / `lassign` share the
+    /// list operand's elements, and `lmap` collects its body's results. A
+    /// comparator, `-index` / `-stride` and `lreplace` (which may splice in
+    /// new words) say nothing.
+    #[test]
+    fn element_sources_follow_the_operation() {
+        use super::CallElements::{SameAsArg, ScriptResults, Typed};
+        let registry = CommandRegistry::build_default();
+        let elements = |command: &str, args: &[&str]| {
+            registry
+                .get(command)
+                .expect("command is registered")
+                .return_elements_for_call(args)
+        };
+        assert_eq!(
+            elements("lsort", &["-integer", "$l"]),
+            Some(Typed(TclType::Int))
+        );
+        assert_eq!(
+            elements("lsort", &["-real", "$l"]),
+            Some(Typed(TclType::Numeric))
+        );
+        assert_eq!(
+            elements("lsort", &["-decreasing", "$l"]),
+            Some(SameAsArg(1))
+        );
+        assert_eq!(elements("lsort", &["$l"]), Some(SameAsArg(0)));
+        assert_eq!(
+            elements("lsort", &["-integer", "-ascii", "$l"]),
+            Some(SameAsArg(2))
+        );
+        assert_eq!(
+            elements("lsort", &["-real", "-dictionary", "$l"]),
+            Some(SameAsArg(2))
+        );
+        assert_eq!(
+            elements("lsort", &["-integer", "-real", "$l"]),
+            Some(Typed(TclType::Numeric))
+        );
+        assert_eq!(
+            elements("lsort", &["-real", "-integer", "$l"]),
+            Some(Typed(TclType::Int))
+        );
+        assert_eq!(elements("lsort", &["-command", "cmp", "$l"]), None);
+        assert_eq!(elements("lsort", &["-integer", "-index", "0", "$l"]), None);
+        assert_eq!(elements("lsort", &["$mode", "$l"]), None);
+        assert_eq!(elements("lrange", &["$l", "1", "end"]), Some(SameAsArg(0)));
+        assert_eq!(elements("lreverse", &["$l"]), Some(SameAsArg(0)));
+        assert_eq!(elements("lassign", &["$l", "a"]), Some(SameAsArg(0)));
+        assert_eq!(elements("lreplace", &["$l", "0", "0", "x"]), None);
+        assert_eq!(
+            elements("lmap", &["j", "$l", "{expr {$j + 1}}"]),
+            Some(ScriptResults(2))
+        );
+        assert_eq!(elements("lmap", &["j", "$l"]), None);
     }
 
     /// `-subindices` is the one lsearch form that *is* guaranteed a list: its

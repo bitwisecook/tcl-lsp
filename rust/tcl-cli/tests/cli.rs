@@ -466,6 +466,158 @@ fn diag_shares_call_sites_across_inputs() {
     );
 }
 
+/// `(file name, code, line, column)` of every row in a `diag --json` report,
+/// sorted — the file name only, so the scratch directory drops out.
+fn diag_positioned_rows(out: &[u8]) -> Vec<(String, String, u64, u64)> {
+    let report: serde_json::Value = serde_json::from_slice(out).expect("diag JSON");
+    let mut rows: Vec<(String, String, u64, u64)> = report
+        .as_array()
+        .expect("report array")
+        .iter()
+        .flat_map(|file| {
+            let name = std::path::Path::new(file["file"].as_str().expect("file"))
+                .file_name()
+                .and_then(|n| n.to_str())
+                .expect("file name")
+                .to_owned();
+            file["diagnostics"]
+                .as_array()
+                .expect("diagnostics")
+                .iter()
+                .map(move |d| {
+                    (
+                        name.clone(),
+                        d["code"].as_str().expect("code").to_owned(),
+                        d["line"].as_u64().expect("line"),
+                        d["column"].as_u64().expect("column"),
+                    )
+                })
+        })
+        .collect();
+    rows.sort();
+    rows
+}
+
+/// `tcl diag` over `scratch`'s `inputs` (a file name each), as positioned rows.
+fn diag_rows_in(scratch: &Scratch, inputs: &[&str]) -> Vec<(String, String, u64, u64)> {
+    let mut args: Vec<String> = vec!["diag".to_owned(), "--json".to_owned()];
+    args.extend(inputs.iter().map(|name| {
+        scratch
+            .0
+            .join(name)
+            .to_str()
+            .expect("utf-8 path")
+            .to_owned()
+    }));
+    let borrowed: Vec<&str> = args.iter().map(String::as_str).collect();
+    diag_positioned_rows(&run_tcl_allow_failure(&borrowed))
+}
+
+fn row(file: &str, code: &str, line: u64, column: u64) -> (String, String, u64, u64) {
+    (file.to_owned(), code.to_owned(), line, column)
+}
+
+/// #2613 (a): a proc another input defines, or a literal `source` target
+/// does, is known, and a call to it is checked against its signature.
+/// tclsh 8.6.18 / 9.0.4: `helper 1 2` fails `wrong # args: should be
+/// "helper x"`.
+#[test]
+fn diag_shares_procs_across_inputs_and_sourced_files() {
+    let scratch = Scratch::new("issue2613a");
+    scratch.write("plib.tcl", "proc helper {x} { return $x }\n");
+    scratch.write("papp.tcl", "source plib.tcl\nhelper 1\nhelper 1 2\n");
+    let expected = vec![row("papp.tcl", "E003", 3, 1)];
+    // The sourced file alone, then both named.
+    assert_eq!(diag_rows_in(&scratch, &["papp.tcl"]), expected);
+    assert_eq!(diag_rows_in(&scratch, &["papp.tcl", "plib.tcl"]), expected);
+    // Named together without the `source`, the inputs are still one program.
+    scratch.write("nosrc.tcl", "helper 1\nhelper 1 2\n");
+    assert_eq!(
+        diag_rows_in(&scratch, &["nosrc.tcl", "plib.tcl"]),
+        vec![row("nosrc.tcl", "E003", 2, 1)]
+    );
+}
+
+/// #2613 (b): an instance of a class another file creates is checked
+/// against that class: W308 for a method it lacks, E002 for a short call,
+/// and no W123 on the class command or W307 on the instance. tclsh 8.6.18 /
+/// 9.0.4: `unknown method "nosuch": must be destroy or put`, `wrong # args:
+/// should be "::oo::Obj12 put k"`.
+#[test]
+fn diag_checks_instances_of_a_class_another_file_creates() {
+    let scratch = Scratch::new("issue2613b");
+    scratch.write(
+        "lib.tcl",
+        "oo::class create Store {\n    method put {k} { return $k }\n}\n",
+    );
+    scratch.write(
+        "app.tcl",
+        "source lib.tcl\nset s [Store new]\n$s put a\n$s nosuch\n$s put\n",
+    );
+    scratch.write("ok.tcl", "source lib.tcl\nset s [Store new]\n$s put a\n");
+    assert_eq!(
+        diag_rows_in(&scratch, &["app.tcl", "ok.tcl"]),
+        vec![row("app.tcl", "E002", 5, 1), row("app.tcl", "W308", 4, 4)]
+    );
+}
+
+/// #2613 (b)'s abstentions: what makes a same-file class unknowable makes a
+/// foreign one unknowable too — an `unknown` method, a superclass no file
+/// writes, a filter, a class created twice — and an `oo::define` in another
+/// file adds and exports members rather than being lost. tclsh 8.6.18 /
+/// 9.0.4 run `$s anything` clean under the `unknown` method and under the
+/// filter, and fail only `$s extra 1` (`wrong # args: should be
+/// "::oo::Obj12 extra a b"`) in the extended class.
+#[test]
+fn diag_keeps_every_abstention_for_a_foreign_class() {
+    let scratch = Scratch::new("issue2613-abstain");
+    let app = "source lib.tcl\nset s [Store new]\n$s anything\n";
+    for (i, lib) in [
+        "oo::class create Store { method unknown {args} {} }\n",
+        "oo::class create Store { superclass Elsewhere }\n",
+        "oo::class create Store { filter f; method f {args} { return } }\n",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let dir = Scratch::new(&format!("issue2613-abstain-{i}"));
+        dir.write("lib.tcl", lib);
+        dir.write("app.tcl", app);
+        assert!(
+            !diag_rows_in(&dir, &["app.tcl"])
+                .iter()
+                .any(|(_, code, _, _)| code == "W308"),
+            "{lib}"
+        );
+    }
+    // Created in two files: which one a call meets is not knowable.
+    scratch.write("a.tcl", "oo::class create Store { method put {k} {} }\n");
+    scratch.write("b.tcl", "oo::class create Store { method put {a b} {} }\n");
+    scratch.write("twice.tcl", "set s [Store new]\n$s put 1\n$s put 1 2\n");
+    assert!(
+        diag_rows_in(&scratch, &["twice.tcl", "a.tcl", "b.tcl"])
+            .iter()
+            .all(|(file, _, _, _)| file != "twice.tcl")
+    );
+    // An `oo::define` in a third file exports `Hidden` and adds `extra`.
+    scratch.write(
+        "lib.tcl",
+        "oo::class create Store {\n    method put {k} {}\n    method Hidden {} {}\n}\n",
+    );
+    scratch.write(
+        "ext.tcl",
+        "oo::define Store {\n    export Hidden\n    method extra {a b} {}\n}\n",
+    );
+    scratch.write(
+        "use.tcl",
+        "source lib.tcl\nsource ext.tcl\nset s [Store new]\n$s Hidden\n$s extra 1 2\n$s extra 1\n",
+    );
+    assert_eq!(
+        diag_rows_in(&scratch, &["use.tcl"]),
+        vec![row("use.tcl", "E002", 6, 1)]
+    );
+}
+
 /// `lset x 3 Z` on a three-element list appends from Tcl 8.6 and raises
 /// `list index out of range` on tclsh 8.4.20 and 8.5.19, so `tcl diag` reports
 /// W231 only under those two dialects (#2428).

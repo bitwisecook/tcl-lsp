@@ -534,7 +534,9 @@ impl Analyser {
             .result
             .all_classes
             .iter()
-            .filter(|(qn, def)| self.fact_live_at_file_end(qn, def.name_span.start()))
+            .filter(|(qn, def)| {
+                !def.via_define && self.fact_live_at_file_end(qn, def.name_span.start())
+            })
             .filter_map(|(qn, _)| qn.rsplit_once("::").map(|(_, t)| t.to_string()))
             .filter(|s| !s.is_empty())
             .collect();
@@ -551,10 +553,14 @@ impl Analyser {
                 .iter()
                 .map(|(qn, def)| (qn, def.name_span.start())),
         );
+        // An `oo::define` stub (`via_define`) is not a definition: the
+        // command must already exist (tclsh: `Nope does not refer to an
+        // object`), so it never proves its own name (#2606).
         let class_defs_by_tail = group_defs_by_tail(
             self.result
                 .all_classes
                 .iter()
+                .filter(|(_, def)| !def.via_define)
                 .map(|(qn, def)| (qn, def.name_span.start())),
         );
         // These two tail sets feed only the "did you mean…?" candidate list
@@ -999,7 +1005,8 @@ impl Analyser {
         if self.result.all_procs.get(&absolute).is_some_and(|def| {
             self.fact_live_for_call(&absolute, def.name_span.start(), range.start())
         }) || self.result.all_classes.get(&absolute).is_some_and(|def| {
-            self.fact_live_for_call(&absolute, def.name_span.start(), range.start())
+            !def.via_define
+                && self.fact_live_for_call(&absolute, def.name_span.start(), range.start())
         }) {
             return BindingKnowledge::Must(BindingTarget::document(&absolute));
         }

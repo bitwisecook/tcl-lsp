@@ -9471,3 +9471,148 @@ mod disabled_command_beside_unreached_shim {
         assert!(w002[0].1.contains("'::oo::Helpers::callback'"), "{w002:?}");
     }
 }
+
+// A script slot filled by `[namespace code …]` runs the wrapped command in the
+// namespace the wrapper was built in (#2610).  tclsh 8.6.18 / 9.0.4 run
+// `work` for every shape below, and `::demo::Tracer` for the `::demo` one.
+mod namespace_code_script_slot {
+    use super::*;
+
+    /// `(start byte, resolved name)` of every invocation recorded for a
+    /// command whose head is `head`.
+    fn sites(src: &str, dialect: &str, head: &str) -> Vec<(u32, String)> {
+        let mut v: Vec<(u32, String)> = Analyser::new()
+            .analyse(src, dialect)
+            .command_invocations
+            .iter()
+            .filter(|i| i.name == head)
+            .map(|i| {
+                (
+                    i.range.start(),
+                    i.resolved_qualified_name.clone().unwrap_or_default(),
+                )
+            })
+            .collect();
+        v.sort();
+        v
+    }
+
+    const WORK: &str = "proc work {args} { return 1 }\n";
+
+    #[test]
+    fn wrapped_script_slots_record_the_wrapped_head() {
+        for dialect in ["tcl8.6", "tcl9.0"] {
+            for tail in [
+                "after 10 [namespace code [list work]]\n",
+                "after 10 [namespace code [list work a]]\n",
+                "after 10 [namespace code work]\n",
+                "fileevent stdin readable [namespace code [list work]]\n",
+                "chan event stdin readable [namespace code [list work]]\n",
+                "proc f {} { after 10 [namespace code [list work]] }\n",
+            ] {
+                let src = format!("{WORK}{tail}");
+                let at = u32::try_from(src.rfind("work").unwrap()).unwrap();
+                assert_eq!(
+                    sites(&src, dialect, "work"),
+                    vec![(at, "::work".to_owned())],
+                    "{dialect}: {tail}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn wrapped_head_resolves_in_the_building_namespace() {
+        let src = "namespace eval ::demo {\n    proc Tracer {args} { }\n    proc Setup {} {\n        after 10 [namespace code [list Tracer]]\n    }\n}\n";
+        let names: Vec<String> = sites(src, D, "Tracer").into_iter().map(|s| s.1).collect();
+        assert_eq!(names, vec!["::demo::Tracer".to_owned()]);
+    }
+
+    /// Guards: the braced form is walked as a body already and is recorded
+    /// once; a wrapper that is only data, or has a dynamic head, records
+    /// nothing.
+    #[test]
+    fn wrapped_script_slot_false_positive_guards() {
+        let braced = format!("{WORK}after 10 [namespace code {{work a}}]\n");
+        assert_eq!(sites(&braced, D, "work").len(), 1);
+        let data = format!("{WORK}set data [namespace code [list work]]\n");
+        assert!(sites(&data, D, "work").is_empty());
+        let dynamic = format!("{WORK}set cb work\nafter 10 [namespace code [list $cb]]\n");
+        assert!(sites(&dynamic, D, "work").is_empty());
+    }
+}
+
+// An ensemble created without `-map` / `-subcommands` dispatches to its
+// namespace's exported commands, resolved when it is called (#2611).
+// tclsh 8.6.18 / 9.0.4 agree on every table below.
+mod export_derived_ensemble {
+    use super::*;
+    use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
+
+    /// `(subcommand, target)` pairs of `ensemble`, sorted, with provenance.
+    fn table(src: &str, dialect: &str, ensemble: &str) -> Vec<(String, String)> {
+        let r = Analyser::new().analyse(src, dialect).clone();
+        let mut v: Vec<(String, String)> = r
+            .ensemble_subcommand_targets
+            .get(ensemble)
+            .map_or_default(|subs| {
+                subs.iter()
+                    .map(|(s, t)| {
+                        assert_eq!(t.provenance, EnsembleSubcommandProvenance::Exports);
+                        (s.clone(), t.target.clone())
+                    })
+                    .collect()
+            });
+        v.sort();
+        v
+    }
+
+    fn pair(sub: &str, target: &str) -> (String, String) {
+        (sub.to_owned(), target.to_owned())
+    }
+
+    #[test]
+    fn exported_procs_are_the_subcommands() {
+        for dialect in ["tcl8.6", "tcl9.0"] {
+            let src = "namespace eval tool {\n    proc work {args} {}\n    proc hidden {} {}\n    namespace export work\n    namespace ensemble create\n}\n";
+            assert_eq!(
+                table(src, dialect, "::tool"),
+                vec![pair("work", "::tool::work")],
+                "{dialect}"
+            );
+            let glob = "namespace eval tool {\n    proc work {} {}\n    proc _x {} {}\n    namespace export w*\n    namespace ensemble create -command ::t2\n}\n";
+            assert_eq!(
+                table(glob, dialect, "::t2"),
+                vec![pair("work", "::tool::work")],
+                "{dialect}"
+            );
+        }
+    }
+
+    /// The table is read at call time: a proc defined after `ensemble
+    /// create` is a subcommand, and a later `-clear` revokes earlier
+    /// patterns.
+    #[test]
+    fn the_table_follows_later_procs_and_export_clears() {
+        let src = "namespace eval tool {\n    namespace export *\n    namespace ensemble create\n}\nproc ::tool::work {} {}\n";
+        assert_eq!(table(src, D, "::tool"), vec![pair("work", "::tool::work")]);
+        let cleared = "namespace eval tool {\n    proc work {} {}\n    proc other {} {}\n    namespace export work\n    namespace ensemble create\n    namespace export -clear other\n}\n";
+        assert_eq!(
+            table(cleared, D, "::tool"),
+            vec![pair("other", "::tool::other")]
+        );
+    }
+
+    /// Guards: nothing exported means no subcommands, and an explicit
+    /// `-map` / `-subcommands` replaces the export-derived table.
+    #[test]
+    fn export_derived_table_false_positive_guards() {
+        let none = "namespace eval tool {\n    proc work {} {}\n    namespace ensemble create\n}\n";
+        assert!(table(none, D, "::tool").is_empty());
+        let mapped = "namespace eval tool {\n    proc work {} {}\n    proc go {} {}\n    namespace export *\n    namespace ensemble create -map {run ::tool::go}\n}\n";
+        let r = Analyser::new().analyse(mapped, D).clone();
+        let subs = &r.ensemble_subcommand_targets["::tool"];
+        assert_eq!(subs.len(), 1);
+        assert!(subs.contains_key("run"));
+    }
+}

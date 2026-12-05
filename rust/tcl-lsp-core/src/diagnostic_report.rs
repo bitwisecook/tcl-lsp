@@ -152,6 +152,10 @@ pub struct StandaloneDocument<'a> {
     pub pack_overlay: u64,
     /// Cross-file call-site evidence, when the surface gathered any.
     pub external_call_sites: Option<&'a CallSiteEvidence>,
+    /// The workspace the surface built around the document, when it has more
+    /// than one member: the classes and procs the other members define reach
+    /// this document's checks (#2613).
+    pub workspace: Option<crate::cross_file_calls::WorkspaceView<'a>>,
 }
 
 /// What [`standalone_findings`] produced.
@@ -205,15 +209,20 @@ pub fn standalone_findings(
     let mut analyser =
         Analyser::with_disabled_diagnostics(skip.iter().map(ToString::to_string).collect())
             .with_file_path(doc.file_path.map(str::to_owned))
-            .with_pack_overlay(doc.pack_overlay);
+            .with_pack_overlay(doc.pack_overlay)
+            .with_workspace_class_defs(doc.workspace.and_then(|ws| ws.class_defs()));
     analyser.set_cu_override(Arc::clone(&unit));
     let analysis = analyser.analyse(doc.source, doc.dialect.name);
-    let mut produced: Vec<Finding> = analysis
-        .diagnostics
-        .iter()
-        .cloned()
-        .map(Finding::from)
-        .collect();
+    let diagnostics = match doc.workspace {
+        Some(ws) => ws.refine_diagnostics(
+            analysis.diagnostics.clone(),
+            &analysis,
+            doc.registry,
+            |code| skip.iter().any(|skipped| skipped.as_str() == code),
+        ),
+        None => analysis.diagnostics.clone(),
+    };
+    let mut produced: Vec<Finding> = diagnostics.into_iter().map(Finding::from).collect();
     let hints = brace_expr_hints(&produced);
     produced.extend(hints);
     produced.extend(

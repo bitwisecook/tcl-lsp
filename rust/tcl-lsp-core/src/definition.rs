@@ -465,7 +465,7 @@ fn list_built_self_method_definition(
     word: &str,
     cursor_offset: u32,
 ) -> Option<Vec<LspRange>> {
-    let (provider, is_classmethod) = crate::references::list_built_self_method_target_at_cursor(
+    let (provider, is_classmethod) = crate::references::callback_method_target_at_cursor(
         source,
         crate::profile_for_dialect(&analysis.dialect),
         analysis,
@@ -744,6 +744,15 @@ fn instance_method_definition(
         }
         return Some(vec![span_to_range(source, line_index, span)]);
     }
+    // `my m` written inside a per-object method reaches the owning object's
+    // own table first (#2597).
+    if is_self_dispatch_keyword(&inst)
+        && let Some(span) =
+            crate::references::object_method_target_at_cursor(analysis, source, line, character)
+                .and_then(|target| target.decl_span())
+    {
+        return Some(vec![span_to_range(source, line_index, span)]);
+    }
     // `my m` / `[self] m` / `[self object] m` — an internal call: dispatch
     // starts at the *enclosing* class and reaches unexported methods too
     // (including the `[self]` spellings).
@@ -769,6 +778,19 @@ fn instance_method_definition(
         }
     }
     let cursor = byte_offset_at(line_index, source, line, character);
+    // `[self class] m` / `[info object class $o] m` — an external call on the
+    // class object the substitution names (#2599).
+    if let Some(class_q) = class_object_receiver_class(analysis, &inst, cursor) {
+        return Some(method_dispatch_definition(
+            analysis,
+            source,
+            line_index,
+            &class_q,
+            &method,
+            true,
+            MethodBucket::Class,
+        ));
+    }
     let class_q = receiver_instance_class_at(analysis, &inst, is_dollar, cursor)?;
     let bucket = receiver_method_bucket(analysis, &inst, is_dollar);
     let class_q = class_q.clone();
@@ -906,6 +928,21 @@ fn lookup_object_method(
     line: u32,
     character: u32,
 ) -> Option<tcl_lexer::Span> {
+    object_method_record_at(analysis, source, receiver, method, line, character)
+        .map(|record| record.def.name_span)
+}
+
+/// [`lookup_object_method`], answering the whole declaration record rather
+/// than its name span — the anchor the per-object reference, lens and rename
+/// resolvers key their call-site scan on.
+pub(crate) fn object_method_record_at<'a>(
+    analysis: &'a AnalysisResult,
+    source: &str,
+    receiver: &str,
+    method: &str,
+    line: u32,
+    character: u32,
+) -> Option<&'a tcl_compiler::analyser::ObjectMethodDef> {
     let records = analysis.object_methods.get(receiver)?;
     let line_index = LineIndex::new(source);
     let call_offset = byte_offset_at(&line_index, source, line, character);
@@ -919,7 +956,7 @@ fn lookup_object_method(
     // same-scope objects (reassignment) or none at all abstain to the
     // class chain.
     match matched.as_slice() {
-        [only] => Some(only.def.name_span),
+        [only] => Some(only),
         _ => None,
     }
 }
@@ -1000,7 +1037,7 @@ pub fn object_masks_external_dispatch(
 /// key for per-object method matching.  Two uses of the same simple name
 /// belong to the same binding iff their innermost enclosing proc/method
 /// body is the same span (or both sit at the top level, extent `None`).
-fn variable_scope_extent(
+pub(crate) fn variable_scope_extent(
     analysis: &AnalysisResult,
     _name: &str,
     offset: u32,
@@ -1069,28 +1106,8 @@ pub(crate) fn enclosing_class_at(analysis: &AnalysisResult, offset: u32) -> Opti
 /// via [`receiver_method_bucket`], by every other consumer of
 /// [`receiver_instance_class`] that also needs its own method lookup
 /// restricted to the matching bucket (`completion.rs`'s `method_items`).
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum MethodBucket {
-    /// `$obj method` / `my method` — dispatch on an *instance*:
-    /// `methods` only, never `class_methods` (a class-side method is
-    /// never itself instance-callable — real tclsh raises `unknown
-    /// method` for it, so `ActiveRecord create rec1; rec1 find` must not
-    /// resolve to the class-side `find`).
-    Instance,
-    /// `CLASS method` — dispatch on the class's own bound command:
-    /// `class_methods` only (a class-side method is never
-    /// itself instance-callable — `completion.rs`'s `method_items` already
-    /// documents and implements this same exclusion for its instance-side
-    /// suggestions). An ancestor-provided entry is accepted only when it
-    /// is NOT `is_self_method` — a plain `TclOO` `self method` is visible
-    /// only on the exact class that declared it (confirmed against
-    /// tclsh: a subclass with no override does not gain it), unlike
-    /// `ooutil`'s `classmethod` keyword, which does propagate to a
-    /// subclass's own bound command via its `Delegate`-mixin machinery. A
-    /// provider matching the receiver class itself is always accepted
-    /// regardless (it's not "inherited" there, it's the direct owner).
-    Class,
-}
+/// Owned by the compiler's class hierarchy, whose dispatch walk takes it.
+pub(crate) use tcl_compiler::analyser::class_hierarchy::MethodBucket;
 
 /// Go-to-definition for a method call dispatched on an instance of
 /// `class_q`: the **first applicable implementation** on the class's
@@ -1164,6 +1181,55 @@ pub(crate) fn is_self_receiver_call(receiver: &str, config: tcl_lexer::LexerConf
         return false;
     };
     crate::registry_for_dialect("").is_self_receiver_call(&cmd, args.first().map(String::as_str))
+}
+
+/// The qualified class whose **class object** a bracketed dispatch head
+/// evaluates to at `offset`, per the registry's
+/// [`tcl_registry::CommandRegistry::class_object_receiver`] fact (#2599):
+///
+/// * `[self class]` — the class defining the enclosing method. Abstains in a
+///   class-side member body (`self method` / `classmethod`), where `self
+///   class` raises `method not defined by a class` (see
+///   [`tcl_registry::OoContextFact::DefiningClass`]).
+/// * `[info object class $o]` / `[info object class obj]` — the statically
+///   known class of the instance, typed exactly as a `$o m` receiver is.
+///
+/// `None` for anything else, so `[cmd …] m` keeps its other resolvers.
+pub(crate) fn class_object_receiver_class(
+    analysis: &AnalysisResult,
+    receiver: &str,
+    offset: u32,
+) -> Option<String> {
+    let (cmd, words) = tcl_compiler::value_shapes::parse_command_substitution_with_config(
+        receiver,
+        dialect_config(analysis),
+    )?;
+    let argv: Vec<&str> = words.iter().map(String::as_str).collect();
+    let registry =
+        crate::registry_for_dialect_profile(crate::profile_for_dialect(&analysis.dialect));
+    match registry.class_object_receiver(&cmd, &argv)? {
+        tcl_registry::ClassObjectReceiver::DefiningClass => {
+            let class_q = enclosing_class_at(analysis, offset)?;
+            let cd = analysis.all_classes.get(class_q)?;
+            cd.methods
+                .values()
+                .chain(cd.constructors.iter())
+                .chain(cd.destructor.iter())
+                .any(|m| m.body_span.start() <= offset && offset < m.body_span.end())
+                .then(|| class_q.to_owned())
+        }
+        tcl_registry::ClassObjectReceiver::ClassOfObject { object_arg } => {
+            let word = *argv.get(object_arg)?;
+            let (name, is_dollar) = match crate::references::strip_var_decoration(word) {
+                Some(name) => (name, true),
+                None => (word, false),
+            };
+            if receiver_method_bucket(analysis, name, is_dollar) != MethodBucket::Instance {
+                return None;
+            }
+            receiver_instance_class_at(analysis, name, is_dollar, offset).cloned()
+        }
+    }
 }
 
 /// Whether `word` is a `TclOO` next-chain keyword (`next` / `nextto`) under

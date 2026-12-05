@@ -110,6 +110,13 @@ mod issue1707_ilx_methods;
 mod issue2021_exit_watchdog;
 #[path = "e2e/issue2021_workspace_scan_cap.rs"]
 mod issue2021_workspace_scan_cap;
+#[path = "e2e/issue2597_object_methods.rs"]
+mod issue2597_object_methods;
+#[path = "e2e/issue2602_my_completion.rs"]
+mod issue2602_my_completion;
+/// Issue #2613 — instances of a class another file creates are checked.
+#[path = "e2e/issue2613_foreign_classes.rs"]
+mod issue2613_foreign_classes;
 #[path = "e2e/issue923_class_refs.rs"]
 mod issue923_class_refs;
 #[path = "e2e/issue923_crossdoc.rs"]
@@ -156,6 +163,10 @@ mod sslictcl;
 mod structure;
 #[path = "e2e/tcl91.rs"]
 mod tcl91;
+#[path = "e2e/tcloo_class_references.rs"]
+mod tcloo_class_references;
+#[path = "e2e/tcloo_dispatch_references.rs"]
+mod tcloo_dispatch_references;
 #[path = "e2e/tcloo_navigation.rs"]
 mod tcloo_navigation;
 #[path = "e2e/tk_dialect.rs"]

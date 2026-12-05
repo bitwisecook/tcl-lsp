@@ -4447,6 +4447,18 @@ impl ModuleCommandMutations {
     pub fn observed_proc_binding(&self, proc_name: &str) -> bool {
         !self.import_shadowed(proc_name) && !self.rebound.contains(&nqn(proc_name))
     }
+
+    /// Whether a `rename` or `interp alias` in the module names a command
+    /// whose last component is `tail` in a namespace other than the global
+    /// one — a candidate for shadowing the relative head `tail` in whichever
+    /// namespace that turns out to be (#2607).
+    #[must_use]
+    pub fn rebinds_tail_outside_global(&self, tail: &str) -> bool {
+        let global = nqn(tail);
+        self.rebound
+            .iter()
+            .any(|name| *name != global && tcl_syntax::naming::key_holder_and_tail(name).1 == tail)
+    }
 }
 
 /// A canonical (sorted), hashable form of [`ModuleCommandMutations`], so

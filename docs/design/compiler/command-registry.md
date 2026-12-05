@@ -297,6 +297,7 @@ return_type_hook: Some(ReturnTypeHookId::Lsearch),
 | `Regsub` | `regsub` | the substituted string until a `varName` makes it a replacement count |
 | `Scan` | `scan` | the variable-writing form is a conversion count; the inline form is untypeable |
 | `Pid` | `pid` | bare `pid` is this process's id; the `fileId` form is untypeable |
+| `Lmap` | `lmap` | always the collected list; each element is one run of the body |
 
 It is a hook rather than a table of switch/type pairs because the rules are
 programs: `lsearch` has to know that `-inline` beats `-subindices` (the former
@@ -333,6 +334,19 @@ the result is a non-empty list.  `lsearch -all` (without `-inline` or
 integer, so a `foreach` over `[lsearch -all …]` types its loop variable `Int`
 and `lindex $l $index` draws no S101 (#2575).  Only a consumer that sees the
 elements alone may read it; the container's own type stays unknown.
+
+`CommandSpec::return_elements_for_call` gives the full answer, a
+`CallElements`: a fixed type (`Typed`), the elements of a list argument
+(`SameAsArg`), or the results of a script argument (`ScriptResults`) (#2612).
+`lrange`, `lreverse` and `lassign` hand back the source list's own element
+objects, so their `ReturnElements::SubListOf` fact answers `SameAsArg`, and the
+compiler follows the argument to its element type.  `Lsort` answers `Int`
+under `-indices` or `-integer`, `Numeric` under `-real` (the sort reads every
+key as a number before comparing, even for one element), nothing under
+`-index`, `-stride` or `-command`, and `SameAsArg` otherwise.  `Lmap` answers
+`ScriptResults` for its body; the compiler types a single-`expr` body from its
+operator and abstains on every other body.  `lreplace` has no answer, since
+it may splice in new words.
 
 "Unknown" is enough: the false positive comes from *claiming int*, and
 declining to answer removes it just as a correct `List` would, without asserting an intrep only a successful match produces.

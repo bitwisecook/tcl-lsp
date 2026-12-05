@@ -8069,17 +8069,25 @@ fn info_exists_does_not_fold_upvar_defined_local_across_next_dispatch() {
 
 #[test]
 fn info_exists_still_folds_across_my_when_no_method_reaches_the_caller_frame() {
-    // Tcl 9.0.4 resolves the relative `my` command head at runtime and an
-    // object's namespace may shadow it, so the fold must abstain.
-    let codes = codes_for(
-        "oo::class create C {\n \
+    // Tcl resolves the relative `my` command head at runtime, in the
+    // object's namespace. When nothing in the module can put a command
+    // there (#2607, `crate::receiver_frame`), `my` is TclOO's own and the
+    // fold stands: tclsh 8.6.18 and 9.0.4 both take the else branch.
+    let body = "oo::class create C {\n \
          method Helper {} { ::return 1 }\n \
          method m {} {\n my Helper\n \
-         ::if {[::info exists zzz]} { ::puts hi }\n }\n}\n",
+         ::if {[::info exists zzz]} { ::puts hi }\n }\n}\n";
+    let codes = codes_for(body);
+    assert!(
+        codes.contains(&"I230".to_string()),
+        "an unshadowable `my` dispatch must keep the fold; got {codes:?}",
     );
+    // Once the object's namespace may hold a shadowing command (here through
+    // an exported `eval`), the fold must abstain.
+    let codes = codes_for(&format!("{body}oo::define C export eval\n"));
     assert!(
         !codes.contains(&"I230".to_string()),
-        "relative `my` dispatch must make the fold abstain; got {codes:?}",
+        "a shadowable `my` dispatch must make the fold abstain; got {codes:?}",
     );
 }
 
@@ -8899,9 +8907,12 @@ fn tcloo_forward_to_bare_method_name_abstains() {
     // A bare method name is *never* a resolvable `forward` target — tclsh
     // 9.0.4 fails at run time with `invalid command name "base"`, since
     // `forward`'s TARGET is looked up as an ordinary command and a
-    // `method` never creates one. Must abstain, not guess an arity.
+    // `method` never creates one. Must abstain, not guess an arity. The `;`
+    // matters: without it `method base … forward fwdBad base` is one
+    // six-word `method` call, which tclsh 8.6.18 and 9.0.4 reject with
+    // `wrong # args` (#2606's E003) before the class exists.
     let src = "\
-oo::class create Bad { method base {a b c} {} forward fwdBad base }
+oo::class create Bad { method base {a b c} {}; forward fwdBad base }
 set b1 [Bad new]
 $b1 fwdBad 1 2 3 4 5
 ";

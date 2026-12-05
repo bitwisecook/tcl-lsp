@@ -434,6 +434,19 @@ fn context_aware_completions(
     // (`created_instance_commands`), not merely because some unrelated
     // variable of the same name happens to hold an object elsewhere.
     let line_index = tcl_lexer::LineIndex::new(source);
+    // `my ` / `[self] ` / `callback ` inside a method body: the head is the
+    // object's own dispatch, found from the cursor's immediate command, not
+    // the line's first word (the method body is usually nested in a `method`
+    // statement).
+    if let Some(items) = self_dispatch_completions(
+        (source, line, character),
+        analysis,
+        registry,
+        partial,
+        profile,
+    ) {
+        return Some(items);
+    }
     if word_idx == 1
         && let Some((recv, is_dollar)) = dispatch_receiver_of(&cmd)
         && let Some(class_q) = crate::definition::receiver_instance_class_at(
@@ -1347,6 +1360,150 @@ fn strip_instance_var(cmd: &str) -> Option<String> {
     .then(|| inner.to_string())
 }
 
+/// How the command immediately before the cursor reaches the current object,
+/// when it is one of the object's own dispatch spellings — `my` (the registry's
+/// self-dispatch keyword), a `callback` / `mymethod` prefix builder, or the
+/// `[self]` receiver — each read off the registry, never the literal.
+fn self_dispatch_reach(
+    head: &str,
+    registry: &CommandRegistry,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> Option<tcl_registry::definer::MethodReach> {
+    use tcl_registry::definer::MethodReach;
+    if head.starts_with('[') {
+        return crate::definition::is_self_receiver_call(
+            head,
+            tcl_lexer::LexerConfig::for_profile(Some(profile)),
+        )
+        .then_some(MethodReach::ObjectCommand);
+    }
+    if crate::definition::method_dispatch_keyword_in(profile, head)
+        == Some(tcl_registry::MethodDispatchKind::SelfDispatch)
+        || registry.get(head).is_some_and(|spec| {
+            spec.traits
+                .contains(tcl_registry::Traits::BUILDS_SELF_METHOD_PREFIX)
+        })
+    {
+        return Some(MethodReach::SelfDispatch);
+    }
+    None
+}
+
+/// The command word (`my`, `[self]`, `callback`) directly before the word
+/// being completed, when it sits at a command position — the start of the line
+/// or just after `{`, `[` or `;`.  `None` for an argument position.
+fn command_head_before_partial(
+    source: &str,
+    line: u32,
+    character: u32,
+    partial: &str,
+) -> Option<String> {
+    let line_text = source.split('\n').nth(line as usize)?;
+    let chars: Vec<char> = line_text.chars().collect();
+    let col = utf16_col_to_char_col(line_text, character).min(chars.len());
+    let word_start = col.checked_sub(partial.chars().count())?;
+    if word_start == 0 || !chars[word_start - 1].is_whitespace() {
+        return None;
+    }
+    let head_end = chars[..word_start]
+        .iter()
+        .rposition(|c| !c.is_whitespace())?
+        + 1;
+    let head_start = if chars[head_end - 1] == ']' {
+        let mut depth = 0usize;
+        let mut open = None;
+        for i in (0..head_end).rev() {
+            match chars[i] {
+                ']' => depth += 1,
+                '[' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        open = Some(i);
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        open?
+    } else {
+        chars[..head_end]
+            .iter()
+            .rposition(|c| c.is_whitespace() || matches!(c, '{' | '[' | ';'))
+            .map_or(0, |i| i + 1)
+    };
+    let boundary = chars[..head_start]
+        .iter()
+        .rev()
+        .find(|c| !c.is_whitespace());
+    matches!(boundary, None | Some('{' | '[' | ';'))
+        .then(|| chars[head_start..head_end].iter().collect())
+}
+
+/// The member bucket of the method body containing `offset` in `class_def`:
+/// instance side (a method, constructor or destructor) or class side (a
+/// `self method` / `classmethod`).  `None` outside every member body — `my`
+/// is not callable there.
+fn enclosing_member_bucket(
+    class_def: &tcl_compiler::analyser::ClassDef,
+    offset: u32,
+) -> Option<crate::definition::MethodBucket> {
+    use crate::definition::MethodBucket;
+    let inside = |m: &tcl_compiler::analyser::MethodDef| {
+        !m.body_span.is_empty() && m.body_span.start() <= offset && offset <= m.body_span.end()
+    };
+    if class_def
+        .methods
+        .values()
+        .chain(class_def.constructors.iter())
+        .chain(class_def.destructor.iter())
+        .any(inside)
+    {
+        return Some(MethodBucket::Instance);
+    }
+    class_def
+        .class_methods
+        .values()
+        .any(inside)
+        .then_some(MethodBucket::Class)
+}
+
+/// Completion of the method name after the object's own dispatch — `my `,
+/// `[self] `, `callback ` / `mymethod ` — inside a method body (#2602).
+///
+/// Offers the methods of the enclosing class's whole MRO (mixins included) and
+/// the built-ins the registry says that reach can call.  `my` and the prefix
+/// builders reach unexported members; `[self]` is the object's command, so it
+/// offers exported ones only.  `None` outside a method body, or when nothing
+/// prefix-matches, so completion falls through to the ordinary command list.
+fn self_dispatch_completions(
+    (source, line, character): (&str, u32, u32),
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    partial: &str,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> Option<Vec<CompletionItem>> {
+    let head = command_head_before_partial(source, line, character, partial)?;
+    let reach = self_dispatch_reach(&head, registry, profile)?;
+    let line_index = tcl_lexer::LineIndex::new(source);
+    let offset = crate::definition::byte_offset_at(&line_index, source, line, character);
+    let class_q = crate::definition::enclosing_class_at(analysis, offset)?;
+    let bucket = enclosing_member_bucket(analysis.all_classes.get(class_q)?, offset)?;
+    let all = method_items_reaching(
+        analysis,
+        Some(registry),
+        (class_q, bucket),
+        None,
+        reach,
+        profile,
+    )?;
+    let FilteredCandidates {
+        candidates: items,
+        fuzzy,
+    } = filter_candidates(partial, all, |item| item.label.as_str());
+    (!fuzzy && !items.is_empty()).then_some(items)
+}
+
 /// Complete the methods/subcommands callable on a receiver whose class
 /// (`class_q`) is already resolved — a user-defined class walks the whole
 /// MRO, a registry-modelled one reads its instance table (see
@@ -1409,7 +1566,33 @@ fn method_items(
     object_state: Option<&tcl_compiler::analyser::ObjectMemberState>,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> Option<Vec<CompletionItem>> {
+    method_items_reaching(
+        analysis,
+        registry,
+        (class_q, bucket),
+        object_state,
+        tcl_registry::definer::MethodReach::ObjectCommand,
+        profile,
+    )
+}
+
+/// [`method_items`] for a dispatch that reaches the object by `reach`: an
+/// [`ObjectCommand`](tcl_registry::definer::MethodReach::ObjectCommand) call
+/// (`$obj m`, `[self] m`) sees exported members only, while
+/// [`SelfDispatch`](tcl_registry::definer::MethodReach::SelfDispatch) (`my m`)
+/// bypasses export filtering — an unexported member and an unexported
+/// built-in (`variable`, `varname`, `eval`) are callable — though a `private`
+/// member stays visible only in its own class (tclsh 9.0.4 / 8.6.18).
+fn method_items_reaching(
+    analysis: &AnalysisResult,
+    registry: Option<&CommandRegistry>,
+    (class_q, bucket): (&str, crate::definition::MethodBucket),
+    object_state: Option<&tcl_compiler::analyser::ObjectMemberState>,
+    reach: tcl_registry::definer::MethodReach,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> Option<Vec<CompletionItem>> {
     use crate::definition::MethodBucket;
+    use tcl_registry::definer::MethodReach;
     if !analysis.all_classes.contains_key(class_q) {
         return registry_method_items(analysis, registry?, class_q, profile);
     }
@@ -1458,9 +1641,16 @@ fn method_items(
                 }
             })
         };
+        let admitted = |name: &str, visibility: &str| match reach {
+            MethodReach::ObjectCommand => flipped(name, visibility == "public"),
+            MethodReach::SelfDispatch => {
+                visibility != tcl_registry::definer::DeclaredMemberVisibility::Private.as_str()
+                    || cls == class_q
+            }
+        };
         let mut methods: Vec<(&String, &str)> = bucketed
             .into_iter()
-            .filter(|(n, m)| flipped(n, m.visibility == "public"))
+            .filter(|(n, m)| admitted(n, &m.visibility))
             .map(|(n, _)| (n, cls.as_str()))
             .collect();
         methods.sort_by(|a, b| a.0.cmp(b.0));
@@ -1502,19 +1692,48 @@ fn method_items(
             }
         }
     }
-    // The universal object method (present on every instance, never on a
-    // class command).
-    if bucket == MethodBucket::Instance && seen.insert("destroy".to_string()) {
-        items.push(CompletionItem {
-            label: "destroy".to_string(),
-            insert_text: "destroy".to_string(),
-            kind: CompletionKind::Function,
-            detail: Some("method — oo::object builtin".to_string()),
-            ..CompletionItem::default()
-        });
+    if bucket == MethodBucket::Instance {
+        push_builtin_object_methods(analysis, registry, class_q, reach, &mut seen, &mut items);
     }
     items.sort_by(|a, b| a.label.cmp(&b.label));
     Some(items)
+}
+
+/// The methods every instance has without the class declaring them —
+/// `destroy` through the object command; `variable`, `varname`, `eval`,
+/// `unknown` and `<cloned>` as well through `my` — as the definer family's
+/// registry row states them.  Instance side only: a class command's own
+/// built-ins (`new`, `create`) are not offered here.
+fn push_builtin_object_methods(
+    analysis: &AnalysisResult,
+    registry: Option<&CommandRegistry>,
+    class_q: &str,
+    reach: tcl_registry::definer::MethodReach,
+    seen: &mut FxHashSet<String>,
+    items: &mut Vec<CompletionItem>,
+) {
+    let Some(grammar) = registry
+        .zip(analysis.all_classes.get(class_q))
+        .and_then(|(registry, cd)| registry.get(&cd.metaclass))
+        .and_then(|spec| spec.definition_body)
+    else {
+        return;
+    };
+    for builtin in grammar.builtin_object_methods {
+        if builtin.receiver == tcl_registry::definer::BuiltinMethodReceiver::AnyObject
+            && grammar.builtin_object_method(builtin.name, reach).is_some()
+            && seen.insert(builtin.name.to_string())
+        {
+            items.push(CompletionItem {
+                label: builtin.name.to_string(),
+                insert_text: builtin.name.to_string(),
+                kind: CompletionKind::Function,
+                detail: Some("method — oo::object builtin".to_string()),
+                documentation: Some(builtin.detail.to_string()),
+                ..CompletionItem::default()
+            });
+        }
+    }
 }
 
 /// The per-object leg of [`method_items`]: offer the

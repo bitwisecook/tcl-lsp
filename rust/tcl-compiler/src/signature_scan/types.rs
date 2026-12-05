@@ -472,6 +472,11 @@ pub enum EnsembleSubcommandProvenance {
     /// Declared by `-subcommands {name …}`: the subcommand word *is* the
     /// target command's tail.
     Subcommands,
+    /// Neither option was given, so the subcommands are the namespace's
+    /// exported commands (`namespace export work; namespace ensemble
+    /// create`): as for [`Self::Subcommands`], the subcommand word *is* the
+    /// target command's tail (#2611).
+    Exports,
 }
 
 /// A single command invocation recorded by the signature scanner.

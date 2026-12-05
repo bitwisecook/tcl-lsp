@@ -76,6 +76,10 @@ use tcl_lsp_core::completion::{
     self as core_completion, CompletionItem as CoreCompletionItem,
     CompletionKind as CoreCompletionKind,
 };
+use tcl_lsp_core::cross_file_calls::{
+    CrossFileCalls, cross_file_arity_diagnostics, refine_workspace_index_w123,
+    settle_call_against_workspace, settle_cross_file_calls, w123_command_name,
+};
 use tcl_lsp_core::declaration as core_declaration;
 use tcl_lsp_core::definition::{self as core_definition, LspRange as CoreLspRange};
 use tcl_lsp_core::diagnostic_policy as core_policy;
@@ -4881,13 +4885,19 @@ async fn refresh_cross_file_evidence(
     // view marks this document's own slot dirty directly — the
     // `refresh_can_change_result` gate above is a call-site-evidence
     // criterion and says nothing about W308 abstentions.
-    let subclass_moved = sync_workspace_subclass_methods(handles).await;
-    if subclass_moved.iter().any(|u| u == uri)
+    let mut views_moved = sync_workspace_subclass_methods(handles).await;
+    // Foreign class records (#2613) ride the same single-round refresh.
+    for moved in sync_workspace_class_defs(handles).await {
+        if !views_moved.contains(&moved) {
+            views_moved.push(moved);
+        }
+    }
+    if views_moved.iter().any(|u| u == uri)
         && let Some(slot) = slots.lock().await.get_mut(uri)
     {
         slot.mark_dirty();
     }
-    for moved in subclass_moved {
+    for moved in views_moved {
         if !changed.contains(&moved) {
             changed.push(moved);
         }
@@ -5618,6 +5628,46 @@ async fn sync_workspace_subclass_methods(handles: &EvidenceHandles) -> Vec<Uri> 
             continue;
         }
         file.set_workspace_subclass_methods(&mut *db).to(want);
+        changed.push(uri.clone());
+    }
+    changed
+}
+
+/// Publish, per document, the class records **other** documents write that
+/// its object-dispatch checks can meet (#2613), compare-then-set like
+/// [`sync_workspace_subclass_methods`]. Returns the documents whose view
+/// moved.
+async fn sync_workspace_class_defs(handles: &EvidenceHandles) -> Vec<Uri> {
+    use salsa::Setter as _;
+    // The open documents first, then the index, so no lock is held while
+    // waiting for the other.
+    let uris: Vec<Uri> = handles.db_files.lock().await.keys().cloned().collect();
+    let wanted: HashMap<String, Arc<tcl_compiler::analyser::WorkspaceClassDefs>> = {
+        let index = handles.workspace_index.read().await;
+        let lookup = index.foreign_class_lookup();
+        uris.iter()
+            .filter_map(|uri| {
+                lookup
+                    .defs_for(uri.as_str())
+                    .map(|defs| (uri.as_str().to_owned(), Arc::new(defs)))
+            })
+            .collect()
+    };
+    let mut db = handles.db.lock().await;
+    let db_files = handles.db_files.lock().await;
+    let mut changed = Vec::new();
+    for (uri, &file) in db_files.iter() {
+        let want = wanted.get(uri.as_str()).cloned();
+        let have = file.workspace_class_defs(&*db);
+        let matches = match (have.as_ref(), want.as_ref()) {
+            (Some(have), Some(want)) => Arc::ptr_eq(have, want) || **have == **want,
+            (None, None) => true,
+            _ => false,
+        };
+        if matches {
+            continue;
+        }
+        file.set_workspace_class_defs(&mut *db).to(want);
         changed.push(uri.clone());
     }
     changed
@@ -8991,12 +9041,28 @@ struct FamilySpanScan<'a> {
 /// Which span set a **definer** in this document contributes — the one place
 /// the two cross-file legs differ.
 #[derive(Clone, Copy)]
-enum DefinerSpans {
+enum DefinerSpans<'a> {
     /// Everything renaming the member must rewrite, declaration included.
     Rename,
-    /// Everything Find All References reports, with the declaration included
-    /// only when the client asked for it.
-    References { include_declaration: bool },
+    /// Everything Find All References reports.  Only the requested class's
+    /// own declaration is one — an override's declaration is not a reference
+    /// to it — and only when the client asked for it.  A definer's own
+    /// `next` / `nextto` sites count only where they reach the requested
+    /// class (#2596).
+    References {
+        include_declaration: bool,
+        seed_class: &'a str,
+        /// See [`MethodFamily::next_reaches_seed`].
+        next_reaches_seed: &'a std::collections::HashSet<String>,
+    },
+}
+
+/// Whether a `nextto` target, as the definer's document canonicalised it,
+/// names `seed_class`.  The document may not know the class (it lives
+/// elsewhere), so an unresolved relative spelling is compared by its
+/// global-namespace form.
+fn nextto_names_class(target: &str, seed_class: &str) -> bool {
+    target.trim_start_matches("::") == seed_class.trim_start_matches("::")
 }
 
 /// Every span one document contributes to a method family: its **definers'**
@@ -9010,7 +9076,7 @@ fn family_spans_in_document(
     scan: FamilySpanScan<'_>,
     definers: &[String],
     inheritors: &[String],
-    definer_spans: DefinerSpans,
+    definer_spans: DefinerSpans<'_>,
 ) -> Vec<tcl_lexer::Span> {
     let mut all: Vec<tcl_lexer::Span> = Vec::new();
     for cq in definers {
@@ -9025,15 +9091,53 @@ fn family_spans_in_document(
             )),
             DefinerSpans::References {
                 include_declaration,
-            } => all.extend(core_references::method_reference_spans_in_document(
-                scan.source,
-                scan.profile,
-                scan.analysis,
-                cq,
-                scan.method,
-                include_declaration,
-                scan.is_classmethod,
-            )),
+                seed_class,
+                next_reaches_seed,
+            } => {
+                let is_seed = cq == seed_class;
+                let mut spans = core_references::method_reference_spans_in_document(
+                    scan.source,
+                    scan.profile,
+                    scan.analysis,
+                    cq,
+                    scan.method,
+                    include_declaration && is_seed,
+                    scan.is_classmethod,
+                );
+                if !is_seed {
+                    // A `next` reaching another family member is a reference
+                    // to *that* member, not to the seed: only the sites
+                    // whose chain lands on the seed are kept, below.
+                    let to_other = core_references::method_next_dispatch_spans(
+                        scan.analysis,
+                        scan.source,
+                        scan.profile,
+                        cq,
+                        scan.method,
+                        scan.is_classmethod,
+                    );
+                    spans.retain(|s| !to_other.contains(s));
+                }
+                all.extend(spans);
+                if !is_seed {
+                    all.extend(
+                        core_references::own_next_dispatch_sites(
+                            scan.analysis,
+                            scan.source,
+                            scan.profile,
+                            cq,
+                            scan.method,
+                            scan.is_classmethod,
+                        )
+                        .into_iter()
+                        .filter(|(_, target)| match target {
+                            None => next_reaches_seed.contains(cq),
+                            Some(t) => nextto_names_class(t, seed_class),
+                        })
+                        .map(|(span, _)| span),
+                    );
+                }
+            }
         }
     }
     for cq in inheritors {
@@ -9083,6 +9187,10 @@ struct MethodFamily {
     /// internal dispatch, which ignores the export flag entirely (tclsh
     /// 8.6.16 / 9.0.4).
     external_callback_receivers: std::collections::HashSet<String>,
+    /// The definers whose plain `next` (from inside their own copy of the
+    /// method) reaches the seed class's implementation, per the workspace
+    /// dispatch chain — the provider after the definer on its own chain.
+    next_reaches_seed: std::collections::HashSet<String>,
 }
 
 /// One memoised workspace-class-oracle analysis — see
@@ -15624,11 +15732,36 @@ impl Backend {
             method,
             is_classmethod,
         );
+        let next_reaches_seed = definer_names
+            .iter()
+            .filter(|cq| {
+                let chain = if is_classmethod {
+                    index.class_method_dispatch_chain(
+                        cq,
+                        method,
+                        core_workspace_index::MethodAccess::Internal,
+                    )
+                } else {
+                    index.method_dispatch_chain(
+                        cq,
+                        method,
+                        core_workspace_index::MethodAccess::Internal,
+                    )
+                };
+                chain
+                    .iter()
+                    .position(|wc| wc.qualified_name == **cq)
+                    .and_then(|at| chain.get(at + 1))
+                    .is_some_and(|next| next.qualified_name == seed_class)
+            })
+            .map(|cq| (*cq).to_owned())
+            .collect();
         drop(index);
         MethodFamily {
             by_uri: by_uri.into_iter().collect(),
             classmethod_cmd_names,
             external_callback_receivers,
+            next_reaches_seed,
         }
     }
     /// The cross-file **override-family** method rename, or `None` when the
@@ -16316,6 +16449,7 @@ impl Backend {
             .await;
         let external_callback_receivers = family.external_callback_receivers;
         let classmethod_cmd_names = family.classmethod_cmd_names;
+        let next_reaches_seed = family.next_reaches_seed;
         let mut out = Vec::new();
         for (
             u,
@@ -16342,6 +16476,8 @@ impl Backend {
             let method_owned = method.to_owned();
             let classmethod_cmd_names_cl = classmethod_cmd_names.clone();
             let external_receivers_cl = external_callback_receivers.clone();
+            let next_reaches_seed_cl = next_reaches_seed.clone();
+            let seed_class_cl = seed_class.to_owned();
             let spans: Vec<tcl_lexer::Span> = crate::rt::spawn_blocking(move || {
                 family_spans_in_document(
                     FamilySpanScan {
@@ -16360,6 +16496,8 @@ impl Backend {
                     &inheritors,
                     DefinerSpans::References {
                         include_declaration,
+                        seed_class: &seed_class_cl,
+                        next_reaches_seed: &next_reaches_seed_cl,
                     },
                 )
             })
@@ -22763,6 +22901,7 @@ impl Backend {
         // with the workspace's subclass evidence already in place.  No peers
         // to wake: nothing has published diagnostics yet.
         sync_workspace_subclass_methods(&scan_handles).await;
+        sync_workspace_class_defs(&scan_handles).await;
         // In-process readiness signal, released before the log line so a
         // handler waiting on it is not held up by a client round-trip.
         self.workspace_scan_ready.mark_complete();
@@ -29091,17 +29230,6 @@ async fn refine_workspace_w120(
     out
 }
 
-/// Extract the unknown-command name from a W123 message
-/// (`"Unknown command 'NAME'"`, optionally `+ "; did you mean 'X'?"`) — the
-/// first single-quoted token, the bare name the analyser failed to resolve.
-/// Mirrors `tcl_lsp_db`'s private `w123_command`.
-fn w123_command_name(message: &str) -> Option<&str> {
-    let start = message.find('\'')? + 1;
-    let rest = &message[start..];
-    let end = rest.find('\'')?;
-    Some(&rest[..end])
-}
-
 /// The bare (unqualified) names of every command a source file defines — procs
 /// and classes — discovered through the analyser's registry-driven
 /// symbol-definer walk. The set of *defining* commands (`proc`, `oo::class`,
@@ -29191,416 +29319,6 @@ fn refine_w123_diagnostics(
             // A bare W123 head is a global-namespace call (the analyser skips
             // `::`-qualified heads), so resolve auto-load against `::`.
             !(resolver.auto_loads_command(name, "::") || package_commands.contains(name))
-        })
-        .collect()
-}
-
-/// Settle one call site against the whole workspace: the first of its
-/// `resolution_candidates` that names a command the workspace actually has,
-/// or `None` when none of them do.
-///
-/// **This is the cross-document command lookup — there is one, and both
-/// navigation and diagnostics call it.**  Two lookups cost precision directly:
-/// `textDocument/definition` settling `libtest` against the workspace index
-/// while `publishDiagnostics` consults a different, bare-tail name set makes
-/// the same server both resolve the command and call it unknown. With one, a
-/// refinement to how a call is settled — a new indirection kind, a new
-/// visibility rule — lands in one place and both consumers move together.
-///
-/// The rules it applies, in order:
-///
-/// * A live `namespace import -force` has *replaced* the importing namespace's
-///   own command of this name, so **no** candidate may settle the call — it
-///   reaches the import's source instead, which the caller's wildcard tier
-///   handles.
-/// * A candidate naming a real registry builtin counts a proc definition only
-///   when that definition is not itself nested inside another proc's or
-///   class's body: the "rename the builtin away, install a same-named shadow,
-///   restore it" idiom must not make the shadow permanently outrank the
-///   builtin.
-/// * A name this document gains only from a `rename` / `interp alias` written
-///   *after* the call is not a command there yet (tclsh: `invalid command
-///   name`), so a workspace link cannot settle it.
-/// * Otherwise the candidate settles if this document defines it, or the
-///   workspace does ([`workspace_command_exists_for_call`](core_workspace_index::WorkspaceIndex::workspace_command_exists_for_call)).
-///
-/// Candidates are tried in `Tcl_FindCommand` priority order — the order
-/// `finalise_invocation_resolutions` recorded them in — so the answer is the
-/// command the call would actually reach, not merely one that shares its tail.
-fn settle_call_against_workspace<'a>(
-    index: &core_workspace_index::WorkspaceIndex,
-    analysis: &AnalysisResult,
-    registry: &CommandRegistry,
-    uri: &str,
-    inv: &'a tcl_compiler::signature_scan::types::SignatureCommandInvocation,
-    exports: &dyn tcl_lsp_core::namespace_import::NamespaceExportOracle,
-    call_off: u32,
-) -> Option<&'a str> {
-    if core_definition::forced_import_shadows_call(
-        analysis,
-        core_definition::CallResolution::document_only().in_program(
-            core_definition::ProgramExports {
-                uri,
-                oracle: exports,
-            },
-        ),
-        &inv.name,
-        &inv.resolution_candidates,
-        call_off,
-    ) {
-        return None;
-    }
-    inv.resolution_candidates
-        .iter()
-        .map(String::as_str)
-        .find(|cand| {
-            let has_builtin = registry.get(cand.trim_start_matches("::")).is_some();
-            if core_definition::indirection_pending_at(analysis, cand, call_off) {
-                return false;
-            }
-            // The index is the single command-existence oracle.  In
-            // particular, its live-definition view knows when this document
-            // later renamed or destroyed a definition; consulting
-            // `all_procs` / `all_classes` here would resurrect that vacated
-            // name only for its own document.
-            index.workspace_command_exists_for_call(cand, has_builtin)
-        })
-}
-
-/// One document's unresolved call sites, settled against the workspace by
-/// [`settle_call_against_workspace`].
-type ProcArityRange = (u32, Option<u32>);
-type ProcArityUnion = Vec<ProcArityRange>;
-
-#[derive(Debug, Default)]
-struct CrossFileCalls {
-    /// Spans of call sites the workspace *does* resolve. Keyed exactly as a
-    /// diagnostic's own span is — the analyser raises W123 at the invocation's
-    /// range — so a W123 is matched by span, never by re-parsing its message.
-    resolved: HashSet<(u32, u32)>,
-    /// For a site that settles on workspace **procs**, the individual
-    /// `(min, max)` ranges of every proc sharing the settled qualified name.
-    /// Keeping the ranges separate matters when their union is disjoint:
-    /// exact-one plus exact-three does not admit two arguments. Absent
-    /// when the site settles on something with no fixed signature (a class,
-    /// an `interp alias`, an ensemble, a `namespace import` link) or on
-    /// nothing at all — those resolve the command but must never draw an
-    /// arity error.
-    arity: HashMap<(u32, u32), ProcArityUnion>,
-}
-
-/// Settle every unresolved call site in `analysis` against the workspace
-/// index, recording which ones resolve and — where the resolution is a proc —
-/// what arity it accepts.
-///
-/// Driven off [`AnalysisResult::unresolved_command_sites`], which the analyser
-/// records only when it has actually attempted resolution. That single choice
-/// inherits every abstention the analyser already makes, at no cost and with
-/// no duplicated rules: the sites list is left **empty** when the document has
-/// any `package require`, when `has_dynamic_providers` is set (a `load`, an
-/// `auto_path` mutation, a `namespace unknown` handler, a dynamic `namespace
-/// import` pattern, a dynamic `rename`), or when a user `proc unknown` has a
-/// dynamic dispatch shape. In all of those the command set is unknowable, so
-/// this returns nothing and both the W123 suppression and the arity check
-/// abstain together — which is the correct answer, not a missing feature.
-fn settle_cross_file_calls(
-    index: &core_workspace_index::WorkspaceIndex,
-    analysis: &AnalysisResult,
-    registry: &CommandRegistry,
-    uri: &str,
-) -> CrossFileCalls {
-    let mut out = CrossFileCalls::default();
-    if analysis.unresolved_command_sites.is_empty() {
-        return out;
-    }
-    let unresolved: HashSet<(u32, u32)> = analysis
-        .unresolved_command_sites
-        .iter()
-        .map(|(span, _)| (span.start(), span.end()))
-        .collect();
-    let exports = index.export_snapshot();
-    for inv in &analysis.command_invocations {
-        let key = (inv.range.start(), inv.range.end());
-        if !unresolved.contains(&key) || inv.resolution_candidates.is_empty() {
-            continue;
-        }
-        let Some(settled) = settle_call_against_workspace(
-            index,
-            analysis,
-            registry,
-            uri,
-            inv,
-            exports.as_ref(),
-            inv.range.start(),
-        ) else {
-            continue;
-        };
-        out.resolved.insert(key);
-        if let Some(ranges) = workspace_proc_arities(index, settled) {
-            out.arity.insert(key, ranges);
-        }
-    }
-    out
-}
-
-/// The argument-range union of the workspace procs named exactly
-/// `qualified_name`, or `None` when that name is **not** answerable as a proc
-/// signature.
-///
-/// `None` — abstain — in three distinct situations, all of which resolve the
-/// command but none of which pin a signature:
-///
-/// * no proc carries the name (it settled on a class, an ensemble, or an
-///   `interp alias` / `rename` / `namespace import` link);
-/// * a class *also* carries it, so the call may dispatch to the arity-less
-///   class command;
-/// * a link introduces it, so the call may be re-pointed at a different
-///   command with a different signature — and an `interp alias` may bind
-///   leading arguments, which shifts the count the callee sees.
-///
-/// Where several procs share the name (the same file re-analysed under two
-/// `source`-site namespace seeds, or a genuine redefinition), an argument
-/// count that fits *any* range is not an error. The ranges are not collapsed
-/// to their outer envelope: doing so would fill gaps the definitions do not
-/// accept.
-fn workspace_proc_arities(
-    index: &core_workspace_index::WorkspaceIndex,
-    qualified_name: &str,
-) -> Option<ProcArityUnion> {
-    let target = qualified_name.trim_start_matches("::");
-    let same = |q: &str| q.trim_start_matches("::") == target;
-    if index.live_classes().any(|c| same(&c.qualified_name)) {
-        return None;
-    }
-    // A name an `interp alias` / `rename` / `namespace import` introduces
-    // chases to a *different* command, so the procs carrying this name (if
-    // any) are not what the call reaches — and an alias may bind leading
-    // arguments, shifting the count the callee sees. `resolve_command_target`
-    // returns the name unchanged when it is not linked, which is the test.
-    if index
-        .resolve_command_target(target)
-        .trim_start_matches("::")
-        != target
-    {
-        return None;
-    }
-    let mut ranges: Vec<(u32, Option<u32>)> = index
-        .live_procs()
-        .filter(|p| same(&p.qualified_name))
-        .map(|p| p.arity)
-        .map(|arity| {
-            (
-                u32::from(arity.min),
-                (!arity.is_unlimited()).then(|| u32::from(arity.max)),
-            )
-        })
-        .collect();
-    ranges.sort_unstable();
-    ranges.dedup();
-    (!ranges.is_empty()).then_some(ranges)
-}
-
-/// Render a compact argument-count union for the E005 gap verdict.
-fn display_arity_ranges(ranges: &[ProcArityRange]) -> String {
-    ranges
-        .iter()
-        .map(|&(min, max)| match max {
-            Some(max) if min == max => min.to_string(),
-            Some(max) => format!("{min}..={max}"),
-            None => format!("at least {min}"),
-        })
-        .collect::<Vec<_>>()
-        .join(" or ")
-}
-
-/// The cross-file wrong-argument-count diagnostics for `calls` — `E002` (too
-/// few) / `E003` (too many), the analyser's **own** arity codes, message shape
-/// and `Severity::Error`, so a cross-file arity problem is classified, linked,
-/// and disabled exactly like a same-file one.
-///
-/// Emitted only for a call whose argument count is *known*: `argc` is `None`
-/// for a `{*}`-expanded call (the true count is a runtime fact) and for a
-/// command-prefix callback head, and both are skipped. A count inside the
-/// resolved proc's envelope is silence, which is what makes an `args`-tailed
-/// or defaulted signature abstain — one of its ranges accepts the count. A
-/// count in a gap between disjoint ranges reports E005 (wrong count shape),
-/// rather than being mislabelled as globally too few or too many.
-fn cross_file_arity_diagnostics(
-    analysis: &AnalysisResult,
-    calls: &CrossFileCalls,
-    is_disabled: impl Fn(&str) -> bool,
-) -> Vec<tcl_compiler::analyser::Diagnostic> {
-    use tcl_compiler::analyser::types::Severity;
-    let mut out = Vec::new();
-    for inv in &analysis.command_invocations {
-        let key = (inv.range.start(), inv.range.end());
-        let (Some(ranges), Some(argc)) = (calls.arity.get(&key), inv.argc) else {
-            continue;
-        };
-        let argc = u32::try_from(argc).unwrap_or(u32::MAX);
-        if ranges
-            .iter()
-            .any(|&(min, max)| argc >= min && max.is_none_or(|max| argc <= max))
-        {
-            continue;
-        }
-        let min = ranges.iter().map(|&(min, _)| min).min().unwrap_or(0);
-        let max = ranges
-            .iter()
-            .filter_map(|&(_, max)| max)
-            .max()
-            .filter(|_| ranges.iter().all(|&(_, max)| max.is_some()));
-        let (code, message) = if argc < min {
-            (
-                DiagCode::E002,
-                format!(
-                    "Too few arguments for '{}': expected at least {min}, got {argc}",
-                    inv.name
-                ),
-            )
-        } else if max.is_some_and(|max| argc > max) {
-            (
-                DiagCode::E003,
-                format!(
-                    "Too many arguments for '{}': expected at most {}, got {argc}",
-                    inv.name,
-                    max.unwrap_or(argc)
-                ),
-            )
-        } else {
-            (
-                DiagCode::E005,
-                format!(
-                    "Wrong argument-count shape for '{}': expected {}, got {argc}",
-                    inv.name,
-                    display_arity_ranges(ranges),
-                ),
-            )
-        };
-        if is_disabled(code.as_str()) {
-            continue;
-        }
-        out.push(tcl_compiler::analyser::Diagnostic {
-            code,
-            span: inv.range,
-            message,
-            severity: Severity::Error,
-            fixes: Vec::new(),
-        });
-    }
-    out
-}
-
-/// Drop every W123 whose command the **workspace index** defines — a proc or
-/// class in a sibling document — in two tiers with very different confidence.
-///
-/// The analyser's own known-name set (`build_w123_known_names`) is
-/// single-document by construction, so a command whose `proc` lives in another
-/// file is "unknown" to it however plainly the workspace defines it.  That put
-/// two subsystems of the same server in flat contradiction: go-to-definition
-/// and find-references resolved `Pi()` to `::tcl::mathfunc::Pi` in the sibling
-/// file while the diagnostic called it unknown *and* offered a quick-fix that
-/// would have rewritten it to the unrelated `ni` operator, breaking working
-/// code.
-///
-/// # Tier 1 — the interpreter-global tier, always on
-///
-/// An `expr` math-function application (`Pi()`) does not dispatch through the
-/// caller's own namespace the way an ordinary bareword does: it dispatches
-/// through `::tcl::mathfunc::<name>`, a single slot the *language* owns, one
-/// per interpreter.  A workspace that injects `::tcl::mathfunc::Pi` anywhere
-/// therefore defines the one and only `Pi` every `expr` in that workspace can
-/// call — there is no project-scoped second meaning of expr function `Pi` the
-/// way every project has its own `helper`.  Suppressing the W123 for such a
-/// call is a statement about the language, not a cross-file guess, so it needs
-/// no opt-in.
-///
-/// The match runs the call's **own** `resolution_candidates` — the
-/// `Tcl_FindCommand` priority order `finalise_invocation_resolutions` already
-/// settled for that exact site, recorded precisely so "a cross-document
-/// consumer can re-settle this call against a workspace-wide existence check"
-/// — against the index's names.  Every candidate is fully qualified by
-/// `command_resolution_candidates`' own contract, so this can only ever match
-/// the index's *qualified* entries; the bare tails
-/// [`insert_qualified_and_tail`](tcl_compiler::analyser::utils::insert_qualified_and_tail)
-/// also puts in `names` are unreachable from here.
-///
-/// # Tier 2 — the settled cross-file tier, always on
-///
-/// A W123 whose call site [`settle_call_against_workspace`] resolves — the
-/// *same* lookup `textDocument/definition` uses, run over the same candidates
-/// in the same `Tcl_FindCommand` priority order.  Without it a `proc libtest`
-/// in `deflib.tcl` and a bare `libtest 1 2` in `plaincaller.tcl` yield a
-/// resolving definition and an "Unknown command" hint from the same server,
-/// because navigation consults the index and diagnostics do not.
-///
-/// It is always on for the reason tier 1 is: it makes no cross-file *guess*.
-/// A bare `current_class` called from `::foo` has candidates `::foo::current_class`
-/// and `::current_class`; a `proc ::clay::define::current_class` defined
-/// elsewhere matches neither, so this tier leaves that W123 standing — the
-/// unjustified suppression that keeps tier 3 opt-in.
-/// Whatever this tier suppresses, go-to-definition would have navigated.
-///
-/// # Tier 3 — the project tier, opt-in via `crossFileResolution`
-///
-/// Any W123 whose bare name the workspace index carries in *any* of its three
-/// name forms.  This is the genuine cross-file inference — it treats the whole
-/// workspace as one program — and it is deliberately lossy: matching a bare
-/// tail resolves nothing, so a `proc ::clay::define::current_class` in one file
-/// silences a bare `current_class` call that Tcl would never route there.
-/// Measured over tcllib 2.0 (790 files, 450 W123s) that tail match silences 396
-/// of them, 197 of which no `Tcl_FindCommand` candidate of the call site
-/// justifies — which is why it stays behind the toggle while tier 1 does not.
-///
-/// Cost is one hash lookup per surviving W123 plus, only when the document has
-/// math-function call sites at all, one pass over them: `names` is the
-/// generation-keyed memo, so nothing is walked or rebuilt here.  Callers decide
-/// whether to demand that memo at all — see [`needs_workspace_command_names`].
-fn refine_workspace_index_w123(
-    diags: Vec<tcl_compiler::analyser::Diagnostic>,
-    analysis: &AnalysisResult,
-    names: Option<&HashSet<String>>,
-    settled: &CrossFileCalls,
-    project_tier: bool,
-) -> Vec<tcl_compiler::analyser::Diagnostic> {
-    if !diags.iter().any(|d| d.code == DiagCode::W123) {
-        return diags;
-    }
-    // Tier 1: the spans of every math-function call site the workspace does
-    // define, keyed the way a diagnostic's own span is (the analyser raises the
-    // W123 at exactly the invocation's range). Needs the name memo; tier 2 does
-    // not, so an absent memo must not skip the whole refinement.
-    let mathfunc_spans: HashSet<(u32, u32)> =
-        names.filter(|n| !n.is_empty()).map_or_default(|names| {
-            analysis
-                .command_invocations
-                .iter()
-                .filter(|inv| {
-                    inv.is_mathfunc_call
-                        && inv
-                            .resolution_candidates
-                            .iter()
-                            .any(|candidate| names.contains(candidate.as_str()))
-                })
-                .map(|inv| (inv.range.start(), inv.range.end()))
-                .collect()
-        });
-    diags
-        .into_iter()
-        .filter(|d| {
-            if d.code != DiagCode::W123 {
-                return true;
-            }
-            let span = (d.span.start(), d.span.end());
-            // Tiers 1 and 2 — both always on, both span-keyed.
-            if mathfunc_spans.contains(&span) || settled.resolved.contains(&span) {
-                return false;
-            }
-            // Tier 3 — the opt-in bare-tail match over the whole workspace.
-            !(project_tier
-                && names.is_some_and(|names| {
-                    w123_command_name(&d.message).is_some_and(|name| names.contains(name))
-                }))
         })
         .collect()
 }
@@ -30859,6 +30577,7 @@ fn lift_symbol_kind(k: CoreSymbolKind) -> SymbolKind {
         CoreSymbolKind::Constant => SymbolKind::CONSTANT,
         CoreSymbolKind::Operator => SymbolKind::OPERATOR,
         CoreSymbolKind::Module => SymbolKind::MODULE,
+        CoreSymbolKind::Object => SymbolKind::OBJECT,
         CoreSymbolKind::Event => SymbolKind::EVENT,
     }
 }
@@ -51866,8 +51585,10 @@ proc p {} {
 
     #[tokio::test]
     async fn cross_file_method_references_span_override_family() {
-        // References on `Animal::speak` reach the override declaration and the
-        // `$d speak` call site in the sibling dog.tcl.
+        // References on `Animal::speak` reach the `$d speak` call site in the
+        // sibling dog.tcl, but not the override's declaration: a declaration
+        // is never a reference to another class's method (#2596 — this test
+        // used to require it).
         let (backend, animal, dog) = register_method_family_workspace().await;
         let refs = backend
             .cross_file_method_references(
@@ -51885,8 +51606,8 @@ proc p {} {
             .map(|l| l.range.start.line)
             .collect();
         assert!(
-            dog_lines.contains(&2),
-            "override decl (l2) missing: {refs:?}"
+            !dog_lines.contains(&2),
+            "override decl (l2) is not a reference: {refs:?}"
         );
         assert!(dog_lines.contains(&5), "`$d speak` (l5) missing: {refs:?}");
         // The current document is excluded — the single-document provider

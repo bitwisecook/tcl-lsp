@@ -1,0 +1,272 @@
+# TclOO method existence, visibility and arity (#2603, #2604, #2605), each
+# checked against real tclsh. Positions in `codes` are 1-based LINE:COL,
+# exactly as `tcl diag` prints them.
+# Run: python3 .claude/skills/tcl-probe/tcl_probe.py cases .claude/skills/tcl-probe/examples/tcloo-method-checks.toml
+
+[[case]]
+name = "w308-inherited-superclass"
+description = "#2603: a class with a known superclass still has a known method set."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'unknown method "zz": must be a or destroy'
+
+[case.files]
+"main.tcl" = '''
+oo::class create A { method a {} {} }
+oo::class create B { superclass A }
+set o [B new]
+$o zz
+'''
+
+[[case.diag]]
+codes = ["W308@4:4"]
+only = true
+
+[[case]]
+name = "w308-inherited-mixin"
+description = "#2603: a known mixin contributes to, and closes, the method set."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'unknown method "zz": must be destroy or mm'
+
+[case.files]
+"main.tcl" = '''
+oo::class create M { method mm {} {} }
+oo::class create C { mixin M }
+set o [C new]
+$o zz
+'''
+
+[[case.diag]]
+codes = ["W308@4:4"]
+only = true
+
+[[case]]
+name = "w308-my-in-subclass"
+description = "#2603: `my zz` in a subclass method."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'unknown method "zz"'
+
+[case.files]
+"main.tcl" = '''
+oo::class create A { method a {} {} }
+oo::class create B { superclass A; method go {} { my zz } }
+[B new] go
+'''
+
+[[case.diag]]
+codes = ["W308@2:54"]
+only = true
+
+[[case]]
+name = "w308-class-object"
+description = "#2603: a class object answers its class-side methods and create/destroy/new only."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'unknown method "mak": must be create, destroy, make or new'
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { self method make {} {} }
+C mak
+'''
+
+[[case.diag]]
+codes = ["W308@2:3"]
+only = true
+
+[[case]]
+name = "w308-new-on-instance"
+description = "#2603: `new` is a class-object method, not an instance one."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'unknown method "new": must be destroy'
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {}
+set o [C new]
+$o new
+'''
+
+[[case.diag]]
+codes = ["W308@3:4"]
+only = true
+
+[[case]]
+name = "w308-guards-stay-silent"
+description = "#2603 guards: unknown handler, filter, objdefine, forward, metaclass instance, class-object objdefine, self mixin, and an instance command re-created as a class."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create A { method unknown {m args} { return "unk $m" } }
+oo::class create B { superclass A }
+[B new] zz
+oo::class create F { method f {args} { return filtered }; filter f }
+oo::class create G { superclass F }
+[G new] zz
+set o [B new]
+oo::objdefine $o method yy {} {}
+$o yy
+oo::class create W { forward fw string cat }
+[W new] fw x
+oo::class create Meta { superclass oo::class }
+set k [Meta new]
+$k new
+oo::class create K {}
+oo::objdefine K method od {} {}
+K od
+oo::class create Mx { method mm {} {} }
+oo::class create S { self mixin Mx }
+S mm
+oo::class create Cc
+Cc create E
+E destroy
+oo::class create E {}
+E create e1
+'''
+
+[[case.diag]]
+absent = ["W308"]
+
+[[case]]
+name = "w308-unexported-from-outside"
+description = "#2604: uppercase and `unexport`ed methods are not callable through the object's command; `my` reaches them."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'unknown method "Hidden": must be destroy or run'
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    method Hidden {} { return h }
+    method run {} { my Hidden }
+    method pub {} { return p }
+    unexport pub
+}
+set o [C new]
+$o run
+$o Hidden
+$o pub
+C create o2
+o2 Hidden
+'''
+
+[[case.diag]]
+codes = ["W308@9:4", "W308@10:4", "W308@12:4"]
+only = true
+
+[[case]]
+name = "w308-unexported-via-self-command"
+description = "#2604: `[self] Start` goes through the object's command, so it cannot reach an unexported method."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'unknown method "Start": must be destroy or go'
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    method Start {} {}
+    method go {} { [self] Start }
+}
+[C new] go
+'''
+
+[[case.diag]]
+codes = ["W308@3:27"]
+only = true
+
+[[case]]
+name = "w308-private-from-subclass"
+description = "#2604: a Tcl 9 `private` method is callable by `my` in its own class only."
+dialects = ["tcl9.0"]
+oracle = 'unknown method "p"'
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    private method p {} { return p }
+    method run {} { my p }
+}
+oo::class create D {
+    superclass C
+    method go {} { my p }
+}
+[C new] run
+[D new] go
+'''
+
+[[case.diag]]
+codes = ["W308@7:23"]
+only = true
+
+[[case]]
+name = "w308-visibility-guards"
+description = "#2604 guards: a subclass `export`, a mixin that defines and exports the method, an objdefine export and an `unknown` handler make the call valid."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C { method Hidden {} { return c } }
+oo::class create E { superclass C; export Hidden }
+[E new] Hidden
+oo::class create M2 { method Hidden {} { return m2 }; export Hidden }
+oo::class create D2 { superclass C; mixin M2 }
+[D2 new] Hidden
+set o [C new]
+oo::objdefine $o export Hidden
+$o Hidden
+oo::class create U { method Hidden {} {}; method unknown {m args} { return u } }
+[U new] Hidden
+'''
+
+[[case.diag]]
+absent = ["W308"]
+
+[[case]]
+name = "arity-my-and-self"
+description = "#2605: `my m` and `[self] m` are arity-checked against the method they reach."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = 'wrong # args: should be "my m a"'
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    method m {a} { return $a }
+    method go1 {} { my m }
+    method go2 {} { my m 1 2 }
+    method go3 {} { [self] m 1 2 }
+}
+set o [C new]
+$o go1
+'''
+
+[[case.diag]]
+codes = ["E002@3:21", "E003@4:21", "E003@5:21"]
+only = true
+
+[[case]]
+name = "arity-my-guards"
+description = "#2605 guards: args, defaults, {*}, a subclass override, an objdefine override and a filter."
+dialects = ["tcl8.6", "tcl9.0"]
+oracle = "ok"
+
+[case.files]
+"main.tcl" = '''
+oo::class create C {
+    method v {a args} {}
+    method d {a {b 2}} {}
+    method m {a} {}
+    method go {} { my v 1 2 3; my d 1; my d 1 2; [self] v 1 2 3; my m {*}{1} }
+    method go2 {} { my m 1 2 }
+}
+[C new] go
+oo::class create D { superclass C; method m {a b} {} }
+[D new] go2
+oo::class create E { method m {a} {}; method go {} { my m 1 2 } }
+set e [E new]
+oo::objdefine $e method m {a b} {}
+$e go
+oo::class create F { method f {args} { return f }; filter f; method m {a} {}; method go {} { my m 1 2 } }
+[F new] go
+'''
+
+[[case.diag]]
+absent = ["E002", "E003"]

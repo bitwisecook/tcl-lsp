@@ -24,6 +24,7 @@
 
 pub mod compile;
 pub mod diag;
+mod diag_workspace;
 pub mod diagram;
 pub mod diff;
 pub mod docker;

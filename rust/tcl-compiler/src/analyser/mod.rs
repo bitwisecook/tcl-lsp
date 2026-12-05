@@ -48,6 +48,7 @@ pub mod commands;
 pub mod confusables_table;
 pub mod diagnostics;
 pub mod dispatch;
+mod ensemble_exports;
 pub mod handlers;
 pub mod indirection;
 pub mod irules_event_checks;
@@ -91,7 +92,8 @@ pub use types::{
     MemberRetractionRecord, MemberSide, MetaclassProvenance, MethodDef, ObjectMemberState,
     ObjectMethodDef, ProcArgTrait, ProcDef, PropertyDef, QualifiedVarRef, RenamedMember, Scope,
     ScopeKind, Severity, StubFlags, SubclassProvidedMethods, UnknownProcInfo, VarDef,
-    class_constructor_key, class_destructor_key, class_member_key, class_property_key,
+    WorkspaceClassDefs, class_constructor_key, class_destructor_key, class_member_key,
+    class_property_key, object_method_key,
 };
 // The one `# noqa` / `# tcl-lsp: disable=…` suppression contract, beside the
 // pre-scan that builds the map it reads. Every diagnostic surface — the

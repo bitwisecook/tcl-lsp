@@ -317,6 +317,7 @@ fn analyse_under(source: &str, dialect: &str, inputs: &PolicyInputs) -> Analysed
             registry: &registry,
             pack_overlay: tcl_spectcl::bundled::packs().key,
             external_call_sites: None,
+            workspace: None,
         },
         &skip,
     );

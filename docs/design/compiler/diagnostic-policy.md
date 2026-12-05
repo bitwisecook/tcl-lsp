@@ -889,6 +889,14 @@ row records one.
    the project and global layers resolve per input file. `run_opt` in
    `rust/tcl-cli/src/commands/transform.rs` applies only shown rewrites,
    and never folds several inputs into one `combine_sources` text.
+   Several inputs, or one whose literal `source` commands reach other
+   files, form one workspace (`DiagWorkspace` in
+   `rust/tcl-cli/src/commands/diag_workspace.rs`), read through the
+   editor's own cross-file steps in
+   `rust/tcl-lsp-core/src/cross_file_calls.rs`: the classes other files
+   write reach the analyser, a W123 the workspace settles is dropped, and
+   a settled proc call is checked for arity (#2613). These are producer
+   inputs, not policy.
 6. **MCP.** `analyze`, `validate`, `review`, `find-legacy`, `optimize`
    and `code_actions` in `rust/tcl-mcp/src/tools.rs` read the report, and
    the diagnostics tools take a `disable` argument.

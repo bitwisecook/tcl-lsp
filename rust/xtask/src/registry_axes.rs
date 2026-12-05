@@ -91,7 +91,10 @@ const AXES: &[&str] = &[
 /// The files the lint holds clean: every site waived or gone. A review that
 /// rewrites a file adds it here with its pin removed; a file never leaves.
 const CLEAN_FILES: &[&str] = &[
+    "rust/tcl-compiler/src/analyser/class_hierarchy.rs",
     "rust/tcl-compiler/src/analyser/commands.rs",
+    "rust/tcl-compiler/src/analyser/diagnostics/var_command/properties.rs",
+    "rust/tcl-compiler/src/analyser/diagnostics/var_command/visibility.rs",
     "rust/tcl-compiler/src/analyser/param_traits.rs",
     "rust/tcl-compiler/src/analyser/recovery.rs",
     "rust/tcl-compiler/src/cfg_builder/cfg_lower.rs",
@@ -104,6 +107,7 @@ const CLEAN_FILES: &[&str] = &[
     "rust/tcl-lsp-core/src/formatting/engine.rs",
     "rust/tcl-lsp-core/src/formatting/keywords.rs",
     "rust/tcl-lsp-core/src/minify.rs",
+    "rust/tcl-lsp-core/src/oo_dispatch.rs",
     "rust/tcl-lsp-core/src/refactor/datagroup.rs",
     "rust/tcl-lsp-core/src/refactor/if_to_switch.rs",
     "rust/tcl-lsp-core/src/semantic_tokens.rs",
@@ -170,7 +174,7 @@ const RATCHET: &[(&str, usize)] = &[
     ),
     ("rust/tcl-compiler/src/analyser/handlers.rs", 9),
     ("rust/tcl-compiler/src/analyser/irules_event_checks.rs", 7),
-    ("rust/tcl-compiler/src/analyser/oo.rs", 5),
+    ("rust/tcl-compiler/src/analyser/oo.rs", 3),
     ("rust/tcl-compiler/src/analyser/per_item.rs", 4),
     ("rust/tcl-compiler/src/analyser/tk_checks.rs", 2),
     ("rust/tcl-compiler/src/auto_path_eval.rs", 6),
@@ -236,7 +240,6 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-lsp-core/src/hover.rs", 4),
     ("rust/tcl-lsp-core/src/inlay_hints.rs", 3),
     ("rust/tcl-lsp-core/src/oo_body.rs", 2),
-    ("rust/tcl-lsp-core/src/oo_dispatch.rs", 4),
     ("rust/tcl-lsp-core/src/package_resolver.rs", 9),
     ("rust/tcl-lsp-core/src/package_resolver/reachability.rs", 4),
     ("rust/tcl-lsp-core/src/refactor/inline_proc.rs", 3),
