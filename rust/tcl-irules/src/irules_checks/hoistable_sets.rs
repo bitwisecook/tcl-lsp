@@ -23,11 +23,11 @@ use std::collections::HashMap;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
 use tcl_binding::command_binding::ir_facts::IrulesEventBodyBinding;
-use tcl_unit::api::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_registry::events::EventRegistry;
 use tcl_registry::facts::FactView;
+use tcl_unit::api::CompilationUnit;
 
 // IRULE4004 — `set var value` in per-request event hoistable to once-per-connection
 //

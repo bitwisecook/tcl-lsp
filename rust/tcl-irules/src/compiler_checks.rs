@@ -18,7 +18,6 @@
 
 //! Whole-unit iRules compiler findings and their typed source advice.
 
-use tcl_unit::api::CompilationUnit;
 use tcl_core_types::{DiagCode, Severity};
 use tcl_diagnostics::compiler_checks::{
     CheckEvidence, CheckPayload, Diagnostic, DiagnosticSourceContext,
@@ -27,6 +26,7 @@ use tcl_diagnostics::issued::Issued;
 use tcl_lexer::Span;
 use tcl_model::diagnostic::{Category, CodeFix, Producer};
 use tcl_registry::facts::FactView;
+use tcl_unit::api::CompilationUnit;
 
 use super::irules_checks::{
     IrulesCheckWarning, find_conditional_collection_source_pairing_advice,

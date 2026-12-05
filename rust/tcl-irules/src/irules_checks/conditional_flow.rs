@@ -32,12 +32,12 @@ use super::{
 };
 use std::collections::HashSet;
 use tcl_binding::command_binding::ir::{Script, Statement};
-use tcl_unit::api::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::Span;
 use tcl_registry::events::EventRegistry;
 use tcl_registry::facts::FactView;
+use tcl_unit::api::CompilationUnit;
 
 /// Source-order flow advice under the same complete leaf-handler census.
 /// Descriptor fallthrough is only a source premise: actual lookup, effects,

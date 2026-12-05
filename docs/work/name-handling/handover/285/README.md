@@ -24,6 +24,25 @@ rules. The integration suite is still named `tcl-compiler-it`.
 
 ## Checks
 
-The required acceptance checks are pending. The public comparison corpus was
-fetched with `scripts/dev/fetch-irules-corpus.sh`. It includes nine repositories,
-208 native source files and 386 files with an event signature.
+The required acceptance checks are pending. Five pinned C Tcl builds
+(8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0) and Jim 0.84-15-g2f8e155 agree
+on the loop advisory's witness. Starting at 1 and decrementing by 2 yields
+−1, which satisfies the nonzero condition and fails the positive condition.
+
+The corpus was fetched with `scripts/dev/fetch-irules-corpus.sh`. The
+comparison manifest contains 418 native source files, event-bearing text
+files, reStructuredText code blocks and in-repo fixtures combined. Text
+inputs use `.irul` copies so the CLI accepts them. The baseline uses
+`4aaab76deb` and the command `tcl diag --dialect f5-irules --json`.
+
+| Repository | Revision |
+|---|---|
+| [0xHiteshPatel/HTTP_Debug_iRule](https://github.com/0xHiteshPatel/HTTP_Debug_iRule) | `f86aff4adab021fba7b158914b8c1ae0f7f8b142` |
+| [JuergenMang/f5-irules-json](https://github.com/JuergenMang/f5-irules-json) | `b36836d6ed19726d76dadfe5114ebed32e6f7f82` |
+| [e-XpertSolutions/f5](https://github.com/e-XpertSolutions/f5) | `702f20826ea475201f825e469f287ee593b5da14` |
+| [erkac/f5-irules](https://github.com/erkac/f5-irules) | `96ce76edde28e1295b5b50888cacaee149d48d29` |
+| [f5devcentral/f5-agility-labs-irules](https://github.com/f5devcentral/f5-agility-labs-irules) | `2c2119606c6e039c5285184c7fc1f90d4b8cc07c` |
+| [f5devcentral/irules-toolbox](https://github.com/f5devcentral/irules-toolbox) | `b8b13de8550effbfa06428cc79fa789d20ebe3c8` |
+| [landro/TesTcl](https://github.com/landro/TesTcl) | `e31743809b976ba39da39138aeebf36f8d264fd9` |
+| [megamattzilla/iRules](https://github.com/megamattzilla/iRules) | `e29ae97254f4d358ad3be5c6c4bacb156d51301f` |
+| [pwhitef5/simple-sideband](https://github.com/pwhitef5/simple-sideband) | `95b13e0e323919330cabe1dcbba7bb966173b9cd` |

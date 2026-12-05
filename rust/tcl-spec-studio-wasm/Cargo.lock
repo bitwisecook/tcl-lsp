@@ -1280,7 +1280,6 @@ dependencies = [
  "serde_json",
  "tcl-analysis",
  "tcl-binding",
- "tcl-compiler",
  "tcl-core-types",
  "tcl-diagnostics",
  "tcl-dialect",
@@ -1291,6 +1290,7 @@ dependencies = [
  "tcl-registry",
  "tcl-source",
  "tcl-syntax",
+ "tcl-unit",
  "tcl-values",
 ]
 

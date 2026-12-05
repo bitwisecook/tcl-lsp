@@ -2175,7 +2175,6 @@ dependencies = [
  "tcl-diagnostics",
  "tcl-dialect",
  "tcl-ide-model",
- "tcl-irules",
  "tcl-lexer",
  "tcl-model",
  "tcl-optimiser",

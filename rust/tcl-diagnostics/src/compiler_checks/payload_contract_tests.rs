@@ -17,13 +17,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use crate::compiler_checks::{CheckPayload, Diagnostic};
-use tcl_unit::shimmer::{SharingWarning, ShimmerWarning, ThunkingWarning};
-use tcl_unit::taint::TaintWarning;
 use tcl_core_types::DiagCode;
+use tcl_irules::irules_checks::{IrulesCheckPayload, IrulesCheckWarning};
 use tcl_lexer::Span;
 use tcl_registry::types::TclType;
-use tcl_irules::irules_checks::{IrulesCheckPayload, IrulesCheckWarning};
 use tcl_unit::shimmer::{SharingWarning, ShimmerWarning, ThunkingWarning};
+use tcl_unit::shimmer::{SharingWarning, ShimmerWarning, ThunkingWarning};
+use tcl_unit::taint::TaintWarning;
 use tcl_unit::taint::TaintWarning;
 
 fn taint(code: DiagCode) -> Diagnostic {

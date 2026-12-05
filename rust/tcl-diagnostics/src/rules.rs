@@ -30,7 +30,6 @@ use std::any::{Any, TypeId};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
-use tcl_unit::api::CompilationUnit;
 use tcl_lexer::Token;
 use tcl_model::diagnostic::Diagnostic;
 use tcl_model::host_event::HostEventContext;

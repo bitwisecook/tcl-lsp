@@ -17,7 +17,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::collections::{HashMap, HashSet};
-use tcl_unit::api::CompilationUnit;
 use tcl_diagnostics::analyser::{AnalysisResult, Diagnostic};
 use tcl_ide_edit::ActionKind;
 use tcl_ide_edit::code_actions::DiagnosticEditSource;
@@ -28,6 +27,7 @@ use tcl_lexer::LexerConfig;
 use tcl_lexer::{SourceImage, Span};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
+use tcl_unit::api::CompilationUnit;
 use tcl_unit::compilation_unit::CompilationUnit;
 
 fn analysis(source: &str, registry: &CommandRegistry, config: LexerConfig) -> AnalysisResult {

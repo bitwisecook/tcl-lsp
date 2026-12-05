@@ -19,9 +19,9 @@
 use self::src_scope::*;
 mod src_scope {
 
-    pub use tcl_unit::api::CompilationUnit;
     pub use tcl_core_types::DiagCode;
     pub use tcl_irules::irules_checks::*;
+    pub use tcl_unit::api::CompilationUnit;
 }
 use std::sync::Arc;
 use tcl_binding::command_binding::ir::Statement;

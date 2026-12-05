@@ -32,14 +32,13 @@ use tcl_binding::command_binding::ir::{Module, SourceIrulesEventBody};
 use tcl_binding::registry_invocation::source_structure::{
     OriginalRegistryWords, source_registry_words,
 };
-use tcl_unit::api::{CompilationUnit, UnitBuildOptions};
 use tcl_diagnostics::analyser::{AnalysisResult, Diagnostic};
 use tcl_lexer::{LexerConfig, SourceImage, Span};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::model::ContextRegistry;
 use tcl_registry::{RegistrySemanticKey, Traits};
 use tcl_syntax::naming::VendorSourceNamePurpose;
-use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
+use tcl_unit::api::{CompilationUnit, UnitBuildOptions};
 
 /// Unmet report premise. These source candidates cannot certify execution.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

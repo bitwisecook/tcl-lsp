@@ -21,11 +21,11 @@ use crate::body_identity::fixture_id_if_present;
 use self::src_scope::*;
 mod src_scope {
 
-    pub use tcl_unit::api::CompilationUnit;
     pub use tcl_core_types::DiagCode;
     pub use tcl_dialect::model::Family;
     pub use tcl_dialect::model::SurfaceQuery;
     pub use tcl_irules::irules_checks::*;
+    pub use tcl_unit::api::CompilationUnit;
 
     pub use tcl_registry::CommandRegistry;
 }

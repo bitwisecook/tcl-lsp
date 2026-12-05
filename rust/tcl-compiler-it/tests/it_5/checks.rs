@@ -85,10 +85,10 @@
 //!   this implementation's shape (dead-store reported as `W220` "never read"
 //!   rather than `W211` "set but never used" in structural-body cases, etc.).
 
-use tcl_unit::api::CompilationUnit;
 use tcl_diagnostics::analyser::Severity;
 use tcl_irules::run_all_checks;
 use tcl_registry::model::ingress::static_context_for;
+use tcl_unit::api::CompilationUnit;
 use tcl_unit::compilation_unit::CompilationUnit;
 
 mod argument_checks;

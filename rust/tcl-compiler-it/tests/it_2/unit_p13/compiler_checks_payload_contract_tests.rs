@@ -19,11 +19,11 @@
 //! Moved from `tcl-unit/src/compiler_checks/payload_contract_tests.rs` (item 264a): these tests read the
 //! command registry, so they run here with the shipped surfaces installed.
 
-use tcl_unit::api::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_diagnostics::compiler_checks::{CheckPayload, Diagnostic};
 use tcl_irules::irules_checks::IrulesCheckPayload;
 use tcl_irules::run_all_checks;
+use tcl_unit::api::CompilationUnit;
 
 /// End-to-end sources. The payload contract is release-invariant: Tcl
 /// codes run under Tcl 9.0.4 and iRules codes under the F5 iRules dialect.

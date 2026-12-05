@@ -22,8 +22,8 @@ use super::{FlowDispatch, IrulesCheckWarning};
 use std::collections::HashSet;
 use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_binding::command_binding::ir_facts::CommandTokensBinding;
-use tcl_unit::api::FunctionUnit;
 use tcl_lexer::Span;
+use tcl_unit::api::FunctionUnit;
 
 /// The spans of the statements of `fu` that only blocks the solver proved
 /// unreachable hold. A statement the flow graph does not hold at all (a body

@@ -99,8 +99,7 @@ impl DiagnosticSourceContext {
         self.authoring_purpose == DiagnosticSourceAuthoringPurpose::OrdinarySourceSubject
     }
 
-    /// The action tier of the retained subject. Conditional collection advice
-    /// (IRULE1005, IRULE1006) keeps a single, not-preferred bootstrap action.
+    /// The action tier of the retained subject, including conditional source advice.
     #[must_use]
     pub const fn context_action_tier(&self) -> ContextActionTier {
         match self.authoring_purpose {
@@ -516,8 +515,8 @@ pub fn compiler_check_report_with_solved(
         }
     }
 
-    // Taint (per-function, reading the interprocedural `solved`) + iRules
-    // module-level checks — the half that is not per-function-pure.
+    // Per-function taint uses the interprocedural solve, so it is not memoised
+    // with the independent function checks above.
     let taint_replays = push_taint_and_module_checks(cu, registry, solved, &mut out);
 
     retain_diagnostic_source_context(cu, registry, &mut out);
@@ -540,8 +539,8 @@ pub fn compiler_check_report_with_solved(
 ///
 /// These read only the `FunctionUnit`, so the LSP db wraps this in a salsa query
 /// keyed on the offset-0 `FnLatticeKey` — an unedited
-/// procedure's checks are a cache hit.  The S110 `*::payload` byte-command set is
-/// dialect-gated (empty outside iRules).
+/// procedure’s checks are a cache hit. S110 uses the active registry’s
+/// declared byte payload layouts.
 #[must_use]
 pub fn function_nontaint_checks<S: std::hash::BuildHasher>(
     fu: &FunctionUnit,
@@ -611,9 +610,8 @@ pub fn shimmer_family_checks<S: std::hash::BuildHasher>(
 }
 
 /// Append the taint-family warnings (per function, reading the interprocedural
-/// `solved` taints) and the iRules module-level flow checks — the half of
-/// [`run_all_checks_with_solved`] that is *not* per-function-pure (taint already
-/// arrives pre-solved), so the per-procedure cache does not memoise it.
+/// `solved` taints) and source-owner checks that depend on the complete unit.
+/// The per-procedure cache does not memoise this pass.
 pub fn push_taint_and_module_checks(
     cu: &CompilationUnit,
     registry: FactView<'_>,

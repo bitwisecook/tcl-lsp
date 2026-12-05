@@ -21,7 +21,6 @@
 
 use tcl_core_types::DiagCode;
 
-use tcl_diagnostics::analyser::state::Analyser;
 use tcl_lexer::Token;
 
 use tcl_lexer::{Span, TokenType};

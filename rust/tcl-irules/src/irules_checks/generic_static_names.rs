@@ -23,10 +23,10 @@ use std::collections::HashSet;
 use tcl_analysis::sccp::cfg_order;
 use tcl_binding::command_binding::ir::Statement;
 use tcl_binding::command_binding::ir_facts::IrulesEventBodyBinding;
-use tcl_unit::api::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_lexer::Span;
+use tcl_unit::api::CompilationUnit;
 
 // IRULE4002 — generic `static::` variable name that will collide
 //

@@ -17,13 +17,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use std::sync::{Arc, OnceLock};
-use tcl_unit::api::CompilationUnit;
 use tcl_core_types::{DiagCode, Severity};
 use tcl_diagnostics::rules::{DeprecatedCommand, ProcedureCall};
 use tcl_diagnostics::rules::{RuleSet, RuleSetId, SiteContext, SiteRule, UnitRule, UnitSource};
 use tcl_model::diagnostic::{CodeFix, Diagnostic, Producer};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::facts::FactView;
+use tcl_unit::api::CompilationUnit;
 
 struct Irules;
 

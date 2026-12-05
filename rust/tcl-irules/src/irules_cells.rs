@@ -20,12 +20,12 @@
 
 use rustc_hash::FxHashSet;
 use std::collections::HashSet;
-use tcl_unit::api::CompilationUnit;
 use tcl_core_types::DiagCode;
 use tcl_core_types::Severity;
 use tcl_diagnostics::rules::UnitSource;
 use tcl_model::diagnostic::{Diagnostic, Producer};
 use tcl_registry::facts::FactView;
+use tcl_unit::api::CompilationUnit;
 
 pub(super) fn check(
     cu: &CompilationUnit,

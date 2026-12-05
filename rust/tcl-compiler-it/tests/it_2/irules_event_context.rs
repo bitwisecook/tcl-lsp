@@ -26,7 +26,6 @@
 //! must not duplicate/corrupt (that's `Irule5006`'s job).
 
 use tcl_core_types::DiagCode;
-use tcl_diagnostics::analyser::Analyser;
 
 fn codes(source: &str, dialect: &str) -> Vec<String> {
     let mut a = tcl_irules::analyser();

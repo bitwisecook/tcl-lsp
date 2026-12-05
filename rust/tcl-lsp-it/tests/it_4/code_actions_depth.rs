@@ -60,7 +60,6 @@
 //!
 //! Facts verified identically on tclsh8.6 AND tclsh9.0 unless noted.
 
-use tcl_unit::api::CompilationUnit;
 use tcl_diagnostics::analyser::AnalysisResult;
 use tcl_diagnostics::compiler_checks::DiagCode;
 use tcl_ide_edit::code_actions::{
@@ -72,6 +71,7 @@ use tcl_ide_edit::{ActionKind, CodeAction};
 use tcl_ide_model::positions::LspRange;
 use tcl_irules::run_all_checks;
 use tcl_lexer::LexerConfig;
+use tcl_unit::api::CompilationUnit;
 use tcl_unit::compilation_unit::CompilationUnit;
 
 /// The document's report under a policy that shows everything: the

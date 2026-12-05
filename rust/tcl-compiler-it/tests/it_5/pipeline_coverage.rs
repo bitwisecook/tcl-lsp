@@ -69,14 +69,14 @@ use body_identity::fixture_id_if_present;
 
 use tcl_binding::command_binding::ir::{Script, Statement};
 use tcl_binding::ir_helpers::{defs_from_expr, defs_from_ir_script, expr_has_command};
-use tcl_unit::api::{CompilationUnit, decode_param_constants};
-use tcl_unit::expr_ast::ExprNode;
-use tcl_unit::expr_parser::parse_expr;
 use tcl_lexer::Span;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 use tcl_registry::model::semantic::SemanticContext;
+use tcl_unit::api::{CompilationUnit, decode_param_constants};
 use tcl_unit::compilation_unit::{CompilationUnit, decode_param_constants};
+use tcl_unit::expr_ast::ExprNode;
+use tcl_unit::expr_parser::parse_expr;
 use tcl_values::lattice::{ConstValue, LatticeValue};
 
 /// Default dialect — 8.6 and 9.0 agree on every Tcl fact exercised here.
