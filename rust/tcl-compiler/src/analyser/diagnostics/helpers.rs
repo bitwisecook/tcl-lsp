@@ -1229,15 +1229,26 @@ fn collect_script_concat_writes(
             if !spec
                 .traits
                 .contains(tcl_registry::Traits::SCRIPT_CONCATENATES_ARGS)
-                || spec.body_kind != tcl_registry::BodyKind::Plain
             {
                 continue;
             }
+            // The script runs in this frame when the body is `Plain`
+            // (`eval`), or when the frame grammar's level names the current
+            // frame (`uplevel 0 set l2 hello`, #2684).
+            let current_frame = spec
+                .frame_effect
+                .and_then(|frame| frame.current_frame_script_start(args, registry));
             let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
-            let Some(&first) = registry
-                .arg_indices_for_role(command, &arg_strs, tcl_registry::ArgRole::Body)
-                .first()
-            else {
+            let Some(first) = current_frame.or_else(|| {
+                (spec.body_kind == tcl_registry::BodyKind::Plain)
+                    .then(|| {
+                        registry
+                            .arg_indices_for_role(command, &arg_strs, tcl_registry::ArgRole::Body)
+                            .first()
+                            .copied()
+                    })
+                    .flatten()
+            }) else {
                 continue;
             };
             // `argv_texts` / `argv_kinds` include the command word at index 0;

@@ -153,7 +153,7 @@ export async function load(): Promise<Session | null> {
       resolve({
         source: row.source,
         open: typeof row.open === "string" ? row.open : null,
-        dialect: typeof row.dialect === "string" ? row.dialect : "tcl9.0",
+        dialect: typeof row.dialect === "string" ? row.dialect : "tcl8.6",
         sample: typeof row.sample === "string" ? row.sample : undefined,
         expanded: Array.isArray(row.expanded)
           ? row.expanded.filter((id): id is string => typeof id === "string")

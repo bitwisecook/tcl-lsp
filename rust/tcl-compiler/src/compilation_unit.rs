@@ -905,7 +905,7 @@ impl FunctionUnit {
             return Self::trivial_guarded(name, cfg);
         }
         let ssa = crate::ssa::build_ssa_for_entry(&cfg, registry, config, Some(params));
-        let def_use = build_def_use_chains(&ssa, Some(&cfg), config);
+        let def_use = build_def_use_chains(&ssa, Some((&cfg, registry)), config);
         // The registry carries its dialect profile's fold policy: the octal
         // rule, which fixes how a bare leading-zero literal (`08`, `010`) is
         // read when SCCP folds `==`/`!=` — octal in the 8.x runtimes (tcl8.x /
@@ -2312,13 +2312,10 @@ impl CompilationUnit {
     /// handling take effect.
     #[must_use]
     pub fn with_interprocedural(
-        mut self,
+        self,
         registry: &CommandRegistry,
         dialect: Option<&'static tcl_dialect::DialectProfile>,
     ) -> Self {
-        // Object-handle → class map (SSA/VTA-derived) so a `$g walk … -command
-        // cb` instance-method callback becomes a call-graph / reachability edge.
-        let object_types = crate::object_types::object_handle_classes(&self, registry);
         // The unit's own proven command-identity facts, so the call-graph scan
         // classifies a rebound head as the command it is.
         let identities = crate::realm::document_realm_bindings_with_config(
@@ -2326,12 +2323,24 @@ impl CompilationUnit {
             tcl_lexer::LexerConfig::for_profile(dialect),
             registry,
         );
+        self.with_interprocedural_bindings(registry, dialect, &identities)
+    }
+
+    pub(crate) fn with_interprocedural_bindings(
+        mut self,
+        registry: &CommandRegistry,
+        dialect: Option<&'static tcl_dialect::DialectProfile>,
+        identities: &crate::realm::CommandBindingRealm,
+    ) -> Self {
+        // Object-handle → class map (SSA/VTA-derived) so a `$g walk … -command
+        // cb` instance-method callback becomes a call-graph / reachability edge.
+        let object_types = crate::object_types::object_handle_classes(&self, registry);
         let interproc = crate::interprocedural::build_interprocedural_analysis_for_unit(
             &self,
             registry,
             dialect,
             crate::interprocedural::ObjectTypeMap(&object_types),
-            &identities,
+            identities,
         );
 
         // Re-run taint with the new summary + dialect. We borrow
@@ -2684,7 +2693,7 @@ impl CompilationUnit {
 /// heads share) so the overwhelmingly common non-OO source skips the scan
 /// entirely.  A false-positive probe just runs the (still fast) scan; the probe
 /// can never miss a real definition because both heads contain `class`.
-fn collect_known_classes(source: &str, registry: &CommandRegistry) -> HashSet<String> {
+pub(crate) fn collect_known_classes(source: &str, registry: &CommandRegistry) -> HashSet<String> {
     // Cheap gate before the full signature scan.  A class is created by
     // `oo::class` / `itcl::class` (both contain "class") **or** by another stock
     // `TclOO` metaclass — `oo::configurable` / `oo::abstract` / `oo::singleton`,
@@ -3112,8 +3121,15 @@ mod tests {
 
     #[test]
     fn runtime_selected_method_commands_guard_deep_cfg_analysis() {
+        // #2607: an unresolved head or an alias no longer refuses the module
+        // rule on its own, so the computed `proc` below supplies the shadow
+        // risk these guards exist for: it may define `set` in any object's
+        // namespace (tclsh 8.6.18 / 9.0.4: `[C new] relative` then runs the
+        // shadow). Without that line `relative` is admitted — see
+        // `a_module_without_shadow_risk_admits_relative_heads`.
         let cu = CompilationUnit::build_for(
             "interp alias {} e {} expr\n\
+             proc [info object namespace [C new]]::set args {}\n\
              oo::class create C {\n\
                  method relative {} {set x 1}\n\
                  method absolute {} {::set x 1}\n\
@@ -3153,6 +3169,21 @@ mod tests {
             cu.methods["::C::nested_alias"].complexity_guarded,
             "a relative nested binding consumed by typed lowering remains runtime-selected"
         );
+    }
+
+    /// #2607: with no way for a command to reach an object's namespace or
+    /// `::oo::Helpers` out of sight of the per-head check, a relative head
+    /// resolves as the global namespace does (tclsh 8.6.18 / 9.0.4: `[C new]
+    /// relative` sets `x` through the builtin `set`), so the body keeps the
+    /// deep pipeline.
+    #[test]
+    fn a_module_without_shadow_risk_admits_relative_heads() {
+        let cu = CompilationUnit::build_for(
+            "interp alias {} e {} expr\noo::class create C {\n    method relative {} {set x 1}\n}",
+            &registry(),
+            false,
+        );
+        assert!(!cu.methods["::C::relative"].complexity_guarded);
     }
 
     #[test]

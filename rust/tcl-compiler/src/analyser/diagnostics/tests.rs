@@ -8044,16 +8044,16 @@ fn info_exists_does_not_fold_upvar_defined_local_across_my_dispatch() {
 }
 
 #[test]
-fn info_exists_does_not_fold_upvar_defined_local_across_next_dispatch() {
-    // Abstention guard, `next`-chain shape.  `next` names no
-    // target at all, so which implementation runs — and which frame its
-    // `upvar 1` lands in — needs MRO modelling this analysis does not do.
-    // Oracle (tclsh 9.0.4): the chained implementation's
-    // `upvar 1` actually SKIPS the calling implementation's frame and
-    // lands in the frame of whoever invoked the whole method
-    // (`in-sub:0`, `global:1` for a top-level `[Sub new] probe`) — so a
-    // per-chain answer is provable only with the chain in hand.  Until
-    // then the fold must abstain rather than claim either constant.
+fn info_exists_folds_across_next_dispatch_whose_upvar_skips_this_frame() {
+    // `next`-chain shape. Oracle (tclsh 8.6.18 and 9.0.4): the chained
+    // implementation runs at the dispatching implementation's own level, so
+    // its `upvar 1` SKIPS the calling implementation's frame and lands in
+    // the frame of whoever invoked the whole method (`in-sub:0`, `global:1`
+    // for a top-level `[Sub new] probe`). That holds whichever implementation
+    // the chain reaches: a forwarded proc, a nested `my` dispatch and an
+    // absolute `upvar #N` all miss the dispatcher's frame too. So `status`
+    // is provably unset in `Sub.probe` and the fold is sound (#2607; this
+    // test previously asserted abstention while the chain was unmodelled).
     let codes = codes_for(
         "oo::class create Base {\n \
          method probe {} { upvar 1 status status\n set status ok\n return 1 }\n}\n\
@@ -8062,8 +8062,8 @@ fn info_exists_does_not_fold_upvar_defined_local_across_next_dispatch() {
          if {[info exists status]} { puts hi }\n }\n}\n",
     );
     assert!(
-        !codes.contains(&"I230".to_string()),
-        "an upvar-defined local across a `next` dispatch must not fold; got {codes:?}",
+        codes.contains(&"I230".to_string()),
+        "a local the `next` method's upvar cannot reach is provably unset; got {codes:?}",
     );
 }
 
@@ -10468,21 +10468,23 @@ fn analyse_w123_emits_did_you_mean_suggestion() {
     // ``puta`` is one edit away from ``puts`` — the
     // emitter should attach a suggestion and a CodeFix.
     let mut a = Analyser::new();
-    let r = a.analyse("puta hi", "tcl");
-    let w123 = r
-        .diagnostics
-        .iter()
-        .find(|d| d.code == DiagCode::W123)
-        .expect("W123 emitted");
-    assert!(
-        w123.message.contains("did you mean 'puts'"),
-        "expected suggestion in message, got: {}",
-        w123.message,
-    );
-    assert!(!w123.fixes.is_empty(), "expected CodeFix payload");
-    let fix = &w123.fixes[0];
-    assert_eq!(fix.new_text, "puts");
-    assert!(fix.description.contains("puts"));
+    let r = a.analyse("puta hi\nputa bye", "tcl");
+    let mut w123s = r.diagnostics.iter().filter(|d| d.code == DiagCode::W123);
+    for (start, end) in [(0, 4), (8, 12)] {
+        let w123 = w123s.next().expect("W123 emitted for each call");
+        assert!(
+            w123.message.contains("did you mean 'puts'"),
+            "expected suggestion in message, got: {}",
+            w123.message,
+        );
+        let [fix] = w123.fixes.as_slice() else {
+            panic!("expected one CodeFix, got {:?}", w123.fixes);
+        };
+        assert_eq!(fix.new_text, "puts");
+        assert!(fix.description.contains("puts"));
+        assert_eq!(fix.span, tcl_lexer::Span::new(start, end));
+    }
+    assert!(w123s.next().is_none());
 }
 
 #[test]
@@ -14025,6 +14027,86 @@ fn dispatch_table_value_abstains_when_the_table_is_not_consumed_m7() {
             .map(|i| (&i.name, i.range.start()))
             .collect::<Vec<_>>(),
     );
+}
+
+#[test]
+fn workspace_index_analysis_matches_full_index_facts() {
+    let factory = Analyser::new().analyse(
+        "oo::class create Meta { superclass oo::class; self method create {name body} { next $name $body } }",
+        "tcl9.0",
+    );
+    let factories = std::sync::Arc::new(factory.class_factories());
+    for (source, dialect, dispatch) in [
+        (
+            "namespace eval demo { variable value 1; proc ready {} { variable value; return $value } }\npackage require Tcl 8.6\nsource helper.tcl\nlappend auto_path [file dirname [info script]]\n",
+            "tcl8.6",
+            false,
+        ),
+        (
+            "proc run {} { return ok }\nset cmd run\n$cmd\narray set handlers {a run}\nset key a\n$handlers($key)\n",
+            "tcl8.6",
+            true,
+        ),
+        (
+            "\u{feff}Meta create Widget { method show {} { return visible } }\n",
+            "tcl9.0",
+            false,
+        ),
+        (
+            "proc first {} {}\nset bad [oops\nproc later {} {}\n",
+            "tcl9.0",
+            false,
+        ),
+        (
+            "when RULE_INIT { set static::name test }\nwhen HTTP_REQUEST { HTTP::header insert X-Name $static::name }\n",
+            "f5-irules",
+            false,
+        ),
+    ] {
+        let make_analyser = || {
+            Analyser::new().with_workspace_class_factories(Some(std::sync::Arc::clone(&factories)))
+        };
+        let full = make_analyser().analyse(source, dialect);
+        let index = make_analyser().analyse_for_workspace_index(source, dialect);
+        macro_rules! same {
+            ($($field:ident),+ $(,)?) => {
+                $(assert_eq!(index.$field, full.$field, "{} for {source:?}", stringify!($field));)+
+            };
+        }
+        same!(
+            global_scope,
+            all_procs,
+            all_classes,
+            all_defined_symbols,
+            command_invocations,
+            package_requires,
+            package_provides,
+            package_ifneededs,
+            package_prefer_latest,
+            source_targets,
+            path_constant_assignments,
+            auto_path_entries,
+            namespace_exports,
+            namespace_imports,
+            namespace_forgets,
+            qualified_var_refs,
+            namespace_refs,
+            command_aliases,
+            alias_offsets,
+            renamed_commands,
+            rename_offsets,
+            destroyed_commands,
+        );
+        assert_eq!(index.class_factories(), full.class_factories());
+        if dispatch {
+            assert!(index.command_invocations.iter().any(|inv| {
+                inv.indirect && inv.resolved_qualified_name.as_deref() == Some("::run")
+            }));
+        }
+        if source.contains("Meta create") {
+            assert!(index.all_classes.contains_key("::Widget"));
+        }
+    }
 }
 
 // `emit_dispatch_table_command_references`'s `known` closure must not

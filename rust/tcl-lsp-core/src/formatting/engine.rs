@@ -158,14 +158,10 @@ fn normalise_backslash_newline(text: &str, keep_preceding: bool) -> String {
 
 /// Rebuild source text from a single token, re-adding delimiters.
 ///
-/// `in_quotes` is set when the token is being reconstructed inside a
-/// double-quoted argument (which the caller re-wraps in `"…"`). In that context
-/// a `Str` token is literal string data — a lone `$` the lexer classified as
-/// `Str`, for instance — so it is emitted verbatim rather than brace-wrapped as
-/// `{$}`, which would change the string's value.
+/// Quote fragments and literal dollar tokens keep their source spelling.
 fn reconstruct_raw(sm: &SourceMap, tok: Token, in_quotes: bool) -> String {
     match tok.kind {
-        TokenType::Str if in_quotes => sm.text(tok.span).to_owned(),
+        TokenType::Str if in_quotes || tok.content_offset == 0 => sm.text(tok.span).to_owned(),
         TokenType::Str => format!("{{{}}}", sm.token_text(tok)),
         TokenType::Cmd => format!(
             "[{}]",
@@ -1139,7 +1135,9 @@ fn append_word_arg(ctx: &WordArgContext<'_>, parts: &mut Vec<String>) -> bool {
         return true;
     }
     let mut raw = reconstruct_arg(sm, arg, config.enforce_braced_variables);
-    if raw.contains('\n') {
+    // A non-script braced word carries value data. The interpreter decides
+    // whether its continuations collapse or remain literal.
+    if !arg.is_braced && raw.contains('\n') {
         // Keep whitespace before the backslash only for a quoted string, where
         // it is literal data; a bare/continued word collapses.
         let collapsed = normalise_backslash_newline(&raw, arg.is_quoted)

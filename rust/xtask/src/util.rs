@@ -33,7 +33,8 @@ static NEXT_STAGED_FILE: AtomicU64 = AtomicU64::new(0);
 /// (e.g. `"//"` for Rust/TS/Kotlin/JS, `"#"` for Python/shell).
 ///
 /// Generated source files must carry the same licence header as hand-written
-/// ones; the generator inserts it at the top of the file it emits. The banner
+/// ones; the generator inserts it at the top of the file it emits, and
+/// `cargo xtask licence-headers` checks the committed files. The banner
 /// ends with a trailing newline but no blank line, so callers append their own
 /// `\n` separator before the generated-marker / body.
 #[must_use]

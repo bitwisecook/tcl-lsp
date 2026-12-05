@@ -26,8 +26,8 @@ for partition in 1 2 3; do
 done
 test "$(jq '[.partitions[][]] | length' "$manifest")" -eq 107
 test "$(jq '[.partitions[][]] | unique | length' "$manifest")" -eq 107
-test "$(jq '.expected_tests.single_root.identities' "$manifest")" -eq 977
-test "$(jq '.expected_tests.single_root.passed' "$manifest")" -eq 976
+test "$(jq '.expected_tests.single_root.identities' "$manifest")" -eq 978
+test "$(jq '.expected_tests.single_root.passed' "$manifest")" -eq 977
 test "$(jq '.expected_tests.single_root.pending' "$manifest")" -eq 1
 test "$(jq '.expected_tests.multi_folder.identities' "$manifest")" -eq 14
 test "$(jq '.expected_tests.multi_folder.passed' "$manifest")" -eq 14

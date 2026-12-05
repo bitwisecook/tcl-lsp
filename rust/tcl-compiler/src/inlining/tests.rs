@@ -974,9 +974,11 @@ fn a_branch_is_not_made_the_value_of_an_arm() {
 fn an_uplevel_body_is_left_as_written() {
     // The statement is emitted from its text, so a splice made in its lowered
     // copy never runs, and what it recorded would be a requirement of code that
-    // never runs.
-    let module = inline_module_default(module_for(
+    // never runs. The bytecode pass the inliner feeds keeps `uplevel 0` as
+    // that statement; the analysis pass lowers it inline, as `eval` (#2684).
+    let module = inline_module_default(crate::lowering::lower_to_ir_for_bytecode(
         "proc ::id {x} { return $x }\nproc ::outer {n} { uplevel 0 { id $n } }",
+        &CommandRegistry::build_default(),
     ));
     assert!(call_heads(&module, "::outer").contains(&"id".to_owned()));
     assert!(

@@ -525,6 +525,9 @@ pub struct CommandRegistry {
     /// registry is frozen, command-binding and CFG consumers share the same
     /// `Arc` instead of independently walking the full command universe.
     effective_semantics: OnceLock<Arc<EffectiveRegistrySemantics>>,
+    /// Last-registered specs that can classify constructor invocations.
+    construction_specs: OnceLock<Vec<&'static CommandSpec>>,
+    availability_windows: tcl_dialect::model::AvailabilityWindows,
     /// The workspace pack overlay this registry was built with
     /// ([`crate::registry_for_profile_with_overlay`]), when it was one.
     overlay: Option<u64>,
@@ -1504,6 +1507,8 @@ impl CommandRegistry {
             special_vars: Vec::new(),
             document_grammar: None,
             effective_semantics: OnceLock::new(),
+            construction_specs: OnceLock::new(),
+            availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: None,
             pack_origins: FxHashMap::default(),
             reference_texts: FxHashMap::default(),
@@ -1779,8 +1784,12 @@ impl CommandRegistry {
     /// availability gate as a generic dispatch instead of being inlined.
     #[must_use]
     pub fn own_surface_query(&self) -> Option<SurfaceQuery<'_>> {
-        self.profile
-            .map(|profile| profile.surface_query().with_packages(&self.own_packages))
+        self.profile.map(|profile| {
+            profile
+                .surface_query()
+                .with_packages(&self.own_packages)
+                .with_availability_windows(&self.availability_windows)
+        })
     }
 
     /// Whether a loaded core layer is a Tcl 9.x release — the derivation a
@@ -1840,6 +1849,8 @@ impl CommandRegistry {
             special_vars: overlaid.special_vars.clone(),
             document_grammar: overlaid.document_grammar,
             effective_semantics: OnceLock::new(),
+            construction_specs: OnceLock::new(),
+            availability_windows: tcl_dialect::model::AvailabilityWindows::default(),
             overlay: overlaid.overlay,
             pack_origins: overlaid.pack_origins.clone(),
             reference_texts: overlaid.reference_texts.clone(),
@@ -2264,6 +2275,13 @@ impl CommandRegistry {
         name: &str,
         dialect: Option<SurfaceQuery<'_>>,
     ) -> Option<&'static CommandSpec> {
+        let dialect = dialect.map(|query| {
+            query.with_availability_windows(
+                query
+                    .availability_windows
+                    .unwrap_or(&self.availability_windows),
+            )
+        });
         if let Some(specs) = self.by_name.get(name) {
             return self.best_visible(specs, dialect);
         }
@@ -2524,8 +2542,7 @@ impl CommandRegistry {
         &'a self,
         word: &'a str,
     ) -> impl Iterator<Item = &'static crate::definer::ManufacturerMethod> + 'a {
-        self.by_name.values().filter_map(move |specs| {
-            let spec = specs.last()?;
+        self.construction_specs().iter().filter_map(move |spec| {
             spec.manufacturer_methods
                 .iter()
                 .find(|method| method.keyword == word)
@@ -2617,13 +2634,23 @@ impl CommandRegistry {
     #[must_use]
     pub fn is_possible_class_construction_word(&self, word: &str) -> bool {
         self.is_manufacturer_method(word)
-            || self.by_name.values().any(|specs| {
-                specs.last().is_some_and(|spec| {
-                    spec.definition_body
-                        .and_then(|grammar| grammar.bare_word_construction_hint)
-                        .is_some_and(|recognises| recognises(word))
-                })
+            || self.construction_specs().iter().any(|spec| {
+                spec.definition_body
+                    .and_then(|grammar| grammar.bare_word_construction_hint)
+                    .is_some_and(|recognises| recognises(word))
             })
+    }
+
+    fn construction_specs(&self) -> &[&'static CommandSpec] {
+        self.construction_specs.get_or_init(|| {
+            self.by_name
+                .values()
+                .filter_map(|specs| specs.last().copied())
+                .filter(|spec| {
+                    !spec.manufacturer_methods.is_empty() || spec.definition_body.is_some()
+                })
+                .collect()
+        })
     }
 
     /// Whether `head` binds bareword aliases for methods of the current
@@ -2834,6 +2861,7 @@ impl CommandRegistry {
     /// surface, and draw the registry's next generation.
     fn invalidate_effective_semantics(&mut self) {
         self.effective_semantics = OnceLock::new();
+        self.construction_specs = OnceLock::new();
         self.generation = next_registry_generation();
     }
 
@@ -3856,18 +3884,33 @@ impl CommandRegistry {
         args: &[&str],
         dialect: Option<SurfaceQuery<'_>>,
     ) -> Vec<usize> {
-        if self
-            .invocation_traits(name, args, dialect)
-            .contains(Traits::BODY_RUNS_IN_OWN_FRAME)
+        // Find executable positions once. Timing resolution is only needed
+        // for positions that have a script role.
+        let mut indices: Vec<_> = self
+            .arg_role_assignments(name, args, ArgRole::has_script_timing)
+            .into_iter()
+            .map(|(index, _)| index)
+            .chain(
+                self.command_prefixes(name, args)
+                    .into_iter()
+                    .map(|(index, _)| index),
+            )
+            .collect();
+        if indices.is_empty()
+            || self
+                .invocation_traits(name, args, dialect)
+                .contains(Traits::BODY_RUNS_IN_OWN_FRAME)
         {
             return Vec::new();
         }
-        (0..args.len())
-            .filter(|&index| {
-                self.script_timing(name, args, index, dialect)
+        indices.sort_unstable();
+        indices.dedup();
+        indices.retain(|&index| {
+            index < args.len()
+                && self.script_timing(name, args, index, dialect)
                     == Some(crate::hover::ScriptTiming::Deferred)
-            })
-            .collect()
+        });
+        indices
     }
 
     /// User-controlled values that this concrete deferred callback host
@@ -4187,17 +4230,32 @@ impl CommandRegistry {
     ) -> Option<(crate::spec::CaseListSpec, crate::spec::CaseInvocation)> {
         let resolved = self.resolve_call(name, args, dialect)?;
         let case = resolved.spec.case_list?;
-        let options = self.profile().map_or_else(
-            || resolved.spec.option_specs(dialect),
-            |profile| {
-                crate::profile_queries::ProfileQueries::available_option_specs(
-                    profile,
-                    resolved.spec,
-                )
-            },
-        );
+        let options = self.case_options(resolved.spec, dialect);
         let effective_dialect = self.own_surface_query().or(dialect);
         Some((*case, case.invocation(args, &options, effective_dialect)?))
+    }
+
+    /// Argument positions written before a case list's selected action runs.
+    #[must_use]
+    pub fn case_action_bindings(&self, name: &str, args: &[&str]) -> Option<Vec<usize>> {
+        let dialect = self.own_surface_query();
+        let resolved = self.resolve_call(name, args, dialect)?;
+        let case = resolved.spec.case_list?;
+        if case.action_binding_options.is_empty() {
+            return None;
+        }
+        case.action_bindings(args, &self.case_options(resolved.spec, dialect), dialect)
+    }
+
+    fn case_options(
+        &self,
+        spec: &crate::spec::CommandSpec,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> Vec<&'static crate::hover::OptionSpec> {
+        self.profile().map_or_else(
+            || spec.option_specs(dialect),
+            |profile| crate::profile_queries::ProfileQueries::available_option_specs(profile, spec),
+        )
     }
 
     /// Classify whether a concrete invocation falls through, returns a normal
@@ -4949,13 +5007,13 @@ impl CommandRegistry {
                 .map(|(i, _)| i)
                 .collect();
         }
-        self.arg_role_assignments(name, args, &[role])
+        self.arg_role_assignments(name, args, |assigned| assigned == role)
             .into_iter()
             .map(|(index, _)| index)
             .collect()
     }
 
-    /// The `(index, role)` pairs a call gives any of `wanted`, from the
+    /// The `(index, role)` pairs a call gives the roles admitted by `wanted`, from the
     /// sources [`Self::arg_indices_for_role`] documents, through the one rule
     /// [`arg_roles_in`] states. One walk answers every wanted role, so a
     /// consumer that needs several (a definer's name, parameter list and
@@ -4967,7 +5025,7 @@ impl CommandRegistry {
         &self,
         name: &str,
         args: &[&str],
-        wanted: &[ArgRole],
+        wanted: impl Fn(ArgRole) -> bool,
     ) -> Vec<(usize, ArgRole)> {
         let Some(spec) = self.get(name) else {
             return Vec::new();
@@ -4977,7 +5035,7 @@ impl CommandRegistry {
             spec,
             Self::source_selected_subcommand(spec, InvocationArguments::literals(args)),
             args,
-            |role| wanted.contains(&role),
+            wanted,
             self.own_surface_query(),
             || {
                 self.case_invocation(name, args, self.own_surface_query())
@@ -6200,16 +6258,12 @@ impl CommandRegistry {
         if !spec.traits.contains(Traits::DEFINES_PROCEDURE) {
             return None;
         }
-        let assignments = self.arg_role_assignments(
-            head,
-            args,
-            &[
-                ArgRole::Name,
-                ArgRole::ParamList,
-                ArgRole::StaticVarList,
-                ArgRole::Body,
-            ],
-        );
+        let assignments = self.arg_role_assignments(head, args, |role| {
+            matches!(
+                role,
+                ArgRole::Name | ArgRole::ParamList | ArgRole::StaticVarList | ArgRole::Body
+            )
+        });
         let first = |role: ArgRole| {
             assignments
                 .iter()
@@ -6332,6 +6386,24 @@ pub enum MethodDispatchKind {
     /// its argument is a closed subcommand set, never a method name
     /// ([`Traits::TCLOO_INTROSPECTION`]).
     Introspection,
+}
+
+impl MethodDispatchKind {
+    /// Whether the dispatched method runs one call level below the
+    /// dispatching body, so its `upvar 1` / `uplevel 1` land in the
+    /// dispatcher's frame.
+    ///
+    /// A `my` dispatch pushes a level like any command call. A `next` chain
+    /// does not: the next method runs at the dispatcher's own level, `info
+    /// level` reads the same in both, and `upvar 1` binds the dispatcher's
+    /// *caller* (tclsh 8.6.18 and 9.0.4: `proc caller {} {[C new] m}` where
+    /// `C.m` is `next; info exists x` and the next method is
+    /// `upvar 1 x x; set x 1` reports `0`, and `caller` sees `x`). No level,
+    /// relative or absolute, reaches the dispatcher's frame from there.
+    #[must_use]
+    pub const fn callee_level_one_is_dispatcher(self) -> bool {
+        matches!(self, Self::SelfDispatch)
+    }
 }
 
 /// Outcome of [`CommandRegistry::resolve_call`].
@@ -6610,6 +6682,11 @@ impl std::fmt::Debug for CommandRegistry {
                 "effective_semantics_cached",
                 &self.effective_semantics.get().is_some(),
             )
+            .field(
+                "construction_specs_cached",
+                &self.construction_specs.get().is_some(),
+            )
+            .field("availability_windows", &self.availability_windows)
             .field("overlay", &self.overlay)
             .field("pack_origins", &self.pack_origins.len())
             .field("reference_texts", &self.reference_texts.len())
@@ -7474,6 +7551,7 @@ mod tests {
         let own_first = SurfaceQuery {
             core: CorePoints::two((Family::Jim, None), (Family::Tcl, Some("8.6"))),
             packages: &[],
+            availability_windows: None,
         };
 
         // The own-family row wins over an inherited row registered after
@@ -10709,6 +10787,39 @@ mod tests {
                 .is_some_and(|facts| facts.has_traits(Traits::CATCHABLE_THROW))
         );
         assert_effective_semantics_match_uncached_queries(&registry);
+    }
+
+    #[test]
+    fn constructor_surface_cache_tracks_shadowing_and_arity() {
+        use crate::definer::{ManufacturerMethod, MemberVisibility};
+
+        const METHODS: &[ManufacturerMethod] = &[ManufacturerMethod {
+            keyword: "test-constructor",
+            visibility: MemberVisibility::Exported,
+            names_instance_at: Some(1),
+            definition_body_at: None,
+            constructor_args_from: 2,
+        }];
+        let mut registry = CommandRegistry::build_default();
+        assert!(!registry.is_possible_class_construction_word("test-constructor"));
+
+        let mut overlay = registry.get("puts").expect("puts spec").clone();
+        overlay.manufacturer_methods = METHODS;
+        registry.insert(overlay);
+        assert!(registry.is_manufacturer_method("test-constructor"));
+        assert_eq!(
+            registry.uniform_manufacturer_constructor_args_from("test-constructor"),
+            Some(2)
+        );
+
+        let mut shadow = registry.get("puts").expect("overlaid puts spec").clone();
+        shadow.manufacturer_methods = &[];
+        registry.insert(shadow);
+        assert!(!registry.is_possible_class_construction_word("test-constructor"));
+        assert_eq!(
+            registry.uniform_manufacturer_constructor_args_from("test-constructor"),
+            None
+        );
     }
 
     #[test]
@@ -14133,6 +14244,7 @@ mod tests {
             two_arg_optionless_surface: None,
             fallthrough_body: None,
             value_options_require_regex: &[],
+            action_binding_options: &[],
             special_match_options: &[],
             clause_flags: &["-clause", "--"],
             clause_regex_flag: None,

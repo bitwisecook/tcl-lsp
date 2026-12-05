@@ -1417,7 +1417,7 @@ pub fn extract_body_docstring(body: &str) -> String {
 /// string is never read as a directive.
 pub fn apply_preceding_noqa<S, T>(
     cmd: &crate::segmenter::SegmentedCommand,
-    line_offsets: &[usize],
+    line_index: &tcl_lexer::LineIndex,
     suppressed_lines: &mut std::collections::HashMap<i32, std::collections::HashSet<String, T>, S>,
 ) where
     S: std::hash::BuildHasher,
@@ -1429,15 +1429,9 @@ pub fn apply_preceding_noqa<S, T>(
     let Some(codes) = parse_noqa_marker(comment) else {
         return;
     };
-    // Attribute to every line spanned by the command.
-    // ``SegmentedCommand.span`` is byte offsets; convert each via
-    // the precomputed ``line_offsets`` index in ``O(log N)``
-    // instead of a linear scan per call (the helper runs once per
-    // segmented command).
-    let span_start = cmd.span.start() as usize;
-    let span_end = cmd.span.end() as usize;
-    let start_line = super::state::line_at_offset(line_offsets, span_start);
-    let end_line = super::state::line_at_offset(line_offsets, span_end);
+    // Signed line numbers reserve -1 for file-wide suppressions.
+    let start_line = i32::try_from(line_index.line_at(cmd.span.start())).unwrap_or(i32::MAX);
+    let end_line = i32::try_from(line_index.line_at(cmd.span.end())).unwrap_or(i32::MAX);
     for line in start_line..=end_line {
         suppressed_lines
             .entry(line)

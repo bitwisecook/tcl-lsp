@@ -242,7 +242,10 @@ impl CodegenCtx<'_> {
         let resolved =
             self.registry
                 .resolve_call(command, &arg_refs, self.registry.own_surface_query())?;
-        if resolved.spec.name != command {
+        if resolved.spec.name != command
+            && (resolved.lowering_hook != Some(LoweringHookId::Switch)
+                || command.strip_prefix("::") != Some(resolved.spec.name))
+        {
             return None;
         }
         let binding = self.command_binding_identity(command, resolved.spec.name);

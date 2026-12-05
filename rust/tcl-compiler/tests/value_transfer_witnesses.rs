@@ -5538,8 +5538,8 @@ const ORDERED_STATE: [(&str, &str, &str); 6] = [
 
 /// The seven programs of the interface page's ordered-state paragraph reach
 /// every consumer: the shared lattice holds the expression's value in `r#1`
-/// and the last write the expression made in `x#2`, in a procedure and at the
-/// top level and under every dialect; the optimiser forwards both into the
+/// and the reaching version of `x`, in a procedure and at the top level and
+/// under every dialect; the optimiser forwards both into the
 /// reads after it; and each optimised program prints what tclsh 8.4 to 9.1
 /// print. Where the expression is a `puts` argument the statement is not
 /// evaluated, no nested write is folded and `puts $x` still reads `x`, and the
@@ -5556,6 +5556,9 @@ fn the_seven_ordered_state_witnesses() {
             "proc p {{}} {{\n    set x 1\n    set r [expr {expression}]\n    puts $r\n    puts $x\n}}\np\n"
         );
         let shown = format!("{value}\n{after}\n");
+        // #2654: tclsh 8.6.18 and 9.0.4 print 0 then 1 when the
+        // increment is skipped. The reaching definition is the initial store.
+        let x_version = if value == "0" { 1 } else { 2 };
         for dialect in DIALECTS {
             let unit = unit_of(&in_proc, dialect);
             assert_eq!(
@@ -5564,7 +5567,7 @@ fn the_seven_ordered_state_witnesses() {
                 "{dialect}: {expression}"
             );
             assert_eq!(
-                value_at(&unit, "::p", "x", 2),
+                value_at(&unit, "::p", "x", x_version),
                 int(after),
                 "{dialect}: {expression}"
             );
@@ -5575,7 +5578,7 @@ fn the_seven_ordered_state_witnesses() {
                 "{dialect}: {expression}"
             );
             assert_eq!(
-                top_value_at(&unit, "x", 2),
+                top_value_at(&unit, "x", x_version),
                 int(after),
                 "{dialect}: {expression}"
             );

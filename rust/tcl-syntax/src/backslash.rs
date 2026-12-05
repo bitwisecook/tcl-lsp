@@ -70,6 +70,25 @@ pub fn decode_bytes_in(raw: &[u8], escapes: EscapeSyntax) -> Cow<'_, [u8]> {
     }
 }
 
+/// Decode backslashes in value text, including isolated surrogates.
+#[must_use]
+pub fn decode_value_bytes(raw: &[u8], escapes: EscapeSyntax) -> Vec<u8> {
+    let mut out = Vec::with_capacity(raw.len());
+    let mut pos = 0;
+    while let Some(offset) = raw[pos..].iter().position(|&byte| byte == b'\\') {
+        let start = pos + offset;
+        out.extend_from_slice(&raw[pos..start]);
+        let (end, point) = tcl_lexer::decode_escape_bytes(raw, start, escapes, |rest| {
+            let (point, width) = crate::utf::decode(rest).expect("escaped code point");
+            (u32::try_from(point).unwrap_or_default(), width)
+        });
+        crate::text::push_codepoint(&mut out, point);
+        pos = end;
+    }
+    out.extend_from_slice(&raw[pos..]);
+    out
+}
+
 /// Collapse Tcl brace-word line continuations: a backslash immediately followed
 /// by LF — `\<LF>` — together with any spaces and tabs after it, becomes a
 /// single space. Raw `\<CR>` and `\<CRLF>` are data; a source channel may

@@ -323,6 +323,10 @@ impl Analyser {
     /// then walks the top-level + every procedure, dispatching
     /// per-function emitters.
     pub fn emit_cfg_ssa_diagnostics(&mut self, source: &str) {
+        self.emit_cfg_ssa_diagnostics_inner(source, false);
+    }
+
+    pub(super) fn emit_cfg_ssa_diagnostics_inner(&mut self, source: &str, reuse_bindings: bool) {
         let generation = self.analysis_context();
         let registry = generation.commands().as_ref();
         // Seed each proc's SCCP with caller-side parameter constants so a
@@ -347,40 +351,56 @@ impl Analyser {
         // overflow is separately bounded by the lowering depth guards;
         // `catch_unwind` cannot contain a SIGABRT.)
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            let dialect_opt = self.unit_profile;
-            // Build under the analyser's own dialect, not a blind default: the
-            // lowering needs it to parse a dialect-only operator (an iRules
-            // `contains` condition) as an operator, and the lattice pipeline
-            // needs it to fold one.
-            //
-            // The *lexer* config is the document's own environment grammar,
-            // and every host that supplies this unit through the
-            // `cu_override` seam (`tcl diag`'s `collect_rows`,
-            // `tcl_lsp_db::analyse_per_item_with`, `xtask fp_sweep`) builds it
-            // the same way, so the supplied unit is the one this branch would
-            // have built. A blanket `LexerConfig::default()` on all four would
-            // agree but be wrong: an 8.x document would be lexed with the 9.0
-            // `${a{b}c}` close rule and 9.0 escape decoding, and an iRules
-            // document with `{*}` expansion and no F5 word break
-            // (redesign §11.4 row E1, §9.1 defect 1).
-            let cu = crate::compilation_unit::CompilationUnit::build_with_options(
-                source,
-                crate::compilation_unit::UnitBuildOptions {
-                    registry,
-                    defer_top_level: false,
-                    config: self.file_lexer_config(),
-                    dialect: dialect_opt,
-                    external_call_sites: None,
-                    // The document's own stub declarations, so the CFG/SSA
-                    // tail lowers a stubbed command's `body` / `var` words
-                    // exactly as a registry spec's would — the `defs` a
-                    // `var`-role stub contributes are what keep W210 off a
-                    // variable the command writes.
-                    declared_commands: self.declared_commands.as_ref(),
-                },
-            )
-            .with_interprocedural(registry, dialect_opt);
+            let dialect = self.unit_profile;
+            let unit = self.build_diagnostic_unit(source, registry);
+            let bindings_match = reuse_bindings
+                && tcl_lexer::LexerConfig::for_profile(dialect) == self.lexer_config()
+                && self.registry.as_ref().is_some_and(|walk_registry| {
+                    walk_registry.generation() == registry.generation()
+                });
+            let cu = if bindings_match {
+                unit.with_interprocedural_bindings(registry, dialect, &self.head_identities)
+            } else {
+                unit.with_interprocedural(registry, dialect)
+            };
             self.emit_cfg_ssa_diagnostics_with_cu(&cu, registry);
+        }));
+    }
+
+    fn build_diagnostic_unit(
+        &self,
+        source: &str,
+        registry: &tcl_registry::CommandRegistry,
+    ) -> crate::compilation_unit::CompilationUnit {
+        crate::compilation_unit::CompilationUnit::build_with_options(
+            source,
+            crate::compilation_unit::UnitBuildOptions {
+                registry,
+                defer_top_level: false,
+                config: self.file_lexer_config(),
+                dialect: self.unit_profile,
+                external_call_sites: None,
+                declared_commands: self.declared_commands.as_ref(),
+            },
+        )
+    }
+
+    pub(super) fn emit_workspace_flow_references(&mut self, source: &str) {
+        use super::state::DispatchReceiver;
+        let has_table_dispatch = !self.cmd_command_sites.is_empty()
+            || self
+                .var_command_sites
+                .iter()
+                .any(|site| site.receiver != DispatchReceiver::SelfDispatch);
+        if self.pending_const_dispatches.is_empty() && !has_table_dispatch {
+            return;
+        }
+
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let generation = self.analysis_context();
+            let cu = self.build_diagnostic_unit(source, generation.commands());
+            self.emit_dispatch_table_command_references(&cu);
+            self.settle_const_dispatches(&cu);
         }));
     }
 
@@ -671,6 +691,18 @@ impl Analyser {
             &crate::interprocedural::ModuleProcedures<'_>,
         ),
     ) {
+        // #2607: a declared instance variable nothing in the program writes
+        // is not bound at entry; its read errors in tclsh.
+        let foreign_classes = self
+            .workspace_class_defs
+            .as_ref()
+            .is_some_and(|defs| !defs.is_empty())
+            || self
+                .workspace_subclass_methods
+                .as_ref()
+                .is_some_and(|methods| !methods.is_empty());
+        let unwritten =
+            crate::unwritten_instance_vars::unwritten_instance_vars(cu, registry, foreign_classes);
         for (qname, fu) in &cu.methods {
             let method_ir = cu.ir_module.methods.get(qname);
             // Known-bound-at-entry names for this method: its own params
@@ -709,6 +741,13 @@ impl Analyser {
                 crate::compilation_unit::MethodBodyFacts::known_bound_at_entry,
             );
             let mut cross_event_vars = known_bound.clone();
+            if let Some(facts) = fu.method_facts.as_deref()
+                && crate::unwritten_instance_vars::runs_in_receiver_namespace(cu, qname)
+            {
+                known_bound.retain(|name| {
+                    !unwritten.contains(name) || facts.params.iter().any(|param| param == name)
+                });
+            }
             known_bound.extend(crate::interprocedural::collect_opaque_callee_name_args(
                 &fu.cfg,
                 &|cmd: &str| unit_commands.resolves(cmd),

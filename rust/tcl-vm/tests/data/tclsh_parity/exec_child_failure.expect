@@ -1,0 +1,150 @@
+==== 8.4 file ====
+1 <child process exited abnormally> <CHILDSTATUS PID 1>
+1 <out | child process exited abnormally> <CHILDSTATUS PID 3>
+1 <out | child killed: kill signal> <CHILDKILLED PID SIGKILL {kill signal}>
+1 <out | child killed: software termination signal> <CHILDKILLED PID SIGTERM {software termination signal}>
+1 <child killed: user-defined signal 1> <CHILDKILLED PID SIGUSR1 {user-defined signal 1}>
+1 <out | err> <NONE>
+1 <out | err> <CHILDSTATUS PID 2>
+1 <err> <CHILDKILLED PID SIGKILL {kill signal}>
+1 <out | err | > <NONE>
+0 <a |  | > <NONE>
+0 <a | > <NONE>
+0 <> <NONE>
+1 <bad switch "-bogus": must be -keepnewline or --> <NONE>
+1 <wrong # args: should be "exec ?switches? arg ?arg ...?"> <NONE>
+==== 8.4 stdin ====
+1 <child process exited abnormally> <CHILDSTATUS PID 1>
+1 <out | child process exited abnormally> <CHILDSTATUS PID 3>
+1 <out | child killed: kill signal> <CHILDKILLED PID SIGKILL {kill signal}>
+1 <out | child killed: software termination signal> <CHILDKILLED PID SIGTERM {software termination signal}>
+1 <child killed: user-defined signal 1> <CHILDKILLED PID SIGUSR1 {user-defined signal 1}>
+1 <out | err> <NONE>
+1 <out | err> <CHILDSTATUS PID 2>
+1 <err> <CHILDKILLED PID SIGKILL {kill signal}>
+1 <out | err | > <NONE>
+0 <a |  | > <NONE>
+0 <a | > <NONE>
+0 <> <NONE>
+1 <bad switch "-bogus": must be -keepnewline or --> <NONE>
+1 <wrong # args: should be "exec ?switches? arg ?arg ...?"> <NONE>
+==== 8.5 file ====
+1 <child process exited abnormally> <CHILDSTATUS PID 1>
+1 <out | child process exited abnormally> <CHILDSTATUS PID 3>
+1 <out | child killed: kill signal> <CHILDKILLED PID SIGKILL {kill signal}>
+1 <out | child killed: software termination signal> <CHILDKILLED PID SIGTERM {software termination signal}>
+1 <child killed: user-defined signal 1> <CHILDKILLED PID SIGUSR1 {user-defined signal 1}>
+1 <out | err> <NONE>
+1 <out | err> <CHILDSTATUS PID 2>
+1 <err> <CHILDKILLED PID SIGKILL {kill signal}>
+1 <out | err | > <NONE>
+0 <a |  | > <NONE>
+0 <a | > <NONE>
+0 <> <NONE>
+1 <bad switch "-bogus": must be -ignorestderr, -keepnewline, or --> <TCL LOOKUP INDEX switch -bogus>
+1 <wrong # args: should be "exec ?switches? arg ?arg ...?"> <NONE>
+==== 8.5 stdin ====
+1 <child process exited abnormally> <CHILDSTATUS PID 1>
+1 <out | child process exited abnormally> <CHILDSTATUS PID 3>
+1 <out | child killed: kill signal> <CHILDKILLED PID SIGKILL {kill signal}>
+1 <out | child killed: software termination signal> <CHILDKILLED PID SIGTERM {software termination signal}>
+1 <child killed: user-defined signal 1> <CHILDKILLED PID SIGUSR1 {user-defined signal 1}>
+1 <out | err> <NONE>
+1 <out | err> <CHILDSTATUS PID 2>
+1 <err> <CHILDKILLED PID SIGKILL {kill signal}>
+1 <out | err | > <NONE>
+0 <a |  | > <NONE>
+0 <a | > <NONE>
+0 <> <NONE>
+1 <bad switch "-bogus": must be -ignorestderr, -keepnewline, or --> <TCL LOOKUP INDEX switch -bogus>
+1 <wrong # args: should be "exec ?switches? arg ?arg ...?"> <NONE>
+==== 8.6 file ====
+1 <child process exited abnormally> <CHILDSTATUS PID 1>
+1 <out | child process exited abnormally> <CHILDSTATUS PID 3>
+1 <out | child killed: kill signal> <CHILDKILLED PID SIGKILL {kill signal}>
+1 <out | child killed: software termination signal> <CHILDKILLED PID SIGTERM {software termination signal}>
+1 <child killed: user-defined signal 1> <CHILDKILLED PID SIGUSR1 {user-defined signal 1}>
+1 <out | err> <NONE>
+1 <out | err> <CHILDSTATUS PID 2>
+1 <err> <CHILDKILLED PID SIGKILL {kill signal}>
+1 <out | err | > <NONE>
+0 <a |  | > <NONE>
+0 <a | > <NONE>
+0 <> <NONE>
+1 <bad option "-bogus": must be -ignorestderr, -keepnewline, or --> <TCL LOOKUP INDEX option -bogus>
+1 <wrong # args: should be "exec ?-option ...? arg ?arg ...?"> <TCL WRONGARGS>
+==== 8.6 stdin ====
+1 <child process exited abnormally> <CHILDSTATUS PID 1>
+1 <out | child process exited abnormally> <CHILDSTATUS PID 3>
+1 <out | child killed: kill signal> <CHILDKILLED PID SIGKILL {kill signal}>
+1 <out | child killed: software termination signal> <CHILDKILLED PID SIGTERM {software termination signal}>
+1 <child killed: user-defined signal 1> <CHILDKILLED PID SIGUSR1 {user-defined signal 1}>
+1 <out | err> <NONE>
+1 <out | err> <CHILDSTATUS PID 2>
+1 <err> <CHILDKILLED PID SIGKILL {kill signal}>
+1 <out | err | > <NONE>
+0 <a |  | > <NONE>
+0 <a | > <NONE>
+0 <> <NONE>
+1 <bad option "-bogus": must be -ignorestderr, -keepnewline, or --> <TCL LOOKUP INDEX option -bogus>
+1 <wrong # args: should be "exec ?-option ...? arg ?arg ...?"> <TCL WRONGARGS>
+==== 9.0 file ====
+1 <child process exited abnormally> <CHILDSTATUS PID 1>
+1 <out | child process exited abnormally> <CHILDSTATUS PID 3>
+1 <out | child killed: kill signal> <CHILDKILLED PID SIGKILL {kill signal}>
+1 <out | child killed: software termination signal> <CHILDKILLED PID SIGTERM {software termination signal}>
+1 <child killed: user-defined signal 1> <CHILDKILLED PID SIGUSR1 {user-defined signal 1}>
+1 <out | err> <NONE>
+1 <out | err> <CHILDSTATUS PID 2>
+1 <err> <CHILDKILLED PID SIGKILL {kill signal}>
+1 <out | err | > <NONE>
+0 <a |  | > <NONE>
+0 <a | > <NONE>
+0 <> <NONE>
+1 <bad option "-bogus": must be -ignorestderr, -keepnewline, -encoding, or --> <TCL LOOKUP INDEX option -bogus>
+1 <wrong # args: should be "exec ?-option ...? arg ?arg ...?"> <TCL WRONGARGS>
+==== 9.0 stdin ====
+1 <child process exited abnormally> <CHILDSTATUS PID 1>
+1 <out | child process exited abnormally> <CHILDSTATUS PID 3>
+1 <out | child killed: kill signal> <CHILDKILLED PID SIGKILL {kill signal}>
+1 <out | child killed: software termination signal> <CHILDKILLED PID SIGTERM {software termination signal}>
+1 <child killed: user-defined signal 1> <CHILDKILLED PID SIGUSR1 {user-defined signal 1}>
+1 <out | err> <NONE>
+1 <out | err> <CHILDSTATUS PID 2>
+1 <err> <CHILDKILLED PID SIGKILL {kill signal}>
+1 <out | err | > <NONE>
+0 <a |  | > <NONE>
+0 <a | > <NONE>
+0 <> <NONE>
+1 <bad option "-bogus": must be -ignorestderr, -keepnewline, -encoding, or --> <TCL LOOKUP INDEX option -bogus>
+1 <wrong # args: should be "exec ?-option ...? arg ?arg ...?"> <TCL WRONGARGS>
+==== 9.1 file ====
+1 <child process exited abnormally> <CHILDSTATUS PID 1>
+1 <out | child process exited abnormally> <CHILDSTATUS PID 3>
+1 <out | child killed: kill signal> <CHILDKILLED PID SIGKILL {kill signal}>
+1 <out | child killed: software termination signal> <CHILDKILLED PID SIGTERM {software termination signal}>
+1 <child killed: user-defined signal 1> <CHILDKILLED PID SIGUSR1 {user-defined signal 1}>
+1 <out | err> <NONE>
+1 <out | err> <CHILDSTATUS PID 2>
+1 <err> <CHILDKILLED PID SIGKILL {kill signal}>
+1 <out | err | > <NONE>
+0 <a |  | > <NONE>
+0 <a | > <NONE>
+0 <> <NONE>
+1 <bad option "-bogus": must be -ignorestderr, -keepnewline, -encoding, or --> <TCL LOOKUP INDEX option -bogus>
+1 <wrong # args: should be "exec ?-option ...? arg ?arg ...?"> <TCL WRONGARGS>
+==== 9.1 stdin ====
+1 <child process exited abnormally> <CHILDSTATUS PID 1>
+1 <out | child process exited abnormally> <CHILDSTATUS PID 3>
+1 <out | child killed: kill signal> <CHILDKILLED PID SIGKILL {kill signal}>
+1 <out | child killed: software termination signal> <CHILDKILLED PID SIGTERM {software termination signal}>
+1 <child killed: user-defined signal 1> <CHILDKILLED PID SIGUSR1 {user-defined signal 1}>
+1 <out | err> <NONE>
+1 <out | err> <CHILDSTATUS PID 2>
+1 <err> <CHILDKILLED PID SIGKILL {kill signal}>
+1 <out | err | > <NONE>
+0 <a |  | > <NONE>
+0 <a | > <NONE>
+0 <> <NONE>
+1 <bad option "-bogus": must be -ignorestderr, -keepnewline, -encoding, or --> <TCL LOOKUP INDEX option -bogus>
+1 <wrong # args: should be "exec ?-option ...? arg ?arg ...?"> <TCL WRONGARGS>

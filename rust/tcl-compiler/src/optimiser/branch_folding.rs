@@ -501,6 +501,7 @@ mod tests {
                 oo_unanalysed_classes: std::collections::HashSet::new(),
                 oo_evidence: crate::ir::OoDefinitionEvidence::default(),
                 class_relations: Vec::new(),
+                instance_var_declarations: Vec::new(),
                 namespace_imports: Vec::new(),
                 namespace_exports: Vec::new(),
                 traced_commands: std::collections::BTreeSet::new(),

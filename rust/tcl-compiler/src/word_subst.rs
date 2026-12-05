@@ -203,7 +203,7 @@ fn collect_command_words(
         // no offset worth anchoring to.
         let base = (source.provenance == Provenance::Source)
             .then(|| source.span.start().saturating_add(1));
-        collect_surface_text(text, base, config, surface, depth, out);
+        collect_surface_text(text, base, config, Some(surface), depth, out);
     }
 }
 
@@ -226,7 +226,13 @@ pub fn lifted_calls_in_text(
     surface: &DocumentCommandSurface<'_>,
 ) -> Vec<LiftedCall> {
     let mut out = Vec::new();
-    collect_surface_text(text, base, config, surface, 0, &mut out);
+    collect_surface_text(text, base, config, Some(surface), 0, &mut out);
+    out
+}
+
+pub(crate) fn lifted_calls_in_value(text: &str, config: tcl_lexer::LexerConfig) -> Vec<LiftedCall> {
+    let mut out = Vec::new();
+    collect_surface_text(text, None, config, None, 0, &mut out);
     out
 }
 
@@ -234,14 +240,20 @@ fn collect_surface_text(
     text: &str,
     base: Option<u32>,
     config: tcl_lexer::LexerConfig,
-    surface: &DocumentCommandSurface<'_>,
+    surface: Option<&DocumentCommandSurface<'_>>,
     depth: u32,
     out: &mut Vec<LiftedCall>,
 ) {
     if depth > MAX_SUBSTITUTION_DEPTH {
         return;
     }
-    let Ok(tokens) = tcl_lexer::Lexer::with_config(text, config).tokenise_all() else {
+    let lexer = tcl_lexer::Lexer::with_config(text, config);
+    let lexer = if surface.is_none() {
+        lexer.as_quoted_body()
+    } else {
+        lexer
+    };
+    let Ok(tokens) = lexer.tokenise_all() else {
         return;
     };
     let provenance = if base.is_some() {
@@ -275,7 +287,7 @@ fn collect_surface_text(
             ),
             provenance: provenance.clone(),
         };
-        push_substitution(spelling, &site, config, Some(surface), depth + 1, out);
+        push_substitution(spelling, &site, config, surface, depth + 1, out);
     }
 }
 
@@ -353,13 +365,13 @@ fn collect_expr_node(
         // variable-effect walk.
         ExprNode::CompiledWord { text, braced } => {
             if !*braced {
-                collect_surface_text(text, None, config, surface, depth + 1, out);
+                collect_surface_text(text, None, config, Some(surface), depth + 1, out);
             }
         }
         // The parse gave up; its text is still evaluated, so it is read as a
         // surface rather than treated as running nothing.
         ExprNode::Raw { text } => {
-            collect_surface_text(text, expr_base, config, surface, depth + 1, out);
+            collect_surface_text(text, expr_base, config, Some(surface), depth + 1, out);
         }
         // `"…"` substitutes inside an expression, `{…}` does not, and this
         // variant carries the source text *including* its delimiters — so the
@@ -370,7 +382,7 @@ fn collect_expr_node(
         ExprNode::String { text, start, .. } => {
             if let Some(inner) = quoted_operand_body(text) {
                 let base = expr_base.map(|base| base.saturating_add(*start).saturating_add(1));
-                collect_surface_text(inner, base, config, surface, depth + 1, out);
+                collect_surface_text(inner, base, config, Some(surface), depth + 1, out);
             }
         }
         ExprNode::Literal { .. } | ExprNode::Var { .. } => {}

@@ -30,7 +30,8 @@ rendering, and importing files: browsers block the editor and the language
 server on `file://` URLs, so the page falls back to its plain text editor and
 says so. Serve the directory to get the full editor.
 
-1. **Pick a dialect** at the top left. The registry browser underneath is
+1. **Pick a dialect** at the top left. The picker starts at Tcl 8.6 when
+   there is no saved selection. The registry browser underneath is
    that dialect's real command surface, so Tcl 8.4 shows what Tcl 8.4 has. It
    is grouped by **pack** — the directory each command's specification is
    written in: Tcl core first, then the libraries that layer on it (the

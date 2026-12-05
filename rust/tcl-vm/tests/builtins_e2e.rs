@@ -1659,9 +1659,14 @@ fn namespace_array_variables() {
 
 #[test]
 fn namespace_code_inscope() {
+    // In #2617, tclsh 9.0.4 returns 7 from the ordinary script and
+    // reports completion code 2 with result 7 for the explicit return.
     out_eq(
-        "namespace eval foo { variable v 7 }\nputs [namespace inscope ::foo { return $v }]\n",
-        "7\n",
+        "namespace eval foo { variable v 7 }\n\
+         puts [namespace inscope ::foo { set v }]\n\
+         puts [catch {namespace inscope ::foo { return $v }} result]\n\
+         puts $result\n",
+        "7\n2\n7\n",
     );
     out_eq(
         "namespace eval foo { proc cb {} { return [namespace code {set x 1}] } }\nputs [foo::cb]\n",

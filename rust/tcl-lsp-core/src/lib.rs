@@ -61,6 +61,7 @@ pub mod document_links;
 pub mod document_symbols;
 mod executable_regions;
 pub mod expr_context;
+pub mod feature_toggles;
 pub mod file_ops;
 pub mod folding;
 pub mod formatting;

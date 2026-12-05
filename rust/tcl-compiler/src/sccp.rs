@@ -5358,15 +5358,19 @@ mod tests {
         assert!(join_pos > e_pos);
     }
 
-    /// A static-body `uplevel 0` is an `UpFrame`, not a generic
-    /// barrier, but its body can create a local in the frame whose existence
-    /// query follows. The whole-function existence fold must abstain just as
-    /// it does for `Barrier`.
+    /// A static-body `uplevel` is an `UpFrame`, not a generic barrier, but
+    /// its body can reach a frame whose existence query follows. The
+    /// whole-function existence fold must abstain just as it does for
+    /// `Barrier`.
+    ///
+    /// `uplevel 0` itself now lowers to `eval`'s inline block (#2684), so
+    /// its `set created 1` is an ordinary local definition: any fold must
+    /// take the branch tclsh 8.6.18 and 9.0.4 take (`yes`).
     #[test]
     fn existence_fold_abstains_for_a_live_upframe() {
         let registry = CommandRegistry::build_default();
         let cu = crate::compilation_unit::CompilationUnit::build_for(
-            "proc f {} { uplevel 0 { set created 1 }; if {[info exists created]} { return yes } else { return no } }",
+            "proc f {} { uplevel 1 { set created 1 }; if {[info exists created]} { return yes } else { return no } }",
             &registry,
             false,
         );
@@ -5382,6 +5386,18 @@ mod tests {
         assert!(
             f.sccp.constant_branches.is_empty(),
             "UpFrame may define `created`, so info exists must not fold: {:?}",
+            f.sccp.constant_branches
+        );
+
+        let cu = crate::compilation_unit::CompilationUnit::build_for(
+            "proc f {} { uplevel 0 { set created 1 }; if {[info exists created]} { return yes } else { return no } }",
+            &registry,
+            false,
+        );
+        let f = cu.function("::f").expect("procedure analysed");
+        assert!(
+            f.sccp.constant_branches.iter().all(|branch| branch.value),
+            "`uplevel 0` defines `created` in this frame: {:?}",
             f.sccp.constant_branches
         );
     }
@@ -5925,7 +5941,7 @@ mod tests {
     }
 
     #[test]
-    fn existence_fold_abstains_for_nested_upframe_alias_unset_mutation() {
+    fn existence_fold_follows_nested_current_frame_alias_unset_mutation() {
         // `uplevel 0` evaluates in this procedure's frame. The nested body
         // aliases that frame's parameter and unsets it, so Tcl observes the else
         // branch. The no-uplevel twin proves the branch is otherwise foldable;
@@ -5946,32 +5962,18 @@ mod tests {
             "the unmutated control must be foldable"
         );
 
+        // Both literal `uplevel 0` bodies lower inline, as `eval`'s do
+        // (#2684), so the alias and its `unset` are statements of this frame:
+        // any fold must take the branch tclsh 8.6.18 and 9.0.4 take (`no`).
         let mutated = crate::compilation_unit::CompilationUnit::build_for(
             "proc f {local} { uplevel 0 { uplevel 0 { upvar 0 local alias; unset alias } }; if {[info exists local]} { return yes } else { return no } }",
             &registry,
             false,
         );
         let f = mutated.function("::f").expect("mutated procedure analysed");
-        let outer = f
-            .cfg
-            .blocks
-            .values()
-            .flat_map(|block| block.statements.iter())
-            .find_map(|statement| match statement {
-                Statement::UpFrame { body, .. } => Some(body),
-                _ => None,
-            })
-            .expect("outer literal uplevel must lower to UpFrame");
         assert!(
-            outer
-                .statements
-                .iter()
-                .any(|statement| matches!(statement, Statement::UpFrame { .. })),
-            "the nested literal uplevel must remain an UpFrame in its parent body"
-        );
-        assert!(
-            f.sccp.constant_branches.is_empty(),
-            "nested upframe/upvar/unset may remove local: {:?}",
+            f.sccp.constant_branches.iter().all(|branch| !branch.value),
+            "nested upframe/upvar/unset removes local: {:?}",
             f.sccp.constant_branches
         );
     }
@@ -8459,11 +8461,17 @@ p
         let cu = crate::compilation_unit::CompilationUnit::build_for(preserved, &registry, false);
         let f = cu.function("::p").expect("analysed");
         let x = f.ssa.var_symbol("x").expect("x");
+        // #2654: tclsh 8.6.18 and 9.0.4 both return `0 1` for
+        // `list $r $x`. The skipped increment creates no new SSA definition.
         assert_eq!(
-            f.sccp.preserved.get(&(x, 2)),
-            Some(&1),
-            "the call leaves `x` as it was where no write ran"
+            *f.ssa.blocks[&f.ssa.entry]
+                .exit_versions
+                .get(&x)
+                .expect("x at exit"),
+            1,
+            "the call leaves the original definition of x in force"
         );
+        assert_eq!(last_values(preserved, "::p", &["x"]), [int(1)]);
     }
 
     /// The writes a word's own command makes are the command's, ahead of its
@@ -8593,11 +8601,20 @@ p
             "proc p {} {set r [expr {[incr x] + 1}]; return $x}\n",
             &["x"],
         );
-        // A place no statement reads or defines ahead of the call has no value
-        // to keep where the expression leaves it alone.
-        widened(
+        // #2654: tclsh 8.6.18 and 9.0.4 both return `0 0` for
+        // `list $r [info exists y]`. The skipped store defines no place.
+        let skipped = crate::compilation_unit::CompilationUnit::build_for(
             "proc p {} {set r [expr {0 && [set y 3]}]; return 1}\n",
-            &["y"],
+            &CommandRegistry::build_default(),
+            false,
+        );
+        assert!(
+            skipped
+                .function("::p")
+                .expect("analysed")
+                .ssa
+                .var_symbol("y")
+                .is_none()
         );
         // A module that defines `expr` runs its own.
         for source in [

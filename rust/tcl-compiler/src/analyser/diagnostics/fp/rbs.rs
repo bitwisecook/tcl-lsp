@@ -2668,3 +2668,82 @@ fn fp_rbs_21b_tp_a_substituted_var_list_still_harvests_nothing() {
         codes(src, D)
     );
 }
+
+// #2684 — `uplevel 0 script` runs in the current frame, exactly as `eval`.
+//
+// tclsh 8.6.18 and 9.0.4 run every proc below and print `1` (the `upvar 1`
+// one prints the caller's `g`); each control raises `can't read "…"`.
+
+#[test]
+fn issue_2684_uplevel_0_script_sets_the_current_frame() {
+    for src in [
+        // Several literal words, concatenated like `eval set x 1`.
+        "proc b {} { uplevel 0 set x 1; return $x }\nputs [b]\n",
+        // A braced literal script.
+        "proc e {} { uplevel 0 {set x 1}; return $x }\nputs [e]\n",
+        // The other spellings of the current frame.
+        "proc e {} { uplevel +0 {set x 1}; return $x }\nputs [e]\n",
+        "proc e {} { uplevel -0 {set x 1}; return $x }\nputs [e]\n",
+        // A script held in a variable.
+        "proc c {} { set s {set x 1}; uplevel 0 $s; return $x }\nputs [c]\n",
+        // An `upvar` the script runs links the current frame's `x`.
+        "proc f {} { uplevel 0 {upvar 1 g x}; return $x }\nset g 1\nputs [f]\n",
+        // Already clean before #2684; must stay clean.
+        "proc a {} { uplevel 0 [list set x 1]; return $x }\nputs [a]\n",
+    ] {
+        for dialect in ["tcl8.6", "tcl9.0"] {
+            let emitted = codes(src, dialect);
+            assert!(
+                !emitted.iter().any(|c| c == "W210" || c == "W220"),
+                "#2684: `uplevel 0` runs in the current frame; emitted {emitted:?} for {dialect}\n{src}"
+            );
+        }
+    }
+}
+
+#[test]
+fn issue_2684_eval_of_a_script_variable_reads_the_variable() {
+    let src = "proc c {} { set s {set x 1}; eval $s; return $x }\nputs [c]\n";
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let emitted = codes(src, dialect);
+        assert!(
+            !emitted.iter().any(|c| c == "W210" || c == "W220"),
+            "#2684: `eval $s` reads `s`; emitted {emitted:?} for {dialect}"
+        );
+    }
+}
+
+#[test]
+fn issue_2684_other_levels_keep_w210() {
+    for (src, var) in [
+        (
+            "proc p1 {} { uplevel #0 {set y 1}; return $y }\ncatch p1\n",
+            "y",
+        ),
+        (
+            "proc q {} { uplevel 1 {set z 1}; return $z }\nproc caller {} { q }\ncatch caller\n",
+            "z",
+        ),
+        ("proc r {} { uplevel {set w 1}; return $w }\ncatch r\n", "w"),
+        (
+            "proc t {} { uplevel 2 {set v 1}; return $v }\ncatch t\n",
+            "v",
+        ),
+        (
+            "proc m {} { uplevel 1 set u 1; return $u }\nproc caller {} { m }\ncatch caller\n",
+            "u",
+        ),
+        (
+            "proc d {lvl} { uplevel $lvl {set k 1}; return $k }\ncatch {d 1}\n",
+            "k",
+        ),
+    ] {
+        for dialect in ["tcl8.6", "tcl9.0"] {
+            assert!(
+                fires(src, dialect, "W210"),
+                "#2684: a level other than 0 never sets `{var}` here; emitted {:?} for {dialect}\n{src}",
+                codes(src, dialect)
+            );
+        }
+    }
+}

@@ -82,6 +82,8 @@ word means.
 **Dialect is the language id.** The `.tclspec` document opens as `tclspec`; the
 Tcl sample opens under whichever dialect the studio's selector names
 (`tcl9.0`, `f5-irules`, …), and changing the selector closes and re-opens it.
+The picker starts at the shared `DEFAULT_ENVIRONMENT_ID` (Tcl 8.6), and
+IndexedDB sessions saved without a dialect restore to Tcl 8.6.
 The server's `dialect_from_language_id` accepts both spellings, so there is one
 rule for how a document's dialect is decided rather than a `didChangeConfiguration`
 round-trip that can disagree with it.

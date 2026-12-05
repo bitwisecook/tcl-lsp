@@ -772,6 +772,135 @@ mod namespace_analysis {
 mod diagnostics {
     use super::*;
 
+    #[test]
+    fn w100_quoted_condition_fix_round_trips() {
+        for source in [
+            "set x 1\nif \"$x == 1\" {puts yes}\n",
+            "set x 1; set tag 👩‍💻; if \"$x == 1\" {puts yes}\n",
+        ] {
+            let mut analyser = Analyser::new();
+            let result = analyser.analyse(source, D);
+            let diagnostic = result
+                .diagnostics
+                .iter()
+                .find(|diagnostic| diagnostic.code == tcl_core_types::DiagCode::W100)
+                .expect("W100 on the quoted condition");
+            let [fix] = diagnostic.fixes.as_slice() else {
+                panic!("expected one W100 fix, got {:?}", diagnostic.fixes);
+            };
+            let mut fixed = source.to_owned();
+            fixed.replace_range(fix.span.as_range(), &fix.new_text);
+            for version in tcl_dialect::TclVersion::ALL {
+                let Some(tclsh) = tcl_test_support::witness_tclsh(version) else {
+                    continue;
+                };
+                let run = |program: &str| {
+                    let script = format!(
+                        "set status [catch {{\n{program}}} result]\nputs stderr [list $status $result]\nexit $status\n"
+                    );
+                    tcl_test_support::run_script(&tclsh.path, script.as_bytes())
+                        .expect("run the reference Tcl interpreter")
+                };
+                assert_eq!(
+                    run(&fixed),
+                    run(source),
+                    "{}: {fixed:?}",
+                    version.version_string()
+                );
+            }
+            assert_eq!(fixed, source.replace("\"$x == 1\"", "{$x == 1}"));
+        }
+    }
+
+    #[test]
+    fn w126_accepts_a_standard_channel_name_held_in_a_variable() {
+        let source = "proc p {} {set h stdout; puts $h hello}\np\n";
+        assert!(!fires(source, D, "W126"), "{:?}", codes(source, D));
+
+        let invalid = "proc p {} {set h not_a_channel; puts $h hello}\np\n";
+        assert!(fires(invalid, D, "W126"), "{:?}", codes(invalid, D));
+    }
+
+    #[test]
+    fn w210_switch_captures_are_set_before_the_selected_arm_runs() {
+        let matched = "proc p {} {\n switch -regexp -matchvar m -- x {x {puts $m}}\n}\np\n";
+        let sources = [
+            (matched, false),
+            (
+                "proc p {} {switch -regexp -indexvar pos -- x {x {puts $pos}}}\np\n",
+                false,
+            ),
+            (
+                "proc p {} {switch -regexp -matchvar m -- y {x {} default {puts $m}}}\np\n",
+                false,
+            ),
+            (
+                "proc p {} {switch -regexp -matchvar m -- $m {x {puts $m}}}\np\n",
+                true,
+            ),
+            (
+                "proc p {} {switch -regexp -matchvar m -- y {x {}}; puts $m}\np\n",
+                true,
+            ),
+            (
+                "proc p {} {switch -regexp -matchvar first -matchvar second -- x {x {puts $first}}}\np\n",
+                true,
+            ),
+        ];
+        for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            for (source, warns) in sources {
+                assert_eq!(fires(source, dialect, "W210"), warns, "{dialect}: {source}");
+            }
+        }
+    }
+
+    #[test]
+    fn w210_respects_expression_evaluation_order() {
+        let sources = [
+            ("puts [expr {1 || $missing}]", false),
+            ("puts [expr {0 && $missing}]", false),
+            ("puts [expr {0 ? $missing : 7}]", false),
+            ("puts [expr {1 ? 7 : [set missing]}]", false),
+            ("expr {0 && $missing}", false),
+            ("set value [expr {0 && $missing}]; puts $value", false),
+            ("if {0 && $missing} {puts reached}", false),
+            ("expr {![info exists missing] || $missing > 0}", false),
+            ("expr {[info exists missing] ? $missing : 0}", false),
+            ("puts [expr {[info exists missing] && $missing > 0}]", false),
+            (
+                "return [expr {[info exists missing] ? $missing : 0}]",
+                false,
+            ),
+            ("puts [expr 0 && {$missing}]", false),
+            (
+                "if {[info exists missing] && $missing > 0} {puts $missing}",
+                false,
+            ),
+            ("puts [expr \"0 && $missing\"]", true),
+            ("if \"0 && $missing\" {puts reached}", true),
+            ("puts [expr {1 && $missing}]", true),
+            ("puts [expr {1 && [expr {$missing}]}]", true),
+            ("puts [expr {0 ? 7 : [set missing]}]", true),
+            ("puts [expr {0 && $missing}] $missing", true),
+            (
+                "list [expr {[info exists missing] && $missing}] $missing",
+                true,
+            ),
+            ("puts [expr {0 && [set missing 1]}]; puts $missing", true),
+            ("if {0 && [set missing 1]} {}; puts $missing", true),
+            (
+                "if {[info exists missing] || $missing > 0} {puts $missing}",
+                true,
+            ),
+        ];
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            for (body, warns) in sources {
+                let source = format!("proc p {{}} {{{body}}}\np\n");
+                assert_eq!(fires(&source, dialect, "W210"), warns, "{dialect}: {body}");
+            }
+        }
+    }
+
     // Builtin arity (E001/E002/E003), all tclsh-observable `wrong # args`.
 
     #[test]

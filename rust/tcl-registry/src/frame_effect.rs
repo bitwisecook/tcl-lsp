@@ -516,6 +516,40 @@ impl FrameEffectSpec {
         };
         (level, &args[taken..])
     }
+
+    /// The index of the first script word when this invocation runs its
+    /// concatenated script **in the frame the call is written in**, or
+    /// `None` when the script runs in another frame, the level is not
+    /// statically the current one, or no script word follows.
+    ///
+    /// Two layouts land here: [`FrameArgLayout::ScriptInCurrentFrame`]
+    /// (`eval`), and [`FrameArgLayout::ScriptInSelectedFrame`] whose level
+    /// word names the current frame (`uplevel 0`, `+0`, `-0`), which C
+    /// Tcl's `TclObjGetFrame` resolves to the calling frame itself — tclsh
+    /// 8.6.18 and 9.0.4 run `proc p {} {uplevel 0 {set x 1}; return $x}`
+    /// and return `1` (#2684). Any other level, or one only known at run
+    /// time, answers `None`.
+    #[must_use]
+    pub fn current_frame_script_start<T: AsRef<str>>(
+        &self,
+        args: &[T],
+        registry: &crate::registry::CommandRegistry,
+    ) -> Option<usize> {
+        let start = match self.layout {
+            FrameArgLayout::ScriptInCurrentFrame => {
+                self.level_word_len_for_argument_count(args.len())?
+            }
+            FrameArgLayout::ScriptInSelectedFrame => {
+                let (level, script) = self.resolve_in(args, registry);
+                if !level.is_current_frame() {
+                    return None;
+                }
+                args.len() - script.len()
+            }
+            FrameArgLayout::AliasPairs | FrameArgLayout::OpaqueCallerVars => return None,
+        };
+        (start < args.len()).then_some(start)
+    }
 }
 
 #[cfg(test)]
@@ -823,6 +857,51 @@ mod tests {
         assert_eq!(UPLEVEL.resolve(&["$lvl", "$body"]).1, ["$body"]);
         // No level word at all.
         assert_eq!(UPLEVEL.resolve(&["{expr {1+1}}"]).0, FrameLevel::DEFAULT);
+    }
+
+    /// #2684: `uplevel 0` runs its script in the current frame, as `eval`
+    /// does; every other level runs it elsewhere.
+    #[test]
+    fn current_frame_script_start_matches_eval_for_level_zero() {
+        let registry = crate::cache::default_registry();
+        let eval = FrameEffectSpec {
+            level_word: FrameLevelWord::None,
+            layout: FrameArgLayout::ScriptInCurrentFrame,
+        };
+        assert_eq!(eval.current_frame_script_start(&["$s"], registry), Some(0));
+        assert_eq!(
+            eval.current_frame_script_start(&["set", "x", "1"], registry),
+            Some(0)
+        );
+        for level in ["0", "+0", "-0"] {
+            assert_eq!(
+                UPLEVEL.current_frame_script_start(&[level, "{set x 1}"], registry),
+                Some(1),
+                "{level}"
+            );
+        }
+        assert_eq!(
+            UPLEVEL.current_frame_script_start(&["0", "set", "x", "1"], registry),
+            Some(1)
+        );
+        for args in [
+            &["1", "{set x 1}"][..],
+            &["#0", "{set x 1}"],
+            &["2", "{set x 1}"],
+            &["$lvl", "{set x 1}"],
+            &["{set x 1}"],
+            &["0"],
+        ] {
+            assert_eq!(
+                UPLEVEL.current_frame_script_start(args, registry),
+                None,
+                "{args:?}"
+            );
+        }
+        assert_eq!(
+            UPVAR.current_frame_script_start(&["0", "a", "b"], registry),
+            None
+        );
     }
 
     #[test]

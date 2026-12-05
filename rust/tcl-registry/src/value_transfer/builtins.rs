@@ -188,10 +188,13 @@ impl StringRangeSemantics {
         };
         let target = *ops.target();
         let computed = ops.admissible_text(subject).and_then(|text| {
-            // The addressing unit is the Unicode scalar in both runtimes at
-            // every release; under a release that decodes source another
-            // way only ASCII reached here, where scalars and code units
-            // agree.
+            if target
+                .release
+                .is_none_or(|release| release < tcl_dialect::TclVersion::V9_0)
+                && text.chars().any(|c| c.len_utf16() == 2)
+            {
+                return Err(DeclineReason::ReleaseAmbiguous(Axis::CharIndexing));
+            }
             let len = text.chars().count();
             let first = ops.index(first, len)?;
             let last = ops.index(last, len)?;
@@ -749,8 +752,13 @@ impl FormatTemplateSemantics {
             return Err(DeclineReason::WrongRepresentation);
         }
         run_core_declining(input, budget, Self::NEEDS, |ops| {
-            tcl_cmd_core::format::format_cmd_with_syntax(ops, args, release.number_syntax())
-                .map_err(|error| ops.decline(&error))
+            tcl_cmd_core::format::format_cmd_with_model(
+                ops,
+                args,
+                release.number_syntax(),
+                release.string_character_model(),
+            )
+            .map_err(|error| ops.decline(&error))
         })
     }
 }

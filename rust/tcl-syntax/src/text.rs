@@ -1,0 +1,216 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! Lossless Tcl value text. Ordinary strings retain their shared UTF-8
+//! allocation. Isolated surrogates use their three-byte Tcl UTF encoding.
+
+use std::rc::Rc;
+
+use tcl_dialect::StringCharacterModel;
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct TclText(Text);
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+enum Text {
+    Utf8(Rc<str>),
+    Extended(Rc<[u8]>),
+}
+
+impl TclText {
+    #[must_use]
+    pub fn utf8(text: impl Into<Rc<str>>) -> Self {
+        Self(Text::Utf8(text.into()))
+    }
+
+    /// Decode Tcl UTF bytes. A high surrogate immediately followed by a low
+    /// surrogate is stored as a single supplementary code point.
+    #[must_use]
+    pub fn from_bytes(bytes: Vec<u8>) -> Self {
+        match String::from_utf8(bytes) {
+            Ok(text) => Self::utf8(text),
+            Err(error) => {
+                let bytes = error.into_bytes();
+                Self::from_codepoints(codepoints(&bytes))
+            }
+        }
+    }
+
+    /// Validate the internal byte form, which admits UTF-8 and surrogate
+    /// encodings. Arbitrary bytes supplied by an embedder remain a separate
+    /// value path.
+    #[must_use]
+    pub fn is_text(bytes: &[u8]) -> bool {
+        let mut rest = bytes;
+        while let Err(error) = std::str::from_utf8(rest) {
+            rest = &rest[error.valid_up_to()..];
+            if !matches!(rest, [0xed, 0xa0..=0xbf, 0x80..=0xbf, ..]) {
+                return false;
+            }
+            rest = &rest[3..];
+        }
+        true
+    }
+
+    #[must_use]
+    pub fn from_codepoints(points: impl IntoIterator<Item = u32>) -> Self {
+        let mut out = Vec::new();
+        let mut points = points.into_iter().peekable();
+        while let Some(mut point) = points.next() {
+            if (0xd800..=0xdbff).contains(&point)
+                && let Some(low) = points.next_if(|low| (0xdc00..=0xdfff).contains(low))
+            {
+                point = 0x10000 + ((point - 0xd800) << 10) + (low - 0xdc00);
+            }
+            push_codepoint(&mut out, point);
+        }
+        match String::from_utf8(out) {
+            Ok(text) => Self::utf8(text),
+            Err(error) => Self(Text::Extended(Rc::from(error.into_bytes()))),
+        }
+    }
+
+    #[must_use]
+    pub fn as_bytes(&self) -> &[u8] {
+        match &self.0 {
+            Text::Utf8(text) => text.as_bytes(),
+            Text::Extended(bytes) => bytes,
+        }
+    }
+
+    #[must_use]
+    pub fn as_utf8(&self) -> Option<&str> {
+        match &self.0 {
+            Text::Utf8(text) => Some(text),
+            Text::Extended(_) => None,
+        }
+    }
+
+    /// Project onto a Rust string at an API that requires Unicode scalars.
+    /// Replace each isolated surrogate with one replacement character.
+    #[must_use]
+    pub fn to_unicode(&self) -> Rc<str> {
+        match &self.0 {
+            Text::Utf8(text) => Rc::clone(text),
+            Text::Extended(_) => Rc::from(
+                self.codepoints()
+                    .map(|point| char::from_u32(point).unwrap_or(char::REPLACEMENT_CHARACTER))
+                    .collect::<String>(),
+            ),
+        }
+    }
+
+    pub fn codepoints(&self) -> impl Iterator<Item = u32> + '_ {
+        codepoints(self.as_bytes())
+    }
+
+    /// Indexable units. Tcl 8.6 indexes the two halves of a supplementary
+    /// character separately. Operations such as split use code points instead.
+    #[must_use]
+    pub fn index_units(&self, model: StringCharacterModel) -> Vec<u32> {
+        let mut units = Vec::new();
+        for point in self.codepoints() {
+            let mut buffer = [0; 4];
+            let addressed = model.address_codepoint(point, &mut buffer);
+            units.extend_from_slice(&buffer[..addressed]);
+        }
+        units
+    }
+
+    /// Tcl's internal byte width of a code point. NUL uses the modified
+    /// UTF encoding, and Tcl 8.6 stores supplementary characters in CESU-8.
+    #[must_use]
+    pub fn tcl_byte_width(point: u32, model: StringCharacterModel) -> usize {
+        match point {
+            1..=0x7f => 1,
+            0 | 0x80..=0x7ff => 2,
+            0x800..=0xffff => 3,
+            _ if model == StringCharacterModel::Utf16CodeUnits => 6,
+            _ if model == StringCharacterModel::BmpCharsElseUtf8Bytes => 8,
+            _ => 4,
+        }
+    }
+
+    #[must_use]
+    pub fn char_len(&self, model: StringCharacterModel) -> usize {
+        self.as_utf8()
+            .map_or_else(|| self.index_units(model).len(), |text| model.count(text))
+    }
+}
+
+impl From<&str> for TclText {
+    fn from(text: &str) -> Self {
+        Self::utf8(text)
+    }
+}
+
+fn codepoints(mut bytes: &[u8]) -> impl Iterator<Item = u32> + '_ {
+    std::iter::from_fn(move || {
+        let (point, width) = crate::utf::decode(bytes)?;
+        bytes = &bytes[width..];
+        u32::try_from(point).ok()
+    })
+}
+
+pub(crate) fn push_codepoint(out: &mut Vec<u8>, point: u32) {
+    if (0xd800..=0xdfff).contains(&point) {
+        out.extend([
+            0xe0 | (point >> 12).to_le_bytes()[0],
+            0x80 | ((point >> 6) & 0x3f).to_le_bytes()[0],
+            0x80 | (point & 0x3f).to_le_bytes()[0],
+        ]);
+    } else {
+        let ch = char::from_u32(point).unwrap_or(char::REPLACEMENT_CHARACTER);
+        out.extend_from_slice(ch.encode_utf8(&mut [0; 4]).as_bytes());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::TclText;
+    use tcl_dialect::StringCharacterModel;
+
+    #[test]
+    fn isolated_surrogates_are_distinct_from_unicode_scalars() {
+        let high = TclText::from_codepoints([0xd83d]);
+        let low = TclText::from_codepoints([0xde00]);
+        assert_ne!(high, low);
+        assert_ne!(high, TclText::from("�"));
+        assert_ne!(high, TclText::from("\u{e000}"));
+        assert!(TclText::is_text(high.as_bytes()));
+        assert!(!TclText::is_text(b"\xed\xa0"));
+        assert_eq!(high.codepoints().collect::<Vec<_>>(), [0xd83d]);
+        assert_eq!(low.as_bytes(), b"\xed\xb8\x80");
+        assert_eq!(
+            TclText::from_bytes([high.as_bytes(), low.as_bytes()].concat()),
+            TclText::from("😀")
+        );
+    }
+
+    #[test]
+    fn character_position_check_agrees_with_the_release_model() {
+        let text = TclText::from("é😀Z");
+        for &model in StringCharacterModel::ALL {
+            assert_eq!(text.index_units(model).len(), text.char_len(model));
+        }
+        assert_eq!(
+            text.index_units(StringCharacterModel::Utf16CodeUnits),
+            [0xe9, 0xd83d, 0xde00, 0x5a]
+        );
+    }
+}

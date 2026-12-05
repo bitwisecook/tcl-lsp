@@ -841,7 +841,7 @@ pub struct PackageResolver {
     auto_index: HashMap<String, Vec<PathBuf>>,
     /// The `tclIndex` that first named each auto-loadable file.
     tcl_index_of: HashMap<PathBuf, PathBuf>,
-    scanned_dirs: Vec<PathBuf>,
+    scanned_dirs: HashSet<PathBuf>,
     revision: u64,
 }
 
@@ -867,7 +867,7 @@ impl Default for PackageResolver {
             packages: HashMap::new(),
             auto_index: HashMap::new(),
             tcl_index_of: HashMap::new(),
-            scanned_dirs: Vec::new(),
+            scanned_dirs: HashSet::new(),
             revision: next_resolver_revision(),
         }
     }
@@ -948,9 +948,8 @@ impl PackageResolver {
         // order — `read_dir` order is filesystem-dependent, and discovery
         // order decides which provider an unconstrained `resolve` answers, so
         // it must not vary across machines.
-        self.scan_single_dir(store, dir, dir);
-        for path in sorted_subdirs(store, dir) {
-            self.scan_single_dir(store, &path, dir);
+        for path in self.scan_directory(store, dir, dir, true) {
+            self.scan_directory(store, &path, dir, false);
         }
     }
 
@@ -982,67 +981,87 @@ impl PackageResolver {
                 continue;
             }
             visited += 1;
-            self.scan_single_dir(store, &dir, root);
             // Reverse-sorted push so the LIFO pop visits children in name
             // order, keeping discovery order machine-independent.
-            for path in sorted_subdirs(store, &dir).into_iter().rev() {
-                stack.push(path);
-            }
+            stack.extend(
+                self.scan_directory(store, &dir, root, true)
+                    .into_iter()
+                    .rev(),
+            );
         }
     }
 
-    /// Read one directory's package declarations: `pkgIndex.tcl`, `tclIndex`,
-    /// `tclpkg.tcl`, and `.tm` modules, the last named relative to `tm_root`
-    /// (see [`tcl_module_packages`]).
-    fn scan_single_dir(&mut self, store: &dyn SourceStore, dir: &Path, tm_root: &Path) {
-        let dir_buf = dir.to_path_buf();
-        if self.scanned_dirs.contains(&dir_buf) {
-            return;
-        }
-        self.scanned_dirs.push(dir_buf);
-        let pkg_index = dir.join("pkgIndex.tcl");
-        if store.is_file(&pkg_index)
-            && let Ok(content) = store.read_to_string(&pkg_index)
-        {
-            let infos = parse_pkg_index(&content, dir, &pkg_index, &|p| store.is_file(p), &|d| {
-                list_tcl_files(store, d)
-            });
-            self.add_pkg_index(infos);
-        }
-        let manifest = dir.join(tcl_pkg_model::manifest::MANIFEST_FILENAME);
-        if store.is_file(&manifest)
-            && let Ok(content) = store.read_to_string(&manifest)
-        {
-            let infos = manifest_packages(&content, &manifest);
-            if !infos.is_empty() {
+    /// Scan package declarations on the first visit and optionally collect
+    /// sorted children from the same listing. Module names are relative to
+    /// `tm_root` (see [`tcl_module_packages`]).
+    fn scan_directory(
+        &mut self,
+        store: &dyn SourceStore,
+        dir: &Path,
+        tm_root: &Path,
+        collect_subdirs: bool,
+    ) -> Vec<PathBuf> {
+        let first_visit = self.scanned_dirs.insert(dir.to_path_buf());
+        if first_visit {
+            let pkg_index = dir.join("pkgIndex.tcl");
+            if store.is_file(&pkg_index)
+                && let Ok(content) = store.read_to_string(&pkg_index)
+            {
+                let infos =
+                    parse_pkg_index(&content, dir, &pkg_index, &|p| store.is_file(p), &|d| {
+                        list_tcl_files(store, d)
+                    });
                 self.add_pkg_index(infos);
             }
-        }
-        // `tclIndex` is matched case-insensitively (`tclIndex` / `tclindex`).
-        if let Ok(mut entries) = store.read_dir(dir) {
-            entries.sort_by(|a, b| a.path.cmp(&b.path));
-            for entry in entries {
-                let is_tcl_index = entry
-                    .path
-                    .file_name()
-                    .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case("tclindex"));
-                if is_tcl_index && let Ok(content) = store.read_to_string(&entry.path) {
-                    let dir_owned = entry.path.parent().unwrap_or(dir).to_path_buf();
-                    let entries = parse_tcl_index(&content, &dir_owned, &|p| store.is_file(p));
-                    for declared in &entries {
-                        self.tcl_index_of
-                            .entry(declared.source_file.clone())
-                            .or_insert_with(|| entry.path.clone());
-                    }
-                    self.add_tcl_index(entries);
-                    continue;
-                }
-                let modules = tcl_module_packages(&entry.path, tm_root);
-                if !modules.is_empty() && store.is_file(&entry.path) {
-                    self.add_pkg_index(modules);
+            let manifest = dir.join(tcl_pkg_model::manifest::MANIFEST_FILENAME);
+            if store.is_file(&manifest)
+                && let Ok(content) = store.read_to_string(&manifest)
+            {
+                let infos = manifest_packages(&content, &manifest);
+                if !infos.is_empty() {
+                    self.add_pkg_index(infos);
                 }
             }
         }
+        let mut subdirs = Vec::new();
+        // `tclIndex` is matched case-insensitively (`tclIndex` / `tclindex`).
+        if (first_visit || collect_subdirs)
+            && let Ok(mut entries) = store.read_dir(dir)
+        {
+            entries.sort_by(|a, b| a.path.cmp(&b.path));
+            for entry in entries {
+                if first_visit {
+                    if entry
+                        .path
+                        .file_name()
+                        .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case("tclindex"))
+                        && let Ok(content) = store.read_to_string(&entry.path)
+                    {
+                        let directory = entry.path.parent().unwrap_or(dir);
+                        let declarations =
+                            parse_tcl_index(&content, directory, &|path| store.is_file(path));
+                        for declared in &declarations {
+                            self.tcl_index_of
+                                .entry(declared.source_file.clone())
+                                .or_insert_with(|| entry.path.clone());
+                        }
+                        self.add_tcl_index(declarations);
+                    } else {
+                        let modules = tcl_module_packages(&entry.path, tm_root);
+                        if !modules.is_empty() && store.is_file(&entry.path) {
+                            self.add_pkg_index(modules);
+                        }
+                    }
+                }
+                // Regular entries already carry their type. Ask the store
+                // about symlinks to match C Tcl's auto_path walk.
+                if collect_subdirs && (entry.is_dir || !entry.is_file && store.is_dir(&entry.path))
+                {
+                    subdirs.push(entry.path);
+                }
+            }
+        }
+        subdirs
     }
 
     /// Resolve a `package require NAME ?VERSION?` to its implementation files.
@@ -1369,28 +1388,6 @@ impl PackageResolver {
             .flat_map(|i| i.source_files.iter().cloned())
             .collect()
     }
-}
-
-/// The immediate subdirectories of `dir`, sorted by name — `read_dir` yields
-/// filesystem order, and everything downstream of a scan (which provider wins
-/// a version tie, the order of a package's source files) must be identical on
-/// every machine.
-///
-/// The kind test is [`SourceStore::is_dir`] on the entry path, not the entry's
-/// own type: a `lib -> ../lib` symlink is a directory C Tcl's `auto_path` walk
-/// descends into, and the pre-store code asked `path.is_dir()` for exactly that
-/// reason.
-fn sorted_subdirs(store: &dyn SourceStore, dir: &Path) -> Vec<PathBuf> {
-    let mut subdirs = Vec::new();
-    if let Ok(entries) = store.read_dir(dir) {
-        for entry in entries {
-            if store.is_dir(&entry.path) {
-                subdirs.push(entry.path);
-            }
-        }
-    }
-    subdirs.sort();
-    subdirs
 }
 
 /// List the `*.tcl` files directly in `dir` (the `pkg_mkIndex` fallback),

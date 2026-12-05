@@ -151,7 +151,7 @@ impl ScanSemantics {
                 Err(DeclineReason::Unsupported)
             }
             Scanned::Double(d) => Ok(ops.new_double(*d)),
-            Scanned::Str(s) => Ok(ConstValue::text(s)),
+            Scanned::Str(s) => Ok(ConstValue::text(s.to_unicode().as_ref())),
         }
     }
 

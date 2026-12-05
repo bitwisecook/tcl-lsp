@@ -204,7 +204,7 @@ fn encoding_convert(
     let name = parsed.encoding.unwrap_or_else(|| interp.system_encoding());
     // The result is set only after `-failindex` is written, as C does.
     enum Output {
-        Text(String),
+        Text(tcl_syntax::text::TclText),
         Bytes(Vec<u8>),
     }
     let (result, failure) = match direction {
@@ -213,11 +213,12 @@ fn encoding_convert(
                 Ok(data) => data,
                 Err(code) => return code,
             };
-            let converted = encoding::convert_from(&data, name, version, parsed.profile);
+            let converted = encoding::convert_text_from(&data, name, version, parsed.profile);
             (Output::Text(converted.value), converted.failure)
         }
         encoding::Direction::To => {
-            let converted = encoding::convert_to(words[parsed.data], name, version, parsed.profile);
+            let text = tcl_syntax::value::ValueOps::as_text(interp, &args[parsed.data]);
+            let converted = encoding::convert_text_to(&text, name, version, parsed.profile);
             (Output::Bytes(converted.value), converted.failure)
         }
     };

@@ -752,7 +752,20 @@ pub fn segment_commands_with_recovery_and_config<S>(
 where
     S: std::hash::BuildHasher,
 {
-    let mut commands = segment_commands_local(source, config);
+    recover_segmented_commands(
+        source,
+        segment_commands_local(source, config),
+        known_commands,
+        config,
+    )
+}
+
+pub(crate) fn recover_segmented_commands<S: std::hash::BuildHasher>(
+    source: &str,
+    mut commands: Vec<SegmentedCommand>,
+    known_commands: &std::collections::HashSet<&str, S>,
+    config: LexerConfig,
+) -> Vec<SegmentedCommand> {
     let Some(last_cmd) = commands.last_mut() else {
         return commands;
     };
@@ -988,9 +1001,16 @@ fn segment_commands_local(source: &str, config: LexerConfig) -> Vec<SegmentedCom
     // byte-identical, field for field, over the edge-case table and the full
     // Tcl 8.4/8.5/8.6/9.0 corpus.  The derivation runs in local-offset space;
     // relocation stays the caller's job via `SegmentedCommand::shifted_by`.
-    let sm = SourceMap::new(source);
+    segment_with_source_map(&SourceMap::new(source), config)
+}
+
+pub(crate) fn segment_with_source_map(
+    sm: &SourceMap<'_>,
+    config: LexerConfig,
+) -> Vec<SegmentedCommand> {
+    let source = sm.source();
     let (document, _warnings) = crate::parsing::syntax::build::build_document(source, config);
-    let segments = crate::parsing::syntax::segment::segments_from_document(document, &sm);
+    let segments = crate::parsing::syntax::segment::segments_from_document(document, sm);
     if config.brace_line_continuation.continues() {
         return merge_f5_if_else_lookahead(source, segments);
     }

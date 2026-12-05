@@ -1,0 +1,2 @@
+# exec: the WASM runtime registers it as unsupported (no subprocesses).
+exec_child_failure

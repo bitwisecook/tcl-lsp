@@ -165,11 +165,36 @@ pub struct Metadata {
     pub ctime_secs: i64,
 }
 
+/// How a finished subprocess ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChildExit {
+    /// It exited with this status.
+    Exited(i32),
+    /// A signal killed it: the host's number for the signal and, where the
+    /// host knows one, its `SIG…` name.
+    Killed {
+        signal: i32,
+        name: Option<&'static str>,
+    },
+}
+
+/// What a subprocess's standard error is connected to ([`Process::run`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StderrMode {
+    /// Captured into [`ExecOutput::stderr`].
+    Capture,
+    /// The interpreter's own standard error, written as the child runs;
+    /// [`ExecOutput::stderr`] is empty.
+    Inherit,
+}
+
 /// The output of a finished subprocess ([`Process::run`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExecOutput {
-    /// The process exit status.
-    pub status: i32,
+    /// The child's process id.
+    pub pid: u32,
+    /// How the child ended.
+    pub exit: ChildExit,
     /// Captured standard output.
     pub stdout: Vec<u8>,
     /// Captured standard error.
@@ -353,8 +378,9 @@ pub trait Sockets {}
 /// Subprocess execution (`exec`, `open |pipe`). Conditional — absent on every
 /// WASM target. A host without it makes [`Host::process`] return `None`.
 pub trait Process {
-    /// Run `args[0]` with `args[1..]`, capturing output to completion.
-    fn run(&self, args: &[&str]) -> Result<ExecOutput, HostError>;
+    /// Run `args[0]` with `args[1..]` to completion, capturing its standard
+    /// output and, as `stderr` says, its standard error.
+    fn run(&self, args: &[&str], stderr: StderrMode) -> Result<ExecOutput, HostError>;
 }
 
 /// The host environment a Tcl runtime executes in: the aggregate of the

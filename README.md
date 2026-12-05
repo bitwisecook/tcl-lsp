@@ -1355,7 +1355,8 @@ knows for a chosen dialect, edit any field of its `CommandSpec`, and render the
 result back out as a drop-in registry `.rs` module (copyright banner included)
 or a Tcl dialect stub.  Live at
 [bitwisecook.github.io/tcl-lsp/spec-studio](https://bitwisecook.github.io/tcl-lsp/spec-studio/),
-or build it locally with `make spec-studio-wasm`.
+or build it locally with `make spec-studio-wasm`. The dialect picker starts
+at Tcl 8.6 when there is no saved selection.
 
 The form is generated from a schema the registry itself reports, so it covers
 every field of `CommandSpec` and `SubCommand` — a field added to the registry
@@ -1599,7 +1600,8 @@ The server is the **native Rust `tcl-mcp`** binary — a single self-contained
 executable that calls the Rust analysis crates directly. It hosts the full
 tool surface — analysis, LSP features, refactors, diagnostics, docstrings,
 iRule/BIG-IP tools, XC translation, Tk layout, test generation, SpecTcl
-authoring — and `make rust-mcp` builds it.
+authoring — and `make rust-mcp` builds it. A fresh MCP session uses Tcl 8.6
+for source without a dialect signal when the tool call omits the dialect.
 
 **Install / register.** The installer fetches the prebuilt native binary for
 your platform from the GitHub release (`tcl-mcp-<triple>`), verifies its

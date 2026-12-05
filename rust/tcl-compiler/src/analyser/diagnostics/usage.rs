@@ -289,6 +289,20 @@ Use braces: {{ \u{2026} }}"
         } else {
             super::types::Severity::Warning
         };
+        // Keep the diagnostic's expression span for the optimiser. The edit
+        // replaces both delimiters when the expression is one quoted word.
+        let (fix_span, fix_inner) = if text.starts_with('"') {
+            let word = tcl_lexer::word_span_at(&self.source, span);
+            self.source
+                .get(word.as_range())
+                .filter(|quoted| {
+                    tcl_lexer::close_quote_offset(quoted, 0) == quoted.len().checked_sub(1)
+                })
+                .and_then(|quoted| quoted.strip_prefix('"')?.strip_suffix('"'))
+                .map_or((span, text), |inner| (word, inner))
+        } else {
+            (span, text)
+        };
         let message = if hex_conversion {
             "Expression is not braced: may cause double substitution and prevents byte-compilation. \
              Consider using scan with %x to convert the hexadecimal value.".to_owned()
@@ -299,7 +313,7 @@ Use braces: {{ \u{2026} }}"
         } else {
             format!(
                 "Expression argument to '{cmd_name}' is not braced: may cause double \
-                 substitution. Use braces: {{{text}}}"
+                 substitution. Use braces: {{{fix_inner}}}"
             )
         };
         if hex_conversion {
@@ -313,21 +327,10 @@ Use braces: {{ \u{2026} }}"
                 ));
             return;
         }
-        // Brace-wrapping fix; for a quoted `expr "…"` drop the quotes.
-        let fix_inner = if is_expr {
-            let s = text.trim();
-            if s.len() >= 2 && s.starts_with('"') && s.ends_with('"') {
-                &s[1..s.len() - 1]
-            } else {
-                text
-            }
-        } else {
-            text
-        };
         self.result.diagnostics.push(
             crate::analyser::types::Diagnostic::new(DiagCode::W100, span, message, severity)
                 .with_fixes(vec![super::types::CodeFix {
-                    span,
+                    span: fix_span,
                     new_text: format!("{{{fix_inner}}}"),
                     description: "Wrap expression in braces".to_string(),
                     // Per-instance: `expr 1 + 2` → `expr {1 + 2}` reaches `expr`

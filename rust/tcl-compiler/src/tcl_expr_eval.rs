@@ -2281,7 +2281,7 @@ pub(crate) fn condition_edge_facts(node: &ExprNode, reading: ConditionReading<'_
         // The right operand runs after the left one, so the left operand's
         // facts reach the edge only when the right one changes no place.
         ExprNode::Binary {
-            op: BinOp::And,
+            op: BinOp::And | BinOp::WordAnd,
             left,
             right,
         } => {
@@ -2292,7 +2292,7 @@ pub(crate) fn condition_edge_facts(node: &ExprNode, reading: ConditionReading<'_
             EdgeFacts::when_true(on_true)
         }
         ExprNode::Binary {
-            op: BinOp::Or,
+            op: BinOp::Or | BinOp::WordOr,
             left,
             right,
         } => {
@@ -2303,13 +2303,44 @@ pub(crate) fn condition_edge_facts(node: &ExprNode, reading: ConditionReading<'_
             EdgeFacts::when_false(on_false)
         }
         ExprNode::Binary { op, left, right } => comparison_facts(*op, left, right, reading),
-        ExprNode::Command { text, .. } => {
-            crate::existence_query::in_text(text, reading.registry, reading.config).map_or_else(
-                || EdgeFacts::when_true(string_is_fact(text, reading).into_iter().collect()),
-                |(name, kind)| query_facts(&name, kind),
-            )
-        }
+        ExprNode::Command { text, .. } => trusted_existence_query(text, reading).map_or_else(
+            || EdgeFacts::when_true(string_is_fact(text, reading).into_iter().collect()),
+            |(name, kind)| query_facts(&name, kind),
+        ),
         _ => EdgeFacts::default(),
+    }
+}
+
+pub(crate) fn trusted_existence_query(
+    text: &str,
+    reading: ConditionReading<'_>,
+) -> Option<(String, crate::existence_query::ExistenceKind)> {
+    let (head, _) =
+        crate::value_shapes::parse_command_substitution_with_config(text, reading.config)?;
+    if !(reading.trusted)(&head) {
+        return None;
+    }
+    crate::existence_query::in_text(text, reading.registry, reading.config)
+}
+
+/// The boolean result of a context-free expression, when it can be folded
+/// under the target's rules. Command and function bindings are unavailable.
+pub(crate) fn constant_condition(node: &ExprNode, policy: FoldPolicy) -> Option<bool> {
+    if !node.is_constant() {
+        return None;
+    }
+    match eval_tcl_expr_with_policy(node, &Env::new(), policy)? {
+        TclValue::Float(f) if f.is_nan() => None,
+        value => Some(value.is_truthy()),
+    }
+}
+
+/// The expectation imposed on the left operand by reaching the right.
+pub(crate) const fn short_circuit_rhs(op: BinOp) -> Option<bool> {
+    match op {
+        BinOp::And | BinOp::WordAnd => Some(true),
+        BinOp::Or | BinOp::WordOr => Some(false),
+        _ => None,
     }
 }
 
@@ -2317,11 +2348,10 @@ pub(crate) fn condition_edge_facts(node: &ExprNode, reading: ConditionReading<'_
 /// is an existence query over a name that runs no command, and no operand
 /// substitutes a command of its own. A math function may be a procedure,
 /// and an unparsed operand may be anything, so neither is.
-fn changes_no_place(node: &ExprNode, reading: ConditionReading<'_>) -> bool {
+pub(crate) fn changes_no_place(node: &ExprNode, reading: ConditionReading<'_>) -> bool {
     match node {
         ExprNode::Command { text, .. } => {
-            crate::existence_query::in_text(text, reading.registry, reading.config)
-                .is_some_and(|(name, _)| !name.contains('['))
+            trusted_existence_query(text, reading).is_some_and(|(name, _)| !name.contains('['))
         }
         ExprNode::Binary { left, right, .. } => {
             changes_no_place(left, reading) && changes_no_place(right, reading)
