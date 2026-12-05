@@ -124,7 +124,7 @@ fn ssa_function_construction() {
         array_root_refresh_symbols: HashSet::new(),
         array_root_refresh_versions: HashSet::new(),
         unseen_call_versions: HashSet::new(),
-        clobber_priors: FxHashMap::default(),
+        clobber_bindings: FxHashMap::default(),
     };
     assert_eq!(func.name, "::test");
 }

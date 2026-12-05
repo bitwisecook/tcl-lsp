@@ -613,9 +613,11 @@ fn propagate_array_refresh_phis(
     }
 }
 
-/// Each fresh version is pushed once per symbol, so its prior is unique.
-fn clobber_prior_index(clobbers: &ValueClobbers) -> FxHashMap<(Symbol, Version), Version> {
-    clobbers
+/// The binding version behind each clobber's fresh version, with chains of
+/// clobbers resolved. A fresh version is pushed after its prior, so visiting
+/// each symbol's links in version order sees a prior's own link first.
+fn clobber_binding_index(clobbers: &ValueClobbers) -> FxHashMap<(Symbol, Version), Version> {
+    let mut links: Vec<_> = clobbers
         .values()
         .flat_map(HashMap::values)
         .flat_map(|versions| {
@@ -623,7 +625,14 @@ fn clobber_prior_index(clobbers: &ValueClobbers) -> FxHashMap<(Symbol, Version),
                 .iter()
                 .map(|(&symbol, &(prior, fresh))| ((symbol, fresh), prior))
         })
-        .collect()
+        .collect();
+    links.sort_unstable_by_key(|&(key, _)| key);
+    let mut bindings = FxHashMap::with_capacity_and_hasher(links.len(), Default::default());
+    for ((symbol, fresh), prior) in links {
+        let binding = bindings.get(&(symbol, prior)).copied().unwrap_or(prior);
+        bindings.insert((symbol, fresh), binding);
+    }
+    bindings
 }
 
 fn intern_unseen_call_versions(walk: &mut RenameWalk<'_>) -> HashSet<(Symbol, Version)> {
@@ -758,7 +767,7 @@ pub(super) fn build_ssa_inner(
     let source_topology = source_cfg_topology(func, &walk.interner, standalone_owner);
     let original_script_points =
         original_script_source_points(&walk.points, &ssa_blocks, &walk.interner, registry);
-    let clobber_priors = clobber_prior_index(&walk.value_clobbers);
+    let clobber_bindings = clobber_binding_index(&walk.value_clobbers);
     let mut result = SsaFunction {
         name: func.name.clone(),
         entry: func.entry,
@@ -785,7 +794,7 @@ pub(super) fn build_ssa_inner(
         array_root_refresh_symbols: array_refresh.symbols,
         array_root_refresh_versions: array_refresh.versions,
         unseen_call_versions,
-        clobber_priors,
+        clobber_bindings,
     };
     result.seal_source_may_clobbers();
     (result, walk.out.summary_stores)

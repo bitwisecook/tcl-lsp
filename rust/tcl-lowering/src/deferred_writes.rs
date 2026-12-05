@@ -663,19 +663,16 @@ impl Scan<'_> {
             return;
         }
         let config = self.config.nested().normalized();
-        let lowered = match metadata.and_then(InvocationMetadataContext::source_analysis_input) {
-            Some(input) => crate::lowering::lower_to_ir_with(
-                crate::lowering::Lowerer::with_config(self.registry, config)
-                    .with_resolved_analysis_input(input.for_nested_source()),
-                body,
-            ),
-            None => crate::lowering::lower_to_ir_with_dialect(
-                body,
-                self.registry,
-                config,
-                self.module.dialect_profile,
-            ),
+        let lowerer = crate::lowering::Lowerer::with_config(self.registry, config);
+        let mut lowerer = match metadata.and_then(InvocationMetadataContext::source_analysis_input)
+        {
+            Some(input) => lowerer.with_resolved_analysis_input(input.for_nested_source()),
+            None => lowerer.with_dialect(self.module.dialect_profile),
         };
+        lowerer.lower(body);
+        // This scan walks the body's registrations itself, so the body's own
+        // observer facts would only repeat it, once per enclosing lambda.
+        let lowered = lowerer.finish_module_for_command_trust(body);
         let procedures = self
             .procedure_writes
             .get_or_init(|| detect_global_write_procs_with_registry(self.module, self.registry));
