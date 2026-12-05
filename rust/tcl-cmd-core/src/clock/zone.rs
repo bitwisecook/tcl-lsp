@@ -159,6 +159,12 @@ impl Zone {
         self.tz.to_offset_info(timestamp(secs)).offset().seconds()
     }
 
+    /// Whether daylight saving time is in force at UTC second `secs`
+    /// (`tm_isdst`).
+    pub fn is_dst(&self, secs: i64) -> bool {
+        self.tz.to_offset_info(timestamp(secs)).dst().is_dst()
+    }
+
     /// Map local seconds (UTC seconds shifted by the zone offset) back to UTC.
     /// A repeated local time takes its earlier instant; one in a gap takes the
     /// offset before the gap, landing after it — as Tcl does.

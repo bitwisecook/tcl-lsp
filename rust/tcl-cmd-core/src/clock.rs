@@ -933,6 +933,7 @@ fn render(c: &Civil, fmt: &str, zone: &Reading, epoch: i64) -> String {
     out
 }
 
+mod getdate84;
 pub mod library_workers;
 mod oldscan;
 mod strftime84;
