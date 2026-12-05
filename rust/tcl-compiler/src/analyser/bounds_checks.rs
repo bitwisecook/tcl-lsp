@@ -1538,7 +1538,7 @@ fn pair_slice_empty(first: i64, last: i64, length: i64) -> bool {
     both_below || both_above || clamped_first > clamped_last
 }
 
-/// W232: a constant `string index` / `range` / `replace` / `insert`
+/// W232: a constant `string index` / `range` / `replace`
 /// into a literal string with a constant out-of-range (or negative)
 /// index returns empty / is a no-op.
 pub(crate) fn string_index_diagnostics(
@@ -1554,7 +1554,7 @@ pub(crate) fn string_index_diagnostics(
     let sub = args[0].as_str();
     let min_args = match sub {
         "index" => 3,
-        "range" | "replace" | "insert" => 4,
+        "range" | "replace" => 4,
         _ => return Vec::new(),
     };
     if args.len() < min_args || arg_tokens.len() < min_args {
@@ -1581,15 +1581,14 @@ pub(crate) fn string_index_diagnostics(
     };
 
     // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
-    if sub == "index" || sub == "insert" {
-        return string_single_index(sub, args, arg_tokens, str_len, numbers);
+    if sub == "index" {
+        return string_single_index(args, arg_tokens, str_len, numbers);
     }
     string_pair_index(sub, args, arg_tokens, str_len, numbers)
 }
 
-/// The single-index `string index` / `string insert` arm of W232.
+/// The single-index arm of W232.
 fn string_single_index(
-    sub: &str,
     args: &[String],
     arg_tokens: &[Token],
     str_len: Option<i64>,
@@ -1607,15 +1606,11 @@ fn string_single_index(
         return vec![crate::analyser::types::Diagnostic::new(
             DiagCode::W232,
             idx_tok.span,
-            format!("string {sub}: index '{stripped}' is negative; result is empty or a no-op."),
+            format!("string index: index '{stripped}' is negative; returns empty string."),
             Severity::Warning,
         )];
     }
-    // `string insert` clamps other overshoots; only `string index`
-    // flags an in-bounds miss.
-    // value-transfer-ok: arg_roles — the W230–W232 index positions await an index-argument role on the registry
-    if sub == "index"
-        && let Some(len) = str_len
+    if let Some(len) = str_len
         && let Some(resolved) = resolve_index(stripped, len, numbers)
         && !(0..len).contains(&resolved)
     {
@@ -2590,6 +2585,31 @@ puts [lindex {a b} 100]
         assert_eq!(idx_codes("lindex {{a b c}} 2\n"), vec!["W230"]);
         // Index 0 is the lone element → in range.
         assert!(idx_codes("lindex {{a b c}} 0\n").is_empty());
+    }
+
+    #[test]
+    fn w232_distinguishes_string_insertion_from_indexing() {
+        assert!(
+            !Analyser::new()
+                .analyse("puts [string insert abc -1 x]\n", "tcl9.0")
+                .diagnostics
+                .iter()
+                .any(|d| d.code == DiagCode::W232)
+        );
+        for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+            for (source, warns) in [
+                ("puts [string insert abc -1 x]\n", false),
+                ("puts [string index abc -1]\n", true),
+                ("puts [string insert abc 5 X]\n", false),
+            ] {
+                let result = Analyser::new().analyse(source, dialect);
+                assert_eq!(
+                    result.diagnostics.iter().any(|d| d.code == DiagCode::W232),
+                    warns,
+                    "{dialect}: {source}"
+                );
+            }
+        }
     }
 
     #[test]
