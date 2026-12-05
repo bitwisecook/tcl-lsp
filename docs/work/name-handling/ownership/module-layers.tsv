@@ -6,7 +6,6 @@
 # module	crate	rank
 analyser::types	tcl-model	4
 taint::is_irules_dialect	tcl-model	4
-target_contract	tcl-model	4
 body_analysis_capsule	tcl-unit	9
 compilation_unit	tcl-unit	9
 connection_scope	tcl-unit	9
@@ -30,14 +29,6 @@ uri_split	tcl-unit	9
 value_provenance	tcl-unit	9
 value_queries	tcl-unit	9
 var_escape	tcl-unit	9
-backend_registry	tcl-native-plan	10
-codegen_helpers	tcl-native-plan	10
-common_aot_plan	tcl-native-plan	10
-compile_84	tcl-native-plan	10
-mixed_region_plan	tcl-native-plan	10
-native_integer_proof	tcl-native-plan	10
-native_lowering	tcl-native-plan	10
-representation_plan	tcl-native-plan	10
 increment_rewrite	tcl-optimiser	10
 optimiser	tcl-optimiser	10
 read_schedule	tcl-optimiser	10

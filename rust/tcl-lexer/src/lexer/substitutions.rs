@@ -386,6 +386,7 @@ impl Lexer<'_> {
             bracket_pos as usize,
             continuation,
             self.config.braced_var,
+            self.config.var_syntax,
             &mut |pos| {
                 let offset = u32::try_from(pos).expect("source offset fits u32");
                 let seen = ghosts.get(&offset) == Some(&b']');

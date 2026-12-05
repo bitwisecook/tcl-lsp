@@ -79,7 +79,7 @@ pub enum MaterialisableSlotAuthority {
         cell: tcl_names::variable::VariableCellKey,
     },
     /// Actual retained native frame layout and its required incarnation.
-    NativeFrame(Box<tcl_compiler::var_escape::original_slots::OriginalNativeFrameSlot>),
+    NativeFrame(Box<crate::original_slots::OriginalNativeFrameSlot>),
 }
 
 /// Runtime observability domains not discharged by source-only analysis.
@@ -295,7 +295,7 @@ fn native_frame_slot_allocation(
     input: &MaterialisableInputs<'_>,
     cell: &tcl_names::variable::VariableCellKey,
 ) -> Option<(u32, MaterialisableSlotAuthority)> {
-    use tcl_compiler::var_escape::original_slots::OriginalNativeFrameSlot;
+    use crate::original_slots::OriginalNativeFrameSlot;
     // The entry layout belongs only to the root's actual active frame.
     // It cannot be lent to a separately declared procedure.
     if !std::ptr::eq(input.function, std::ptr::from_ref(&input.unit.top_level)) {

@@ -17,8 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Stateless helpers shared by the bytecode emitter (`tcl-codegen`, which
-//! names this module directly) and this crate's
-//! constant folding (`sccp`, `value_transfer`, `native_lowering`).
+//! names this module directly) and native lowering.
 //!
 //! Pure utility functions for compile-time folding.
 //!

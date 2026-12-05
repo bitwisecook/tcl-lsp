@@ -117,7 +117,7 @@ c08-recursive.tcl	tclsh8.6	0	120
 c08-recursive.tcl	tclsh9.0	0	120
 c08-recursive.tcl	tclsh9.1	0	120
 c08-recursive.tcl	jim	0	120
-c08-recursive.tcl	vm8.4	1	
+c08-recursive.tcl	vm8.4	0	120
 c08-recursive.tcl	vm8.5	0	120
 c08-recursive.tcl	vm8.6	0	120
 c08-recursive.tcl	vm9.0	0	120
@@ -378,7 +378,7 @@ d04-list-lit.tcl	vm8.5	0	b ¶ 3 ¶ a b c ¶ 2
 d04-list-lit.tcl	vm8.6	0	b ¶ 3 ¶ a b c ¶ 2
 d04-list-lit.tcl	vm9.0	0	b ¶ 3 ¶ a b c ¶ 2
 d04-list-lit.tcl	vm9.1	0	b ¶ 3 ¶ a b c ¶ 2
-d04-list-lit.tcl	rt8.4	1	b ¶ 3 ¶ a b c ¶ error: invalid command name "dict"
+d04-list-lit.tcl	rt8.4	1	b ¶ 3 ¶ a b c ¶ invalid command name "dict" ¶     while executing ¶ "dict get {k 1 j 2} j" ¶     invoked from within ¶ "puts [dict get {k 1 j 2} j]" ¶     (file "d04-list-lit.tcl" line 4)
 d04-list-lit.tcl	rt8.5	0	b ¶ 3 ¶ a b c ¶ 2
 d04-list-lit.tcl	rt8.6	0	b ¶ 3 ¶ a b c ¶ 2
 d04-list-lit.tcl	rt9.0	0	b ¶ 3 ¶ a b c ¶ 2
@@ -394,7 +394,7 @@ d05-expr-lit.tcl	vm8.5	0	3 ¶ 18446744073709551616 ¶ 7766279631452241920 ¶ 0.3
 d05-expr-lit.tcl	vm8.6	0	3 ¶ 18446744073709551616 ¶ 7766279631452241920 ¶ 0.30000000000000004 ¶ 1 ¶ 1
 d05-expr-lit.tcl	vm9.0	0	3 ¶ 18446744073709551616 ¶ 100000000000000000000 ¶ 0.30000000000000004 ¶ 1 ¶ 1
 d05-expr-lit.tcl	vm9.1	0	3 ¶ 18446744073709551616 ¶ 100000000000000000000 ¶ 0.30000000000000004 ¶ 1 ¶ 1
-d05-expr-lit.tcl	rt8.4	1	3 ¶ error: syntax error in expression "2**64": unexpected operator *
+d05-expr-lit.tcl	rt8.4	1	3 ¶ syntax error in expression "2**64": unexpected operator * ¶     while executing ¶ "expr {2**64}" ¶     invoked from within ¶ "puts [expr {2**64}]" ¶     (file "d05-expr-lit.tcl" line 2)
 d05-expr-lit.tcl	rt8.5	0	3 ¶ 18446744073709551616 ¶ 7766279631452241920 ¶ 0.30000000000000004 ¶ 1 ¶ 1
 d05-expr-lit.tcl	rt8.6	0	3 ¶ 18446744073709551616 ¶ 7766279631452241920 ¶ 0.30000000000000004 ¶ 1 ¶ 1
 d05-expr-lit.tcl	rt9.0	0	3 ¶ 18446744073709551616 ¶ 100000000000000000000 ¶ 0.30000000000000004 ¶ 1 ¶ 1
@@ -421,11 +421,11 @@ d07-clock.tcl	tclsh8.6	0	1
 d07-clock.tcl	tclsh9.0	0	1
 d07-clock.tcl	tclsh9.1	0	1
 d07-clock.tcl	jim	0	1
-d07-clock.tcl	vm8.4	1	
+d07-clock.tcl	vm8.4	0	1
 d07-clock.tcl	vm8.5	0	1
 d07-clock.tcl	vm8.6	0	1
 d07-clock.tcl	vm9.0	0	1
-d07-clock.tcl	vm9.1	1	
+d07-clock.tcl	vm9.1	0	1
 d07-clock.tcl	rt8.4	0	1
 d07-clock.tcl	rt8.5	0	1
 d07-clock.tcl	rt8.6	0	1
@@ -437,7 +437,7 @@ d08-trace.tcl	tclsh8.6	0	7
 d08-trace.tcl	tclsh9.0	0	7
 d08-trace.tcl	tclsh9.1	0	7
 d08-trace.tcl	jim	1	d08-trace.tcl:1: Error: invalid command name "trace" ¶ Traceback (most recent call last): ¶   File "d08-trace.tcl", line 2 ¶     p ¶   File "d08-trace.tcl", line 1, in p
-d08-trace.tcl	vm8.4	1	can't read "x": invalid command name "apply" ¶     while executing ¶ "return [expr {$x + 0}] " ¶     (procedure "p" line 1) ¶     invoked from within ¶ "p" ¶     invoked from within ¶ "puts [p]" ¶     (file "d08-trace.tcl" line 2)
+d08-trace.tcl	vm8.4	1	can't read "x": invalid command name "apply" ¶     while executing ¶ "expr {$x + 0}" ¶     (procedure "p" line 1) ¶     invoked from within ¶ "p" ¶     invoked from within ¶ "puts [p]" ¶     (file "d08-trace.tcl" line 2)
 d08-trace.tcl	vm8.5	0	7
 d08-trace.tcl	vm8.6	0	7
 d08-trace.tcl	vm9.0	0	7
@@ -453,12 +453,12 @@ d09-mathfunc-override.tcl	tclsh8.6	0	42
 d09-mathfunc-override.tcl	tclsh9.0	0	42
 d09-mathfunc-override.tcl	tclsh9.1	0	42
 d09-mathfunc-override.tcl	jim	0	1.0
-d09-mathfunc-override.tcl	vm8.4	0	1.0
+d09-mathfunc-override.tcl	vm8.4	1	can't create procedure "::tcl::mathfunc::double": unknown namespace ¶     while executing ¶ "proc ::tcl::mathfunc::double {x} { return 42 }" ¶     (file "d09-mathfunc-override.tcl" line 1)
 d09-mathfunc-override.tcl	vm8.5	0	42
 d09-mathfunc-override.tcl	vm8.6	0	42
 d09-mathfunc-override.tcl	vm9.0	0	42
 d09-mathfunc-override.tcl	vm9.1	0	42
-d09-mathfunc-override.tcl	rt8.4	1	error: can't create procedure "::tcl::mathfunc::double": unknown namespace
+d09-mathfunc-override.tcl	rt8.4	1	can't create procedure "::tcl::mathfunc::double": unknown namespace ¶     while executing ¶ "proc ::tcl::mathfunc::double {x} { return 42 }" ¶     (file "d09-mathfunc-override.tcl" line 1)
 d09-mathfunc-override.tcl	rt8.5	0	42
 d09-mathfunc-override.tcl	rt8.6	0	42
 d09-mathfunc-override.tcl	rt9.0	0	42
@@ -517,7 +517,7 @@ d13-const-proc-in-expr.tcl	tclsh8.6	0	14
 d13-const-proc-in-expr.tcl	tclsh9.0	0	14
 d13-const-proc-in-expr.tcl	tclsh9.1	0	14
 d13-const-proc-in-expr.tcl	jim	0	14
-d13-const-proc-in-expr.tcl	vm8.4	1	
+d13-const-proc-in-expr.tcl	vm8.4	0	14
 d13-const-proc-in-expr.tcl	vm8.5	0	14
 d13-const-proc-in-expr.tcl	vm8.6	0	14
 d13-const-proc-in-expr.tcl	vm9.0	0	14
@@ -694,13 +694,13 @@ e04-top08.tcl	tclsh9.0	0	a
 e04-top08.tcl	tclsh9.1	0	a
 e04-top08.tcl	jim	0	a
 e04-top08.tcl	vm8.4	1	expected integer but got "08" (looks like invalid octal number) ¶     while executing ¶ "if {08} {puts a} else {puts b}" ¶     (file "e04-top08.tcl" line 1)
-e04-top08.tcl	vm8.5	1	invalid bareword "08" ¶ in expression "08"; ¶ should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?) ¶     while executing ¶ "if {08} {puts a} else {puts b}" ¶     (file "e04-top08.tcl" line 1)
-e04-top08.tcl	vm8.6	1	invalid bareword "08" ¶ in expression "08"; ¶ should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?) ¶     while executing ¶ "if {08} {puts a} else {puts b}" ¶     (file "e04-top08.tcl" line 1)
+e04-top08.tcl	vm8.5	1	invalid bareword "08" ¶ in expression "08"; ¶ should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?) ¶     (parsing expression "08") ¶     invoked from within ¶ "if {08} {puts a} else {puts b}" ¶     (file "e04-top08.tcl" line 1)
+e04-top08.tcl	vm8.6	1	invalid bareword "08" ¶ in expression "08"; ¶ should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?) ¶     (parsing expression "08") ¶     invoked from within ¶ "if {08} {puts a} else {puts b}" ¶     (file "e04-top08.tcl" line 1)
 e04-top08.tcl	vm9.0	0	a
 e04-top08.tcl	vm9.1	0	a
-e04-top08.tcl	rt8.4	1	error: expected integer but got "08" (looks like invalid octal number)
-e04-top08.tcl	rt8.5	1	error: invalid bareword "08" ¶ in expression "08"; ¶ should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)
-e04-top08.tcl	rt8.6	1	error: invalid bareword "08" ¶ in expression "08"; ¶ should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?)
+e04-top08.tcl	rt8.4	1	expected integer but got "08" (looks like invalid octal number) ¶     while executing ¶ "if {08} {puts a} else {puts b}" ¶     (file "e04-top08.tcl" line 1)
+e04-top08.tcl	rt8.5	1	invalid bareword "08" ¶ in expression "08"; ¶ should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?) ¶     (parsing expression "08") ¶     invoked from within ¶ "if {08} {puts a} else {puts b}" ¶     (file "e04-top08.tcl" line 1)
+e04-top08.tcl	rt8.6	1	invalid bareword "08" ¶ in expression "08"; ¶ should be "$08" or "{08}" or "08(...)" or ... (invalid octal number?) ¶     (parsing expression "08") ¶     invoked from within ¶ "if {08} {puts a} else {puts b}" ¶     (file "e04-top08.tcl" line 1)
 e04-top08.tcl	rt9.0	0	a
 e04-top08.tcl	rt9.1	0	a
 e05-bool-var.tcl	tclsh8.4	0	false

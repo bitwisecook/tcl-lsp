@@ -706,3 +706,28 @@ fn array_index_with_escaped_brackets() {
     assert_eq!(v.0, TokenType::Var);
     assert!(v.1.starts_with("arr("));
 }
+
+#[test]
+fn command_substitution_reads_a_bare_name_by_the_dialect_rule() {
+    // In C Tcl no non-ASCII byte continues `$name`, so in `$変(` the `$` is
+    // text, `(` opens nothing and the first `]` closes the substitution:
+    // tclsh 8.4–9.1 run `puts [list2 $変(])   x  ]` as `puts` with three
+    // words. `$a(` opens an index, and the `]` in it is index text.
+    let unicode = "[list2 $変(])   x  ]";
+    let ascii = "[list2 $a(])   x  ]";
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let config = tcl_lexer::LexerConfig::for_dialect(dialect);
+        let end =
+            |src: &str| tcl_lexer::command_substitution_end_bytes_in(src.as_bytes(), 0, config);
+        assert_eq!(end(unicode), Some("[list2 $変(]".len()), "{dialect}");
+        assert_eq!(end(ascii), Some(ascii.len()), "{dialect}");
+        let command = |src: &str| {
+            let tokens = Lexer::with_source_map(SourceMap::new(src), config)
+                .tokenise_all()
+                .expect("lexes");
+            SourceMap::new(src).token_text(tokens[0]).to_owned()
+        };
+        assert_eq!(command(unicode), "list2 $変(", "{dialect}");
+        assert_eq!(command(ascii), "list2 $a(])   x  ", "{dialect}");
+    }
+}

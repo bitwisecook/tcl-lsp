@@ -38,4 +38,5 @@ pub mod mixed_region_plan;
 #[doc(hidden)]
 pub mod native_integer_proof;
 pub mod native_lowering;
+pub mod original_slots;
 pub mod representation_plan;

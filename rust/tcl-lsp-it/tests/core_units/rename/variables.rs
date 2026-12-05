@@ -510,3 +510,28 @@ fn rename_118_rename_var_rejected_on_same_scope_collision() {
     );
     assert!(edits.is_empty(), "collision not rejected: {edits:?}");
 }
+
+/// Renaming a braced name replaces the name between its delimiters, so
+/// `set {renamed} first` keeps its braces; tclsh 8.4–9.1 print `firstsecond`
+/// before and after. A new name that would end the braced word gets no edit
+/// (#2671).
+#[test]
+fn rename_braced_variable_declaration_keeps_its_delimiters_2671() {
+    crate::install_surfaces();
+    for name in ["変数", "longname"] {
+        let source = format!(
+            "proc p {{}} {{\n set {{{name}}} first\n append {{{name}}} second\n puts ${{{name}}}\n}}\np\n"
+        );
+        let edits = rename_at_8_6(&source, 3, 8, "renamed").expect(name);
+        assert_eq!(
+            apply_edits(&source, &edits),
+            "proc p {} {\n set {renamed} first\n append {renamed} second\n puts ${renamed}\n}\np\n",
+            "{name}"
+        );
+        let refused = rename_at_8_6(&source, 3, 8, "a}b");
+        assert!(
+            refused.as_ref().is_ok_and(Vec::is_empty) || refused.is_err(),
+            "{name}: {refused:?}"
+        );
+    }
+}

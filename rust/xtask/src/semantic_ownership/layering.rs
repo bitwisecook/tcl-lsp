@@ -46,6 +46,7 @@ const LEGACY_PROTECTED: &[&str] = &[
     "tcl-binding",
     "tcl-lowering",
     "tcl-analysis",
+    "tcl-native-plan",
 ];
 
 #[derive(Deserialize)]
@@ -229,6 +230,25 @@ fn foundation_owners(package: &str) -> Option<&'static [&'static str]> {
             "tcl-values",
         ]),
         "tcl-analysis" => Some(ANALYSIS_FOUNDATION_OWNERS),
+        // `tcl-compiler` stands in for `tcl-unit` until item 258.
+        "tcl-native-plan" => Some(&[
+            "tcl-analysis",
+            "tcl-binding",
+            "tcl-bytecode-tables",
+            "tcl-compiler",
+            "tcl-core-types",
+            "tcl-dialect",
+            "tcl-lexer",
+            "tcl-lowering",
+            "tcl-model",
+            "tcl-names",
+            "tcl-native-model",
+            "tcl-registry",
+            "tcl-runtime-api",
+            "tcl-source",
+            "tcl-syntax",
+            "tcl-values",
+        ]),
         _ => None,
     }
 }

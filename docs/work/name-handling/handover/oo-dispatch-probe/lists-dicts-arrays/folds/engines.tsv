@@ -106,7 +106,7 @@ g07.tcl	vm8.5	0	2
 g07.tcl	vm8.6	0	2
 g07.tcl	vm9.0	0	2
 g07.tcl	vm9.1	0	2
-g07.tcl	rt8.4	1	error: invalid command name "dict"
+g07.tcl	rt8.4	1	invalid command name "dict" ¶     while executing ¶ "dict get {a 1 b 2} b" ¶     invoked from within ¶ "set r [dict get {a 1 b 2} b]" ¶     (file "g07.tcl" line 1)
 g07.tcl	rt8.5	0	2
 g07.tcl	rt8.6	0	2
 g07.tcl	rt9.0	0	2
@@ -122,7 +122,7 @@ g08.tcl	vm8.5	0	2
 g08.tcl	vm8.6	0	2
 g08.tcl	vm9.0	0	2
 g08.tcl	vm9.1	0	2
-g08.tcl	rt8.4	1	error: invalid command name "dict"
+g08.tcl	rt8.4	1	invalid command name "dict" ¶     while executing ¶ "dict size {a 1 b 1 a 2}" ¶     invoked from within ¶ "set r [dict size {a 1 b 1 a 2}]" ¶     (file "g08.tcl" line 1)
 g08.tcl	rt8.5	0	2
 g08.tcl	rt8.6	0	2
 g08.tcl	rt9.0	0	2
@@ -170,7 +170,7 @@ g11.tcl	vm8.5	0	3 2 1
 g11.tcl	vm8.6	0	3 2 1
 g11.tcl	vm9.0	0	3 2 1
 g11.tcl	vm9.1	0	3 2 1
-g11.tcl	rt8.4	1	error: invalid command name "lreverse"
+g11.tcl	rt8.4	1	invalid command name "lreverse" ¶     while executing ¶ "lreverse {1 2 3}" ¶     invoked from within ¶ "set r [lreverse {1 2 3}]" ¶     (file "g11.tcl" line 1)
 g11.tcl	rt8.5	0	3 2 1
 g11.tcl	rt8.6	0	3 2 1
 g11.tcl	rt9.0	0	3 2 1

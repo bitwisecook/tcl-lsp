@@ -1101,3 +1101,72 @@ fn w210_silent_under_conjunct_and_disjunct_existence_guards_2654() {
         assert!(w210_fires_for(src, "x"), "{src}");
     }
 }
+
+fn lifecycle_codes(src: &str) -> Vec<DiagCode> {
+    lifecycle_findings(src)
+        .into_iter()
+        .map(|(code, _)| code)
+        .collect()
+}
+
+/// An `uplevel 0` body runs in the current frame, so its write sets `x`;
+/// `uplevel 1` writes the caller's frame. tclsh 8.4–9.1 print `1` for the
+/// first two and raise `can't read "x"` for the controls (#2661).
+#[test]
+fn w210_sees_uplevel_0_writes_2661() {
+    crate::install_surfaces();
+    for src in [
+        "proc p {} {uplevel 0 {set x 1}; puts $x}\np\n",
+        "proc p {} {catch {uplevel 0 {set x 1}} rc; puts $x}\np\n",
+    ] {
+        assert_eq!(lifecycle_codes(src), [], "{src}");
+    }
+    for src in [
+        "proc p {} {uplevel 0 {set z 1}; puts $x}\np\n",
+        "proc p {} {uplevel 1 {set x 1}; puts $x}\np\n",
+    ] {
+        assert_eq!(lifecycle_codes(src), [DiagCode::W210], "{src}");
+    }
+}
+
+/// A literal store at the head of a `catch` or `try` body completes before
+/// anything can raise. tclsh 8.6–9.1 print `1`, `1`, `1`, `yes` and `yes`
+/// for the silent rows and raise `can't read "x"` for the rest (#2662).
+#[test]
+fn w210_w213_literal_store_in_catch_and_try_2662() {
+    crate::install_surfaces();
+    for src in [
+        "proc p {} {catch {set x 1} rc; puts $x}\np\n",
+        "proc p {} {catch {set x 1; error fail} rc; puts $x}\np\n",
+        "proc p {} {\n set code [catch {set x 1} rc]\n if {$code == 0} {puts $x}\n}\np\n",
+        "proc p {} {try {set x yes} finally {puts $x}}\np\n",
+        "proc p {} {try {set x yes} on error {} {} ; puts $x}\np\n",
+    ] {
+        assert_eq!(lifecycle_codes(src), [], "{src}");
+    }
+    for src in [
+        "proc p {} {try {error stop; set x never} finally {puts $x}}\np\n",
+        "proc p {} {try {set x yes} finally {unset x}; puts $x}\np\n",
+        "proc p {} {catch {error e; set x 1} rc; puts $x}\np\n",
+    ] {
+        assert_eq!(lifecycle_codes(src), [DiagCode::W210], "{src}");
+    }
+}
+
+/// `return` in a `namespace eval` body returns from the enclosing procedure,
+/// so the read after it never runs: tclsh 8.4–9.1 print `inner`. The
+/// controls reach the read and raise `can't read "x"` (#2663).
+#[test]
+fn w210_after_escaping_namespace_return_2663() {
+    crate::install_surfaces();
+    assert_eq!(
+        lifecycle_codes("proc p {} {\n namespace eval n {return inner}\n puts $x\n}\nputs [p]\n"),
+        []
+    );
+    for src in [
+        "proc p {} {\n namespace eval n {set y 1}\n puts $x\n}\np\n",
+        "proc p {} {\n namespace eval n {if {[incr ::c]} {return inner}}\n puts $x\n}\nputs [p]\n",
+    ] {
+        assert_eq!(lifecycle_codes(src), [DiagCode::W210], "{src}");
+    }
+}

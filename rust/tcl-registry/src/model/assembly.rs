@@ -703,15 +703,18 @@ fn prune_overlaid_generations(
 ///   environment (the context's authoring mask), so a gate-excluded
 ///   subcommand or form cannot specialise either;
 /// - no context means the caller carries no environment (a unit harness,
-///   a shape-only query) — the obligation is `NotRequired` and the
-///   dialect-blind store selection stands, exactly as before.
+///   a shape-only query) — the obligation is `NotRequired`. Selection uses
+///   the registry's own surface query when it carries a profile.
 #[must_use]
 pub fn resolve_invocation_in_context<'r, 'w>(
     commands: crate::facts::FactView<'r>,
     context: Option<&'w ResolvedContext>,
     name: &'w str,
     args: &'w [&'w str],
-) -> Option<ResolvedInvocation<'r, 'w>> {
+) -> Option<ResolvedInvocation<'r, 'w>>
+where
+    'r: 'w,
+{
     let commands = commands.registry();
     let Some(context) = context else {
         return commands.resolve_invocation(name, args, None);

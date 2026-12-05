@@ -503,7 +503,9 @@ mod tests {
         for _ in 0..DEPTH {
             src.push_str("}\n");
         }
-        let _ = min(&src);
+        let minified = min(&src);
+        assert_eq!(minified.matches("if {1} {").count(), DEPTH);
+        assert!(minified.contains("set done 1"));
     }
     #[test]
     fn default_tier_never_introduces_variables() {
@@ -930,6 +932,37 @@ mod tests {
             "switch $x {\n    a {puts 1}\n    b\n}",
         );
     }
+    #[test]
+    fn a_nameless_dollar_keeps_its_spelling() {
+        crate::install_surfaces();
+        // The lexical route re-spells every word: a `$` that opens no name
+        // stays text, never `{$}`, and a braced word keeps its braces.
+        let registry = CommandRegistry::build_default();
+        for (source, want) in [
+            ("puts $-", "puts $-"),
+            ("puts $$x", "puts $$x"),
+            ("puts a$-", "puts a$-"),
+            ("puts $é", "puts $é"),
+            ("puts {$}", "puts {$}"),
+        ] {
+            let analysis = analysis_for_profile(source, lexical_profile(), &registry);
+            assert_eq!(lexical_default(source, &analysis).as_deref(), Ok(want));
+        }
+    }
+    #[test]
+    fn command_substitution_ends_at_a_bracket_after_a_nameless_dollar() {
+        crate::install_surfaces();
+        // tclsh 8.4–9.1: no non-ASCII byte continues `$name`, so `$変(` opens
+        // no index and the first `]` closes the substitution. `$a(` does open
+        // one, and the `]` inside it is index text.
+        for dialect in ["tcl8.4", "tcl8.6", "tcl9.1"] {
+            let profile = DialectProfile::find(dialect).unwrap();
+            let out = min_dialect("puts [list2 $変(])   x  ]\n", profile);
+            assert_eq!(out, "puts [list2 $変(]) x ]", "{dialect}");
+            let out = min_dialect("puts [list2 $a(])   x  ]\n", profile);
+            assert_eq!(out, "puts [list2 $a(]) x]", "{dialect}");
+        }
+    }
     mod abbreviations;
 }
 
@@ -937,3 +970,83 @@ mod authored_compact_candidate_tests;
 mod original_alias_phase_tests;
 #[path = "minify/variable_spelling.rs"]
 mod variable_spelling;
+
+/// A substituted array index keeps its spelling: `${a([set i])}` would name
+/// the element literally. tclsh 8.4–9.1 print the same before and after:
+/// `1 1`, `1` and `1 blue` (#2625).
+#[test]
+fn array_references_with_substituted_indices_keep_their_spelling_2625() {
+    crate::install_surfaces();
+    check(
+        "set i x\nset a(x) 1\nputs $a([set i])\nputs $a(${i})\n",
+        "set i x;set a(x) 1;puts $a([set i]);puts $a(${i})",
+    );
+    check("set a() 1\nputs $a([])\n", "set a() 1;puts $a([])");
+    let source = "proc p {} {set items(blue) 1; set key blue; puts $items($key); puts [array names items]}; p\n";
+    for out in [min(source), min_compact(source), agg(source)] {
+        assert!(
+            out.contains("puts $items($key);")
+                && out.contains("set items(blue) 1;")
+                && out.contains("array names items"),
+            "{out}"
+        );
+    }
+}
+
+/// Jim 0.79 takes no subcommand prefixes and 0.84 dispatches `dict update`
+/// through the written word, so `dict up` and `dict w` never stand in for
+/// `dict update` and `dict with` (#2632).
+#[test]
+fn jim_aggressive_never_abbreviates_dict_subcommands_2632() {
+    crate::install_surfaces();
+    let jim = tcl_registry::model::ingress::resolve_environment("jim").analyser_profile();
+    for (source, expected) in [
+        (
+            "proc p {} {set longdict {x 1 y 2}; dict update longdict x longval {incr longval}; puts $longdict}; p\n",
+            "dict update longdict x longval {incr longval};",
+        ),
+        (
+            "proc p {} {set longdict {a 1 b 2}; dict with longdict {incr a}; puts $longdict}; p\n",
+            "dict with longdict {incr a};",
+        ),
+    ] {
+        let out = aggressive_min(source, jim);
+        assert!(out.contains(expected), "{out}");
+    }
+}
+
+/// The expression gap pass never splits a braced non-ASCII name: tclsh
+/// 8.4–9.1 print `1` before and after (#2664).
+#[test]
+fn expression_gaps_keep_a_braced_unicode_name_whole_2664() {
+    crate::install_surfaces();
+    let source = "set {متغير} yes\nputs [expr {${متغير} eq \"yes\"}]\n";
+    for name in ["tcl8.4", "tcl8.6", "tcl9.0", "tcl9.1", "jim"] {
+        let out = min_dialect(
+            source,
+            tcl_registry::model::ingress::resolve_environment(name).analyser_profile(),
+        );
+        assert_eq!(
+            out, "set {متغير} yes;puts [expr {${متغير}eq\"yes\"}]",
+            "{name}"
+        );
+    }
+}
+
+/// Jim reads every byte at or above 0x80 as part of a variable name, so
+/// `$a😀` names `a😀`: the braces stay before each suffix (#2666).
+#[test]
+fn jim_keeps_braces_before_a_high_byte_suffix_2666() {
+    crate::install_surfaces();
+    let jim = tcl_registry::model::ingress::resolve_environment("jim").analyser_profile();
+    for suffix in ["😀", "\u{301}", "\u{fe0f}", "\u{200d}💻", "🏽"] {
+        let source = format!(
+            "set a A\nset {{a{suffix}}} WRONG\nputs \"${{a}}{suffix}\"\nputs ${{a}}{suffix}\n"
+        );
+        assert_eq!(
+            min_dialect(&source, jim),
+            format!("set a A;set {{a{suffix}}} WRONG;puts \"${{a}}{suffix}\";puts ${{a}}{suffix}"),
+            "{suffix:?}"
+        );
+    }
+}

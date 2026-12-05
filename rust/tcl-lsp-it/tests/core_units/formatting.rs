@@ -986,6 +986,58 @@ fn multiline_braced_data_keeps_its_original_continuation() {
     }
 }
 
+/// A backslash-newline inside braces is word data, so its indentation stays
+/// while the enclosing body is re-indented: tclsh 8.4–9.1 print
+/// `{alpha  beta}` before and after (#2626).
+#[test]
+fn braced_continuation_keeps_its_indentation_while_the_body_is_reindented_2626() {
+    super::install_surfaces();
+    for name in ["tcl8.4", "tcl8.6", "tcl9.0", "jim"] {
+        let profile = profile_of(name);
+        let context = tcl_registry::model::ingress::context_for_profile(profile);
+        let format = |source: &str| {
+            format_tcl(
+                source,
+                &FormatterConfig::for_profile(profile),
+                context.commands().facts(),
+                analyse_for_formatting,
+            )
+        };
+        let flat = "set value {alpha \\\n    beta}\nputs [list $value]\n";
+        assert_eq!(format(flat), flat, "{name}");
+        assert_eq!(
+            format("proc p {} {\nset value {alpha \\\nbeta}\n        puts [list $value]\n}\n"),
+            "proc p {} {\n    set value {alpha \\\nbeta}\n    puts [list $value]\n}\n",
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn a_nameless_dollar_keeps_its_spelling() {
+    super::install_surfaces();
+    // A `$` that opens no name is text: re-spelling it `{$}` makes
+    // `puts {$}-` an "extra characters after close-brace" error and turns
+    // `a$-` into `a{$}-`. tclsh 8.4–9.1 print the same before and after.
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0", "jim"] {
+        let profile = profile_of(dialect);
+        for source in [
+            "puts $-\n",
+            "puts $$x\n",
+            "puts a$-\n",
+            "puts $é\n",
+            "puts {$}\n",
+        ] {
+            assert_eq!(fmt_dialect(source, profile), source, "{dialect}");
+        }
+        let out = fmt_dialect(
+            "proc p {} {\n    set 変数 local\n    puts $変数\n}\n",
+            profile,
+        );
+        assert!(out.contains("    puts $変数\n"), "{dialect}: {out}");
+    }
+}
+
 #[test]
 fn force_expr_wrap() {
     super::install_surfaces();
