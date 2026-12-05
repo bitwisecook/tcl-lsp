@@ -244,7 +244,6 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-lsp-core/src/package_resolver/reachability.rs", 4),
     ("rust/tcl-lsp-core/src/refactor/inline_proc.rs", 3),
     ("rust/tcl-lsp-core/src/refactor/mod.rs", 4),
-    ("rust/tcl-lsp-core/src/refactor/switch_to_dict.rs", 4),
     ("rust/tcl-lsp-core/src/references.rs", 1),
     ("rust/tcl-lsp-core/src/tk_preview.rs", 1),
     ("rust/tcl-mcp/src/bigip.rs", 1),
