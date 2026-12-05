@@ -72,7 +72,6 @@ use tcl_ide_model::positions::LspRange;
 use tcl_irules::run_all_checks;
 use tcl_lexer::LexerConfig;
 use tcl_unit::api::CompilationUnit;
-use tcl_unit::compilation_unit::CompilationUnit;
 
 /// The document's report under a policy that shows everything: the
 /// analyser's diagnostics plus the style pass's own findings, so a shown

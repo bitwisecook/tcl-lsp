@@ -89,7 +89,6 @@ use tcl_diagnostics::analyser::Severity;
 use tcl_irules::run_all_checks;
 use tcl_registry::model::ingress::static_context_for;
 use tcl_unit::api::CompilationUnit;
-use tcl_unit::compilation_unit::CompilationUnit;
 
 mod argument_checks;
 mod commands;

@@ -28,7 +28,6 @@ use tcl_lexer::{SourceImage, Span};
 use tcl_model::input::ResolvedAnalysisInput;
 use tcl_registry::CommandRegistry;
 use tcl_unit::api::CompilationUnit;
-use tcl_unit::compilation_unit::CompilationUnit;
 
 fn analysis(source: &str, registry: &CommandRegistry, config: LexerConfig) -> AnalysisResult {
     let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();

@@ -50,14 +50,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Value, json};
 use tcl_binding::signature_scan::arity::arity_of;
-use tcl_unit::api::CompilationUnit;
-use tcl_unit::interprocedural::ProcSummary;
 use tcl_model::procedure::ParamDef;
 use tcl_model::procedure::ProcArgTrait;
 use tcl_model::side_effects::EffectRegion;
 use tcl_registry::TclType;
 use tcl_registry::side_effects::{SideEffect, SideEffectTarget};
-use tcl_unit::compilation_unit::CompilationUnit;
+use tcl_unit::api::CompilationUnit;
 use tcl_unit::interprocedural::ProcSummary;
 
 use crate::catalogue;

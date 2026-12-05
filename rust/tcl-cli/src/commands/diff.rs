@@ -50,7 +50,6 @@ use tcl_source::segment::SegmentedCommand;
 use tcl_source::segment::UnclosedDelimiter;
 use tcl_source::segment::segment_commands_with_offset_and_config;
 use tcl_unit::api::{CompilationUnit, UnitBuildOptions};
-use tcl_unit::compilation_unit::{CompilationUnit, UnitBuildOptions};
 
 /// Unified-diff context lines. Exposes `--context` (default
 /// 3); the Rust CLI surface does not, so the default is used.

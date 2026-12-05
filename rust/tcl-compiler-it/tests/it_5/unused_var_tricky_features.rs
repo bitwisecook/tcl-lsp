@@ -55,7 +55,6 @@ use tcl_irules::run_all_checks;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
 use tcl_unit::api::CompilationUnit;
-use tcl_unit::compilation_unit::CompilationUnit;
 
 /// Default dialect: the C Tcl 9 truth oracle. The scoping constructs
 /// exercised here behave identically on 8.4–9.0.
