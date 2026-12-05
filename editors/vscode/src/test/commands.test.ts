@@ -25,6 +25,7 @@ suite("Command Registration", () => {
     "tclLsp.restartServer",
     "tclLsp.selectDialect",
     "tclLsp.exportConfig",
+    "tclLsp.generateIssueReport",
     "tclLsp.optimiseDocument",
     "tclLsp.showOptimisations",
     "tclLsp.fixAllSafeIssues",
@@ -74,6 +75,23 @@ suite("Command Registration", () => {
       assert.ok(registeredCommands.includes(cmd), `Command '${cmd}' should be registered`);
     });
   }
+
+  test("generateIssueReport opens the report for the active document", async function () {
+    this.timeout(scaledTimeout(60_000));
+    const source = await vscode.workspace.openTextDocument(getDocUri("simple.tcl"));
+    const editor = await vscode.window.showTextDocument(source);
+    editor.selection = new vscode.Selection(2, 6, 2, 6);
+    const report = (await vscode.commands.executeCommand("tclLsp.generateIssueReport")) as
+      { markdown: string; bundle: { request: { file: string; position: unknown } } } | undefined;
+    assert.ok(report, "the command returns the report it opened");
+    assert.deepStrictEqual(report.bundle.request.position, { line: 2, character: 6 });
+    const opened = vscode.window.activeTextEditor?.document;
+    assert.ok(opened, "the report is open");
+    assert.strictEqual(opened.isUntitled, true, "the report is not written anywhere");
+    assert.strictEqual(opened.languageId, "markdown");
+    assert.strictEqual(opened.getText(), report.markdown);
+    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+  });
 
   test("toggleDiagnostics toggles the feature setting", async () => {
     const before = vscode.workspace

@@ -713,6 +713,7 @@ impl<'a> ModuleProcedures<'a> {
         let result = crate::sccp::sccp_in_module(&SolveInputs {
             cfg,
             ssa: &ssa,
+            config: self.config,
             param_constants: Some(&seed),
             policy: stance.policy,
             extra_escaping: &HashSet::new(),
@@ -1492,6 +1493,7 @@ impl<'a> ModuleProcedures<'a> {
         crate::sccp::sccp_in_module(&SolveInputs {
             cfg,
             ssa,
+            config: inputs.config,
             param_constants: None,
             policy: crate::tcl_expr_eval::FoldPolicy::from_registry(inputs.registry),
             extra_escaping: &HashSet::new(),

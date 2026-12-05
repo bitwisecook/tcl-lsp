@@ -1198,6 +1198,7 @@ dependencies = [
  "tcl-dialect",
  "tcl-irules",
  "tcl-lexer",
+ "tcl-pkg-model",
  "tcl-registry",
  "tcl-sslictcl",
  "tcl-syntax",

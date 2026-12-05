@@ -2152,6 +2152,19 @@ impl ScopedBodyRegion {
     }
 }
 
+/// A `load FILE ?PREFIX?` the analyser saw.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LoadTarget {
+    /// The file word as reconstructed by the segmenter.
+    pub raw_path: String,
+    /// Source span of the file word.
+    pub range: Span,
+    /// `true` when the file word is a plain literal (no `$` or `[`).
+    pub is_literal: bool,
+    /// The initialisation prefix word, when one is written.
+    pub prefix: Option<String>,
+}
+
 /// Complete analysis result for a single document.
 ///
 /// Holds the full field set the analyser can produce. Fields that
@@ -2243,6 +2256,9 @@ pub struct AnalysisResult {
     pub has_dynamic_providers: bool,
     /// Source-target records.
     pub source_targets: Vec<SignatureSource>,
+    /// Every `load` of a binary extension, in document order. The analyser
+    /// reads none of them; the issue report lists them.
+    pub load_targets: Vec<LoadTarget>,
     /// Every path-constant fact the document's load-time surface records —
     /// top-level `set`s, and `variable`/`set` writes inside literal
     /// `namespace eval` bodies — in document order, values **unfolded**

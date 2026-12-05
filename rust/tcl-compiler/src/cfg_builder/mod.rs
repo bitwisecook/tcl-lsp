@@ -2175,6 +2175,11 @@ impl<'a> CfgBuilder<'a> {
         func.body_scripts = std::mem::take(&mut self.body_scripts);
         func.caller_frame_barrier = self.caller_frame_barrier;
         func.declared_frame_effects = self.command_bindings.declared_frame_effects();
+        self.alias_observed_vars
+            .extend(crate::var_observability::same_frame_alias_targets(
+                &func,
+                self.registry,
+            ));
         func.alias_observed_vars = std::mem::take(&mut self.alias_observed_vars);
         func
     }

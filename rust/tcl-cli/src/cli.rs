@@ -469,6 +469,29 @@ pub enum Command {
         json: bool,
     },
 
+    /// Write an issue report: what the language server did with one file,
+    /// and why, as one Markdown file to attach to a bug report.
+    ///
+    /// The report has the tcl-lsp version, the dialect and the tier that
+    /// chose it, the settings in effect, the load tree (every file the
+    /// analysis read for FILE, the edge that reached it and its outcome), the
+    /// diagnostics and code lenses, and at LINE:COL the references,
+    /// definition and hover. It ends with the whole bundle as JSON, which
+    /// `--replay` reads back.
+    ///
+    /// Privacy: the report carries the source of FILE and of the workspace
+    /// files its load tree reads, never the rest of the workspace. Library
+    /// files are listed by path, version and hash (`--include-libraries`
+    /// adds their text). Paths are made relative to the workspace and your
+    /// home directory becomes `~`; no environment variables or credentials
+    /// are included. Review the file before posting it.
+    ///
+    /// With no FILE the report covers the workspace alone: its environment
+    /// and settings. Exit status with `--replay` is 0 when the replay matches
+    /// and 1 when it differs.
+    #[command(name = "report")]
+    IssueReport(IssueReportArgs),
+
     /// Run compiler-explorer views on aggregated input.
     Explore {
         #[command(flatten)]
@@ -946,6 +969,40 @@ pub struct DiagArgs {
     /// default-off code such as W242.
     #[arg(long = "enable", value_name = "CODE")]
     pub enable: Vec<String>,
+}
+
+/// `tcl report` flags.
+#[derive(Debug, Args)]
+pub struct IssueReportArgs {
+    /// The file to report on, with an optional 1-based position for
+    /// references, definition and hover.
+    #[arg(value_name = "FILE[:LINE:COL]", conflicts_with = "replay")]
+    pub target: Option<String>,
+    /// The workspace root paths are made relative to. Defaults to the nearest
+    /// directory above FILE holding a `.tcl-lsp.ini` or `.git`, else FILE's
+    /// own directory, else the current directory.
+    #[arg(long, value_name = "DIR", conflicts_with = "replay")]
+    pub root: Option<PathBuf>,
+    /// Minimise FILE for diagnostic CODE (with `tcl minimize`'s reducer,
+    /// keeping the names as written) and report the minimised source instead
+    /// of the whole file.
+    #[arg(
+        long,
+        visible_alias = "minimise",
+        value_name = "CODE",
+        conflicts_with = "replay"
+    )]
+    pub minimize: Option<String>,
+    /// Include library files' text, not only their path, version and hash.
+    #[arg(long = "include-libraries", conflicts_with = "replay")]
+    pub include_libraries: bool,
+    /// Rebuild a report's workspace in a temporary directory, run the same
+    /// requests again, and print the differences.
+    #[arg(long, value_name = "REPORT")]
+    pub replay: Option<PathBuf>,
+    /// Output path ('-' or omitted for stdout).
+    #[arg(long, short, value_name = "PATH")]
+    pub output: Option<PathBuf>,
 }
 
 /// `--show-suppressed`, shared by `diag` / `lint` (not `validate`, which

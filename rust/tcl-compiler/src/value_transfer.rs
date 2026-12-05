@@ -1277,6 +1277,7 @@ impl<'a> LatticeDriver<'a> {
         folds: Option<BuiltinFoldInputs<'a>>,
         policy: FoldPolicy,
         escaping: &HashSet<String>,
+        lexer_config: LexerConfig,
     ) -> Self {
         let registry = trace.registry;
         let profile = registry.profile();
@@ -1308,7 +1309,7 @@ impl<'a> LatticeDriver<'a> {
             folds,
             policy,
             context,
-            lexer_config: LexerConfig::for_profile(profile),
+            lexer_config,
             typed_assignment,
             nesting: Cell::new(0),
             explaining: Cell::new(None),
@@ -2533,6 +2534,7 @@ impl<'a> LatticeDriver<'a> {
             folds,
             policy,
             &HashSet::new(),
+            LexerConfig::for_profile(policy.dialect.or_else(|| registry.profile())),
         )
     }
 

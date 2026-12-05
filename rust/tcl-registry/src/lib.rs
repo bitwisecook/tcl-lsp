@@ -282,8 +282,8 @@ pub use completion::{
     CompletionPayloadObligations, CompletionValueSemantics,
 };
 pub use dialects::{
-    DETECT_SCAN_BYTES, detect_dialect, detect_dialect_directive, detect_dialect_from_source,
-    dialect_from_extension,
+    DETECT_SCAN_BYTES, DetectionTier, detect_dialect, detect_dialect_directive,
+    detect_dialect_from_source, detect_dialect_with_tier, dialect_from_extension,
 };
 pub use dispatch_stability::{
     DispatchDependencies, DispatchDependencyComposition, DispatchDependencyDescriptor,

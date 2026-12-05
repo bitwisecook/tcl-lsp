@@ -1312,7 +1312,7 @@ fn minimize_reduces_a_cr_terminated_document_the_way_the_editor_does() {
         "the `\\n` form is the reference reading: {lf_json}"
     );
     assert_eq!(
-        lf_json[0]["source"], "set a 2",
+        lf_json[0]["source"], "set a 2\n",
         "W211 minimises to the unused-set alone: {lf_json}"
     );
     assert_eq!(

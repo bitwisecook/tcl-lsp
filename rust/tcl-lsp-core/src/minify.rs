@@ -1390,6 +1390,10 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
         };
         let param_names: FxHashSet<&str> =
             proc_def.map_or_default(|pd| pd.params.iter().map(|p| p.name.as_str()).collect());
+        let variadic_parameter = proc_def
+            .filter(|pd| tcl_compiler::signature_scan::arity::is_variadic(&pd.params))
+            .and_then(|pd| pd.params.last())
+            .map(|param| param.name.as_str());
 
         let mut var_gen = NameGenerator::new();
         let existing: FxHashSet<String> = scope.variables.keys().cloned().collect();
@@ -1399,7 +1403,10 @@ fn process_scope(ctx: ScopeCtx<'_>, scope: &Scope, scope_label: &str, out: &mut 
         var_names.sort();
         for var_name in var_names {
             let var_def = &scope.variables[var_name];
-            if var_name.len() <= 1 || var_name.contains("::") {
+            if var_name.len() <= 1
+                || var_name.contains("::")
+                || variadic_parameter == Some(var_name.as_str())
+            {
                 continue;
             }
             // A local that aliases a namespace / global cell (`global v`,

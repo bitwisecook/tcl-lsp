@@ -449,6 +449,11 @@
         "category": "Tcl"
       },
       {
+        "command": "tclLsp.generateIssueReport",
+        "title": "Generate Issue Report",
+        "category": "Tcl"
+      },
+      {
         "command": "tclLsp.optimiseDocument",
         "title": "Apply All Optimisations",
         "category": "Tcl"
