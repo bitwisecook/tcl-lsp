@@ -48,6 +48,7 @@ const LEGACY_PROTECTED: &[&str] = &[
     "tcl-lowering",
     "tcl-analysis",
     "tcl-native-plan",
+    "tcl-optimiser",
     "tcl-diagnostics",
 ];
 
@@ -144,6 +145,28 @@ const NATIVE_PLAN_FOUNDATION_OWNERS: &[&str] = &[
     "tcl-compiler",
     "tcl-core-types",
     "tcl-dialect",
+    "tcl-lexer",
+    "tcl-lowering",
+    "tcl-model",
+    "tcl-names",
+    "tcl-native-model",
+    "tcl-registry",
+    "tcl-runtime-api",
+    "tcl-source",
+    "tcl-syntax",
+    "tcl-values",
+];
+
+/// `tcl-compiler` stands in for `tcl-unit` until item 258.
+const OPTIMISER_FOUNDATION_OWNERS: &[&str] = &[
+    "tcl-analysis",
+    "tcl-binding",
+    "tcl-cmd-core",
+    "tcl-compiler",
+    "tcl-core-types",
+    "tcl-dialect",
+    "tcl-expr",
+    "tcl-ir",
     "tcl-lexer",
     "tcl-lowering",
     "tcl-model",
@@ -276,6 +299,7 @@ fn foundation_owners(package: &str) -> Option<&'static [&'static str]> {
         ]),
         "tcl-analysis" => Some(ANALYSIS_FOUNDATION_OWNERS),
         "tcl-native-plan" => Some(NATIVE_PLAN_FOUNDATION_OWNERS),
+        "tcl-optimiser" => Some(OPTIMISER_FOUNDATION_OWNERS),
         "tcl-diagnostics" => Some(DIAGNOSTICS_FOUNDATION_OWNERS),
         _ => None,
     }

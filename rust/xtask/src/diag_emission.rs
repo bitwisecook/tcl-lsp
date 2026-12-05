@@ -73,6 +73,7 @@ const SEARCH_ROOTS: &[&str] = &[
     "rust/tcl-diagnostics/src",
     "rust/tcl-ide-diagnostics/src",
     "rust/tcl-lsp-server/src",
+    "rust/tcl-optimiser/src",
     "rust/tcl-sslictcl/src",
 ];
 

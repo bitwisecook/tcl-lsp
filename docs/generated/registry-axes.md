@@ -163,6 +163,8 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-mcp/src/spectcl.rs` | 4 |
 | `rust/tcl-mcp/src/tools.rs` | 1 |
 | `rust/tcl-numeric/src/boolean.rs` | 3 |
+| `rust/tcl-optimiser/src/profiles.rs` | 1 |
+| `rust/tcl-optimiser/src/propagation.rs` | 2 |
 | `rust/tcl-source/src/segment.rs` | 2 |
 | `rust/tcl-sslictcl/src/dsl.rs` | 24 |
 | `rust/tcl-sslictcl/src/estimate.rs` | 2 |
