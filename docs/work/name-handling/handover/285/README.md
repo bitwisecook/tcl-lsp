@@ -46,6 +46,8 @@ comparison manifest contains 418 native source files, event-bearing text
 files, reStructuredText code blocks and in-repo fixtures combined. Text
 inputs use `.irul` copies so the CLI accepts them. The baseline uses
 `4aaab76deb` and the command `tcl diag --dialect f5-irules --json`.
+The baseline emitted 6,269 diagnostics across all 418 inputs. Its JSON
+SHA-256 is `ac7d0899753d57e66244a9d1fc14a1644cfcc63ba33b4ccd491e52544852697d`.
 
 | Repository | Revision |
 |---|---|
