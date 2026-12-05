@@ -1050,8 +1050,8 @@ xtask-kcs-index-links: ## Validate docs links + design/KCS index coverage
 	@echo "==> Checking docs links + index coverage (cargo xtask)"
 	cd $(ROOT) && cargo xtask kcs-index-links
 
-xtask-licence-headers: ## Verify every generated code file carries the AGPL header
-	@echo "==> Checking generated files carry the licence header (cargo xtask)"
+xtask-licence-headers: ## Verify our code files, generated ones included, carry a licence header
+	@echo "==> Checking code files carry a licence header (cargo xtask)"
 	cd $(ROOT) && cargo xtask licence-headers
 
 xtask-diag-tables: ## Verify docs/generated/ code tables are in sync with the DiagCode catalogue (drift gate)

@@ -141,7 +141,7 @@ enum Command {
     /// Validate markdown links + KCS/design index coverage under `docs/`.
     KcsIndexLinks,
 
-    /// Check that every generated code file carries the AGPL header.
+    /// Check that our code files, generated ones included, carry a licence header.
     LicenceHeaders,
 
     /// Validate or execute the exact Cargo fallback for the smoke tier.
