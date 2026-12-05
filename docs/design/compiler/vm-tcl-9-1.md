@@ -328,11 +328,10 @@ works and whether init succeeds (runs below).
   on another release's library, and never runs `clock` with no library.
 - C 8.5 and 8.6 implement `clock add`, `format` and `scan` in `clock.tcl`,
   and their `init.tcl` replaces those commands (8.5: `clock` itself) with
-  procedures that source it; `clock.tcl` then calls C helpers
-  (`ParseFormatArgs`, `GetDateFields`, `Oldscan`, …) the VM does not carry.
-  The VM's clock is native at every release, so once a library initialises
-  the VM restores each clock command a library procedure displaced
-  (`cmd_clock::reclaim_from_library`).
+  procedures that source it. The VM registers the C helpers `clock.tcl`
+  calls (`ParseFormatArgs`, `GetDateFields`, `Oldscan`, …;
+  `NativeClock::clock_library_workers`), so the release's own `clock.tcl`
+  answers, as in tclsh.
 - The manifest's `embedded_stdlib_revision` is per release
   (`tcl-runtime-api`'s `manifest::embedded_stdlib_revision(release)`, read
   from the release's manifest; an environment with no Tcl release states the
@@ -484,7 +483,7 @@ Status (2 December 2026, `work`): bug 2 is fixed by the release-matched
 library above; bug 3's abort no longer reproduced on `work` before the fix (a
 library search per release had landed), but the 8.6 run with the 8.6 library
 failed `clock format` with `invalid command name "ParseFormatArgs"`, fixed by
-the clock reclaim. `tclvm` now flushes stdout whatever ends the run, a
+registering the library's C clock workers. `tclvm` now flushes stdout whatever ends the run, a
 panicking worker included. `rust/tcl-vm-cli/tests/release_library.rs` holds
 `clock format`, `scan -format` and `add` to tclsh at 8.6, 9.0 and 9.1, with
 `TCL_LIBRARY` unset, set to every other release's library, and set to the
