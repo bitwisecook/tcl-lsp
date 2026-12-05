@@ -1344,7 +1344,7 @@ fn collect_array_elems(
         }
         match &block.terminator {
             Some(cfg::Terminator::Branch { condition, .. }) => {
-                for u in condition.vars_element_qualified_with_config(scanner.lexer_config()) {
+                for u in scanner.scan_expression(condition, registry) {
                     note(&u, &mut elems);
                 }
             }
@@ -1355,7 +1355,7 @@ fn collect_array_elems(
                     }
                 }
                 if let Some(e) = expr {
-                    for u in e.vars_element_qualified_with_config(scanner.lexer_config()) {
+                    for u in scanner.scan_expression(e, registry) {
                         note(&u, &mut elems);
                     }
                 }
@@ -1485,15 +1485,14 @@ fn nonlocal_names_and_defsites(
         let mut term_uses: Vec<String> = Vec::new();
         match &block.terminator {
             Some(cfg::Terminator::Branch { condition, .. }) => {
-                term_uses
-                    .extend(condition.vars_element_qualified_with_config(scanner.lexer_config()));
+                term_uses.extend(scanner.scan_expression(condition, registry));
             }
             Some(cfg::Terminator::Return { value, expr, .. }) => {
                 if let Some(v) = value {
                     term_uses.extend(scanner.scan_word(v, registry));
                 }
                 if let Some(e) = expr {
-                    term_uses.extend(e.vars_element_qualified_with_config(scanner.lexer_config()));
+                    term_uses.extend(scanner.scan_expression(e, registry));
                 }
             }
             _ => {}
@@ -1707,7 +1706,9 @@ pub fn uses_of_classified(
 
     match stmt {
         Statement::ExprEval { expr, .. } => {
-            found.substituted.extend(expr_vars_for(scanner, expr));
+            found
+                .substituted
+                .extend(scanner.scan_expression(expr, registry));
         }
 
         Statement::AssignConst { .. }
@@ -1747,7 +1748,9 @@ pub fn uses_of_classified(
                 sink.extend(scanner.scan_word(v, registry));
             }
             if let Some(e) = expr {
-                found.substituted.extend(expr_vars_for(scanner, e));
+                found
+                    .substituted
+                    .extend(scanner.scan_expression(e, registry));
             }
         }
 
@@ -1941,15 +1944,7 @@ fn set_value_reads(
             )
     {
         let expr = crate::parse_expr_for_profile(&expr_arg, profile);
-        return if scanner.element_qualified() {
-            expr.vars_element_qualified_with_config(scanner.lexer_config())
-                .into_iter()
-                .collect()
-        } else {
-            expr.vars_with_config(scanner.lexer_config())
-                .into_iter()
-                .collect()
-        };
+        return scanner.scan_expression(&expr, registry);
     }
     scanner.scan_word(value, registry)
 }
@@ -2114,7 +2109,7 @@ fn uses_in_assignment(
             expr,
             ..
         } => {
-            vars_found.extend(expr_vars_for(scanner, expr));
+            vars_found.extend(scanner.scan_expression(expr, registry));
             if is_dynamic_write_target(name, *name_braced) {
                 vars_found.extend(scanner.scan_word(name, registry));
             } else {
@@ -2170,23 +2165,6 @@ fn uses_in_assignment(
     }
 }
 
-/// The expression-AST variable reads, named per the scanner's qualification
-/// mode — element-qualified for the SSA build, base names otherwise.
-fn expr_vars_for(
-    scanner: &VarReferenceScanner,
-    expr: &crate::expr_ast::ExprNode,
-) -> BTreeSet<String> {
-    if scanner.element_qualified() {
-        expr.vars_element_qualified_with_config(scanner.lexer_config())
-            .into_iter()
-            .collect()
-    } else {
-        expr.vars_with_config(scanner.lexer_config())
-            .into_iter()
-            .collect()
-    }
-}
-
 /// Scan a `Call` / `Barrier` head word plus its non-body argument words into
 /// `vars_found`. `Body`-role args (loop / `if` / `catch` scripts) are skipped —
 /// they are lowered into their own CFG blocks. Extracted from [`uses_of`].
@@ -2236,6 +2214,9 @@ fn scan_command_words(
             .into_iter()
             .collect()
     };
+    let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
+    let expr_indices =
+        registry.arg_indices_for_role(lookup, &arg_strs, tcl_registry::ArgRole::Expr);
     // Whether the registry describes this command at all — the difference
     // between a braced word that is known **data** and one that is merely
     // *unclassified*. See [`braced_word_class`].
@@ -2245,6 +2226,12 @@ fn scan_command_words(
             continue;
         }
         let braced = tokens.is_some_and(|t| t.arg_is_braced_literal(idx));
+        if braced && expr_indices.contains(&idx) {
+            let expr = crate::parse_expr_for_profile(arg, registry.profile());
+            out.substituted
+                .extend(scanner.scan_expression(&expr, registry));
+            continue;
+        }
         for name in scanner.scan_word(arg, registry) {
             let class = braced_word_class(&BracedWordSite {
                 braced,
@@ -2330,27 +2317,65 @@ fn scan_nested_substitution_words(
     registry: &CommandRegistry,
     substituted: &mut BTreeSet<String>,
 ) {
-    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
-    for lifted in crate::word_subst::lifted_calls(tokens, config) {
-        let arg_strs: Vec<&str> = lifted.args.iter().map(String::as_str).collect();
-        let in_frame =
-            registry.arg_indices_for_role(&lifted.command, &arg_strs, tcl_registry::ArgRole::Expr);
-        for idx in in_frame {
-            // Only a braced word needs recovering. An unbraced one already
-            // substitutes at the command level, so the enclosing word's own
-            // scan has seen it. Which word is braced is the segmenter's
-            // answer, not a `{`/`}` test over the argument text: `{a}{b}` and
-            // a word merely *containing* braces are not brace-quoted literals.
-            let braced = match lifted.arg_words.get(idx) {
-                Some(WordExpr::BracedLiteral { text, .. }) => text.as_str(),
-                // The structure is only absent when the word recovery
-                // declined the substitution's shape, and then there is
-                // nothing to recover from it either.
-                _ => continue,
-            };
-            substituted.extend(scanner.scan_word(braced, registry));
+    for (_, expr) in nested_word_expressions(tokens, registry, scanner.lexer_config()) {
+        substituted.extend(scanner.scan_expression(&expr, registry));
+    }
+}
+
+/// Expressions reached by ordinary command-level substitutions in a word.
+/// The unbraced words are already scanned for their eager substitutions.
+pub(crate) fn nested_word_expressions(
+    tokens: Option<&CommandTokens>,
+    registry: &CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+) -> Vec<(String, crate::expr_ast::ExprNode)> {
+    word_expressions(crate::word_subst::lifted_calls(tokens, config), registry)
+}
+
+pub(crate) fn word_expressions(
+    lifted: Vec<crate::word_subst::LiftedCall>,
+    registry: &CommandRegistry,
+) -> Vec<(String, crate::expr_ast::ExprNode)> {
+    let mut expressions = Vec::new();
+    for call in lifted {
+        let args: Vec<&str> = call.args.iter().map(String::as_str).collect();
+        let spec = registry.get(&call.command);
+        let joins = spec.is_some_and(|spec| {
+            spec.traits
+                .contains(tcl_registry::Traits::EXPR_CONCATENATES_ARGS)
+        });
+        let indices =
+            registry.arg_indices_for_role(&call.command, &args, tcl_registry::ArgRole::Expr);
+        if joins
+            && args.len() > 1
+            && call.arg_words.len() == args.len()
+            && call.arg_words.iter().all(|word| {
+                matches!(
+                    word,
+                    WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. }
+                )
+            })
+        {
+            if call
+                .arg_words
+                .iter()
+                .any(|word| matches!(word, WordExpr::BracedLiteral { .. }))
+            {
+                let expr = crate::parse_expr_for_profile(&args.join(" "), registry.profile());
+                expressions.push((call.command, expr));
+            }
+            continue;
+        }
+        for idx in indices {
+            if let Some(WordExpr::BracedLiteral { text, .. }) = call.arg_words.get(idx) {
+                expressions.push((
+                    call.command.clone(),
+                    crate::parse_expr_for_profile(text, registry.profile()),
+                ));
+            }
         }
     }
+    expressions
 }
 
 /// Whether the registry describes `name` — accepting a space-joined
@@ -2536,7 +2561,7 @@ fn reads_in_stmt(
             for clause in clauses {
                 reads
                     .substituted
-                    .extend(expr_vars_for(scanner, &clause.condition));
+                    .extend(scanner.scan_expression(&clause.condition, registry));
                 reads.merge(reads_in_script(&clause.body, scanner, registry));
             }
             if let Some(eb) = else_body {
@@ -2546,7 +2571,9 @@ fn reads_in_stmt(
         Statement::While {
             condition, body, ..
         } => {
-            reads.substituted.extend(expr_vars_for(scanner, condition));
+            reads
+                .substituted
+                .extend(scanner.scan_expression(condition, registry));
             reads.merge(reads_in_script(body, scanner, registry));
         }
         Statement::For {
@@ -2557,7 +2584,9 @@ fn reads_in_stmt(
             ..
         } => {
             reads.merge(reads_in_script(init, scanner, registry));
-            reads.substituted.extend(expr_vars_for(scanner, condition));
+            reads
+                .substituted
+                .extend(scanner.scan_expression(condition, registry));
             reads.merge(reads_in_script(next, scanner, registry));
             reads.merge(reads_in_script(body, scanner, registry));
         }
@@ -2936,7 +2965,7 @@ fn intern_terminator_reads(
     for block in func.blocks.values() {
         match &block.terminator {
             Some(cfg::Terminator::Branch { condition, .. }) => {
-                for u in condition.vars_element_qualified_with_config(scanner.lexer_config()) {
+                for u in scanner.scan_expression(condition, registry) {
                     interner.intern(&u);
                 }
             }
@@ -2947,7 +2976,7 @@ fn intern_terminator_reads(
                     }
                 }
                 if let Some(e) = expr {
-                    for u in e.vars_element_qualified_with_config(scanner.lexer_config()) {
+                    for u in scanner.scan_expression(e, registry) {
                         interner.intern(&u);
                     }
                 }
@@ -5179,7 +5208,7 @@ mod tests {
         assert!(phi.incoming.contains_key(&then));
         assert!(phi.incoming.contains_key(&els));
 
-        let def_use = crate::def_use::build_def_use_chains(&ssa, Some(&func), jim);
+        let def_use = crate::def_use::build_def_use_chains(&ssa, Some((&func, &reg)), jim);
         let chain = def_use
             .chain_for("a", phi.version)
             .expect("the phi definition has a chain");

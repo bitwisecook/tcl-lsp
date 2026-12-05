@@ -699,7 +699,7 @@ fn existence_agrees_on_both_paths() {
 /// alike on both paths, value for value, in a procedure and at the top level,
 /// under a release, a release with its own numeral grammar, a vendor dialect
 /// declaring its base and the lenient `tcl` profile. Over `x` = 1 the first six
-/// leave the expression's value in `r#1` and the last write it made in `x#2` —
+/// leave the expression's value in `r#1` and the reaching version of `x` —
 /// 5 and 2, 0 and 1, 21 and 10, 5 and 3, 2 and 2, 3 and 2 — and the seventh,
 /// whose expression stops at an error inside a `catch`, leaves `x#2` at 2 in a
 /// procedure, where the `catch` is lowered into blocks and its handler is
@@ -719,7 +719,7 @@ fn the_seven_ordered_state_witnesses() {
     const CAUGHT: &str = "catch {expr {[incr x] + [error mid]}} msg\nputs $msg\nputs $x\n";
     let int = |value: i64| Some(LatticeValue::Const(ConstValue::Int(value)));
     // Each program as a procedure's body and as the top level, with what its
-    // `r#1` and `x#2` hold, or `None` where the expression has no value.
+    // `r#1` and the reaching version of `x` hold, or `None` on error.
     let mut programs: Vec<(String, String, Option<i64>, Option<i64>)> = EXPRESSIONS
         .iter()
         .map(|&(expression, value, after)| {
@@ -765,8 +765,11 @@ fn the_seven_ordered_state_witnesses() {
                 for (path, unit) in [("memoised", &*memoised), ("direct", &direct)] {
                     match (value, after) {
                         (Some(value), Some(after)) => {
+                            // #2654: tclsh 8.6.18 and 9.0.4 print 0 then 1
+                            // for the skipped increment. The initial store reaches the read.
+                            let x_version = if *value == 0 { 1 } else { 2 };
                             assert_eq!(lookup(unit, "r", 1), int(*value), "{at} {path}: r");
-                            assert_eq!(lookup(unit, "x", 2), int(*after), "{at} {path}: x");
+                            assert_eq!(lookup(unit, "x", x_version), int(*after), "{at} {path}: x");
                         }
                         _ => assert_eq!(
                             lookup(unit, "x", 2),

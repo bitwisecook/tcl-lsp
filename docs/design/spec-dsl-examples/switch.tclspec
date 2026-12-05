@@ -91,6 +91,7 @@ command switch {
         subject_args 1
         fallthrough_body -
         value_options_require_regex {-matchvar -indexvar}
+        action_binding_options {-matchvar -indexvar}
         clause_flags {}
         clause_value_flags {}
         keyword_patterns {default} -final-only
