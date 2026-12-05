@@ -33,8 +33,8 @@ from `b6e835bde`.
 The source-boundary check passed. The three iRules rule modules are in
 `tcl-irules`, and `tcl-diagnostics` names no iRules-only module. CLI, LSP, MCP,
 and the other hosts register the set, including package and declaration
-discovery. `make xtask-gates` passed all 50 gates. The remaining pre-push
-and integration failset checks are pending on the combined tree. Before the
+discovery. `make xtask-gates` passed all 50 gates again on the combined tree.
+The remaining pre-push and integration failset checks are pending. Before the
 runtime merge, all four `tcl-lsp-it` numbered shards matched the starting
 failure sets by name. Item 258 recorded 1,576 compiler failures and 1,380 LSP
 failures in its own runs before the runtime merge. [Item 258 handover](../258/README.md)
@@ -43,6 +43,11 @@ Four earlier compiler tests needed to call the registered analyser or compiler
 pipeline and validate the library-owned payload. The two retained-evidence
 checks, the payload check and the loader-refusal check all pass in the merged
 build. The host lockfile check also passes.
+
+In the rebuilt numbered compiler shards the only difference observed so far
+is `phi_undef_memo::switch_empty_arm_stages_analyse_in_linear_time`, which
+passed. The baseline recorded a failure at the ten-second timing assertion.
+The focused retry of the merged binary passed in 2.93 seconds.
 
 Both starting suites matched the published item 283 counts. The counts
 and SHA-256 values are for the sorted lists of failing test names.
