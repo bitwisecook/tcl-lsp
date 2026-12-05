@@ -53,6 +53,7 @@ import {
   LspWorkspaceEdit,
   registerWorkspaceTrustGrant,
   resolveAllFeatureToggles,
+  runIndexCommand,
   workspaceEditFromLsp,
 } from "./clientCore";
 import { bundlePlatformDir, resolveRustServer } from "./serverResolution";
@@ -388,6 +389,10 @@ export async function activate(context: ExtensionContext) {
 
   context.subscriptions.push(
     commands.registerCommand("tclLsp.restartServer", restartServer),
+    commands.registerCommand("tclLsp.dropIndexes", () => runIndexCommand(client, "dropIndexes")),
+    commands.registerCommand("tclLsp.rebuildWorkspaceIndex", () =>
+      runIndexCommand(client, "rebuildWorkspaceIndex"),
+    ),
     commands.registerCommand("tclLsp.selectDialect", selectDialect),
     commands.registerCommand("tclLsp.selectTclInstallation", selectTclInstallation),
     commands.registerCommand("tclLsp.exportConfig", exportConfig),

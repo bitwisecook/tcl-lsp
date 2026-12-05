@@ -207,6 +207,17 @@
                     class="com.tcllsp.jetbrains.actions.GetEffectiveConfigAction"
                     text="Show Effective Configuration"
                     description="Show the resolved Tcl LSP configuration for the current file"/>
+
+            <separator/>
+
+            <action id="TclLsp.DropIndexes"
+                    class="com.tcllsp.jetbrains.actions.DropIndexesAction"
+                    text="Clear Saved Tcl Indexes"
+                    description="Clear saved Tcl workspace and library indexes"/>
+            <action id="TclLsp.RebuildWorkspaceIndex"
+                    class="com.tcllsp.jetbrains.actions.RebuildWorkspaceIndexAction"
+                    text="Rebuild Tcl Workspace Index"
+                    description="Rescan the workspace and rebuild the Tcl index from source"/>
         </group>
     </actions>
 </idea-plugin>

@@ -72,6 +72,11 @@
 //! on both interpreters) has no declaring row of its own, because its name is
 //! not written anywhere.
 
+#[cfg(not(target_family = "wasm"))]
+pub mod persistence;
+#[cfg(not(target_family = "wasm"))]
+mod schema;
+
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
@@ -725,6 +730,10 @@ pub struct WorkspacePackageRequire {
     pub uri: String,
     /// Required package name (the `NAME` argument).
     pub name: String,
+    /// Version requirement as written at the load site.
+    pub version: Option<String>,
+    /// Whether the require selected one exact version.
+    pub exact: bool,
     /// Byte offset of the `package` command word in `uri`'s source.
     pub at: u32,
     /// Span of the innermost proc/class body containing the require; `None`
@@ -1125,6 +1134,7 @@ struct DocumentRecords {
     /// own path standing in for `[info script]`) before resolving a computed
     /// `source` argument.  Raw here for the same reason as there: the fold
     /// depends on where the document lives, the index must not.
+    contributes_auto_path: bool,
     path_constant_assignments: Vec<tcl_compiler::auto_path_eval::PathConstantWrite>,
     package_requires: Vec<WorkspacePackageRequire>,
     package_provides: Vec<WorkspacePackageProvide>,
@@ -1137,6 +1147,66 @@ struct DocumentRecords {
     command_deletions: Vec<WorkspaceCommandDeletion>,
     command_retirements: Vec<WorkspaceCommandRetirement>,
     defined_symbols: Vec<WorkspaceDefinedSymbol>,
+}
+
+/// A standalone index contribution, before source rehoming and factory replay.
+#[derive(Clone)]
+pub struct DiskIndexSeed {
+    records: DocumentRecords,
+    auto_path: Vec<tcl_compiler::analyser::types::AutoPathEntry>,
+}
+
+impl DiskIndexSeed {
+    /// Project the facts a disk scan publishes from its fresh analysis.
+    #[must_use]
+    pub fn from_analysis(uri: &str, mut analysis: AnalysisResult) -> Self {
+        let mut records = DocumentRecords::default();
+        records.index_document(uri, &analysis);
+        Self {
+            records,
+            auto_path: std::mem::take(&mut analysis.auto_path_entries),
+        }
+    }
+
+    /// Project an existing analysis without cloning its diagnostics or scope tree.
+    #[must_use]
+    pub fn from_shared_analysis(uri: &str, analysis: &AnalysisResult) -> Self {
+        let mut records = DocumentRecords::default();
+        records.index_document(uri, analysis);
+        Self {
+            records,
+            auto_path: analysis.auto_path_entries.clone(),
+        }
+    }
+
+    /// The raw `auto_path` writes to evaluate in the current workspace.
+    #[must_use]
+    pub fn auto_path(&self) -> &[tcl_compiler::analyser::types::AutoPathEntry] {
+        &self.auto_path
+    }
+
+    /// Path constants seen by the standalone walk.
+    #[must_use]
+    pub fn path_constants(&self) -> &[tcl_compiler::auto_path_eval::PathConstantWrite] {
+        &self.records.path_constant_assignments
+    }
+
+    /// The dialect the standalone walk used.
+    #[must_use]
+    pub fn dialect(&self) -> &str {
+        &self.records.dialect
+    }
+
+    /// Whether this file declares the named command.
+    #[must_use]
+    pub fn declares_command(&self, name: &str) -> bool {
+        self.records.procs.iter().any(|p| p.qualified_name == name)
+            || self
+                .records
+                .classes
+                .iter()
+                .any(|c| c.qualified_name == name)
+    }
 }
 
 /// The complete per-document input surface the command-settlement walk reads,
@@ -1235,6 +1305,7 @@ impl DocumentRecords {
             namespace_refs,
             invocations,
             sources,
+            contributes_auto_path,
             path_constant_assignments,
             package_requires,
             package_provides,
@@ -1249,6 +1320,7 @@ impl DocumentRecords {
             defined_symbols,
         } = self;
         dialect.clear();
+        *contributes_auto_path = false;
         path_constant_assignments.clear();
         procs.clear();
         classes.clear();
@@ -1436,11 +1508,14 @@ impl DocumentRecords {
                 enclosing_body,
             });
         }
+        self.contributes_auto_path |= !analysis.auto_path_entries.is_empty();
         self.index_sources(uri, analysis);
         for pr in &analysis.package_requires {
             self.package_requires.push(WorkspacePackageRequire {
                 uri: uri.to_owned(),
                 name: pr.name.clone(),
+                version: pr.version.clone(),
+                exact: pr.exact,
                 at: pr.range.start(),
                 enclosing_body: analysis.innermost_definition_body_span(pr.range.start()),
                 conditional: pr.conditional,
@@ -2843,6 +2918,76 @@ impl WorkspaceIndex {
         revision
     }
 
+    /// Replace one closed document with a disk scan seed, assigning a fresh
+    /// in-process revision even when the seed was restored.
+    pub fn replace_disk_seed(&mut self, uri: &str, seed: &DiskIndexSeed) {
+        let revision = self.allocate_document_revision();
+        let slot = self.slot_for(uri);
+        let changed =
+            self.docs[slot].settlement_dependencies() != seed.records.settlement_dependencies();
+        self.docs[slot] = seed.records.clone();
+        self.docs[slot].revision = revision;
+        self.invalidate(changed, slot);
+    }
+
+    /// Append records for another source-site view of the same document.
+    pub fn add_disk_seed(&mut self, uri: &str, seed: DiskIndexSeed) {
+        let slot = self.slot_for(uri);
+        let revision = self.allocate_document_revision();
+        let current = &mut self.docs[slot];
+        let DocumentRecords {
+            revision: _,
+            dialect,
+            procs,
+            classes,
+            variables,
+            variable_refs,
+            variable_aliases,
+            namespace_refs,
+            invocations,
+            sources,
+            contributes_auto_path,
+            path_constant_assignments,
+            package_requires,
+            package_provides,
+            package_ifneededs,
+            package_prefers,
+            command_links,
+            glob_imports,
+            namespace_exports,
+            namespace_forgets,
+            command_deletions,
+            command_retirements,
+            defined_symbols,
+        } = seed.records;
+        current.revision = revision;
+        current.dialect = dialect;
+        current.contributes_auto_path |= contributes_auto_path;
+        current.procs.extend(procs);
+        current.classes.extend(classes);
+        current.variables.extend(variables);
+        current.variable_refs.extend(variable_refs);
+        current.variable_aliases.extend(variable_aliases);
+        current.namespace_refs.extend(namespace_refs);
+        current.invocations.extend(invocations);
+        current.sources.extend(sources);
+        current
+            .path_constant_assignments
+            .extend(path_constant_assignments);
+        current.package_requires.extend(package_requires);
+        current.package_provides.extend(package_provides);
+        current.package_ifneededs.extend(package_ifneededs);
+        current.package_prefers.extend(package_prefers);
+        current.command_links.extend(command_links);
+        current.glob_imports.extend(glob_imports);
+        current.namespace_exports.extend(namespace_exports);
+        current.namespace_forgets.extend(namespace_forgets);
+        current.command_deletions.extend(command_deletions);
+        current.command_retirements.extend(command_retirements);
+        current.defined_symbols.extend(defined_symbols);
+        self.invalidate(true, slot);
+    }
+
     /// `uri`'s slot, allocating one — the most recently freed, else a fresh
     /// one — if it has none.
     ///
@@ -2882,6 +3027,22 @@ impl WorkspaceIndex {
     #[must_use]
     pub fn contains_document(&self, uri: &str) -> bool {
         self.slots.contains_key(uri)
+    }
+
+    /// The dialect used to analyse an indexed document.
+    #[must_use]
+    pub fn document_dialect(&self, uri: &str) -> Option<&str> {
+        let slot = *self.slots.get(uri)?;
+        let dialect = self.docs[slot].dialect.as_str();
+        (!dialect.is_empty()).then_some(dialect)
+    }
+
+    /// Whether this document can contribute directories to the package search path.
+    #[must_use]
+    pub fn contributes_auto_path(&self, uri: &str) -> bool {
+        self.slots
+            .get(uri)
+            .is_some_and(|&slot| self.docs[slot].contributes_auto_path)
     }
 
     /// Revision token for `uri`'s current records.

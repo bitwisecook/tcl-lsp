@@ -1,5 +1,21 @@
 [
     {
+        "caption": "Tcl: Clear Saved Indexes",
+        "command": "lsp_execute",
+        "args": {
+            "session_name": "Tcl",
+            "command_name": "tcl-lsp.dropIndexes"
+        }
+    },
+    {
+        "caption": "Tcl: Rebuild Workspace Index",
+        "command": "lsp_execute",
+        "args": {
+            "session_name": "Tcl",
+            "command_name": "tcl-lsp.rebuildWorkspaceIndex"
+        }
+    },
+    {
         "caption": "Preferences: LSP-Tcl Settings",
         "command": "edit_settings",
         "args": {

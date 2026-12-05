@@ -688,6 +688,26 @@ class ListKnownPackagesAction : TclLspActionBase() {
     override fun resultExtension(result: Any?): String = "json"
 }
 
+abstract class IndexMaintenanceAction : TclLspActionBase() {
+    override val needsEditor = false
+    override fun buildArguments(project: Project, documentUri: String?, documentText: String?, event: AnActionEvent): List<Any> = emptyList()
+    override fun presentResult(project: Project, result: Any?) {
+        val message = (result as? JsonElement)?.asString ?: result as? String
+        if (message != null) {
+            notify(project, message, NotificationType.INFORMATION)
+        }
+    }
+}
+
+class DropIndexesAction : IndexMaintenanceAction() {
+    override val commandId = "tcl-lsp.dropIndexes"
+}
+
+class RebuildWorkspaceIndexAction : IndexMaintenanceAction() {
+    override val commandId = "tcl-lsp.rebuildWorkspaceIndex"
+    override val requestTimeoutMs = 10 * 60 * 1000
+}
+
 class GetEffectiveConfigAction : TclLspActionBase() {
     override val commandId = "tcl-lsp.getEffectiveConfig"
     override val needsEditor = false

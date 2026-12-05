@@ -62,6 +62,7 @@ import {
   LspWorkspaceEdit,
   registerWorkspaceTrustGrant,
   resolveAllFeatureToggles,
+  runIndexCommand,
   workspaceEditFromLsp,
 } from "./clientCore";
 import { DiffDiagnosticsSuppressor } from "./diffAnalysis";
@@ -438,6 +439,9 @@ function onActiveEditorChanged(editor: TextEditor | undefined): void {
 function registerCommands(context: ExtensionContext): void {
   context.subscriptions.push(
     commands.registerCommand("tclLsp.restartServer", restartServer),
+    commands.registerCommand("tclLsp.rebuildWorkspaceIndex", () =>
+      runIndexCommand(getClient(), "rebuildWorkspaceIndex"),
+    ),
     commands.registerCommand("tclLsp.selectDialect", selectDialect),
     commands.registerCommand("tclLsp.optimiseDocument", optimiseDocument),
     commands.registerCommand("tclLsp.showOptimisations", showOptimisations),
