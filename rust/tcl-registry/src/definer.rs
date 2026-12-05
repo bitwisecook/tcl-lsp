@@ -2502,14 +2502,15 @@ impl crate::CommandRegistry {
         let names = self
             .command_names()
             .filter(|name| name.starts_with(word) && !name.contains("::"))
-            // The ordinary release build has no TCL_MEM_DEBUG command.
-            .filter(|&name| name != "memory")
             .filter(|name| self.declares_command_at(name))
-            .filter(|name| self.get_for_surface(name, Some(dialect)).is_some())
             .filter(|name| {
                 crate::registry::spec_packs_of(name)
                     .iter()
                     .any(|pack| matches!(*pack, "tcl" | "stdlib"))
+            })
+            .filter(|name| {
+                self.get_for_surface(name, Some(dialect))
+                    .is_some_and(|spec| spec.runtime_backing != crate::RuntimeBacking::None)
             });
         crate::abbrev::KeywordTable::new(names, crate::abbrev::PrefixMatching::Enabled)
             .resolve(word)
