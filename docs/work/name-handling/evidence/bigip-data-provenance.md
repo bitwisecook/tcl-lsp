@@ -49,6 +49,19 @@ checks the curated object specs. The
 [editor grammar generator](../../../../rust/xtask/src/gen_bigip_grammars.rs)
 projects vocabulary and has its own check.
 
+The event property and profile relationship tables now live in
+`tcl-lib-irules` and are maintained as authored facts. Preserve the existing
+source notes when editing a row and attach evidence for changed facts. The
+separate event-category table retains its historical generated status.
+
+The 17.1 base and profile tables are embedded as data. The conversion used
+the previously shipped typed tables. For a new capture, `cargo xtask
+import-profile-defaults` reads an explicitly supplied SCF file and exact
+version and can compare a fresh extraction with `--check`. Keep the capture
+and imported scratch output private until a provenance and version-band
+review determines the checked-in defaults. The original shipped manifest and
+historical default capture are still unavailable.
+
 ## Q3. Release snapshots
 
 ### Why this was asked

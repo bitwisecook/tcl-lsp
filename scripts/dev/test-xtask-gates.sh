@@ -17,7 +17,6 @@ makefile="${1:-Makefile}"
 declare -A OUTSIDE_GATE=(
     [xtask-check]="the aggregate itself"
     [xtask-gates]="the batch runner"
-    [xtask-gen-equivalence-packs]="advisory SpecTcl renderings, not in xtask-check"
     [xtask-audit-option-dialects]="on-demand regeneration from built tclsh trees"
     [xtask-registry-oracle]="needs a local BIG-IP extract"
 )

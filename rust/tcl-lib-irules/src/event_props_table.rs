@@ -22,7 +22,8 @@ use tcl_registry::events::EventProps;
 use tcl_registry::lifecycle::Lifecycle;
 use tcl_registry::side_effects::ConnectionSide;
 
-// AUTO-GENERATED — do not edit manually
+// Event properties are maintained as authored BIG-IP facts. See
+// docs/work/name-handling/evidence/bigip-data-provenance.md for the historical sources.
 
 pub(crate) fn event_props_table() -> Vec<(&'static str, EventProps)> {
     let mut out = event_props_table_0();

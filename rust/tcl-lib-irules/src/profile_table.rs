@@ -21,7 +21,8 @@
 use tcl_registry::lifecycle::Lifecycle;
 use tcl_registry::profiles::{ProfileRelation, ProfileSpec, ProfileTerm};
 
-// AUTO-GENERATED — do not edit manually
+// Profile relationships are maintained as authored BIG-IP facts. See
+// docs/work/name-handling/evidence/bigip-data-provenance.md for the historical sources.
 
 pub(crate) fn profile_specs() -> Vec<ProfileSpec> {
     let mut out = profile_specs_0();

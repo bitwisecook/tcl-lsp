@@ -24,3 +24,11 @@ its original UTF-8 bytes.
 
 The decoder reads each snapshot once. String views borrow the embedded bytes
 for the lifetime of the program, and the typed lookups retain file order.
+
+With access to a private SCF capture, export an exact BIG-IP release with
+`cargo xtask import-profile-defaults --input /private/capture.scf --version
+17.1.1.1 --output /private/profile-defaults.data`. Repeating the command with
+`--check` compares a fresh export to that output. The importer takes the
+root `ltm profile` of each type and records its field values from the supplied
+build onward. Review version bands across captures before replacing any
+historical default table.
