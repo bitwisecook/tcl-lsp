@@ -40,6 +40,18 @@ depend on neither backend formatting nor C's codegen choices.
    to C; we mirror the observable result, not the codegen decision
    ([compiled-scope-and-name-lowering.md](compiled-scope-and-name-lowering.md)).
 
+### Corpus reconciliation
+
+For [#2545](https://github.com/bitwisecook/tcl-lsp/issues/2545), record the
+reference patch version and the compared bytecode body for each corpus
+snippet. Validate the observable VM result, error, and completion behavior
+against that interpreter. Classify each listing difference as a capture
+artifact, a deliberate difference with a stated reason, an identity
+regression under the selected patch-version fixture, or a semantic fix.
+Keep pending semantic fixes open. An accepted difference in opcode packing
+still needs the execution check, and changes intended to reproduce an exact
+snippet listing keep their pinned fixture. [Bytecode handover](../../work/issue-sessions/handover/bytecode.md)
+
 ## File-path anchors
 
 - `rust/tcl-bytecode/src/` — the bytecode model (`layout.rs`, `format.rs`).
