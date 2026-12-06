@@ -103,9 +103,7 @@ fn has_diagnostic_snapshot(cache: &Path, uri: &str) -> bool {
                 .flatten()
                 .flatten()
                 .any(|file| {
-                    IndexReader::open(&file.path())
-                        .ok()
-                        .is_some_and(|db| db.artifact(key).is_some())
+                    IndexReader::open(&file.path()).is_ok_and(|db| db.artifact(key).is_some())
                 })
         })
 }

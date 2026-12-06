@@ -47,7 +47,7 @@ struct Observed {
     complete: bool,
 }
 
-#[derive(PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Observation {
     Known(Option<u128>),
     Unverifiable,
